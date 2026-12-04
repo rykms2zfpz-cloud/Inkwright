@@ -175,7 +175,12 @@ const api = {
   'library.create': ({ title, spark, deep, parent }) => {
     const dir = parent || settings.get().novelsFolder;
     fs.mkdirSync(dir, { recursive: true });
-    const n = createNovel(dir, title);
+    // No title yet: "Untitled novel", "Untitled novel 2", … (rename the folder any time).
+    if (!String(title || '').trim()) {
+      title = 'Untitled novel';
+      for (let i = 2; fs.existsSync(path.join(dir, title)); i++) title = `Untitled novel ${i}`;
+    }
+    const n = createNovel(dir, title.trim());
     const s = planner.fresh(title, { spark: spark || '', deep: !!deep });
     n.store('setup.json', s);
     return openNovel(n.root);

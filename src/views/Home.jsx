@@ -16,7 +16,6 @@ export default function Home({ ctx, onOpen }) {
   const open = dir => call('library.open', dir).then(onOpen).catch(e => notify(e.message, 'error'));
   const openFolder = async () => { const d = await call('dialog.folder', 'Open a novel folder (Markdown chapters, or a Margin novel)'); if (d) open(d); };
   const create = async () => {
-    if (!title.trim()) return;
     try { onOpen(await call('library.create', { title: title.trim(), spark, deep })); } catch (e) { notify(e.message, 'error'); }
   };
 
@@ -49,11 +48,11 @@ export default function Home({ ctx, onOpen }) {
         {creating && (
           <section className="card">
             <h2>New novel</h2>
-            <label>Title (you can change it later)<input autoFocus value={title} onChange={e => setTitle(e.target.value)} onKeyDown={e => e.key === 'Enter' && create()} /></label>
+            <label>Working title (optional, you can change it later)<input placeholder="Untitled novel" autoFocus value={title} onChange={e => setTitle(e.target.value)} onKeyDown={e => e.key === 'Enter' && create()} /></label>
             <label>Your idea, if you have one (a sentence or a page; or leave empty and get pitched premises)<textarea rows={5} value={spark} onChange={e => setSpark(e.target.value)} /></label>
             <label className="check"><input type="checkbox" checked={deep} onChange={e => setDeep(e.target.checked)} /> Plan the complete series before writing (for long serials: ending, all arcs, mysteries and power scale settled up front)</label>
             <p className="muted">Saved in {settings.novelsFolder} <a href="#" onClick={async e => { e.preventDefault(); const d = await call('dialog.folder', 'Where should new novels go?'); if (d) saveSettings({ novelsFolder: d }); }}>change</a></p>
-            <div className="row"><button className="primary" disabled={!title.trim()} onClick={create}>Create and start planning</button><button onClick={() => setCreating(false)}>Cancel</button></div>
+            <div className="row"><button className="primary" onClick={create}>Create and start planning</button><button onClick={() => setCreating(false)}>Cancel</button></div>
           </section>
         )}
 
