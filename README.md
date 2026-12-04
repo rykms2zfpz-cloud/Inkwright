@@ -51,6 +51,15 @@ npm test         # core tests (no AI calls)
 npm run dist     # builds release\Inkwright-Setup-<version>.exe
 ```
 
+### Releasing an update
+
+Installed copies check this repository's latest GitHub Release on startup and update themselves. To ship a version:
+bump `version` in `package.json`, run `npm run dist`, then upload the three files from `release\`:
+
+```powershell
+gh release create v0.3.0 release\Inkwright-Setup-0.3.0.exe release\Inkwright-Setup-0.3.0.exe.blockmap release\latest.yml --title "Inkwright 0.3.0" --notes "What changed"
+```
+
 `npm run snap` starts the app on a throwaway profile with a sample novel and saves screenshots of every screen.
 
 ## Layout of a novel folder
