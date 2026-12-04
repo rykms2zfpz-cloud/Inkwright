@@ -1,0 +1,202 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { call, streamCall, fmt, ago } from '../api.js';
+
+// ---------- Write next chapter (pipeline) ----------
+export function WriteNextPanel({ ctx, rel }) {
+  const { job, notify, novel } = ctx;
+  const [kind, setKind] = useState('auto');
+  const [extra, setExtra] = useState('');
+  const [next, setNext] = useState(null);
+  const [log, setLog] = useState([]);
+  const running = job?.status === 'running';
+  useEffect(() => { call('write.next', kind).then(setNext).catch(() => setNext(null)); call('write.log').then(setLog); }, [kind, novel.chapters.length]);
+  const start = loop => call(loop ? 'write.loop' : 'write.chapter', { kind, extra }).then(() => setExtra('')).catch(e => notify(e.message, 'error'));
+
+  return (
+    <div className="panel">
+      <h3>Write the next chapter</h3>
+      {!novel.hasBible && <p className="warn">Plan the novel first (or add a Story Bible.md), so the writer has canon to follow.</p>}
+      {next && <div className="next-info">
+        <b>{next.label}</b>
+        <p className="muted">{next.reason}</p>
+        {next.card && <p><span className="tag">plan card</span> {next.card.title}{next.card.synopsis ? ` — ${next.card.synopsis}` : ''}</p>}
+        <p className="muted small">Allowed endings: {next.allowed.join(', ')}</p>
+      </div>}
+      <label>Kind
+        <select value={kind} onChange={e => setKind(e.target.value)}>
+          <option value="auto">Automatic (main chapter, or an interlude when due)</option>
+          <option value="main">Main chapter</option>
+          <option value="interlude">Interlude (another POV)</option>
+        </select>
+      </label>
+      <label>Note for this chapter (optional)<textarea rows={4} value={extra} onChange={e => setExtra(e.target.value)} placeholder="e.g. She finally confronts her brother; keep the fight short and ugly." /></label>
+      <div className="row wrap">
+        <button className="primary" disabled={running || !novel.hasBible} onClick={() => start(false)}>Write chapter</button>
+        <button disabled={running || !novel.hasBible} onClick={() => start(true)} title="Keeps writing chapters until you stop it. Keeps the PC awake.">Auto-write…</button>
+        {rel && <button disabled={running} onClick={() => call('write.revise', rel, extra).catch(e => notify(e.message, 'error'))} title="Revises the open chapter scene by scene against the style rules, as a new version">Revise open chapter</button>}
+      </div>
+      <p className="muted small">Plan → write scene by scene → anti-AI style revision → length fix → continuity pass (chapter log, ledger, roadmap proposals, flags). Every step is saved in History.</p>
+      {log.length > 0 && <details><summary>Chapter log ({log.length})</summary>{log.slice().reverse().map(e => <div key={e.path + e.number} className="log-entry"><b>Ch {e.number} – {e.title}</b> <span className="muted small">{fmt(e.words)} w · {e.ending}</span><p className="small">{e.summary}</p>{e.openThreads && <p className="small muted">Open: {e.openThreads}</p>}</div>)}</details>}
+      <LedgerBox ctx={ctx} />
+    </div>
+  );
+}
+
+function LedgerBox({ ctx }) {
+  const [l, setL] = useState(null);
+  const [edit, setEdit] = useState(null);
+  useEffect(() => { call('write.ledger').then(setL); }, [ctx.novel.chapters.length]);
+  if (!l || (!Object.keys(l.current || {}).length && !edit)) return <details><summary>Progression ledger</summary><p className="muted small">Nothing tracked yet. Tracked numbers (level, XP, gold…) come from planning, or add them here.</p><button className="link" onClick={() => setEdit(JSON.stringify(l || { current: {}, perChapter: [], items: [] }, null, 2))}>Edit as JSON</button></details>;
+  return (
+    <details>
+      <summary>Progression ledger</summary>
+      {edit != null ? <>
+        <textarea className="mono" rows={12} value={edit} onChange={e => setEdit(e.target.value)} />
+        <div className="row"><button className="primary" onClick={() => { try { call('write.ledger', JSON.parse(edit)).then(x => { setL(x); setEdit(null); }); } catch (e) { ctx.notify('That isn’t valid JSON: ' + e.message, 'error'); } }}>Save</button><button onClick={() => setEdit(null)}>Cancel</button></div>
+      </> : <>
+        <table className="ledger"><tbody>{Object.entries(l.current).map(([who, s]) => <tr key={who}><th>{who}</th><td>{Object.entries(s).map(([k, v]) => `${k} ${v}`).join(' · ')}</td></tr>)}</tbody></table>
+        {l.items?.length > 0 && <p className="small">{l.items.slice(-8).map(i => `${i.who}: ${i.item}`).join('; ')}</p>}
+        <button className="link" onClick={() => setEdit(JSON.stringify(l, null, 2))}>Fix a number</button>
+      </>}
+    </details>
+  );
+}
+
+// ---------- Style flags for the open chapter ----------
+export function StylePanel({ flags, lintIssues, stats, onPick, onFix, onIgnore, enabled, setEnabled }) {
+  const groups = {};
+  for (const f of flags) (groups[f.category] = groups[f.category] || []).push(f);
+  return (
+    <div className="panel">
+      <div className="row"><h3>Style</h3><span className="grow" /><label className="check"><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} /> Highlight</label></div>
+      {stats && <div className="stats-mini">
+        <span>{fmt(stats.words)} words</span><span>{stats.readingMinutes} min read</span><span>⌀ sentence {stats.avgSentence}{stats.targets.sentenceMin ? ` (aim ${stats.targets.sentenceMin}–${stats.targets.sentenceMax})` : ''}</span>
+        <span>one-liners {stats.oneLinerShare}%{stats.targets.oneLinerMin ? ` (aim ${stats.targets.oneLinerMin}–${stats.targets.oneLinerMax})` : ''}</span><span>dialogue {stats.dialogueShare}%</span>
+      </div>}
+      {!flags.length && <p className="muted">No style flags. Nice.</p>}
+      {Object.entries(groups).map(([cat, fs]) => (
+        <details key={cat} open={fs.length < 8}>
+          <summary>{cat} <span className="muted">({fs.length})</span></summary>
+          {fs.map(f => (
+            <div key={f.id} className={`flag-item ${f.cls || ''}`} onClick={() => onPick(f)}>
+              <div><b>{f.excerpt.length > 60 ? f.excerpt.slice(0, 60) + '…' : f.excerpt}</b>{f.replace != null && <> → <b className="ok">{f.replace}</b></>}</div>
+              <div className="small muted">{f.message}</div>
+              {f.check && <div className="row small">
+                {f.replace != null && <button className="link" onClick={e => { e.stopPropagation(); onFix(f); }}>Fix</button>}
+                <button className="link" onClick={e => { e.stopPropagation(); onIgnore(f, false); }}>Ignore</button>
+                <button className="link" onClick={e => { e.stopPropagation(); onIgnore(f, true); }}>Never here</button>
+              </div>}
+            </div>
+          ))}
+        </details>
+      ))}
+      {lintIssues?.length > 0 && <details><summary>Anti-AI check <span className="muted">({lintIssues.length})</span></summary>{lintIssues.map((i, k) => <div key={k} className="flag-item" onClick={() => i.index >= 0 && onPick({ index: i.index, length: (i.detail || '').length || 8 })}><b>{i.rule}</b> <span className="muted">{i.detail}</span>{i.excerpt && <div className="small">{i.excerpt}</div>}</div>)}</details>}
+    </div>
+  );
+}
+
+// ---------- Notes on passages ----------
+export function NotesPanel({ ctx, rel, onPick, getSelection }) {
+  const [list, setList] = useState([]);
+  const [text, setText] = useState('');
+  const [showResolved, setShowResolved] = useState(false);
+  const load = () => call('novel.annotations', rel).then(setList);
+  useEffect(() => { if (rel) load(); }, [rel]);
+  const add = async () => {
+    const q = getSelection();
+    if (!text.trim()) return;
+    setList(await call('novel.annotate', rel, q || '', text.trim()));
+    setText('');
+  };
+  const shown = list.filter(a => showResolved || !a.resolved);
+  return (
+    <div className="panel">
+      <h3>Notes</h3>
+      <textarea rows={3} value={text} onChange={e => setText(e.target.value)} placeholder="Select a passage, then write a note about it (or a general note for this chapter)." />
+      <button onClick={add} disabled={!text.trim() || !rel}>Add note</button>
+      <label className="check small"><input type="checkbox" checked={showResolved} onChange={e => setShowResolved(e.target.checked)} /> Show resolved</label>
+      {shown.map(a => (
+        <div key={a.id} className={`note-item ${a.resolved ? 'resolved' : ''}`} onClick={() => a.anchor?.quote && onPick(a.anchor.quote)}>
+          {a.anchor?.quote && <blockquote>{a.anchor.quote.slice(0, 140)}</blockquote>}
+          <p>{a.note}</p>
+          <div className="row small"><span className="muted">{ago(a.created)}</span><span className="grow" />
+            <button className="link" onClick={e => { e.stopPropagation(); call('novel.resolveNote', a.id, !a.resolved).then(load); }}>{a.resolved ? 'Reopen' : 'Resolve'}</button>
+            <button className="link" onClick={e => { e.stopPropagation(); call('novel.deleteNote', a.id).then(load); }}>Delete</button></div>
+        </div>
+      ))}
+      {!shown.length && <p className="muted small">No open notes. Flags from the continuity pass land here.</p>}
+    </div>
+  );
+}
+
+// ---------- History ----------
+export function HistoryPanel({ ctx, rel, onRestored }) {
+  const [list, setList] = useState([]);
+  const [preview, setPreview] = useState(null);
+  useEffect(() => { if (rel) call('novel.history', rel).then(setList); }, [rel, ctx.job?.status]);
+  const KIND = { edit: 'You', claude: 'AI', external: 'Outside', baseline: 'First version', restore: 'Restored', rename: 'Renamed', planning: 'Planning' };
+  return (
+    <div className="panel">
+      <h3>History</h3>
+      {list.map(v => (
+        <div key={v.id} className="hist-item" onClick={() => call('novel.version', v.id).then(t => setPreview({ v, t }))}>
+          <span className={`tag k-${v.kind}`}>{KIND[v.kind] || v.kind}</span> <span className="small">{new Date(v.date).toLocaleString()}</span>
+          <div className="small muted">{v.summary}{v.wordsAdded || v.wordsRemoved ? ` · +${v.wordsAdded} / −${v.wordsRemoved}` : ''}</div>
+        </div>
+      ))}
+      {!list.length && <p className="muted small">No history yet.</p>}
+      {preview && <div className="modal" onClick={() => setPreview(null)}><div className="modal-body doc" onClick={e => e.stopPropagation()}>
+        <header><h2>{new Date(preview.v.date).toLocaleString()} · {preview.v.summary}</h2><button className="primary" onClick={() => call('novel.restore', preview.v.id).then(() => { setPreview(null); onRestored(); })}>Restore this version</button><button className="icon" onClick={() => setPreview(null)}>×</button></header>
+        <pre>{preview.t}</pre></div></div>}
+    </div>
+  );
+}
+
+// ---------- Muse ----------
+export function MusePanel({ ctx, getSelection }) {
+  const [m, setM] = useState({ turns: [] });
+  const [text, setText] = useState('');
+  const [live, setLive] = useState(null);
+  const [cancel, setCancel] = useState(null);
+  const box = useRef(null);
+  useEffect(() => { call('muse.get').then(setM); }, []);
+  useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [m, live]);
+  const send = async withSel => {
+    if (!text.trim()) return;
+    const sel = withSel ? getSelection() : '';
+    const q = text.trim(); setText(''); setLive('');
+    setM(x => ({ ...x, turns: [...x.turns, { fromAuthor: true, text: q }] }));
+    const s = streamCall('muse.send', [q, '$sid', sel], t => setLive(l => (l || '') + t));
+    setCancel(() => s.cancel);
+    try { setM(await s.promise); } catch (e) { if (!e.cancelled) ctx.notify(e.message, 'error'); call('muse.get').then(setM); }
+    setLive(null); setCancel(null);
+  };
+  return (
+    <div className="panel chat">
+      <div className="row"><h3>Muse</h3><span className="grow" /><button className="link small" onClick={() => call('muse.clear').then(setM)}>New conversation</button></div>
+      <div className="msgs" ref={box}>
+        {!m.turns.length && <p className="muted small">Brainstorm with an AI that knows your plan and latest chapter: names, what-ifs, how to fix a scene, what could go wrong next.</p>}
+        {m.turns.map((t, i) => <div key={i} className={`msg ${t.fromAuthor ? 'me' : 'ai'}`}>{t.text}</div>)}
+        {live != null && <div className="msg ai">{live || <span className="spinner" />}</div>}
+      </div>
+      <textarea rows={3} value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(false); } }} placeholder="Ask anything… (Enter to send)" />
+      <div className="row">{cancel ? <button onClick={cancel}>Stop</button> : <><button className="primary" onClick={() => send(false)}>Send</button><button onClick={() => send(true)} title="Includes the selected passage">Send with selection</button></>}</div>
+    </div>
+  );
+}
+
+// ---------- Claude agent ----------
+export function AgentPanel({ ctx }) {
+  const [text, setText] = useState('');
+  const claude = ctx.settings.backend !== 'ollama';
+  const running = ctx.job?.status === 'running';
+  return (
+    <div className="panel">
+      <h3>Claude agent</h3>
+      <p className="muted small">Claude works directly in your novel folder (read, search and edit Markdown files only; no internet, no programs). Use it for changes across many files: “rename Tobin to Tomas everywhere”, “add a glossary of every place to the Story Bible”. Every change lands in History.</p>
+      {!claude && <p className="warn">Needs the Claude backend (Settings).</p>}
+      <textarea rows={6} value={text} onChange={e => setText(e.target.value)} placeholder="What should Claude do?" />
+      <button className="primary" disabled={!claude || running || !text.trim()} onClick={() => call('agent.run', text).then(() => setText('')).catch(e => ctx.notify(e.message, 'error'))}>Run</button>
+    </div>
+  );
+}

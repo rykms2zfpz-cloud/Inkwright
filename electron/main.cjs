@@ -1,0 +1,359 @@
+// Inkwright main process: window, IPC, background jobs. Everything that touches files or the AI runs here.
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, powerSaveBlocker, Menu } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const settings = require('./core/settings.cjs');
+const { Novel, createNovel, words } = require('./core/novel.cjs');
+const { Jobs } = require('./core/jobs.cjs');
+const claude = require('./ai/claude.cjs');
+const ollama = require('./ai/ollama.cjs');
+const llm = require('./ai/llm.cjs');
+const planner = require('./core/planner.cjs');
+const pipeline = require('./core/pipeline.cjs');
+const roadmap = require('./core/roadmap.cjs');
+const checks = require('./core/checks.cjs');
+const catalog = require('./core/catalog.cjs');
+const lint = require('./core/lint.cjs');
+const style = require('./core/style.cjs');
+const voice = require('./core/voice.cjs');
+const notes = require('./core/notes.cjs');
+const publish = require('./core/publish.cjs');
+const book = require('./core/book.cjs');
+
+const DEV = !!process.env.INKWRIGHT_DEV;
+let win = null;
+let novel = null;
+let watcher = null;
+let blocker = null;
+const streams = new Map();   // id -> AbortController for chat-style calls
+
+const send = (ch, data) => { if (win && !win.isDestroyed()) win.webContents.send(ch, data); };
+const jobs = new Jobs(snap => send('job', snap));
+
+function keepAwake(on) {
+  if (on && blocker == null) blocker = powerSaveBlocker.start('prevent-app-suspension');
+  if (!on && blocker != null) { powerSaveBlocker.stop(blocker); blocker = null; }
+}
+
+function need() { if (!novel) throw new Error('Open a novel first.'); return novel; }
+
+// ---------- novel watching: files changed outside Inkwright (Claude agent, sync, another editor) ----------
+const ownWrites = new Map();
+function watch(n) {
+  try { watcher?.close(); } catch { /* closed */ }
+  watcher = null;
+  let timer = null;
+  const changed = new Set();
+  try {
+    watcher = fs.watch(n.root, { recursive: true }, (ev, file) => {
+      if (!file) return;
+      const rel = file.split(path.sep).join('/');
+      if (rel.startsWith('.margin') || !/\.md$/i.test(rel) || rel.endsWith('.inkwright-tmp')) return;
+      changed.add(rel);
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const list = [...changed]; changed.clear();
+        for (const r of list) {
+          if (ownWrites.has(r) && Date.now() - ownWrites.get(r) < 3000) continue;
+          if (n.exists(r)) n.adoptExternal(r);
+        }
+        send('files-changed', list);
+      }, 600);
+    });
+  } catch { /* watching is a convenience */ }
+}
+
+function openNovel(dir) {
+  if (!fs.existsSync(dir)) throw new Error('That folder no longer exists.');
+  novel = new Novel(dir);
+  novel.ensure();
+  settings.addRecent(dir);
+  watch(novel);
+  return info();
+}
+
+function info() {
+  const n = need();
+  const chapters = n.chapters().map(c => { const t = n.read(c.path); return { ...c, words: words(t.replace(/^#.*$/m, '')), title: (t.match(/^#\s+(.+)$/m) || [])[1] || c.name }; });
+  const setup = n.load('setup.json', null);
+  return {
+    root: n.root, title: n.title(), chapters, references: n.references(), settings: n.settings,
+    planning: setup ? { started: !!setup.started, done: !!setup.done, adopted: !!setup.adopted } : null,
+    hasBible: n.exists('Story Bible.md') || !!n.readData('brief.md'),
+    totalWords: chapters.reduce((a, c) => a + c.words, 0),
+    wordsToday: n.wordsToday(), streak: n.streak(), dailyGoal: n.schedule().dailyGoal,
+  };
+}
+
+function plannerState() {
+  const n = need();
+  const s = n.load('setup.json', null);
+  if (!s) return null;
+  return { setup: s, summary: planner.summary(s), catalog: { fields: catalog.fields, lists: catalog.lists, topics: catalog.topicsFor(!!s.deep) } };
+}
+
+function plannerTurn(action) {
+  const n = need();
+  return jobs.start('plan', async job => {
+    job.setStage('Claude is thinking…'.replace('Claude', llm.backend() === 'claude' ? 'Claude' : 'The model'));
+    await planner.turn(n, action, { signal: job.signal, onProgress: m => job.setStage(m) });
+    planner.writeDocs(n, n.load('setup.json'));
+    job.result = plannerState();
+  });
+}
+
+function roadmapState() {
+  const n = need();
+  const map = roadmap.normalize(n.load('roadmap.json', null));
+  const chapters = n.chapterPaths();
+  const textOf = p => n.read(p);
+  roadmap.autoPlace(map, chapters);
+  const issues = roadmap.check(map, chapters, textOf, roadmap.mentions(map, chapters, textOf), n.settings);
+  return { map, chapters, issues, unmapped: roadmap.unmapped(map, chapters, textOf), kinds: roadmap.KINDS, links: roadmap.LINKS };
+}
+
+function stream(id, fn) {
+  const c = new AbortController();
+  streams.set(id, c);
+  return fn(c.signal, t => send('stream', { id, token: t })).finally(() => streams.delete(id));
+}
+
+async function printPDF(html, w, h, out) {
+  const tmp = path.join(app.getPath('temp'), `inkwright-print-${Date.now()}.html`);
+  fs.writeFileSync(tmp, html, 'utf8');
+  const pw = new BrowserWindow({ show: false, webPreferences: { offscreen: true, javascript: false } });
+  try {
+    await pw.loadFile(tmp);
+    const pdf = await pw.webContents.printToPDF({ pageSize: { width: w, height: h }, printBackground: true, preferCSSPageSize: true, margins: { marginType: 'none' } });
+    fs.writeFileSync(out, pdf);
+  } finally { pw.destroy(); try { fs.unlinkSync(tmp); } catch { /* gone */ } }
+}
+
+async function saveDialog(title, defaultPath, filters) {
+  const r = await dialog.showSaveDialog(win, { title, defaultPath, filters });
+  return r.canceled ? null : r.filePath;
+}
+
+// ---------- the API the window calls ----------
+const api = {
+  // app & AI
+  'app.version': () => app.getVersion(),
+  'settings.get': () => settings.get(),
+  'settings.set': patch => settings.set(patch),
+  'ai.status': () => llm.status(),
+  'claude.login': () => { claude.login(); return true; },
+  'ollama.start': () => ollama.ensureRunning(),
+  'ollama.pull': model => jobs.start('download', async job => {
+    job.setStage(`Downloading ${model}`);
+    await ollama.pull(settings.get().ollamaHost, model, { signal: job.signal, onProgress: ({ status: st, completed: done, total }) => { job.progress = total ? done / total : 0; job.stage = `${st}${total ? ` ${Math.round((done / total) * 100)}%` : ''}`; job.changed(); } });
+    settings.set({ ollamaModel: model });
+  }).snapshot(),
+  'shell.open': url => { if (/^https?:\/\//.test(url)) shell.openExternal(url); },
+  'shell.reveal': rel => shell.showItemInFolder(rel ? need().abs(rel) : need().root),
+  'dialog.folder': async title => { const r = await dialog.showOpenDialog(win, { title, properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? null : r.filePaths[0]; },
+  'dialog.files': async (title, exts) => { const r = await dialog.showOpenDialog(win, { title, properties: ['openFile', 'multiSelections'], filters: exts ? [{ name: 'Files', extensions: exts }] : [] }); return r.canceled ? [] : r.filePaths; },
+  'clipboard.write': (text, html) => { clipboard.write(html ? { text, html } : { text }); return true; },
+
+  // library
+  'library.list': () => {
+    const s = settings.get();
+    const seen = new Set();
+    const out = [];
+    const add = (dir, recent) => {
+      const k = path.resolve(dir).toLowerCase();
+      if (seen.has(k) || !fs.existsSync(dir)) return;
+      seen.add(k);
+      const n = new Novel(dir);
+      const ch = n.chapters();
+      let mtime = 0; try { mtime = fs.statSync(dir).mtimeMs; } catch { /* none */ }
+      out.push({ root: dir, title: n.title(), chapters: ch.length, recent, mtime, planned: !!n.load('setup.json', null)?.done });
+    };
+    for (const r of s.recent || []) add(r, true);
+    try { for (const d of fs.readdirSync(s.novelsFolder, { withFileTypes: true })) if (d.isDirectory() && !d.name.startsWith('.')) add(path.join(s.novelsFolder, d.name), false); } catch { /* no folder yet */ }
+    return out;
+  },
+  'library.create': ({ title, spark, deep, parent }) => {
+    const dir = parent || settings.get().novelsFolder;
+    fs.mkdirSync(dir, { recursive: true });
+    const n = createNovel(dir, title);
+    const s = planner.fresh(title, { spark: spark || '', deep: !!deep });
+    n.store('setup.json', s);
+    return openNovel(n.root);
+  },
+  'library.open': dir => openNovel(dir),
+  'library.forget': dir => { settings.set({ recent: (settings.get().recent || []).filter(r => r !== dir) }); return true; },
+  'library.close': () => { novel = null; try { watcher?.close(); } catch { /* closed */ } return true; },
+
+  // novel & chapters
+  'novel.info': () => info(),
+  'novel.read': rel => need().read(rel),
+  'novel.save': (rel, text, kind = 'edit') => { ownWrites.set(rel, Date.now()); return need().write(rel, text, kind); },
+  'novel.newChapter': title => { const n = need(); const rel = n.nextChapterPath(title || 'Untitled'); ownWrites.set(rel, Date.now()); n.write(rel, `# ${title || 'Untitled'}\n\n`, 'edit', 'New chapter'); return rel; },
+  'novel.newReference': name => { const n = need(); const rel = `Reference Material/${name.replace(/[\\/:*?"<>|]/g, '-')}.md`; if (!n.exists(rel)) n.write(rel, `# ${name}\n\n`, 'edit', 'New note'); return rel; },
+  'novel.rename': (rel, title) => { const n = need(); ownWrites.set(rel, Date.now()); return n.renameChapter(rel, title); },
+  'novel.remove': rel => need().removeChapter(rel),
+  'novel.settings': patch => { need().saveSettings(patch); return need().settings; },
+  'novel.history': rel => need().versions().filter(v => !rel || v.path === rel).reverse(),
+  'novel.version': id => { const n = need(); const v = n.versions().find(x => x.id === id); return v ? n.versionText(v) : null; },
+  'novel.restore': id => { const n = need(); const v = n.versions().find(x => x.id === id); if (!v) throw new Error('Version not found.'); ownWrites.set(v.path, Date.now()); n.write(v.path, n.versionText(v), 'restore', `Restored the version from ${new Date(v.date).toLocaleString()}`); return v.path; },
+  'novel.annotations': rel => need().load('annotations.json', []).filter(a => !rel || a.path === rel),
+  'novel.annotate': (rel, quote, note) => { const n = need(); const t = n.read(rel); const i = t.indexOf(quote); const list = n.load('annotations.json', []); list.push({ id: require('./core/novel.cjs').uuid(), path: rel, kind: 'note', anchor: { quote, prefix: t.slice(Math.max(0, i - 32), i), suffix: t.slice(i + quote.length, i + quote.length + 32), hint: Math.max(0, i) }, note, created: new Date().toISOString(), resolved: false, exported: false }); n.store('annotations.json', list); return list.filter(a => a.path === rel); },
+  'novel.resolveNote': (id, resolved = true) => { const n = need(); const list = n.load('annotations.json', []); const a = list.find(x => x.id === id); if (a) a.resolved = resolved; n.store('annotations.json', list); return true; },
+  'novel.deleteNote': id => { const n = need(); n.store('annotations.json', n.load('annotations.json', []).filter(x => x.id !== id)); return true; },
+  'novel.lessons': text => { const n = need(); if (text != null) n.writeData('lessons.md', text); return n.readData('lessons.md'); },
+
+  // planning
+  'plan.state': () => plannerState(),
+  'plan.start': ({ spark, deep, adopt }) => {
+    const n = need();
+    if (!n.load('setup.json', null) || adopt) n.store('setup.json', planner.fresh(n.title(), { spark: spark || '', deep: !!deep, adopted: !!adopt || n.chapters().length > 0, chapterOffset: n.chapters().length }));
+    if (adopt) return plannerTurn(planner.adoptMessage(n)).snapshot();
+    return plannerState();
+  },
+  'plan.answer': (picked, comment) => { const n = need(); const s = n.load('setup.json'); const m = planner.answerAction(s, picked, comment); n.store('setup.json', s); return plannerTurn(m).snapshot(); },
+  'plan.action': action => plannerTurn(action).snapshot(),   // [MORE] / [YOU DECIDE] / [FILL] / [JUMP] topic / [REVIEW]
+  'plan.setField': (key, value) => { const n = need(); const s = n.load('setup.json'); s.values[key] = value; if (!value) delete s.values[key]; s.edited = [...new Set([...(s.edited || []), key])]; s.reviewed = false; n.store('setup.json', s); planner.writeDocs(n, s); return plannerState(); },
+  'plan.setEntry': (list, name, fields, rename) => { const n = need(); const s = n.load('setup.json'); planner.upsert(s, list, name, rename, fields); s.edited = [...new Set([...(s.edited || []), `${list}:${rename || name}`])]; s.reviewed = false; n.store('setup.json', s); planner.writeDocs(n, s); planner.syncRoadmap(n, s); return plannerState(); },
+  'plan.removeEntry': (list, name) => { const n = need(); const s = n.load('setup.json'); s.lists[list] = (s.lists[list] || []).filter(e => e.name !== name); s.edited = [...new Set([...(s.edited || []), `${list}:${name}`])]; n.store('setup.json', s); planner.writeDocs(n, s); planner.syncRoadmap(n, s); return plannerState(); },
+  'plan.dismissFlag': id => { const n = need(); const s = n.load('setup.json'); const f = (s.flags || []).find(x => x.id === id); s.flags = (s.flags || []).filter(x => x.id !== id); if (f) s.edited = [...new Set([...(s.edited || []), `accepted:${f.about} (${f.note.slice(0, 80)})`])]; n.store('setup.json', s); return plannerState(); },
+  'plan.acceptIssue': id => { const n = need(); const s = n.load('setup.json'); s.accepted = [...new Set([...(s.accepted || []), id])]; n.store('setup.json', s); return plannerState(); },
+  'plan.finish': () => { planner.finish(need()); return plannerState(); },
+  'plan.preview': doc => planner.render(doc, need().load('setup.json')),
+  'plan.reopen': () => { const n = need(); const s = n.load('setup.json'); s.done = false; s.reviewed = false; n.store('setup.json', s); return plannerState(); },
+
+  // writing
+  'write.next': kind => pipeline.nextInfo(need(), kind || 'auto'),
+  'write.chapter': ({ kind, extra }) => jobs.start('write', job => pipeline.writeChapter(need(), job, { kind, extra })).snapshot(),
+  'write.loop': ({ kind, extra }) => jobs.start('loop', job => pipeline.writeLoop(need(), job, { kind, extra, keepAwake })).snapshot(),
+  'write.revise': (rel, note) => jobs.start('revise', async job => { job.result = await pipeline.reviseChapter(need(), rel, job, note); }).snapshot(),
+  'write.rewrite': (id, passage, instruction, context) => stream(id, (signal, onToken) => pipeline.rewritePassage(need(), passage, instruction, { signal, onToken, context })),
+  'write.log': () => pipeline.chapterLog(need()),
+  'write.ledger': value => { const n = need(); if (value) { n.store('ledger.json', value); n.write('Progression Ledger.md', pipeline.renderLedger(value, n.title()), 'edit', 'Ledger edited in Inkwright'); } return n.load('ledger.json', { current: {}, perChapter: [], items: [] }); },
+  'job.current': () => jobs.current?.snapshot() || null,
+  'job.cancel': () => { jobs.current?.cancel(); return true; },
+  'job.stopAfter': () => { if (jobs.current) { jobs.current.stopAfter = true; jobs.current.say('Will stop after this chapter.', 'warn'); } return true; },
+  'stream.cancel': id => { streams.get(id)?.abort(); return true; },
+  'agent.run': prompt => jobs.start('agent', async job => {
+    if (llm.backend() !== 'claude') throw new Error('The Claude agent needs the Claude backend (Settings).');
+    const n = need();
+    job.setStage('Claude is working in your novel folder');
+    const r = await claude.agent({ prompt, cwd: n.root, signal: job.signal, onLine: l => job.say(l.text, l.kind === 'tool' ? 'tool' : 'info'),
+      system: `You are working inside the folder of the novel "${n.title()}" for its author. Chapters are Markdown files in "${n.chapterFolder()}"; the Story Bible, Style Guide and Series Planning are in the root; Inkwright's data is in .margin (don't edit JSON there unless asked). Do exactly what the author asks, change only what is needed, keep canon, and say briefly what you changed. Apply the anti-AI style rules to anything you write:\n${require('./core/knowledge.cjs').antiAISheet()}` });
+    for (const c of n.chapterPaths()) n.adoptExternal(c, 'Changed by the Claude agent');
+    job.result = r;
+    job.say(r.text, 'headline');
+  }).snapshot(),
+
+  // roadmap
+  'roadmap.state': () => roadmapState(),
+  'roadmap.save': map => { const n = need(); n.store('roadmap.json', roadmap.normalize(map)); n.writeData('ROADMAP.md', roadmap.markdown(map, n.chapterPaths(), n.title(), [])); return roadmapState(); },
+  'roadmap.settle': (accept, reject) => { const n = need(); const map = roadmap.settle(roadmap.normalize(n.load('roadmap.json', null)), { accept, reject }); n.store('roadmap.json', map); return roadmapState(); },
+  'roadmap.ignore': (id, untilChapter) => { const n = need(); const map = roadmap.normalize(n.load('roadmap.json', null)); map.ignored = [...(map.ignored || []).filter(x => x.split('@')[0] !== id), untilChapter ? `${id}@${untilChapter}` : id]; n.store('roadmap.json', map); return roadmapState(); },
+  'roadmap.map': paths => jobs.start('map', async job => {
+    const n = need();
+    const list = paths?.length ? paths : roadmapState().unmapped;
+    let i = 0;
+    for (const p of list) {
+      i++; job.setStage(`Mapping ${p.split('/').pop()} (${i} of ${list.length})`); job.progress = (i - 1) / list.length;
+      const c = await pipeline.mapChapter(n, p, job);
+      job.say(`${p.split('/').pop()}: ${c.newNodes} new nodes, ${c.newLinks} links proposed.`);
+    }
+    job.result = roadmapState();
+  }).snapshot(),
+
+  // style & voice
+  'style.run': text => style.run(need(), text),
+  'style.lint': text => lint.check(text, lint.countWords(text), { banned: (need().load('setup.json', null)?.lists?.banned || []).map(e => e.name) }),
+  'style.stats': text => style.stats(text, need().settings),
+  'style.checks': () => style.checks(need()),
+  'style.feedback': (checkId, action, excerpt, forever) => { style.feedback(need(), checkId, action, excerpt, forever); return true; },
+  'style.toggle': (id, on) => { style.toggle(need(), id, on); return style.checks(need()); },
+  'style.reset': id => { style.resetLearning(need(), id); return style.checks(need()); },
+  'style.saveRule': rule => { style.saveCustom(need(), rule); return style.checks(need()); },
+  'style.removeRule': id => { style.removeCustom(need(), id); return style.checks(need()); },
+  'style.canon': text => { const n = need(); const c = checks.canonFrom(n.load('setup.json', null), roadmap.normalize(n.load('roadmap.json', null))); return checks.canonHits(text, c); },
+  'voice.summary': () => voice.summary(need()),
+  'voice.createFromFiles': async (name, files) => { const sources = []; for (const f of files) sources.push({ name: path.basename(f), text: await voice.readSample(f) }); const p = voice.create(need(), name, sources); return { ...voice.summary(need()), created: p.id }; },
+  'voice.createFromChapters': (name, rels) => { const n = need(); const p = voice.create(n, name, rels.map(r => ({ name: r, text: n.read(r) }))); return { ...voice.summary(n), created: p.id }; },
+  'voice.createFromText': (name, text) => { const p = voice.create(need(), name, [{ name: 'Pasted text', text }]); return { ...voice.summary(need()), created: p.id }; },
+  'voice.describe': (id, sid) => stream(sid, (signal, onToken) => voice.describe(need(), id, { signal, onToken })).then(() => voice.summary(need())),
+  'voice.setActive': id => { voice.setActive(need(), id); return voice.summary(need()); },
+  'voice.remove': id => { voice.remove(need(), id); return voice.summary(need()); },
+  'voice.compare': (id, text) => { const p = require('./core/voice.cjs'); const n = need(); const all = n.load('voice-profiles.json', { profiles: [] }).profiles; const prof = all.find(x => x.id === id); if (!prof) throw new Error('No such voice profile.'); return p.compare(prof, text); },
+
+  // notes desk & muse
+  'notes.desk': () => notes.desk(need()),
+  'notes.send': (text, sid) => stream(sid, signal => notes.send(need(), text, { signal })),
+  'notes.apply': (id, edited) => notes.applyProposal(need(), id, edited),
+  'notes.skip': id => notes.skipProposal(need(), id),
+  'notes.clear': () => notes.clearDesk(need()),
+  'muse.get': () => notes.muse(need()),
+  'muse.send': (text, sid, selection) => stream(sid, (signal, onToken) => notes.museSend(need(), text, { signal, onToken, selection })),
+  'muse.clear': () => notes.museClear(need()),
+
+  // publishing
+  'publish.platforms': () => publish.PLATFORMS,
+  'publish.plan': () => publish.plan(need()),
+  'publish.copy': (rel, platform, opts) => {
+    const f = publish.format(need(), rel, platform, opts);
+    const wrap = (h, t) => [f.before && (h ? `<p>${f.before.replace(/\n/g, '<br>')}</p><hr>` : f.before + '\n\n---\n\n'), h ? f.html : t, f.after && (h ? `<hr><p>${f.after.replace(/\n/g, '<br>')}</p>` : '\n\n---\n\n' + f.after)].filter(Boolean).join('\n');
+    if (f.html) clipboard.write({ html: wrap(true), text: wrap(false, f.text) }); else clipboard.write({ text: wrap(false, f.text) });
+    return { title: f.title, words: f.words, tip: f.tip };
+  },
+  'publish.posted': (rel, on) => publish.markPosted(need(), rel, on),
+  'publish.schedule': patch => publish.setSchedule(need(), patch),
+  'publish.notes': value => { const n = need(); if (value) publish.saveAuthorNotes(n, value); return publish.authorNotes(n); },
+
+  // book export
+  'book.settings': patch => (patch ? book.saveBookSettings(need(), patch) : book.bookSettings(need())),
+  'book.trims': () => book.TRIMS,
+  'book.pickCover': async () => { const r = await dialog.showOpenDialog(win, { title: 'Cover image', filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png'] }], properties: ['openFile'] }); if (r.canceled) return book.bookSettings(need()); return book.saveBookSettings(need(), { cover: r.filePaths[0] }); },
+  'book.epub': async () => { const n = need(); const out = await saveDialog('Save e-book', path.join(n.root, `${book.bookSettings(n).title}.epub`), [{ name: 'EPUB', extensions: ['epub'] }]); if (!out) return null; const r = await book.epub(n, out); shell.showItemInFolder(out); return r; },
+  'book.pdf': async () => { const n = need(); const b = book.bookSettings(n); const out = await saveDialog('Save print PDF', path.join(n.root, `${b.title} (${b.trim}).pdf`), [{ name: 'PDF', extensions: ['pdf'] }]); if (!out) return null; const p = book.printHTML(n); await printPDF(p.html, p.width, p.height, out); shell.openPath(out); return { file: out, chapters: p.chapters, words: p.words }; },
+  'book.previewHTML': () => book.printHTML(need()).html,
+  'book.manuscript': async fmt => { const n = need(); const out = await saveDialog('Save manuscript', path.join(n.root, `${n.title()} manuscript.${fmt === 'txt' ? 'txt' : 'md'}`), [{ name: fmt === 'txt' ? 'Text' : 'Markdown', extensions: [fmt === 'txt' ? 'txt' : 'md'] }]); if (!out) return null; fs.writeFileSync(out, book.manuscript(n, fmt), 'utf8'); shell.showItemInFolder(out); return { file: out }; },
+};
+
+ipcMain.handle('call', async (_e, name, args) => {
+  const fn = api[name];
+  if (!fn) throw new Error(`Unknown call: ${name}`);
+  try { return { ok: true, value: await fn(...(args || [])) }; }
+  catch (e) { return { ok: false, error: e.message || String(e), cancelled: !!e.cancelled }; }
+});
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1440, height: 920, minWidth: 980, minHeight: 640, title: 'Inkwright', backgroundColor: '#f6f3ee', show: false,
+    icon: path.join(__dirname, '..', 'resources', 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: true, spellcheck: true },
+  });
+  win.once('ready-to-show', () => win.show());
+  // Links open in the user's browser, never inside Inkwright.
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('http://localhost:5199') && !url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
+  // The feedback browser (webview) gets its own persistent session; popups from it open in the system browser.
+  win.webContents.on('did-attach-webview', (_e, wc) => wc.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) wc.loadURL(url); return { action: 'deny' }; }));
+  win.webContents.on('context-menu', (_e, p) => {
+    const items = [];
+    for (const s of (p.dictionarySuggestions || []).slice(0, 6)) items.push({ label: s, click: () => win.webContents.replaceMisspelling(s) });
+    if (p.misspelledWord) items.push({ label: 'Add to dictionary', click: () => win.webContents.session.addWordToSpellCheckerDictionary(p.misspelledWord) }, { type: 'separator' });
+    if (p.isEditable || p.selectionText) items.push({ role: 'cut', enabled: p.isEditable }, { role: 'copy' }, { role: 'paste', enabled: p.isEditable });
+    if (items.length) Menu.buildFromTemplate(items).popup();
+  });
+  if (DEV) win.loadURL('http://localhost:5199');
+  else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+}
+
+app.whenReady().then(() => {
+  settings.init(app.getPath('userData'));
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: 'File', submenu: [{ role: 'quit', label: 'Exit' }] },
+    { label: 'Edit', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
+    { label: 'View', submenu: [{ role: 'reload' }, ...(DEV ? [{ role: 'toggleDevTools' }] : []), { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }] },
+    { label: 'Help', submenu: [{ label: 'Claude Code sign-in help', click: () => shell.openExternal('https://docs.claude.com/en/docs/claude-code/setup') }, { label: 'Ollama', click: () => shell.openExternal('https://ollama.com/download') }] },
+  ]));
+  createWindow();
+  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+});
+
+app.on('window-all-closed', () => { jobs.current?.cancel(); keepAwake(false); app.quit(); });

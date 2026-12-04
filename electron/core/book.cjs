@@ -1,0 +1,125 @@
+// Book export (from Margin's Book/Export): an EPUB 3 e-book and print-ready HTML that the main process turns into a
+// PDF at a trim size (via Chromium's printToPDF), with title page, copyright, dedication, contents and chapters.
+const fs = require('fs');
+const path = require('path');
+const JSZip = require('jszip');
+const md = require('./md.cjs');
+const { uuid, words } = require('./novel.cjs');
+
+const TRIMS = { '5x8': [5, 8], '5.25x8': [5.25, 8], '5.5x8.5': [5.5, 8.5], '6x9': [6, 9], a5: [5.83, 8.27] };
+
+function bookSettings(novel) {
+  const s = novel.load('book.json', {});
+  return { title: novel.title(), subtitle: '', author: '', publisher: '', year: String(new Date().getFullYear()), language: 'en',
+    dedication: '', afterword: '', cover: '', trim: '6x9', font: 'Georgia', fontSize: 11, toc: true, chapters: null, sceneBreak: '* * *', ...s };
+}
+function saveBookSettings(novel, patch) { novel.store('book.json', { ...novel.load('book.json', {}), ...patch }); return bookSettings(novel); }
+
+function chapterList(novel, b) {
+  const all = novel.chapters();
+  const pick = Array.isArray(b.chapters) && b.chapters.length ? all.filter(c => b.chapters.includes(c.path)) : all;
+  return pick.map((c, i) => {
+    const src = novel.read(c.path);
+    return { path: c.path, title: md.titleOf(src, c.name), html: md.toHTML(src, { dropFirstHeading: true, sceneBreak: `<p class="scene-break">${md.escHTML(b.sceneBreak)}</p>` }), words: words(md.toText(src)), n: i + 1 };
+  });
+}
+
+const EBOOK_CSS = `body{font-family:serif;line-height:1.5;margin:0 5%}h1{text-align:center;margin:2em 0 1.5em;font-weight:normal}p{text-indent:1.4em;margin:0}h1+p,.scene-break+p,pre+p,table+p{text-indent:0}
+.scene-break{text-align:center;text-indent:0;margin:1em 0}pre.system{font-family:monospace;font-size:.85em;white-space:pre-wrap;border:1px solid #999;padding:.5em;margin:1em 0}
+.title{text-align:center;margin-top:30%}.title h1{font-size:2em}.center{text-align:center;text-indent:0}blockquote{margin:1em 2em;font-style:italic}`;
+
+const xhtml = (title, body, lang) => `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}">\n<head><meta charset="utf-8"/><title>${md.escHTML(title)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body>\n${body}\n</body>\n</html>`;
+// XHTML wants self-closed void tags.
+const xml = h => h.replace(/<(hr|br)\s*>/g, '<$1 />').replace(/&nbsp;/g, '&#160;');
+
+async function epub(novel, outFile) {
+  const b = bookSettings(novel);
+  const chapters = chapterList(novel, b);
+  if (!chapters.length) throw new Error('There are no chapters to export.');
+  const zip = new JSZip();
+  zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
+  zip.file('META-INF/container.xml', '<?xml version="1.0"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+  const id = 'urn:uuid:' + (novel.load('book.json', {}).uuid || (() => { const u = uuid().toLowerCase(); saveBookSettings(novel, { uuid: u }); return u; })());
+  const files = [];
+  const add = (name, title, body, props) => { zip.file(`OEBPS/${name}`, xhtml(title, xml(body), b.language)); files.push({ name, title, props }); };
+  let coverItem = '';
+  if (b.cover && fs.existsSync(b.cover)) {
+    const ext = path.extname(b.cover).toLowerCase() === '.png' ? 'png' : 'jpeg';
+    zip.file(`OEBPS/cover.${ext === 'png' ? 'png' : 'jpg'}`, fs.readFileSync(b.cover));
+    coverItem = `<item id="cover-image" href="cover.${ext === 'png' ? 'png' : 'jpg'}" media-type="image/${ext}" properties="cover-image"/>`;
+    add('cover.xhtml', 'Cover', `<div style="text-align:center"><img src="cover.${ext === 'png' ? 'png' : 'jpg'}" alt="Cover" style="max-width:100%;max-height:100%"/></div>`);
+  }
+  add('title.xhtml', b.title, `<div class="title"><h1>${md.escHTML(b.title)}</h1>${b.subtitle ? `<p class="center">${md.escHTML(b.subtitle)}</p>` : ''}${b.author ? `<p class="center" style="margin-top:3em">${md.escHTML(b.author)}</p>` : ''}</div>`);
+  add('copyright.xhtml', 'Copyright', `<p class="center" style="margin-top:40%">Copyright © ${md.escHTML(b.year)} ${md.escHTML(b.author || '')}</p><p class="center">All rights reserved.</p>${b.publisher ? `<p class="center">${md.escHTML(b.publisher)}</p>` : ''}`);
+  if (b.dedication) add('dedication.xhtml', 'Dedication', `<p class="center" style="margin-top:30%;font-style:italic">${md.inline(b.dedication)}</p>`);
+  chapters.forEach((c, i) => add(`ch${String(i + 1).padStart(3, '0')}.xhtml`, c.title, `<h1>${md.escHTML(c.title)}</h1>\n${c.html}`));
+  if (b.afterword) add('afterword.xhtml', 'Afterword', `<h1>Afterword</h1>\n${md.toHTML(b.afterword)}`);
+  const nav = `<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>${files.filter(f => f.name !== 'cover.xhtml').map(f => `<li><a href="${f.name}">${md.escHTML(f.title)}</a></li>`).join('')}</ol></nav>`;
+  zip.file('OEBPS/nav.xhtml', xhtml('Contents', nav, b.language));
+  zip.file('OEBPS/style.css', EBOOK_CSS);
+  const manifest = files.map((f, i) => `<item id="f${i}" href="${f.name}" media-type="application/xhtml+xml"/>`).join('\n');
+  const spine = files.map((f, i) => `<itemref idref="f${i}"/>`).join('\n');
+  const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  zip.file('OEBPS/content.opf', `<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="${b.language}">
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+<dc:identifier id="bookid">${id}</dc:identifier><dc:title>${md.escHTML(b.title)}</dc:title><dc:language>${b.language}</dc:language>
+${b.author ? `<dc:creator>${md.escHTML(b.author)}</dc:creator>` : ''}${b.publisher ? `<dc:publisher>${md.escHTML(b.publisher)}</dc:publisher>` : ''}
+<meta property="dcterms:modified">${now}</meta>${coverItem ? '<meta name="cover" content="cover-image"/>' : ''}
+</metadata>
+<manifest>
+<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+<item id="css" href="style.css" media-type="text/css"/>
+${coverItem}
+${manifest}
+</manifest>
+<spine>
+${spine}
+</spine>
+</package>`);
+  const buf = await zip.generateAsync({ type: 'nodebuffer', mimeType: 'application/epub+zip', compression: 'DEFLATE' });
+  fs.writeFileSync(outFile, buf);
+  return { file: outFile, chapters: chapters.length, words: chapters.reduce((a, c) => a + c.words, 0) };
+}
+
+/** Print-ready HTML for printToPDF: mirrored margins, running heads via @page, chapters on a new page. */
+function printHTML(novel) {
+  const b = bookSettings(novel);
+  const chapters = chapterList(novel, b);
+  if (!chapters.length) throw new Error('There are no chapters to export.');
+  const [w, h] = TRIMS[b.trim] || TRIMS['6x9'];
+  const font = String(b.font || 'Georgia').replace(/[;"{}]/g, '');
+  const css = `@page{size:${w}in ${h}in;margin:0.75in 0.6in 0.8in 0.75in}
+@page :left{margin-left:0.6in;margin-right:0.75in}
+html{font-family:"${font}",Georgia,serif;font-size:${Number(b.fontSize) || 11}pt;line-height:1.38;color:#000;-webkit-print-color-adjust:exact}
+body{margin:0;hyphens:auto;text-align:justify}
+p{margin:0;text-indent:1.5em;orphans:2;widows:2}h1+p,.scene-break+p,pre+p,.first{text-indent:0}
+.page{break-after:page}.chapter{break-before:page;padding-top:1.4in}
+.chapter h1{font-weight:normal;font-size:1.6em;text-align:center;margin:0 0 .3em}.chapter .num{text-align:center;text-transform:uppercase;letter-spacing:.2em;font-size:.8em;margin-bottom:.4em;text-indent:0}
+.chapter h1 + p::first-line{font-variant:small-caps}
+.scene-break{text-align:center;text-indent:0;margin:.8em 0}
+pre.system{font-family:Consolas,monospace;font-size:.8em;white-space:pre-wrap;border:1px solid #444;padding:.4em .6em;margin:.8em 0;break-inside:avoid;text-align:left}
+.title{text-align:center;padding-top:2.2in}.title h1{font-size:2.4em;font-weight:normal;margin:0}.title .sub{font-style:italic;margin-top:.6em}.title .by{margin-top:2in;font-size:1.2em}
+.copy{padding-top:5in;font-size:.8em;text-align:center}.copy p,.ded p,.toc p{text-indent:0}.ded{text-align:center;padding-top:2.4in;font-style:italic}
+.toc{padding-top:1in}.toc h2{text-align:center;font-weight:normal}.toc p{display:flex;gap:.5em;margin:.2em 0}.toc span{flex:1;border-bottom:1px dotted #999}
+blockquote{margin:1em 2em;font-style:italic}`;
+  const parts = [`<section class="title page"><h1>${md.escHTML(b.title)}</h1>${b.subtitle ? `<div class="sub">${md.escHTML(b.subtitle)}</div>` : ''}${b.author ? `<div class="by">${md.escHTML(b.author)}</div>` : ''}</section>`,
+    `<section class="copy page"><p>Copyright © ${md.escHTML(b.year)} ${md.escHTML(b.author || '')}</p><p>All rights reserved.</p>${b.publisher ? `<p>${md.escHTML(b.publisher)}</p>` : ''}</section>`];
+  if (b.dedication) parts.push(`<section class="ded page"><p>${md.inline(b.dedication)}</p></section>`);
+  if (b.toc) parts.push(`<section class="toc page"><h2>Contents</h2>${chapters.map(c => `<p>${md.escHTML(c.title)}</p>`).join('')}</section>`);
+  for (const c of chapters) parts.push(`<section class="chapter"><p class="num">Chapter ${c.n}</p><h1>${md.escHTML(c.title)}</h1>${c.html}</section>`);
+  if (b.afterword) parts.push(`<section class="chapter"><h1>Afterword</h1>${md.toHTML(b.afterword)}</section>`);
+  return { html: `<!DOCTYPE html><html lang="${b.language}"><head><meta charset="utf-8"><title>${md.escHTML(b.title)}</title><style>${css}</style></head><body>${parts.join('\n')}</body></html>`,
+    width: w, height: h, chapters: chapters.length, words: chapters.reduce((a, c) => a + c.words, 0) };
+}
+
+/** One Markdown or plain-text manuscript file. */
+function manuscript(novel, format = 'md') {
+  const b = bookSettings(novel);
+  const chapters = novel.chapters().filter(c => !Array.isArray(b.chapters) || !b.chapters.length || b.chapters.includes(c.path));
+  const body = chapters.map(c => novel.read(c.path).trim()).join('\n\n\n');
+  const head = `# ${b.title}\n\n${b.author ? `by ${b.author}\n\n` : ''}`;
+  return format === 'txt' ? md.toText(head + body) : head + body;
+}
+
+module.exports = { TRIMS, bookSettings, saveBookSettings, epub, printHTML, manuscript, chapterList };

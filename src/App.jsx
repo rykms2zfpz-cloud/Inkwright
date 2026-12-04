@@ -1,0 +1,90 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import { call, on } from './api.js';
+import Home from './views/Home.jsx';
+import Planner from './views/Planner.jsx';
+import Write from './views/Write.jsx';
+import Roadmap from './views/Roadmap.jsx';
+import StyleLab from './views/StyleLab.jsx';
+import Notes from './views/Notes.jsx';
+import Publish from './views/Publish.jsx';
+import Book from './views/Book.jsx';
+import Settings from './views/Settings.jsx';
+import JobPanel from './components/JobPanel.jsx';
+import { AIBadge } from './components/AISetup.jsx';
+
+const NAV = [
+  ['plan', 'Plan', '✎'], ['write', 'Write', '¶'], ['roadmap', 'Roadmap', '⟿'], ['style', 'Style & voice', '♪'],
+  ['notes', 'Notes desk', '✉'], ['publish', 'Publish', '⇪'], ['book', 'Book', '❒'],
+];
+
+export default function App() {
+  const [settings, setSettings] = useState(null);
+  const [ai, setAI] = useState(null);
+  const [novel, setNovel] = useState(null);
+  const [view, setView] = useState('home');
+  const [job, setJob] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [openFile, setOpenFile] = useState(null);
+
+  const refreshAI = useCallback(() => call('ai.status').then(setAI).catch(() => {}), []);
+  const refreshNovel = useCallback(() => call('novel.info').then(setNovel).catch(() => setNovel(null)), []);
+
+  useEffect(() => {
+    call('settings.get').then(s => { setSettings(s); document.documentElement.dataset.theme = s.theme; });
+    refreshAI();
+    call('job.current').then(setJob);
+    const offJob = on('job', setJob);
+    const offFiles = on('files-changed', () => refreshNovel());
+    return () => { offJob(); offFiles(); };
+  }, []);
+
+  useEffect(() => {
+    if (job && job.status !== 'running' && ['write', 'loop', 'plan', 'map', 'revise', 'agent'].includes(job.kind)) refreshNovel();
+  }, [job?.status, job?.chapters?.length]);
+
+  const notify = useCallback((msg, kind = 'info') => { setToast({ msg, kind }); setTimeout(() => setToast(t => (t?.msg === msg ? null : t)), kind === 'error' ? 7000 : 3500); }, []);
+  const saveSettings = async patch => { const s = await call('settings.set', patch); setSettings(s); document.documentElement.dataset.theme = s.theme; return s; };
+
+  const opened = info => {
+    setNovel(info);
+    setView(info.planning && !info.planning.done && !info.chapters.length ? 'plan' : info.chapters.length ? 'write' : 'plan');
+  };
+  const close = async () => { await call('library.close'); setNovel(null); setView('home'); };
+  const ctx = { settings, saveSettings, ai, refreshAI, novel, refreshNovel, job, notify, setView, openFile, setOpenFile };
+
+  if (!settings) return <div className="splash">Inkwright</div>;
+
+  return (
+    <div className="app">
+      <aside className="nav">
+        <div className="brand" onClick={() => setView(novel ? 'write' : 'home')}>Inkwright</div>
+        <button className={view === 'home' ? 'on' : ''} onClick={() => setView('home')}><span>⌂</span>Library</button>
+        {novel && <>
+          <div className="nav-title" title={novel.root}>{novel.title}</div>
+          {NAV.map(([id, label, icon]) => <button key={id} className={view === id ? 'on' : ''} onClick={() => setView(id)}><span>{icon}</span>{label}</button>)}
+        </>}
+        <div className="grow" />
+        {novel && <div className="nav-stats">
+          <div><b>{novel.totalWords.toLocaleString('en')}</b> words · {novel.chapters.length} ch.</div>
+          <div>Today {Math.max(0, novel.wordsToday.mine + novel.wordsToday.outside).toLocaleString('en')} / {(novel.dailyGoal || 1500).toLocaleString('en')}{novel.streak ? ` · 🔥 ${novel.streak}` : ''}</div>
+        </div>}
+        <AIBadge ai={ai} settings={settings} onClick={() => setView('settings')} />
+        <button className={view === 'settings' ? 'on' : ''} onClick={() => setView('settings')}><span>⚙</span>Settings</button>
+        {novel && <button onClick={close}><span>×</span>Close novel</button>}
+      </aside>
+      <main className="main">
+        {view === 'home' && <Home ctx={ctx} onOpen={opened} />}
+        {view === 'settings' && <Settings ctx={ctx} />}
+        {novel && view === 'plan' && <Planner ctx={ctx} />}
+        {novel && view === 'write' && <Write ctx={ctx} />}
+        {novel && view === 'roadmap' && <Roadmap ctx={ctx} />}
+        {novel && view === 'style' && <StyleLab ctx={ctx} />}
+        {novel && view === 'notes' && <Notes ctx={ctx} />}
+        {novel && view === 'publish' && <Publish ctx={ctx} />}
+        {novel && view === 'book' && <Book ctx={ctx} />}
+      </main>
+      <JobPanel job={job} ctx={ctx} />
+      {toast && <div className={`toast ${toast.kind}`} onClick={() => setToast(null)}>{toast.msg}</div>}
+    </div>
+  );
+}

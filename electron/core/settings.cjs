@@ -1,0 +1,61 @@
+// App-wide settings (per Windows user), kept in the app's data folder. Novel-specific settings live in the novel's .margin folder.
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const DEFAULTS = {
+  backend: 'claude',              // 'claude' (your Claude sign-in) or 'ollama' (free, local)
+  claudePath: '',                 // empty = find it automatically
+  claudePlanModel: 'sonnet',      // planning session, checks, notes
+  claudeWriteModel: 'opus',       // chapter writing (best prose); 'sonnet' costs far less of your plan
+  claudeChatModel: 'sonnet',
+  claudeEffort: '',               // '' = Claude's default, or low/medium/high
+  ollamaHost: 'http://127.0.0.1:11434',
+  ollamaModel: '',
+  numCtx: 32768,
+  temperature: 0.85,
+  minP: 0.05,
+  repeatPenalty: 1.05,
+  novelsFolder: path.join(os.homedir(), 'Documents', 'Novels'),
+  recent: [],
+  theme: 'light',
+  editorFont: 'Georgia',
+  editorSize: 18,
+  lineWidth: 720,
+  smartQuotes: true,
+  onboarded: false,
+};
+
+let file = null;
+let cache = null;
+
+function init(userDataDir) {
+  file = path.join(userDataDir, 'settings.json');
+  cache = null;
+}
+
+function get() {
+  if (cache) return cache;
+  let saved = {};
+  try { if (file && fs.existsSync(file)) saved = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { saved = {}; }
+  cache = { ...DEFAULTS, ...saved };
+  return cache;
+}
+
+function set(patch) {
+  const next = { ...get() };
+  for (const [k, v] of Object.entries(patch || {})) if (k in DEFAULTS) next[k] = v;
+  cache = next;
+  if (file) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(next, null, 2), 'utf8');
+  }
+  return next;
+}
+
+function addRecent(folder) {
+  const r = [folder, ...get().recent.filter(x => x !== folder)].slice(0, 12);
+  return set({ recent: r });
+}
+
+module.exports = { init, get, set, addRecent, DEFAULTS };

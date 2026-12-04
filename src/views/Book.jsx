@@ -1,0 +1,58 @@
+import React, { useEffect, useState } from 'react';
+import { call, fmt } from '../api.js';
+
+export default function Book({ ctx }) {
+  const { novel, notify } = ctx;
+  const [b, setB] = useState(null);
+  const [trims, setTrims] = useState({});
+  const [busy, setBusy] = useState('');
+  const [preview, setPreview] = useState(null);
+  useEffect(() => { call('book.settings').then(setB); call('book.trims').then(setTrims); }, []);
+  if (!b) return <div className="page">Loading…</div>;
+  const set = patch => { setB({ ...b, ...patch }); call('book.settings', patch); };
+  const run = async (what, fn) => { setBusy(what); try { const r = await fn(); if (r) notify(`Saved ${r.file}${r.chapters ? ` (${r.chapters} chapters, ${fmt(r.words)} words)` : ''}.`); } catch (e) { notify(e.message, 'error'); } setBusy(''); };
+  const all = !Array.isArray(b.chapters) || !b.chapters.length;
+  const selected = p => all || b.chapters.includes(p);
+  const toggle = p => { const cur = all ? novel.chapters.map(c => c.path) : b.chapters; set({ chapters: cur.includes(p) ? cur.filter(x => x !== p) : [...cur, p] }); };
+
+  return (
+    <div className="page">
+      <h1>Book</h1>
+      <div className="book-grid">
+        <section className="card">
+          <h2>Details</h2>
+          <label>Title<input value={b.title} onChange={e => set({ title: e.target.value })} /></label>
+          <label>Subtitle<input value={b.subtitle} onChange={e => set({ subtitle: e.target.value })} /></label>
+          <label>Author (pen name)<input value={b.author} onChange={e => set({ author: e.target.value })} /></label>
+          <div className="grid2"><label>Publisher<input value={b.publisher} onChange={e => set({ publisher: e.target.value })} /></label><label>Year<input value={b.year} onChange={e => set({ year: e.target.value })} /></label></div>
+          <label>Language code<input value={b.language} onChange={e => set({ language: e.target.value })} style={{ width: 80 }} /></label>
+          <label>Dedication<textarea rows={2} value={b.dedication} onChange={e => set({ dedication: e.target.value })} /></label>
+          <label>Afterword (Markdown)<textarea rows={4} value={b.afterword} onChange={e => set({ afterword: e.target.value })} /></label>
+          <div className="row"><button onClick={() => call('book.pickCover').then(setB)}>Cover image…</button><span className="small muted">{b.cover ? b.cover.split(/[\\/]/).pop() : 'none (e-book only)'}</span>{b.cover && <button className="link" onClick={() => set({ cover: '' })}>remove</button>}</div>
+        </section>
+        <section className="card">
+          <h2>Print layout</h2>
+          <label>Trim size<select value={b.trim} onChange={e => set({ trim: e.target.value })}>{Object.entries(trims).map(([k, [w, h]]) => <option key={k} value={k}>{k === 'a5' ? 'A5' : `${w}″ × ${h}″`}</option>)}</select></label>
+          <div className="grid2"><label>Font<select value={b.font} onChange={e => set({ font: e.target.value })}>{['Georgia', 'Garamond', 'Palatino Linotype', 'Book Antiqua', 'Cambria', 'Times New Roman', 'Constantia'].map(f => <option key={f}>{f}</option>)}</select></label>
+            <label>Size (pt)<input type="number" min={8} max={14} step={0.5} value={b.fontSize} onChange={e => set({ fontSize: Number(e.target.value) })} /></label></div>
+          <label>Scene break<input value={b.sceneBreak} onChange={e => set({ sceneBreak: e.target.value })} /></label>
+          <label className="check"><input type="checkbox" checked={b.toc} onChange={e => set({ toc: e.target.checked })} /> Table of contents</label>
+          <h2>Export</h2>
+          <div className="row wrap">
+            <button className="primary" disabled={!!busy} onClick={() => run('epub', () => call('book.epub'))}>{busy === 'epub' ? 'Building…' : 'E-book (EPUB)'}</button>
+            <button className="primary" disabled={!!busy} onClick={() => run('pdf', () => call('book.pdf'))}>{busy === 'pdf' ? 'Building…' : 'Print-ready PDF'}</button>
+            <button disabled={!!busy} onClick={() => call('book.previewHTML').then(setPreview)}>Preview</button>
+            <button disabled={!!busy} onClick={() => run('md', () => call('book.manuscript', 'md'))}>Manuscript (.md)</button>
+            <button disabled={!!busy} onClick={() => run('txt', () => call('book.manuscript', 'txt'))}>Plain text</button>
+          </div>
+          <p className="muted small">The PDF is laid out for the trim size (mirrored margins, chapters on new pages), ready for KDP / IngramSpark interiors. The EPUB works with Kindle (Send to Kindle), Apple Books, Kobo and Google Play.</p>
+        </section>
+        <section className="card">
+          <div className="row"><h2>Chapters</h2><span className="grow" /><button className="link" onClick={() => set({ chapters: null })}>All</button></div>
+          <div className="chapter-picks">{novel.chapters.map(c => <label key={c.path} className="check"><input type="checkbox" checked={selected(c.path)} onChange={() => toggle(c.path)} /> {c.title} <span className="muted small">{fmt(c.words)}</span></label>)}</div>
+        </section>
+      </div>
+      {preview && <div className="modal" onClick={() => setPreview(null)}><div className="modal-body wide" onClick={e => e.stopPropagation()}><header><h2>Print preview</h2><button className="icon" onClick={() => setPreview(null)}>×</button></header><iframe title="preview" className="print-preview" sandbox="" srcDoc={preview} /></div></div>}
+    </div>
+  );
+}

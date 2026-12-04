@@ -1,0 +1,80 @@
+{
+  "name": "inkwright",
+  "productName": "Inkwright",
+  "version": "0.1.0",
+  "description": "Plan, write, revise and publish web novels with Claude (your own Claude sign-in) or a local Ollama model.",
+  "main": "electron/main.cjs",
+  "author": "Inkwright",
+  "license": "MIT",
+  "scripts": {
+    "dev": "concurrently -k \"vite\" \"wait-on tcp:5199 && cross-env INKWRIGHT_DEV=1 electron .\"",
+    "build": "vite build",
+    "start": "vite build && electron .",
+    "test": "node --test test/",
+    "dist": "vite build && electron-builder --win",
+    "snap": "vite build && electron scripts/snap.cjs",
+    "icon": "electron scripts/icon.cjs"
+  },
+  "build": {
+    "appId": "app.inkwright.desktop",
+    "productName": "Inkwright",
+    "files": [
+      "dist/**",
+      "electron/**",
+      "resources/**",
+      "package.json"
+    ],
+    "extraResources": [],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "artifactName": "Inkwright-Setup-${version}.${ext}",
+      "shortcutName": "Inkwright"
+    }
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "vite": "^8.4.1",
+    "wait-on": "^9.5.1"
+  },
+  "dependencies": {
+    "@tiptap/extension-placeholder": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/react": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "@xyflow/react": "^13.0.3",
+    "an-array-of-english-words": "^2.0.0",
+    "jszip": "^3.10.2",
+    "marked": "^18.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tiptap-markdown": "^0.9.0"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rykms2zfpz-cloud/inkwright.git"
+  }
+}

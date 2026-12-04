@@ -1,0 +1,100 @@
+import React, { useState } from 'react';
+import { call } from '../api.js';
+
+export function AIBadge({ ai, settings, onClick }) {
+  if (!ai) return <div className="ai-badge muted" onClick={onClick}>Checking AI…</div>;
+  const claude = settings.backend !== 'ollama';
+  const ok = claude ? ai.claude?.loggedIn : ai.ollama?.running && ai.ollama?.model;
+  return (
+    <div className={`ai-badge ${ok ? 'ok' : 'bad'}`} onClick={onClick} title="AI settings">
+      <i />{claude ? (ok ? 'Claude signed in' : 'Claude: not signed in') : (ok ? `Ollama · ${ai.ollama.model}` : 'Ollama not ready')}
+    </div>
+  );
+}
+
+const SUGGESTED = [
+  ['qwen3:14b', 'Good all-rounder, ~9 GB, needs 12 GB+ VRAM'],
+  ['gemma3:12b', 'Natural prose, ~8 GB'],
+  ['mistral-nemo:12b', 'Creative writing, long context, ~7 GB'],
+  ['llama3.1:8b', 'Small and fast, ~5 GB (weaker prose)'],
+];
+
+/** Choose Claude (your own Claude sign-in) or Ollama (free, local), and get it working. */
+export default function AISetup({ ctx, compact }) {
+  const { ai, settings, saveSettings, refreshAI, notify } = ctx;
+  const [busy, setBusy] = useState(false);
+  const [pull, setPull] = useState('');
+  const backend = settings.backend === 'ollama' ? 'ollama' : 'claude';
+
+  const login = async () => {
+    await call('claude.login');
+    notify('A sign-in window opened. Sign in with your Claude account in the browser, then come back and press “Check again”.');
+  };
+  const recheck = async () => { setBusy(true); await refreshAI(); setBusy(false); };
+
+  return (
+    <div className={`ai-setup ${compact ? 'compact' : ''}`}>
+      <div className="choice">
+        <label className={backend === 'claude' ? 'on' : ''}>
+          <input type="radio" checked={backend === 'claude'} onChange={() => saveSettings({ backend: 'claude' }).then(refreshAI)} />
+          <div><b>Claude</b> (recommended)<small>Uses your own Claude subscription through the Claude app on this PC. No API key, no extra cost. Best writing quality.</small></div>
+        </label>
+        <label className={backend === 'ollama' ? 'on' : ''}>
+          <input type="radio" checked={backend === 'ollama'} onChange={() => saveSettings({ backend: 'ollama' }).then(refreshAI)} />
+          <div><b>Ollama</b> (free, local)<small>Runs an open model on your own graphics card. Private and free, but slower and weaker prose.</small></div>
+        </label>
+      </div>
+
+      {backend === 'claude' && (
+        <div className="status-box">
+          {!ai ? <p>Checking…</p> : !ai.claude?.installed ? (
+            <>
+              <p className="bad">Claude Code wasn’t found on this PC.</p>
+              <ol>
+                <li>Install the <a href="#" onClick={e => { e.preventDefault(); call('shell.open', 'https://claude.ai/download'); }}>Claude desktop app</a> and open it once, <i>or</i> install Claude Code (<a href="#" onClick={e => { e.preventDefault(); call('shell.open', 'https://docs.claude.com/en/docs/claude-code/setup'); }}>instructions</a>).</li>
+                <li>Then press “Check again”. If it’s installed somewhere unusual, set its path in Settings.</li>
+              </ol>
+            </>
+          ) : ai.claude.loggedIn ? (
+            <p className="ok">✓ Signed in{ai.claude.email ? ` as ${ai.claude.email}` : ''}{ai.claude.method ? ` (${ai.claude.method})` : ''}. Inkwright uses your Claude plan’s usage.</p>
+          ) : (
+            <>
+              <p className="bad">Claude is installed but not signed in.</p>
+              <p>Press the button: a small window opens and your browser asks you to sign in to <b>your own</b> Claude account (Pro or Max plan). Inkwright never sees your password.</p>
+              <button className="primary" onClick={login}>Sign in with Claude</button>
+            </>
+          )}
+          <button onClick={recheck} disabled={busy}>{busy ? 'Checking…' : 'Check again'}</button>
+        </div>
+      )}
+
+      {backend === 'ollama' && (
+        <div className="status-box">
+          {!ai ? <p>Checking…</p> : !ai.ollama?.running ? (
+            <>
+              <p className="bad">Ollama isn’t running.</p>
+              <p>Install it from <a href="#" onClick={e => { e.preventDefault(); call('shell.open', 'https://ollama.com/download'); }}>ollama.com</a>, then start it.</p>
+              <button onClick={() => call('ollama.start').then(() => setTimeout(recheck, 2500))}>Start Ollama</button>
+            </>
+          ) : (
+            <>
+              <p className="ok">✓ Ollama {ai.ollama.version} is running.</p>
+              <label className="row">Model
+                <select value={settings.ollamaModel} onChange={e => saveSettings({ ollamaModel: e.target.value }).then(refreshAI)}>
+                  <option value="">Pick a model…</option>
+                  {(ai.ollama.models || []).map(m => <option key={m.name || m} value={m.name || m}>{m.name || m}</option>)}
+                </select>
+              </label>
+              <details>
+                <summary>Download a model</summary>
+                {SUGGESTED.map(([m, d]) => <div key={m} className="row"><button onClick={() => call('ollama.pull', m).catch(e => notify(e.message, 'error'))}>Get {m}</button><small>{d}</small></div>)}
+                <div className="row"><input placeholder="other model, e.g. qwen3:32b" value={pull} onChange={e => setPull(e.target.value)} /><button disabled={!pull} onClick={() => call('ollama.pull', pull).catch(e => notify(e.message, 'error'))}>Download</button></div>
+              </details>
+            </>
+          )}
+          <button onClick={recheck} disabled={busy}>{busy ? 'Checking…' : 'Check again'}</button>
+        </div>
+      )}
+    </div>
+  );
+}

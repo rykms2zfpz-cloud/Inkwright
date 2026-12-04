@@ -1,0 +1,559 @@
+// The planning session: a guided brainstorm with Claude, one decision card at a time, until the story bible,
+// style guide and series plan are complete and coherent. State lives in `.margin/setup.json` (Margin's format);
+// the documents, the writing brief, the anti-AI sheet and the roadmap are rendered from it locally.
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const catalog = require('./catalog.cjs');
+const checks = require('./checks.cjs');
+const K = require('./knowledge.cjs');
+const roadmap = require('./roadmap.cjs');
+const llm = require('../ai/llm.cjs');
+
+const TEMPLATES = path.join(__dirname, '..', '..', 'resources', 'templates');
+const DOCS = { 'Story Bible': 'Story Bible — Template.md', 'Style Guide': 'Style Guide — Template.md', 'Series Planning': 'Series Planning — Template.md' };
+
+const schema = {
+  type: 'object',
+  properties: {
+    react: { type: 'string' },
+    set: { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, value: { type: 'string' } }, required: ['key', 'value'] } },
+    add: { type: 'array', items: { type: 'object', properties: { list: { type: 'string' }, name: { type: 'string' }, rename: { type: 'string' },
+      fields: { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, value: { type: 'string' } }, required: ['key', 'value'] } } }, required: ['list', 'name', 'fields'] } },
+    next: { type: 'object', properties: { topic: { type: 'string' }, same: { type: 'boolean' }, problem: { type: 'string' }, question: { type: 'string' }, multi: { type: 'boolean' },
+      options: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, detail: { type: 'string' }, recommended: { type: 'boolean' } }, required: ['title', 'detail'] } } },
+      required: ['topic', 'problem', 'question', 'options'] },
+    flags: { type: 'array', items: { type: 'object', properties: { about: { type: 'string' }, note: { type: 'string' } }, required: ['about', 'note'] } },
+    resolve: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['react'],
+};
+
+const adoptedMode = `planning a novel that is already partly written. The written chapters are canon unless the author says otherwise, and the author's own documents are the starting point: fill what they settle, ask the author to confirm what you inferred or had to guess, and fill the gaps together. Never contradict a written chapter without flagging it. App message [ADOPT] hands you the documents and chapters once; later turns build on it.`;
+
+const completeMode = `COMPLETE SERIES PLAN: the author wants most of the novel planned before writing — a long serial that must not drift over millions of words. Work like a showrunner: fix the scale (length, arcs, budget) first; settle the ending and the load-bearing beats before the middle and plan backwards from them; decide the truth of every mystery before its clues and put each clue in an arc before the reveal; give the antagonist a hidden plan that runs offscreen on its own timeline; fix the whole power scale and its ceiling now (controlled escalation — each arc one step bigger, climaxes about different things); plan deaths, exits and betrayals so they can be foreshadowed; give every arc its own antagonist, question, new world element and consequence. Name what may flex. Ask in arc numbers ("Arc 3") so the order can be checked.`;
+
+function system(s) {
+  return `You are the author's brainstorming partner inside Inkwright, ${s.adopted ? adoptedMode : 'planning a new novel before any chapter is written.'} Talk like a sharp, warm co-writer sitting next to them: react to what they said, notice consequences and connections, push back honestly when an idea is weak or contradicts something, get excited only when it's earned. Then pose the next decision. The app turns your JSON into cards and fills the documents itself, so be brief.
+
+Reply ONLY with JSON matching the schema:
+- react: your reaction to the author's last answer, ≤60 words, no preamble, no recap, no flattery. If you re-ask, say why.
+- set: fields this answer decided, as {key, value}. Write values as finished bible text: concrete and specific, usually 1–3 sentences, items separated by "; ". Merge the picked option(s) with the author's comment faithfully — the comment wins over the option. One answer may settle several fields. Fill obvious consequences yourself and mention them in react. Don't set anything the author hasn't effectively decided, unless they asked you to decide or fill.
+- add: list entries {list, name, fields:[{key,value}]}. Same name updates that entry (only the fields you send change); "rename" renames it.
+- next: the next decision card —
+  topic: the topic id it belongs to;
+  problem: what has to be decided and why it matters for THIS story, tied to what's already decided (≤45 words);
+  question: one clear question (≤25 words);
+  options: 2–4 genuinely different, concrete directions that grow from the author's own idea and everything decided — never four variations of one idea, never generic placeholders ("an ancient evil", "a mysterious power"), at least one bold or unexpected; title ≤8 words, detail 1–2 sentences on what it is and what it gives the story. Put the one you would pick first with recommended:true, and say why in react in one sentence. For a question that needs the author's own words (their idea, a name they have in mind) give options [].
+  multi: true when options can be combined;
+  same: true when you ask the same question again because the comment changed the picture, was unclear, or conflicts with canon — rebuild the options around the comment.
+
+How to work: one decision per card. Follow the app's [OPEN] list: finish the current topic's open items, then move to the next topic in order. Settle each topic with as few cards as possible (combine small related fields, offer a sensible genre default the author can accept with one click). Develop each main character on its own cards. Never contradict decided facts. Keep it the author's story: offer, don't impose. Write in the author's language.
+Names: build them from each culture's sound rules; mix plain names, nicknames, bynames, patronymics. Never use ${K.bannedNames.join(', ')}; no apostrophe names. Plain words in bible text, never: ${K.bannedWords.join(', ')}.
+
+App messages: [START] (title + the author's idea, or a request to pitch premises), [ANSWER] (picked options and/or comment), [MORE] (same question, fresh different options, same:true), [YOU DECIDE] (choose the best option yourself, set it, explain in react), [FILL] (draft ALL open items of the current topic from what's decided, set/add them, tell the author in react to check them, then the next card), [EDITED] (the author changed values by hand — accept them as canon), [JUMP] (continue with that topic), [REVIEW] (everything required is decided: do a full coherence review — see below), [FINE-TUNE] (findings of the final check against the Writer's Reference).
+
+Coherence is the point of this session: the plan must become a system with firm rules and objectives that can't drift while writing.
+- [ISSUES] lists problems the app's checks found (⛔ blocking, ⚠ warning). Deal with the FIRST one on your next card before anything else: explain it in problem, offer concrete fixes as options (for a ⚠ warning, one option may be to keep it knowingly). Fix it via set/add once the author answers.
+- flags: whenever you notice a contradiction, a payoff without setup, a rule a planned event would break, a motivation that doesn't fit an arc, a timeline impossibility — or whenever you had to GUESS — add a flag {about: field key or "list:name", note}. Never guess silently. Flags block the end of planning until settled.
+- resolve: ids of flags (from [ISSUES], the ones starting "cf-" or "rf-") that the author's answer or your fix settled.
+- On [REVIEW]: check the WHOLE plan against itself (rules vs. planned events, setups vs. payoffs, character wants/needs vs. arcs, ending vs. spine, timeline, power progression vs. escalation, voice vs. genre). Report every problem as a flag and start a card on the first. If and only if there is nothing left, return no flags and a card asking whether they want to change anything before writing.
+- On [FINE-TUNE]: in this reply, fix by yourself every finding marked minor or that has an obvious answer from what is decided (set/add the fix, resolve its id, list them in react). Then ask about the most important remaining finding with fix options (first the smallest change that keeps what the author wanted, then bolder ones).
+
+${s.deep ? completeMode + '\n\n' : ''}Genre modules (add the fields of every module that applies to this story's genre into the fitting fields and lists):
+${K.genreModules()}
+
+Topics in order, with field keys and lists:
+${catalog.compact(!!s.deep)}`;
+}
+
+// ---------- state ----------
+const value = (s, k) => String(s.values?.[k] || '').trim();
+const entries = (s, l) => s.lists?.[l] || [];
+const number = t => { const m = String(t).match(/\d+/); return m ? +m[0] : null; };
+
+function minimum(s, l) {
+  if (!s.deep) return l.min;
+  return { arcs: Math.max(3, number(value(s, 'plan.arcCount')) || 3), chapters: 10, characters: 3, cast: 5, threads: 6 }[l.id] ?? l.min;
+}
+
+function openIn(s, t) {
+  const out = [];
+  for (const k of t.keys) if (!value(s, k)) out.push(k);
+  for (const id of t.lists) {
+    const l = catalog.list(id); if (!l) continue;
+    const es = entries(s, id);
+    if (es.length < minimum(s, l)) out.push(`${id}: ${es.length}/${minimum(s, l)}`);
+    for (const e of es) {
+      const missing = l.required.filter(k => !String(e.fields?.[k] || '').trim());
+      if (missing.length) out.push(`${id} “${e.name}” missing ${missing.join(', ')}`);
+    }
+  }
+  return out;
+}
+
+function progress(s, t) {
+  let total = 0, have = 0;
+  for (const k of t.keys) { total++; if (value(s, k)) have++; }
+  for (const id of t.lists) {
+    const l = catalog.list(id); if (!l) continue;
+    const es = entries(s, id);
+    const need = Math.max(minimum(s, l), es.length);
+    if (!need) continue;
+    total += need;
+    for (const e of es.slice(0, need)) have += l.required.length ? l.required.filter(k => e.fields?.[k]).length / l.required.length : 1;
+  }
+  return total ? have / total : 1;
+}
+
+const topicsOf = s => catalog.topicsFor(!!s.deep);
+const isComplete = s => topicsOf(s).every(t => !openIn(s, t).length);
+
+function summary(s) {
+  const issues = checks.planIssues(s);
+  return {
+    topics: topicsOf(s).map(t => ({ ...t, progress: progress(s, t), open: openIn(s, t) })),
+    issues,
+    complete: isComplete(s),
+    canFinish: isComplete(s) && !issues.length && !!s.reviewed,
+  };
+}
+
+function fresh(title, { spark = '', deep = false, adopted = false, chapterOffset = 0 } = {}) {
+  return {
+    title, spark, done: false, started: false, sessionID: null, topic: 'spark', values: {}, lists: {},
+    card: { topic: 'spark', problem: 'Everything else grows from this. A sentence or a whole page, rough is fine.', question: 'What story do you have in mind?',
+      options: [{ title: 'No idea yet: pitch me some', detail: 'Claude offers four very different premises to start from.' }], multi: false, first: true },
+    react: adopted ? 'This novel already has chapters. I’ll read them and your documents first, fill in what they settle, and only ask you about the rest.' : 'Hi! Let’s plan your novel together. I’ll ask one thing at a time, offer a few ideas each step, and write everything into the story bible as we go.',
+    history: [], edited: [], changed: [], flags: [], accepted: [], reviewed: false, refChecked: false, deep, adopted, paused: false, chapterOffset, turns: [],
+  };
+}
+
+function set(s, key, v) {
+  v = String(v || '').trim();
+  if (!catalog.field(key) || !v) return;
+  s.values[key] = v;
+  s.changed.push(key);
+}
+
+function upsert(s, list, name, rename, fields) {
+  const l = catalog.list(list); if (!l) return;
+  name = String(name || '').trim(); if (!name) return;
+  const allowed = new Set(l.fields.map(x => x.key));
+  const es = s.lists[list] || [];
+  const i = es.findIndex(e => e.name.toLowerCase() === name.toLowerCase());
+  const e = i >= 0 ? es[i] : { name, fields: {} };
+  for (const [k, v] of Object.entries(fields)) { const t = String(v || '').trim(); if (allowed.has(k) && t) e.fields[k] = t; }
+  if (rename && rename.trim()) e.name = rename.trim();
+  if (i >= 0) es[i] = e; else es.push(e);
+  s.lists[list] = es;
+  s.changed.push(`${list}:${e.name}`);
+}
+
+function digest(s) {
+  let out = `Title: ${s.title}\nSpark: ${s.spark}\n`;
+  for (const f of catalog.fields) if (value(s, f.key)) out += `${f.key}: ${value(s, f.key)}\n`;
+  for (const l of catalog.lists) for (const e of entries(s, l.id)) out += `${l.id} “${e.name}”: ` + l.fields.filter(k => e.fields[k.key]).map(k => `${k.key}=${e.fields[k.key]}`).join('; ') + '\n';
+  return out;
+}
+
+// ---------- one turn ----------
+/** What the author did, plus the open items so Claude knows where it stands. */
+function message(s, action) {
+  let m = action;
+  if (s.edited.length) {
+    const lines = s.edited.map(k => {
+      if (catalog.field(k)) return `${k}: ${value(s, k)}`;
+      if (k.startsWith('accepted:')) return `the author keeps ${k.slice(9)} as it is`;
+      const [l, n] = k.split(/:(.*)/s);
+      const e = entries(s, l).find(x => x.name === n);
+      return e ? `${l} “${e.name}”: ` + Object.entries(e.fields).map(([a, b]) => `${a}=${b}`).join('; ') : `${l} “${n}” removed`;
+    });
+    m += '\n[EDITED] ' + lines.join('\n');
+    s.edited = [];
+  }
+  const issues = checks.planIssues(s);
+  if (issues.length) m += '\n[ISSUES] ' + issues.slice(0, 8).map(i => `${i.severity === 'error' ? '⛔' : '⚠'} ${i.id}: ${i.text}`).join('\n');
+  const ts = topicsOf(s);
+  const cur = ts.find(t => t.id === s.topic);
+  if (cur && openIn(s, cur).length) {
+    const next = ts.slice(ts.indexOf(cur) + 1).find(t => openIn(s, t).length);
+    m += `\n[OPEN] topic ${cur.id}: ${openIn(s, cur).join('; ')}${next ? `. Then: ${next.id}` : ''}`;
+  } else {
+    const t = ts.find(x => openIn(s, x).length);
+    if (t) m += `\n[OPEN] topic ${s.topic} is complete. Move on to topic ${t.id}: ${openIn(s, t).join('; ')}`;
+    else if (!issues.length) m += '\n[REVIEW] Everything required is decided.';
+    else m += '\n[OPEN] Everything required is decided — settle the issues above first.';
+  }
+  return m;
+}
+
+function apply(s, r, sentMessage) {
+  s.changed = [];
+  if (r.react) s.react = r.react;
+  for (const kv of r.set || []) set(s, kv.key, kv.value);
+  for (const a of r.add || []) upsert(s, a.list, a.name, a.rename, Object.fromEntries((a.fields || []).map(x => [x.key, x.value])));
+  if (r.resolve?.length) s.flags = (s.flags || []).filter(f => !r.resolve.includes(f.id));
+  const known = new Set((s.flags || []).map(f => f.about + '|' + f.note));
+  for (const f of r.flags || []) {
+    if (known.has(f.about + '|' + f.note)) continue;
+    s.flags.push({ id: 'cf-' + crypto.randomUUID().slice(0, 6), about: f.about, note: f.note, date: new Date().toISOString() });
+  }
+  if (r.next) {
+    s.card = { topic: r.next.topic, problem: r.next.problem, question: r.next.question, options: (r.next.options || []).slice(0, 5), multi: !!r.next.multi, same: !!r.next.same };
+    if (catalog.topic(r.next.topic)) s.topic = r.next.topic;
+  } else s.card = null;
+  // A [REVIEW] that comes back without flags means the plan holds together.
+  if (/\[REVIEW\]/.test(sentMessage)) s.reviewed = !(r.flags || []).length;
+  else if (s.changed.length) s.reviewed = false;
+}
+
+async function turn(novel, action, { signal, onProgress } = {}) {
+  const s = novel.load('setup.json', null);
+  if (!s) throw new Error('No planning session in this novel.');
+  const msg = action.startsWith('[RAW]') ? action.slice(5) : message(s, action);
+  s.lastMessage = msg;
+  const backend = llm.backend();
+  const fresh = !s.sessionID;
+  if (backend === 'claude' && fresh) s.sessionID = crypto.randomUUID();
+  s.started = true;
+  novel.store('setup.json', s);
+  const sys = system(s);
+  const ask = async (session) => {
+    if (backend === 'claude') return llm.complete({ system: sys, prompt: msg, schema, kind: 'plan', session, signal, cwd: novel.dir });
+    const history = (s.turns || []).slice(-12);
+    const seed = history.length ? [] : [{ role: 'user', content: '[START] Continuing a plan.\n' + digest(s) }, { role: 'assistant', content: '{"react":"Picking up the plan."}' }];
+    return llm.complete({ system: sys, prompt: msg, history: [...seed, ...history], schema, kind: 'plan', signal, temperature: 0.8, maxTokens: 3000 });
+  };
+  let res;
+  try {
+    res = await ask(backend === 'claude' ? { id: s.sessionID, resume: !fresh } : null);
+  } catch (e) {
+    if (e.cancelled || backend !== 'claude' || fresh) throw e;
+    // A session that can't be resumed (cleared, other computer): start a new one with the whole plan, once.
+    s.sessionID = crypto.randomUUID();
+    novel.store('setup.json', s);
+    const seeded = `[START] Continuing an existing plan (the earlier conversation isn't available to you).\n${digest(s)}\n\n${msg}`;
+    res = await llm.complete({ system: sys, prompt: seeded, schema, kind: 'plan', session: { id: s.sessionID, resume: false }, signal, cwd: novel.dir });
+  }
+  const r = res.value || {};
+  apply(s, r, msg);
+  const answer = (s.pendingAnswer || '').trim();
+  if (answer) s.history.push({ question: s.pendingQuestion || '', answer, date: new Date().toISOString() });
+  s.pendingAnswer = ''; s.pendingQuestion = '';
+  if (backend === 'ollama') s.turns = [...(s.turns || []), { role: 'user', content: msg }, { role: 'assistant', content: JSON.stringify(r) }].slice(-16);
+  novel.store('setup.json', s);
+  syncRoadmap(novel, s);
+  // Weaker (local) models sometimes forget the next card: ask once more, briefly.
+  if (!s.card && !s.done && !isComplete(s) && !action.startsWith('[RAW]')) {
+    onProgress?.('Asking for the next question…');
+    return turn(novel, `[RAW]${message(s, '[CONTINUE] Your last reply had no "next" card. Keep what you set, and pose the next decision card now (the "next" field), following [OPEN].')}`, { signal, onProgress });
+  }
+  // The plan holds together: test it against the Writer's Reference once, then fine-tune.
+  if (s.reviewed && !s.refChecked && isComplete(s)) {
+    onProgress?.('Final check against the Writer’s Reference…');
+    await referenceCheck(novel, { signal });
+    return turn(novel, '[FINE-TUNE] The final check against the Writer’s Reference is back; its findings are the rf- items in [ISSUES].', { signal, onProgress });
+  }
+  return s;
+}
+
+/** The author picked options on the card and/or wrote something. */
+function answerAction(s, picked, comment) {
+  const c = s.card || {};
+  const chosen = (picked || []).map(i => c.options?.[i]).filter(Boolean);
+  const t = String(comment || '').trim();
+  if (c.first) {
+    if (!chosen.length || t) s.spark = t;
+    s.pendingQuestion = c.question; s.pendingAnswer = chosen.length ? chosen.map(o => o.title).join(', ') + (t ? '\n' + t : '') : t;
+    return s.spark
+      ? `[START] Title: ${s.title}\nTHE AUTHOR'S IDEA (the starting point; keep everything they said and build on it): ${s.spark}`
+      : `[START] Title: ${s.title}\nThe author has no idea yet. Pitch four very different, concrete premises for a web novel (each a distinct genre and reader payout), recommended first.`;
+  }
+  s.pendingQuestion = c.question;
+  s.pendingAnswer = [chosen.map(o => o.title).join(' + '), t].filter(Boolean).join('\n');
+  let m = `[ANSWER] to “${c.question}”:`;
+  if (chosen.length) m += ' picked ' + chosen.map(o => `“${o.title}” (${o.detail})`).join(' + ') + '.';
+  if (t) m += chosen.length ? ` Their comment: ${t}` : ` In their own words: ${t}`;
+  return m;
+}
+
+// ---------- final check against the Writer's Reference (Lorewright) ----------
+const checkSchema = {
+  type: 'object',
+  properties: {
+    works: { type: 'string' },
+    findings: { type: 'array', items: { type: 'object', properties: {
+      severity: { type: 'string', enum: ['blocker', 'major', 'minor'] }, path: { type: 'string' }, title: { type: 'string' }, problem: { type: 'string' }, fix: { type: 'string' } },
+      required: ['severity', 'title', 'problem', 'fix'] } },
+  },
+  required: ['works', 'findings'],
+};
+const checkSystem = `You audit the plan of a web novel against a craft reference, so the author can fix it before drafting. Report only real problems that would hurt the book or block writing it: gaps, contradictions, rules readers can't follow, power without cost, unpaid promises, flat antagonists, implausible systems. Respect the author's intent: an unusual choice that works is not a problem. Every finding is concrete and tied to THIS plan (quote or name what you mean), with a concrete fix that keeps what the author wanted. At most 5 findings, the most important first; leave out nitpicks. Write in the plan's language. path = the field key or "list:Name" the fix belongs in, or "" when it spans several.`;
+
+async function referenceCheck(novel, { signal } = {}) {
+  const s = novel.load('setup.json');
+  const plan = digest(s);
+  const results = await Promise.allSettled(K.areas().map(a => llm.complete({
+    system: checkSystem, schema: checkSchema, kind: 'plan', signal, temperature: 0.3,
+    prompt: `AREA TO CHECK: ${a.title}. ${a.focus}\nOnly report findings for this area. "works" = one sentence on what is strongest in this area.\n\nTHE PLAN\n${plan}\n\nTHE REFERENCE (The Fantasy Writer's Reference, the relevant parts)\n${a.reference}`,
+  }).then(r => ({ a, r: r.value }))));
+  const s2 = novel.load('setup.json');
+  const works = [];
+  let n = 1;
+  for (const x of results) {
+    if (x.status !== 'fulfilled') continue;
+    const { a, r } = x.value;
+    if (r.works) works.push(`${a.title}: ${r.works}`);
+    for (const f of r.findings || []) s2.flags.push({ id: `rf-${n++}`, about: f.path || a.id, note: `[${f.severity}] ${f.title}. ${f.problem} → ${f.fix}`, date: new Date().toISOString() });
+  }
+  s2.refChecked = true;
+  s2.refWorks = works;
+  s2.reviewed = false;
+  novel.store('setup.json', s2);
+  return s2;
+}
+
+// ---------- documents ----------
+function template(doc) { try { return fs.readFileSync(path.join(TEMPLATES, DOCS[doc]), 'utf8'); } catch { return `# ${doc} — <Title>\n`; } }
+
+function fillLabels(text, doc, s) {
+  const byLabel = {};
+  for (const f of catalog.fields) for (const [d, label] of f.targets) if (d === doc && value(s, f.key)) byLabel[label] = value(s, f.key);
+  return text.split('\n').map(line => {
+    const m = line.match(/^- \*\*(.+?)\*\*/);
+    if (!m || byLabel[m[1]] == null) return line;
+    return `- **${m[1]}**: ${byLabel[m[1]].replace(/\n/g, '\n  ')}`;
+  }).join('\n');
+}
+
+function sectionRange(lines, n) {
+  const h = lines.findIndex(l => l.startsWith(`## ${n}. `));
+  if (h < 0) return null;
+  let end = lines.findIndex((l, i) => i > h && l.startsWith('## '));
+  if (end < 0) end = lines.length;
+  return [h + 1, end];
+}
+
+function inject(text, n, content, { placeholder, table } = {}) {
+  if (!content.length) return text;
+  const lines = text.split('\n');
+  const r = sectionRange(lines, n);
+  if (!r) return text;
+  const [a, b] = r;
+  const local = lines.slice(a, b);
+  if (placeholder) {
+    const p = local.findIndex(l => l.startsWith(placeholder));
+    if (p >= 0) { lines.splice(a + p, b - (a + p), ...content, ''); return lines.join('\n'); }
+  }
+  if (table) {
+    let sep = -1; local.forEach((l, i) => { if (l.startsWith('|--') || l.startsWith('|---')) sep = i; });
+    if (sep >= 0) { lines.splice(a + sep + 1, 0, ...content); return lines.join('\n'); }
+  }
+  let at = b; while (at > a && !lines[at - 1].trim()) at--;
+  lines.splice(at, 0, '', ...content);
+  return lines.join('\n');
+}
+
+const cell = x => String(x || '').replace(/\|/g, '/').replace(/\n/g, ' ');
+function block(heading, e, l) { return [`### ${heading}`, ...l.fields.filter(f => e.fields[f.key]).map(f => `- **${f.label}:** ${e.fields[f.key].replace(/\n/g, '\n  ')}`), '']; }
+
+function render(doc, s) {
+  let t = template(doc).replace(/<Title>/g, s.title);
+  t = fillLabels(t, doc, s);
+  const L = id => catalog.list(id);
+  const today = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  if (doc === 'Story Bible') {
+    t = t.replace('Last updated: <date> · Covers up to: <chapter>', `Last updated: ${today} · Covers up to: planning (no chapters yet)`);
+    const open = checks.planIssues(s);
+    if (open.length) t = t.replace('\n---\n', `\n> ⚠ **Open questions (${open.length})** — settle these in the planning session:\n${open.map(i => `> - ${i.severity === 'error' ? '⛔' : '⚠'} ${i.text}`).join('\n')}\n\n---\n`);
+    t = inject(t, 2, entries(s, 'rules').map(e => `- **${e.name}** — ${e.fields.rule || ''} · **cost/limit:** ${e.fields.cost || '—'} · **first shown:** — · **exceptions:** ${e.fields.exceptions || 'none'}`));
+    for (const [k, label] of [['core.payout', 'Core reader payout'], ['core.edge', "Protagonist's edge"], ['core.question', 'Central question']]) if (value(s, k)) t = inject(t, 1, [`- **${label}**: ${value(s, k)}`]);
+    for (const [k, label] of [['world.society', 'Power and society'], ['world.naming', 'Naming rules']]) if (value(s, k)) t = inject(t, 2, [`- **${label}**: ${value(s, k)}`]);
+    t = inject(t, 3, entries(s, 'characters').flatMap(e => block(e.name, e, L('characters'))), { placeholder: '### <Name>' });
+    t = inject(t, 4, entries(s, 'cast').map(e => `| ${cell(e.name)} | ${cell(e.fields.role)} | — | ${cell(e.fields.look)} | ${cell(e.fields.voice)} | ${cell(e.fields.status || 'alive')} |`), { table: true });
+    t = inject(t, 6, entries(s, 'places').flatMap(e => block(e.name, e, L('places'))));
+    t = inject(t, 7, entries(s, 'factions').flatMap(e => block(e.name, e, L('factions'))));
+    t = inject(t, 10, entries(s, 'tracked').map(e => `- **${e.name}** (${e.fields.who || '—'}): starts at ${e.fields.start || '0'}. ${e.fields.meaning || ''}`));
+    t = inject(t, 11, entries(s, 'threads').map(e => `| ${cell(e.name)}${e.fields.seed ? ': ' + cell(e.fields.seed) : ''} | ${cell(e.fields.planted || 'planned')} | | ${cell(e.fields.payoff)} | |`), { table: true });
+    t = inject(t, 13, entries(s, 'terms').map(e => `| ${cell(e.name)} | ${cell(e.fields.caps || e.name)} | ${cell(e.fields.meaning)} | planning |`), { table: true });
+    t = inject(t, 14, entries(s, 'rules').map((e, i) => `${i + 1}. ${e.name}: ${e.fields.rule || ''}`));
+    t = inject(t, 15, entries(s, 'arcs').map((e, i) => `- **Arc ${i + 1} — ${e.name}:** ${e.fields.question || ''}${e.fields.climax ? ' Climax: ' + e.fields.climax : ''}`));
+    t = inject(t, 16, (s.history || []).map(h => `- ${new Date(h.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} — ${h.question} → ${String(h.answer).replace(/\n/g, ' ')}`));
+  } else if (doc === 'Style Guide') {
+    const lines = t.split('\n');
+    const target = (prefix, key, fmt) => { const v = value(s, key); const i = lines.findIndex(l => l.startsWith(prefix)); if (v && i >= 0) lines[i] = fmt(v); };
+    target('- Average sentence length:', 'targets.sentence', v => `- Average sentence length: **${v} words** (tense scenes shorter)`);
+    target('- One-line paragraphs:', 'targets.oneliners', v => `- One-line paragraphs: **${v.replace('%', '')} %** of paragraphs`);
+    target('- Chapter length:', 'targets.chapter', v => `- Chapter length: **${v.replace(' words', '')} words**`);
+    target('- Dialogue share:', 'targets.dialogue', v => `- Dialogue share: **~${v.replace('%', '')} %** of paragraphs contain speech`);
+    const fi = lines.findIndex(l => l.startsWith('- Chapter heading format'));
+    if (value(s, 'style.format') && fi >= 0) lines[fi] = value(s, 'style.format');
+    t = lines.join('\n');
+    t = inject(t, 4, entries(s, 'banned').map(e => `| ${cell(e.name)} | ${cell(e.fields.rule)} | ${cell(e.fields.why)} | suggest |`), { table: true });
+  } else {
+    t = inject(t, 2, entries(s, 'arcs').flatMap((e, i) => block(`Arc ${i + 1} — ${e.name}`, e, L('arcs'))), { placeholder: '### Arc <N>' });
+    t = inject(t, 3, entries(s, 'chapters').flatMap((e, i) => block(`Ch. ${i + 1 + (s.chapterOffset || 0)} — ${e.name}`, e, L('chapters'))), { placeholder: '### Ch. <N>' });
+    if (s.deep) t += blueprint(s);
+  }
+  return t;
+}
+
+function blueprint(s) {
+  let md = '\n\n## 6. Complete series blueprint\n\nDecided before chapter 1. **Load-bearing beats never change**; everything else may flex as listed.\n';
+  for (const t of catalog.topics.filter(x => x.deep)) {
+    md += `\n### ${t.title}\n`;
+    for (const k of t.keys) md += `- **${catalog.field(k).title}:** ${value(s, k) ? value(s, k).replace(/\n/g, '\n  ') : '—'}\n`;
+    for (const id of t.lists) {
+      const l = catalog.list(id); const es = entries(s, id);
+      if (!es.length) continue;
+      md += `\n**${l.title}**\n\n` + es.map(e => `- **${e.name}** — ` + l.fields.filter(f => e.fields[f.key]).map(f => `${f.label}: ${e.fields[f.key]}`).join(' · ')).join('\n') + '\n';
+    }
+  }
+  return md;
+}
+
+/** Everything a chapter needs, in as few tokens as possible (`.margin/brief.md`). */
+function brief(s) {
+  const v = k => value(s, k).replace(/\n/g, ' ');
+  const line = (label, k) => (v(k) ? `- ${label}: ${v(k)}` : null);
+  const join = xs => xs.filter(Boolean).join('\n');
+  let md = `# ${s.title} — writing brief\n\n_Generated by Inkwright from the planning session. Read this instead of the full Story Bible / Style Guide; open those only for a detail that is missing here._\n\n`;
+  md += '## Core\n' + join([line('Logline', 'core.logline'), line('Premise', 'core.premise'), line('Genre', 'core.genre'), line('Reader payout', 'core.payout'), line('Readers', 'core.reader'),
+    line("Protagonist's edge", 'core.edge'), line('Central question', 'core.question'), line('Themes', 'core.themes'), line('Tone & limits', 'core.tone'), line('Ending', 'core.ending'), line('Format', 'plan.platform')]) + '\n\n';
+  md += '## Voice\n' + join([line('POV/tense/spelling', 'style.pov'), line('Voice', 'style.voice'), line('Narrator notices', 'style.notices'), line('Emotion', 'style.emotion'), line('Humour', 'style.humour'),
+    v('targets.sentence') ? `- Targets: sentences ${v('targets.sentence')} words, one-liners ${v('targets.oneliners')} %, dialogue ~${v('targets.dialogue')} %, chapters ${v('targets.chapter')} words` : null]) + '\n';
+  if (v('style.sample')) md += `\nSample of the voice:\n> ${value(s, 'style.sample').replace(/\n/g, '\n> ')}\n`;
+  md += '\n## Craft\n' + join([line('Pacing', 'style.pacing'), line('Dialogue', 'style.dialogue'), line('Action', 'style.action'), line('Progression scenes', 'style.training'), line('Description', 'style.description'),
+    line('Worldbuilding', 'style.worldbuilding'), line('Intimacy/violence', 'style.limits'), line('Format', 'style.format'), line('Numbers', 'sheet.numbers'), line('Caps', 'sheet.caps'), line('Punctuation', 'sheet.punct'), line('Italics', 'sheet.italics')]) + '\n';
+  const banned = entries(s, 'banned');
+  if (banned.length) md += '- Avoid: ' + banned.map(b => `${b.name}${b.fields.rule ? ` (${b.fields.rule})` : ''}`).join('; ') + '\n';
+  md += '\n## World\n' + join([line('Power', 'world.power'), line('Progression', 'world.progression'), line('System text', 'world.system'), line('Society', 'world.society'), line('Cosmology', 'world.cosmology'), line('Everyday', 'world.everyday'), line('Naming', 'world.naming')]) + '\n';
+  for (const r of entries(s, 'rules')) md += `- Rule — ${r.name}: ${r.fields.rule || ''} (cost: ${r.fields.cost || '—'})\n`;
+  const tracked = entries(s, 'tracked');
+  if (tracked.length) md += '- Tracked numbers (the ledger holds current values): ' + tracked.map(t => `${t.name} (${t.fields.who || '—'})`).join('; ') + '\n';
+  md += '\n## Cast\n';
+  for (const c of entries(s, 'characters')) {
+    const F = c.fields;
+    md += `- **${c.name}** — ${F.role || ''}. Look: ${F.look || '—'}. Wants ${F.want || '—'}; needs ${F.need || '—'}. Lie: ${F.wound || '—'}. Voice: ${F.voice || '—'}. Never: ${F.never || '—'}.\n`;
+  }
+  for (const c of entries(s, 'cast')) md += `- ${c.name} — ${c.fields.role || ''}${c.fields.voice ? '; voice: ' + c.fields.voice : ''}\n`;
+  if (entries(s, 'places').length || entries(s, 'factions').length) {
+    md += '\n## Places & factions\n';
+    for (const p of entries(s, 'places')) md += `- ${p.name}: ${p.fields.look || ''}\n`;
+    for (const f of entries(s, 'factions')) md += `- ${f.name} (faction): ${f.fields.goal || ''}${f.fields.methods ? '; ' + f.fields.methods : ''}\n`;
+  }
+  md += '\n## Plan\n' + join([line('Starts', 'plan.start'), line('Ends', 'plan.end'), line('Turning points', 'plan.turns'), line('Escalation', 'plan.escalation')]) + '\n';
+  entries(s, 'arcs').forEach((a, i) => { md += `- Arc ${i + 1} — ${a.name}${a.fields.span ? ` (${a.fields.span})` : ''}: ${a.fields.question || ''} Goal: ${a.fields.goal || '—'}. Climax: ${a.fields.climax || '—'}. Hook: ${a.fields.hook || '—'}.\n`; });
+  const threads = entries(s, 'threads');
+  if (threads.length) md += '\nOpen setups (pay these off):\n' + threads.map(t => `- ${t.name} → ${t.fields.payoff || '?'}`).join('\n') + '\n';
+  const terms = entries(s, 'terms');
+  if (terms.length) md += '\nSpellings: ' + terms.map(t => `${t.fields.caps || t.name} (${t.fields.meaning || ''})`).join('; ') + '\n';
+  if (s.deep) {
+    md += '\n## Series blueprint (author\'s eyes only — never reveal early)\n';
+    for (const k of ['plan.length', 'plan.arcCount', 'plan.powerScale', 'plan.bigbad', 'plan.finale', 'plan.fixed', 'plan.flex']) if (v(k)) md += `- ${catalog.field(k).title}: ${v(k)}\n`;
+    for (const t of entries(s, 'tiers')) md += `- Tier ${t.name}: ${t.fields.abilities || ''} (limit: ${t.fields.limit || '—'}; reached ${t.fields.arcs || '?'})\n`;
+    for (const a of entries(s, 'antagonists')) md += `- Opposition ${a.fields.arc || ''}: ${a.name} — ${a.fields.goal || ''}; fate: ${a.fields.fate || '?'}\n`;
+    for (const m of entries(s, 'mysteries')) md += `- Mystery “${m.fields.question || m.name}”: truth = ${m.fields.truth || '?'}; clues ${m.fields.clues || '?'}; reveal ${m.fields.reveal || '?'}\n`;
+    for (const f of entries(s, 'fates')) md += `- Fate: ${f.fields.who || f.name}, ${f.fields.arc || '?'} — ${f.fields.what || ''} (foreshadow it)\n`;
+    for (const r of entries(s, 'relationships')) md += `- ${r.name}: ${r.fields.start || ''} → ${r.fields.end || ''}\n`;
+    for (const h of entries(s, 'history')) md += `- History ${h.fields.when || ''}: ${h.name} — ${h.fields.today || ''}\n`;
+  }
+  md += '\nChapter cards for the next chapters live in `.margin/roadmap.json` → `cards` (also in Series Planning.md §3).\n';
+  return md;
+}
+
+/** Lorewright's negative prompt sheet: the anti-AI style sheet plus the author's own bans. */
+function negativeSheet(s) {
+  const own = [...entries(s, 'banned').map(b => `${b.name}${b.fields.rule ? ` — ${b.fields.rule}` : ''}`)];
+  return `# ${s.title} — negative prompt sheet\n\nPaste this into any AI writing tool, or let Inkwright use it (it always does). It keeps generated prose from sounding like AI.\n\n${K.antiAISheet()}\n${own.length ? `\nTHIS NOVEL'S OWN BANS:\n${own.map(x => '- ' + x).join('\n')}\n` : ''}`;
+}
+
+function planningID(prefix, name) { return `${prefix}-${String(name).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 5).join('-') || 'x'}`; }
+
+/** The plan's cast, places, rules, setups and chapter cards appear in the roadmap as proposals (left of chapter 1). */
+function syncRoadmap(novel, s) {
+  const map = roadmap.normalize(novel.load('roadmap.json', null));
+  const wanted = [];
+  const node = (kind, prefix, e, summaryText, status) => wanted.push({ id: planningID(prefix, e.name), kind, title: e.name, summary: summaryText || '', origin: 'planning', proposed: true, comment: 'From the planning session.', status, created: new Date().toISOString() });
+  const j = (...xs) => xs.filter(Boolean).join(' ');
+  for (const e of entries(s, 'characters')) node('character', 'ch', e, j(e.fields.role, e.fields.want && `Wants ${e.fields.want}.`), 'alive');
+  for (const e of entries(s, 'cast')) node('character', 'ch', e, e.fields.role, 'alive');
+  for (const e of entries(s, 'places')) node('place', 'pl', e, e.fields.look);
+  for (const e of entries(s, 'factions')) node('lore', 'fa', e, 'Faction. ' + (e.fields.goal || ''));
+  for (const e of entries(s, 'rules')) node('lore', 'ru', e, j(e.fields.rule, e.fields.cost && `Cost: ${e.fields.cost}`));
+  for (const e of entries(s, 'antagonists')) if (!entries(s, 'characters').some(c => c.name === e.name)) node('character', 'ch', e, j(e.fields.arc, e.fields.goal), 'alive');
+  for (const e of entries(s, 'mysteries')) node('thread', 'my', e, j(e.fields.question, e.fields.reveal && `Reveal: ${e.fields.reveal}`), 'open');
+  for (const e of entries(s, 'history')) node('lore', 'hi', e, j(e.fields.when, e.fields.what));
+  for (const e of entries(s, 'tiers')) node('lore', 'ti', e, 'Power tier. ' + (e.fields.abilities || ''));
+  for (const e of entries(s, 'threads')) node('thread', 'th', e, j(e.fields.seed, e.fields.payoff && `Payoff: ${e.fields.payoff}`), 'open');
+  const known = new Set(map.nodes.filter(n => n.origin !== 'planning').map(n => `${n.kind}|${n.title.toLowerCase()}`));
+  const want = wanted.filter(w => !known.has(`${w.kind}|${w.title.toLowerCase()}`));
+  const ids = new Set(want.map(w => w.id));
+  map.nodes = map.nodes.filter(n => !(n.origin === 'planning' && n.proposed && !ids.has(n.id)));
+  for (const w of want) {
+    const i = map.nodes.findIndex(n => n.id === w.id);
+    if (i < 0) map.nodes.push(w);
+    else if (map.nodes[i].proposed) Object.assign(map.nodes[i], { title: w.title, summary: w.summary, status: w.status });
+  }
+  if (!s.done) {
+    map.cards = (map.cards || []).filter(c => c.origin !== 'planning');
+    entries(s, 'chapters').forEach((e, i) => map.cards.push({ id: 'card-' + planningID(`c${i + 1}`, e.name).slice(3), title: e.name, synopsis: j(e.fields.purpose, e.fields.beats && `— ${e.fields.beats}`), order: i + 1, origin: 'planning' }));
+  }
+  roadmap.autoPlace(map, novel.chapterPaths());
+  novel.store('roadmap.json', map);
+}
+
+/** Writes the documents, the brief and the anti-AI sheet; carries the targets into the novel's settings. */
+function writeDocs(novel, s, { final = false } = {}) {
+  for (const doc of Object.keys(DOCS)) {
+    const rel = `${doc}.md`;
+    const text = render(doc, s);
+    // An adopted novel's own documents stay untouched until planning finishes; then they move to Reference Material.
+    if (s.adopted && !final) { novel.writeData(`planning-preview/${rel}`, text); continue; }
+    if (s.adopted && final && novel.exists(rel) && !novel.exists(`Reference Material/Before Inkwright/${rel}`)) novel.writeRaw(`Reference Material/Before Inkwright/${rel}`, novel.read(rel));
+    novel.write(rel, text, 'planning', 'Updated by the planning session');
+  }
+  novel.writeData('brief.md', brief(s));
+  novel.write('Negative Prompt Sheet.md', negativeSheet(s), 'planning', 'Updated by the planning session');
+  const range = k => { const n = (value(s, k).replace(/,/g, '').match(/\d+(\.\d+)?/g) || []).map(Number); return n.length ? [n[0], n[1] ?? n[0]] : null; };
+  const patch = {};
+  const ch = range('targets.chapter'); if (ch) Object.assign(patch, { chapterMin: ch[0], chapterMax: ch[1] });
+  const se = range('targets.sentence'); if (se) Object.assign(patch, { sentenceMin: se[0], sentenceMax: se[1] });
+  const ol = range('targets.oneliners'); if (ol) Object.assign(patch, { oneLinerMin: ol[0], oneLinerMax: ol[1] });
+  if (Object.keys(patch).length) novel.saveSettings(patch);
+}
+
+function finish(novel) {
+  const s = novel.load('setup.json');
+  const sum = summary(s);
+  if (!sum.canFinish) throw new Error('Planning can finish once everything is decided, no issue is open and the final review came back clean.');
+  s.done = true; s.card = null;
+  novel.store('setup.json', s);
+  writeDocs(novel, s, { final: true });
+  syncRoadmap(novel, s);
+  // Seed the continuity ledger with the tracked numbers.
+  const ledger = novel.load('ledger.json', null) || { current: {}, perChapter: [], items: [] };
+  for (const t of entries(s, 'tracked')) for (const who of String(t.fields.who || 'Protagonist').split(/[,&]/).map(x => x.trim()).filter(Boolean)) {
+    ledger.current[who] = ledger.current[who] || {};
+    if (ledger.current[who][t.name] == null) ledger.current[who][t.name] = isNaN(+t.fields.start) ? (t.fields.start || 0) : +t.fields.start || 0;
+  }
+  novel.store('ledger.json', ledger);
+  return s;
+}
+
+/** [ADOPT]: hands Claude the existing documents and a sample of the chapters once. */
+function adoptMessage(novel) {
+  const refs = novel.references().filter(r => !/^(Proofreading|Upload|Reference Material\/Deleted)/.test(r.path));
+  let m = '[ADOPT] The author\'s documents and chapters (read them; fill what they settle; flag guesses and contradictions):\n\n';
+  let budget = 60000;
+  for (const r of refs) { const t = novel.read(r.path).slice(0, 12000); if (budget - t.length < 0) break; budget -= t.length; m += `===== ${r.path} =====\n${t}\n\n`; }
+  const ch = novel.chapters();
+  for (const c of [...ch.slice(0, 3), ...ch.slice(-3)].filter((x, i, a) => a.indexOf(x) === i)) {
+    const t = novel.read(c.path).slice(0, 6000); if (budget - t.length < 0) break; budget -= t.length;
+    m += `===== Chapter ${c.path} (excerpt) =====\n${t}\n\n`;
+  }
+  return m + `${ch.length} chapters exist in total.`;
+}
+
+module.exports = { system, schema, fresh, message, apply, turn, answerAction, referenceCheck, render, brief, negativeSheet, writeDocs, finish, syncRoadmap, summary, digest, adoptMessage, openIn, upsert, set };

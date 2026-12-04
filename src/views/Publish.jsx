@@ -1,0 +1,87 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { call, fmt } from '../api.js';
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const FEEDBACK = [
+  ['Royal Road', 'https://www.royalroad.com/my/fictions'], ['Scribble Hub', 'https://www.scribblehub.com/'], ['Wattpad', 'https://www.wattpad.com/'], ['AO3', 'https://archiveofourown.org/'], ['Reddit r/ProgressionFantasy', 'https://www.reddit.com/r/ProgressionFantasy/'],
+];
+
+function Feedback() {
+  const [url, setUrl] = useState(FEEDBACK[0][1]);
+  const [addr, setAddr] = useState(url);
+  const wv = useRef(null);
+  useEffect(() => {
+    const w = wv.current; if (!w) return;
+    const nav = e => setAddr(e.url);
+    w.addEventListener('did-navigate', nav); w.addEventListener('did-navigate-in-page', nav);
+    return () => { w.removeEventListener('did-navigate', nav); w.removeEventListener('did-navigate-in-page', nav); };
+  }, []);
+  const go = u => { const x = /^https?:\/\//.test(u) ? u : `https://${u}`; setUrl(x); setAddr(x); };
+  return (
+    <section className="card feedback">
+      <div className="row wrap"><h2>Reader feedback</h2><span className="grow" />{FEEDBACK.map(([n, u]) => <button key={n} onClick={() => go(u)}>{n}</button>)}</div>
+      <p className="muted small">Read comments and reviews without leaving Inkwright. You sign in to each site yourself; the sign-in stays in this browser only.</p>
+      <div className="row"><button className="icon" onClick={() => wv.current?.goBack()}>←</button><button className="icon" onClick={() => wv.current?.reload()}>⟳</button><input className="grow" value={addr} onChange={e => setAddr(e.target.value)} onKeyDown={e => e.key === 'Enter' && go(addr)} /><button onClick={() => call('shell.open', addr)}>Open in browser</button></div>
+      <webview ref={wv} src={url} partition="persist:feedback" style={{ width: '100%', height: '70vh', border: '1px solid var(--line)', borderRadius: 8 }} />
+    </section>
+  );
+}
+
+export default function Publish({ ctx }) {
+  const { notify } = ctx;
+  const [p, setP] = useState(null);
+  const [platforms, setPlatforms] = useState({});
+  const [platform, setPlatform] = useState(localStorage.getItem('platform') || 'royalroad');
+  const [notes, setNotes] = useState(null);
+  const [noteFor, setNoteFor] = useState(null);
+  const [tab, setTab] = useState('schedule');
+  const load = () => call('publish.plan').then(setP);
+  useEffect(() => { load(); call('publish.platforms').then(setPlatforms); call('publish.notes').then(setNotes); }, []);
+  if (!p) return <div className="page">Loading…</div>;
+  const s = p.schedule;
+  const copy = async rel => { try { const r = await call('publish.copy', rel, platform); notify(`Copied “${r.title}” (${fmt(r.words)} words) for ${platforms[platform]?.name}. ${r.tip}`); } catch (e) { notify(e.message, 'error'); } };
+  const setDays = d => call('publish.schedule', { days: s.days.includes(d) ? s.days.filter(x => x !== d) : [...s.days, d].sort() }).then(setP);
+  const saveNotes = n => { setNotes(n); call('publish.notes', n); };
+
+  return (
+    <div className="page">
+      <header className="page-head"><h1>Publish</h1>
+        <div className="seg">{[['schedule', 'Schedule & copy'], ['feedback', 'Reader feedback']].map(([t, l]) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>)}</div>
+      </header>
+      {tab === 'feedback' ? <Feedback /> : <>
+        <div className="stat-row">
+          <div className="stat"><b>{p.buffer}</b><span>chapters in the buffer</span></div>
+          <div className="stat"><b>{p.bufferWeeks}</b><span>weeks of buffer at {p.perWeek}/week</span></div>
+          <div className="stat"><b>{p.nextRelease ? new Date(p.nextRelease.date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '–'}</b><span>next release</span></div>
+          <div className="stat"><b>{fmt(Math.max(0, p.wordsToday.mine + p.wordsToday.outside))}</b><span>words today (goal {fmt(p.dailyGoal)})</span></div>
+          <div className="stat"><b>{p.streak}</b><span>day streak</span></div>
+        </div>
+        <section className="card">
+          <h2>Release schedule</h2>
+          <div className="row wrap">{DAYS.map((d, i) => <label key={d} className={`day ${s.days.includes(i + 1) ? 'on' : ''}`}><input type="checkbox" checked={s.days.includes(i + 1)} onChange={() => setDays(i + 1)} />{d}</label>)}
+            <label className="row">Chapters per release day<input type="number" min={1} max={5} value={s.perDay} onChange={e => call('publish.schedule', { perDay: Number(e.target.value) || 1 }).then(setP)} style={{ width: 60 }} /></label>
+            <label className="row">Daily word goal<input type="number" min={0} step={100} value={p.dailyGoal} onChange={e => call('publish.schedule', { dailyGoal: Number(e.target.value) || 0 }).then(setP)} style={{ width: 90 }} /></label>
+          </div>
+        </section>
+        <section className="card">
+          <div className="row"><h2>Chapters</h2><span className="grow" /><label className="row">Copy for<select value={platform} onChange={e => { setPlatform(e.target.value); localStorage.setItem('platform', e.target.value); }}>{Object.entries(platforms).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}</select></label>{platforms[platform] && <button onClick={() => call('shell.open', platforms[platform].url)}>Open {platforms[platform].name}</button>}</div>
+          <table className="chapters-table"><thead><tr><th>Chapter</th><th>Words</th><th>Release</th><th /></tr></thead><tbody>
+            {p.planned.map(c => <tr key={c.path}><td>{c.name}</td><td>{fmt(c.words)}</td><td>{c.date ? new Date(c.date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : ''}</td>
+              <td className="row"><button className="primary" onClick={() => copy(c.path)}>Copy</button><button onClick={() => call('publish.posted', c.path, true).then(setP)}>Mark posted</button><button className="link" onClick={() => setNoteFor(c.path)}>Author’s note</button></td></tr>)}
+            {p.posted.slice().reverse().map(c => <tr key={c.path} className="posted"><td>{c.name}</td><td /><td className="muted">posted {new Date(c.date).toLocaleDateString()}</td><td className="row"><button onClick={() => copy(c.path)}>Copy</button><button className="link" onClick={() => call('publish.posted', c.path, false).then(setP)}>Unmark</button></td></tr>)}
+          </tbody></table>
+          {!p.planned.length && !p.posted.length && <p className="muted">No chapters yet.</p>}
+        </section>
+        {notes && <section className="card">
+          <h2>Author’s notes</h2>
+          <p className="muted small">Added above/below every chapter you copy (unless a chapter has its own).</p>
+          <div className="grid2"><label>Before the chapter<textarea rows={3} value={notes.defaultBefore} onChange={e => saveNotes({ ...notes, defaultBefore: e.target.value })} /></label><label>After the chapter<textarea rows={3} value={notes.defaultAfter} onChange={e => saveNotes({ ...notes, defaultAfter: e.target.value })} placeholder="Thanks for reading! Patreon is 10 chapters ahead…" /></label></div>
+        </section>}
+        {noteFor && notes && <div className="modal" onClick={() => setNoteFor(null)}><div className="modal-body" onClick={e => e.stopPropagation()}>
+          <header><h2>Author’s note: {noteFor.split('/').pop().replace(/\.md$/, '')}</h2><button className="icon" onClick={() => setNoteFor(null)}>×</button></header>
+          {['before', 'after'].map(k => <label key={k}>{k === 'before' ? 'Before' : 'After'} (empty = default)<textarea rows={4} value={notes.chapters[noteFor]?.[k] ?? ''} onChange={e => saveNotes({ ...notes, chapters: { ...notes.chapters, [noteFor]: { ...(notes.chapters[noteFor] || {}), [k]: e.target.value || undefined } } })} /></label>)}
+        </div></div>}
+      </>}
+    </div>
+  );
+}

@@ -1,0 +1,199 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { marked } from 'marked';
+import { call, streamCall, fmt } from '../api.js';
+import Editor from '../components/Editor.jsx';
+import { WriteNextPanel, StylePanel, NotesPanel, HistoryPanel, MusePanel, AgentPanel } from '../components/SidePanels.jsx';
+
+const PRESETS = [
+  ['Tighten', 'Tighten this passage: cut filler and repetition, keep every beat.'],
+  ['Show, don’t tell', 'Rewrite so emotions and facts are shown through action, dialogue and concrete detail instead of being named.'],
+  ['More tension', 'Raise the tension: sharper stakes, shorter beats, more friction in the dialogue. Same events.'],
+  ['Fix style', 'Fix the style problems (anti-AI rules, filter words, rhythm). Keep the meaning.'],
+  ['Expand', 'Expand this passage with sensory detail, small actions and dialogue inside the same events (about 50% longer).'],
+];
+
+const countWords = t => (String(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
+
+export default function Write({ ctx }) {
+  const { novel, settings, notify, openFile, setOpenFile, refreshNovel, job } = ctx;
+  const [rel, setRel] = useState(null);
+  const [text, setText] = useState('');
+  const [loaded, setLoaded] = useState(null);
+  const [mode, setMode] = useState(settings.editorMode || 'write');
+  const [tab, setTab] = useState('next');
+  const [flags, setFlags] = useState([]);
+  const [lintIssues, setLint] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [highlight, setHighlight] = useState(true);
+  const [saveState, setSaveState] = useState('saved');
+  const [rewrite, setRewrite] = useState(null);
+  const [renaming, setRenaming] = useState(null);
+  const [phone, setPhone] = useState(false);
+  const editor = useRef(null);
+  const area = useRef(null);
+  const pending = useRef(null);
+  const timer = useRef(null);
+  const checkTimer = useRef(null);
+
+  const flush = useCallback(async () => {
+    clearTimeout(timer.current);
+    const p = pending.current;
+    if (!p) return;
+    pending.current = null;
+    setSaveState('saving');
+    try { await call('novel.save', p.rel, p.text); setSaveState('saved'); } catch (e) { setSaveState('error'); notify('Couldn’t save: ' + e.message, 'error'); }
+  }, []);
+
+  const open = useCallback(async r => {
+    await flush();
+    if (!r) { setRel(null); setText(''); setLoaded(null); return; }
+    const t = await call('novel.read', r);
+    setRel(r); setText(t); setLoaded(r + ':' + Date.now());
+  }, [flush]);
+
+  useEffect(() => {
+    const target = openFile || rel || novel.chapters[novel.chapters.length - 1]?.path || null;
+    if (openFile) setOpenFile(null);
+    if (target !== rel || openFile) open(target);
+  }, [openFile]);
+  useEffect(() => () => { flush(); }, []);
+  // Reload when the file changed outside (AI wrote it, revision finished) and there's nothing unsaved.
+  useEffect(() => { if (rel && !pending.current && job?.status !== 'running') call('novel.read', rel).then(t => { if (t !== text) { setText(t); setLoaded(rel + ':' + Date.now()); } }); }, [novel, job?.status]);
+
+  const onChange = md => {
+    setText(md);
+    pending.current = { rel, text: md };
+    setSaveState('unsaved');
+    clearTimeout(timer.current);
+    timer.current = setTimeout(flush, 1200);
+  };
+
+  // Style checks, debounced.
+  useEffect(() => {
+    clearTimeout(checkTimer.current);
+    checkTimer.current = setTimeout(async () => {
+      if (!rel) return;
+      const plain = mode === 'write' && editor.current ? editor.current.text() : text;
+      try {
+        const [fs, canon, li, st] = await Promise.all([call('style.run', plain), call('style.canon', plain), call('style.lint', plain), call('style.stats', plain)]);
+        setFlags([...canon.map((c, i) => ({ ...c, id: `canon-${i}`, category: 'Canon', cls: c.severity === 'error' ? 'canon' : 'canon-warn', excerpt: plain.slice(c.index, c.index + c.length) })), ...fs]);
+        setLint(li); setStats(st);
+      } catch { /* novel closed */ }
+    }, 900);
+  }, [text, rel, mode]);
+
+  const pick = f => {
+    if (mode === 'write') editor.current?.select(f.index, f.length);
+    else if (mode === 'markdown' && area.current) { area.current.focus(); area.current.setSelectionRange(f.index, f.index + f.length); }
+  };
+  const pickQuote = q => {
+    if (mode === 'write') { const t = editor.current?.text() || ''; const i = t.indexOf(q); if (i >= 0) editor.current.select(i, q.length); }
+    else if (area.current) { const i = text.indexOf(q); if (i >= 0) { area.current.focus(); area.current.setSelectionRange(i, i + q.length); } }
+  };
+  const fix = f => {
+    if (mode === 'write') editor.current?.replace(f.index, f.length, f.replace);
+    else onChange(text.slice(0, f.index) + f.replace + text.slice(f.index + f.length));
+    call('style.feedback', f.check, 'fixed', f.excerpt);
+  };
+  const ignore = (f, forever) => { call('style.feedback', f.check, 'ignored', f.excerpt, forever); setFlags(fl => fl.filter(x => x.id !== f.id)); };
+  const selection = () => {
+    if (mode === 'write') return editor.current?.selectionText() || '';
+    const a = area.current; return a ? text.slice(a.selectionStart, a.selectionEnd) : '';
+  };
+
+  const startRewrite = async instruction => {
+    const passage = selection();
+    if (!passage.trim()) return notify('Select a passage first.');
+    const context = mode === 'write' ? editor.current.textBefore() : '';
+    const range = mode === 'markdown' ? [area.current.selectionStart, area.current.selectionEnd] : null;
+    setRewrite({ passage, instruction, out: '', busy: true, range });
+    const s = streamCall('write.rewrite', ['$sid', passage, instruction, context], t => setRewrite(r => r && { ...r, out: r.out + t }));
+    setRewrite(r => ({ ...r, cancel: s.cancel }));
+    try { const out = await s.promise; setRewrite(r => r && { ...r, out, busy: false }); }
+    catch (e) { setRewrite(null); if (!e.cancelled) notify(e.message, 'error'); }
+  };
+  const acceptRewrite = () => {
+    if (mode === 'write') editor.current.replaceSelection(rewrite.out);
+    else { const [a, b] = rewrite.range; onChange(text.slice(0, a) + rewrite.out + text.slice(b)); }
+    setRewrite(null);
+  };
+
+  const newChapter = async () => { const r = await call('novel.newChapter', 'Untitled'); await refreshNovel(); open(r); setRenaming(r); };
+  const doRename = async (r, title) => { setRenaming(null); if (!title.trim()) return; await flush(); const next = await call('novel.rename', r, title.trim()); await refreshNovel(); if (r === rel) open(next); };
+  const remove = async r => { if (!confirm('Move this chapter to Reference Material/Deleted? (Nothing is deleted.)')) return; await call('novel.remove', r); await refreshNovel(); if (r === rel) open(null); };
+
+  const wc = useMemo(() => countWords(text.replace(/^#.*$/m, '')), [text]);
+  const target = novel.settings;
+  const shownFlags = highlight ? flags : [];
+  const isChapter = rel && novel.chapters.some(c => c.path === rel);
+
+  return (
+    <div className="write">
+      <aside className="files">
+        <div className="row"><h3>Chapters</h3><span className="grow" /><button className="icon" title="New chapter" onClick={newChapter}>+</button></div>
+        <div className="file-list">
+          {novel.chapters.map((c, i) => (
+            <div key={c.path} className={`file ${c.path === rel ? 'on' : ''}`} onClick={() => open(c.path)} onDoubleClick={() => setRenaming(c.path)}>
+              {renaming === c.path ? <input autoFocus defaultValue={c.title === 'Untitled' ? '' : c.title} onBlur={e => doRename(c.path, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') setRenaming(null); }} onClick={e => e.stopPropagation()} />
+                : <><span className="n">{i + 1}</span><span className="t">{c.title}</span><span className="w">{fmt(c.words)}</span>
+                  <span className="acts"><button className="icon" title="Rename" onClick={e => { e.stopPropagation(); setRenaming(c.path); }}>✎</button><button className="icon" title="Remove" onClick={e => { e.stopPropagation(); remove(c.path); }}>🗑</button></span></>}
+            </div>
+          ))}
+          {!novel.chapters.length && <p className="muted small">No chapters yet. Write one yourself (+) or let the AI write the first one (right).</p>}
+        </div>
+        <details className="refs" open={!novel.chapters.length}>
+          <summary>Reference ({novel.references.length})</summary>
+          {novel.references.map(r => <div key={r.path} className={`file ref ${r.path === rel ? 'on' : ''}`} onClick={() => open(r.path)} title={r.path}><span className="t">{r.name}</span></div>)}
+          <button className="link small" onClick={async () => { const n = prompt('Name of the new note'); if (n) { const r = await call('novel.newReference', n); await refreshNovel(); open(r); } }}>+ New note</button>
+        </details>
+      </aside>
+
+      <section className="editor-pane">
+        <div className="toolbar">
+          <div className="seg">{[['write', 'Write'], ['markdown', 'Markdown'], ['read', 'E-book']].map(([m, l]) => <button key={m} className={mode === m ? 'on' : ''} onClick={async () => { await flush(); setMode(m); }}>{l}</button>)}</div>
+          {mode === 'write' && <>
+            <button className="icon" title="Bold (Ctrl+B)" onClick={() => editor.current?.command('toggleBold')}><b>B</b></button>
+            <button className="icon" title="Italic (Ctrl+I)" onClick={() => editor.current?.command('toggleItalic')}><i>I</i></button>
+            <button className="icon" title="Heading" onClick={() => editor.current?.command('toggleHeading', { level: 1 })}>H</button>
+            <button className="icon" title="Scene break" onClick={() => editor.current?.command('setHorizontalRule')}>⁂</button>
+            <button className="icon" title="Quote / System window" onClick={() => editor.current?.command('toggleBlockquote')}>❝</button>
+          </>}
+          {mode !== 'read' && <div className="dropdown">
+            <button disabled={!rel}>Rewrite selection ▾</button>
+            <div className="menu">
+              {PRESETS.map(([l, ins]) => <button key={l} onClick={() => startRewrite(ins)}>{l}</button>)}
+              <button onClick={() => { const ins = prompt('How should the selected passage change?'); if (ins) startRewrite(ins); }}>Your own instruction…</button>
+            </div>
+          </div>}
+          {mode === 'read' && <label className="check"><input type="checkbox" checked={phone} onChange={e => setPhone(e.target.checked)} /> Phone width</label>}
+          <span className="grow" />
+          {rel && <span className={`count ${isChapter && (wc < target.chapterMin || wc > target.chapterMax) ? 'warn' : ''}`} title={isChapter ? `Target ${fmt(target.chapterMin)}–${fmt(target.chapterMax)}` : ''}>{fmt(wc)} words</span>}
+          <span className={`save ${saveState}`}>{saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Not saved!' : '•'}</span>
+        </div>
+
+        {!rel ? <div className="empty-editor"><p>Pick a chapter, create one, or let the AI write the next chapter.</p></div>
+          : mode === 'write' ? <div className="editor-scroll"><Editor key={loaded} ref={editor} markdown={text} onChange={onChange} flags={shownFlags} settings={settings} /></div>
+          : mode === 'markdown' ? <textarea ref={area} className="md-area" value={text} onChange={e => onChange(e.target.value)} spellCheck style={{ fontSize: settings.editorSize - 2 }} />
+          : <div className="editor-scroll ebook-bg"><article className={`ebook ${phone ? 'phone' : ''}`} dangerouslySetInnerHTML={{ __html: marked.parse(text.replace(/^---\n[\s\S]*?\n---\n/, ''), { breaks: true }) }} /></div>}
+      </section>
+
+      <aside className="side">
+        <div className="tabs">{[['next', 'Write next'], ['style', `Style${flags.length ? ` ${flags.length}` : ''}`], ['notes', 'Notes'], ['history', 'History'], ['muse', 'Muse'], ['agent', 'Agent']].map(([t, l]) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>)}</div>
+        <div className="side-body">
+          {tab === 'next' && <WriteNextPanel ctx={ctx} rel={isChapter ? rel : null} />}
+          {tab === 'style' && <StylePanel flags={flags} lintIssues={lintIssues} stats={stats} onPick={pick} onFix={fix} onIgnore={ignore} enabled={highlight} setEnabled={setHighlight} />}
+          {tab === 'notes' && <NotesPanel ctx={ctx} rel={rel} onPick={pickQuote} getSelection={selection} />}
+          {tab === 'history' && <HistoryPanel ctx={ctx} rel={rel} onRestored={() => open(rel)} />}
+          {tab === 'muse' && <MusePanel ctx={ctx} getSelection={selection} />}
+          {tab === 'agent' && <AgentPanel ctx={ctx} />}
+        </div>
+      </aside>
+
+      {rewrite && <div className="modal"><div className="modal-body">
+        <header><h2>Rewrite</h2><span className="muted small">{rewrite.instruction}</span></header>
+        <div className="compare"><div><h4>Before</h4><pre>{rewrite.passage}</pre></div><div><h4>After {rewrite.busy && <span className="spinner" />}</h4><pre>{rewrite.out}</pre></div></div>
+        <div className="row">{rewrite.busy ? <button onClick={() => { rewrite.cancel?.(); setRewrite(null); }}>Stop</button> : <><button className="primary" onClick={acceptRewrite}>Use it</button><button onClick={() => startRewrite(rewrite.instruction)}>Try again</button><button onClick={() => setRewrite(null)}>Discard</button></>}</div>
+      </div></div>}
+    </div>
+  );
+}

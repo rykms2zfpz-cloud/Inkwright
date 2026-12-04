@@ -1,0 +1,197 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ReactFlow, Background, Controls, MiniMap, Handle, Position, useNodesState } from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
+import { call } from '../api.js';
+
+const COLORS = { event: '#c0603a', thread: '#7a5bb5', character: '#2f7d6d', place: '#5a7d2f', item: '#b08a2a', lore: '#4a6fa5' };
+const LABEL = { event: 'Event', thread: 'Setup / mystery', character: 'Character', place: 'Place', item: 'Item', lore: 'Lore' };
+const chName = p => (p ? p.split('/').pop().replace(/\.md$/i, '') : '');
+
+function defaultLink(a, b) {
+  const ent = k => ['character', 'place', 'item', 'lore'].includes(k);
+  if (ent(a.kind) && b.kind === 'event') return a.kind === 'place' ? 'at' : a.kind === 'item' ? 'uses' : 'involves';
+  if (a.kind === 'event' && b.kind === 'thread') return 'plants';
+  if (a.kind === 'thread' && b.kind === 'event') return 'paysOff';
+  return 'causes';
+}
+
+function StoryNode({ data }) {
+  const n = data.node;
+  return (
+    <div className={`rm-node ${n.proposed ? 'proposed' : ''} ${data.issue ? 'has-issue' : ''}`} style={{ '--c': COLORS[n.kind] }}>
+      <Handle type="target" position={Position.Left} />
+      <div className="rm-head"><span>{LABEL[n.kind]}</span>{n.status && n.kind !== 'event' && <em>{n.status}</em>}</div>
+      <div className="rm-title">{n.title}</div>
+      {n.summary && <div className="rm-sum">{n.summary.length > 110 ? n.summary.slice(0, 110) + '…' : n.summary}</div>}
+      {n.states?.length > 0 && <div className="rm-states">{n.states.slice(0, 3).map((s, i) => <div key={i}>{data.title(s.entity)}: {s.key} → {s.value}</div>)}</div>}
+      {n.proposed && <div className="rm-prop">proposed{n.origin === 'planning' ? ' · from planning' : ''}</div>}
+      <Handle type="source" position={Position.Right} />
+    </div>
+  );
+}
+function ChapterLabel({ data }) { return <div className="rm-chapter">{data.label}</div>; }
+const nodeTypes = { story: StoryNode, chapter: ChapterLabel };
+
+export default function Roadmap({ ctx }) {
+  const { notify, job, novel } = ctx;
+  const [st, setSt] = useState(null);
+  const [sel, setSel] = useState(null);
+  const [view, setView] = useState('graph');
+  const [filter, setFilter] = useState('');
+  const [rfNodes, setRfNodes, onNodesChangeRF] = useNodesState([]);
+  const saveTimer = useRef(null);
+  const mapRef = useRef(null);
+
+  const load = () => call('roadmap.state').then(s => { setSt(s); mapRef.current = s.map; }).catch(e => notify(e.message, 'error'));
+  useEffect(() => { load(); }, [novel.chapters.length]);
+  useEffect(() => { if (job?.kind === 'map' && job.status !== 'running') load(); }, [job?.status]);
+
+  const save = (map, delay = 600) => {
+    mapRef.current = map;
+    setSt(s => ({ ...s, map }));
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => call('roadmap.save', mapRef.current).then(s => setSt(x => ({ ...s, map: mapRef.current }))), delay);
+  };
+
+  const issuesByNode = useMemo(() => { const o = {}; for (const i of st?.issues || []) for (const n of i.nodes || []) o[n] = true; return o; }, [st]);
+
+  useEffect(() => {
+    if (!st) return;
+    const titleOf = id => st.map.nodes.find(n => n.id === id)?.title || id;
+    const f = filter.toLowerCase();
+    const shown = st.map.nodes.filter(n => !f || n.title.toLowerCase().includes(f) || (n.summary || '').toLowerCase().includes(f));
+    const minY = Math.min(0, ...st.map.nodes.map(n => n.y ?? 0)) - 70;
+    const labels = st.chapters.map((c, i) => ({ id: `chapter-${i}`, type: 'chapter', position: { x: i * 300, y: minY }, data: { label: `${i + 1}. ${chName(c)}` }, draggable: false, selectable: false }));
+    setRfNodes([...labels, ...shown.map(n => ({ id: n.id, type: 'story', position: { x: n.x ?? 0, y: n.y ?? 0 }, data: { node: n, issue: issuesByNode[n.id], title: titleOf }, selected: sel?.type === 'node' && sel.id === n.id }))]);
+  }, [st, filter, sel, issuesByNode]);
+
+  const edges = useMemo(() => (st?.map.links || []).map(l => ({ id: l.id, source: l.from, target: l.to, label: st.links[l.kind], animated: !!l.proposed, className: l.proposed ? 'proposed' : '', style: { strokeDasharray: l.proposed ? '6 4' : undefined }, selected: sel?.type === 'link' && sel.id === l.id })), [st, sel]);
+
+  const onNodesChange = useCallback(changes => {
+    // @xyflow v13 hands over a NodeChangeset (older versions: an array).
+    const list = Array.isArray(changes) ? changes : changes.toArray();
+    if (!Array.isArray(changes)) for (const c of changes.getByType('remove')) changes.remove(c);
+    onNodesChangeRF(Array.isArray(changes) ? list.filter(c => c.type !== 'remove') : changes);
+    const moved = list.filter(c => c.type === 'position' && c.position && !c.id.startsWith('chapter-'));
+    if (moved.length && mapRef.current) {
+      const map = { ...mapRef.current, nodes: mapRef.current.nodes.map(n => { const m = moved.find(c => c.id === n.id); return m ? { ...n, x: Math.round(m.position.x), y: Math.round(m.position.y) } : n; }) };
+      save(map, 800);
+    }
+  }, [onNodesChangeRF]);
+
+  const onConnect = useCallback(c => {
+    const map = mapRef.current;
+    const a = map.nodes.find(n => n.id === c.source), b = map.nodes.find(n => n.id === c.target);
+    if (!a || !b || a.id === b.id) return;
+    const l = { id: 'l-' + Math.random().toString(36).slice(2, 10), from: a.id, to: b.id, kind: defaultLink(a, b) };
+    save({ ...map, links: [...map.links, l] });
+    setSel({ type: 'link', id: l.id });
+  }, []);
+
+  if (!st) return <div className="page">Loading…</div>;
+  const map = st.map;
+  const node = sel?.type === 'node' ? map.nodes.find(n => n.id === sel.id) : null;
+  const link = sel?.type === 'link' ? map.links.find(l => l.id === sel.id) : null;
+  const proposedNodes = map.nodes.filter(n => n.proposed);
+  const proposedLinks = map.links.filter(l => l.proposed);
+  const title = id => map.nodes.find(n => n.id === id)?.title || id;
+  const updateNode = patch => save({ ...map, nodes: map.nodes.map(n => (n.id === node.id ? { ...n, ...patch } : n)) });
+  const updateLink = patch => save({ ...map, links: map.links.map(l => (l.id === link.id ? { ...l, ...patch } : l)) });
+  const addNode = kind => {
+    const n = { id: `${kind.slice(0, 2)}-${Math.random().toString(36).slice(2, 8)}`, kind, title: `New ${LABEL[kind].toLowerCase()}`, summary: '', created: new Date().toISOString(), status: kind === 'character' ? 'alive' : kind === 'thread' ? 'open' : undefined };
+    save({ ...map, nodes: [...map.nodes, n] }, 0);
+    setSel({ type: 'node', id: n.id });
+  };
+  const settle = (accept, reject) => call('roadmap.settle', accept, reject).then(s => { setSt(s); mapRef.current = s.map; });
+  const running = job?.status === 'running';
+
+  return (
+    <div className="roadmap">
+      <div className="toolbar">
+        <div className="seg"><button className={view === 'graph' ? 'on' : ''} onClick={() => setView('graph')}>Graph</button><button className={view === 'timeline' ? 'on' : ''} onClick={() => setView('timeline')}>Timeline</button></div>
+        <input className="search" placeholder="Find…" value={filter} onChange={e => setFilter(e.target.value)} />
+        <div className="dropdown"><button>Add ▾</button><div className="menu">{Object.keys(LABEL).map(k => <button key={k} onClick={() => addNode(k)}>{LABEL[k]}</button>)}</div></div>
+        <span className="grow" />
+        {st.unmapped.length > 0 && <button disabled={running} onClick={() => call('roadmap.map', st.unmapped).catch(e => notify(e.message, 'error'))} title="The AI reads each chapter and proposes its events, people and setups">Map {st.unmapped.length} chapter{st.unmapped.length === 1 ? '' : 's'} with AI</button>}
+      </div>
+      <div className="roadmap-body">
+        {view === 'graph' ? (
+          <div className="flow">
+            <ReactFlow nodes={rfNodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onConnect={onConnect}
+              onNodeClick={(_, n) => !n.id.startsWith('chapter-') && setSel({ type: 'node', id: n.id })} onEdgeClick={(_, e) => setSel({ type: 'link', id: e.id })} onPaneClick={() => setSel(null)}
+              fitView minZoom={0.1} maxZoom={2} proOptions={{ hideAttribution: true }} deleteKeyCode={null}>
+              <Background gap={24} />
+              <Controls />
+              <MiniMap pannable zoomable nodeColor={n => COLORS[n.data?.node?.kind] || '#ccc'} />
+            </ReactFlow>
+          </div>
+        ) : (
+          <div className="timeline">
+            {[{ path: null, label: 'Not tied to a chapter' }, ...st.chapters.map((c, i) => ({ path: c, label: `${i + 1}. ${chName(c)}` }))].map(col => {
+              const ns = map.nodes.filter(n => (n.chapter || null) === col.path && (n.kind === 'event' || n.kind === 'thread') && (!filter || n.title.toLowerCase().includes(filter.toLowerCase())));
+              if (!ns.length && col.path === null) return null;
+              return (
+                <div key={col.path || 'none'} className="tl-chapter">
+                  <h4>{col.label}</h4>
+                  {ns.sort((a, b) => (a.order ?? 0.5) - (b.order ?? 0.5)).map(n => <div key={n.id} className={`tl-item ${n.proposed ? 'proposed' : ''}`} style={{ borderColor: COLORS[n.kind] }} onClick={() => setSel({ type: 'node', id: n.id })}><b>{n.title}</b>{n.summary && <p>{n.summary}</p>}</div>)}
+                  {!ns.length && <p className="muted small">Nothing mapped.</p>}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <aside className="inspector">
+          {node ? (
+            <div className="panel">
+              <div className="row"><h3 style={{ color: COLORS[node.kind] }}>{LABEL[node.kind]}</h3><span className="grow" /><button className="icon" onClick={() => setSel(null)}>×</button></div>
+              {node.proposed && <div className="row"><button className="primary" onClick={() => settle([node.id], [])}>Accept</button><button onClick={() => { settle([], [node.id]); setSel(null); }}>Reject</button></div>}
+              <label>Title<input value={node.title} onChange={e => updateNode({ title: e.target.value })} /></label>
+              <label>Summary<textarea rows={4} value={node.summary || ''} onChange={e => updateNode({ summary: e.target.value })} /></label>
+              <label>Kind<select value={node.kind} onChange={e => updateNode({ kind: e.target.value })}>{Object.keys(LABEL).map(k => <option key={k} value={k}>{LABEL[k]}</option>)}</select></label>
+              <label>Chapter<select value={node.chapter || ''} onChange={e => updateNode({ chapter: e.target.value || null })}><option value="">None (shelf)</option>{st.chapters.map((c, i) => <option key={c} value={c}>{i + 1}. {chName(c)}</option>)}</select></label>
+              {node.kind !== 'event' && <label>Status<input value={node.status || ''} onChange={e => updateNode({ status: e.target.value })} placeholder={node.kind === 'thread' ? 'open / paid / dropped' : 'alive / dead / missing…'} /></label>}
+              <label>Also called (comma separated)<input value={(node.aliases || []).join(', ')} onChange={e => updateNode({ aliases: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} /></label>
+              {node.anchor?.quote && <blockquote className="small">{node.anchor.quote}</blockquote>}
+              {node.comment && <p className="small muted">{node.comment}</p>}
+              <h4>Wires</h4>
+              {map.links.filter(l => l.from === node.id || l.to === node.id).map(l => <div key={l.id} className="small link-row" onClick={() => setSel({ type: 'link', id: l.id })}>{l.from === node.id ? `→ ${st.links[l.kind]} ${title(l.to)}` : `← ${title(l.from)} ${st.links[l.kind]}`}{l.proposed && ' (proposed)'}</div>)}
+              <p className="muted small">Drag from the right dot of one node to another to wire them.</p>
+              <button className="danger" onClick={() => { save({ ...map, nodes: map.nodes.filter(n => n.id !== node.id), links: map.links.filter(l => l.from !== node.id && l.to !== node.id) }, 0); setSel(null); }}>Delete node</button>
+            </div>
+          ) : link ? (
+            <div className="panel">
+              <div className="row"><h3>Wire</h3><span className="grow" /><button className="icon" onClick={() => setSel(null)}>×</button></div>
+              <p>{title(link.from)} <b>{st.links[link.kind]}</b> {title(link.to)}</p>
+              {link.proposed && <div className="row"><button className="primary" onClick={() => settle([link.id], [])}>Accept</button><button onClick={() => { settle([], [link.id]); setSel(null); }}>Reject</button></div>}
+              <label>Kind<select value={link.kind} onChange={e => updateLink({ kind: e.target.value })}>{Object.entries(st.links).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+              <label>Note<input value={link.note || ''} onChange={e => updateLink({ note: e.target.value })} /></label>
+              <button className="danger" onClick={() => { save({ ...map, links: map.links.filter(l => l.id !== link.id) }, 0); setSel(null); }}>Delete wire</button>
+            </div>
+          ) : (
+            <div className="panel">
+              {(proposedNodes.length > 0 || proposedLinks.length > 0) && <>
+                <h3>Proposals ({proposedNodes.length + proposedLinks.length})</h3>
+                <p className="muted small">From the planning session and the continuity pass. Accept what’s true; reject the rest.</p>
+                <div className="row"><button className="primary" onClick={() => settle([...proposedNodes.map(n => n.id), ...proposedLinks.map(l => l.id)], [])}>Accept all</button></div>
+                <div className="prop-list">
+                  {proposedNodes.slice(0, 60).map(n => <div key={n.id} className="prop" onClick={() => setSel({ type: 'node', id: n.id })}><span className="dot" style={{ background: COLORS[n.kind] }} /><span className="grow">{n.title}<small className="muted"> {chName(n.chapter)}</small></span><button className="link" onClick={e => { e.stopPropagation(); settle([n.id], []); }}>✓</button><button className="link" onClick={e => { e.stopPropagation(); settle([], [n.id]); }}>✕</button></div>)}
+                  {proposedLinks.slice(0, 40).map(l => <div key={l.id} className="prop" onClick={() => setSel({ type: 'link', id: l.id })}><span className="grow small">{title(l.from)} <i>{st.links[l.kind]}</i> {title(l.to)}</span><button className="link" onClick={e => { e.stopPropagation(); settle([l.id], []); }}>✓</button><button className="link" onClick={e => { e.stopPropagation(); settle([], [l.id]); }}>✕</button></div>)}
+                </div>
+              </>}
+              <h3>Continuity ({st.issues.length})</h3>
+              {!st.issues.length && <p className="muted small">No continuity problems found in the accepted roadmap.</p>}
+              {st.issues.map(i => (
+                <div key={i.id} className={`issue sev${i.severity}`} onClick={() => i.nodes?.[0] && setSel({ type: 'node', id: i.nodes[0] })}>
+                  {i.text}
+                  <div className="row small"><button className="link" onClick={e => { e.stopPropagation(); call('roadmap.ignore', i.id).then(setSt); }}>Ignore</button><button className="link" onClick={e => { e.stopPropagation(); call('roadmap.ignore', i.id, st.chapters.length + 5).then(setSt); }}>Snooze 5 chapters</button></div>
+                </div>
+              ))}
+              {(map.cards || []).length > 0 && <><h3>Chapter cards</h3>{map.cards.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map(c => <div key={c.id} className="small card-item"><b>{c.title}</b> {c.synopsis}</div>)}</>}
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

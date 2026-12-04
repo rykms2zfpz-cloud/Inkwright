@@ -1,0 +1,172 @@
+import React, { useEffect, useImperativeHandle, useRef, forwardRef } from 'react';
+import { useEditor, EditorContent } from '@tiptap/react';
+import { Extension } from '@tiptap/core';
+import StarterKit from '@tiptap/starter-kit';
+import HorizontalRule from '@tiptap/extension-horizontal-rule';
+import HardBreak from '@tiptap/extension-hard-break';
+import Placeholder from '@tiptap/extension-placeholder';
+import { Markdown } from 'tiptap-markdown';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
+
+const flagKey = new PluginKey('inkwright-flags');
+
+/** Highlights style flags. Flags carry offsets into `plainText(doc)`; we map them to document positions. */
+const Flags = Extension.create({
+  name: 'flags',
+  addProseMirrorPlugins() {
+    return [new Plugin({
+      key: flagKey,
+      state: {
+        init: () => DecorationSet.empty,
+        apply(tr, old) {
+          const meta = tr.getMeta(flagKey);
+          if (meta) return DecorationSet.create(tr.doc, meta);
+          return tr.docChanged ? old.map(tr.mapping, tr.doc) : old;
+        },
+      },
+      props: { decorations(state) { return flagKey.getState(state); } },
+    })];
+  },
+});
+
+/** Plain text of the doc, blocks joined by blank lines, headings prefixed "# ", plus a map back to positions. */
+export function plainText(doc) {
+  const segs = [];
+  let text = '';
+  doc.descendants((node, pos) => {
+    if (!node.isTextblock) return true;
+    if (text) text += '\n\n';
+    if (node.type.name === 'heading') text += '#'.repeat(node.attrs.level || 1) + ' ';
+    const t = node.textBetween(0, node.content.size, undefined, '\n');
+    segs.push({ start: text.length, pos: pos + 1, len: t.length });
+    text += t;
+    return false;
+  });
+  const toPos = off => {
+    for (const s of segs) if (off >= s.start && off <= s.start + s.len) return s.pos + (off - s.start);
+    return null;
+  };
+  return { text, toPos };
+}
+
+// Scene breaks stay "* * *" in the file (tiptap-markdown would write "---").
+const SceneBreak = HorizontalRule.extend({
+  addStorage() { return { markdown: { serialize(state, node) { state.write('* * *'); state.closeBlock(node); }, parse: {} } }; },
+});
+
+// A line break inside a paragraph stays a plain newline in the file (web serials often use them), not a backslash.
+const LineBreak = HardBreak.extend({
+  addStorage() {
+    return { markdown: { serialize(state, node, parent, index) {
+      for (let i = index + 1; i < parent.childCount; i++) if (parent.child(i).type !== node.type) { state.write('\n'); return; }
+    }, parse: {} } };
+  },
+});
+
+// System windows (box-drawing blocks) are held as verbatim code blocks in the editor so no space or line changes.
+const BOX_LINE = /^\s*[┌│└├╔║╚╠╭╰┃┏┗┣]/;
+export function toEditorMarkdown(md) {
+  const out = [];
+  let box = [];
+  const flush = () => { if (box.length) { out.push('```system', ...box, '```'); box = []; } };
+  for (const line of String(md).split('\n')) {
+    if (BOX_LINE.test(line)) { if (!box.length && out.length && out[out.length - 1].trim()) out.push(''); box.push(line); continue; }
+    if (box.length) { flush(); if (line.trim()) out.push(''); }
+    out.push(line);
+  }
+  flush();
+  return out.join('\n');
+}
+export function fromEditorMarkdown(md) {
+  return String(md).replace(/```system\n([\s\S]*?)\n?```/g, (_, body) => body);
+}
+
+const SmartQuotes = Extension.create({
+  name: 'smartQuotes',
+  addOptions: () => ({ enabled: true }),
+  addInputRules() { return []; },
+  addKeyboardShortcuts() {
+    if (!this.options.enabled) return {};
+    const quote = (open, close) => ({ editor }) => {
+      const { from } = editor.state.selection;
+      const before = editor.state.doc.textBetween(Math.max(0, from - 1), from, undefined, ' ');
+      const opening = !before || /[\s(\[{—–-]/.test(before);
+      return editor.commands.insertContent(opening ? open : close);
+    };
+    return { '"': quote('“', '”'), "'": quote('‘', '’') };
+  },
+});
+
+const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings, onSelection, placeholder }, ref) {
+  const lastSet = useRef(null);
+  const editor = useEditor({
+    extensions: [
+      StarterKit.configure({ link: false, horizontalRule: false, hardBreak: false }),
+      LineBreak,
+      SceneBreak,
+      Placeholder.configure({ placeholder: placeholder || 'Start writing…' }),
+      Markdown.configure({ html: false, breaks: true, tightLists: true, transformPastedText: true, linkify: false }),
+      SmartQuotes.configure({ enabled: settings.smartQuotes }),
+      Flags,
+    ],
+    content: toEditorMarkdown(markdown),
+    editorProps: { attributes: { spellcheck: 'true', class: 'prose' } },
+    onUpdate: ({ editor }) => {
+      let md = fromEditorMarkdown(editor.storage.markdown.getMarkdown());
+      if (!md.endsWith('\n')) md += '\n';
+      lastSet.current = md;
+      onChange?.(md);
+    },
+    onSelectionUpdate: ({ editor }) => {
+      const { from, to } = editor.state.selection;
+      onSelection?.(from === to ? '' : editor.state.doc.textBetween(from, to, '\n\n'));
+    },
+  });
+
+  useEffect(() => {
+    if (!editor || markdown === lastSet.current) return;
+    lastSet.current = markdown;
+    editor.commands.setContent(toEditorMarkdown(markdown), { emitUpdate: false });
+  }, [markdown, editor]);
+
+  useEffect(() => {
+    if (!editor) return;
+    const { toPos } = plainText(editor.state.doc);
+    const decos = [];
+    for (const f of flags || []) {
+      const a = toPos(f.index), b = toPos(f.index + f.length);
+      if (a == null || b == null || b <= a) continue;
+      decos.push(Decoration.inline(a, b, { class: `flag ${f.cls || ''}`, title: f.message, 'data-flag': f.id }));
+    }
+    editor.view.dispatch(editor.state.tr.setMeta(flagKey, decos));
+  }, [flags, editor]);
+
+  useImperativeHandle(ref, () => ({
+    editor,
+    text: () => (editor ? plainText(editor.state.doc).text : ''),
+    select(index, length) {
+      if (!editor) return;
+      const { toPos } = plainText(editor.state.doc);
+      const a = toPos(index), b = toPos(index + length);
+      if (a == null) return;
+      editor.chain().focus().setTextSelection({ from: a, to: b ?? a }).scrollIntoView().run();
+    },
+    replace(index, length, text) {
+      const { toPos } = plainText(editor.state.doc);
+      const a = toPos(index), b = toPos(index + length);
+      if (a == null || b == null) return false;
+      editor.chain().focus().insertContentAt({ from: a, to: b }, text).run();
+      return true;
+    },
+    replaceSelection(text) { editor.chain().focus().insertContent(text).run(); },
+    selectionText() { const { from, to } = editor.state.selection; return editor.state.doc.textBetween(from, to, '\n\n'); },
+    textBefore(n = 3000) { const { from } = editor.state.selection; return editor.state.doc.textBetween(Math.max(0, from - n), from, '\n\n'); },
+    command(name, attrs) { editor.chain().focus()[name](attrs).run(); },
+    isActive: (n, a) => editor?.isActive(n, a),
+  }), [editor]);
+
+  return <EditorContent editor={editor} className="editor-content" style={{ '--editor-font': settings.editorFont, '--editor-size': `${settings.editorSize}px`, '--line-width': `${settings.lineWidth}px` }} />;
+});
+
+export default Editor;

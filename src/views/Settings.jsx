@@ -1,0 +1,59 @@
+import React, { useEffect, useState } from 'react';
+import { call } from '../api.js';
+import AISetup from '../components/AISetup.jsx';
+
+export default function Settings({ ctx }) {
+  const { settings, saveSettings, refreshAI } = ctx;
+  const [version, setVersion] = useState('');
+  useEffect(() => { call('app.version').then(setVersion); }, []);
+  const s = settings;
+  const set = patch => saveSettings(patch);
+  const claude = s.backend !== 'ollama';
+  return (
+    <div className="page narrow">
+      <h1>Settings</h1>
+      <section className="card"><h2>AI</h2><AISetup ctx={ctx} /></section>
+      {claude ? (
+        <section className="card">
+          <h2>Claude</h2>
+          <p className="muted small">Each person uses their own Claude account: Inkwright runs the Claude Code program that comes with the Claude desktop app, signed in to your plan. Usage counts against your plan’s limits; nothing is billed through an API key.</p>
+          <div className="grid3">
+            {[['claudePlanModel', 'Planning & checks'], ['claudeWriteModel', 'Writing chapters'], ['claudeChatModel', 'Muse & notes']].map(([k, l]) => (
+              <label key={k}>{l}<select value={s[k]} onChange={e => set({ [k]: e.target.value })}><option value="opus">Opus (best, uses most)</option><option value="sonnet">Sonnet (balanced)</option><option value="haiku">Haiku (fast, light)</option></select></label>
+            ))}
+          </div>
+          <label>Effort<select value={s.claudeEffort} onChange={e => set({ claudeEffort: e.target.value })}><option value="">Claude’s default</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+          <label>Claude Code program (leave empty to find it automatically)<input value={s.claudePath} onChange={e => set({ claudePath: e.target.value })} onBlur={refreshAI} placeholder="C:\…\claude.exe" /></label>
+        </section>
+      ) : (
+        <section className="card">
+          <h2>Ollama</h2>
+          <label>Address<input value={s.ollamaHost} onChange={e => set({ ollamaHost: e.target.value })} onBlur={refreshAI} /></label>
+          <div className="grid4">
+            <label>Context size<select value={s.numCtx} onChange={e => set({ numCtx: Number(e.target.value) })}>{[8192, 16384, 32768, 65536, 131072].map(n => <option key={n} value={n}>{n.toLocaleString('en')}</option>)}</select></label>
+            <label>Temperature<input type="number" step={0.05} min={0} max={2} value={s.temperature} onChange={e => set({ temperature: Number(e.target.value) })} /></label>
+            <label>min_p<input type="number" step={0.01} min={0} max={1} value={s.minP} onChange={e => set({ minP: Number(e.target.value) })} /></label>
+            <label>Repeat penalty<input type="number" step={0.01} min={1} max={2} value={s.repeatPenalty} onChange={e => set({ repeatPenalty: Number(e.target.value) })} /></label>
+          </div>
+          <p className="muted small">A bigger context lets the writer read more of your story bible and earlier chapters, but needs more graphics memory.</p>
+        </section>
+      )}
+      <section className="card">
+        <h2>Editor</h2>
+        <div className="grid4">
+          <label>Font<select value={s.editorFont} onChange={e => set({ editorFont: e.target.value })}>{['Georgia', 'Cambria', 'Palatino Linotype', 'Garamond', 'Segoe UI', 'Calibri', 'Consolas'].map(f => <option key={f}>{f}</option>)}</select></label>
+          <label>Size<input type="number" min={12} max={28} value={s.editorSize} onChange={e => set({ editorSize: Number(e.target.value) })} /></label>
+          <label>Line width<input type="number" min={480} max={1200} step={20} value={s.lineWidth} onChange={e => set({ lineWidth: Number(e.target.value) })} /></label>
+          <label>Theme<select value={s.theme} onChange={e => set({ theme: e.target.value })}><option value="light">Light</option><option value="sepia">Sepia</option><option value="dark">Dark</option></select></label>
+        </div>
+        <label className="check"><input type="checkbox" checked={s.smartQuotes} onChange={e => set({ smartQuotes: e.target.checked })} /> Smart quotes while typing</label>
+      </section>
+      <section className="card">
+        <h2>Files</h2>
+        <div className="row"><span>New novels go to <b>{s.novelsFolder}</b></span><button onClick={async () => { const d = await call('dialog.folder', 'Folder for new novels'); if (d) set({ novelsFolder: d }); }}>Change…</button></div>
+        <p className="muted small">A novel is a normal folder: chapters as Markdown files, plus a hidden .margin folder with Inkwright’s data (the same format as Margin on the Mac). Back it up or sync it with OneDrive/Dropbox like any folder.</p>
+      </section>
+      <p className="muted small">Inkwright {version}</p>
+    </div>
+  );
+}
