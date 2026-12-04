@@ -19,7 +19,12 @@ export default function Home({ ctx, onOpen }) {
     try { onOpen(await call('library.create', { title: title.trim(), spark, deep })); } catch (e) { notify(e.message, 'error'); }
   };
 
-  const firstRun = !settings.onboarded;
+  const trash = async n => {
+    if (!window.confirm(`Delete “${n.title}”?\n\nThe whole folder (${n.chapters} chapter${n.chapters === 1 ? '' : 's'}, plans and history) moves to the Recycle Bin. You can restore it from there.`)) return;
+    try { await call('library.trash', n.root); notify(`“${n.title}” moved to the Recycle Bin.`); load(); } catch (e) { notify(e.message, 'error'); }
+  };
+
+  const firstRun =!settings.onboarded;
   return (
     <div className="page home">
       {firstRun && (
@@ -62,7 +67,10 @@ export default function Home({ ctx, onOpen }) {
               <h3>{n.title}</h3>
               <p>{n.chapters} chapter{n.chapters === 1 ? '' : 's'}{n.planned ? ' · planned' : ''}</p>
               <p className="muted small" title={n.root}>{n.root}</p>
-              {n.recent && <button className="icon corner" title="Remove from recent" onClick={e => { e.stopPropagation(); call('library.forget', n.root).then(load); }}>×</button>}
+              <div className="tile-actions" onClick={e => e.stopPropagation()}>
+                {n.recent && <button className="icon" title="Remove from this list (keeps the files)" onClick={() => call('library.forget', n.root).then(load)}>×</button>}
+                <button className="icon danger" title="Delete novel (moves the folder to the Recycle Bin)" onClick={() => trash(n)}>🗑</button>
+              </div>
             </div>
           ))}
           {!list.length && <p className="muted">No novels yet. Create one, or open an existing folder of Markdown chapters (including novels from Margin on the Mac or the Webnovel Writer).</p>}

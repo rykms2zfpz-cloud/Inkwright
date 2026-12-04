@@ -25,6 +25,7 @@ export default function App() {
   const [job, setJob] = useState(null);
   const [toast, setToast] = useState(null);
   const [openFile, setOpenFile] = useState(null);
+  const [update, setUpdate] = useState(null);
 
   const refreshAI = useCallback(() => call('ai.status').then(setAI).catch(() => {}), []);
   const refreshNovel = useCallback(() => call('novel.info').then(setNovel).catch(() => setNovel(null)), []);
@@ -35,7 +36,8 @@ export default function App() {
     call('job.current').then(setJob);
     const offJob = on('job', setJob);
     const offFiles = on('files-changed', () => refreshNovel());
-    return () => { offJob(); offFiles(); };
+    const offUpd = on('update', setUpdate);
+    return () => { offJob(); offFiles(); offUpd(); };
   }, []);
 
   useEffect(() => {
@@ -68,6 +70,7 @@ export default function App() {
           <div><b>{novel.totalWords.toLocaleString('en')}</b> words · {novel.chapters.length} ch.</div>
           <div>Today {Math.max(0, novel.wordsToday.mine + novel.wordsToday.outside).toLocaleString('en')} / {(novel.dailyGoal || 1500).toLocaleString('en')}{novel.streak ? ` · 🔥 ${novel.streak}` : ''}</div>
         </div>}
+        {update?.state === 'ready' && <button className="update-ready" title="The new version also installs by itself when you close Inkwright" onClick={() => call('update.install')}><span>↻</span>Update to {update.version}</button>}
         <AIBadge ai={ai} settings={settings} onClick={() => setView('settings')} />
         <button className={view === 'settings' ? 'on' : ''} onClick={() => setView('settings')}><span>⚙</span>Settings</button>
         {novel && <button onClick={close}><span>×</span>Close novel</button>}

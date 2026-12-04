@@ -49,7 +49,7 @@ require('../electron/main.cjs');
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 app.on('browser-window-created', (_e, win) => {
-  if (win.__snapped) return; win.__snapped = true;
+  if (app.__snapped) return; app.__snapped = true; // only the main window (not the hidden PDF window)
   win.webContents.once('did-finish-load', async () => {
     const js = code => win.webContents.executeJavaScript(code).catch(e => console.log('js error', e.message));
     const click = text => js(`(() => { const b = [...document.querySelectorAll('button, .tile, .option')].find(x => x.textContent.replace(/^[^\\p{L}\\p{N}]+/u, '').trim().startsWith(${JSON.stringify(text)})); if (b) { b.click(); return true; } return false; })()`);

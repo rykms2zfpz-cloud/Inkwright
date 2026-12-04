@@ -187,6 +187,20 @@ const api = {
   },
   'library.open': dir => openNovel(dir),
   'library.forget': dir => { settings.set({ recent: (settings.get().recent || []).filter(r => r !== dir) }); return true; },
+  // Deleting moves the whole novel folder to the Recycle Bin (restorable), and only folders that are novels.
+  'library.trash': async dir => {
+    const abs = path.resolve(dir);
+    const isNovel = fs.existsSync(path.join(abs, '.margin')) || fs.existsSync(path.join(abs, 'Chapters')) || fs.existsSync(path.join(abs, 'Story Bible.md'));
+    if (!isNovel) throw new Error('That folder doesn’t look like a novel, so it was not deleted.');
+    if (path.resolve(settings.get().novelsFolder || '') === abs) throw new Error('That is the novels folder itself, not a novel.');
+    if (novel && path.resolve(novel.root) === abs) { novel = null; try { watcher?.close(); } catch { /* closed */ } }
+    await shell.trashItem(abs);
+    settings.set({ recent: (settings.get().recent || []).filter(r => path.resolve(r) !== abs) });
+    return true;
+  },
+  'update.state': () => updateState,
+  'update.check': () => checkForUpdates(true),
+  'update.install': () => { if (updateState.state === 'ready') setImmediate(() => require('electron-updater').autoUpdater.quitAndInstall()); return true; },
   'library.close': () => { novel = null; try { watcher?.close(); } catch { /* closed */ } return true; },
 
   // novel & chapters
@@ -349,6 +363,29 @@ function createWindow() {
   else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
 }
 
+// Updates: on startup the installed app looks for a newer release on GitHub, downloads it in the background,
+// and installs it when Inkwright closes (or right away with "Restart and update").
+let updateState = { state: 'idle', current: app.getVersion() };
+let updaterReady = false;
+function setUpdate(s) { updateState = { ...updateState, ...s }; win?.webContents.send('update', updateState); }
+async function checkForUpdates(manual) {
+  if (!app.isPackaged) { setUpdate({ state: 'dev' }); return updateState; }
+  const { autoUpdater } = require('electron-updater');
+  if (!updaterReady) {
+    updaterReady = true;
+    autoUpdater.autoDownload = true;
+    autoUpdater.autoInstallOnAppQuit = true;
+    autoUpdater.on('checking-for-update', () => setUpdate({ state: 'checking' }));
+    autoUpdater.on('update-not-available', () => setUpdate({ state: 'latest', checked: Date.now() }));
+    autoUpdater.on('update-available', i => setUpdate({ state: 'downloading', version: i.version, percent: 0 }));
+    autoUpdater.on('download-progress', p => setUpdate({ state: 'downloading', percent: Math.round(p.percent) }));
+    autoUpdater.on('update-downloaded', i => setUpdate({ state: 'ready', version: i.version }));
+    autoUpdater.on('error', e => setUpdate({ state: 'error', message: String(e?.message || e).split('\n')[0] }));
+  }
+  try { await autoUpdater.checkForUpdates(); } catch (e) { if (manual) setUpdate({ state: 'error', message: e.message }); }
+  return updateState;
+}
+
 app.whenReady().then(() => {
   settings.init(app.getPath('userData'));
   Menu.setApplicationMenu(Menu.buildFromTemplate([
@@ -358,6 +395,7 @@ app.whenReady().then(() => {
     { label: 'Help', submenu: [{ label: 'Claude Code sign-in help', click: () => shell.openExternal('https://docs.claude.com/en/docs/claude-code/setup') }, { label: 'Ollama', click: () => shell.openExternal('https://ollama.com/download') }] },
   ]));
   createWindow();
+  if (settings.get().autoUpdate !== false) setTimeout(() => checkForUpdates(false), 4000);
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 

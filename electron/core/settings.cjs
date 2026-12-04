@@ -23,6 +23,7 @@ const DEFAULTS = {
   editorSize: 18,
   lineWidth: 720,
   smartQuotes: true,
+  autoUpdate: true,
   onboarded: false,
 };
 

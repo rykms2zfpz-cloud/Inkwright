@@ -1,7 +1,7 @@
 {
   "name": "inkwright",
   "productName": "Inkwright",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Plan, write, revise and publish web novels with Claude (your own Claude sign-in) or a local Ollama model.",
   "main": "electron/main.cjs",
   "author": "Inkwright",
@@ -11,7 +11,7 @@
     "build": "vite build",
     "start": "vite build && electron .",
     "test": "node --test test/",
-    "dist": "vite build && electron-builder --win",
+    "dist": "vite build && electron-builder --win --publish never",
     "snap": "vite build && electron scripts/snap.cjs",
     "icon": "electron scripts/icon.cjs"
   },
@@ -46,7 +46,15 @@
       "createDesktopShortcut": true,
       "artifactName": "Inkwright-Setup-${version}.${ext}",
       "shortcutName": "Inkwright"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "rykms2zfpz-cloud",
+        "repo": "Inkwright",
+        "releaseType": "release"
+      }
+    ]
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
@@ -64,6 +72,7 @@
     "@tiptap/starter-kit": "^3.35.1",
     "@xyflow/react": "^13.0.3",
     "an-array-of-english-words": "^2.0.0",
+    "electron-updater": "^6.8.11",
     "jszip": "^3.10.2",
     "marked": "^18.4.0",
     "react": "^19.3.1",
@@ -75,6 +84,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/rykms2zfpz-cloud/inkwright.git"
+    "url": "https://github.com/rykms2zfpz-cloud/Inkwright.git"
   }
 }

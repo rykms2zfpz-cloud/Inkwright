@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld('inkwright', {
     return r.value;
   },
   on: (channel, fn) => {
-    if (!['job', 'stream', 'files-changed'].includes(channel)) return () => {};
+    if (!['job', 'stream', 'files-changed', 'update'].includes(channel)) return () => {};
     const h = (_e, data) => fn(data);
     ipcRenderer.on(channel, h);
     return () => ipcRenderer.removeListener(channel, h);

@@ -90,6 +90,11 @@ pre { white-space: pre-wrap; font-family: inherit; margin: 0; }
 .tile:hover { transform: translateY(-1px); border-color: var(--accent); }
 .tile h3 { font-family: Georgia, serif; font-size: 18px; font-weight: normal; }
 .tile .corner { position: absolute; top: 6px; right: 6px; }
+.tile h3 { padding-right: 56px; }
+.tile-actions { position: absolute; top: 6px; right: 6px; display: flex; gap: 2px; opacity: .45; transition: opacity .1s; }
+.tile:hover .tile-actions { opacity: 1; }
+.nav button.update-ready { background: var(--accent); color: #fff; font-weight: 600; }
+.nav button.update-ready span { color: #fff; }
 .welcome { max-width: 760px; }
 .ai-setup .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 .ai-setup .choice label { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 8px; padding: 12px; cursor: pointer; color: var(--ink); margin: 0; }

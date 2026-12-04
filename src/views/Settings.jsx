@@ -1,11 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { call } from '../api.js';
+import { call, on } from '../api.js';
 import AISetup from '../components/AISetup.jsx';
+
+const UPD_TEXT = {
+  dev: () => 'Updates only run in the installed app.',
+  checking: () => 'Checking…',
+  latest: () => 'You have the newest version.',
+  downloading: u => `Downloading ${u.version || 'update'}… ${u.percent || 0}%`,
+  ready: u => `Version ${u.version} is downloaded and installs when you close Inkwright.`,
+  error: u => `Couldn’t check for updates: ${u.message}`,
+};
 
 export default function Settings({ ctx }) {
   const { settings, saveSettings, refreshAI } = ctx;
   const [version, setVersion] = useState('');
-  useEffect(() => { call('app.version').then(setVersion); }, []);
+  const [upd, setUpd] = useState({});
+  useEffect(() => { call('app.version').then(setVersion); call('update.state').then(setUpd); return on('update', setUpd); }, []);
   const s = settings;
   const set = patch => saveSettings(patch);
   const claude = s.backend !== 'ollama';
@@ -52,6 +62,15 @@ export default function Settings({ ctx }) {
         <h2>Files</h2>
         <div className="row"><span>New novels go to <b>{s.novelsFolder}</b></span><button onClick={async () => { const d = await call('dialog.folder', 'Folder for new novels'); if (d) set({ novelsFolder: d }); }}>Change…</button></div>
         <p className="muted small">A novel is a normal folder: chapters as Markdown files, plus a hidden .margin folder with Inkwright’s data (the same format as Margin on the Mac). Back it up or sync it with OneDrive/Dropbox like any folder.</p>
+      </section>
+      <section className="card">
+        <h2>Updates</h2>
+        <label className="check"><input type="checkbox" checked={s.autoUpdate !== false} onChange={e => set({ autoUpdate: e.target.checked })} /> Check GitHub for a new version on startup and download it automatically</label>
+        <div className="row">
+          <button onClick={() => call('update.check').then(setUpd)} disabled={upd.state === 'checking' || upd.state === 'downloading'}>Check now</button>
+          {upd.state === 'ready' && <button className="primary" onClick={() => call('update.install')}>Restart and update to {upd.version}</button>}
+          <span className="muted small">{UPD_TEXT[upd.state]?.(upd) || ''}</span>
+        </div>
       </section>
       <p className="muted small">Inkwright {version}</p>
     </div>
