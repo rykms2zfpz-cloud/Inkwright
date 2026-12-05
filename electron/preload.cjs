@@ -2,11 +2,9 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('inkwright', {
-  call: async (name, ...args) => {
-    const r = await ipcRenderer.invoke('call', name, args);
-    if (!r.ok) throw Object.assign(new Error(r.error), { cancelled: r.cancelled });
-    return r.value;
-  },
+  // Returns the plain answer { ok, value } or { ok: false, error, code, cancelled }. The page (src/api.js) turns a
+  // failure into an Error: an Error thrown here would lose `code` and `cancelled` on its way through contextBridge.
+  invoke: (name, args) => ipcRenderer.invoke('call', name, args),
   on: (channel, fn) => {
     if (!['job', 'stream', 'files-changed', 'update'].includes(channel)) return () => {};
     const h = (_e, data) => fn(data);

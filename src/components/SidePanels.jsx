@@ -134,7 +134,7 @@ export function HistoryPanel({ ctx, rel, onRestored }) {
   const [list, setList] = useState([]);
   const [preview, setPreview] = useState(null);
   useEffect(() => { if (rel) call('novel.history', rel).then(setList); }, [rel, ctx.job?.status]);
-  const KIND = { edit: 'You', claude: 'AI', external: 'Outside', baseline: 'First version', restore: 'Restored', rename: 'Renamed', delete: 'Deleted', planning: 'Planning' };
+  const KIND = { edit: 'You', claude: 'AI', external: 'Outside', baseline: 'First version', restore: 'Restored', rename: 'Renamed', delete: 'Deleted', planning: 'Planning', conflict: 'Conflict' };
   return (
     <div className="panel">
       <h3>History</h3>

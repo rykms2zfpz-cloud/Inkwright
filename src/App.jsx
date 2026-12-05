@@ -26,6 +26,7 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [openFile, setOpenFile] = useState(null);
   const [update, setUpdate] = useState(null);
+  const [dismissed, setDismissed] = useState(() => new Set());
 
   const refreshAI = useCallback(() => call('ai.status').then(setAI).catch(() => {}), []);
   const refreshNovel = useCallback(() => call('novel.info').then(setNovel).catch(() => setNovel(null)), []);
@@ -76,6 +77,13 @@ export default function App() {
         {novel && <button onClick={close}><span>×</span>Close novel</button>}
       </aside>
       <main className="main">
+        {novel?.warnings?.filter(w => !dismissed.has(w.key)).map(w => (
+          <div key={w.key} className={`warning-bar ${w.kind}`} role="status">
+            <span>{w.text}</span>
+            {w.path && <button className="link" onClick={() => { setOpenFile(w.path); setView('write'); }}>Open it</button>}
+            <button className="link" title="Hide until the novel is opened again" onClick={() => setDismissed(d => new Set(d).add(w.key))}>Hide</button>
+          </div>
+        ))}
         {view === 'home' && <Home ctx={ctx} onOpen={opened} />}
         {view === 'settings' && <Settings ctx={ctx} />}
         {novel && view === 'plan' && <Planner ctx={ctx} />}

@@ -5,6 +5,9 @@ const fs = require('fs');
 const settings = require('./core/settings.cjs');
 const { Novel, createNovel, words } = require('./core/novel.cjs');
 const { writeClipboard } = require('./core/clip.cjs');
+const { sha } = require('./storage/atomic.cjs');
+const lock = require('./storage/lock.cjs');
+const { findConflictCopies } = require('./storage/conflicts.cjs');
 const { Jobs } = require('./core/jobs.cjs');
 const claude = require('./ai/claude.cjs');
 const ollama = require('./ai/ollama.cjs');
@@ -64,10 +67,46 @@ function watch(n) {
   } catch { /* watching is a convenience */ }
 }
 
+// ---------- "also open elsewhere" (HANDOFF 9.1, Part 14 #3): a lock file per app/computer, refreshed every 30 s ----------
+let heartbeat = null;
+let lockStarted = null;
+let othersKey = '';
+function holdLock(n) {
+  releaseLock();
+  lockStarted = new Date().toISOString();
+  const beat = () => {
+    try { lock.touch(n.dir, n.device, 'Inkwright', lockStarted); } catch { /* a lock is only a warning */ }
+    const key = othersNow(n).map(lock.describe).sort().join('|');
+    if (key !== othersKey) { othersKey = key; send('files-changed', []); }
+  };
+  othersKey = othersNow(n).map(lock.describe).sort().join('|');
+  beat();
+  heartbeat = setInterval(beat, lock.HEARTBEAT_MS);
+}
+function releaseLock() {
+  clearInterval(heartbeat); heartbeat = null;
+  if (novel) lock.release(novel.dir, novel.device);
+}
+function othersNow(n) { try { return lock.others(n.dir, n.device); } catch { return []; } }
+
+function warnings(n) {
+  /** @type {{ key: string, kind: string, text: string, path?: string }[]} */
+  const out = othersNow(n).map(l => ({ key: `open:${l.device}`, kind: 'open-elsewhere',
+    text: `This novel is also open in ${lock.describe(l)}. Both apps can save the same chapter: Inkwright never overwrites a change made there (your text goes to History as “Conflict”), but it is easiest to write in one app at a time.` }));
+  const names = { dropbox: 'Dropbox', onedrive: 'OneDrive', 'icloud-or-drive': 'iCloud or Google Drive' };
+  for (const c of findConflictCopies(n.allMarkdown())) {
+    out.push({ key: `copy:${c.path}`, kind: 'sync-conflict', path: c.path,
+      text: `“${c.path}” looks like a conflict copy made by ${names[c.service]}${c.original ? ` (the same chapter as “${c.original}”, changed on two computers)` : ''}. Compare the two and keep what you want; Inkwright doesn't merge or delete it for you.` });
+  }
+  return out;
+}
+
 function openNovel(dir) {
   if (!fs.existsSync(dir)) throw new Error('That folder no longer exists.');
+  releaseLock();
   novel = new Novel(dir);
   novel.ensure();
+  holdLock(novel);
   settings.addRecent(dir);
   watch(novel);
   return info();
@@ -83,6 +122,7 @@ function info() {
     hasBible: n.exists('Story Bible.md') || !!n.readData('brief.md'),
     totalWords: chapters.reduce((a, c) => a + c.words, 0),
     wordsToday: n.wordsToday(), streak: n.streak(), dailyGoal: n.schedule().dailyGoal,
+    warnings: warnings(n),
   };
 }
 
@@ -202,12 +242,15 @@ const api = {
   'update.state': () => updateState,
   'update.check': () => checkForUpdates(true),
   'update.install': () => { if (updateState.state === 'ready') { jobs.current?.cancel(); claude.killAll(); setTimeout(() => require('electron-updater').autoUpdater.quitAndInstall(), 300); } return true; },
-  'library.close': () => { novel = null; try { watcher?.close(); } catch { /* closed */ } return true; },
+  'library.close': () => { releaseLock(); novel = null; try { watcher?.close(); } catch { /* closed */ } return true; },
 
   // novel & chapters
   'novel.info': () => info(),
   'novel.read': rel => need().read(rel),
-  'novel.save': (rel, text, kind = 'edit') => { ownWrites.set(rel, Date.now()); return need().write(rel, text, kind); },
+  // The editor loads a chapter with its hash and saves with that hash, so a change made meanwhile in Margin, by sync
+  // or by the agent is never overwritten (FS_CONFLICT: the author's text is kept in History). Returns the new hash.
+  'novel.load': rel => { const text = need().read(rel); return { text, hash: sha(text) }; },
+  'novel.save': (rel, text, kind = 'edit', baseHash) => { ownWrites.set(rel, Date.now()); need().write(rel, text, kind, undefined, { baseHash }); return sha(text); },
   'novel.newChapter': title => { const n = need(); const rel = n.nextChapterPath(title || 'Untitled'); ownWrites.set(rel, Date.now()); n.write(rel, `# ${title || 'Untitled'}\n\n`, 'edit', 'New chapter'); return rel; },
   'novel.newReference': name => { const n = need(); const rel = `Reference Material/${name.replace(/[\\/:*?"<>|]/g, '-')}.md`; if (!n.exists(rel)) n.write(rel, `# ${name}\n\n`, 'edit', 'New note'); return rel; },
   'novel.rename': (rel, title) => { const n = need(); ownWrites.set(rel, Date.now()); return n.renameChapter(rel, title); },
@@ -338,7 +381,7 @@ ipcMain.handle('call', async (_e, name, args) => {
   const fn = api[name];
   if (!fn) throw new Error(`Unknown call: ${name}`);
   try { return { ok: true, value: await fn(...(args || [])) }; }
-  catch (e) { return { ok: false, error: e.message || String(e), cancelled: !!e.cancelled }; }
+  catch (e) { return { ok: false, error: e.message || String(e), code: e.code, cancelled: !!e.cancelled }; }
 });
 
 function createWindow() {
@@ -422,4 +465,4 @@ app.whenReady().then(() => {
 
 app.on('window-all-closed', () => { jobs.current?.cancel(); keepAwake(false); app.quit(); });
 // Never leave Claude Code (or anything else we started) running after Inkwright closes.
-app.on('will-quit', () => { claude.killAll(); });
+app.on('will-quit', () => { claude.killAll(); releaseLock(); });
