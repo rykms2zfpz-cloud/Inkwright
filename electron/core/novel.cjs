@@ -13,6 +13,9 @@ const words = s => (String(s).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).l
 const uuid = () => crypto.randomUUID().toUpperCase();
 
 const RESERVED = /^(con|prn|aux|nul|com[0-9\u00b9\u00b2\u00b3]|lpt[0-9\u00b9\u00b2\u00b3])(\.|$)/i;
+const ISO_FRACTION = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\.\d+Z$/;
+/** JSON.stringify replacer: ISO dates without fractional seconds (Dates arrive here already as strings). */
+const marginDates = (_key, v) => (typeof v === 'string' && ISO_FRACTION.test(v) ? v.replace(ISO_FRACTION, '$1Z') : v);
 
 /** A file name that is valid on Windows and macOS: no forbidden or control characters, no trailing dots/spaces,
  *  no reserved device names (CON, NUL, COM1…), NFC-normalised so Mac and Windows agree, at most 90 characters. */
@@ -60,7 +63,9 @@ class Novel {
   writeRaw(rel, text) { atomicWrite(this.abs(rel), text); }
 
   load(name, fallback, onCorrupt) { return readJSON(path.join(this.dir, name), fallback, { backupDir: this.backupDir, onCorrupt }); }
-  store(name, value) { storeJSON(path.join(this.dir, name), value, this.backupDir); }
+  // Margin decodes .margin JSON with Swift's ISO-8601 strategy, which rejects fractional seconds: one
+  // "2026-12-05T20:01:37.123Z" makes the whole file unreadable for Margin. Shared files get whole seconds.
+  store(name, value) { storeJSON(path.join(this.dir, name), JSON.parse(JSON.stringify(value, marginDates)), this.backupDir); }
   readData(name) { return readText(path.join(this.dir, name)) ?? ''; }
   writeData(name, text) { atomicWrite(path.join(this.dir, name), text); }
 
