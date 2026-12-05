@@ -32,6 +32,16 @@
   - Editor default 20 px.
 - **Command palette (Ctrl+K):** views, chapters, notes and actions (theme, layout, UI size, close novel). Code: `src/palette.js`, `src/components/Palette.jsx`.
 
+## Done on `m3-shell-2` (2026-12-05, not pushed yet)
+- HANDOFF Parts 16 and 17 written.
+- Items 2–7 of the list below: title bar (novel name, save state, search, native buttons, Mica, window position per
+  monitor, checked at 100/125/150%), resizable side panel per view, job dock (taskbar progress, notification),
+  focus mode (F11 / Ctrl+.), keyboard-only use (Tab everywhere, F6 areas, focus ring, reduced motion), first-run wizard.
+- Playwright E2E for Electron: `npm run e2e` (14 tests, temp profile and temp novel). Not in CI yet.
+- **Next:** item 8 (tutorial engine + sample novel + replay provider; the wizard's "Take the tour" button waits for it
+  via the `onTour` prop), then 9–12. Then add `npm run e2e` to CI (Windows job needs the Electron binary, so no
+  `--ignore-scripts` for that job) and update HANDOFF 0.5.
+
 ## Still to do for M3 (HANDOFF Part 7.2 row M3, Part 8)
 1. **Write HANDOFF Parts 16 and 17 first.** Their text is missing (see the note under Part 14). For now the spec is Part 0.3 (Tutorial, Ultrawide and Text size rows), acceptance scenario 18 and the answer to #12. Record what was already built (above).
 2. **Title bar:**
