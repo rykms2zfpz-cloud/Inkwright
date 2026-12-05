@@ -1,0 +1,11 @@
+# Git hooks (installed automatically by `npm install` through the "prepare" script).
+# pre-commit stays under ~10 s, pre-push under ~2 min. Skip once with `git commit --no-verify` only if you must.
+pre-commit:
+  jobs:
+    - name: tests
+      glob: "*.{js,cjs,mjs,jsx,ts,tsx,json}"
+      run: npm test --silent
+pre-push:
+  jobs:
+    - name: check
+      run: npm run check

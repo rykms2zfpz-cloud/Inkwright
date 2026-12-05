@@ -16,8 +16,72 @@ function stamp(d = new Date()) {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${p(d.getMilliseconds(), 3)}`;
 }
 
+const RESERVED = /^(con|prn|aux|nul|com[0-9\u00b9\u00b2\u00b3]|lpt[0-9\u00b9\u00b2\u00b3])(\.|$)/i;
+
+/** A file name that is valid on Windows and macOS: no forbidden or control characters, no trailing dots/spaces,
+ *  no reserved device names (CON, NUL, COM1…), NFC-normalised so Mac and Windows agree, at most 90 characters. */
 function safeName(s) {
-  return String(s || '').replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 90) || 'Untitled';
+  let n = String(s || '').normalize('NFC')
+    .replace(/[\x00-\x1f\x7f]/g, ' ')
+    .replace(/[\\/:*?"<>|]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 90)
+    .replace(/[. ]+$/, '');
+  if (!n) return 'Untitled';
+  if (RESERVED.test(n)) n = '_' + n;
+  return n;
+}
+
+// ---------- crash-safe file writing ----------
+// Windows Defender, the search indexer, OneDrive or another editor can hold a file for a moment, so a rename over it
+// fails with EPERM/EBUSY/EACCES. We retry with backoff (about 2 s in total) instead of failing on the first try.
+const RETRY_CODES = new Set(['EPERM', 'EBUSY', 'EACCES']);
+const sleepSync = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+function renameWithRetry(from, to, tries = 10) {
+  let wait = 20;
+  for (let i = 0; ; i++) {
+    try { return fs.renameSync(from, to); }
+    catch (e) {
+      if (!RETRY_CODES.has(e.code) || i >= tries - 1) throw e;
+      sleepSync(wait);
+      wait = Math.min(wait * 1.6, 400);
+    }
+  }
+}
+
+/** Atomic write: temp file in the same folder → fsync → rename over the target (with retry).
+ *  If the target stays locked, the original is left untouched, the new text is kept next to it as
+ *  `<file>.recovered-<stamp>` and a clear error is thrown. Never truncates the original in place. */
+function atomicWrite(p, text) {
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  const tmp = `${p}.${crypto.randomBytes(4).toString('hex')}.inkwright-tmp`;
+  const fd = fs.openSync(tmp, 'w');
+  try { fs.writeSync(fd, text, null, 'utf8'); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+  try { renameWithRetry(tmp, p); }
+  catch (e) {
+    const rescue = `${p}.recovered-${stamp()}`;
+    try { fs.writeFileSync(rescue, text, 'utf8'); } catch { /* best effort: the error below still reports the problem */ }
+    try { fs.unlinkSync(tmp); } catch { /* already gone */ }
+    const err = new Error(`“${path.basename(p)}” is locked by another program (antivirus, OneDrive or another editor), so it was not changed. Your new text was saved next to it as “${path.basename(rescue)}”. (${e.code || e.message})`);
+    err.code = 'FS_LOCKED'; err.cause = e; err.recovered = rescue;
+    throw err;
+  }
+}
+
+/** Reads JSON. Missing file → fallback. Damaged file → moved aside as `<file>.corrupt-<stamp>` (kept for inspection) → fallback.
+ *  The `onCorrupt` callback lets callers rebuild data instead of starting empty. */
+function readJSON(p, fallback, onCorrupt) {
+  let raw;
+  try { raw = fs.readFileSync(p, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return fallback; throw e; }
+  try { return JSON.parse(raw); }
+  catch {
+    const bad = `${p}.corrupt-${stamp()}`;
+    try { renameWithRetry(p, bad); } catch { try { fs.copyFileSync(p, bad); } catch { /* nothing more we can do */ } }
+    console.warn(`[inkwright] damaged JSON moved aside: ${bad}`);
+    return onCorrupt ? onCorrupt() : fallback;
+  }
 }
 
 /** Natural sort so "Chapter 10" comes after "Chapter 9". */
@@ -38,28 +102,12 @@ class Novel {
   rel(abs) { return path.relative(this.root, abs).split(path.sep).join('/'); }
   exists(rel) { try { return fs.existsSync(this.abs(rel)); } catch { return false; } }
   read(rel) { try { return fs.readFileSync(this.abs(rel), 'utf8'); } catch { return ''; } }
-  writeRaw(rel, text) {
-    const p = this.abs(rel);
-    fs.mkdirSync(path.dirname(p), { recursive: true });
-    const tmp = p + '.inkwright-tmp';
-    fs.writeFileSync(tmp, text, 'utf8');
-    fs.renameSync(tmp, p);
-  }
+  writeRaw(rel, text) { atomicWrite(this.abs(rel), text); }
 
-  load(name, fallback) {
-    try { return JSON.parse(fs.readFileSync(path.join(this.dir, name), 'utf8')); } catch { return fallback; }
-  }
-  store(name, value) {
-    const p = path.join(this.dir, name);
-    fs.mkdirSync(path.dirname(p), { recursive: true });
-    fs.writeFileSync(p, JSON.stringify(value, null, 2), 'utf8');
-  }
+  load(name, fallback, onCorrupt) { return readJSON(path.join(this.dir, name), fallback, onCorrupt); }
+  store(name, value) { atomicWrite(path.join(this.dir, name), JSON.stringify(value, null, 2)); }
   readData(name) { try { return fs.readFileSync(path.join(this.dir, name), 'utf8'); } catch { return ''; } }
-  writeData(name, text) {
-    const p = path.join(this.dir, name);
-    fs.mkdirSync(path.dirname(p), { recursive: true });
-    fs.writeFileSync(p, text, 'utf8');
-  }
+  writeData(name, text) { atomicWrite(path.join(this.dir, name), text); }
 
   ensure() {
     fs.mkdirSync(this.dir, { recursive: true });
@@ -119,24 +167,45 @@ class Novel {
   }
 
   // ---------- history ----------
-  versions() { return this.load('history/index.json', []); }
+  versions() { return this.load('history/index.json', null, () => this.rebuildHistoryIndex()) || this.rebuildHistoryIndex(); }
+
+  /** Recreates history/index.json from the version files on disk (used when the index is missing or damaged). */
+  rebuildHistoryIndex() {
+    const root = path.join(this.dir, 'history');
+    const out = [];
+    let dirs = [];
+    try { dirs = fs.readdirSync(root, { withFileTypes: true }).filter(d => d.isDirectory()); } catch { return []; }
+    for (const d of dirs) {
+      for (const f of fs.readdirSync(path.join(root, d.name)).sort()) {
+        const m = f.match(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-(\d{3})-([a-z]+)\.md$/);
+        if (!m) continue;
+        const date = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6], +m[7]);
+        const text = fs.readFileSync(path.join(root, d.name, f), 'utf8');
+        out.push({ id: uuid(), path: d.name.replace(/__/g, '/'), date: date.toISOString(), kind: m[8], summary: 'Recovered after a damaged history index',
+          file: `${d.name}/${f}`, hash: sha(text), wordsAdded: 0, wordsRemoved: 0 });
+      }
+    }
+    out.sort((a, b) => a.date.localeCompare(b.date));
+    if (out.length) this.saveVersions(out);
+    return out;
+  }
   saveVersions(v) { this.store('history/index.json', v); }
 
-  record(rel, text, kind, summary, delta) {
+  record(rel, text, kind, summary, delta, force = false) {
     const versions = this.versions();
     const [added, removed] = delta || [0, 0];
     const last = [...versions].reverse().find(v => v.path === rel);
-    if (last && last.hash === sha(text)) return;
+    if (!force && last && last.hash === sha(text)) return;
     // Autosaves within ten minutes of the last autosave update that step instead of adding a new one.
     if (kind === 'edit' && last && last.kind === 'edit' && last.summary === 'Edited in Inkwright' && Date.now() - Date.parse(last.date) < 600000) {
-      fs.writeFileSync(path.join(this.dir, 'history', last.file), text, 'utf8');
+      atomicWrite(path.join(this.dir, 'history', last.file), text);
       last.hash = sha(text); last.wordsAdded += added; last.wordsRemoved += removed;
       return this.saveVersions(versions);
     }
     const file = `${rel.replace(/\//g, '__')}/${stamp()}-${kind}.md`;
     const dest = path.join(this.dir, 'history', file);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.writeFileSync(dest, text, 'utf8');
+    atomicWrite(dest, text);
     versions.push({ id: uuid(), path: rel, date: new Date().toISOString(), kind, summary, file, hash: sha(text), wordsAdded: added, wordsRemoved: removed });
     this.saveVersions(versions);
   }
@@ -190,28 +259,44 @@ class Novel {
     if (this.exists(next)) throw new Error('A chapter with that name already exists.');
     let text = this.read(rel);
     text = /^#\s+/m.test(text.split('\n')[0] || '') ? text.replace(/^#\s+.*$/m, `# ${newTitle}`) : `# ${newTitle}\n\n${text}`;
-    fs.renameSync(this.abs(rel), this.abs(next));
+    renameWithRetry(this.abs(rel), this.abs(next));
     this.write(next, text, 'rename', `Renamed from “${base}”`);
-    // Everything keyed by path moves along.
-    const versions = this.versions().map(v => (v.path === rel ? { ...v, path: next } : v));
-    this.saveVersions(versions);
-    const sched = this.load('schedule.json', null);
-    if (sched?.posted?.[rel]) { sched.posted[next] = sched.posted[rel]; delete sched.posted[rel]; this.store('schedule.json', sched); }
-    const map = this.load('roadmap.json', null);
-    if (map) {
-      for (const n of map.nodes || []) if (n.chapter === rel) n.chapter = next;
-      if (map.mapped?.[rel]) { map.mapped[next] = map.mapped[rel]; delete map.mapped[rel]; }
-      this.store('roadmap.json', map);
-    }
+    this.movePathEverywhere(rel, next);
     return next;
   }
 
-  /** Never deletes: moves the chapter into Reference Material/Deleted. */
+  /** Never deletes: moves the chapter into Reference Material/Deleted (a second copy with the same name gets a
+   *  timestamp instead of overwriting the first). Its history and notes move with it and end in a "delete" step, so
+   *  the deleted copy's History panel shows everything and a new chapter with the old name starts clean. The original
+   *  is removed last: a crash in between leaves two copies, never none. */
   removeChapter(rel) {
-    const dest = `Reference Material/Deleted/${path.posix.basename(rel)}`;
-    this.writeRaw(dest, this.read(rel));
+    const base = path.posix.basename(rel).replace(MD, '');
+    let dest = `Reference Material/Deleted/${base}.md`;
+    if (this.exists(dest)) dest = `Reference Material/Deleted/${base} (deleted ${stamp()}).md`;
+    const text = this.read(rel);
+    this.writeRaw(dest, text);
+    this.movePathEverywhere(rel, dest, { deleted: true });
+    this.record(dest, text, 'delete', `Deleted from ${path.posix.dirname(rel)} (was “${base}”)`, [0, words(text)], true);
     fs.unlinkSync(this.abs(rel));
     return dest;
+  }
+
+  /** Every .margin store that is keyed by a chapter path follows a rename or delete. Add new path-keyed stores here. */
+  movePathEverywhere(from, to, { deleted = false } = {}) {
+    const edit = (name, fn) => { const v = this.load(name, null); if (v != null && fn(v) !== false) this.store(name, v); };
+    edit('history/index.json', list => { for (const v of list) if (v.path === from) v.path = to; });
+    edit('annotations.json', list => { for (const a of list) if (a.path === from) a.path = to; });
+    edit('chapter-log.json', list => { for (const e of list) if (e.path === from) e.path = to; });
+    edit('author-notes.json', n => { if (!n.chapters?.[from]) return false; n.chapters[to] = n.chapters[from]; delete n.chapters[from]; });
+    edit('schedule.json', s => {
+      if (!s.posted?.[from]) return false;
+      if (!deleted) s.posted[to] = s.posted[from];
+      delete s.posted[from];
+    });
+    edit('roadmap.json', map => {
+      for (const n of map.nodes || []) if (n.chapter === from) n.chapter = deleted ? null : to;
+      if (map.mapped?.[from]) { if (!deleted) map.mapped[to] = map.mapped[from]; delete map.mapped[from]; }
+    });
   }
 
   // ---------- posting schedule & goals (same format as Margin) ----------
@@ -260,4 +345,4 @@ function createNovel(parent, title) {
   return n;
 }
 
-module.exports = { Novel, createNovel, sha, words, safeName, wordDelta, natural, uuid };
+module.exports = { Novel, createNovel, sha, words, safeName, wordDelta, natural, uuid, atomicWrite, readJSON, renameWithRetry };

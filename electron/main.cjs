@@ -200,7 +200,7 @@ const api = {
   },
   'update.state': () => updateState,
   'update.check': () => checkForUpdates(true),
-  'update.install': () => { if (updateState.state === 'ready') setImmediate(() => require('electron-updater').autoUpdater.quitAndInstall()); return true; },
+  'update.install': () => { if (updateState.state === 'ready') { jobs.current?.cancel(); claude.killAll(); setTimeout(() => require('electron-updater').autoUpdater.quitAndInstall(), 300); } return true; },
   'library.close': () => { novel = null; try { watcher?.close(); } catch { /* closed */ } return true; },
 
   // novel & chapters
@@ -351,6 +351,13 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('http://localhost:5199') && !url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
   // The feedback browser (webview) gets its own persistent session; popups from it open in the system browser.
+  // Every webview is forced into a locked-down configuration, whatever the renderer asked for.
+  win.webContents.on('will-attach-webview', (e, prefs, params) => {
+    delete prefs.preload;
+    prefs.nodeIntegration = false; prefs.nodeIntegrationInSubFrames = false;
+    prefs.contextIsolation = true; prefs.sandbox = true; prefs.webSecurity = true;
+    if (!/^https:\/\//i.test(params.src || '') || params.partition !== 'persist:feedback') e.preventDefault();
+  });
   win.webContents.on('did-attach-webview', (_e, wc) => wc.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) wc.loadURL(url); return { action: 'deny' }; }));
   win.webContents.on('context-menu', (_e, p) => {
     const items = [];
@@ -358,6 +365,12 @@ function createWindow() {
     if (p.misspelledWord) items.push({ label: 'Add to dictionary', click: () => win.webContents.session.addWordToSpellCheckerDictionary(p.misspelledWord) }, { type: 'separator' });
     if (p.isEditable || p.selectionText) items.push({ role: 'cut', enabled: p.isEditable }, { role: 'copy' }, { role: 'paste', enabled: p.isEditable });
     if (items.length) Menu.buildFromTemplate(items).popup();
+  });
+  // A crashed or killed renderer reloads instead of leaving a white window. (Unsaved text is lost today; the
+  // crash buffer in the roadmap fixes that.)
+  win.webContents.on('render-process-gone', (_e, d) => {
+    console.error('[inkwright] renderer gone:', d.reason, d.exitCode);
+    if (d.reason !== 'clean-exit' && win && !win.isDestroyed()) setTimeout(() => win.reload(), 500);
   });
   if (DEV) win.loadURL('http://localhost:5199');
   else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
@@ -386,8 +399,15 @@ async function checkForUpdates(manual) {
   return updateState;
 }
 
+// One Inkwright at a time: a second launch focuses the existing window (two instances would overwrite each other's files).
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+
 app.whenReady().then(() => {
   settings.init(app.getPath('userData'));
+  // The reader-comments browser may not use the camera, microphone, notifications, etc.
+  const { session } = require('electron');
+  session.fromPartition('persist:feedback').setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'File', submenu: [{ role: 'quit', label: 'Exit' }] },
     { label: 'Edit', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
@@ -400,3 +420,5 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => { jobs.current?.cancel(); keepAwake(false); app.quit(); });
+// Never leave Claude Code (or anything else we started) running after Inkwright closes.
+app.on('will-quit', () => { claude.killAll(); });

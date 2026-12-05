@@ -1,0 +1,143 @@
+// M0 regression tests for the storage bugs found in review (handoff Part 1). No AI calls.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const novelMod = require('../electron/core/novel.cjs');
+const { Novel, createNovel, safeName } = novelMod;
+
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-m0-'));
+
+test('delete: removing two chapters with the same file name keeps both copies', () => {
+  const n = createNovel(tmp(), 'Delete');
+  let a = n.nextChapterPath('A');
+  n.write(a, '# A\n\nfirst draft');
+  const d1 = n.removeChapter(a);
+  a = n.nextChapterPath('A');
+  n.write(a, '# A\n\nsecond draft');
+  const d2 = n.removeChapter(a);
+  assert.notEqual(d1, d2);
+  assert.match(n.read(d1), /first draft/);
+  assert.match(n.read(d2), /second draft/);
+});
+
+test('delete: removing a chapter records a history step and clears path-keyed data', () => {
+  const n = createNovel(tmp(), 'Delete2');
+  const a = n.nextChapterPath('A');
+  n.write(a, '# A\n\ntext');
+  n.store('schedule.json', { posted: { [a]: '2026-01-01' } });
+  n.store('annotations.json', [{ id: '1', path: a, note: 'x' }]);
+  const dest = n.removeChapter(a);
+  assert.ok(!n.exists(a));
+  // The history follows the file (like the notes), so the History panel of the deleted copy shows the "Deleted" step.
+  const steps = n.versions().filter(v => v.path === dest).map(v => v.kind);
+  assert.deepEqual(steps, ['edit', 'delete'], 'the whole history moves with the file, ending in a delete step');
+  assert.equal(n.load('schedule.json').posted[a], undefined);
+  assert.equal(n.load('annotations.json')[0].path, dest, 'notes follow the deleted file');
+});
+
+test('delete: a new chapter with the name of a deleted one starts with a clean history', () => {
+  const n = createNovel(tmp(), 'Delete3');
+  let a = n.nextChapterPath('A');
+  n.write(a, '# A\n\nold draft');
+  const dest = n.removeChapter(a);
+  a = n.nextChapterPath('A');
+  n.write(a, '# A\n\nnew draft');
+  const own = n.versions().filter(v => v.path === a);
+  assert.deepEqual(own.map(v => v.kind), ['edit'], 'no steps of the deleted chapter leak into the new one');
+  assert.match(n.versionText(n.versions().find(v => v.path === dest && v.kind === 'edit')), /old draft/);
+});
+
+test('rename: every path-keyed store follows the chapter', () => {
+  const n = createNovel(tmp(), 'Rename');
+  const b = n.nextChapterPath('B');
+  n.write(b, '# B\n\nhello world');
+  n.store('annotations.json', [{ id: '1', path: b, note: 'x' }]);
+  n.store('chapter-log.json', [{ number: 1, path: b }]);
+  n.store('author-notes.json', { defaultBefore: '', defaultAfter: '', chapters: { [b]: { before: 'hi' } } });
+  n.store('schedule.json', { posted: { [b]: '2026-01-01' } });
+  n.store('roadmap.json', { nodes: [{ id: 'n1', chapter: b }], mapped: { [b]: true } });
+  const c = n.renameChapter(b, 'C');
+  assert.equal(n.load('annotations.json')[0].path, c);
+  assert.equal(n.load('chapter-log.json')[0].path, c);
+  assert.deepEqual(n.load('author-notes.json').chapters[c], { before: 'hi' });
+  assert.equal(n.load('author-notes.json').chapters[b], undefined);
+  assert.ok(n.load('schedule.json').posted[c]);
+  assert.equal(n.load('roadmap.json').nodes[0].chapter, c);
+  assert.ok(n.load('roadmap.json').mapped[c]);
+});
+
+test('corrupt JSON: a truncated history index is backed up, rebuilt, and never silently reset', () => {
+  const n = createNovel(tmp(), 'Corrupt');
+  const r = n.nextChapterPath('X');
+  n.write(r, '# X\n\none');
+  n.write(r, '# X\n\none two', 'claude', 'AI');
+  n.write(r, '# X\n\none two three', 'claude', 'AI again');
+  const before = n.versions().length;
+  fs.writeFileSync(path.join(n.dir, 'history/index.json'), '[{"id":');
+  n.write(r, '# X\n\none two three four', 'claude', 'after corruption');
+  const after = n.versions();
+  assert.ok(after.length >= before + 1, `history kept (${after.length} >= ${before + 1})`);
+  const backups = fs.readdirSync(path.join(n.dir, 'history')).filter(f => f.startsWith('index.json.corrupt-'));
+  assert.equal(backups.length, 1, 'bad file kept for inspection');
+});
+
+test('corrupt JSON: other .margin files are backed up and the fallback is used', () => {
+  const n = createNovel(tmp(), 'Corrupt2');
+  fs.writeFileSync(path.join(n.dir, 'setup.json'), '{"title": "oops');
+  assert.equal(n.load('setup.json', null), null);
+  assert.ok(fs.readdirSync(n.dir).some(f => f.startsWith('setup.json.corrupt-')));
+});
+
+test('store: writes atomically (no temp files left, content complete)', () => {
+  const n = createNovel(tmp(), 'Atomic');
+  n.store('big.json', { a: 'x'.repeat(200000) });
+  assert.equal(n.load('big.json').a.length, 200000);
+  assert.ok(!fs.readdirSync(n.dir).some(f => f.includes('.inkwright-tmp')));
+});
+
+test('atomic write retries when Windows reports EPERM/EBUSY on rename', () => {
+  const n = createNovel(tmp(), 'Retry');
+  const real = fs.renameSync;
+  let fails = 3;
+  fs.renameSync = (a, b) => { if (fails-- > 0) { const e = new Error('EPERM: operation not permitted, rename'); e.code = 'EPERM'; throw e; } return real(a, b); };
+  try {
+    n.write('Chapters/Chapter 001 - R.md', '# R\n\nok');
+    n.store('x.json', { ok: true });
+  } finally { fs.renameSync = real; }
+  assert.match(n.read('Chapters/Chapter 001 - R.md'), /ok/);
+  assert.deepEqual(n.load('x.json'), { ok: true });
+});
+
+test('atomic write gives up cleanly and keeps a recovered copy when the lock never clears', () => {
+  const n = createNovel(tmp(), 'Locked');
+  n.write('Chapters/Chapter 001 - L.md', '# L\n\nold');
+  const real = fs.renameSync;
+  fs.renameSync = () => { const e = new Error('EBUSY'); e.code = 'EBUSY'; throw e; };
+  try {
+    assert.throws(() => n.writeRaw('Chapters/Chapter 001 - L.md', '# L\n\nnew'), /locked by another program/);
+  } finally { fs.renameSync = real; }
+  assert.match(n.read('Chapters/Chapter 001 - L.md'), /old/, 'original untouched');
+  const files = fs.readdirSync(path.join(n.root, 'Chapters'));
+  assert.ok(files.some(f => f.includes('.recovered-')), 'new text kept next to it');
+  assert.ok(!files.some(f => f.endsWith('.inkwright-tmp')), 'no temp file left');
+});
+
+test('safeName: Windows-invalid names become valid', () => {
+  for (const bad of ['CON', 'nul', 'Com1', 'LPT9', 'aux.txt']) assert.ok(!/^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(safeName(bad)), bad);
+  assert.equal(safeName('Title. . '), 'Title');
+  assert.equal(safeName('a<b>c:d"e/f\\g|h?i*j'), 'a-b-c-d-e-f-g-h-i-j');
+  assert.equal(safeName('  '), 'Untitled');
+  assert.equal(safeName('Café'), 'Café', 'NFC-normalised');
+  assert.ok(safeName('x'.repeat(300)).length <= 90);
+  assert.equal(safeName('tab\there\nnewline'), 'tab here newline');
+});
+
+test('new chapter with a reserved-name title still gets a safe file name', () => {
+  const n = createNovel(tmp(), 'Reserved');
+  const p = n.nextChapterPath('CON');
+  n.write(p, '# CON\n\nx');
+  assert.ok(n.exists(p));
+});
