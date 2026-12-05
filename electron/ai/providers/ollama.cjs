@@ -1,0 +1,123 @@
+// Free, local alternative to Claude: any model in Ollama (ported from Webnovel Writer).
+const http = require('http');
+const https = require('https');
+const { spawn } = require('child_process');
+
+function request(host, pathName, body, /** @type {{ signal?: AbortSignal, timeout?: number, onLine?: (o: any) => void }} */ { signal, timeout = 3600000, onLine } = {}) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(pathName, host);
+    const lib = u.protocol === 'https:' ? https : http;
+    const data = body ? Buffer.from(JSON.stringify(body)) : null;
+    const req = lib.request(u, { method: data ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...(data ? { 'Content-Length': data.length } : {}) }, timeout }, res => {
+      let buf = '', all = '';
+      res.setEncoding('utf8');
+      res.on('data', d => {
+        if (!onLine) { all += d; return; }
+        buf += d;
+        let nl;
+        while ((nl = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+          if (line) { try { onLine(JSON.parse(line)); } catch (e) { if (e.ollama) return req.destroy(e); } }
+        }
+      });
+      res.on('end', () => {
+        if (res.statusCode >= 400) return reject(new Error(`Ollama error ${res.statusCode}: ${all.slice(0, 300)}`));
+        if (onLine) { if (buf.trim()) { try { onLine(JSON.parse(buf)); } catch { /* tail */ } } return resolve(undefined); }
+        try { resolve(JSON.parse(all)); } catch { resolve(all); }
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('Ollama timed out.')));
+    req.on('error', e => reject(/** @type {any} */ (e).ollama ? e : new Error(`Can't reach Ollama at ${host} (${e.message}). Is Ollama running?`)));
+    if (signal) signal.addEventListener('abort', () => req.destroy(Object.assign(new Error('Cancelled'), { cancelled: true })), { once: true });
+    if (data) req.write(data);
+    req.end();
+  });
+}
+
+async function version(host) {
+  try { return (await request(host, '/api/version', null, { timeout: 3000 })).version || null; } catch { return null; }
+}
+
+async function models(host) {
+  return (await tags(host)).map(m => m.name);
+}
+
+/** Installed models with size and quantisation (GET /api/tags). [] when Ollama can't be reached. */
+async function tags(host) {
+  try {
+    return ((await request(host, '/api/tags', null, { timeout: 5000 })).models || []).map(m => ({
+      name: m.name, size: Number(m.size) || 0, family: m.details?.family || '', params: m.details?.parameter_size || '',
+      quant: m.details?.quantization_level || '', format: m.details?.format || '',
+    }));
+  } catch { return []; }
+}
+
+/** Models loaded in memory right now (GET /api/ps); gpu = share of the model in VRAM (1 = "100% GPU"). */
+async function ps(host) {
+  const r = await request(host, '/api/ps', null, { timeout: 5000 });
+  return (r.models || []).map(m => ({ name: m.name || m.model, size: Number(m.size) || 0, vram: Number(m.size_vram) || 0,
+    gpu: m.size ? Math.min(1, (Number(m.size_vram) || 0) / Number(m.size)) : 0, context: m.context_length || null, expires: m.expires_at || null }));
+}
+
+/** Loads a model without generating (empty prompt) and keeps it for `keepAlive`. */
+async function load(host, model, keepAlive = '30m') {
+  await request(host, '/api/generate', { model, keep_alive: keepAlive, stream: false }, { timeout: 600000 });
+}
+
+/** Unloads a model from memory now (keep_alive 0). */
+async function unload(host, model) {
+  await request(host, '/api/generate', { model, keep_alive: 0, stream: false }, { timeout: 60000 });
+}
+
+/** messages: [{role, content}] → full reply text. */
+async function chat(host, { model, messages, options, format, onToken, signal }) {
+  let out = '';
+  await request(host, '/api/chat', { model, messages, stream: true, options, keep_alive: '30m', ...(format ? { format } : {}) }, {
+    signal,
+    onLine: o => {
+      if (o.error) throw Object.assign(new Error('Ollama: ' + o.error), { ollama: true });
+      const t = o.message?.content || '';
+      if (t) { out += t; onToken?.(t); }
+    },
+  });
+  return out;
+}
+
+async function pull(host, model, { onProgress, signal }) {
+  await request(host, '/api/pull', { model, stream: true }, {
+    signal, timeout: 7200000,
+    onLine: o => {
+      if (o.error) throw Object.assign(new Error('Ollama: ' + o.error), { ollama: true });
+      onProgress?.({ status: o.status || '', completed: o.completed || 0, total: o.total || 0 });
+    },
+  });
+}
+
+// How Inkwright starts Ollama (HANDOFF Part 4 #4, #5): one model at a time (12 GB cards can't hold writer and
+// helper together), one request at a time, flash attention so the q8_0 KV cache works, and no cloud models.
+const SERVE_ENV = { OLLAMA_MAX_LOADED_MODELS: '1', OLLAMA_NUM_PARALLEL: '1', OLLAMA_FLASH_ATTENTION: '1', OLLAMA_KV_CACHE_TYPE: 'q8_0', OLLAMA_NO_CLOUD: '1' };
+
+/** Starts `ollama serve` if Ollama is installed but not running. */
+function ensureRunning() {
+  try { spawn('ollama', ['serve'], { detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, ...SERVE_ENV } }).unref(); } catch { /* not installed */ }
+}
+
+/** Only this PC: the host Ollama is reached at (explicit chapters may not go anywhere else). @param {string} host */
+function isLocalHost(host) {
+  try { return ['127.0.0.1', 'localhost', '[::1]', '::1'].includes(new URL(host).hostname); } catch { return false; }
+}
+
+/**
+ * A model whose weights are on this PC. Ollama doesn't document how cloud models are marked, so this fails closed:
+ * the model must be installed (in /api/tags), weigh at least 500 MB (a cloud entry is a tiny stub) and not be
+ * named like a cloud model.
+ * @param {{ name: string, size: number }[]} installed @param {string} model
+ */
+function isLocalModel(installed, model) {
+  const m = installed.find(x => x.name === model || x.name === `${model}:latest`);
+  return !!m && m.size >= 500 * 1024 * 1024 && !/cloud/i.test(m.name);
+}
+
+const capabilities = Object.freeze({ jsonSchema: true, sessions: false, fileTools: false, rawCompletion: true, minP: true, dry: false, xtc: false, phraseBan: false, logitBias: false, local: true });
+
+module.exports = { id: 'ollama', capabilities, request, version, models, tags, ps, load, unload, chat, pull, ensureRunning, isLocalHost, isLocalModel, SERVE_ENV };

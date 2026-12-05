@@ -220,10 +220,10 @@ async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: 
   novel.store('setup.json', s);
   const sys = system(s);
   const ask = async (session) => {
-    if (backend === 'claude') return llm.complete({ system: sys, prompt: msg, schema, kind: 'plan', session, signal, cwd: novel.dir });
+    if (backend === 'claude') return llm.complete({ guard: { purpose: 'plan.turn' }, system: sys, prompt: msg, schema, kind: 'plan', session, signal, cwd: novel.dir });
     const history = (s.turns || []).slice(-12);
     const seed = history.length ? [] : [{ role: 'user', content: '[START] Continuing a plan.\n' + digest(s) }, { role: 'assistant', content: '{"react":"Picking up the plan."}' }];
-    return llm.complete({ system: sys, prompt: msg, history: [...seed, ...history], schema, kind: 'plan', signal, temperature: 0.8, maxTokens: 3000 });
+    return llm.complete({ guard: { purpose: 'plan.turn' }, system: sys, prompt: msg, history: [...seed, ...history], schema, kind: 'plan', signal, temperature: 0.8, maxTokens: 3000 });
   };
   let res;
   try {
@@ -234,7 +234,7 @@ async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: 
     s.sessionID = crypto.randomUUID();
     novel.store('setup.json', s);
     const seeded = `[START] Continuing an existing plan (the earlier conversation isn't available to you).\n${digest(s)}\n\n${msg}`;
-    res = await llm.complete({ system: sys, prompt: seeded, schema, kind: 'plan', session: { id: s.sessionID, resume: false }, signal, cwd: novel.dir });
+    res = await llm.complete({ guard: { purpose: 'plan.turn' }, system: sys, prompt: seeded, schema, kind: 'plan', session: { id: s.sessionID, resume: false }, signal, cwd: novel.dir });
   }
   const r = res.value || {};
   apply(s, r, msg);
@@ -295,7 +295,7 @@ async function referenceCheck(novel, /** @type {{ signal?: AbortSignal, onToken?
   const s = novel.load('setup.json');
   const plan = digest(s);
   const results = await Promise.allSettled(K.areas().map(a => llm.complete({
-    system: checkSystem, schema: checkSchema, kind: 'plan', signal, temperature: 0.3,
+    guard: { purpose: 'plan.referenceCheck' }, system: checkSystem, schema: checkSchema, kind: 'plan', signal, temperature: 0.3,
     prompt: `AREA TO CHECK: ${a.title}. ${a.focus}\nOnly report findings for this area. "works" = one sentence on what is strongest in this area.\n\nTHE PLAN\n${plan}\n\nTHE REFERENCE (The Fantasy Writer's Reference, the relevant parts)\n${a.reference}`,
   }).then(r => ({ a, r: r.value }))));
   const s2 = novel.load('setup.json');

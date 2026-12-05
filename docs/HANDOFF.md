@@ -95,7 +95,13 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
 - **M1 (branch `m1-storage-v2`, 2026-12-05):** ESLint, Vitest, checkJs (strict for `electron/storage/`), storage v2
   (`electron/storage/`: atomic IO with fault injection, readText that never turns an unreadable file into an empty
   chapter, JSON backups, history v2 per ADR 003, locks, sync conflict copies, save conflicts with `baseHash`).
-  Margin's v2 support is a separate branch in the Margin repo and must be tested on a Mac.
+  Margin's v2 support is branch `history-v2` in the Margin repo (PR rykms2zfpz-cloud/margin#1), not yet tested on a
+  Mac. Everything Margin still needs is in `docs/MARGIN-FOLLOWUPS.md` (done in separate Margin sessions).
+- **M2 (branch `m2-providers`, on top of `m1-storage-v2`, 2026-12-05):** provider layer (`electron/ai/providers/`,
+  capability flags), Claude runner rewrite (stdin prompt, deny rules, watchdog), claudeGuard (ADR 004) with the
+  chapter-list lock button, Ollama discovery and residency (one model loaded, `OLLAMA_NO_CLOUD=1`, local-only for
+  explicit text). Tests: `test/ai.test.mjs` (fake claude, fake Ollama server, guard). Not done yet: showing Ollama
+  discovery/residency in Settings, and automatic marks from the M5 mature-scene flow.
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 

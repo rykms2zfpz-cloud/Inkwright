@@ -149,6 +149,7 @@ pre { white-space: pre-wrap; font-family: inherit; margin: 0; }
 .file .n { color: var(--muted); width: 22px; text-align: right; font-size: 11px; }
 .file .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file .w { color: var(--muted); font-size: 11px; }
+.file .lock { font-size: 10px; margin-right: 4px; opacity: .8; }
 .file .acts { display: none; } .file:hover .acts { display: flex; } .file:hover .w { display: none; }
 .file .acts button { padding: 0 4px; font-size: 11px; }
 .file input { padding: 2px 4px; }

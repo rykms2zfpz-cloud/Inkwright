@@ -124,7 +124,7 @@ export default function Write({ ctx }) {
     const context = mode === 'write' ? editor.current.textBefore() : '';
     const range = mode === 'markdown' ? [area.current.selectionStart, area.current.selectionEnd] : null;
     setRewrite({ passage, instruction, out: '', busy: true, range });
-    const s = streamCall('write.rewrite', ['$sid', passage, instruction, context], t => setRewrite(r => r && { ...r, out: r.out + t }));
+    const s = streamCall('write.rewrite', ['$sid', passage, instruction, context, rel], t => setRewrite(r => r && { ...r, out: r.out + t }));
     setRewrite(r => ({ ...r, cancel: s.cancel }));
     try { const out = await s.promise; setRewrite(r => r && { ...r, out, busy: false }); }
     catch (e) { setRewrite(null); if (!e.cancelled) notify(e.message, 'error'); }
@@ -152,8 +152,8 @@ export default function Write({ ctx }) {
           {novel.chapters.map((c, i) => (
             <div key={c.path} className={`file ${c.path === rel ? 'on' : ''}`} onClick={() => open(c.path)} onDoubleClick={() => setRenaming(c.path)}>
               {renaming === c.path ? <input autoFocus defaultValue={c.title === 'Untitled' ? '' : c.title} onBlur={e => doRename(c.path, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') setRenaming(null); }} onClick={e => e.stopPropagation()} />
-                : <><span className="n">{i + 1}</span><span className="t">{c.title}</span><span className="w">{fmt(c.words)}</span>
-                  <span className="acts"><button className="icon" title="Rename" onClick={e => { e.stopPropagation(); setRenaming(c.path); }}>✎</button><button className="icon" title="Remove" onClick={e => { e.stopPropagation(); remove(c.path); }}>🗑</button></span></>}
+                : <><span className="n">{i + 1}</span><span className="t">{c.title}</span>{novel.mature?.[c.path] === 'sexual' && <span className="lock" title="Marked explicit: never sent to Claude, only to the local model">🔒</span>}<span className="w">{fmt(c.words)}</span>
+                  <span className="acts"><button className="icon" title="Rename" onClick={e => { e.stopPropagation(); setRenaming(c.path); }}>✎</button><button className="icon" title={novel.mature?.[c.path] === 'sexual' ? 'Unmark explicit (Claude may read it again)' : 'Mark as explicit (never sent to Claude)'} onClick={async e => { e.stopPropagation(); await call('novel.mature', c.path, novel.mature?.[c.path] === 'sexual' ? 'none' : 'sexual'); await refreshNovel(); }}>{novel.mature?.[c.path] === 'sexual' ? '🔓' : '🔒'}</button><button className="icon" title="Remove" onClick={e => { e.stopPropagation(); remove(c.path); }}>🗑</button></span></>}
             </div>
           ))}
           {!novel.chapters.length && <p className="muted small">No chapters yet. Write one yourself (+) or let the AI write the first one (right).</p>}

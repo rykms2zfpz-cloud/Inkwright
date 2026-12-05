@@ -306,7 +306,7 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
   job.say(`About to write ${info.label}. ${info.reason}`, 'headline');
   const words = info.interlude ? [Number(ns.interludeMin || 1000), Number(ns.interludeMax || 2000)] : [Number(ns.chapterMin || 2500), Number(ns.chapterMax || 3500)];
   const target = Math.round((words[0] + words[1]) / 2);
-  const call = (system, prompt, o = {}) => llm.complete({ system, prompt, kind: 'write', signal: job.signal, onToken: t => job.token(t), ...o }).then(r => r.value);
+  const call = (system, prompt, o = {}) => llm.complete({ guard: { purpose: 'write.next', sceneIds: chapters.slice(-1).map(c => c.path) }, system, prompt, kind: 'write', signal: job.signal, onToken: t => job.token(t), ...o }).then(r => r.value);
 
   // 1. context
   job.setStage('Reading the brief, chapter log, ledger and roadmap');
@@ -557,7 +557,7 @@ async function mapChapter(novel, rel, job) {
   const packet = roadmap.packet(map, novel.chapterPaths(), { includeProposed: true });
   const info = { label: rel.split('/').pop().replace(/\.md$/i, ''), pov: '' };
   const ledger = novel.load('ledger.json', null) || { current: {}, perChapter: [], items: [] };
-  const r = await llm.complete({ system: BOOK_SYSTEM, prompt: bookTask(info, info.label, ledger, packet, text, Object.keys(ENDINGS).join(', ')), schema: BOOK_SCHEMA, kind: 'write', temperature: 0.2, maxTokens: 4000, signal: job?.signal });
+  const r = await llm.complete({ guard: { purpose: 'roadmap.map', sceneIds: [rel] }, system: BOOK_SYSTEM, prompt: bookTask(info, info.label, ledger, packet, text, Object.keys(ENDINGS).join(', ')), schema: BOOK_SCHEMA, kind: 'write', temperature: 0.2, maxTokens: 4000, signal: job?.signal });
   const book = r.value;
   const add = toAdditions(map, book, rel);
   const counts = roadmap.mergeAdditions(map, add, novel.chapterPaths(), p => novel.read(p));
@@ -575,11 +575,11 @@ async function mapChapter(novel, rel, job) {
 const md_title = (src, fb) => (String(src).match(/^#\s+(.+)$/m) || [])[1]?.trim() || fb;
 
 /** Rewrites a passage by an instruction ("tighten", "more tension", or the author's words). Returns the new text only. */
-async function rewritePassage(novel, passage, instruction, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, context?: string }} */ { signal, onToken, context = '' } = {}) {
+async function rewritePassage(novel, passage, instruction, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, context?: string, rel?: string }} */ { signal, onToken, context = '', rel } = {}) {
   const [guarded, boxes] = protect(passage);
   const system = REVISE_SYSTEM.replace('Fix the style problems listed, and apply', 'Do what the author asks, and apply') + K.antiAISheet() + (novel.readData('lessons.md').trim() ? `\n\nThe author's standing lessons:\n${novel.readData('lessons.md')}` : '');
   const issues = lint.check(passage, countWords(passage), { banned: bannedFor(novel.load('setup.json', null)) });
-  const out = await llm.complete({ system, kind: 'write', signal, onToken, temperature: 0.7,
+  const out = await llm.complete({ guard: { purpose: 'write.rewrite', sceneIds: rel ? [rel] : [] }, system, kind: 'write', signal, onToken, temperature: 0.7,
     prompt: `${context ? `Context (the text just before, don't repeat it):\n"""\n${context.slice(-3000)}\n"""\n\n` : ''}The author's instruction: ${instruction || 'Revise this passage: fix the style problems, keep everything that happens.'}\n\n${issues.length ? 'Style problems the checker found:\n' + lint.summarize(issues) + '\n\n' : ''}PASSAGE:\n"""\n${guarded}\n"""` });
   return restore(cleanScene(out.value), boxes);
 }
@@ -594,7 +594,7 @@ async function reviseChapter(novel, rel, job, note = '') {
   for (let i = 0; i < scenes.length; i++) {
     job.setStage(`Revising part ${i + 1} of ${scenes.length}`);
     const wc = countWords(scenes[i]);
-    const r = await rewritePassage(novel, scenes[i].trim(), `${note ? note + ' ' : ''}Revise this scene: fix the style problems, keep every event, fact and number, keep it about ${wc} words.`, { signal: job.signal, onToken: t => job.token(t) });
+    const r = await rewritePassage(novel, scenes[i].trim(), `${note ? note + ' ' : ''}Revise this scene: fix the style problems, keep every event, fact and number, keep it about ${wc} words.`, { signal: job.signal, onToken: t => job.token(t), rel });
     out.push(countWords(r) < wc * 0.7 ? scenes[i].trim() : r);
   }
   const next = head + out.join('\n\n* * *\n\n') + '\n';

@@ -9,9 +9,11 @@ const { sha } = require('./storage/atomic.cjs');
 const lock = require('./storage/lock.cjs');
 const { findConflictCopies } = require('./storage/conflicts.cjs');
 const { Jobs } = require('./core/jobs.cjs');
-const claude = require('./ai/claude.cjs');
-const ollama = require('./ai/ollama.cjs');
+const claude = require('./ai/providers/claude.cjs');
+const ollama = require('./ai/providers/ollama.cjs');
 const llm = require('./ai/llm.cjs');
+const guard = require('./ai/guard.cjs');
+const { Firewall } = guard;
 const planner = require('./core/planner.cjs');
 const pipeline = require('./core/pipeline.cjs');
 const roadmap = require('./core/roadmap.cjs');
@@ -27,6 +29,8 @@ const book = require('./core/book.cjs');
 const DEV = !!process.env.INKWRIGHT_DEV;
 let win = null;
 let novel = null;
+// claudeGuard reads the open novel's explicit chapters before every AI call (fails closed if it can't).
+guard.setSource(() => (novel ? Firewall.forNovel(novel) : new Firewall()));
 let watcher = null;
 let blocker = null;
 const streams = new Map();   // id -> AbortController for chat-style calls
@@ -123,6 +127,7 @@ function info() {
     totalWords: chapters.reduce((a, c) => a + c.words, 0),
     wordsToday: n.wordsToday(), streak: n.streak(), dailyGoal: n.schedule().dailyGoal,
     warnings: warnings(n),
+    mature: (() => { try { return guard.load(n).files; } catch { return {}; } })(),
   };
 }
 
@@ -255,6 +260,8 @@ const api = {
   'novel.newReference': name => { const n = need(); const rel = `Reference Material/${name.replace(/[\\/:*?"<>|]/g, '-')}.md`; if (!n.exists(rel)) n.write(rel, `# ${name}\n\n`, 'edit', 'New note'); return rel; },
   'novel.rename': (rel, title) => { const n = need(); ownWrites.set(rel, Date.now()); return n.renameChapter(rel, title); },
   'novel.remove': rel => need().removeChapter(rel),
+  // Marks a chapter as explicit ('sexual'): its text then never goes to Claude, only to Ollama on this PC.
+  'novel.mature': (rel, level) => guard.setLevel(need(), rel, level),
   'novel.settings': patch => { need().saveSettings(patch); return need().settings; },
   'novel.history': rel => need().versions().filter(v => !rel || v.path === rel).reverse(),
   'novel.version': id => { const n = need(); const v = n.versions().find(x => x.id === id); return v ? n.versionText(v) : null; },
@@ -289,7 +296,7 @@ const api = {
   'write.chapter': ({ kind, extra }) => jobs.start('write', job => pipeline.writeChapter(need(), job, { kind, extra })).snapshot(),
   'write.loop': ({ kind, extra }) => jobs.start('loop', job => pipeline.writeLoop(need(), job, { kind, extra, keepAwake })).snapshot(),
   'write.revise': (rel, note) => jobs.start('revise', async job => { job.result = await pipeline.reviseChapter(need(), rel, job, note); }).snapshot(),
-  'write.rewrite': (id, passage, instruction, context) => stream(id, (signal, onToken) => pipeline.rewritePassage(need(), passage, instruction, { signal, onToken, context })),
+  'write.rewrite': (id, passage, instruction, context, rel) => stream(id, (signal, onToken) => pipeline.rewritePassage(need(), passage, instruction, { signal, onToken, context, rel })),
   'write.log': () => pipeline.chapterLog(need()),
   'write.ledger': value => { const n = need(); if (value) { n.store('ledger.json', value); n.write('Progression Ledger.md', pipeline.renderLedger(value, n.title()), 'edit', 'Ledger edited in Inkwright'); } return n.load('ledger.json', { current: {}, perChapter: [], items: [] }); },
   'job.current': () => jobs.current?.snapshot() || null,
@@ -300,7 +307,7 @@ const api = {
     if (llm.backend() !== 'claude') throw new Error('The Claude agent needs the Claude backend (Settings).');
     const n = need();
     job.setStage('Claude is working in your novel folder');
-    const r = await claude.agent({ prompt, cwd: n.root, signal: job.signal, onLine: l => job.say(l.text, l.kind === 'tool' ? 'tool' : 'info'),
+    const r = await claude.agent({ guard: { purpose: 'agent' }, prompt, cwd: n.root, signal: job.signal, onLine: l => job.say(l.text, l.kind === 'tool' ? 'tool' : 'info'),
       system: `You are working inside the folder of the novel "${n.title()}" for its author. Chapters are Markdown files in "${n.chapterFolder()}"; the Story Bible, Style Guide and Series Planning are in the root; Inkwright's data is in .margin (don't edit JSON there unless asked). Do exactly what the author asks, change only what is needed, keep canon, and say briefly what you changed. Apply the anti-AI style rules to anything you write:\n${require('./core/knowledge.cjs').antiAISheet()}` });
     for (const c of n.chapterPaths()) n.adoptExternal(c, 'Changed by the Claude agent');
     job.result = r;

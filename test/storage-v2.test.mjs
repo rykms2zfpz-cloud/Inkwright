@@ -240,3 +240,16 @@ test('sync conflict copies from Dropbox, OneDrive, iCloud and Google Drive are f
   assert.deepEqual(found.map(f => f.service), ['dropbox', 'dropbox', 'onedrive', 'icloud-or-drive', 'icloud-or-drive']);
   assert.ok(found.every(f => f.original === 'Chapters/Chapter 3.md'));
 });
+
+// ---------- shared with Margin ----------
+
+test('dates in shared .margin files have no milliseconds (Margin reads ISO-8601 without fractions)', () => {
+  const n = createNovel(tmp(), 'Dates');
+  n.store('annotations.json', [{ id: 'a', created: '2026-12-05T20:01:37.123Z', note: 'keeps 12:30.5 as it is', nested: { at: new Date(Date.UTC(2026, 11, 5, 1, 2, 3, 456)) } }]);
+  const raw = fs.readFileSync(path.join(n.dir, 'annotations.json'), 'utf8');
+  assert.doesNotMatch(raw, /\d{2}:\d{2}:\d{2}\.\d+Z/);
+  const [a] = JSON.parse(raw);
+  assert.equal(a.created, '2026-12-05T20:01:37Z');
+  assert.equal(a.nested.at, '2026-12-05T01:02:03Z');
+  assert.equal(a.note, 'keeps 12:30.5 as it is');
+});

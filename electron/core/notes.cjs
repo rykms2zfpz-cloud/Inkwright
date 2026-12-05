@@ -2,6 +2,7 @@
 // Notes desk: general notes about the novel ("feels too long-winded"); the model answers and proposes concrete changes
 // as cards (edit a planning file, add a standing lesson, a note on a chapter passage). Inkwright applies them itself.
 const llm = require('../ai/llm.cjs');
+const guard = require('../ai/guard.cjs');
 const { uuid } = require('./novel.cjs');
 
 const SCHEMA = { type: 'object', properties: {
@@ -39,7 +40,9 @@ function context(novel, { chapters = 2 } = {}) {
   if (lessons) parts.push(`===== .margin/lessons.md =====\n${lessons}`);
   const ch = novel.chapters();
   parts.push('Chapters: ' + ch.map(c => c.path).join(', '));
-  for (const c of ch.slice(-chapters)) parts.push(`===== ${c.path} =====\n${novel.read(c.path).slice(0, 30000)}`);
+  // Chapters marked explicit never go into a Claude prompt (claudeGuard); the local model may see them.
+  const hidden = llm.backend() === 'claude' ? guard.load(novel).files : {};
+  for (const c of ch.filter(x => hidden[x.path] !== 'sexual').slice(-chapters)) parts.push(`===== ${c.path} =====\n${novel.read(c.path).slice(0, 30000)}`);
   return parts.join('\n\n');
 }
 
@@ -55,7 +58,7 @@ async function send(novel, text, /** @type {{ signal?: AbortSignal, onToken?: (t
     : `${claude ? 'You are in the novel\'s folder; use Grep/Glob/Read to look up only what you need.\n\nKey files, for orientation:\n' + context(novel, { chapters: 0 }).slice(0, 20000) : 'The novel:\n' + context(novel)}\n\nNotes from the author:\n${notes}`;
   const history = claude ? undefined : d.turns.slice(-8, -1).map(t => ({ role: t.fromAuthor ? 'user' : 'assistant', content: t.text }));
   let r;
-  const ask = session => llm.complete({ system: SYSTEM, prompt, history, schema: SCHEMA, kind: 'chat', signal, cwd: novel.root, readTools: claude, session });
+  const ask = session => llm.complete({ guard: { purpose: 'notes.desk' }, system: SYSTEM, prompt, history, schema: SCHEMA, kind: 'chat', signal, cwd: novel.root, readTools: claude, session });
   if (claude) {
     try { r = await ask(d.sessionID ? { id: d.sessionID, resume: true } : { id: (d.sessionID = require('crypto').randomUUID()), resume: false }); }
     catch (e) { if (e.cancelled) throw e; d.sessionID = require('crypto').randomUUID(); r = await ask({ id: d.sessionID, resume: false }); }
@@ -123,7 +126,7 @@ async function museSend(novel, text, /** @type {{ signal?: AbortSignal, onToken?
   const prompt = claude && m.sessionID ? text + sel : `${claude ? 'Key files, for orientation (read more with Grep/Read when needed):\n' + context(novel, { chapters: 1 }).slice(0, 40000) : context(novel)}\n\n---\n${text}${sel}`;
   const history = claude ? undefined : m.turns.slice(-12, -1).map(t => ({ role: t.fromAuthor ? 'user' : 'assistant', content: t.text }));
   let r;
-  const ask = session => llm.complete({ system: MUSE, prompt, history, kind: 'chat', signal, onToken, cwd: novel.root, readTools: claude, session });
+  const ask = session => llm.complete({ guard: { purpose: 'muse' }, system: MUSE, prompt, history, kind: 'chat', signal, onToken, cwd: novel.root, readTools: claude, session });
   if (claude) {
     try { r = await ask(m.sessionID ? { id: m.sessionID, resume: true } : { id: (m.sessionID = require('crypto').randomUUID()), resume: false }); }
     catch (e) { if (e.cancelled) throw e; m.sessionID = require('crypto').randomUUID(); r = await ask({ id: m.sessionID, resume: false }); }
