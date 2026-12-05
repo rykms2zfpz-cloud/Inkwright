@@ -1,0 +1,58 @@
+# AGENTS.md — rules for AI coding agents working on Inkwright
+
+Read `docs/HANDOFF.md` (the full plan) before larger work. **Part 0** of it holds the binding decisions; Part 7.2 is the
+milestone order (one milestone per branch/PR). This file is the short version you must always follow.
+
+## What Inkwright is
+A Windows Electron + React app for planning, writing and publishing long web novels. A novel is a plain folder of
+Markdown files plus a hidden `.margin/` folder of JSON that the author's Mac app (Margin) also reads.
+Claude (through the user's own Claude Code CLI) plans and reviews; a local model (Ollama/KoboldCpp) writes prose.
+
+## Commands
+| Command | What it does |
+|---|---|
+| `npm install` | installs dependencies and the git hooks (lefthook) |
+| `npm test` | all tests (`test/**/*.test.cjs`, node:test; moves to Vitest in M1) |
+| `npm run check` | tests + production build: must be green before any push |
+| `npm run dev` | app with hot reload |
+| `npm run dist` | Windows installer in `release/` |
+
+## Where things are (today; the target layout is in HANDOFF Part 7.1)
+- `electron/main.cjs` — window, menus, updater, and the IPC `api` object (all calls from the window)
+- `electron/core/novel.cjs` — **the only place that reads/writes novel files** (atomic writes, history, path moves)
+- `electron/core/*.cjs` — planner, pipeline (write next chapter), roadmap, style, voice, notes, publish, book
+- `electron/ai/` — `claude.cjs` (Claude Code CLI), `ollama.cjs`, `llm.cjs` (one entry point for both)
+- `src/` — React renderer (`views/`, `components/`), talks to main only via `window.inkwright.call(name, ...args)`
+- `test/` — tests; `test/storage.test.cjs` covers the file-safety rules below
+
+## Non-negotiable rules
+1. **No data loss.** Every write goes through `Novel.write` / `writeRaw` / `store` / `writeData` (atomic, retried,
+   history step). Never call `fs.writeFileSync` on novel files directly. AI output is never saved without a diff the
+   author can reject.
+2. **Folder format stays Margin-compatible.** Changing the shape of a `.margin` file needs a migration, a backup and a
+   test. Inkwright-only data goes under `.margin/inkwright/`. Anything keyed by a chapter path must be added to
+   `Novel.movePathEverywhere` so rename/delete keep it.
+3. **Safety gates fail closed** (content firewall for Claude, minor-protection gate, no cloud models for mature
+   content; HANDOFF Part 4). Never weaken them; they need tests.
+4. **Test first for bugs.** Every bug fix starts with a failing test that reproduces it. Never delete, skip or loosen
+   a test without a written reason in the PR.
+5. **Green before push.** `npm run check` must pass. lefthook runs it on `git push`; the Claude Code hooks in
+   `.claude/settings.json` run tests after each edit and before you finish.
+6. **Small changes.** One milestone or one fix per PR; keep PRs reviewable (aim for < 400 changed lines).
+7. **No new dependency** without a one-line reason in the PR. Prefer Node/Electron/browser built-ins.
+8. **Check the docs.** For Electron, Claude Code CLI flags, Ollama, KoboldCpp, ComfyUI, electron-updater and KDP specs,
+   read the current official docs before using an API. Note any difference from HANDOFF in the PR.
+9. **Privacy.** No telemetry. Never log manuscript text, prompts or file names unless the author enabled verbose
+   local diagnostics.
+10. **Windows first.** Paths can be long, locked by antivirus/OneDrive, case-insensitive and contain Unicode;
+    use `safeName` for any file name built from user text. Kill child processes with their whole tree.
+
+## Conventions
+- CommonJS (`.cjs`) in `electron/`, ESM + JSX in `src/` (TypeScript migration planned: `allowJs` + `checkJs` first).
+- Errors shown to the author are plain sentences that say what happened and what to do; no stack traces.
+- An empty `catch {}` needs a comment saying why ignoring the error is safe.
+- Comments explain *why*, not what.
+
+## When unsure
+Ask the author if it touches the folder format, safety gates or anything that gets published. Otherwise pick the
+simplest option that meets the milestone's "done when", and record the decision in `docs/adr/`.

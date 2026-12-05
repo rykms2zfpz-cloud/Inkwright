@@ -69,11 +69,28 @@ function find() {
   return null;
 }
 
+const live = new Set();   // every child we started, so none is left running when Inkwright quits
+
 function run(exe, args, opts = {}) {
-  // .cmd shims need a shell on Windows; real executables don't.
+  // .cmd shims need a shell on Windows; real executables don't. Arguments never contain user text
+  // (prompts go over stdin, the system prompt goes in a temp file), so the shell path can't be injected.
   const shell = isWin && /\.cmd$/i.test(exe);
-  return spawn(exe, args, { cwd: opts.cwd || os.tmpdir(), env: { ...process.env, ...(opts.env || {}) }, shell, windowsHide: true });
+  const p = spawn(exe, args, { cwd: opts.cwd || os.tmpdir(), env: { ...process.env, ...(opts.env || {}) }, shell, windowsHide: true });
+  live.add(p);
+  p.on('close', () => live.delete(p));
+  return p;
 }
+
+/** Stops a child and everything it started. On Windows, killing the parent alone leaves its children running. */
+function killTree(p) {
+  if (!p || p.exitCode != null) return;
+  try {
+    if (isWin && p.pid) execFile('taskkill', ['/PID', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {});
+    else p.kill('SIGINT');
+  } catch { /* already gone */ }
+}
+
+function killAll() { for (const p of live) killTree(p); }
 
 /** {installed, loggedIn, path, method, email} */
 function status() {
@@ -146,8 +163,8 @@ function once(opts) {
     let out = '', err = '', buf = '', final = null;
     const cleanup = () => { try { fs.unlinkSync(sysFile); } catch { /* gone */ } };
     if (opts.signal) {
-      if (opts.signal.aborted) { p.kill(); }
-      opts.signal.addEventListener('abort', () => { try { p.kill(); } catch { /* done */ } }, { once: true });
+      if (opts.signal.aborted) { killTree(p); }
+      opts.signal.addEventListener('abort', () => { killTree(p); }, { once: true });
     }
     p.stdout.on('data', d => {
       if (!stream) { out += d; return; }
@@ -191,11 +208,14 @@ function agent(opts) {
     if (!exe) return reject(new Error('Claude Code was not found.'));
     const sysFile = tmpFile(opts.system);
     const tools = 'Read,Edit,MultiEdit,Write,Glob,Grep';
+    // File tools only; shell, web and sub-agents are explicitly off (defence in depth against prompt injection
+    // from imported reference files). A turn cap stops runaway loops.
     const args = ['-p', '--output-format', 'stream-json', '--verbose', '--model', opts.model || model('write'), '--tools', tools, '--allowedTools', tools,
+      '--disallowedTools', 'Bash,WebFetch,WebSearch,Task', '--max-turns', String(opts.maxTurns || 40),
       '--permission-mode', 'acceptEdits', ...LEAN, '--system-prompt-file', sysFile];
     const p = run(exe, args, { cwd: opts.cwd });
     let buf = '', err = '', result = null;
-    if (opts.signal) opts.signal.addEventListener('abort', () => { try { p.kill(); } catch { /* done */ } }, { once: true });
+    if (opts.signal) opts.signal.addEventListener('abort', () => { killTree(p); }, { once: true });
     const verbs = { Edit: 'Edited', MultiEdit: 'Edited', Write: 'Wrote', Read: 'Read', Glob: 'Looked for', Grep: 'Searched for' };
     p.stdout.on('data', d => {
       buf += d;
@@ -228,4 +248,4 @@ function agent(opts) {
   });
 }
 
-module.exports = { find, status, login, once, agent, friendly };
+module.exports = { find, status, login, once, agent, friendly, killAll, killTree };
