@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { call, on } from './api.js';
 import Home from './views/Home.jsx';
 import Planner from './views/Planner.jsx';
@@ -15,6 +15,7 @@ import { applyTheme, nativeSource } from './theme.js';
 import { isUltrawide, LAYOUTS, UI_SIZES } from './layout.js';
 import Palette from './components/Palette.jsx';
 import { saveLabel, windowTitle } from './titlebar.js';
+import { focusKey } from './focus.js';
 
 const NAV = [
   ['plan', 'Plan', '✎'], ['write', 'Write', '¶'], ['roadmap', 'Roadmap', '⟿'], ['style', 'Style & voice', '♪'],
@@ -39,6 +40,25 @@ export default function App() {
   const [dismissed, setDismissed] = useState(() => new Set());
   const [palette, setPalette] = useState(false);
   const [dockOpen, setDockOpen] = useState(true);
+  const [focus, setFocus] = useState(false);   // focus mode: only the page (HANDOFF 8.1)
+  const focusRef = useRef({ focus: false, novel: false, palette: false });
+  useEffect(() => { focusRef.current = { focus, novel: !!novel, palette }; }, [focus, novel, palette]);
+  const setFocusMode = useCallback((/** @type {{ focus: boolean, fullscreen: boolean }} */ f) => {
+    setFocus(f.focus);
+    if (f.focus) setView('write');
+    call('window.fullscreen', f.fullscreen).catch(() => {});
+  }, []);
+  useEffect(() => {
+    const onKey = (/** @type {KeyboardEvent} */ e) => {
+      const st = focusRef.current;
+      if (!st.novel || e.defaultPrevented || (e.key === 'Escape' && st.palette)) return;
+      const f = focusKey(e, st.focus);
+      if (f) { e.preventDefault(); setFocusMode(f); }
+    };
+    window.addEventListener('keydown', onKey);
+    const off = on('focus', () => setFocusMode(focusRef.current.focus ? { focus: false, fullscreen: false } : { focus: true, fullscreen: true }));
+    return () => { window.removeEventListener('keydown', onKey); off(); };
+  }, [setFocusMode]);
   const [saveState, setSaveState] = useState(null);   // the Write view reports it; the title bar shows it
   useEffect(() => { call('window.info').then(i => document.documentElement.classList.toggle('mica', !!i.mica)).catch(() => {}); }, []);
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
@@ -76,7 +96,7 @@ export default function App() {
     setNovel(info);
     setView(info.planning && !info.planning.done && !info.chapters.length ? 'plan' : info.chapters.length ? 'write' : 'plan');
   };
-  const close = async () => { await call('library.close'); setNovel(null); setView('home'); };
+  const close = async () => { await call('library.close'); setNovel(null); setView('home'); if (focus) setFocusMode({ focus: false, fullscreen: false }); };
   const ultrawide = !!settings && isUltrawide(settings.ultrawide, size.w, size.h);
   const title = windowTitle(novel);
   useEffect(() => { document.title = title; call('window.title', title).catch(() => {}); }, [title]);
@@ -97,12 +117,13 @@ export default function App() {
       ...LAYOUTS.map(l => ({ id: `a:layout:${l.id}`, label: `Layout: ${l.label}`, group: 'Action', run: () => saveSettings({ ultrawide: l.id }) })),
       { id: 'a:bigger', label: 'Bigger interface', group: 'Action', hint: `${Math.round(zoom * 100)}%`, run: () => saveSettings({ uiScale: UI_SIZES[Math.min(UI_SIZES.length - 1, i + 1)] || 1 }) },
       { id: 'a:smaller', label: 'Smaller interface', group: 'Action', hint: `${Math.round(zoom * 100)}%`, run: () => saveSettings({ uiScale: UI_SIZES[Math.max(0, i - 1)] || 1 }) },
+      ...(novel ? [{ id: 'a:focus', label: focus ? 'Leave focus mode' : 'Focus mode', group: 'Action', hint: 'F11 · Ctrl+.', run: () => setFocusMode({ focus: !focus, fullscreen: false }) }] : []),
       ...(novel ? [{ id: 'a:close', label: 'Close novel', group: 'Action', run: close }] : []),
     ];
   }
 
   return (
-    <div className={`app${ultrawide ? ' ultrawide' : ''}`}>
+    <div className={`app${ultrawide ? ' ultrawide' : ''}${focus && novel ? ' focus-mode' : ''}`}>
       <TitleBar novel={novel} save={saveLabel(view === 'write' ? saveState : null)} onSearch={() => setPalette(true)} />
       <div className="frame">
       <aside className="nav">

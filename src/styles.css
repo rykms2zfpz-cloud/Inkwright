@@ -392,3 +392,9 @@ webview { display: inline-flex; }
 .app:not(.ultrawide) .planner.sized { grid-template-columns: 210px minmax(380px, 1fr) var(--inspector-w); }
 .app:not(.ultrawide) .notes-desk.sized { grid-template-columns: minmax(0, 1fr) var(--inspector-w); }
 .app:not(.ultrawide) .roadmap-body.sized { grid-template-columns: minmax(0, 1fr) var(--inspector-w); }
+
+/* ---------- focus mode (F11 / Ctrl+.): only the page ---------- */
+.app.focus-mode .titlebar, .app.focus-mode .nav, .app.focus-mode .statusbar, .app.focus-mode .job-dock, .app.focus-mode .warning-bar,
+.app.focus-mode .write > .files, .app.focus-mode .write > .side, .app.focus-mode .editor-pane > .toolbar, .app.focus-mode .resizer { display: none !important; }
+.app.focus-mode .write { grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: 'page' !important; }
+.app.focus-mode .workspace { background: var(--bg); }

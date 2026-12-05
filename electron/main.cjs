@@ -215,6 +215,7 @@ const api = {
     if (win && !win.isDestroyed() && ['light', 'sepia', 'dark'].includes(shown)) win.setTitleBarOverlay(windowState.overlayFor(shown, MICA));
     return nativeTheme.shouldUseDarkColors;
   },
+  'window.fullscreen': on => { if (win && !win.isDestroyed()) win.setFullScreen(!!on); return !!on; },
   'window.info': () => ({ mica: MICA, titleBar: windowState.TITLE_BAR }),
   'window.title': title => { if (win && !win.isDestroyed()) win.setTitle(String(title || 'Inkwright').slice(0, 200)); return true; },
   'ai.status': () => llm.status(),
@@ -534,7 +535,7 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'File', submenu: [{ role: 'quit', label: 'Exit' }] },
     { label: 'Edit', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
-    { label: 'View', submenu: /** @type {Electron.MenuItemConstructorOptions[]} */ ([{ role: 'reload' }, ...(DEV ? [{ role: 'toggleDevTools' }] : []), { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }]) },
+    { label: 'View', submenu: /** @type {Electron.MenuItemConstructorOptions[]} */ ([{ role: 'reload' }, ...(DEV ? [{ role: 'toggleDevTools' }] : []), { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { label: 'Focus mode', accelerator: 'F11', registerAccelerator: false, click: () => send('focus', 'toggle') }]) },
     { label: 'Help', submenu: [{ label: 'Claude Code sign-in help', click: () => shell.openExternal('https://docs.claude.com/en/docs/claude-code/setup') }, { label: 'Ollama', click: () => shell.openExternal('https://ollama.com/download') }] },
   ]));
   createWindow();

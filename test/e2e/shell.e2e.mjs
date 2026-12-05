@@ -85,3 +85,25 @@ test('job dock: a bottom sheet with stage and progress, taskbar progress, folds 
     expect(bars.at(-1)).toEqual([-1, 'none']);
   } finally { await app.close(); }
 });
+
+test('focus mode: Ctrl+. and F11 hide everything except the page; Esc brings it all back', async () => {
+  const { app, page } = await launch({ novel: tempNovel(), width: 1600, height: 1000 });
+  try {
+    await page.getByRole('button', { name: 'Roadmap' }).click();
+    await page.keyboard.press('Control+.');
+    await expect(page.locator('.app')).toHaveClass(/focus-mode/);
+    await expect(page.locator('.editor-pane')).toBeVisible();   // jumps to the page
+    for (const sel of ['.titlebar', '.nav', '.statusbar', '.write > .files', '.write > .side', '.editor-pane > .toolbar'])
+      await expect(page.locator(sel).first()).toBeHidden();
+    const pane = await page.locator('.editor-pane').boundingBox();
+    expect(pane.width).toBeGreaterThan(1500);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.nav')).toBeVisible();
+    await page.keyboard.press('F11');
+    await expect(page.locator('.app')).toHaveClass(/focus-mode/);
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen())).toBe(true);
+    await page.keyboard.press('F11');
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen())).toBe(false);
+    await expect(page.locator('.statusbar')).toBeVisible();
+  } finally { await app.close(); }
+});
