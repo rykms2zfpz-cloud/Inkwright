@@ -31,9 +31,23 @@ test('delete: removing a chapter records a history step and clears path-keyed da
   n.store('annotations.json', [{ id: '1', path: a, note: 'x' }]);
   const dest = n.removeChapter(a);
   assert.ok(!n.exists(a));
-  assert.ok(n.versions().some(v => v.path === a && v.kind === 'delete'));
+  // The history follows the file (like the notes), so the History panel of the deleted copy shows the "Deleted" step.
+  const steps = n.versions().filter(v => v.path === dest).map(v => v.kind);
+  assert.deepEqual(steps, ['edit', 'delete'], 'the whole history moves with the file, ending in a delete step');
   assert.equal(n.load('schedule.json').posted[a], undefined);
   assert.equal(n.load('annotations.json')[0].path, dest, 'notes follow the deleted file');
+});
+
+test('delete: a new chapter with the name of a deleted one starts with a clean history', () => {
+  const n = createNovel(tmp(), 'Delete3');
+  let a = n.nextChapterPath('A');
+  n.write(a, '# A\n\nold draft');
+  const dest = n.removeChapter(a);
+  a = n.nextChapterPath('A');
+  n.write(a, '# A\n\nnew draft');
+  const own = n.versions().filter(v => v.path === a);
+  assert.deepEqual(own.map(v => v.kind), ['edit'], 'no steps of the deleted chapter leak into the new one');
+  assert.match(n.versionText(n.versions().find(v => v.path === dest && v.kind === 'edit')), /old draft/);
 });
 
 test('rename: every path-keyed store follows the chapter', () => {

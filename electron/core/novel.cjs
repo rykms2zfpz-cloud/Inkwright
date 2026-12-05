@@ -266,23 +266,25 @@ class Novel {
   }
 
   /** Never deletes: moves the chapter into Reference Material/Deleted (a second copy with the same name gets a
-   *  timestamp instead of overwriting the first), records a history step, and moves or clears path-keyed data. */
+   *  timestamp instead of overwriting the first). Its history and notes move with it and end in a "delete" step, so
+   *  the deleted copy's History panel shows everything and a new chapter with the old name starts clean. The original
+   *  is removed last: a crash in between leaves two copies, never none. */
   removeChapter(rel) {
     const base = path.posix.basename(rel).replace(MD, '');
     let dest = `Reference Material/Deleted/${base}.md`;
     if (this.exists(dest)) dest = `Reference Material/Deleted/${base} (deleted ${stamp()}).md`;
     const text = this.read(rel);
     this.writeRaw(dest, text);
-    this.record(rel, text, 'delete', `Moved to ${dest}`, [0, words(text)], true);
-    fs.unlinkSync(this.abs(rel));
     this.movePathEverywhere(rel, dest, { deleted: true });
+    this.record(dest, text, 'delete', `Deleted from ${path.posix.dirname(rel)} (was “${base}”)`, [0, words(text)], true);
+    fs.unlinkSync(this.abs(rel));
     return dest;
   }
 
   /** Every .margin store that is keyed by a chapter path follows a rename or delete. Add new path-keyed stores here. */
   movePathEverywhere(from, to, { deleted = false } = {}) {
     const edit = (name, fn) => { const v = this.load(name, null); if (v != null && fn(v) !== false) this.store(name, v); };
-    if (!deleted) edit('history/index.json', list => { for (const v of list) if (v.path === from) v.path = to; });
+    edit('history/index.json', list => { for (const v of list) if (v.path === from) v.path = to; });
     edit('annotations.json', list => { for (const a of list) if (a.path === from) a.path = to; });
     edit('chapter-log.json', list => { for (const e of list) if (e.path === from) e.path = to; });
     edit('author-notes.json', n => { if (!n.chapters?.[from]) return false; n.chapters[to] = n.chapters[from]; delete n.chapters[from]; });
