@@ -17,7 +17,8 @@
     "dist": "vite build && electron-builder --win --publish never",
     "snap": "vite build && electron scripts/snap.cjs",
     "icon": "electron scripts/icon.cjs",
-    "prepare": "lefthook install || exit 0"
+    "prepare": "lefthook install || exit 0",
+    "e2e": "vite build && playwright test"
   },
   "build": {
     "appId": "app.inkwright.desktop",
@@ -62,6 +63,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^22.20.7",
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^10.1.0",
