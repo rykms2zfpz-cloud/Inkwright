@@ -412,3 +412,14 @@ webview { display: inline-flex; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- first-run wizard (HANDOFF 16.1) ---------- */
+.wizard { background: var(--panel); border-radius: 12px; width: min(820px, 94vw); max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0, 0, 0, .3); }
+.wizard header { padding: 22px 28px 6px; }
+.wizard .steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 10px 0 4px; }
+.wizard .steps li { flex: 1; padding: 6px 10px; border-radius: 6px; background: var(--panel2); color: var(--muted); font-size: 14px; }
+.wizard .steps li.on { background: var(--accent); color: #fff; font-weight: 600; } .wizard .steps li.done { color: var(--ink); }
+.wizard-body { padding: 8px 28px 16px; overflow: auto; font-size: 16px; }
+.wizard-body .hw { line-height: 1.8; }
+.wizard footer { padding: 14px 28px; border-top: 1px solid var(--line); }
+.wizard .start-choices button { font-size: 16px; padding: 12px 20px; }

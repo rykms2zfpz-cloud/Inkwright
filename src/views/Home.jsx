@@ -6,7 +6,8 @@ import AISetup from '../components/AISetup.jsx';
 export default function Home({ ctx, onOpen }) {
   const { settings, saveSettings, notify, ai } = ctx;
   const [list, setList] = useState([]);
-  const [creating, setCreating] = useState(false);
+  // The setup wizard's "Create a novel" opens the form right away.
+  const [creating, setCreating] = useState(() => { const c = sessionStorage.getItem('home.create') === '1'; sessionStorage.removeItem('home.create'); return c; });
   const [title, setTitle] = useState('');
   const [spark, setSpark] = useState('');
   const [deep, setDeep] = useState(false);
@@ -25,20 +26,9 @@ export default function Home({ ctx, onOpen }) {
     try { await call('library.trash', n.root); notify(`“${n.title}” moved to the Recycle Bin.`); load(); } catch (e) { notify(e.message, 'error'); }
   };
 
-  const firstRun =!settings.onboarded;
   return (
     <div className="page home">
-      {firstRun && (
-        <section className="card welcome">
-          <h1>Welcome to Inkwright</h1>
-          <p>Plan your novel with a brainstorming partner, write chapters with an AI that follows your story bible and style, keep a roadmap of every setup and payoff, and publish to Royal Road, Scribble Hub, Wattpad or AO3. Your novel is a plain folder of Markdown files that you own.</p>
-          <h3>1. Choose your AI</h3>
-          <AISetup ctx={ctx} />
-          <button className="primary" onClick={() => saveSettings({ onboarded: true })}>Continue</button>
-        </section>
-      )}
-
-      {!firstRun && <>
+      <>
         <header className="page-head">
           <h1>Library</h1>
           <div className="row">
@@ -76,7 +66,7 @@ export default function Home({ ctx, onOpen }) {
           ))}
           {!list.length && <p className="muted">No novels yet. Create one, or open an existing folder of Markdown chapters (including novels from Margin on the Mac or the Webnovel Writer).</p>}
         </div>
-      </>}
+      </>
     </div>
   );
 }

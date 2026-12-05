@@ -12,6 +12,7 @@ const lock = require('./storage/lock.cjs');
 const { findConflictCopies } = require('./storage/conflicts.cjs');
 const { Jobs } = require('./core/jobs.cjs');
 const jobDock = require('./core/jobDock.cjs');
+const hardware = require('./core/hardware.cjs');
 const claude = require('./ai/providers/claude.cjs');
 const ollama = require('./ai/providers/ollama.cjs');
 const llm = require('./ai/llm.cjs');
@@ -216,6 +217,7 @@ const api = {
     return nativeTheme.shouldUseDarkColors;
   },
   'window.fullscreen': on => { if (win && !win.isDestroyed()) win.setFullScreen(!!on); return !!on; },
+  'hardware.detect': async () => { const hw = await hardware.detect(); return { ...hw, advice: hardware.adviceFor(hw) }; },
   'window.info': () => ({ mica: MICA, titleBar: windowState.TITLE_BAR }),
   'window.title': title => { if (win && !win.isDestroyed()) win.setTitle(String(title || 'Inkwright').slice(0, 200)); return true; },
   'ai.status': () => llm.status(),

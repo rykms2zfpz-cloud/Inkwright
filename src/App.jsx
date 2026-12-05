@@ -15,6 +15,7 @@ import { AIBadge } from './components/AISetup.jsx';
 import { applyTheme, nativeSource } from './theme.js';
 import { isUltrawide, LAYOUTS, UI_SIZES } from './layout.js';
 import Palette from './components/Palette.jsx';
+import Wizard from './components/Wizard.jsx';
 import { saveLabel, windowTitle } from './titlebar.js';
 import { focusKey } from './focus.js';
 
@@ -197,6 +198,7 @@ export default function App() {
       </footer>
       </div>
       </div>
+      {!settings.onboarded && <Wizard ctx={ctx} onOpen={opened} onCreate={() => { sessionStorage.setItem('home.create', '1'); setView('home'); }} />}
       {palette && <Palette onClose={() => setPalette(false)} items={paletteItems()} />}
       {toast && <div className={`toast ${toast.kind}`} {...asButton} onClick={() => setToast(null)}>{toast.msg}</div>}
     </div>
