@@ -351,3 +351,14 @@ webview { display: inline-flex; }
 .app.ultrawide .book-grid { grid-template-columns: 1fr 1fr 1fr; } .app.ultrawide .book-grid .card:last-child { grid-column: auto; }
 .tabs button { flex: none; }
 .tabs button.collapse { margin-left: auto; }
+
+/* command palette (Ctrl+K) */
+.palette-bg { place-items: start center; padding-top: 12vh; }
+.palette { width: min(640px, 92vw); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 50px rgba(0, 0, 0, .35); overflow: hidden; }
+.palette input { border: none; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 16px; font-size: 17px; }
+.palette-list { max-height: 52vh; overflow: auto; padding: 4px; }
+.palette-item { display: flex; gap: 12px; align-items: baseline; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+.palette-item.on { background: var(--panel2); box-shadow: inset 3px 0 0 var(--accent); }
+.palette-item .g { color: var(--muted); font-size: 14px; width: 70px; flex: none; }
+.palette-item .l { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-item .h { color: var(--muted); font-size: 14px; }

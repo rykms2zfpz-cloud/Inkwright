@@ -12,7 +12,8 @@ import Settings from './views/Settings.jsx';
 import JobPanel from './components/JobPanel.jsx';
 import { AIBadge } from './components/AISetup.jsx';
 import { applyTheme, nativeSource } from './theme.js';
-import { isUltrawide, LAYOUTS } from './layout.js';
+import { isUltrawide, LAYOUTS, UI_SIZES } from './layout.js';
+import Palette from './components/Palette.jsx';
 
 const NAV = [
   ['plan', 'Plan', '✎'], ['write', 'Write', '¶'], ['roadmap', 'Roadmap', '⟿'], ['style', 'Style & voice', '♪'],
@@ -35,11 +36,15 @@ export default function App() {
   const [openFile, setOpenFile] = useState(null);
   const [update, setUpdate] = useState(null);
   const [dismissed, setDismissed] = useState(() => new Set());
+  const [palette, setPalette] = useState(false);
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   useEffect(() => {
     const onResize = () => setSize({ w: window.innerWidth, h: window.innerHeight });
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    // Ctrl+K opens the command palette from anywhere.
+    const onKey = (/** @type {KeyboardEvent} */ e) => { if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(p => !p); } };
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); };
   }, []);
 
   const refreshAI = useCallback(() => call('ai.status').then(setAI).catch(() => {}), []);
@@ -72,6 +77,23 @@ export default function App() {
   const ctx = { ultrawide, settings, saveSettings, ai, refreshAI, novel, refreshNovel, job, notify, setView, openFile, setOpenFile };
 
   if (!settings) return <div className="splash">Inkwright</div>;
+
+  function paletteItems() {
+    const zoom = settings.uiScale || 1;
+    const i = UI_SIZES.indexOf(zoom);
+    return [
+      { id: 'v:home', label: 'Library', group: 'Go to', run: () => setView('home') },
+      ...(novel ? NAV.map(([id, label]) => ({ id: `v:${id}`, label, group: 'Go to', run: () => setView(id) })) : []),
+      { id: 'v:settings', label: 'Settings', group: 'Go to', run: () => setView('settings') },
+      ...(novel ? novel.chapters.map((c, n) => ({ id: `c:${c.path}`, label: `${n + 1} · ${c.title}`, group: 'Chapter', run: () => { setOpenFile(c.path); setView('write'); } })) : []),
+      ...(novel ? novel.references.map(r => ({ id: `r:${r.path}`, label: r.name, group: 'Note', run: () => { setOpenFile(r.path); setView('write'); } })) : []),
+      { id: 'a:theme', label: dark ? 'Switch to light mode' : 'Switch to dark mode', group: 'Action', run: () => saveSettings({ theme: dark ? 'light' : 'dark' }) },
+      ...LAYOUTS.map(l => ({ id: `a:layout:${l.id}`, label: `Layout: ${l.label}`, group: 'Action', run: () => saveSettings({ ultrawide: l.id }) })),
+      { id: 'a:bigger', label: 'Bigger interface', group: 'Action', hint: `${Math.round(zoom * 100)}%`, run: () => saveSettings({ uiScale: UI_SIZES[Math.min(UI_SIZES.length - 1, i + 1)] || 1 }) },
+      { id: 'a:smaller', label: 'Smaller interface', group: 'Action', hint: `${Math.round(zoom * 100)}%`, run: () => saveSettings({ uiScale: UI_SIZES[Math.max(0, i - 1)] || 1 }) },
+      ...(novel ? [{ id: 'a:close', label: 'Close novel', group: 'Action', run: close }] : []),
+    ];
+  }
 
   return (
     <div className={`app${ultrawide ? ' ultrawide' : ''}`}>
@@ -119,6 +141,7 @@ export default function App() {
       </footer>
       </div>
       <JobPanel job={job} ctx={ctx} />
+      {palette && <Palette onClose={() => setPalette(false)} items={paletteItems()} />}
       {toast && <div className={`toast ${toast.kind}`} onClick={() => setToast(null)}>{toast.msg}</div>}
     </div>
   );
