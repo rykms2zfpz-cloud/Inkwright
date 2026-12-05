@@ -1,5 +1,8 @@
 // Core tests: run with `npm test`. No AI is called; the model is stubbed where the pipeline needs it.
-const test = require('node:test');
+// Vitest runs this file as an ES module; the app code is CommonJS, so it is loaded with require().
+import { test } from 'vitest';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');

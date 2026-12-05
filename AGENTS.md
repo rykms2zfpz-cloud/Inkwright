@@ -12,8 +12,9 @@ Claude (through the user's own Claude Code CLI) plans and reviews; a local model
 | Command | What it does |
 |---|---|
 | `npm install` | installs dependencies and the git hooks (lefthook) |
-| `npm test` | all tests (`test/**/*.test.cjs`, node:test; moves to Vitest in M1) |
-| `npm run check` | tests + production build: must be green before any push |
+| `npm test` | all tests (`test/**/*.test.mjs`, Vitest; `npx vitest` watches) |
+| `npm run lint` | ESLint (0 errors allowed; warnings are tracked for M3) |
+| `npm run check` | lint + tests + production build: must be green before any push |
 | `npm run dev` | app with hot reload |
 | `npm run dist` | Windows installer in `release/` |
 
@@ -23,7 +24,7 @@ Claude (through the user's own Claude Code CLI) plans and reviews; a local model
 - `electron/core/*.cjs` — planner, pipeline (write next chapter), roadmap, style, voice, notes, publish, book
 - `electron/ai/` — `claude.cjs` (Claude Code CLI), `ollama.cjs`, `llm.cjs` (one entry point for both)
 - `src/` — React renderer (`views/`, `components/`), talks to main only via `window.inkwright.call(name, ...args)`
-- `test/` — tests; `test/storage.test.cjs` covers the file-safety rules below
+- `test/` — Vitest tests (ES modules that `require()` the CommonJS app code); `test/storage.test.mjs` covers the file-safety rules below
 
 ## Non-negotiable rules
 1. **No data loss.** Every write goes through `Novel.write` / `writeRaw` / `store` / `writeData` (atomic, retried,

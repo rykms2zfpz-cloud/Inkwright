@@ -1,5 +1,8 @@
 // M0 regression tests for the storage bugs found in review (handoff Part 1). No AI calls.
-const test = require('node:test');
+// Vitest runs this file as an ES module; the app code is CommonJS, so it is loaded with require().
+import { test } from 'vitest';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');

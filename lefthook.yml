@@ -4,7 +4,7 @@ pre-commit:
   jobs:
     - name: lint
       glob: "*.{js,cjs,mjs,jsx}"
-      run: npx eslint {staged_files}
+      run: npx eslint --quiet {staged_files}
     - name: tests
       glob: "*.{js,cjs,mjs,jsx,ts,tsx,json}"
       run: npm test --silent

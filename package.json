@@ -10,7 +10,7 @@
     "dev": "concurrently -k \"vite\" \"wait-on tcp:5199 && cross-env INKWRIGHT_DEV=1 electron .\"",
     "build": "vite build",
     "start": "vite build && electron .",
-    "test": "node --test \"test/**/*.test.cjs\"",
+    "test": "vitest run",
     "lint": "eslint .",
     "check": "npm run lint && npm test && npm run build",
     "dist": "vite build && electron-builder --win --publish never",
@@ -71,6 +71,7 @@
     "globals": "^17.15.0",
     "lefthook": "^2.3.1",
     "vite": "^8.4.1",
+    "vitest": "^5.1.2",
     "wait-on": "^9.5.1"
   },
   "dependencies": {
