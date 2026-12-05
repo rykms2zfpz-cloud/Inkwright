@@ -10,6 +10,7 @@ const path = require('path');
 
 const novelMod = require('../electron/core/novel.cjs');
 const { createNovel, safeName } = novelMod;
+const { io } = require('../electron/storage/io.cjs');
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-m0-'));
 
@@ -72,19 +73,57 @@ test('rename: every path-keyed store follows the chapter', () => {
   assert.ok(n.load('roadmap.json').mapped[c]);
 });
 
-test('corrupt JSON: a truncated history index is backed up, rebuilt, and never silently reset', () => {
+// History v1 (index.json + one file per version) is what Inkwright <= 0.2 and Margin <= 0.7 wrote. It is imported
+// into v2 on open; a damaged v1 index must still never lose history (M0 bug 4), it is rebuilt from the version files.
+function writeV1(n, rel, texts) {
+  const dir = path.join(n.dir, 'history');
+  const folder = rel.split('/').join('__');
+  fs.mkdirSync(path.join(dir, folder), { recursive: true });
+  const index = texts.map((t, i) => {
+    const file = `${folder}/20261201-10000${i}-000-edit.md`;
+    fs.writeFileSync(path.join(dir, file), t);
+    return { id: `ID-${i}`, path: rel, date: `2026-12-01T09:00:0${i}.000Z`, kind: 'edit', summary: 'Edited in Margin', file, hash: 'x', wordsAdded: 1, wordsRemoved: 0 };
+  });
+  fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify(index));
+  return index;
+}
+
+test('history v1: an old history is imported once, with every step and its text', () => {
+  const n = createNovel(tmp(), 'Legacy');
+  const r = 'Chapters/Chapter 001 - X.md';
+  fs.writeFileSync(n.abs(r), '# X\n\nthree');
+  writeV1(n, r, ['# X\n\none', '# X\n\ntwo', '# X\n\nthree']);
+  const fresh = new novelMod.Novel(n.root);
+  const v = fresh.versions();
+  assert.deepEqual(v.map(x => x.id), ['ID-0', 'ID-1', 'ID-2']);
+  assert.equal(fresh.versionText(v[1]), '# X\n\ntwo');
+  assert.equal(new novelMod.Novel(n.root).versions().length, 3, 'opening again imports nothing twice');
+  assert.ok(fs.existsSync(path.join(n.dir, 'history/index.v1-backup.json')), 'v1 index backed up');
+  assert.ok(fs.existsSync(path.join(n.dir, 'history/Chapters__Chapter 001 - X.md')), 'v1 files left in place');
+});
+
+test('history v1: a truncated old index is backed up and rebuilt from the version files, never reset', () => {
   const n = createNovel(tmp(), 'Corrupt');
+  const r = 'Chapters/Chapter 001 - X.md';
+  writeV1(n, r, ['# X\n\none', '# X\n\none two', '# X\n\none two three']);
+  fs.writeFileSync(path.join(n.dir, 'history/index.json'), '[{"id":');
+  const v = new novelMod.Novel(n.root).versions();
+  assert.equal(v.length, 3, 'every version file recovered');
+  assert.ok(v.every(x => x.path === r));
+  const backups = fs.readdirSync(path.join(n.dir, 'history')).filter(f => f.startsWith('index.json.corrupt-'));
+  assert.equal(backups.length, 1, 'bad file kept for inspection');
+});
+
+test('history v2: a torn last line (crash mid-append) costs at most that step', () => {
+  const n = createNovel(tmp(), 'Torn');
   const r = n.nextChapterPath('X');
   n.write(r, '# X\n\none');
   n.write(r, '# X\n\none two', 'claude', 'AI');
-  n.write(r, '# X\n\none two three', 'claude', 'AI again');
   const before = n.versions().length;
-  fs.writeFileSync(path.join(n.dir, 'history/index.json'), '[{"id":');
-  n.write(r, '# X\n\none two three four', 'claude', 'after corruption');
-  const after = n.versions();
-  assert.ok(after.length >= before + 1, `history kept (${after.length} >= ${before + 1})`);
-  const backups = fs.readdirSync(path.join(n.dir, 'history')).filter(f => f.startsWith('index.json.corrupt-'));
-  assert.equal(backups.length, 1, 'bad file kept for inspection');
+  fs.appendFileSync(n.history.logPath, '{"op":"version","at":"2026-12-0');
+  assert.equal(new novelMod.Novel(n.root).versions().length, before, 'damaged line skipped, nothing else lost');
+  n.write(r, '# X\n\none two three', 'claude', 'after the crash');
+  assert.equal(new novelMod.Novel(n.root).versions().length, before + 1, 'the next step starts on a fresh line');
 });
 
 test('corrupt JSON: other .margin files are backed up and the fallback is used', () => {
@@ -103,13 +142,14 @@ test('store: writes atomically (no temp files left, content complete)', () => {
 
 test('atomic write retries when Windows reports EPERM/EBUSY on rename', () => {
   const n = createNovel(tmp(), 'Retry');
-  const real = fs.renameSync;
+  const real = io.renameSync;
   let fails = 3;
-  fs.renameSync = (a, b) => { if (fails-- > 0) { const e = new Error('EPERM: operation not permitted, rename'); e.code = 'EPERM'; throw e; } return real(a, b); };
+  io.renameSync = (a, b) => { if (fails-- > 0) { const e = new Error('EPERM: operation not permitted, rename'); e.code = 'EPERM'; throw e; } return real(a, b); };
   try {
     n.write('Chapters/Chapter 001 - R.md', '# R\n\nok');
     n.store('x.json', { ok: true });
-  } finally { fs.renameSync = real; }
+  } finally { io.renameSync = real; }
+  assert.ok(fails < 0, 'the failures were really injected');
   assert.match(n.read('Chapters/Chapter 001 - R.md'), /ok/);
   assert.deepEqual(n.load('x.json'), { ok: true });
 });
@@ -117,11 +157,11 @@ test('atomic write retries when Windows reports EPERM/EBUSY on rename', () => {
 test('atomic write gives up cleanly and keeps a recovered copy when the lock never clears', () => {
   const n = createNovel(tmp(), 'Locked');
   n.write('Chapters/Chapter 001 - L.md', '# L\n\nold');
-  const real = fs.renameSync;
-  fs.renameSync = () => { const e = new Error('EBUSY'); e.code = 'EBUSY'; throw e; };
+  const real = io.renameSync;
+  io.renameSync = () => { const e = new Error('EBUSY'); e.code = 'EBUSY'; throw e; };
   try {
     assert.throws(() => n.writeRaw('Chapters/Chapter 001 - L.md', '# L\n\nnew'), /locked by another program/);
-  } finally { fs.renameSync = real; }
+  } finally { io.renameSync = real; }
   assert.match(n.read('Chapters/Chapter 001 - L.md'), /old/, 'original untouched');
   const files = fs.readdirSync(path.join(n.root, 'Chapters'));
   assert.ok(files.some(f => f.includes('.recovered-')), 'new text kept next to it');
