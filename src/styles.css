@@ -36,6 +36,9 @@ button.icon { padding: 3px 8px; border-color: transparent; background: transpare
 button.icon:hover { background: var(--panel2); }
 input, select, textarea { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+/* Keyboard focus is always visible (HANDOFF 8.2; keyboard-only use is an M3 done-when). Mouse clicks don't show it. */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[role='button'] { cursor: pointer; }
 textarea { resize: vertical; line-height: 1.45; }
 input[type=checkbox], input[type=radio] { width: auto; accent-color: var(--accent); }
 label { display: block; margin: 0 0 10px; font-size: 14px; color: var(--muted); }
@@ -167,7 +170,13 @@ html.mica .workspace { background: var(--bg); }
 .file .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file .w { color: var(--muted); font-size: 14px; }
 .file .lock { font-size: 14px; margin-right: 4px; opacity: .8; }
-.file .acts { display: none; } .file:hover .acts { display: flex; } .file:hover .w { display: none; }
+/* The chapter buttons show on hover and whenever the chapter has keyboard focus; hidden with opacity, not display,
+   so Tab still reaches them. */
+.file .acts { display: flex; position: absolute; right: 6px; opacity: 0; pointer-events: none; }
+.file { position: relative; }
+.file:hover .acts, .file:focus-within .acts { opacity: 1; pointer-events: auto; }
+.file:hover .w, .file:focus-within .w { visibility: hidden; }
+.tile:focus-within .tile-actions { opacity: 1; }
 .file .acts button { padding: 0 4px; font-size: 14px; }
 .file input { padding: 2px 4px; }
 .refs { margin-top: auto; }
@@ -398,3 +407,8 @@ webview { display: inline-flex; }
 .app.focus-mode .write > .files, .app.focus-mode .write > .side, .app.focus-mode .editor-pane > .toolbar, .app.focus-mode .resizer { display: none !important; }
 .app.focus-mode .write { grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: 'page' !important; }
 .app.focus-mode .workspace { background: var(--bg); }
+
+/* ---------- reduced motion: Windows "Animation effects" off (HANDOFF 8.2) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; scroll-behavior: auto !important; }
+}

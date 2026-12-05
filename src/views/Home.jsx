@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { asButton } from '../keyboard.js';
 import { call } from '../api.js';
 import AISetup from '../components/AISetup.jsx';
 
@@ -63,7 +64,7 @@ export default function Home({ ctx, onOpen }) {
 
         <div className="grid">
           {list.map(n => (
-            <div key={n.root} className="tile" onClick={() => open(n.root)}>
+            <div key={n.root} className="tile" {...asButton} onClick={() => open(n.root)}>
               <h3>{n.title}</h3>
               <p>{n.chapters} chapter{n.chapters === 1 ? '' : 's'}{n.planned ? ' · planned' : ''}</p>
               <p className="muted small" title={n.root}>{n.root}</p>

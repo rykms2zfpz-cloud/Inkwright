@@ -19,7 +19,7 @@ export default function JobDock({ job, ctx, open, setOpen }) {
   const mins = Math.floor(job.elapsed / 60), secs = Math.round(job.elapsed % 60);
 
   return (
-    <div className={`job-dock ${open ? 'open' : ''} ${job.status}`} role="region" aria-label="Running task">
+    <div className={`job-dock ${open ? 'open' : ''} ${job.status}`} role="region" aria-label="Running task" data-region="dock">
       <header>
         <button className="dock-toggle" aria-expanded={open} aria-label={open ? 'Fold the task panel' : 'Show the task panel'} title={open ? 'Fold the task panel' : 'Show the task panel'} onClick={() => setOpen(o => !o)}>{open ? '▾' : '▴'}</button>
         {running && <span className="spinner" />}

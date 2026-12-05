@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { asButton } from '../keyboard.js';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { call } from '../api.js';
 
@@ -14,7 +15,7 @@ function FieldEditor({ field, value, onSave }) {
           <textarea rows={Math.min(10, Math.max(3, Math.ceil(v.length / 70)))} value={v} onChange={e => setV(e.target.value)} autoFocus />
           <div className="row"><button className="primary" onClick={() => { onSave(v); setEdit(false); }}>Save</button><button onClick={() => { setV(value || ''); setEdit(false); }}>Cancel</button></div>
         </div>
-      ) : <div className="value" onClick={() => setEdit(true)}>{value || <span className="muted">Open. Click to write it yourself.</span>}</div>}
+      ) : <div className="value" {...asButton} onClick={() => setEdit(true)}>{value || <span className="muted">Open. Click to write it yourself.</span>}</div>}
     </div>
   );
 }
@@ -24,7 +25,7 @@ function EntryEditor({ list, entry, onSave, onRemove }) {
   const [name, setName] = useState(entry?.name || '');
   const [fields, setFields] = useState(entry?.fields || {});
   if (!edit) return (
-    <div className="plan-entry" onClick={() => setEdit(true)}>
+    <div className="plan-entry" {...asButton} onClick={() => setEdit(true)}>
       <b>{entry.name}</b>
       {list.fields.filter(f => entry.fields[f.key]).map(f => <div key={f.key}><span className="muted">{f.label}:</span> {entry.fields[f.key]}</div>)}
       {list.required.filter(k => !entry.fields[k]).length > 0 && <div className="warn small">Missing: {list.required.filter(k => !entry.fields[k]).map(k => list.fields.find(f => f.key === k)?.label).join(', ')}</div>}
@@ -101,7 +102,7 @@ export default function Planner({ ctx }) {
       <aside className="topics">
         <h3>Topics</h3>
         {topics.map(t => (
-          <div key={t.id} className={`topic ${t.id === curTopic ? 'on' : ''} ${t.id === s.topic ? 'current' : ''}`} onClick={() => setTopicView(t.id)}>
+          <div key={t.id} className={`topic ${t.id === curTopic ? 'on' : ''} ${t.id === s.topic ? 'current' : ''}`} {...asButton} onClick={() => setTopicView(t.id)}>
             <div className="t">{t.title}</div>
             <div className="bar"><i style={{ width: `${Math.round(t.progress * 100)}%` }} /></div>
             {t.open.length > 0 && t.id !== s.topic && !s.done && <button className="link small" disabled={thinking} onClick={e => { e.stopPropagation(); action(`[JUMP] topic ${t.id}`); }}>Go here next</button>}
@@ -131,7 +132,7 @@ export default function Planner({ ctx }) {
               <h2>{card.question}</h2>
               <div className="options">
                 {(card.options || []).map((o, i) => (
-                  <div key={i} className={`option ${picked.includes(i) ? 'on' : ''}`} onClick={() => setPicked(p => (card.multi ? (p.includes(i) ? p.filter(x => x !== i) : [...p, i]) : (p.includes(i) ? [] : [i])))}>
+                  <div key={i} className={`option ${picked.includes(i) ? 'on' : ''}`} {...asButton} onClick={() => setPicked(p => (card.multi ? (p.includes(i) ? p.filter(x => x !== i) : [...p, i]) : (p.includes(i) ? [] : [i])))}>
                     <b>{o.title}</b>{o.recommended && <span className="tag">recommended</span>}
                     <p>{o.detail}</p>
                   </div>
@@ -178,7 +179,7 @@ export default function Planner({ ctx }) {
         </>}
       </section>
 
-      <aside className="plan-sheet">
+      <aside className="plan-sheet" data-region="inspector">
         <Resizer panel={panel} />
         <h2>{topic.title}</h2>
         <p className="muted">{topic.blurb}</p>

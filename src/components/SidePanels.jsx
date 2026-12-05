@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { asButton } from '../keyboard.js';
 import { call, streamCall, fmt, ago } from '../api.js';
 
 // ---------- Write next chapter (pipeline) ----------
@@ -78,7 +79,7 @@ export function StylePanel({ flags, lintIssues, stats, onPick, onFix, onIgnore, 
         <details key={cat} open={fs.length < 8}>
           <summary>{cat} <span className="muted">({fs.length})</span></summary>
           {fs.map(f => (
-            <div key={f.id} className={`flag-item ${f.cls || ''}`} onClick={() => onPick(f)}>
+            <div key={f.id} className={`flag-item ${f.cls || ''}`} {...asButton} onClick={() => onPick(f)}>
               <div><b>{f.excerpt.length > 60 ? f.excerpt.slice(0, 60) + '…' : f.excerpt}</b>{f.replace != null && <> → <b className="ok">{f.replace}</b></>}</div>
               <div className="small muted">{f.message}</div>
               {f.check && <div className="row small">
@@ -90,7 +91,7 @@ export function StylePanel({ flags, lintIssues, stats, onPick, onFix, onIgnore, 
           ))}
         </details>
       ))}
-      {lintIssues?.length > 0 && <details><summary>Anti-AI check <span className="muted">({lintIssues.length})</span></summary>{lintIssues.map((i, k) => <div key={k} className="flag-item" onClick={() => i.index >= 0 && onPick({ index: i.index, length: (i.detail || '').length || 8 })}><b>{i.rule}</b> <span className="muted">{i.detail}</span>{i.excerpt && <div className="small">{i.excerpt}</div>}</div>)}</details>}
+      {lintIssues?.length > 0 && <details><summary>Anti-AI check <span className="muted">({lintIssues.length})</span></summary>{lintIssues.map((i, k) => <div key={k} className="flag-item" {...asButton} onClick={() => i.index >= 0 && onPick({ index: i.index, length: (i.detail || '').length || 8 })}><b>{i.rule}</b> <span className="muted">{i.detail}</span>{i.excerpt && <div className="small">{i.excerpt}</div>}</div>)}</details>}
     </div>
   );
 }
@@ -116,7 +117,7 @@ export function NotesPanel({ ctx, rel, onPick, getSelection }) {
       <button onClick={add} disabled={!text.trim() || !rel}>Add note</button>
       <label className="check small"><input type="checkbox" checked={showResolved} onChange={e => setShowResolved(e.target.checked)} /> Show resolved</label>
       {shown.map(a => (
-        <div key={a.id} className={`note-item ${a.resolved ? 'resolved' : ''}`} onClick={() => a.anchor?.quote && onPick(a.anchor.quote)}>
+        <div key={a.id} className={`note-item ${a.resolved ? 'resolved' : ''}`} {...asButton} onClick={() => a.anchor?.quote && onPick(a.anchor.quote)}>
           {a.anchor?.quote && <blockquote>{a.anchor.quote.slice(0, 140)}</blockquote>}
           <p>{a.note}</p>
           <div className="row small"><span className="muted">{ago(a.created)}</span><span className="grow" />
@@ -139,7 +140,7 @@ export function HistoryPanel({ ctx, rel, onRestored }) {
     <div className="panel">
       <h3>History</h3>
       {list.map(v => (
-        <div key={v.id} className="hist-item" onClick={() => call('novel.version', v.id).then(t => setPreview({ v, t }))}>
+        <div key={v.id} className="hist-item" {...asButton} onClick={() => call('novel.version', v.id).then(t => setPreview({ v, t }))}>
           <span className={`tag k-${v.kind}`}>{KIND[v.kind] || v.kind}</span> <span className="small">{new Date(v.date).toLocaleString()}</span>
           <div className="small muted">{v.summary}{v.wordsAdded || v.wordsRemoved ? ` · +${v.wordsAdded} / −${v.wordsRemoved}` : ''}</div>
         </div>

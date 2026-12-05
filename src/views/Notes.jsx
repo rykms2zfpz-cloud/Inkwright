@@ -62,7 +62,7 @@ export default function Notes({ ctx }) {
         <textarea rows={4} value={text} onChange={e => setText(e.target.value)} placeholder={'1. …\n2. …'} onKeyDown={e => { if (e.key === 'Enter' && e.ctrlKey) send(); }} />
         <div className="row">{busy ? <button onClick={busy}>Stop</button> : <button className="primary" disabled={!text.trim()} onClick={send}>Send notes (Ctrl+Enter)</button>}</div>
       </section>
-      <aside className="cards">
+      <aside className="cards" data-region="inspector">
         <Resizer panel={panel} />
         <h2>Cards {open.length ? `(${open.length} open)` : ''}</h2>
         {!d.proposals.length && <p className="muted">Proposed changes appear here.</p>}
