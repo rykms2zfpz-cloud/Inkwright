@@ -953,6 +953,26 @@ Use the fake backends (Part 11.1) unless a scenario says "manual".
 | 11 | Tutorial and help language: English only, or English + German? | M3 | English, i18n-ready |
 | 12 | Ultrawide mode default preset: Writer's desk, or Draft & watch? | M3 | Writer's desk |
 
+**Answers from the author (2026-12-05), binding for M1–M3:**
+- **#2 Novel location:** default. Assume a synced folder (OneDrive/Dropbox/iCloud); detect sync conflicts and Files On-Demand placeholders.
+- **#3 Margin on the Mac:** default. Assume Margin edits the same folder at the same time: lock file + merge, never overwrite blindly.
+- **#10 In-app agent:** default. Keep it, with a snapshot before each run, a diff the author approves, and no Bash/Web tools.
+- **#11 Tutorial and help language:** default. English, i18n-ready.
+- **#12 Ultrawide default:** **automatic by view** (not a fixed preset). Writer's desk while writing; switch to Draft & watch
+  while an AI drafting job runs; back to Writer's desk when the job ends or the author clicks into the page. A status-bar
+  toggle always overrides it, and a manual choice sticks until the author picks "Automatic" again. Before M4 there is
+  no drafting job, so it is effectively Writer's desk.
+  Working definitions until Part 17 is written (see note below): *Writer's desk* = four columns at 3440 px:
+  chapters/outline (~13%) · manuscript (~40%, 22 px, ≤ 75 characters per line) · this scene's context (scene card,
+  cast, place, notes, flags, ledger; ~23%) · AI tools (rewrite, muse, history; ~24%). *Draft & watch* = three columns:
+  the author's chapter (~37%) · the local writer's live draft beat by beat with Accept/Retry/Edit (~37%) · director
+  panel with Claude's scene card, checks and GPU use (~26%).
+
+**Note (2026-12-05):** Parts 16 (first-run setup, tutorial, help) and 17 (Ultrawide mode) are listed in the map (0.2)
+and referenced elsewhere (e.g. "Part 17.6", "Part 17.7"), but their text is missing from this file. Write them before
+M3 starts; until then, Part 0.3 (Tutorial, Ultrawide, Text size rows), acceptance scenario 18 and the answer to #12
+above are the spec.
+
 ---
 
 ## Part 15 — Glossary
