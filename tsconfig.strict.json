@@ -1,0 +1,10 @@
+{
+  // Strict checking (HANDOFF Part 10.3) for modules that have been brought up to it. Add a module here once it
+  // passes; the goal is to move everything in electron/ over, storage first.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true, "noUncheckedIndexedAccess": true, "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true, "noFallthroughCasesInSwitch": true, "useUnknownInCatchVariables": true
+  },
+  "include": ["electron/core/clip.cjs", "electron/storage/**/*.cjs"]
+}

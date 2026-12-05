@@ -26,6 +26,7 @@ jobs:
       # --ignore-scripts: no install hooks from dependencies run in CI; Electron's binary isn't needed for these checks.
       - run: npm ci --ignore-scripts
       - run: npm run lint
+      - run: npm run typecheck
       - run: npm test
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high

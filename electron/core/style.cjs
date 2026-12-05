@@ -42,7 +42,7 @@ function sentences(text) {
 }
 
 /** Runs all active checks over the text. Returns [{id, check, category, message, index, length, excerpt, replace?, weight}] */
-function run(novel, text, { only } = {}) {
+function run(novel, text, /** @type {{ only?: string[] }} */ { only } = {}) {
   const L = learned(novel);
   const skip = skipRanges(text);
   const inSkip = i => skip.some(([a, b]) => i >= a && i < b);

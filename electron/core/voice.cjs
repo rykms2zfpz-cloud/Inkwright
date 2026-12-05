@@ -68,6 +68,7 @@ function features(text) {
 }
 
 // How far apart two values may be before the score drops to 0 for that trait.
+/** @type {[string, string, number, string][]} [key, label, tolerance, unit] */
 const TRAITS = [
   ['sentenceAvg', 'Sentence length', 8, 'words per sentence'], ['sentenceSd', 'Sentence variety', 6, 'spread'], ['paragraphAvg', 'Paragraph length', 30, 'words'],
   ['oneLiners', 'One-line paragraphs', 25, '%'], ['dialogue', 'Dialogue share', 25, '%'], ['adverbs', '-ly adverbs', 12, 'per 1000 words'],
@@ -110,7 +111,7 @@ function create(novel, name, sources) {
   return p;
 }
 
-async function describe(novel, id, { signal, onToken } = {}) {
+async function describe(novel, id, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, onProgress?: (p: any) => void }} */ { signal, onToken } = {}) {
   const v = profiles(novel);
   const p = v.profiles.find(x => x.id === id);
   if (!p) throw new Error('No such voice profile.');

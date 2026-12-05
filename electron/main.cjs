@@ -1,9 +1,10 @@
 // Inkwright main process: window, IPC, background jobs. Everything that touches files or the AI runs here.
-const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, powerSaveBlocker, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, ClipboardItem, powerSaveBlocker, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const settings = require('./core/settings.cjs');
 const { Novel, createNovel, words } = require('./core/novel.cjs');
+const { writeClipboard } = require('./core/clip.cjs');
 const { Jobs } = require('./core/jobs.cjs');
 const claude = require('./ai/claude.cjs');
 const ollama = require('./ai/ollama.cjs');
@@ -124,7 +125,7 @@ async function printPDF(html, w, h, out) {
   const pw = new BrowserWindow({ show: false, webPreferences: { offscreen: true, javascript: false } });
   try {
     await pw.loadFile(tmp);
-    const pdf = await pw.webContents.printToPDF({ pageSize: { width: w, height: h }, printBackground: true, preferCSSPageSize: true, margins: { marginType: 'none' } });
+    const pdf = await pw.webContents.printToPDF({ pageSize: { width: w, height: h }, printBackground: true, preferCSSPageSize: true });   // margins come from the @page CSS (Electron has no marginType)
     fs.writeFileSync(out, pdf);
   } finally { pw.destroy(); try { fs.unlinkSync(tmp); } catch { /* gone */ } }
 }
@@ -152,7 +153,7 @@ const api = {
   'shell.reveal': rel => shell.showItemInFolder(rel ? need().abs(rel) : need().root),
   'dialog.folder': async title => { const r = await dialog.showOpenDialog(win, { title, properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? null : r.filePaths[0]; },
   'dialog.files': async (title, exts) => { const r = await dialog.showOpenDialog(win, { title, properties: ['openFile', 'multiSelections'], filters: exts ? [{ name: 'Files', extensions: exts }] : [] }); return r.canceled ? [] : r.filePaths; },
-  'clipboard.write': (text, html) => { clipboard.write(html ? { text, html } : { text }); return true; },
+  'clipboard.write': (text, html) => writeClipboard(clipboard, ClipboardItem, { text, html }),
 
   // library
   'library.list': () => {
@@ -313,10 +314,10 @@ const api = {
   // publishing
   'publish.platforms': () => publish.PLATFORMS,
   'publish.plan': () => publish.plan(need()),
-  'publish.copy': (rel, platform, opts) => {
+  'publish.copy': async (rel, platform, opts) => {
     const f = publish.format(need(), rel, platform, opts);
     const wrap = (h, t) => [f.before && (h ? `<p>${f.before.replace(/\n/g, '<br>')}</p><hr>` : f.before + '\n\n---\n\n'), h ? f.html : t, f.after && (h ? `<hr><p>${f.after.replace(/\n/g, '<br>')}</p>` : '\n\n---\n\n' + f.after)].filter(Boolean).join('\n');
-    if (f.html) clipboard.write({ html: wrap(true), text: wrap(false, f.text) }); else clipboard.write({ text: wrap(false, f.text) });
+    await writeClipboard(clipboard, ClipboardItem, { text: wrap(false, f.text), html: f.html ? wrap(true) : undefined });
     return { title: f.title, words: f.words, tip: f.tip };
   },
   'publish.posted': (rel, on) => publish.markPosted(need(), rel, on),
@@ -411,7 +412,7 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'File', submenu: [{ role: 'quit', label: 'Exit' }] },
     { label: 'Edit', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
-    { label: 'View', submenu: [{ role: 'reload' }, ...(DEV ? [{ role: 'toggleDevTools' }] : []), { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }] },
+    { label: 'View', submenu: /** @type {Electron.MenuItemConstructorOptions[]} */ ([{ role: 'reload' }, ...(DEV ? [{ role: 'toggleDevTools' }] : []), { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }]) },
     { label: 'Help', submenu: [{ label: 'Claude Code sign-in help', click: () => shell.openExternal('https://docs.claude.com/en/docs/claude-code/setup') }, { label: 'Ollama', click: () => shell.openExternal('https://ollama.com/download') }] },
   ]));
   createWindow();

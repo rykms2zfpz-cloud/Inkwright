@@ -65,9 +65,7 @@ function atomicWrite(p, text) {
     const rescue = `${p}.recovered-${stamp()}`;
     try { fs.writeFileSync(rescue, text, 'utf8'); } catch { /* best effort: the error below still reports the problem */ }
     try { fs.unlinkSync(tmp); } catch { /* already gone */ }
-    const err = new Error(`“${path.basename(p)}” is locked by another program (antivirus, OneDrive or another editor), so it was not changed. Your new text was saved next to it as “${path.basename(rescue)}”. (${e.code || e.message})`);
-    err.code = 'FS_LOCKED'; err.cause = e; err.recovered = rescue;
-    throw err;
+    throw Object.assign(new Error(`“${path.basename(p)}” is locked by another program (antivirus, OneDrive or another editor), so it was not changed. Your new text was saved next to it as “${path.basename(rescue)}”. (${e.code || e.message})`, { cause: e }), { code: 'FS_LOCKED', recovered: rescue });
   }
 }
 
@@ -308,7 +306,7 @@ class Novel {
     const start = new Date(); start.setHours(0, 0, 0, 0);
     let mine = 0, outside = 0;
     for (const v of this.versions()) {
-      if (Date.parse(v.date) < start) continue;
+      if (Date.parse(v.date) < start.getTime()) continue;
       const net = (v.wordsAdded || 0) - (v.wordsRemoved || 0);
       if (v.kind === 'edit') mine += net; else if (v.kind === 'external' || v.kind === 'claude') outside += net;
     }

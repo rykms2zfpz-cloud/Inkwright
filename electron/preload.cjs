@@ -4,7 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('inkwright', {
   call: async (name, ...args) => {
     const r = await ipcRenderer.invoke('call', name, args);
-    if (!r.ok) { const e = new Error(r.error); e.cancelled = r.cancelled; throw e; }
+    if (!r.ok) throw Object.assign(new Error(r.error), { cancelled: r.cancelled });
     return r.value;
   },
   on: (channel, fn) => {

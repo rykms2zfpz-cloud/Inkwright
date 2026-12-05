@@ -126,7 +126,7 @@ function planIssues(s) {
     add('no-antagonist', 'warning', 'No main character is marked as antagonist or rival. Who opposes the protagonist?', 'characters');
   }
   // 6. Targets must be numbers Inkwright can measure.
-  for (const [k, lo, hi] of [['targets.sentence', 3, 40], ['targets.oneliners', 0, 100], ['targets.chapter', 300, 20000], ['targets.dialogue', 0, 100]]) {
+  for (const [k, lo, hi] of /** @type {[string, number, number][]} */ ([['targets.sentence', 3, 40], ['targets.oneliners', 0, 100], ['targets.chapter', 300, 20000], ['targets.dialogue', 0, 100]])) {
     if (!value(s, k)) continue;
     const n = (value(s, k).replace(/,/g, '').match(/\d+(\.\d+)?/g) || []).map(Number);
     if (!n.length || n.some(x => x < lo || x > hi) || (n.length > 1 && n[0] > n[1])) add(`target-${k}`, 'error', `${catalog.field(k)?.title || k} “${value(s, k)}” isn't a usable range (${lo}–${hi}).`, k);
@@ -222,6 +222,7 @@ function canonFrom(setup, roadmap) {
 }
 
 /** [{index, length, message, severity}] for one chapter. `established(name)` = appears in another chapter. */
+/** @param {(name: string) => boolean} [established] */
 function canonHits(text, c, established = () => false) {
   const out = [];
   if (!c.names.length && !c.banned.length) return out;

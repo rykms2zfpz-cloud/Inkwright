@@ -519,7 +519,7 @@ function save(novel, info, title, ending, body, wc, book, ledger, map) {
 }
 
 /** Auto-write: the same pipeline again and again until stopped. Each chapter re-reads what the previous one just saved. */
-async function writeLoop(novel, job, { kind = 'auto', extra = '', keepAwake } = {}) {
+async function writeLoop(novel, job, /** @type {{ kind?: string, extra?: string, keepAwake?: (on: boolean) => void }} */ { kind = 'auto', extra = '', keepAwake } = {}) {
   job.loop = true;
   let failures = 0, n = 0;
   keepAwake?.(true);
@@ -575,7 +575,7 @@ async function mapChapter(novel, rel, job) {
 const md_title = (src, fb) => (String(src).match(/^#\s+(.+)$/m) || [])[1]?.trim() || fb;
 
 /** Rewrites a passage by an instruction ("tighten", "more tension", or the author's words). Returns the new text only. */
-async function rewritePassage(novel, passage, instruction, { signal, onToken, context = '' } = {}) {
+async function rewritePassage(novel, passage, instruction, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, context?: string }} */ { signal, onToken, context = '' } = {}) {
   const [guarded, boxes] = protect(passage);
   const system = REVISE_SYSTEM.replace('Fix the style problems listed, and apply', 'Do what the author asks, and apply') + K.antiAISheet() + (novel.readData('lessons.md').trim() ? `\n\nThe author's standing lessons:\n${novel.readData('lessons.md')}` : '');
   const issues = lint.check(passage, countWords(passage), { banned: bannedFor(novel.load('setup.json', null)) });

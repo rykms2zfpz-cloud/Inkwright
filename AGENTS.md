@@ -14,7 +14,8 @@ Claude (through the user's own Claude Code CLI) plans and reviews; a local model
 | `npm install` | installs dependencies and the git hooks (lefthook) |
 | `npm test` | all tests (`test/**/*.test.mjs`, Vitest; `npx vitest` watches) |
 | `npm run lint` | ESLint (0 errors allowed; warnings are tracked for M3) |
-| `npm run check` | lint + tests + production build: must be green before any push |
+| `npm run typecheck` | TypeScript checks the JavaScript (`tsconfig.json` loose for old code, `tsconfig.strict.json` strict for new/converted modules) |
+| `npm run check` | lint + typecheck + tests + production build: must be green before any push |
 | `npm run dev` | app with hot reload |
 | `npm run dist` | Windows installer in `release/` |
 
