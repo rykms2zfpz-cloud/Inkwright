@@ -12,6 +12,7 @@ import Settings from './views/Settings.jsx';
 import JobPanel from './components/JobPanel.jsx';
 import { AIBadge } from './components/AISetup.jsx';
 import { applyTheme, nativeSource } from './theme.js';
+import { isUltrawide, LAYOUTS } from './layout.js';
 
 const NAV = [
   ['plan', 'Plan', '✎'], ['write', 'Write', '¶'], ['roadmap', 'Roadmap', '⟿'], ['style', 'Style & voice', '♪'],
@@ -34,12 +35,18 @@ export default function App() {
   const [openFile, setOpenFile] = useState(null);
   const [update, setUpdate] = useState(null);
   const [dismissed, setDismissed] = useState(() => new Set());
+  const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+  useEffect(() => {
+    const onResize = () => setSize({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const refreshAI = useCallback(() => call('ai.status').then(setAI).catch(() => {}), []);
   const refreshNovel = useCallback(() => call('novel.info').then(setNovel).catch(() => setNovel(null)), []);
 
   useEffect(() => {
-    call('settings.get').then(s => { setSettings(s); showTheme(s.theme); });
+    call('settings.get').then(s => { setSettings(s); showTheme(s.theme); call('window.zoom', s.uiScale || 1).catch(() => {}); });
     refreshAI();
     call('job.current').then(setJob);
     const offJob = on('job', setJob);
@@ -53,7 +60,7 @@ export default function App() {
   }, [job?.status, job?.chapters?.length]);
 
   const notify = useCallback((msg, kind = 'info') => { setToast({ msg, kind }); setTimeout(() => setToast(t => (t?.msg === msg ? null : t)), kind === 'error' ? 7000 : 3500); }, []);
-  const saveSettings = async patch => { const s = await call('settings.set', patch); setSettings(s); showTheme(s.theme); return s; };
+  const saveSettings = async patch => { const s = await call('settings.set', patch); setSettings(s); showTheme(s.theme); if ('uiScale' in patch) call('window.zoom', s.uiScale || 1).catch(() => {}); return s; };
   const dark = document.documentElement.dataset.theme === 'dark';
 
   const opened = info => {
@@ -61,12 +68,13 @@ export default function App() {
     setView(info.planning && !info.planning.done && !info.chapters.length ? 'plan' : info.chapters.length ? 'write' : 'plan');
   };
   const close = async () => { await call('library.close'); setNovel(null); setView('home'); };
-  const ctx = { settings, saveSettings, ai, refreshAI, novel, refreshNovel, job, notify, setView, openFile, setOpenFile };
+  const ultrawide = !!settings && isUltrawide(settings.ultrawide, size.w, size.h);
+  const ctx = { ultrawide, settings, saveSettings, ai, refreshAI, novel, refreshNovel, job, notify, setView, openFile, setOpenFile };
 
   if (!settings) return <div className="splash">Inkwright</div>;
 
   return (
-    <div className="app">
+    <div className={`app${ultrawide ? ' ultrawide' : ''}`}>
       <aside className="nav">
         <div className="brand" title="Inkwright" onClick={() => setView(novel ? 'write' : 'home')}><span className="long">Inkwright</span><span className="short">I</span></div>
         <button className={view === 'home' ? 'on' : ''} title="Library" onClick={() => setView('home')}><span>⌂</span><span className="lbl">Library</span></button>
@@ -75,16 +83,13 @@ export default function App() {
           {NAV.map(([id, label, icon]) => <button key={id} className={view === id ? 'on' : ''} title={label} onClick={() => setView(id)}><span>{icon}</span><span className="lbl">{label}</span></button>)}
         </>}
         <div className="grow" />
-        {novel && <div className="nav-stats">
-          <div><b>{novel.totalWords.toLocaleString('en')}</b> words · {novel.chapters.length} ch.</div>
-          <div>Today {Math.max(0, novel.wordsToday.mine + novel.wordsToday.outside).toLocaleString('en')} / {(novel.dailyGoal || 1500).toLocaleString('en')}{novel.streak ? ` · 🔥 ${novel.streak}` : ''}</div>
-        </div>}
         {update?.state === 'ready' && <button className="update-ready" title="The new version also installs by itself when you close Inkwright" onClick={() => call('update.install')}><span>↻</span><span className="lbl">Update to {update.version}</span></button>}
         <AIBadge ai={ai} settings={settings} onClick={() => setView('settings')} />
         <button title="Switch between light and dark (more choices in Settings)" onClick={() => saveSettings({ theme: dark ? 'light' : 'dark' })}><span>{dark ? '☀' : '☾'}</span><span className="lbl">{dark ? 'Light mode' : 'Dark mode'}</span></button>
         <button className={view === 'settings' ? 'on' : ''} title="Settings" onClick={() => setView('settings')}><span>⚙</span><span className="lbl">Settings</span></button>
         {novel && <button title="Close novel" onClick={close}><span>×</span><span className="lbl">Close novel</span></button>}
       </aside>
+      <div className="workspace">
       <main className="main">
         {novel?.warnings?.filter(w => !dismissed.has(w.key)).map(w => (
           <div key={w.key} className={`warning-bar ${w.kind}`} role="status">
@@ -103,6 +108,16 @@ export default function App() {
         {novel && view === 'publish' && <Publish ctx={ctx} />}
         {novel && view === 'book' && <Book ctx={ctx} />}
       </main>
+      <footer className="statusbar">
+        {novel && <span title="Words written today / daily goal">Today {Math.max(0, novel.wordsToday.mine + novel.wordsToday.outside).toLocaleString('en')} / {(novel.dailyGoal || 1500).toLocaleString('en')}{novel.streak ? ` · 🔥 ${novel.streak}` : ''}</span>}
+        {novel && <span>{novel.totalWords.toLocaleString('en')} words · {novel.chapters.length} ch.</span>}
+        <span className="grow" />
+        {job?.status === 'running' && <span className="job"><i className="spinner" /> {job.stage || job.kind}</span>}
+        <label className="layout" title="Ultrawide mode uses the whole width of a 21:9 monitor. Automatic turns it on for wide windows (2560 px and wider).">Layout
+          <select value={settings.ultrawide || 'auto'} onChange={e => saveSettings({ ultrawide: e.target.value })}>{LAYOUTS.map(l => <option key={l.id} value={l.id}>{l.id === 'auto' ? `Automatic (${ultrawide ? 'ultrawide' : 'normal'})` : l.label}</option>)}</select>
+        </label>
+      </footer>
+      </div>
       <JobPanel job={job} ctx={ctx} />
       {toast && <div className={`toast ${toast.kind}`} onClick={() => setToast(null)}>{toast.msg}</div>}
     </div>

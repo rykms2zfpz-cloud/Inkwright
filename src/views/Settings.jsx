@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { call, on } from '../api.js';
 import AISetup from '../components/AISetup.jsx';
 import { THEMES } from '../theme.js';
+import { LAYOUTS, UI_SIZES } from '../layout.js';
 
 const UPD_TEXT = {
   dev: () => 'Updates only run in the installed app.',
@@ -55,9 +56,17 @@ export default function Settings({ ctx }) {
           <label>Font<select value={s.editorFont} onChange={e => set({ editorFont: e.target.value })}>{['Georgia', 'Cambria', 'Palatino Linotype', 'Garamond', 'Segoe UI', 'Calibri', 'Consolas'].map(f => <option key={f}>{f}</option>)}</select></label>
           <label>Size<input type="number" min={12} max={28} value={s.editorSize} onChange={e => set({ editorSize: Number(e.target.value) })} /></label>
           <label>Line width<input type="number" min={480} max={1200} step={20} value={s.lineWidth} onChange={e => set({ lineWidth: Number(e.target.value) })} /></label>
-          <label>Theme<select value={s.theme || 'system'} onChange={e => set({ theme: e.target.value })}>{THEMES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
         </div>
         <label className="check"><input type="checkbox" checked={s.smartQuotes} onChange={e => set({ smartQuotes: e.target.checked })} /> Smart quotes while typing</label>
+      </section>
+      <section className="card">
+        <h2>Look</h2>
+        <div className="grid3">
+          <label>Theme<select value={s.theme || 'system'} onChange={e => set({ theme: e.target.value })}>{THEMES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
+          <label>UI size<select value={s.uiScale || 1} onChange={e => set({ uiScale: Number(e.target.value) })}>{UI_SIZES.map(z => <option key={z} value={z}>{Math.round(z * 100)}%</option>)}</select></label>
+          <label>Layout<select value={s.ultrawide || 'auto'} onChange={e => set({ ultrawide: e.target.value })}>{LAYOUTS.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}</select></label>
+        </div>
+        <p className="muted small">UI size scales everything (also Ctrl + / Ctrl − in the View menu). Ultrawide mode uses the whole width of a 21:9 monitor: four columns while writing, with bigger text instead of longer lines. Automatic turns it on for windows 2560 px and wider.</p>
       </section>
       <section className="card">
         <h2>Files</h2>

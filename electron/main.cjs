@@ -187,6 +187,7 @@ const api = {
   'settings.get': () => settings.get(),
   'settings.set': patch => settings.set(patch),
   // Title bar, menus and scrollbars follow the app's theme ('system' = follow Windows).
+  'window.zoom': factor => { const f = Math.min(2, Math.max(0.75, Number(factor) || 1)); win?.webContents.setZoomFactor(f); return f; },
   'window.theme': source => { if (['system', 'light', 'dark'].includes(source)) nativeTheme.themeSource = source; return nativeTheme.shouldUseDarkColors; },
   'ai.status': () => llm.status(),
   'claude.login': () => { claude.login(); return true; },

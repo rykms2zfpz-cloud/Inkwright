@@ -14,6 +14,10 @@ const PRESETS = [
 
 const countWords = t => (String(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
 
+// Side panel tabs. On the ultrawide Writer's desk they split into two columns: this scene's context, and AI tools.
+const CONTEXT_TABS = [['next', 'Write next'], ['style', 'Style'], ['notes', 'Notes']];
+const TOOL_TABS = [['history', 'History'], ['muse', 'Muse'], ['agent', 'Agent']];
+
 export default function Write({ ctx }) {
   const { novel, settings, notify, openFile, setOpenFile, refreshNovel, job } = ctx;
   const [rel, setRel] = useState(null);
@@ -21,6 +25,8 @@ export default function Write({ ctx }) {
   const [loaded, setLoaded] = useState(null);
   const [mode, setMode] = useState(settings.editorMode || 'write');
   const [tab, setTab] = useState('next');
+  const [tab2, setTab2] = useState('muse');   // the AI tools column of the Writer's desk (ultrawide)
+  const desk = !!ctx.ultrawide;
   const [flags, setFlags] = useState([]);
   const [lintIssues, setLint] = useState([]);
   const [stats, setStats] = useState(null);
@@ -160,7 +166,7 @@ export default function Write({ ctx }) {
   const isChapter = rel && novel.chapters.some(c => c.path === rel);
 
   return (
-    <div className={`write${binderClosed ? ' binder-closed' : ''}${inspectorClosed ? ' inspector-closed' : ''}${binderOpen ? ' binder-open' : ''}`}>
+    <div className={`write${desk ? ' desk' : ''}${binderClosed ? ' binder-closed' : ''}${inspectorClosed ? ' inspector-closed' : ''}${binderOpen ? ' binder-open' : ''}`}>
       <aside className="files">
         <div className="row"><h3>Chapters</h3><span className="grow" /><button className="icon" title="New chapter" onClick={newChapter}>+</button><button className="icon" title="Hide the chapter list (Ctrl+Shift+B)" onClick={() => { setBinderOpen(false); setBinderClosed(true); }}>«</button></div>
         <div className="file-list">
@@ -211,17 +217,23 @@ export default function Write({ ctx }) {
           : <div className="editor-scroll ebook-bg"><article className={`ebook ${phone ? 'phone' : ''}`} dangerouslySetInnerHTML={{ __html: marked.parse(text.replace(/^---\n[\s\S]*?\n---\n/, ''), { breaks: true }) }} /></div>}
       </section>
 
-      <aside className="side">
-        <div className="tabs">{[['next', 'Write next'], ['style', `Style${flags.length ? ` ${flags.length}` : ''}`], ['notes', 'Notes'], ['history', 'History'], ['muse', 'Muse'], ['agent', 'Agent']].map(([t, l]) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>)}<span className="grow" /><button className="collapse" title="Hide the side panel (Ctrl+Alt+B)" onClick={() => setInspectorClosed(true)}>»</button></div>
-        <div className="side-body">
-          {tab === 'next' && <WriteNextPanel ctx={ctx} rel={isChapter ? rel : null} />}
-          {tab === 'style' && <StylePanel flags={flags} lintIssues={lintIssues} stats={stats} onPick={pick} onFix={fix} onIgnore={ignore} enabled={highlight} setEnabled={setHighlight} />}
-          {tab === 'notes' && <NotesPanel ctx={ctx} rel={rel} onPick={pickQuote} getSelection={selection} />}
-          {tab === 'history' && <HistoryPanel ctx={ctx} rel={rel} onRestored={() => open(rel)} />}
-          {tab === 'muse' && <MusePanel ctx={ctx} getSelection={selection} />}
-          {tab === 'agent' && <AgentPanel ctx={ctx} />}
-        </div>
-      </aside>
+      {(desk ? [CONTEXT_TABS, TOOL_TABS] : [[...CONTEXT_TABS, ...TOOL_TABS]]).map((tabs, col) => {
+        const cur = desk && col === 1 ? tab2 : (desk && !CONTEXT_TABS.some(([t]) => t === tab) ? 'next' : tab);
+        const pickTab = desk && col === 1 ? setTab2 : setTab;
+        return (
+          <aside key={col} className={`side${desk ? (col ? ' tools' : ' context') : ''}`}>
+            <div className="tabs">{tabs.map(([t, l]) => <button key={t} className={cur === t ? 'on' : ''} onClick={() => pickTab(t)}>{t === 'style' && flags.length ? `${l} ${flags.length}` : l}</button>)}{(!desk || col === 1) && <button className="collapse" title="Hide the side panel (Ctrl+Alt+B)" onClick={() => setInspectorClosed(true)}>»</button>}</div>
+            <div className="side-body">
+              {cur === 'next' && <WriteNextPanel ctx={ctx} rel={isChapter ? rel : null} />}
+              {cur === 'style' && <StylePanel flags={flags} lintIssues={lintIssues} stats={stats} onPick={pick} onFix={fix} onIgnore={ignore} enabled={highlight} setEnabled={setHighlight} />}
+              {cur === 'notes' && <NotesPanel ctx={ctx} rel={rel} onPick={pickQuote} getSelection={selection} />}
+              {cur === 'history' && <HistoryPanel ctx={ctx} rel={rel} onRestored={() => open(rel)} />}
+              {cur === 'muse' && <MusePanel ctx={ctx} getSelection={selection} />}
+              {cur === 'agent' && <AgentPanel ctx={ctx} />}
+            </div>
+          </aside>
+        );
+      })}
 
       {rewrite && <div className="modal"><div className="modal-body">
         <header><h2>Rewrite</h2><span className="muted small">{rewrite.instruction}</span></header>
