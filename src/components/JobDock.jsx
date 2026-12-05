@@ -3,8 +3,11 @@ import { call, fmt } from '../api.js';
 
 const KIND = { write: 'Writing a chapter', loop: 'Auto-write', plan: 'Planning', map: 'Mapping chapters', revise: 'Revising', agent: 'Claude agent', download: 'Download' };
 
-export default function JobPanel({ job, ctx }) {
-  const [open, setOpen] = useState(true);
+/**
+ * The job dock (HANDOFF 8.1): one bottom sheet for the running job: live stage, progress, stream preview,
+ * stop / stop after this chapter. It folds down to one line; the status bar's job item opens it again.
+ */
+export default function JobDock({ job, ctx, open, setOpen }) {
   const [hidden, setHidden] = useState(null);
   const live = useRef(null);
   useEffect(() => { if (job?.status === 'running') { setOpen(true); setHidden(null); } }, [job?.id]);
@@ -16,14 +19,16 @@ export default function JobPanel({ job, ctx }) {
   const mins = Math.floor(job.elapsed / 60), secs = Math.round(job.elapsed % 60);
 
   return (
-    <div className={`job-panel ${open ? 'open' : ''} ${job.status}`}>
-      <header onClick={() => setOpen(o => !o)}>
+    <div className={`job-dock ${open ? 'open' : ''} ${job.status}`} role="region" aria-label="Running task">
+      <header>
+        <button className="dock-toggle" aria-expanded={open} aria-label={open ? 'Fold the task panel' : 'Show the task panel'} title={open ? 'Fold the task panel' : 'Show the task panel'} onClick={() => setOpen(o => !o)}>{open ? '▾' : '▴'}</button>
         {running && <span className="spinner" />}
         <b>{KIND[job.kind] || job.kind}</b>
         <span className="stage">{job.stage}</span>
+        {running && job.progress > 0 && <span className="pct">{Math.round(job.progress * 100)}%</span>}
         <span className="muted">{mins ? `${mins}m ` : ''}{secs}s</span>
         <span className="grow" />
-        {!running && <button className="icon" onClick={e => { e.stopPropagation(); setHidden(job.id); }}>×</button>}
+        {!running && <button className="icon" title="Close" onClick={() => setHidden(job.id)}>×</button>}
       </header>
       {open && <div className="body">
         {job.progress > 0 && running && <div className="bar"><i style={{ width: `${Math.round(job.progress * 100)}%` }} /></div>}

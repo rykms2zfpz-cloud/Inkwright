@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { launch, tempNovel } from './app.mjs';
+import { launch, tempNovel, fakeJob } from './app.mjs';
 
 test('title bar: novel name, save state, search; the window buttons are native', async () => {
   const { app, page } = await launch({ novel: tempNovel(), width: 1600, height: 1000 });
@@ -54,5 +54,34 @@ test('side panel: drag to resize, remembered per view, keyboard works', async ()
     await page.getByRole('button', { name: 'Roadmap' }).click();
     await page.getByRole('button', { name: 'Write' }).first().click();
     expect((await page.locator('.write > .side').first().boundingBox()).width).toBeCloseTo(after - 16, 0);
+  } finally { await app.close(); }
+});
+
+test('job dock: a bottom sheet with stage and progress, taskbar progress, folds to one line', async () => {
+  const { app, page } = await launch({ novel: tempNovel(), width: 1600, height: 1000 });
+  try {
+    const bars = [];
+    await app.evaluate(({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows()[0];
+      const orig = w.setProgressBar.bind(w);
+      /** @type {any} */ (globalThis).bars = [];
+      w.setProgressBar = (p, o) => { /** @type {any} */ (globalThis).bars.push([p, o?.mode]); orig(p, o); };
+    });
+    const job = await fakeJob(app);
+    const dock = page.locator('.job-dock');
+    await expect(dock).toContainText('Writing scene 1');
+    await expect(dock.locator('.pct')).toHaveText('25%');
+    // The dock sits above the status bar, across the work area, not floating over the page.
+    const d = await dock.boundingBox(), s = await page.locator('.statusbar').boundingBox();
+    expect(Math.round(d.y + d.height)).toBe(Math.round(s.y));
+    await dock.getByRole('button', { name: /fold/i }).click();
+    await expect(dock.locator('.body')).toHaveCount(0);
+    await page.locator('.statusbar button.job').click();
+    await expect(dock.locator('.body')).toBeVisible();
+    await job.finish();
+    await expect(dock).toContainText('Low Tide');
+    bars.push(...await app.evaluate(() => /** @type {any} */ (globalThis).bars));
+    expect(bars).toContainEqual([0.25, 'normal']);
+    expect(bars.at(-1)).toEqual([-1, 'none']);
   } finally { await app.close(); }
 });

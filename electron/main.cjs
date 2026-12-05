@@ -1,5 +1,5 @@
 // Inkwright main process: window, IPC, background jobs. Everything that touches files or the AI runs here.
-const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, ClipboardItem, powerSaveBlocker, Menu, nativeTheme, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, ClipboardItem, powerSaveBlocker, Menu, nativeTheme, screen, Notification } = require('electron');
 const os = require('os');
 const path = require('path');
 const fs = require('fs');
@@ -11,6 +11,7 @@ const { sha } = require('./storage/atomic.cjs');
 const lock = require('./storage/lock.cjs');
 const { findConflictCopies } = require('./storage/conflicts.cjs');
 const { Jobs } = require('./core/jobs.cjs');
+const jobDock = require('./core/jobDock.cjs');
 const claude = require('./ai/providers/claude.cjs');
 const ollama = require('./ai/providers/ollama.cjs');
 const llm = require('./ai/llm.cjs');
@@ -38,7 +39,26 @@ let blocker = null;
 const streams = new Map();   // id -> AbortController for chat-style calls
 
 const send = (ch, data) => { if (win && !win.isDestroyed()) win.webContents.send(ch, data); };
-const jobs = new Jobs(snap => send('job', snap));
+// Every job update goes to the window (the job dock), to the taskbar button, and, when a job ends while Inkwright is
+// in the background, to one Windows notification.
+let lastJob = null;
+function jobChanged(snap) {
+  send('job', snap);
+  if (win && !win.isDestroyed()) {
+    const t = jobDock.taskbarFor(snap);
+    win.setProgressBar(t.progress, { mode: /** @type {any} */ (t.mode) });
+  }
+  const n = jobDock.notificationFor(lastJob, snap);
+  lastJob = snap;
+  if (n && Notification.isSupported() && !(win && !win.isDestroyed() && win.isFocused())) {
+    const note = new Notification({ title: n.title, body: n.body, icon: path.join(__dirname, '..', 'resources', 'icon.png') });
+    note.on('click', () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); } });
+    note.show();
+  }
+}
+const jobs = new Jobs(jobChanged);
+// E2E tests (test/e2e) start fake jobs through this; it only exists when the test runner sets INKWRIGHT_E2E.
+if (process.env.INKWRIGHT_E2E) Object.assign(globalThis, { inkwrightTest: { jobs } });
 
 function keepAwake(on) {
   if (on && blocker == null) blocker = powerSaveBlocker.start('prevent-app-suspension');
@@ -505,6 +525,8 @@ if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
 app.whenReady().then(() => {
+  // Windows shows notifications under this id (the same as the installer's appId).
+  if (process.platform === 'win32') app.setAppUserModelId('app.inkwright.desktop');
   settings.init(app.getPath('userData'));
   // The reader-comments browser may not use the camera, microphone, notifications, etc.
   const { session } = require('electron');

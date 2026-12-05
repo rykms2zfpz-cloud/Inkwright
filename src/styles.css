@@ -223,11 +223,14 @@ html.mica .workspace { background: var(--bg); }
 pre.live { font-family: Georgia, serif; font-size: 14px; background: var(--panel2); padding: 8px 10px; border-radius: 6px; max-height: 220px; overflow: auto; color: var(--muted); }
 
 /* job panel */
-.job-panel { position: fixed; right: 16px; bottom: 16px; width: 440px; max-height: 70vh; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 30px rgba(0, 0, 0, .18); z-index: 30; display: flex; flex-direction: column; }
-.job-panel header { display: flex; gap: 8px; align-items: center; padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--line); }
-.job-panel header .stage { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 1; min-width: 0; color: var(--muted); font-size: 12.5px; }
-.job-panel .body { padding: 10px 12px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
-.job-panel.error { border-color: var(--bad); } .job-panel.done { border-color: var(--ok); }
+.job-dock { flex: none; display: flex; flex-direction: column; max-height: 45vh; background: var(--panel); border-top: 2px solid var(--line); }
+.job-dock header { display: flex; gap: 10px; align-items: center; padding: 6px 14px; min-height: 40px; }
+.job-dock header .stage { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 1; min-width: 0; color: var(--muted); font-size: 14px; }
+.job-dock header .pct { font-variant-numeric: tabular-nums; }
+.job-dock .dock-toggle { border: none; background: none; padding: 2px 6px; }
+.job-dock .body { padding: 4px 14px 12px; overflow: auto; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); }
+.job-dock.running { border-top-color: var(--accent); } .job-dock.error { border-top-color: var(--bad); } .job-dock.done { border-top-color: var(--ok); }
+.statusbar button.job { border: none; background: none; padding: 0 4px; font: inherit; color: inherit; display: inline-flex; gap: 6px; align-items: center; }
 .events { font-size: 14px; display: flex; flex-direction: column; gap: 2px; max-height: 180px; overflow: auto; }
 .ev span { color: var(--muted); display: inline-block; width: 38px; } .ev.headline { font-weight: 600; } .ev.warn { color: var(--warn); } .ev.error { color: var(--bad); } .ev.stage { color: var(--muted); } .ev.tool { color: var(--muted); font-family: Consolas, monospace; }
 .result { border-top: 1px solid var(--line); padding-top: 8px; font-size: 14px; }

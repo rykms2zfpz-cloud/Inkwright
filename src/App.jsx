@@ -9,7 +9,7 @@ import Notes from './views/Notes.jsx';
 import Publish from './views/Publish.jsx';
 import Book from './views/Book.jsx';
 import Settings from './views/Settings.jsx';
-import JobPanel from './components/JobPanel.jsx';
+import JobDock from './components/JobDock.jsx';
 import { AIBadge } from './components/AISetup.jsx';
 import { applyTheme, nativeSource } from './theme.js';
 import { isUltrawide, LAYOUTS, UI_SIZES } from './layout.js';
@@ -38,6 +38,7 @@ export default function App() {
   const [update, setUpdate] = useState(null);
   const [dismissed, setDismissed] = useState(() => new Set());
   const [palette, setPalette] = useState(false);
+  const [dockOpen, setDockOpen] = useState(true);
   const [saveState, setSaveState] = useState(null);   // the Write view reports it; the title bar shows it
   useEffect(() => { call('window.info').then(i => document.documentElement.classList.toggle('mica', !!i.mica)).catch(() => {}); }, []);
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
@@ -137,18 +138,18 @@ export default function App() {
         {novel && view === 'publish' && <Publish ctx={ctx} />}
         {novel && view === 'book' && <Book ctx={ctx} />}
       </main>
+      <JobDock job={job} ctx={ctx} open={dockOpen} setOpen={setDockOpen} />
       <footer className="statusbar">
         {novel && <span title="Words written today / daily goal">Today {Math.max(0, novel.wordsToday.mine + novel.wordsToday.outside).toLocaleString('en')} / {(novel.dailyGoal || 1500).toLocaleString('en')}{novel.streak ? ` · 🔥 ${novel.streak}` : ''}</span>}
         {novel && <span>{novel.totalWords.toLocaleString('en')} words · {novel.chapters.length} ch.</span>}
         <span className="grow" />
-        {job?.status === 'running' && <span className="job"><i className="spinner" /> {job.stage || job.kind}</span>}
+        {job?.status === 'running' && <button className="job" title="Show the running task" onClick={() => setDockOpen(true)}><i className="spinner" /> {job.stage || job.kind}{job.progress > 0 ? ` · ${Math.round(job.progress * 100)}%` : ''}</button>}
         <label className="layout" title="Ultrawide mode uses the whole width of a 21:9 monitor. Automatic turns it on for wide windows (2560 px and wider).">Layout
           <select value={settings.ultrawide || 'auto'} onChange={e => saveSettings({ ultrawide: e.target.value })}>{LAYOUTS.map(l => <option key={l.id} value={l.id}>{l.id === 'auto' ? `Automatic (${ultrawide ? 'ultrawide' : 'normal'})` : l.label}</option>)}</select>
         </label>
       </footer>
       </div>
       </div>
-      <JobPanel job={job} ctx={ctx} />
       {palette && <Palette onClose={() => setPalette(false)} items={paletteItems()} />}
       {toast && <div className={`toast ${toast.kind}`} onClick={() => setToast(null)}>{toast.msg}</div>}
     </div>
