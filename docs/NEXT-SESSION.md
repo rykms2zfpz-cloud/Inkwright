@@ -3,12 +3,12 @@
 ## Where things stand
 | Branch | What | State |
 |---|---|---|
-| `main` | M0 + M1 (storage v2) | merged |
-| `m2-providers` | M2: provider layer, claudeGuard, Ollama residency | PR #3, CI green, **not merged** |
-| `m3-shell` | M3 so far (on top of `m2-providers`) | committed locally, **not pushed** |
+| `main` | M0 + M1 (storage v2) + M2 (PR #3) + M3 part 1 (PR #4) | merged |
+| `m3-shell-2` | rest of M3 (from `main`) | in progress |
+| `m2-providers`, `m3-shell` | old branches, already merged | can be deleted |
 | Margin `history-v2` | Margin side of history v2 | PR rykms2zfpz-cloud/margin#1; its own session, see `docs/MARGIN-FOLLOWUPS.md` |
 
-`npm run check` is green on `m3-shell`: 82 tests, 0 lint errors. There are 20 old react-hooks warnings.
+`npm run check` is green on `main`: 82 tests, 0 lint errors. There are 20 old react-hooks warnings.
 
 ## Done in M3 so far
 - **Dark mode is easy to reach:**
