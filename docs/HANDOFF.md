@@ -92,6 +92,10 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
 - **Not verified here** (no Windows/Electron runtime in the cloud workspace): launching the app. The author must run
   `npm run dev` once and click through: open a novel, rename and delete a chapter, open the reader-comments browser,
   write with Claude. CI will run the tests on Windows.
+- **M1 (branch `m1-storage-v2`, 2026-12-05):** ESLint, Vitest, checkJs (strict for `electron/storage/`), storage v2
+  (`electron/storage/`: atomic IO with fault injection, readText that never turns an unreadable file into an empty
+  chapter, JSON backups, history v2 per ADR 003, locks, sync conflict copies, save conflicts with `baseHash`).
+  Margin's v2 support is a separate branch in the Margin repo and must be tested on a Mac.
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 
@@ -842,7 +846,8 @@ My Novel/
   .margin/                                    # shared with Margin — existing files keep their format
     setup.json  roadmap.json  brief.md  lessons.md  chapter-log.json  ledger.json  annotations.json
     schedule.json  notes-desk.json  voice-profiles.json  settings.json  README.md
-    history/ (v1 today → v2: content-addressed gzip + index)        lock.json (PID, host, heartbeat)
+    history/v2/ (objects/ab/<sha256>.gz + log/<device>.jsonl; ADR 003)   history/ v1 files kept, imported
+    locks/<device>.json (app, host, pid, heartbeat; one file per app/computer)
     inkwright/                                 # Inkwright-only, every file has schemaVersion
       manifest.json  usage.jsonl  queue.json  provenance/<chapter-id>.json
       brainstorm/<topic>.json  codex/<entry-id>.json  ledger/{entities,snapshots,diffs}.json
