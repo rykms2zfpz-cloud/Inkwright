@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { call, ago } from '../api.js';
+import { useEffect, useState } from 'react';
+import { call } from '../api.js';
 import AISetup from '../components/AISetup.jsx';
 
 export default function Home({ ctx, onOpen }) {

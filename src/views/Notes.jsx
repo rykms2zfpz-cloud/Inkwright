@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { call, streamCall } from '../api.js';
 
 function Proposal({ p, onApply, onSkip }) {

@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { Novel, createNovel, wordDelta } = require('../electron/core/novel.cjs');
+const { createNovel, wordDelta } = require('../electron/core/novel.cjs');
 const md = require('../electron/core/md.cjs');
 const lint = require('../electron/core/lint.cjs');
 const style = require('../electron/core/style.cjs');

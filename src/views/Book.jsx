@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { call, fmt } from '../api.js';
 
 export default function Book({ ctx }) {

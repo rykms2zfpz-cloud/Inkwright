@@ -1,4 +1,4 @@
-import React, { useEffect, useImperativeHandle, useRef, forwardRef } from 'react';
+import { useEffect, useImperativeHandle, useRef, forwardRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import { Extension } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
@@ -91,7 +91,7 @@ const SmartQuotes = Extension.create({
     const quote = (open, close) => ({ editor }) => {
       const { from } = editor.state.selection;
       const before = editor.state.doc.textBetween(Math.max(0, from - 1), from, undefined, ' ');
-      const opening = !before || /[\s(\[{—–-]/.test(before);
+      const opening = !before || /[\s([{—–-]/.test(before);
       return editor.commands.insertContent(opening ? open : close);
     };
     return { '"': quote('“', '”'), "'": quote('‘', '’') };

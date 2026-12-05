@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { call, on } from '../api.js';
 import AISetup from '../components/AISetup.jsx';
 

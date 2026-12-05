@@ -22,6 +22,7 @@ const RESERVED = /^(con|prn|aux|nul|com[0-9\u00b9\u00b2\u00b3]|lpt[0-9\u00b9\u00
  *  no reserved device names (CON, NUL, COM1…), NFC-normalised so Mac and Windows agree, at most 90 characters. */
 function safeName(s) {
   let n = String(s || '').normalize('NFC')
+    // eslint-disable-next-line no-control-regex -- control characters are invalid in Windows file names
     .replace(/[\x00-\x1f\x7f]/g, ' ')
     .replace(/[\\/:*?"<>|]/g, '-')
     .replace(/\s+/g, ' ')
@@ -125,7 +126,7 @@ class Novel {
   allMarkdown() {
     const out = [];
     const walk = d => {
-      let entries = [];
+      let entries;
       try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
       for (const e of entries) {
         if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name) && !e.name.startsWith('.')) walk(path.join(d, e.name)); }
@@ -173,7 +174,7 @@ class Novel {
   rebuildHistoryIndex() {
     const root = path.join(this.dir, 'history');
     const out = [];
-    let dirs = [];
+    let dirs;
     try { dirs = fs.readdirSync(root, { withFileTypes: true }).filter(d => d.isDirectory()); } catch { return []; }
     for (const d of dirs) {
       for (const f of fs.readdirSync(path.join(root, d.name)).sort()) {

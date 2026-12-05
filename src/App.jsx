@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { call, on } from './api.js';
 import Home from './views/Home.jsx';
 import Planner from './views/Planner.jsx';

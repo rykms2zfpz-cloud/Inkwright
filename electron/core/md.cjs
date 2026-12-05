@@ -10,7 +10,7 @@ function inline(s, smart = true) {
     .replace(/(^|[^\w*])\*(?!\s)(.+?)(?<!\s)\*(?!\w)/g, '$1<em>$2</em>').replace(/(^|[^\w])_(?!\s)(.+?)(?<!\s)_(?!\w)/g, '$1<em>$2</em>')
     .replace(/~~(.+?)~~/g, '<del>$1</del>').replace(/`([^`]+)`/g, '<code>$1</code>');
   if (smart) {
-    t = t.replace(/(^|[\s(\[—–-])&quot;/g, '$1“').replace(/&quot;/g, '”').replace(/(^|[\s(\[—–-])'/g, '$1‘').replace(/'/g, '’').replace(/\.\.\./g, '…').replace(/ -- /g, ' — ').replace(/--/g, '—');
+    t = t.replace(/(^|[\s([—–-])&quot;/g, '$1“').replace(/&quot;/g, '”').replace(/(^|[\s([—–-])'/g, '$1‘').replace(/'/g, '’').replace(/\.\.\./g, '…').replace(/ -- /g, ' — ').replace(/--/g, '—');
   }
   return t;
 }

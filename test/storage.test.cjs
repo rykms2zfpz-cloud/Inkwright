@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 
 const novelMod = require('../electron/core/novel.cjs');
-const { Novel, createNovel, safeName } = novelMod;
+const { createNovel, safeName } = novelMod;
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-m0-'));
 

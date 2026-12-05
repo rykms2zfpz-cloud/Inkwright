@@ -2,6 +2,9 @@
 # pre-commit stays under ~10 s, pre-push under ~2 min. Skip once with `git commit --no-verify` only if you must.
 pre-commit:
   jobs:
+    - name: lint
+      glob: "*.{js,cjs,mjs,jsx}"
+      run: npx eslint {staged_files}
     - name: tests
       glob: "*.{js,cjs,mjs,jsx,ts,tsx,json}"
       run: npm test --silent

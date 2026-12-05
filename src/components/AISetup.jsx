@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { call } from '../api.js';
 
 export function AIBadge({ ai, settings, onClick }) {

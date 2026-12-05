@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { call, streamCall, fmt, ago } from '../api.js';
 
 // ---------- Write next chapter (pipeline) ----------
