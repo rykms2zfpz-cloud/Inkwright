@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { call } from '../api.js';
 
 function FieldEditor({ field, value, onSave }) {
@@ -43,6 +44,7 @@ function EntryEditor({ list, entry, onSave, onRemove }) {
 }
 
 export default function Planner({ ctx }) {
+  const panel = usePanelWidth('plan', !ctx.ultrawide);
   const { novel, job, notify, setView, refreshNovel } = ctx;
   const [st, setSt] = useState(undefined);
   const [picked, setPicked] = useState([]);
@@ -95,7 +97,7 @@ export default function Planner({ ctx }) {
   const action = a => run(call('plan.action', a));
 
   return (
-    <div className="planner">
+    <div className={`planner${panel.sized ? ' sized' : ''}`} style={panel.style}>
       <aside className="topics">
         <h3>Topics</h3>
         {topics.map(t => (
@@ -177,6 +179,7 @@ export default function Planner({ ctx }) {
       </section>
 
       <aside className="plan-sheet">
+        <Resizer panel={panel} />
         <h2>{topic.title}</h2>
         <p className="muted">{topic.blurb}</p>
         {topic.keys.map(k => fieldOf(k) && <FieldEditor key={k} field={fieldOf(k)} value={s.values[k]} onSave={v => run(call('plan.setField', k, v).then(setSt))} />)}

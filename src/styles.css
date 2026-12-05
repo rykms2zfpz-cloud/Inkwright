@@ -379,3 +379,13 @@ webview { display: inline-flex; }
 .palette-item .g { color: var(--muted); font-size: 14px; width: 70px; flex: none; }
 .palette-item .l { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette-item .h { color: var(--muted); font-size: 14px; }
+
+/* ---------- resizable side panel (HANDOFF 8.1, 17.6); widths per view in src/panels.js ---------- */
+.side, .plan-sheet, .notes-desk .cards, .roadmap-body .inspector { position: relative; }
+.resizer { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 5; touch-action: none; }
+.resizer::after { content: ''; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; background: transparent; transition: background .12s; }
+.resizer:hover::after, .resizer.on::after, .resizer:focus-visible::after { background: var(--accent); }
+.resizer:focus-visible { outline: none; }
+.app:not(.ultrawide) .planner.sized { grid-template-columns: 210px minmax(380px, 1fr) var(--inspector-w); }
+.app:not(.ultrawide) .notes-desk.sized { grid-template-columns: minmax(0, 1fr) var(--inspector-w); }
+.app:not(.ultrawide) .roadmap-body.sized { grid-template-columns: minmax(0, 1fr) var(--inspector-w); }

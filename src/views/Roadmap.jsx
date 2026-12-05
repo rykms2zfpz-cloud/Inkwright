@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { ReactFlow, Background, Controls, MiniMap, Handle, Position, useNodesState } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { call } from '../api.js';
@@ -33,6 +34,7 @@ function ChapterLabel({ data }) { return <div className="rm-chapter">{data.label
 const nodeTypes = { story: StoryNode, chapter: ChapterLabel };
 
 export default function Roadmap({ ctx }) {
+  const panel = usePanelWidth('roadmap', !ctx.ultrawide);
   const { notify, job, novel } = ctx;
   const [st, setSt] = useState(null);
   const [sel, setSel] = useState(null);
@@ -114,7 +116,7 @@ export default function Roadmap({ ctx }) {
         <span className="grow" />
         {st.unmapped.length > 0 && <button disabled={running} onClick={() => call('roadmap.map', st.unmapped).catch(e => notify(e.message, 'error'))} title="The AI reads each chapter and proposes its events, people and setups">Map {st.unmapped.length} chapter{st.unmapped.length === 1 ? '' : 's'} with AI</button>}
       </div>
-      <div className="roadmap-body">
+      <div className={`roadmap-body${panel.sized ? ' sized' : ''}`} style={panel.style}>
         {view === 'graph' ? (
           <div className="flow">
             <ReactFlow nodes={rfNodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onConnect={onConnect}
@@ -142,6 +144,7 @@ export default function Roadmap({ ctx }) {
         )}
 
         <aside className="inspector">
+        <Resizer panel={panel} />
           {node ? (
             <div className="panel">
               <div className="row"><h3 style={{ color: COLORS[node.kind] }}>{LABEL[node.kind]}</h3><span className="grow" /><button className="icon" onClick={() => setSel(null)}>×</button></div>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { marked } from 'marked';
 import { call, streamCall, fmt } from '../api.js';
 import Editor from '../components/Editor.jsx';
+import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { WriteNextPanel, StylePanel, NotesPanel, HistoryPanel, MusePanel, AgentPanel } from '../components/SidePanels.jsx';
 
 const PRESETS = [
@@ -27,6 +28,7 @@ export default function Write({ ctx }) {
   const [tab, setTab] = useState('next');
   const [tab2, setTab2] = useState('muse');   // the AI tools column of the Writer's desk (ultrawide)
   const desk = !!ctx.ultrawide;
+  const panel = usePanelWidth('write', !desk);
   const [flags, setFlags] = useState([]);
   const [lintIssues, setLint] = useState([]);
   const [stats, setStats] = useState(null);
@@ -168,7 +170,7 @@ export default function Write({ ctx }) {
   const isChapter = rel && novel.chapters.some(c => c.path === rel);
 
   return (
-    <div className={`write${desk ? ' desk' : ''}${binderClosed ? ' binder-closed' : ''}${inspectorClosed ? ' inspector-closed' : ''}${binderOpen ? ' binder-open' : ''}`}>
+    <div className={`write${desk ? ' desk' : ''}${binderClosed ? ' binder-closed' : ''}${inspectorClosed ? ' inspector-closed' : ''}${binderOpen ? ' binder-open' : ''}`} style={panel.style}>
       <aside className="files">
         <div className="row"><h3>Chapters</h3><span className="grow" /><button className="icon" title="New chapter" onClick={newChapter}>+</button><button className="icon" title="Hide the chapter list (Ctrl+Shift+B)" onClick={() => { setBinderOpen(false); setBinderClosed(true); }}>«</button></div>
         <div className="file-list">
@@ -224,6 +226,7 @@ export default function Write({ ctx }) {
         const pickTab = desk && col === 1 ? setTab2 : setTab;
         return (
           <aside key={col} className={`side${desk ? (col ? ' tools' : ' context') : ''}`}>
+            {!desk && <Resizer panel={panel} />}
             <div className="tabs">{tabs.map(([t, l]) => <button key={t} className={cur === t ? 'on' : ''} onClick={() => pickTab(t)}>{t === 'style' && flags.length ? `${l} ${flags.length}` : l}</button>)}{(!desk || col === 1) && <button className="collapse" title="Hide the side panel (Ctrl+Alt+B)" onClick={() => setInspectorClosed(true)}>»</button>}</div>
             <div className="side-body">
               {cur === 'next' && <WriteNextPanel ctx={ctx} rel={isChapter ? rel : null} />}

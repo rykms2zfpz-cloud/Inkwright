@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { call, streamCall } from '../api.js';
 
 function Proposal({ p, onApply, onSkip }) {
@@ -28,6 +29,7 @@ function Proposal({ p, onApply, onSkip }) {
 }
 
 export default function Notes({ ctx }) {
+  const panel = usePanelWidth('notes', !ctx.ultrawide);
   const { notify, settings } = ctx;
   const [d, setD] = useState(null);
   const [text, setText] = useState('');
@@ -49,7 +51,7 @@ export default function Notes({ ctx }) {
   const open = d.proposals.filter(p => p.status === 'open');
 
   return (
-    <div className="notes-desk">
+    <div className={`notes-desk${panel.sized ? ' sized' : ''}`} style={panel.style}>
       <section className="conversation">
         <header className="row"><h1>Notes desk</h1><span className="grow" /><button className="link" onClick={() => confirm('Clear the desk (conversation and cards)?') && call('notes.clear').then(setD)}>Clear</button></header>
         <p className="muted">Notes that aren’t about one passage: “the middle of arc 2 drags”, “humans should level from the essence of what they kill”. The {settings.backend === 'ollama' ? 'model' : 'Claude'} answers like a chat and proposes concrete changes to your documents, lessons or chapters, as cards you apply or skip.</p>
@@ -61,6 +63,7 @@ export default function Notes({ ctx }) {
         <div className="row">{busy ? <button onClick={busy}>Stop</button> : <button className="primary" disabled={!text.trim()} onClick={send}>Send notes (Ctrl+Enter)</button>}</div>
       </section>
       <aside className="cards">
+        <Resizer panel={panel} />
         <h2>Cards {open.length ? `(${open.length} open)` : ''}</h2>
         {!d.proposals.length && <p className="muted">Proposed changes appear here.</p>}
         {d.proposals.slice().reverse().map(p => <Proposal key={p.id} p={p} onApply={ed => call('notes.apply', p.id, ed).then(x => { setD(x); ctx.refreshNovel(); }).catch(e => notify(e.message, 'error'))} onSkip={() => call('notes.skip', p.id).then(setD)} />)}
