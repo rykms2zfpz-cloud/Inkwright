@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { marked } from 'marked';
 import { call, streamCall, fmt } from '../api.js';
 import Editor from '../components/Editor.jsx';
@@ -32,6 +32,9 @@ export default function Write({ ctx }) {
   const editor = useRef(null);
   const area = useRef(null);
   const pending = useRef(null);
+  const base = useRef(null);   // { rel, hash } of the text the editor last loaded or saved
+  const relRef = useRef(null);
+  useEffect(() => { relRef.current = rel; }, [rel]);
   const timer = useRef(null);
   const checkTimer = useRef(null);
 
@@ -41,13 +44,27 @@ export default function Write({ ctx }) {
     if (!p) return;
     pending.current = null;
     setSaveState('saving');
-    try { await call('novel.save', p.rel, p.text); setSaveState('saved'); } catch (e) { setSaveState('error'); notify('Couldn’t save: ' + e.message, 'error'); }
+    try {
+      const b = base.current;
+      const hash = await call('novel.save', p.rel, p.text, 'edit', b?.rel === p.rel ? b.hash : undefined);
+      base.current = { rel: p.rel, hash };
+      setSaveState('saved');
+    } catch (e) {
+      if (e.code === 'FS_CONFLICT') {
+        // Changed elsewhere while the author typed: show that version; theirs is safe in History ("Conflict").
+        notify(e.message, 'error');
+        const now = await call('novel.load', p.rel).catch(() => null);
+        if (now) { base.current = { rel: p.rel, hash: now.hash }; if (relRef.current === p.rel && !pending.current) { setText(now.text); setLoaded(p.rel + ':' + Date.now()); } }
+        setSaveState('saved');
+      } else { setSaveState('error'); notify('Couldn’t save: ' + e.message, 'error'); }
+    }
   }, []);
 
   const open = useCallback(async r => {
     await flush();
     if (!r) { setRel(null); setText(''); setLoaded(null); return; }
-    const t = await call('novel.read', r);
+    const { text: t, hash } = await call('novel.load', r);
+    base.current = { rel: r, hash };
     setRel(r); setText(t); setLoaded(r + ':' + Date.now());
   }, [flush]);
 
@@ -58,7 +75,7 @@ export default function Write({ ctx }) {
   }, [openFile]);
   useEffect(() => () => { flush(); }, []);
   // Reload when the file changed outside (AI wrote it, revision finished) and there's nothing unsaved.
-  useEffect(() => { if (rel && !pending.current && job?.status !== 'running') call('novel.read', rel).then(t => { if (t !== text) { setText(t); setLoaded(rel + ':' + Date.now()); } }); }, [novel, job?.status]);
+  useEffect(() => { if (rel && !pending.current && job?.status !== 'running') call('novel.load', rel).then(({ text: t, hash }) => { if (pending.current) return; base.current = { rel, hash }; if (t !== text) { setText(t); setLoaded(rel + ':' + Date.now()); } }).catch(() => {}); }, [novel, job?.status]);
 
   const onChange = md => {
     setText(md);

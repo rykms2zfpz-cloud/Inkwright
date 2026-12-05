@@ -1,5 +1,9 @@
 // Thin wrapper over the preload bridge. `call('novel.read', rel)` → main process.
-export const call = (name, ...args) => window.inkwright.call(name, ...args);
+export async function call(name, ...args) {
+  const r = await window.inkwright.invoke(name, args);
+  if (!r.ok) throw Object.assign(new Error(r.error), { code: r.code, cancelled: !!r.cancelled });
+  return r.value;
+}
 export const on = (channel, fn) => window.inkwright.on(channel, fn);
 export const sid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 

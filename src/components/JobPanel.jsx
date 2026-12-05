@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { call, fmt } from '../api.js';
 
 const KIND = { write: 'Writing a chapter', loop: 'Auto-write', plan: 'Planning', map: 'Mapping chapters', revise: 'Revising', agent: 'Claude agent', download: 'Download' };

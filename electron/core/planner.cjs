@@ -208,7 +208,7 @@ function apply(s, r, sentMessage) {
   else if (s.changed.length) s.reviewed = false;
 }
 
-async function turn(novel, action, { signal, onProgress } = {}) {
+async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, onProgress?: (p: any) => void }} */ { signal, onProgress } = {}) {
   const s = novel.load('setup.json', null);
   if (!s) throw new Error('No planning session in this novel.');
   const msg = action.startsWith('[RAW]') ? action.slice(5) : message(s, action);
@@ -291,7 +291,7 @@ const checkSchema = {
 };
 const checkSystem = `You audit the plan of a web novel against a craft reference, so the author can fix it before drafting. Report only real problems that would hurt the book or block writing it: gaps, contradictions, rules readers can't follow, power without cost, unpaid promises, flat antagonists, implausible systems. Respect the author's intent: an unusual choice that works is not a problem. Every finding is concrete and tied to THIS plan (quote or name what you mean), with a concrete fix that keeps what the author wanted. At most 5 findings, the most important first; leave out nitpicks. Write in the plan's language. path = the field key or "list:Name" the fix belongs in, or "" when it spans several.`;
 
-async function referenceCheck(novel, { signal } = {}) {
+async function referenceCheck(novel, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, onProgress?: (p: any) => void }} */ { signal } = {}) {
   const s = novel.load('setup.json');
   const plan = digest(s);
   const results = await Promise.allSettled(K.areas().map(a => llm.complete({
@@ -335,7 +335,7 @@ function sectionRange(lines, n) {
   return [h + 1, end];
 }
 
-function inject(text, n, content, { placeholder, table } = {}) {
+function inject(text, n, content, /** @type {{ placeholder?: string, table?: boolean }} */ { placeholder, table } = {}) {
   if (!content.length) return text;
   const lines = text.split('\n');
   const r = sectionRange(lines, n);

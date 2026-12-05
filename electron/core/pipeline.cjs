@@ -2,8 +2,6 @@
 // plan → write scene by scene → style check → revise → fix the length → continuity pass → save.
 // The continuity pass keeps the chapter log and the progression ledger, and turns what happened into
 // roadmap proposals and "not sure" flags (Margin's way), so the author settles them afterwards.
-const fs = require('fs');
-const path = require('path');
 const lint = require('./lint.cjs');
 const K = require('./knowledge.cjs');
 const roadmap = require('./roadmap.cjs');
@@ -521,7 +519,7 @@ function save(novel, info, title, ending, body, wc, book, ledger, map) {
 }
 
 /** Auto-write: the same pipeline again and again until stopped. Each chapter re-reads what the previous one just saved. */
-async function writeLoop(novel, job, { kind = 'auto', extra = '', keepAwake } = {}) {
+async function writeLoop(novel, job, /** @type {{ kind?: string, extra?: string, keepAwake?: (on: boolean) => void }} */ { kind = 'auto', extra = '', keepAwake } = {}) {
   job.loop = true;
   let failures = 0, n = 0;
   keepAwake?.(true);
@@ -538,7 +536,7 @@ async function writeLoop(novel, job, { kind = 'auto', extra = '', keepAwake } = 
         if (e.cancelled || job.cancelled) throw e;
         failures++;
         job.say(`Error: ${e.message}`, 'error');
-        if (failures >= 3) throw new Error(`Stopped after ${failures} failed chapters in a row. Last error: ${e.message}`);
+        if (failures >= 3) throw new Error(`Stopped after ${failures} failed chapters in a row. Last error: ${e.message}`, { cause: e });
         job.setStage(`Chapter failed (${failures} of 3 allowed in a row). Retrying in 60 s`);
         for (let i = 0; i < 60 && !job.stopAfter && !job.cancelled; i++) await new Promise(r => setTimeout(r, 1000));
       }
@@ -577,7 +575,7 @@ async function mapChapter(novel, rel, job) {
 const md_title = (src, fb) => (String(src).match(/^#\s+(.+)$/m) || [])[1]?.trim() || fb;
 
 /** Rewrites a passage by an instruction ("tighten", "more tension", or the author's words). Returns the new text only. */
-async function rewritePassage(novel, passage, instruction, { signal, onToken, context = '' } = {}) {
+async function rewritePassage(novel, passage, instruction, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, context?: string }} */ { signal, onToken, context = '' } = {}) {
   const [guarded, boxes] = protect(passage);
   const system = REVISE_SYSTEM.replace('Fix the style problems listed, and apply', 'Do what the author asks, and apply') + K.antiAISheet() + (novel.readData('lessons.md').trim() ? `\n\nThe author's standing lessons:\n${novel.readData('lessons.md')}` : '');
   const issues = lint.check(passage, countWords(passage), { banned: bannedFor(novel.load('setup.json', null)) });

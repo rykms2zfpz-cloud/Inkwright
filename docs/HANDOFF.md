@@ -92,6 +92,10 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
 - **Not verified here** (no Windows/Electron runtime in the cloud workspace): launching the app. The author must run
   `npm run dev` once and click through: open a novel, rename and delete a chapter, open the reader-comments browser,
   write with Claude. CI will run the tests on Windows.
+- **M1 (branch `m1-storage-v2`, 2026-12-05):** ESLint, Vitest, checkJs (strict for `electron/storage/`), storage v2
+  (`electron/storage/`: atomic IO with fault injection, readText that never turns an unreadable file into an empty
+  chapter, JSON backups, history v2 per ADR 003, locks, sync conflict copies, save conflicts with `baseHash`).
+  Margin's v2 support is a separate branch in the Margin repo and must be tested on a Mac.
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 
@@ -842,7 +846,8 @@ My Novel/
   .margin/                                    # shared with Margin — existing files keep their format
     setup.json  roadmap.json  brief.md  lessons.md  chapter-log.json  ledger.json  annotations.json
     schedule.json  notes-desk.json  voice-profiles.json  settings.json  README.md
-    history/ (v1 today → v2: content-addressed gzip + index)        lock.json (PID, host, heartbeat)
+    history/v2/ (objects/ab/<sha256>.gz + log/<device>.jsonl; ADR 003)   history/ v1 files kept, imported
+    locks/<device>.json (app, host, pid, heartbeat; one file per app/computer)
     inkwright/                                 # Inkwright-only, every file has schemaVersion
       manifest.json  usage.jsonl  queue.json  provenance/<chapter-id>.json
       brainstorm/<topic>.json  codex/<entry-id>.json  ledger/{entities,snapshots,diffs}.json
@@ -952,6 +957,26 @@ Use the fake backends (Part 11.1) unless a scenario says "manual".
 | 10 | Should the in-app agent (files editing) stay, given the prompt-injection risk? | M2 | keep, with snapshots + diff approval + no Bash/Web |
 | 11 | Tutorial and help language: English only, or English + German? | M3 | English, i18n-ready |
 | 12 | Ultrawide mode default preset: Writer's desk, or Draft & watch? | M3 | Writer's desk |
+
+**Answers from the author (2026-12-05), binding for M1–M3:**
+- **#2 Novel location:** default. Assume a synced folder (OneDrive/Dropbox/iCloud); detect sync conflicts and Files On-Demand placeholders.
+- **#3 Margin on the Mac:** default. Assume Margin edits the same folder at the same time: lock file + merge, never overwrite blindly.
+- **#10 In-app agent:** default. Keep it, with a snapshot before each run, a diff the author approves, and no Bash/Web tools.
+- **#11 Tutorial and help language:** default. English, i18n-ready.
+- **#12 Ultrawide default:** **automatic by view** (not a fixed preset). Writer's desk while writing; switch to Draft & watch
+  while an AI drafting job runs; back to Writer's desk when the job ends or the author clicks into the page. A status-bar
+  toggle always overrides it, and a manual choice sticks until the author picks "Automatic" again. Before M4 there is
+  no drafting job, so it is effectively Writer's desk.
+  Working definitions until Part 17 is written (see note below): *Writer's desk* = four columns at 3440 px:
+  chapters/outline (~13%) · manuscript (~40%, 22 px, ≤ 75 characters per line) · this scene's context (scene card,
+  cast, place, notes, flags, ledger; ~23%) · AI tools (rewrite, muse, history; ~24%). *Draft & watch* = three columns:
+  the author's chapter (~37%) · the local writer's live draft beat by beat with Accept/Retry/Edit (~37%) · director
+  panel with Claude's scene card, checks and GPU use (~26%).
+
+**Note (2026-12-05):** Parts 16 (first-run setup, tutorial, help) and 17 (Ultrawide mode) are listed in the map (0.2)
+and referenced elsewhere (e.g. "Part 17.6", "Part 17.7"), but their text is missing from this file. Write them before
+M3 starts; until then, Part 0.3 (Tutorial, Ultrawide, Text size rows), acceptance scenario 18 and the answer to #12
+above are the spec.
 
 ---
 

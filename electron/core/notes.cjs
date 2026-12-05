@@ -43,7 +43,7 @@ function context(novel, { chapters = 2 } = {}) {
   return parts.join('\n\n');
 }
 
-async function send(novel, text, { signal } = {}) {
+async function send(novel, text, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, onProgress?: (p: any) => void }} */ { signal } = {}) {
   const d = desk(novel);
   const notes = text.trim();
   if (!notes) throw new Error('Write a note first.');
@@ -115,7 +115,7 @@ const MUSE = `You are the author's muse and sounding board for their novel. You 
 
 function muse(novel) { return { turns: [], sessionID: null, ...novel.load('muse.json', {}) }; }
 
-async function museSend(novel, text, { signal, onToken, selection } = {}) {
+async function museSend(novel, text, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, selection?: string }} */ { signal, onToken, selection } = {}) {
   const m = muse(novel);
   const claude = llm.backend() === 'claude';
   const sel = selection ? `\n\n(The author has this passage selected:\n"""\n${selection.slice(0, 6000)}\n""")` : '';

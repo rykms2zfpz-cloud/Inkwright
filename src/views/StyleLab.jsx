@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { call, streamCall, fmt } from '../api.js';
 
 function Checks({ ctx }) {

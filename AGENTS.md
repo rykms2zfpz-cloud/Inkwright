@@ -12,18 +12,23 @@ Claude (through the user's own Claude Code CLI) plans and reviews; a local model
 | Command | What it does |
 |---|---|
 | `npm install` | installs dependencies and the git hooks (lefthook) |
-| `npm test` | all tests (`test/**/*.test.cjs`, node:test; moves to Vitest in M1) |
-| `npm run check` | tests + production build: must be green before any push |
+| `npm test` | all tests (`test/**/*.test.mjs`, Vitest; `npx vitest` watches) |
+| `npm run lint` | ESLint (0 errors allowed; warnings are tracked for M3) |
+| `npm run typecheck` | TypeScript checks the JavaScript (`tsconfig.json` loose for old code, `tsconfig.strict.json` strict for new/converted modules) |
+| `npm run check` | lint + typecheck + tests + production build: must be green before any push |
 | `npm run dev` | app with hot reload |
 | `npm run dist` | Windows installer in `release/` |
 
 ## Where things are (today; the target layout is in HANDOFF Part 7.1)
 - `electron/main.cjs` — window, menus, updater, and the IPC `api` object (all calls from the window)
-- `electron/core/novel.cjs` — **the only place that reads/writes novel files** (atomic writes, history, path moves)
+- `electron/core/novel.cjs` — **the only place that reads/writes novel files** (chapters, `.margin` stores, path moves)
+- `electron/storage/` — what `novel.cjs` builds on: `atomic.cjs` (atomic write, careful read, JSON + backups),
+  `history.cjs` (history v2, ADR 003), `lock.cjs`, `conflicts.cjs` (sync conflict copies), `io.cjs` (the fs calls,
+  swappable for fault-injection tests)
 - `electron/core/*.cjs` — planner, pipeline (write next chapter), roadmap, style, voice, notes, publish, book
 - `electron/ai/` — `claude.cjs` (Claude Code CLI), `ollama.cjs`, `llm.cjs` (one entry point for both)
 - `src/` — React renderer (`views/`, `components/`), talks to main only via `window.inkwright.call(name, ...args)`
-- `test/` — tests; `test/storage.test.cjs` covers the file-safety rules below
+- `test/` — Vitest tests (ES modules that `require()` the CommonJS app code); `test/storage*.test.mjs` cover the file-safety rules below
 
 ## Non-negotiable rules
 1. **No data loss.** Every write goes through `Novel.write` / `writeRaw` / `store` / `writeData` (atomic, retried,

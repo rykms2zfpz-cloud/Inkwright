@@ -3,7 +3,7 @@ const http = require('http');
 const https = require('https');
 const { spawn } = require('child_process');
 
-function request(host, pathName, body, { signal, timeout = 3600000, onLine } = {}) {
+function request(host, pathName, body, /** @type {{ signal?: AbortSignal, timeout?: number, onLine?: (o: any) => void }} */ { signal, timeout = 3600000, onLine } = {}) {
   return new Promise((resolve, reject) => {
     const u = new URL(pathName, host);
     const lib = u.protocol === 'https:' ? https : http;
@@ -22,12 +22,12 @@ function request(host, pathName, body, { signal, timeout = 3600000, onLine } = {
       });
       res.on('end', () => {
         if (res.statusCode >= 400) return reject(new Error(`Ollama error ${res.statusCode}: ${all.slice(0, 300)}`));
-        if (onLine) { if (buf.trim()) { try { onLine(JSON.parse(buf)); } catch { /* tail */ } } return resolve(); }
+        if (onLine) { if (buf.trim()) { try { onLine(JSON.parse(buf)); } catch { /* tail */ } } return resolve(undefined); }
         try { resolve(JSON.parse(all)); } catch { resolve(all); }
       });
     });
     req.on('timeout', () => req.destroy(new Error('Ollama timed out.')));
-    req.on('error', e => reject(e.ollama ? e : new Error(`Can't reach Ollama at ${host} (${e.message}). Is Ollama running?`)));
+    req.on('error', e => reject(/** @type {any} */ (e).ollama ? e : new Error(`Can't reach Ollama at ${host} (${e.message}). Is Ollama running?`)));
     if (signal) signal.addEventListener('abort', () => req.destroy(Object.assign(new Error('Cancelled'), { cancelled: true })), { once: true });
     if (data) req.write(data);
     req.end();

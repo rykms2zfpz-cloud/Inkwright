@@ -1,0 +1,10 @@
+{
+  // Type checking of the JavaScript as it is (HANDOFF Part 7.1: "allowJs + checkJs first"). Nothing is compiled.
+  // Loose for existing code; new and converted modules are listed in tsconfig.strict.json instead.
+  "compilerOptions": {
+    "allowJs": true, "checkJs": true, "noEmit": true,
+    "module": "nodenext", "moduleResolution": "nodenext", "target": "es2023",
+    "types": ["node"], "skipLibCheck": true, "strict": false
+  },
+  "include": ["electron/**/*.cjs"]
+}

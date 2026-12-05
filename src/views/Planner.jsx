@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { call } from '../api.js';
 
 function FieldEditor({ field, value, onSave }) {
