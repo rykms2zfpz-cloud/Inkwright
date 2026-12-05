@@ -18,7 +18,7 @@ const DEFAULTS = {
   repeatPenalty: 1.05,
   novelsFolder: path.join(os.homedir(), 'Documents', 'Novels'),
   recent: [],
-  theme: 'light',
+  theme: 'system',
   editorFont: 'Georgia',
   editorSize: 18,
   lineWidth: 720,

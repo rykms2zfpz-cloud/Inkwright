@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { call, on } from '../api.js';
 import AISetup from '../components/AISetup.jsx';
+import { THEMES } from '../theme.js';
 
 const UPD_TEXT = {
   dev: () => 'Updates only run in the installed app.',
@@ -54,7 +55,7 @@ export default function Settings({ ctx }) {
           <label>Font<select value={s.editorFont} onChange={e => set({ editorFont: e.target.value })}>{['Georgia', 'Cambria', 'Palatino Linotype', 'Garamond', 'Segoe UI', 'Calibri', 'Consolas'].map(f => <option key={f}>{f}</option>)}</select></label>
           <label>Size<input type="number" min={12} max={28} value={s.editorSize} onChange={e => set({ editorSize: Number(e.target.value) })} /></label>
           <label>Line width<input type="number" min={480} max={1200} step={20} value={s.lineWidth} onChange={e => set({ lineWidth: Number(e.target.value) })} /></label>
-          <label>Theme<select value={s.theme} onChange={e => set({ theme: e.target.value })}><option value="light">Light</option><option value="sepia">Sepia</option><option value="dark">Dark</option></select></label>
+          <label>Theme<select value={s.theme || 'system'} onChange={e => set({ theme: e.target.value })}>{THEMES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
         </div>
         <label className="check"><input type="checkbox" checked={s.smartQuotes} onChange={e => set({ smartQuotes: e.target.checked })} /> Smart quotes while typing</label>
       </section>

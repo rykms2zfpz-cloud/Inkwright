@@ -11,11 +11,18 @@ import Book from './views/Book.jsx';
 import Settings from './views/Settings.jsx';
 import JobPanel from './components/JobPanel.jsx';
 import { AIBadge } from './components/AISetup.jsx';
+import { applyTheme, nativeSource } from './theme.js';
 
 const NAV = [
   ['plan', 'Plan', '✎'], ['write', 'Write', '¶'], ['roadmap', 'Roadmap', '⟿'], ['style', 'Style & voice', '♪'],
   ['notes', 'Notes desk', '✉'], ['publish', 'Publish', '⇪'], ['book', 'Book', '❒'],
 ];
+
+/** Shows the theme in the window and matches the title bar and menus to it. @param {string} theme */
+function showTheme(theme) {
+  applyTheme(theme);
+  call('window.theme', nativeSource(theme)).catch(() => {});
+}
 
 export default function App() {
   const [settings, setSettings] = useState(null);
@@ -32,7 +39,7 @@ export default function App() {
   const refreshNovel = useCallback(() => call('novel.info').then(setNovel).catch(() => setNovel(null)), []);
 
   useEffect(() => {
-    call('settings.get').then(s => { setSettings(s); document.documentElement.dataset.theme = s.theme; });
+    call('settings.get').then(s => { setSettings(s); showTheme(s.theme); });
     refreshAI();
     call('job.current').then(setJob);
     const offJob = on('job', setJob);
@@ -46,7 +53,8 @@ export default function App() {
   }, [job?.status, job?.chapters?.length]);
 
   const notify = useCallback((msg, kind = 'info') => { setToast({ msg, kind }); setTimeout(() => setToast(t => (t?.msg === msg ? null : t)), kind === 'error' ? 7000 : 3500); }, []);
-  const saveSettings = async patch => { const s = await call('settings.set', patch); setSettings(s); document.documentElement.dataset.theme = s.theme; return s; };
+  const saveSettings = async patch => { const s = await call('settings.set', patch); setSettings(s); showTheme(s.theme); return s; };
+  const dark = document.documentElement.dataset.theme === 'dark';
 
   const opened = info => {
     setNovel(info);
@@ -60,21 +68,22 @@ export default function App() {
   return (
     <div className="app">
       <aside className="nav">
-        <div className="brand" onClick={() => setView(novel ? 'write' : 'home')}>Inkwright</div>
-        <button className={view === 'home' ? 'on' : ''} onClick={() => setView('home')}><span>⌂</span>Library</button>
+        <div className="brand" title="Inkwright" onClick={() => setView(novel ? 'write' : 'home')}><span className="long">Inkwright</span><span className="short">I</span></div>
+        <button className={view === 'home' ? 'on' : ''} title="Library" onClick={() => setView('home')}><span>⌂</span><span className="lbl">Library</span></button>
         {novel && <>
           <div className="nav-title" title={novel.root}>{novel.title}</div>
-          {NAV.map(([id, label, icon]) => <button key={id} className={view === id ? 'on' : ''} onClick={() => setView(id)}><span>{icon}</span>{label}</button>)}
+          {NAV.map(([id, label, icon]) => <button key={id} className={view === id ? 'on' : ''} title={label} onClick={() => setView(id)}><span>{icon}</span><span className="lbl">{label}</span></button>)}
         </>}
         <div className="grow" />
         {novel && <div className="nav-stats">
           <div><b>{novel.totalWords.toLocaleString('en')}</b> words · {novel.chapters.length} ch.</div>
           <div>Today {Math.max(0, novel.wordsToday.mine + novel.wordsToday.outside).toLocaleString('en')} / {(novel.dailyGoal || 1500).toLocaleString('en')}{novel.streak ? ` · 🔥 ${novel.streak}` : ''}</div>
         </div>}
-        {update?.state === 'ready' && <button className="update-ready" title="The new version also installs by itself when you close Inkwright" onClick={() => call('update.install')}><span>↻</span>Update to {update.version}</button>}
+        {update?.state === 'ready' && <button className="update-ready" title="The new version also installs by itself when you close Inkwright" onClick={() => call('update.install')}><span>↻</span><span className="lbl">Update to {update.version}</span></button>}
         <AIBadge ai={ai} settings={settings} onClick={() => setView('settings')} />
-        <button className={view === 'settings' ? 'on' : ''} onClick={() => setView('settings')}><span>⚙</span>Settings</button>
-        {novel && <button onClick={close}><span>×</span>Close novel</button>}
+        <button title="Switch between light and dark (more choices in Settings)" onClick={() => saveSettings({ theme: dark ? 'light' : 'dark' })}><span>{dark ? '☀' : '☾'}</span><span className="lbl">{dark ? 'Light mode' : 'Dark mode'}</span></button>
+        <button className={view === 'settings' ? 'on' : ''} title="Settings" onClick={() => setView('settings')}><span>⚙</span><span className="lbl">Settings</span></button>
+        {novel && <button title="Close novel" onClick={close}><span>×</span><span className="lbl">Close novel</span></button>}
       </aside>
       <main className="main">
         {novel?.warnings?.filter(w => !dismissed.has(w.key)).map(w => (

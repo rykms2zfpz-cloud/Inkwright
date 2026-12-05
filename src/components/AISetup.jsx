@@ -5,9 +5,10 @@ export function AIBadge({ ai, settings, onClick }) {
   if (!ai) return <div className="ai-badge muted" onClick={onClick}>Checking AI…</div>;
   const claude = settings.backend !== 'ollama';
   const ok = claude ? ai.claude?.loggedIn : ai.ollama?.running && ai.ollama?.model;
+  const label = claude ? (ok ? 'Claude signed in' : 'Claude: not signed in') : (ok ? `Ollama · ${ai.ollama.model}` : 'Ollama not ready');
   return (
-    <div className={`ai-badge ${ok ? 'ok' : 'bad'}`} onClick={onClick} title="AI settings">
-      <i />{claude ? (ok ? 'Claude signed in' : 'Claude: not signed in') : (ok ? `Ollama · ${ai.ollama.model}` : 'Ollama not ready')}
+    <div className={`ai-badge ${ok ? 'ok' : 'bad'}`} onClick={onClick} title={`${label} (AI settings)`}>
+      <i /><span className="lbl">{label}</span>
     </div>
   );
 }

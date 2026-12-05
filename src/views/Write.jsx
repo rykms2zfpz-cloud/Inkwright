@@ -29,6 +29,21 @@ export default function Write({ ctx }) {
   const [rewrite, setRewrite] = useState(null);
   const [renaming, setRenaming] = useState(null);
   const [phone, setPhone] = useState(false);
+  // Chapter list ("binder") and side panel ("inspector") can be collapsed; the choice is remembered.
+  const [binderClosed, setBinderClosed] = useState(() => localStorage.getItem('write.binderClosed') === '1');
+  const [inspectorClosed, setInspectorClosed] = useState(() => localStorage.getItem('write.inspectorClosed') === '1');
+  const [binderOpen, setBinderOpen] = useState(false);   // the slide-out chapter list in narrow windows
+  useEffect(() => { localStorage.setItem('write.binderClosed', binderClosed ? '1' : '0'); }, [binderClosed]);
+  useEffect(() => { localStorage.setItem('write.inspectorClosed', inspectorClosed ? '1' : '0'); }, [inspectorClosed]);
+  useEffect(() => {
+    const onKey = (/** @type {KeyboardEvent} */ e) => {
+      if (!e.ctrlKey || e.key.toLowerCase() !== 'b') return;
+      if (e.shiftKey && !e.altKey) { e.preventDefault(); setBinderClosed(v => !v); setBinderOpen(v => !v); }
+      else if (e.altKey && !e.shiftKey) { e.preventDefault(); setInspectorClosed(v => !v); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const editor = useRef(null);
   const area = useRef(null);
   const pending = useRef(null);
@@ -145,12 +160,12 @@ export default function Write({ ctx }) {
   const isChapter = rel && novel.chapters.some(c => c.path === rel);
 
   return (
-    <div className="write">
+    <div className={`write${binderClosed ? ' binder-closed' : ''}${inspectorClosed ? ' inspector-closed' : ''}${binderOpen ? ' binder-open' : ''}`}>
       <aside className="files">
-        <div className="row"><h3>Chapters</h3><span className="grow" /><button className="icon" title="New chapter" onClick={newChapter}>+</button></div>
+        <div className="row"><h3>Chapters</h3><span className="grow" /><button className="icon" title="New chapter" onClick={newChapter}>+</button><button className="icon" title="Hide the chapter list (Ctrl+Shift+B)" onClick={() => { setBinderOpen(false); setBinderClosed(true); }}>«</button></div>
         <div className="file-list">
           {novel.chapters.map((c, i) => (
-            <div key={c.path} className={`file ${c.path === rel ? 'on' : ''}`} onClick={() => open(c.path)} onDoubleClick={() => setRenaming(c.path)}>
+            <div key={c.path} className={`file ${c.path === rel ? 'on' : ''}`} onClick={() => { setBinderOpen(false); open(c.path); }} onDoubleClick={() => setRenaming(c.path)}>
               {renaming === c.path ? <input autoFocus defaultValue={c.title === 'Untitled' ? '' : c.title} onBlur={e => doRename(c.path, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') setRenaming(null); }} onClick={e => e.stopPropagation()} />
                 : <><span className="n">{i + 1}</span><span className="t">{c.title}</span>{novel.mature?.[c.path] === 'sexual' && <span className="lock" title="Marked explicit: never sent to Claude, only to the local model">🔒</span>}<span className="w">{fmt(c.words)}</span>
                   <span className="acts"><button className="icon" title="Rename" onClick={e => { e.stopPropagation(); setRenaming(c.path); }}>✎</button><button className="icon" title={novel.mature?.[c.path] === 'sexual' ? 'Unmark explicit (Claude may read it again)' : 'Mark as explicit (never sent to Claude)'} onClick={async e => { e.stopPropagation(); await call('novel.mature', c.path, novel.mature?.[c.path] === 'sexual' ? 'none' : 'sexual'); await refreshNovel(); }}>{novel.mature?.[c.path] === 'sexual' ? '🔓' : '🔒'}</button><button className="icon" title="Remove" onClick={e => { e.stopPropagation(); remove(c.path); }}>🗑</button></span></>}
@@ -167,6 +182,7 @@ export default function Write({ ctx }) {
 
       <section className="editor-pane">
         <div className="toolbar">
+          <button className="icon binder-toggle" title="Chapters (Ctrl+Shift+B)" onClick={() => { if (binderClosed) setBinderClosed(false); else setBinderOpen(v => !v); }}>☰</button>
           <div className="seg">{[['write', 'Write'], ['markdown', 'Markdown'], ['read', 'E-book']].map(([m, l]) => <button key={m} className={mode === m ? 'on' : ''} onClick={async () => { await flush(); setMode(m); }}>{l}</button>)}</div>
           {mode === 'write' && <>
             <button className="icon" title="Bold (Ctrl+B)" onClick={() => editor.current?.command('toggleBold')}><b>B</b></button>
@@ -185,6 +201,7 @@ export default function Write({ ctx }) {
           {mode === 'read' && <label className="check"><input type="checkbox" checked={phone} onChange={e => setPhone(e.target.checked)} /> Phone width</label>}
           <span className="grow" />
           {rel && <span className={`count ${isChapter && (wc < target.chapterMin || wc > target.chapterMax) ? 'warn' : ''}`} title={isChapter ? `Target ${fmt(target.chapterMin)}–${fmt(target.chapterMax)}` : ''}>{fmt(wc)} words</span>}
+          <button className="icon inspector-toggle" title="Show the side panel (Ctrl+Alt+B)" onClick={() => setInspectorClosed(false)}>◧</button>
           <span className={`save ${saveState}`}>{saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Not saved!' : '•'}</span>
         </div>
 
@@ -195,7 +212,7 @@ export default function Write({ ctx }) {
       </section>
 
       <aside className="side">
-        <div className="tabs">{[['next', 'Write next'], ['style', `Style${flags.length ? ` ${flags.length}` : ''}`], ['notes', 'Notes'], ['history', 'History'], ['muse', 'Muse'], ['agent', 'Agent']].map(([t, l]) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>)}</div>
+        <div className="tabs">{[['next', 'Write next'], ['style', `Style${flags.length ? ` ${flags.length}` : ''}`], ['notes', 'Notes'], ['history', 'History'], ['muse', 'Muse'], ['agent', 'Agent']].map(([t, l]) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>)}<span className="grow" /><button className="collapse" title="Hide the side panel (Ctrl+Alt+B)" onClick={() => setInspectorClosed(true)}>»</button></div>
         <div className="side-body">
           {tab === 'next' && <WriteNextPanel ctx={ctx} rel={isChapter ? rel : null} />}
           {tab === 'style' && <StylePanel flags={flags} lintIssues={lintIssues} stats={stats} onPick={pick} onFix={fix} onIgnore={ignore} enabled={highlight} setEnabled={setHighlight} />}
