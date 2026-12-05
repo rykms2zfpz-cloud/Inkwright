@@ -1,5 +1,5 @@
 // Inkwright main process: window, IPC, background jobs. Everything that touches files or the AI runs here.
-const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, ClipboardItem, powerSaveBlocker, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, ClipboardItem, powerSaveBlocker, Menu, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const settings = require('./core/settings.cjs');
@@ -186,6 +186,9 @@ const api = {
   'app.version': () => app.getVersion(),
   'settings.get': () => settings.get(),
   'settings.set': patch => settings.set(patch),
+  // Title bar, menus and scrollbars follow the app's theme ('system' = follow Windows).
+  'window.zoom': factor => { const f = Math.min(2, Math.max(0.75, Number(factor) || 1)); win?.webContents.setZoomFactor(f); return f; },
+  'window.theme': source => { if (['system', 'light', 'dark'].includes(source)) nativeTheme.themeSource = source; return nativeTheme.shouldUseDarkColors; },
   'ai.status': () => llm.status(),
   'claude.login': () => { claude.login(); return true; },
   'ollama.start': () => ollama.ensureRunning(),
@@ -391,9 +394,17 @@ ipcMain.handle('call', async (_e, name, args) => {
   catch (e) { return { ok: false, error: e.message || String(e), code: e.code, cancelled: !!e.cancelled }; }
 });
 
+// The colour the window shows before the page has loaded, so a dark setup doesn't flash white.
+function startBackground() {
+  const t = settings.get().theme;
+  const dark = t === 'dark' || ((t === 'system' || !t) && nativeTheme.shouldUseDarkColors);
+  if (t === 'dark') nativeTheme.themeSource = 'dark'; else if (t === 'light' || t === 'sepia') nativeTheme.themeSource = 'light';
+  return dark ? '#1d1b19' : t === 'sepia' ? '#efe5d2' : '#f6f3ee';
+}
+
 function createWindow() {
   win = new BrowserWindow({
-    width: 1440, height: 920, minWidth: 980, minHeight: 640, title: 'Inkwright', backgroundColor: '#f6f3ee', show: false,
+    width: 1440, height: 920, minWidth: 980, minHeight: 640, title: 'Inkwright', backgroundColor: startBackground(), show: false,
     icon: path.join(__dirname, '..', 'resources', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: true, spellcheck: true },
   });

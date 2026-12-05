@@ -18,9 +18,11 @@ const DEFAULTS = {
   repeatPenalty: 1.05,
   novelsFolder: path.join(os.homedir(), 'Documents', 'Novels'),
   recent: [],
-  theme: 'light',
+  theme: 'system',
+  ultrawide: 'auto',              // 'auto' | 'on' | 'off' (src/layout.js)
+  uiScale: 1,                     // zoom factor for the whole interface
   editorFont: 'Georgia',
-  editorSize: 18,
+  editorSize: 20,
   lineWidth: 720,
   smartQuotes: true,
   autoUpdate: true,

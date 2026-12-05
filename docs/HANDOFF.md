@@ -102,6 +102,11 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
   chapter-list lock button, Ollama discovery and residency (one model loaded, `OLLAMA_NO_CLOUD=1`, local-only for
   explicit text). Tests: `test/ai.test.mjs` (fake claude, fake Ollama server, guard). Not done yet: showing Ollama
   discovery/residency in Settings, and automatic marks from the M5 mature-scene flow.
+- **M3 started (branch `m3-shell`, on top of `m2-providers`, 2026-12-05), not pushed yet:** dark mode easy to reach
+  (System default, sidebar switch, native title bar), a layout that works from 980 px to the 1080 px portrait monitor
+  (icon rail, narrower panels, chapter slide-out, Ctrl+Shift+B / Ctrl+Alt+B), Ultrawide mode with the Writer's desk
+  (`src/layout.js`), status bar, UI size, text never below 14 px, command palette (Ctrl+K). What is left of M3 is in
+  `docs/NEXT-SESSION.md`.
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 
