@@ -49,7 +49,24 @@ pre { white-space: pre-wrap; font-family: inherit; margin: 0; }
 .splash { display: grid; place-items: center; height: 100%; font-size: 28px; color: var(--muted); }
 
 /* layout */
-.app { display: flex; height: 100%; }
+.app { display: flex; flex-direction: column; height: 100%; }
+.frame { flex: 1; min-height: 0; display: flex; }
+/* Custom title bar (HANDOFF 8.1/8.2): the whole strip drags the window; Windows draws its buttons in the right part,
+   outside env(titlebar-area-*). */
+.titlebar { --tb-h: env(titlebar-area-height, 36px); flex: none; height: var(--tb-h); display: flex; gap: 12px; align-items: center;
+  padding: 0 12px 0 calc(env(titlebar-area-x, 0px) + 14px); width: env(titlebar-area-width, 100%); app-region: drag; -webkit-app-region: drag;
+  background: var(--panel2); font-size: 14px; color: var(--muted); user-select: none; white-space: nowrap; overflow: hidden; }
+.titlebar button { app-region: no-drag; -webkit-app-region: no-drag; }
+.titlebar .tb-app { font-family: Georgia, serif; color: var(--accent); font-size: 15px; }
+.titlebar .tb-novel { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.titlebar .tb-save.ok { color: var(--ok); } .titlebar .tb-save.bad { color: var(--bad); font-weight: 600; }
+.titlebar .tb-search { padding: 2px 10px; font-size: 14px; color: var(--muted); min-width: 220px; text-align: left; display: flex; gap: 10px; background: var(--panel); }
+.titlebar .tb-search kbd { margin-left: auto; font: inherit; opacity: .8; }
+/* Mica (Windows 11): the title bar and sidebar let the window material through; the work area stays opaque paper. */
+html.mica body { background: transparent; }
+html.mica .titlebar { background: transparent; }
+html.mica .nav { background: color-mix(in srgb, var(--panel2) 45%, transparent); }
+html.mica .workspace { background: var(--bg); }
 .nav { width: 208px; flex: none; display: flex; flex-direction: column; gap: 2px; padding: 14px 10px; background: var(--panel2); border-right: 1px solid var(--line); }
 .nav .brand { font-family: Georgia, serif; font-size: 22px; padding: 4px 10px 14px; cursor: pointer; color: var(--accent); }
 .nav button { display: flex; gap: 10px; align-items: center; text-align: left; border: none; background: none; padding: 7px 10px; }

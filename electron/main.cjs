@@ -1,8 +1,10 @@
 // Inkwright main process: window, IPC, background jobs. Everything that touches files or the AI runs here.
-const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, ClipboardItem, powerSaveBlocker, Menu, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, ClipboardItem, powerSaveBlocker, Menu, nativeTheme, screen } = require('electron');
+const os = require('os');
 const path = require('path');
 const fs = require('fs');
 const settings = require('./core/settings.cjs');
+const windowState = require('./core/windowState.cjs');
 const { Novel, createNovel, words } = require('./core/novel.cjs');
 const { writeClipboard } = require('./core/clip.cjs');
 const { sha } = require('./storage/atomic.cjs');
@@ -188,7 +190,13 @@ const api = {
   'settings.set': patch => settings.set(patch),
   // Title bar, menus and scrollbars follow the app's theme ('system' = follow Windows).
   'window.zoom': factor => { const f = Math.min(2, Math.max(0.75, Number(factor) || 1)); win?.webContents.setZoomFactor(f); return f; },
-  'window.theme': source => { if (['system', 'light', 'dark'].includes(source)) nativeTheme.themeSource = source; return nativeTheme.shouldUseDarkColors; },
+  'window.theme': (source, shown) => {
+    if (['system', 'light', 'dark'].includes(source)) nativeTheme.themeSource = source;
+    if (win && !win.isDestroyed() && ['light', 'sepia', 'dark'].includes(shown)) win.setTitleBarOverlay(windowState.overlayFor(shown, MICA));
+    return nativeTheme.shouldUseDarkColors;
+  },
+  'window.info': () => ({ mica: MICA, titleBar: windowState.TITLE_BAR }),
+  'window.title': title => { if (win && !win.isDestroyed()) win.setTitle(String(title || 'Inkwright').slice(0, 200)); return true; },
   'ai.status': () => llm.status(),
   'claude.login': () => { claude.login(); return true; },
   'ollama.start': () => ollama.ensureRunning(),
@@ -402,13 +410,41 @@ function startBackground() {
   return dark ? '#1d1b19' : t === 'sepia' ? '#efe5d2' : '#f6f3ee';
 }
 
+// Mica (Windows 11 22H2+) shows through the title bar and the sidebar; older Windows gets plain theme colours.
+const MICA = windowState.micaSupported(process.platform, os.release());
+const DEFAULT_SIZE = { width: 1440, height: 920 };
+
+function shownTheme() {
+  const t = settings.get().theme;
+  return t === 'light' || t === 'sepia' || t === 'dark' ? t : nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
+}
+
+// The window opens where it was last on that monitor; a monitor that is gone or changed falls back to the primary one.
+function rememberBounds() {
+  if (!win || win.isDestroyed() || win.isMinimized()) return;
+  const normal = win.getNormalBounds();
+  const state = windowState.remember(settings.get().windowState, screen.getDisplayMatching(normal), normal, win.isMaximized());
+  settings.set({ windowState: state });
+}
+
 function createWindow() {
+  startBackground();
+  const b = windowState.pickBounds(settings.get().windowState, screen.getAllDisplays(), screen.getPrimaryDisplay(), DEFAULT_SIZE);
   win = new BrowserWindow({
-    width: 1440, height: 920, minWidth: 980, minHeight: 640, title: 'Inkwright', backgroundColor: startBackground(), show: false,
+    x: b.x, y: b.y, width: b.width, height: b.height, minWidth: 980, minHeight: 640, title: 'Inkwright', show: false,
+    backgroundColor: MICA ? '#00000000' : startBackground(),
+    // Hidden title bar with the native window buttons drawn over the page (Snap Layouts keep working).
+    titleBarStyle: 'hidden', titleBarOverlay: windowState.overlayFor(shownTheme(), MICA),
+    ...(MICA ? { backgroundMaterial: /** @type {'mica'} */ ('mica') } : {}),
     icon: path.join(__dirname, '..', 'resources', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: true, spellcheck: true },
   });
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => { if (b.maximized) win.maximize(); win.show(); });
+  let boundsTimer = null;
+  const later = () => { clearTimeout(boundsTimer); boundsTimer = setTimeout(rememberBounds, 500); };
+  win.on('resize', later); win.on('move', later);
+  win.on('maximize', rememberBounds); win.on('unmaximize', rememberBounds);
+  win.on('close', () => { clearTimeout(boundsTimer); rememberBounds(); });
   // Links open in the user's browser, never inside Inkwright.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('http://localhost:5199') && !url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
@@ -462,6 +498,9 @@ async function checkForUpdates(manual) {
 }
 
 // One Inkwright at a time: a second launch focuses the existing window (two instances would overwrite each other's files).
+// E2E tests (test/e2e) run with their own empty profile folder, so they never see or change the author's settings,
+// and their single-instance lock doesn't collide with a running Inkwright.
+if (process.env.INKWRIGHT_USER_DATA) app.setPath('userData', path.resolve(process.env.INKWRIGHT_USER_DATA));
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 

@@ -14,6 +14,7 @@ import { AIBadge } from './components/AISetup.jsx';
 import { applyTheme, nativeSource } from './theme.js';
 import { isUltrawide, LAYOUTS, UI_SIZES } from './layout.js';
 import Palette from './components/Palette.jsx';
+import { saveLabel, windowTitle } from './titlebar.js';
 
 const NAV = [
   ['plan', 'Plan', '✎'], ['write', 'Write', '¶'], ['roadmap', 'Roadmap', '⟿'], ['style', 'Style & voice', '♪'],
@@ -23,7 +24,7 @@ const NAV = [
 /** Shows the theme in the window and matches the title bar and menus to it. @param {string} theme */
 function showTheme(theme) {
   applyTheme(theme);
-  call('window.theme', nativeSource(theme)).catch(() => {});
+  call('window.theme', nativeSource(theme), document.documentElement.dataset.theme).catch(() => {});
 }
 
 export default function App() {
@@ -37,6 +38,8 @@ export default function App() {
   const [update, setUpdate] = useState(null);
   const [dismissed, setDismissed] = useState(() => new Set());
   const [palette, setPalette] = useState(false);
+  const [saveState, setSaveState] = useState(null);   // the Write view reports it; the title bar shows it
+  useEffect(() => { call('window.info').then(i => document.documentElement.classList.toggle('mica', !!i.mica)).catch(() => {}); }, []);
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   useEffect(() => {
     const onResize = () => setSize({ w: window.innerWidth, h: window.innerHeight });
@@ -74,7 +77,9 @@ export default function App() {
   };
   const close = async () => { await call('library.close'); setNovel(null); setView('home'); };
   const ultrawide = !!settings && isUltrawide(settings.ultrawide, size.w, size.h);
-  const ctx = { ultrawide, settings, saveSettings, ai, refreshAI, novel, refreshNovel, job, notify, setView, openFile, setOpenFile };
+  const title = windowTitle(novel);
+  useEffect(() => { document.title = title; call('window.title', title).catch(() => {}); }, [title]);
+  const ctx = { ultrawide, settings, saveSettings, ai, refreshAI, novel, refreshNovel, job, notify, setView, openFile, setOpenFile, setSaveState };
 
   if (!settings) return <div className="splash">Inkwright</div>;
 
@@ -97,6 +102,8 @@ export default function App() {
 
   return (
     <div className={`app${ultrawide ? ' ultrawide' : ''}`}>
+      <TitleBar novel={novel} save={saveLabel(view === 'write' ? saveState : null)} onSearch={() => setPalette(true)} />
+      <div className="frame">
       <aside className="nav">
         <div className="brand" title="Inkwright" onClick={() => setView(novel ? 'write' : 'home')}><span className="long">Inkwright</span><span className="short">I</span></div>
         <button className={view === 'home' ? 'on' : ''} title="Library" onClick={() => setView('home')}><span>⌂</span><span className="lbl">Library</span></button>
@@ -140,9 +147,23 @@ export default function App() {
         </label>
       </footer>
       </div>
+      </div>
       <JobPanel job={job} ctx={ctx} />
       {palette && <Palette onClose={() => setPalette(false)} items={paletteItems()} />}
       {toast && <div className={`toast ${toast.kind}`} onClick={() => setToast(null)}>{toast.msg}</div>}
     </div>
+  );
+}
+
+/** The custom title bar: draggable, with the novel's name, the save state and search. Windows draws the window buttons on the right. */
+function TitleBar({ novel, save, onSearch }) {
+  return (
+    <header className="titlebar">
+      <span className="tb-app">Inkwright</span>
+      {novel && <span className="tb-novel" title={novel.root}>{novel.title}</span>}
+      {save && <span className={`tb-save ${save.kind}`} role="status">{save.text}</span>}
+      <span className="grow" />
+      <button className="tb-search" title="Search chapters, notes and actions (Ctrl+K)" onClick={onSearch}>Search… <kbd>Ctrl+K</kbd></button>
+    </header>
   );
 }

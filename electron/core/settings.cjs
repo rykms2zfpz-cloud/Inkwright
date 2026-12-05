@@ -27,6 +27,7 @@ const DEFAULTS = {
   smartQuotes: true,
   autoUpdate: true,
   onboarded: false,
+  windowState: {},               // window position per monitor (core/windowState.cjs)
 };
 
 let file = null;

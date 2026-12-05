@@ -32,6 +32,8 @@ export default function Write({ ctx }) {
   const [stats, setStats] = useState(null);
   const [highlight, setHighlight] = useState(true);
   const [saveState, setSaveState] = useState('saved');
+  const reportSave = ctx.setSaveState;
+  useEffect(() => { reportSave?.(rel ? saveState : null); }, [reportSave, saveState, rel]);
   const [rewrite, setRewrite] = useState(null);
   const [renaming, setRenaming] = useState(null);
   const [phone, setPhone] = useState(false);
