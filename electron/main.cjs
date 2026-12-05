@@ -12,6 +12,8 @@ const { Jobs } = require('./core/jobs.cjs');
 const claude = require('./ai/providers/claude.cjs');
 const ollama = require('./ai/providers/ollama.cjs');
 const llm = require('./ai/llm.cjs');
+const guard = require('./ai/guard.cjs');
+const { Firewall } = guard;
 const planner = require('./core/planner.cjs');
 const pipeline = require('./core/pipeline.cjs');
 const roadmap = require('./core/roadmap.cjs');
@@ -27,6 +29,8 @@ const book = require('./core/book.cjs');
 const DEV = !!process.env.INKWRIGHT_DEV;
 let win = null;
 let novel = null;
+// claudeGuard reads the open novel's explicit chapters before every AI call (fails closed if it can't).
+guard.setSource(() => (novel ? Firewall.forNovel(novel) : new Firewall()));
 let watcher = null;
 let blocker = null;
 const streams = new Map();   // id -> AbortController for chat-style calls
@@ -123,6 +127,7 @@ function info() {
     totalWords: chapters.reduce((a, c) => a + c.words, 0),
     wordsToday: n.wordsToday(), streak: n.streak(), dailyGoal: n.schedule().dailyGoal,
     warnings: warnings(n),
+    mature: (() => { try { return guard.load(n).files; } catch { return {}; } })(),
   };
 }
 
@@ -255,6 +260,8 @@ const api = {
   'novel.newReference': name => { const n = need(); const rel = `Reference Material/${name.replace(/[\\/:*?"<>|]/g, '-')}.md`; if (!n.exists(rel)) n.write(rel, `# ${name}\n\n`, 'edit', 'New note'); return rel; },
   'novel.rename': (rel, title) => { const n = need(); ownWrites.set(rel, Date.now()); return n.renameChapter(rel, title); },
   'novel.remove': rel => need().removeChapter(rel),
+  // Marks a chapter as explicit ('sexual'): its text then never goes to Claude, only to Ollama on this PC.
+  'novel.mature': (rel, level) => guard.setLevel(need(), rel, level),
   'novel.settings': patch => { need().saveSettings(patch); return need().settings; },
   'novel.history': rel => need().versions().filter(v => !rel || v.path === rel).reverse(),
   'novel.version': id => { const n = need(); const v = n.versions().find(x => x.id === id); return v ? n.versionText(v) : null; },
