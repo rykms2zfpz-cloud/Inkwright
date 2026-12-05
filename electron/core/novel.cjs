@@ -237,6 +237,8 @@ class Novel {
     this.history.move(from, to);
     edit('annotations.json', list => { for (const a of list) if (a.path === from) a.path = to; });
     edit('chapter-log.json', list => { for (const e of list) if (e.path === from) e.path = to; });
+    // The explicit-content flag must follow the file (a renamed explicit chapter must stay blocked for Claude).
+    edit('inkwright/mature.json', m => { if (!m.files?.[from]) return false; m.files[to] = m.files[from]; delete m.files[from]; });
     edit('author-notes.json', n => { if (!n.chapters?.[from]) return false; n.chapters[to] = n.chapters[from]; delete n.chapters[from]; });
     edit('schedule.json', s => {
       if (!s.posted?.[from]) return false;

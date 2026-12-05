@@ -116,7 +116,7 @@ async function describe(novel, id, /** @type {{ signal?: AbortSignal, onToken?: 
   const p = v.profiles.find(x => x.id === id);
   if (!p) throw new Error('No such voice profile.');
   const sample = p.sample.slice(0, 40000);
-  const r = await llm.complete({ kind: 'chat', signal, onToken,
+  const r = await llm.complete({ guard: { purpose: 'voice.describe' }, kind: 'chat', signal, onToken,
     system: 'You are a prose stylist. You describe an author\'s voice so another writer can reproduce it. Be concrete: sentence rhythm, paragraphing, diction, how dialogue is tagged, how interiority is rendered, humour, imagery habits, what the voice avoids. No praise, no generic adjectives. Under 350 words, as a bulleted list of instructions in the imperative.',
     prompt: `Describe the voice of this sample as instructions for a writer.\n\n"""\n${sample}\n"""` });
   p.description = String(r.value).trim();

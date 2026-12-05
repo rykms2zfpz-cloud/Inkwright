@@ -1,0 +1,55 @@
+// One local model in memory at a time (HANDOFF Part 4 #4). On a 12 GB card the writer (~9 GB) and the helper
+// (~8 GB) can't both be loaded; if Ollama tried, it would spill to system RAM and run several times slower.
+// Before a call, every other loaded model is unloaded (keep_alive 0) and the wanted one is loaded; the swap time
+// is reported so the author can see why a step paused.
+const ollama = require('./providers/ollama.cjs');
+
+/**
+ * @param {string} host @param {string} model
+ * @param {{ onStage?: (msg: string) => void, keepAlive?: string }} [o]
+ * @returns {Promise<{ unloaded: string[], loadedMs: number, gpu: number | null }>}
+ */
+async function ensureOnly(host, model, { onStage, keepAlive = '30m' } = {}) {
+  let loaded;
+  try { loaded = await ollama.ps(host); } catch { return { unloaded: [], loadedMs: 0, gpu: null }; }   // older Ollama: let it manage
+  const same = (/** @type {string} */ n) => n === model || n === `${model}:latest` || `${n}:latest` === model;
+  const others = loaded.filter(m => !same(m.name));
+  for (const m of others) {
+    onStage?.(`Unloading ${m.name} to make room`);
+    await ollama.unload(host, m.name);
+  }
+  let loadedMs = 0;
+  if (!loaded.some(m => same(m.name))) {
+    onStage?.(`Loading ${model}`);
+    const t = Date.now();
+    await ollama.load(host, model, keepAlive);
+    loadedMs = Date.now() - t;
+  }
+  let gpu = null;
+  try { gpu = (await ollama.ps(host)).find(m => same(m.name))?.gpu ?? null; } catch { /* informational */ }
+  return { unloaded: others.map(m => m.name), loadedMs, gpu };
+}
+
+/** Frees the GPU completely (before ComfyUI work, or when the author asks). @param {string} host */
+async function unloadAll(host) {
+  const loaded = await ollama.ps(host).catch(() => []);
+  for (const m of loaded) await ollama.unload(host, m.name);
+  return loaded.map(m => m.name);
+}
+
+/**
+ * What is installed and loaded, for Settings: version, models with size/quant, the loaded model and how much of it
+ * is on the GPU.
+ * @param {string} host
+ */
+async function discover(host) {
+  const version = await ollama.version(host);
+  if (!version) return { host, running: false, version: null, models: [], loaded: [] };
+  const [models, loaded] = await Promise.all([ollama.tags(host), ollama.ps(host).catch(() => [])]);
+  return {
+    host, running: true, version, loaded,
+    models: models.map(m => ({ ...m, sizeGB: Math.round(m.size / 1e8) / 10, local: ollama.isLocalModel(models, m.name) })),
+  };
+}
+
+module.exports = { ensureOnly, unloadAll, discover };

@@ -124,7 +124,7 @@ export default function Write({ ctx }) {
     const context = mode === 'write' ? editor.current.textBefore() : '';
     const range = mode === 'markdown' ? [area.current.selectionStart, area.current.selectionEnd] : null;
     setRewrite({ passage, instruction, out: '', busy: true, range });
-    const s = streamCall('write.rewrite', ['$sid', passage, instruction, context], t => setRewrite(r => r && { ...r, out: r.out + t }));
+    const s = streamCall('write.rewrite', ['$sid', passage, instruction, context, rel], t => setRewrite(r => r && { ...r, out: r.out + t }));
     setRewrite(r => ({ ...r, cancel: s.cancel }));
     try { const out = await s.promise; setRewrite(r => r && { ...r, out, busy: false }); }
     catch (e) { setRewrite(null); if (!e.cancelled) notify(e.message, 'error'); }

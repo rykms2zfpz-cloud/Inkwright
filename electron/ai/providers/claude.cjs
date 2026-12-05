@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
-const settings = require('../core/settings.cjs');
+const settings = require('../../core/settings.cjs');
 
 const isWin = process.platform === 'win32';
 const exeName = isWin ? 'claude.exe' : 'claude';
@@ -69,13 +69,18 @@ function find() {
   return null;
 }
 
+const guard = require('../guard.cjs');
+
+/** Swappable for tests (a fake `claude` process); production uses child_process and the search above. */
+const deps = { spawn, execFile, find };
+
 const live = new Set();   // every child we started, so none is left running when Inkwright quits
 
 function run(exe, args, opts = {}) {
   // .cmd shims need a shell on Windows; real executables don't. Arguments never contain user text
   // (prompts go over stdin, the system prompt goes in a temp file), so the shell path can't be injected.
   const shell = isWin && /\.cmd$/i.test(exe);
-  const p = spawn(exe, args, { cwd: opts.cwd || os.tmpdir(), env: { ...process.env, ...(opts.env || {}) }, shell, windowsHide: true });
+  const p = deps.spawn(exe, args, { cwd: opts.cwd || os.tmpdir(), env: { ...process.env, ...(opts.env || {}) }, shell, windowsHide: true });
   live.add(p);
   p.on('close', () => live.delete(p));
   return p;
@@ -85,32 +90,36 @@ function run(exe, args, opts = {}) {
 function killTree(p) {
   if (!p || p.exitCode != null) return;
   try {
-    if (isWin && p.pid) execFile('taskkill', ['/PID', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {});
+    if (isWin && p.pid) deps.execFile('taskkill', ['/PID', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {});
     else p.kill('SIGINT');
   } catch { /* already gone */ }
 }
 
 function killAll() { for (const p of live) killTree(p); }
 
-/** {installed, loggedIn, path, method, email} */
+/** {installed, loggedIn, path, method, email, version} */
 function status() {
   return new Promise(resolve => {
-    const exe = find();
+    const exe = deps.find();
     if (!exe) return resolve({ installed: false, loggedIn: false });
-    execFile(exe, ['auth', 'status'], { windowsHide: true, timeout: 20000, shell: isWin && /\.cmd$/i.test(exe) }, (err, stdout) => {
-      try {
-        const o = JSON.parse(String(stdout).trim());
-        resolve({ installed: true, path: exe, loggedIn: !!o.loggedIn, method: o.authMethod, email: o.email || o.account || null });
-      } catch {
-        resolve({ installed: true, path: exe, loggedIn: false, error: String(stdout || err?.message || '').slice(0, 300) });
-      }
+    const shell = isWin && /\.cmd$/i.test(exe);
+    deps.execFile(exe, ['auth', 'status'], { windowsHide: true, timeout: 20000, shell }, (err, stdout) => {
+      deps.execFile(exe, ['--version'], { windowsHide: true, timeout: 20000, shell }, (_e, vout) => {
+        const version = (String(vout || '').match(/\d+\.\d+\.\d+/) || [null])[0];
+        try {
+          const o = JSON.parse(String(stdout).trim());
+          resolve({ installed: true, path: exe, version, loggedIn: !!o.loggedIn, method: o.authMethod, email: o.email || o.account || null });
+        } catch {
+          resolve({ installed: true, path: exe, version, loggedIn: false, error: String(stdout || err?.message || '').slice(0, 300) });
+        }
+      });
     });
   });
 }
 
 /** Opens a console window running Claude's own sign-in (Claude subscription). The user signs in in their browser. */
 function login() {
-  const exe = find();
+  const exe = deps.find();
   if (!exe) throw new Error('Claude Code was not found. Install the Claude desktop app first.');
   if (isWin) {
     spawn('cmd.exe', ['/c', 'start', '"Sign in to Claude"', 'cmd', '/k', `""${exe}" auth login --claudeai"`], { detached: true, windowsHide: false, shell: false, windowsVerbatimArguments: true }).unref();
@@ -142,23 +151,58 @@ function friendly(msg) {
   return m.slice(0, 600);
 }
 
+/** Everything a call would send to Claude, for the firewall. */
+function payloadText(opts) {
+  return [opts.system || '', opts.prompt || '', ...(opts.history || []).map(h => h.content || '')].join('\n\n');
+}
+
+/**
+ * The command line of a tool-less (or read-only) call. Pure, so it can be checked against the CLI's documented flags.
+ * @param {{ model: string, sysFile: string, stream: boolean, schema?: object, readTools?: boolean, session?: { id: string, resume?: boolean }, effort?: string }} o
+ */
+function onceArgs(o) {
+  const args = ['-p', '--output-format', o.stream ? 'stream-json' : 'json', '--model', o.model,
+    ...(o.readTools ? ['--tools', 'Read,Glob,Grep', '--allowedTools', 'Read,Glob,Grep'] : ['--tools', '']), ...LEAN, '--system-prompt-file', o.sysFile];
+  if (o.stream) args.push('--verbose', '--include-partial-messages');
+  if (o.schema) args.push('--json-schema', JSON.stringify(o.schema));
+  if (o.session?.id) args.push(...(o.session.resume ? ['--resume', o.session.id] : ['--session-id', o.session.id]));
+  else args.push('--no-session-persistence');
+  if (o.effort) args.push('--effort', o.effort);
+  return args;
+}
+
+/**
+ * The command line of an agent run: file tools only, never shell/web/sub-agents, a turn cap, and (when the novel has
+ * explicit chapters) deny rules for them and no Grep, since Read rules apply to Grep only "best-effort".
+ * @param {{ model: string, sysFile: string, maxTurns?: number, deny?: string[] }} o
+ */
+function agentArgs(o) {
+  const deny = o.deny || [];
+  const tools = deny.length ? 'Read,Edit,MultiEdit,Write,Glob' : 'Read,Edit,MultiEdit,Write,Glob,Grep';
+  return ['-p', '--output-format', 'stream-json', '--verbose', '--model', o.model, '--tools', tools, '--allowedTools', tools,
+    '--disallowedTools', ['Bash', 'WebFetch', 'WebSearch', 'Task', ...(deny.length ? ['Grep'] : []), ...deny].join(','),
+    '--max-turns', String(o.maxTurns || 40), '--permission-mode', 'acceptEdits', ...LEAN, '--system-prompt-file', o.sysFile];
+}
+
 /**
  * One tool-less call. Returns the reply text, or (with `schema`) the parsed structured object.
- * opts: {system, prompt, schema, kind, session: {id, resume}, signal, cwd, onToken, readTools (read-only file tools in cwd)}
+ * opts: {guard: {purpose, sceneIds?}, system, prompt, history?, schema, kind, session: {id, resume}, signal, cwd,
+ *        onToken, readTools (read-only file tools in cwd; switched off while the novel has explicit chapters)}
  */
 function once(opts) {
   return new Promise((resolve, reject) => {
-    const exe = find();
+    // The firewall runs first: a blocked call never starts Claude.
+    let fw;
+    try {
+      fw = guard.current();
+      fw.check({ purpose: opts.guard?.purpose, sceneIds: opts.guard?.sceneIds, text: payloadText(opts) });
+    } catch (e) { return reject(e); }
+    const exe = deps.find();
     if (!exe) return reject(new Error('Claude Code was not found. Install the Claude desktop app, or set its path in Settings.'));
     const sysFile = tmpFile(opts.system || 'You are a helpful writing assistant.');
     const stream = !!opts.onToken && !opts.schema;
-    const args = ['-p', '--output-format', stream ? 'stream-json' : 'json', '--model', opts.model || model(opts.kind), ...(opts.readTools ? ['--tools', 'Read,Glob,Grep', '--allowedTools', 'Read,Glob,Grep'] : ['--tools', '']), ...LEAN, '--system-prompt-file', sysFile];
-    if (stream) args.push('--verbose', '--include-partial-messages');
-    if (opts.schema) args.push('--json-schema', JSON.stringify(opts.schema));
-    if (opts.session?.id) args.push(...(opts.session.resume ? ['--resume', opts.session.id] : ['--session-id', opts.session.id]));
-    else args.push('--no-session-persistence');
-    const effort = settings.get().claudeEffort;
-    if (effort) args.push('--effort', effort);
+    const args = onceArgs({ model: opts.model || model(opts.kind), sysFile, stream, schema: opts.schema, readTools: !!opts.readTools && !fw.active,
+      session: opts.session, effort: settings.get().claudeEffort });
     const p = run(exe, args, { cwd: opts.cwd });
     let out = '', err = '', buf = '', final = null;
     const cleanup = () => { try { fs.unlinkSync(sysFile); } catch { /* gone */ } };
@@ -198,23 +242,43 @@ function once(opts) {
   });
 }
 
+/** Text a tool returned to Claude (a stream-json "user" message), for the firewall's watchdog. */
+function toolResultText(o) {
+  const parts = [];
+  for (const c of o.message?.content || []) {
+    if (c.type !== 'tool_result') continue;
+    if (typeof c.content === 'string') parts.push(c.content);
+    else for (const x of c.content || []) if (x.type === 'text') parts.push(x.text || '');
+  }
+  return parts.join('\n');
+}
+
 /**
  * An agent run inside the novel's folder with file tools only (no shell, no web). Streams readable lines.
- * opts: {prompt, system, cwd, onLine({kind,text}), signal}
+ * While the novel has explicit chapters, a watchdog stops the run the moment a tool touches one of them or a tool
+ * result carries explicit text (the deny rules should already prevent both; this is the second layer).
+ * opts: {guard: {purpose}, prompt, system, cwd, onLine({kind,text}), signal, maxTurns}
  */
 function agent(opts) {
   return new Promise((resolve, reject) => {
-    const exe = find();
+    let fw;
+    try {
+      fw = guard.current();
+      fw.check({ purpose: opts.guard?.purpose, sceneIds: opts.guard?.sceneIds, text: payloadText(opts) });
+    } catch (e) { return reject(e); }
+    const exe = deps.find();
     if (!exe) return reject(new Error('Claude Code was not found.'));
     const sysFile = tmpFile(opts.system);
-    const tools = 'Read,Edit,MultiEdit,Write,Glob,Grep';
-    // File tools only; shell, web and sub-agents are explicitly off (defence in depth against prompt injection
-    // from imported reference files). A turn cap stops runaway loops.
-    const args = ['-p', '--output-format', 'stream-json', '--verbose', '--model', opts.model || model('write'), '--tools', tools, '--allowedTools', tools,
-      '--disallowedTools', 'Bash,WebFetch,WebSearch,Task', '--max-turns', String(opts.maxTurns || 40),
-      '--permission-mode', 'acceptEdits', ...LEAN, '--system-prompt-file', sysFile];
+    const args = agentArgs({ model: opts.model || model('write'), sysFile, maxTurns: opts.maxTurns, deny: fw.denyRules() });
     const p = run(exe, args, { cwd: opts.cwd });
     let buf = '', err = '', result = null;
+    /** @type {Error | null} */
+    let blocked = null;
+    const stop = (/** @type {string} */ why) => {
+      if (blocked) return;
+      blocked = Object.assign(new Error(`Stopped the Claude agent: ${why}. Explicit chapters stay on this PC.`), { code: 'CLAUDE_BLOCKED' });
+      killTree(p);
+    };
     if (opts.signal) opts.signal.addEventListener('abort', () => { killTree(p); }, { once: true });
     const verbs = { Edit: 'Edited', MultiEdit: 'Edited', Write: 'Wrote', Read: 'Read', Glob: 'Looked for', Grep: 'Searched for' };
     p.stdout.on('data', d => {
@@ -226,6 +290,12 @@ function agent(opts) {
         let o; try { o = JSON.parse(line); } catch { continue; }
         if (o.type === 'assistant') {
           for (const c of o.message?.content || []) {
+            if (c.type === 'tool_use' && fw.active) {
+              const i = c.input || {};
+              if (c.name === 'Grep') stop('it tried to search the novel while it has explicit chapters');
+              else if (fw.touches(opts.cwd || '', i.file_path || i.path || i.notebook_path || '')) stop(`it tried to open “${path.basename(i.file_path || i.path)}”, which is marked as explicit`);
+            }
+            if (blocked) return;
             if (c.type === 'text' && c.text.trim()) opts.onLine?.({ kind: 'claude', text: c.text.trim() });
             if (c.type === 'tool_use') {
               const i = c.input || {};
@@ -233,13 +303,18 @@ function agent(opts) {
               opts.onLine?.({ kind: 'tool', text: `${verbs[c.name] || c.name} ${target}` });
             }
           }
+        } else if (o.type === 'user' && fw.active) {
+          const hit = fw.match(toolResultText(o));
+          if (hit != null) stop(hit ? `a file it read contains text from “${path.basename(hit)}”, which is marked as explicit` : 'a file it read contains explicit text');
         } else if (o.type === 'result') result = o;
       }
     });
     p.stderr.on('data', d => { err += d; });
+    p.stdin.on('error', () => {});
     p.stdin.end(opts.prompt, 'utf8');
     p.on('close', code => {
       try { fs.unlinkSync(sysFile); } catch { /* gone */ }
+      if (blocked) return reject(blocked);
       if (opts.signal?.aborted) return reject(Object.assign(new Error('Cancelled'), { cancelled: true }));
       if (!result) return reject(new Error(friendly(err || `Claude stopped (exit ${code}).`)));
       if (result.is_error) return reject(new Error(friendly(result.result)));
@@ -248,4 +323,7 @@ function agent(opts) {
   });
 }
 
-module.exports = { find, status, login, once, agent, friendly, killAll, killTree };
+/** What this backend can do (HANDOFF Part 4 #6), so callers ask instead of assuming. */
+const capabilities = Object.freeze({ jsonSchema: true, sessions: true, fileTools: true, rawCompletion: false, minP: false, dry: false, xtc: false, phraseBan: false, logitBias: false, local: false });
+
+module.exports = { id: 'claude', capabilities, deps, find, status, login, once, agent, onceArgs, agentArgs, friendly, killAll, killTree };

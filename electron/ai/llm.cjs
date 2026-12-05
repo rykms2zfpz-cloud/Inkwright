@@ -1,7 +1,13 @@
 // One way to ask the model, whichever backend the user picked (Claude sign-in or local Ollama).
-const claude = require('./claude.cjs');
-const ollama = require('./ollama.cjs');
+// Every call declares what it is for (`guard.purpose`) and, where it can, which files it includes
+// (`guard.sceneIds`), so the content firewall (guard.cjs) can stop explicit text from reaching Claude or a
+// non-local model. A call without a purpose is refused: new call sites can't skip the firewall by accident.
+const claude = require('./providers/claude.cjs');
+const ollama = require('./providers/ollama.cjs');
+const guard = require('./guard.cjs');
+const residency = require('./residency.cjs');
 const settings = require('../core/settings.cjs');
+const { appError } = require('../storage/atomic.cjs');
 
 function parseJSON(text) {
   let t = String(text || '').trim();
@@ -19,19 +25,39 @@ function parseJSON(text) {
 }
 
 function backend() { return settings.get().backend === 'ollama' ? 'ollama' : 'claude'; }
+function provider() { return backend() === 'claude' ? claude : ollama; }
 
 /**
- * opts: {system, prompt, history?: [{role, content}] (Ollama only), schema?, kind: 'plan'|'write'|'chat',
- *        temperature?, maxTokens?, onToken?, signal?, session?: {id, resume} (Claude only), cwd?}
+ * Explicit content may only go to a model on this PC: Ollama on 127.0.0.1 with the weights installed locally.
+ * @param {string} host @param {string} model
+ */
+async function assertPrivate(host, model) {
+  if (!ollama.isLocalHost(host)) {
+    throw appError('MATURE_REMOTE', `This step includes a chapter marked as explicit, and Ollama is set to ${host}, which is not this PC. Explicit chapters are only sent to Ollama on this PC (http://127.0.0.1:11434).`);
+  }
+  if (!ollama.isLocalModel(await ollama.tags(host), model)) {
+    throw appError('MATURE_REMOTE', `This step includes a chapter marked as explicit, and “${model}” isn't a model downloaded to this PC (it may be a cloud model). Pick a downloaded model in Settings › AI.`);
+  }
+}
+
+/**
+ * opts: {guard: {purpose, sceneIds?}, system, prompt, history?: [{role, content}] (Ollama only), schema?,
+ *        kind: 'plan'|'write'|'chat', temperature?, maxTokens?, onToken?, onStage?, signal?,
+ *        session?: {id, resume} (Claude only), cwd?, readTools?}
  * Returns {value, session}: value is text, or the parsed object when a schema is given.
  */
 async function complete(opts) {
+  if (!opts.guard?.purpose) throw appError('CLAUDE_BLOCKED', 'Internal error: an AI call without a declared purpose was stopped (claudeGuard).');
   if (backend() === 'claude') return claude.once(opts);
   const s = settings.get();
   if (!s.ollamaModel) throw new Error('Pick an Ollama model in Settings first.');
+  const fw = guard.current();
+  const text = [opts.system || '', opts.prompt || '', ...(opts.history || []).map(h => h.content || '')].join('\n\n');
+  if (fw.active && ((opts.guard.sceneIds || []).some(p => fw.paths.has(p)) || fw.match(text) != null)) await assertPrivate(s.ollamaHost, s.ollamaModel);
+  await residency.ensureOnly(s.ollamaHost, s.ollamaModel, { onStage: opts.onStage });
   const messages = [{ role: 'system', content: opts.system || '' }, ...(opts.history || []), { role: 'user', content: opts.prompt }];
   const options = {
-    num_ctx: Number(s.numCtx) || 32768,
+    num_ctx: Number(s.numCtx) || 16384,
     temperature: opts.temperature ?? Number(s.temperature),
     min_p: Number(s.minP), top_p: 1, top_k: 0,
     repeat_penalty: Number(s.repeatPenalty), repeat_last_n: 512,
@@ -39,17 +65,20 @@ async function complete(opts) {
   };
   let last;
   for (let attempt = 0; attempt < (opts.schema ? 2 : 1); attempt++) {
-    const text = await ollama.chat(s.ollamaHost, { model: s.ollamaModel, messages, options, format: opts.schema, onToken: opts.onToken, signal: opts.signal });
-    if (!opts.schema) return { value: text };
-    try { return { value: parseJSON(text) }; } catch (e) { last = e; }
+    const out = await ollama.chat(s.ollamaHost, { model: s.ollamaModel, messages, options, format: opts.schema, onToken: opts.onToken, signal: opts.signal });
+    if (!opts.schema) return { value: out };
+    try { return { value: parseJSON(out) }; } catch (e) { last = e; }
   }
   throw last;
 }
 
 async function status() {
   const s = settings.get();
-  const [c, ver, models] = await Promise.all([claude.status(), ollama.version(s.ollamaHost), ollama.models(s.ollamaHost)]);
-  return { backend: backend(), claude: c, ollama: { running: !!ver, version: ver, models, model: s.ollamaModel } };
+  const [c, o] = await Promise.all([claude.status(), residency.discover(s.ollamaHost)]);
+  return {
+    backend: backend(), capabilities: provider().capabilities, claude: c,
+    ollama: { running: o.running, version: o.version, models: o.models.map(m => m.name), details: o.models, loaded: o.loaded, model: s.ollamaModel },
+  };
 }
 
-module.exports = { complete, status, parseJSON, backend };
+module.exports = { complete, status, parseJSON, backend, provider, assertPrivate };

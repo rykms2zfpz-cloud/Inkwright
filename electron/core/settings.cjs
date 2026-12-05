@@ -12,7 +12,7 @@ const DEFAULTS = {
   claudeEffort: '',               // '' = Claude's default, or low/medium/high
   ollamaHost: 'http://127.0.0.1:11434',
   ollamaModel: '',
-  numCtx: 32768,
+  numCtx: 16384,                  // Nemo-class models stay coherent to ~16K (RULER), HANDOFF Part 4 #3
   temperature: 0.85,
   minP: 0.05,
   repeatPenalty: 1.05,

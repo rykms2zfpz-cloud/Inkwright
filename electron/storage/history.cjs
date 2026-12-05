@@ -39,10 +39,13 @@ const copy = v => ({ id: v.id, path: v.path, date: v.date, kind: v.kind, summary
 
 /**
  * Folds the events of all logs into the list of versions (oldest first). Pure, so it can be property-tested.
+ * `allHashes`, if given, receives every text a step ever had (autosave coalescing replaces a step's text; the
+ * content firewall still needs the earlier ones).
  * @param {{ log: string, events: HistoryEvent[] }[]} logs
+ * @param {Map<string, Set<string>>} [allHashes]
  * @returns {Version[]}
  */
-function fold(logs) {
+function fold(logs, allHashes) {
   /** @type {{ e: HistoryEvent, log: string, i: number }[]} */
   const all = [];
   for (const l of logs) l.events.forEach((e, i) => all.push({ e, log: l.log, i }));
@@ -54,6 +57,7 @@ function fold(logs) {
       const prev = byId.get(e.id);
       // An update keeps the step's original date (autosave coalescing), everything else comes from the update.
       byId.set(e.id, copy({ ...e, date: prev ? prev.date : e.date }));
+      if (allHashes) { const s = allHashes.get(e.id) || new Set(); s.add(e.hash); allHashes.set(e.id, s); }
     } else {
       for (const v of byId.values()) if (v.path === e.from) v.path = e.to;
     }
@@ -78,7 +82,7 @@ class History {
     this.marginDir = marginDir;
     this.device = device;
     this.root = path.join(marginDir, 'history', 'v2');
-    /** @type {{ key: string, list: Version[] } | null} */
+    /** @type {{ key: string, list: Version[], hashes: Map<string, Set<string>> } | null} */
     this.cache = null;
   }
 
@@ -105,9 +109,18 @@ class History {
       for (const line of text.split('\n')) { const e = parseLine(line); if (e) events.push(e); }
       return { log: f, events };
     });
-    const list = fold(logs);
-    this.cache = { key, list };
+    /** @type {Map<string, Set<string>>} */
+    const hashes = new Map();
+    const list = fold(logs, hashes);
+    this.cache = { key, list, hashes };
     return list.map(copy);
+  }
+
+  /** Every text a step ever had, including ones replaced by autosave coalescing (newest last). @param {string} id */
+  textsEver(id) {
+    this.versions();
+    const hashes = this.cache?.hashes.get(id) || new Set();
+    return [...hashes].map(hash => this.text({ hash })).filter(t => t !== null);
   }
 
   /** The text of a version, or null if its object is missing or damaged (checked against the hash). @param {{ hash: string }} v */

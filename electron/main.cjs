@@ -9,8 +9,8 @@ const { sha } = require('./storage/atomic.cjs');
 const lock = require('./storage/lock.cjs');
 const { findConflictCopies } = require('./storage/conflicts.cjs');
 const { Jobs } = require('./core/jobs.cjs');
-const claude = require('./ai/claude.cjs');
-const ollama = require('./ai/ollama.cjs');
+const claude = require('./ai/providers/claude.cjs');
+const ollama = require('./ai/providers/ollama.cjs');
 const llm = require('./ai/llm.cjs');
 const planner = require('./core/planner.cjs');
 const pipeline = require('./core/pipeline.cjs');
@@ -289,7 +289,7 @@ const api = {
   'write.chapter': ({ kind, extra }) => jobs.start('write', job => pipeline.writeChapter(need(), job, { kind, extra })).snapshot(),
   'write.loop': ({ kind, extra }) => jobs.start('loop', job => pipeline.writeLoop(need(), job, { kind, extra, keepAwake })).snapshot(),
   'write.revise': (rel, note) => jobs.start('revise', async job => { job.result = await pipeline.reviseChapter(need(), rel, job, note); }).snapshot(),
-  'write.rewrite': (id, passage, instruction, context) => stream(id, (signal, onToken) => pipeline.rewritePassage(need(), passage, instruction, { signal, onToken, context })),
+  'write.rewrite': (id, passage, instruction, context, rel) => stream(id, (signal, onToken) => pipeline.rewritePassage(need(), passage, instruction, { signal, onToken, context, rel })),
   'write.log': () => pipeline.chapterLog(need()),
   'write.ledger': value => { const n = need(); if (value) { n.store('ledger.json', value); n.write('Progression Ledger.md', pipeline.renderLedger(value, n.title()), 'edit', 'Ledger edited in Inkwright'); } return n.load('ledger.json', { current: {}, perChapter: [], items: [] }); },
   'job.current': () => jobs.current?.snapshot() || null,
@@ -300,7 +300,7 @@ const api = {
     if (llm.backend() !== 'claude') throw new Error('The Claude agent needs the Claude backend (Settings).');
     const n = need();
     job.setStage('Claude is working in your novel folder');
-    const r = await claude.agent({ prompt, cwd: n.root, signal: job.signal, onLine: l => job.say(l.text, l.kind === 'tool' ? 'tool' : 'info'),
+    const r = await claude.agent({ guard: { purpose: 'agent' }, prompt, cwd: n.root, signal: job.signal, onLine: l => job.say(l.text, l.kind === 'tool' ? 'tool' : 'info'),
       system: `You are working inside the folder of the novel "${n.title()}" for its author. Chapters are Markdown files in "${n.chapterFolder()}"; the Story Bible, Style Guide and Series Planning are in the root; Inkwright's data is in .margin (don't edit JSON there unless asked). Do exactly what the author asks, change only what is needed, keep canon, and say briefly what you changed. Apply the anti-AI style rules to anything you write:\n${require('./core/knowledge.cjs').antiAISheet()}` });
     for (const c of n.chapterPaths()) n.adoptExternal(c, 'Changed by the Claude agent');
     job.result = r;
