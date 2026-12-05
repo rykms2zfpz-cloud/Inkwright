@@ -26,7 +26,9 @@ Claude (through the user's own Claude Code CLI) plans and reviews; a local model
   `history.cjs` (history v2, ADR 003), `lock.cjs`, `conflicts.cjs` (sync conflict copies), `io.cjs` (the fs calls,
   swappable for fault-injection tests)
 - `electron/core/*.cjs` — planner, pipeline (write next chapter), roadmap, style, voice, notes, publish, book
-- `electron/ai/` — `claude.cjs` (Claude Code CLI), `ollama.cjs`, `llm.cjs` (one entry point for both)
+- `electron/ai/` — `llm.cjs` (one entry point; every call declares `guard: { purpose, sceneIds? }`),
+  `providers/claude.cjs` (Claude Code CLI: `once`, `agent`), `providers/ollama.cjs`, `residency.cjs` (one local model
+  in memory, discovery), `guard.cjs` (claudeGuard, ADR 004: explicit chapters never reach Claude)
 - `src/` — React renderer (`views/`, `components/`), talks to main only via `window.inkwright.call(name, ...args)`
 - `test/` — Vitest tests (ES modules that `require()` the CommonJS app code); `test/storage*.test.mjs` cover the file-safety rules below
 
