@@ -26,7 +26,7 @@ const STYLES = /** @type {Record<string, { natural: [string, string], tags: [str
   },
 });
 const NEGATIVE = 'nsfw, nude, naked, sexual, cleavage, child, minor, teenager, young-looking, school uniform, text, watermark, signature, blurry, lowres, deformed hands, extra fingers';
-const SEXUAL = /\b(nsfw|nude|nudity|naked|topless|lingerie|underwear|sexy|seductive|erotic|sexual|sex|breasts?|nipples?|cleavage|genitals?|nackt|erotisch)\b/iu;
+const SEXUAL = /\b(nsfw|nude|nudity|naked|topless|lingerie|underwear|sexy|seductive|erotic|sexual|sex|breasts?|nipples?|cleavage|genitals?|nackt|erotisch|undress\w*|disrob\w*|strips? naked|ausziehen|zieht sich aus)\b|\b(takes?|taking|took|pulls?|pulling|pulled|slips?|slipping|slipped)\s+off\s+(her|his|their|its|the)\s+(clothes|clothing|dress|shirt|top|blouse|skirt|pants|trousers|robe|gown|bra|tunic)\b/iu;
 // "Looks like <someone>", "photo of <First Last>": the no-real-people rule (HANDOFF Part 5.6). A heuristic, not a list.
 const REAL_PERSON = [/\b(looks?\s+like|resembl\w*|look-?alike|in\s+the\s+likeness\s+of|played\s+by|as\s+played)\b/iu, /\b(photo|picture|image|portrait)\s+of\s+\p{Lu}\p{Ll}+\s+\p{Lu}\p{Ll}+/u];
 

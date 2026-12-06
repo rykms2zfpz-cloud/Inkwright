@@ -1,0 +1,25 @@
+{
+  "id": "clip-wan22-i2v",
+  "title": "Clip from a picture (Wan 2.2 image-to-video, 4 steps)",
+  "kind": "clip",
+  "nodes": ["UNETLoader", "LoraLoaderModelOnly", "ModelSamplingSD3", "CLIPLoader", "VAELoader", "LoadImage", "CLIPTextEncode", "WanImageToVideo", "KSamplerAdvanced", "VAEDecode", "CreateVideo", "SaveVideo"],
+  "workflow": {
+    "1": { "class_type": "UNETLoader", "inputs": { "unet_name": "{{high}}", "weight_dtype": "default" } },
+    "2": { "class_type": "UNETLoader", "inputs": { "unet_name": "{{low}}", "weight_dtype": "default" } },
+    "3": { "class_type": "LoraLoaderModelOnly", "inputs": { "lora_name": "{{highLora}}", "strength_model": 1, "model": ["1", 0] } },
+    "4": { "class_type": "LoraLoaderModelOnly", "inputs": { "lora_name": "{{lowLora}}", "strength_model": 1, "model": ["2", 0] } },
+    "5": { "class_type": "ModelSamplingSD3", "inputs": { "shift": 5, "model": ["3", 0] } },
+    "6": { "class_type": "ModelSamplingSD3", "inputs": { "shift": 5, "model": ["4", 0] } },
+    "7": { "class_type": "CLIPLoader", "inputs": { "clip_name": "{{textEncoder}}", "type": "wan", "device": "default" } },
+    "8": { "class_type": "VAELoader", "inputs": { "vae_name": "{{vae}}" } },
+    "9": { "class_type": "LoadImage", "inputs": { "image": "{{image}}" } },
+    "10": { "class_type": "CLIPTextEncode", "inputs": { "text": "{{positive}}", "clip": ["7", 0] } },
+    "11": { "class_type": "CLIPTextEncode", "inputs": { "text": "{{negative}}", "clip": ["7", 0] } },
+    "12": { "class_type": "WanImageToVideo", "inputs": { "width": "{{width}}", "height": "{{height}}", "length": "{{frames}}", "batch_size": 1, "positive": ["10", 0], "negative": ["11", 0], "vae": ["8", 0], "start_image": ["9", 0] } },
+    "13": { "class_type": "KSamplerAdvanced", "inputs": { "add_noise": "enable", "noise_seed": "{{seed}}", "steps": 4, "cfg": 1, "sampler_name": "euler", "scheduler": "simple", "start_at_step": 0, "end_at_step": 2, "return_with_leftover_noise": "enable", "model": ["5", 0], "positive": ["12", 0], "negative": ["12", 1], "latent_image": ["12", 2] } },
+    "14": { "class_type": "KSamplerAdvanced", "inputs": { "add_noise": "disable", "noise_seed": 0, "steps": 4, "cfg": 1, "sampler_name": "euler", "scheduler": "simple", "start_at_step": 2, "end_at_step": 10000, "return_with_leftover_noise": "disable", "model": ["6", 0], "positive": ["12", 0], "negative": ["12", 1], "latent_image": ["13", 0] } },
+    "15": { "class_type": "VAEDecode", "inputs": { "samples": ["14", 0], "vae": ["8", 0] } },
+    "16": { "class_type": "CreateVideo", "inputs": { "images": ["15", 0], "fps": "{{fps}}" } },
+    "17": { "class_type": "SaveVideo", "inputs": { "video": ["16", 0], "filename_prefix": "inkwright/clip", "format": "auto", "format.codec": "auto" } }
+  }
+}
