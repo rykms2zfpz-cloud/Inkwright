@@ -90,6 +90,13 @@ test("What's new 0.10.0 lists overnight runs and matches package.json; the Write
   for (const f of ['## Draft overnight', 'Start overnight run', 'GPU temperature limit', '83 °C', 'At most one beat', 'Stop the overnight run', 'Review']) expect(w).toContain(f);
 });
 
+test("M10 publishing v2: What's new and the Publish help explain tiers, buffer health, the Stub Planner and the rules", () => {
+  const wn = read('whats-new');
+  for (const f of ['Patreon & buffer', 'Stub Planner', 'Platform rules', 'Import stats (CSV)', 'Plan your releases']) expect(wn).toContain(f);
+  const p = read('publish');
+  for (const f of ['## Patreon and your buffer', 'Add a tier', 'Running low', 'Promise broken', '## Kindle exclusivity (Stub Planner)', 'KDP Select', '90-day', 'turn off automatic renewal', '## Platform rules', 'check it on the site', 'never posts for you']) expect(p).toContain(f);
+});
+
 test("What's new 0.9.0 lists the M9 features; the Book help explains the cover studio", () => {
   const wn = read('whats-new');
   expect(wn).toContain('## 0.9.0');

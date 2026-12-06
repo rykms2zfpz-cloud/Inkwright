@@ -6,6 +6,12 @@
 - It pauses while the graphics card is too hot and goes on when it has cooled down.
 - After 3 failures in a row the run stops with a plain message; finished chapters are kept.
 - New tour step: **Draft overnight**.
+- **Patreon & buffer** in Publish: tiers that read ahead, what to post to each on release day, and a buffer health warning before you run dry.
+- **Stub Planner** for KDP Select (Kindle+): which chapters to take down elsewhere, a notice for your readers, and when each 90-day term renews.
+- **Platform rules:** your share of explicit chapters and what Royal Road, Scribble Hub, KDP and AO3 say about it, each rule with a link to check it.
+- **Import stats (CSV)** to compare the days you post with the other days.
+- Fixed: a System window written between ``` marks no longer shows the marks when you paste the chapter.
+- New tour chapter: **Plan your releases**.
 
 ## 0.9.0
 - **Cover studio** in Book: paint cover art without text on your PC, or use your own picture. Inkwright sets the title, series, tagline and author with fonts that are free for commercial use.

@@ -3,17 +3,38 @@
 Plan releases for web serials (Royal Road, Patreon and others).
 
 - **Release schedule:** which days you publish and how many chapters.
-- **Chapters:** copy a chapter ready to paste into the platform, then mark it posted.
+- **Chapters:** copy a chapter ready to paste into the platform, then mark it posted. System windows become a table on Royal Road and Scribble Hub, bold lines on Wattpad, and a fixed-width block on AO3.
 - **Author's notes** are added before or after every chapter you copy.
 
+## Patreon and your buffer
+The **Patreon & buffer** tab plans early access for patrons.
+
+- **Add a tier** and say how many chapters ahead it is. A tier that is 5 chapters ahead gets chapter 15 on the day chapter 10 goes public.
+- Each tier shows which chapters should already be on Patreon now, and what to post to it on each release day.
+- **Buffer health** counts the chapters you have written beyond what is public, minus what your highest tier needs:
+  - **Healthy:** 2 weeks or more to spare.
+  - **Running low:** less than 2 weeks.
+  - **Promise broken:** a tier can't get as many chapters ahead as you promised, or nothing is left to post.
+- **Import stats (CSV)** reads a stats export (one row per day, from Royal Road, Patreon or any site) and compares the days you posted with the other days. The file stays on this PC.
+
+## Kindle exclusivity (Stub Planner)
+To put a book into **KDP Select** (Kindle+), its eBook must be exclusive to Kindle. If the book's chapters are on Royal Road or elsewhere, they have to come down. This is called stubbing.
+
+- Say which chapters make up the book, and how much to keep up as a sample. Amazon's help names **no** share you may keep free elsewhere, so check the KDP Select terms before you keep any.
+- Inkwright lists the chapters to take down and writes a **stub notice** for readers (with your Amazon link). You take the chapters down yourself.
+- With the enrollment date, it shows each 90-day term. Terms renew by themselves: to leave, turn off automatic renewal in KDP before the "Decide by" date.
+
 ## AI disclosure
-The **AI disclosure** tab shows, per chapter and for the whole book, how much of the text came from AI and how much is your own text that AI edited. It is counted character by character as you work:
+The **AI disclosure & rules** tab shows, per chapter and for the whole book, how much of the text came from AI and how much is your own text that AI edited. It is counted character by character as you work:
 
 - Text an AI wrote counts as **from AI**, even after you edit it (that is how Amazon KDP defines AI-generated).
 - AI changes to your own words count as **AI-edited** (AI-assisted).
 - "estimate" means the chapter was changed outside Inkwright or written before Inkwright tracked it.
 
-Under the numbers are short hints for Royal Road, KDP and Scribble Hub. Check each site's current rules yourself before you publish.
+Under the numbers are short hints for Royal Road, KDP and Scribble Hub.
+
+## Platform rules
+**Platform rules** counts your explicit chapters (marked with the lock in Write) and their share of the words, and says what that means on Royal Road, Scribble Hub, KDP, AO3 and your own website. Open "What Inkwright assumes about each platform" to see every rule with the date it was checked and a link to check it on the site. Rules change: check each site yourself before you publish.
 
 Inkwright never posts for you: you paste and publish yourself.
 

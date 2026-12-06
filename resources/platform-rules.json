@@ -1,0 +1,50 @@
+{
+  "checked": "2026-12-06",
+  "note": "Platform rules change. Each line says what Inkwright assumes; open the platform's own page before you rely on it. KDP was read on 2026-12-06; Royal Road and Scribble Hub refused automated reading, so their lines follow the HANDOFF notes.",
+  "platforms": {
+    "royalroad": {
+      "name": "Royal Road",
+      "verify": "https://www.royalroad.com/support",
+      "rules": [
+        "AI use is tagged: \"AI-Generated\" for AI-written prose, \"AI-Assisted\" for AI edits of your own text.",
+        "Sexual content may be part of a story but may not be its core.",
+        "The Sexual Content tag hides the story in the mobile app unless the reader opts in.",
+        "No API and no bots: Inkwright never posts for you."
+      ]
+    },
+    "scribblehub": {
+      "name": "Scribble Hub",
+      "verify": "https://www.scribblehub.com/",
+      "rules": [
+        "Stories created mostly by AI are rejected.",
+        "Characters in sexual content must be 18 or older by their real age, whatever they look like.",
+        "No plotless porn."
+      ]
+    },
+    "kdp": {
+      "name": "Amazon KDP",
+      "verify": "https://kdp.amazon.com/en_US/help/topic/G200672390",
+      "rules": [
+        "AI-generated text must be disclosed when you publish, even after you edited it.",
+        "AI-assisted editing of your own text need not be disclosed.",
+        "No pornography.",
+        "KDP Select (Kindle+): the eBook must be exclusive to Kindle for each 90-day term; terms renew by themselves unless you turn that off."
+      ]
+    },
+    "ao3": {
+      "name": "AO3",
+      "verify": "https://archiveofourown.org/tos",
+      "rules": [
+        "AI-written works are allowed; tag them (for example \"AI-Generated Text\").",
+        "Rate the work correctly (Explicit for explicit sexual content) and use the archive warnings."
+      ]
+    },
+    "selfhost-de": {
+      "name": "Your own website (Germany)",
+      "verify": "https://www.kjm-online.de/",
+      "rules": [
+        "Under the JMStV, explicit content needs a closed adult user group (real age checks). An \"I am 18+\" pop-up is not enough. This is information, not legal advice."
+      ]
+    }
+  }
+}

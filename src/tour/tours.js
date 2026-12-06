@@ -83,6 +83,16 @@ export const TOURS = [
       { id: 'export', view: 'book', target: 'cover-export', title: 'Export for KDP', body: 'Saves the Kindle cover (1600 × 2560 JPEG) and the paperback cover (PDF) in Upload/Covers and measures both. Art from a model that doesn’t allow commercial use is refused. Inkwright never uploads anything for you.' },
     ],
   },
+  {
+    id: 'releases',
+    title: 'Plan your releases',
+    steps: [
+      { id: 'health', view: 'publish', target: 'release-health', title: 'Is your buffer healthy?', body: 'Inkwright counts the chapters you have written beyond what is public. Two weeks or more to spare is healthy; less is running low. If a Patreon tier can’t get as far ahead as you promised, it says so.' },
+      { id: 'tiers', view: 'publish', target: 'release-tiers', title: 'Patreon tiers', body: 'Add a tier and say how many chapters ahead it is. Each tier shows what should be on Patreon now and what to post to it on each release day.' },
+      { id: 'stub', view: 'publish', target: 'stub-planner', title: 'Going exclusive with Kindle', body: 'For KDP Select (Kindle+), the eBook must be exclusive to Kindle. The Stub Planner lists the chapters to take down elsewhere, writes a notice for your readers and shows when each 90-day term renews.' },
+      { id: 'rules', view: 'publish', target: 'compliance', title: 'Platform rules', body: 'How many of your chapters are explicit, and what each platform says about that and about AI. Every rule has the date it was checked and a link to check it yourself. Inkwright never posts for you.' },
+    ],
+  },
 ];
 
 /**

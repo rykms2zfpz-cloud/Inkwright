@@ -36,6 +36,7 @@ const style = require('./core/style.cjs');
 const voice = require('./core/voice.cjs');
 const notes = require('./core/notes.cjs');
 const publish = require('./core/publish.cjs');
+const release = require('./core/release.cjs');
 const book = require('./core/book.cjs');
 
 const DEV = !!process.env.INKWRIGHT_DEV;
@@ -321,6 +322,23 @@ async function coverWindow(html, { width, height }, fn) {
     const shot = async () => Buffer.from((await dbg.sendCommand('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width, height, scale: 1 }, captureBeyondViewport: true })).data, 'base64');
     return await fn(w, shot);
   } finally { w.destroy(); try { fs.unlinkSync(tmp); } catch { /* gone */ } }
+}
+
+/** Publishing v2 (ADR 021): tiers, buffer health, the Stub Planner and the compliance numbers. @param {any} n */
+function releaseState(n) {
+  const p = publish.plan(n);
+  const tiers = p.schedule.tiers || [];
+  const words = Object.fromEntries(p.planned.map(c => [c.path, c.words]));
+  const chapters = n.chapters().map((/** @type {any} */ c) => ({ path: c.path, name: c.name, words: words[c.path] ?? require('./core/novel.cjs').words(n.read(c.path)) }));
+  const stub = { samplePct: 10, from: 1, to: chapters.length, title: n.title(), link: '', enrolled: '', ...(p.schedule.stub || {}) };
+  const book = chapters.slice(Math.max(0, stub.from - 1), Math.max(0, stub.to || chapters.length));
+  let explicit; try { explicit = guard.load(n).files || {}; } catch { explicit = Object.fromEntries(chapters.map(c => [c.path, 'sexual'])); }   // damaged flags: assume explicit
+  let aiShare = 0; try { aiShare = require('./core/provenance.cjs').summary(n).book.aiShare || 0; } catch { /* no provenance yet */ }
+  return {
+    tiers: release.tiers(p.planned, tiers), tierSettings: tiers, health: release.health(p, tiers),
+    stub, stubPlan: release.stubPlan(book, { ...stub, enrolled: stub.enrolled || undefined }),
+    compliance: release.compliance({ chapters, explicit, aiShare }), rules: release.rules(),
+  };
 }
 
 /** Everything the Cover studio shows: the design, sizes for KDP, the art and its warnings. @param {any} n */
@@ -856,6 +874,11 @@ const api = {
   'publish.plan': () => publish.plan(need()),
   // Provenance (M4): AI share per chapter and the platform hints; the editor reports accepted AI rewrites.
   'provenance.summary': () => require('./core/provenance.cjs').summary(need()),
+  // publishing v2 (M10, ADR 021): Patreon tiers + buffer health, Stub Planner, stats import, compliance
+  'release.state': () => releaseState(need()),
+  'release.tiers': tiers => { const n = need(); publish.setSchedule(n, { tiers: (tiers || []).map(t => ({ name: String(t.name || 'Tier'), ahead: Math.max(0, Math.round(Number(t.ahead) || 0)) })) }); return releaseState(n); },
+  'release.stub': opts => { const n = need(); publish.setSchedule(n, { stub: { ...(n.schedule().stub || {}), ...opts } }); return releaseState(n); },
+  'release.stats': file => { const n = need(); const r = release.importStats(fs.readFileSync(file, 'utf8'), publish.plan(n).posted); return { ...r, file: path.basename(file) }; },
   'provenance.expect': (rel, text) => { const s = settings.get(); require('./core/provenance.cjs').expect(rel, text, llm.backend() === 'claude' ? 'claude' : s.ollamaModel); return true; },
   'publish.copy': async (rel, platform, opts) => {
     await exportGate(need(), [rel]);

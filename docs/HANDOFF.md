@@ -163,7 +163,15 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
   next start (`settings.overnightNovel`); GPU temperature guard (nvidia-smi, 83 °C, 5 °C hysteresis, 30 s checks);
   3 failures in a row stop the run. E2E kills the app mid-chapter and checks the resume (scenario 14). Checked live
   with Ollama mistral-nemo:12b (1 chapter, 4 beats, 33 s). Tour step "Draft overnight", Write help, What's new 0.10.0.
-  Next in M10: publishing v2 (release planner, Stub Planner, compliance), video clips (Wan 2.2 i2v).
+  Merged as PR #22.
+- **M10 part 2, publishing v2 (PR m10-publish, 2026-12-06):** ADR 021. `release.cjs`: Patreon tier offsets with
+  "due now" and per-date lists, buffer health (ok / low under 2 weeks / broken), Stub Planner for KDP Select
+  (Kindle+; KDP's help read live: exclusive, 90-day auto-renewing terms, no stated free-sample allowance, so the
+  planner warns), stats CSV import against the release log, compliance card from `resources/platform-rules.json`
+  (checked date + verify links). Golden-file tests for paste-ready HTML per platform; they caught fenced ``` blocks
+  leaking into pastes (fixed in `md.toHTML`). Publish tabs "Patreon & buffer", "Kindle exclusivity", "AI disclosure &
+  rules"; tour chapter "Plan your releases"; Publish help; What's new 0.10.0.
+  Next in M10: video clips (Wan 2.2 i2v).
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 

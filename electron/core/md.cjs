@@ -29,8 +29,11 @@ function toHTML(md, opts = {}) {
   const flushQuote = () => { if (quote.length) { out.push(`<blockquote>${toHTML(quote.join('\n'), { ...opts, dropFirstHeading: false })}</blockquote>`); quote = []; } };
   const flushBox = () => { if (box.length) { out.push(`<pre class="${boxClass}">${escHTML(box.join('\n'))}</pre>`); box = []; } };
   const flushAll = () => { flushPara(); flushList(); flushQuote(); flushBox(); };
+  let fenced = false;   // inside ``` … ```: a System window, kept exactly as written
   for (const raw of lines) {
     const l = raw.replace(/\s+$/, '');
+    if (/^\s*```/.test(l)) { if (fenced) { fenced = false; flushBox(); } else { flushAll(); fenced = true; } continue; }
+    if (fenced) { box.push(l); continue; }
     if (isBox(l)) { flushPara(); flushList(); flushQuote(); box.push(l); continue; } else flushBox();
     if (/^\s*>/.test(l)) { flushPara(); flushList(); quote.push(l.replace(/^\s*>\s?/, '')); continue; } else flushQuote();
     if (!l.trim()) { flushPara(); flushList(); continue; }

@@ -549,3 +549,14 @@ ul.ctx-codex li { margin: 3px 0; }
 .cover-preview .cover-thumb { height: 100px; width: auto; display: block; }
 .cover-preview figure { margin: 0; }
 @media (max-width: 900px) { .cover-grid { grid-template-columns: 1fr; } }
+
+/* Publishing v2 (M10): buffer health, Patreon tiers, stats bars, stub notice */
+.card.health { border-left: 4px solid var(--ok); }
+.card.health.low { border-left-color: var(--warn); }
+.card.health.broken { border-left-color: var(--bad); }
+.card.health.broken .warn { color: var(--bad); }
+.tier { margin-top: 12px; }
+.stats-result .bars { display: flex; align-items: flex-end; gap: 2px; height: 120px; margin-top: 8px; }
+.stats-result .bars span { flex: 1; min-width: 3px; background: var(--line); border-radius: 2px 2px 0 0; }
+.stats-result .bars span.release { background: var(--accent); }
+blockquote.notice { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--panel2); }
