@@ -551,6 +551,15 @@ ul.ctx-codex li { margin: 3px 0; }
 .cover-preview .cover-full { width: 240px; height: auto; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
 .cover-preview .cover-thumb { height: 100px; width: auto; display: block; }
 .cover-preview figure { margin: 0; }
+.series-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 6px 0; }
+.series-look .warn p { margin: 0 0 6px; }
+.series-overview { margin: 10px 0; }
+.series-books { display: flex; flex-wrap: wrap; gap: 14px; }
+.series-books figure { margin: 0; width: 160px; }
+.series-books figure.current .series-full, .series-books figure.current .series-empty { outline: 3px solid var(--accent); }
+.series-full, .series-empty { width: 160px; height: 256px; display: flex; align-items: center; justify-content: center; text-align: center; object-fit: cover; background: var(--line); box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+.series-thumbs { display: flex; gap: 8px; margin-top: 10px; }
+.series-thumbs img { height: 100px; width: auto; }
 @media (max-width: 900px) { .cover-grid { grid-template-columns: 1fr; } }
 
 /* Publishing v2 (M10): buffer health, Patreon tiers, stats bars, stub notice */

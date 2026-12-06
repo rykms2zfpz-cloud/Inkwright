@@ -115,10 +115,9 @@ test('M8: the Images help explains ComfyUI, styles, the adult-only rule and the 
   for (const f of ['Start ComfyUI', 'Settings › Images', 'Painterly fantasy', 'non-commercial', '18', 'safe-for-work', 'real person', 'Art/Characters', 'Use as reference', '127.0.0.1']) expect(p).toContain(f);
 });
 
-test("M11 accessibility: What's new 0.11.0 matches package.json; the keyboard page explains screen readers and contrast", () => {
+test("M11 accessibility: What's new has 0.11.0; the keyboard page explains screen readers and contrast", () => {
   const wn = read('whats-new');
-  expect(latestVersion(wn)).toBe('0.11.0');
-  expect(JSON.parse(fs.readFileSync('package.json', 'utf8')).version).toBe('0.11.0');
+  expect(wn).toContain('## 0.11.0');   // the newest version is checked by the newest test
   for (const f of ['screen reader', 'contrast']) expect(wn).toContain(f);
   const k = read('keyboard');
   for (const f of ['## Screen readers and contrast', 'NVDA', 'Narrator', 'Chapter text', '4.5 : 1']) expect(k).toContain(f);
@@ -129,4 +128,16 @@ test("M11 crash reports: Settings and Privacy help and What's new explain that r
   for (const f of ['## Crash reports', 'on this PC only', 'Look at it', 'Copy', 'Delete all reports', 'never sent']) expect(s).toContain(f);
   expect(read('privacy')).toContain('Crash reports');
   expect(read('whats-new')).toContain('**Crash reports**');
+});
+
+test("Series look (HANDOFF 6.2) is in the Book help, the covers tour and What's new 0.12.0, matching package.json", async () => {
+  const b = read('book');
+  for (const f of ['### Series look', 'Save this look as a preset', 'Use for this book', 'Match the series', 'Series overview']) expect(b).toContain(f);
+  const wn = read('whats-new');
+  expect(latestVersion(wn)).toBe('0.12.0');
+  expect(wn).toContain('Series look');
+  const pkg = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'package.json'), 'utf8'));
+  expect(pkg.version).toBe('0.12.0');
+  const { TOURS } = await import('../src/tour/tours.js');
+  expect(TOURS.find(t => t.id === 'covers').steps.map(s => s.target)).toContain('cover-series');
 });

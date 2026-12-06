@@ -369,7 +369,16 @@ function coverState(n) {
   const choices = require('./comfy/art.cjs').gallery(n).filter((/** @type {any} */ g) => g.kind === 'cover' || g.kind === 'moment').map((/** @type {any} */ g) => ({ file: g.file, kind: g.kind, license: g.license, model: g.model }));
   return { spec, pages, estimated: !Number(spec.pages), words, dims, sizeError, artError, warnings: ce.sharpness(art?.pixels, dims),
     art: art && { file: art.rel, pixels: art.pixels, model: art.sidecar?.model || '', license: art.sidecar?.license || '' },
-    choices, trims: cover.TRIMS, papers: Object.keys(cover.PER_PAGE) };
+    choices, trims: cover.TRIMS, papers: Object.keys(cover.PER_PAGE), series: seriesState(n) };
+}
+
+/** The series look this book uses, the presets on this PC, and what this cover changed (ADR 026). @param {any} n */
+function seriesState(n) {
+  const series = require('./core/series.cjs');
+  const profile = app.getPath('userData');
+  const l = series.linked(profile, n);
+  return { presets: series.list(profile).map(p => ({ id: p.id, name: p.name, series: p.series, books: p.books.length })),
+    linked: l && { id: l.presetId, name: l.preset.name, missing: l.missing }, drift: series.drift(profile, n) };
 }
 
 /**
@@ -836,6 +845,21 @@ const api = {
     if (problems.length) throw new Error(`The cover files were written but don’t match KDP’s sizes: ${problems.join(' ')}`);
     shell.showItemInFolder(n.abs(pdf));
     return { files: [jpg, pdf], warnings: eb.warnings, dims: st.dims };
+  },
+  // Series branding presets (ADR 026): one look across the books of a series; other books' folders are only read
+  'series.save': (/** @type {string} */ name) => { require('./core/series.cjs').saveFromCover(app.getPath('userData'), need(), name); return coverState(need()); },
+  'series.update': () => { require('./core/series.cjs').updateFromCover(app.getPath('userData'), need()); return coverState(need()); },
+  'series.apply': (/** @type {string} */ id) => { require('./core/series.cjs').apply(app.getPath('userData'), need(), id); return coverState(need()); },
+  'series.adopt': () => { require('./core/series.cjs').adopt(app.getPath('userData'), need()); return coverState(need()); },
+  'series.remove': (/** @type {string} */ id) => { require('./core/series.cjs').remove(app.getPath('userData'), id); return coverState(need()); },
+  'series.forget': (/** @type {string} */ id, /** @type {string} */ folder) => { require('./core/series.cjs').forget(app.getPath('userData'), id, folder); return 'ok'; },
+  'series.overview': (/** @type {string} */ id) => {
+    const { nativeImage } = require('electron');
+    return require('./core/series.cjs').overview(app.getPath('userData'), id).map(b => {
+      let image = '';
+      if (b.file) { const img = nativeImage.createFromPath(b.file); if (!img.isEmpty()) image = `data:image/jpeg;base64,${img.resize({ height: 640, quality: 'best' }).toJPEG(85).toString('base64')}`; }
+      return { number: b.number, title: b.title, folder: b.folder, gone: b.gone, image, current: !!novel && path.resolve(b.folder).toLowerCase() === path.resolve(novel.root).toLowerCase() };
+    });
   },
   'chapter.summarize': (/** @type {string} */ rel) => summarizeJob(need(), rel).snapshot(),
   // Continuity v2 (M7, ADR 013): typed ledger, diffs to approve, deterministic checks
