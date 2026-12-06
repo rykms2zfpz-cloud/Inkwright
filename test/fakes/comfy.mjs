@@ -16,9 +16,9 @@ function frame(text) {
 }
 
 /**
- * @param {{ argv?: string[], models?: Record<string, string[]>, fail?: boolean, steps?: number, vramFree?: number }} [o]
+ * @param {{ argv?: string[], models?: Record<string, string[]>, fail?: boolean, hang?: boolean | ((workflow: any) => boolean), steps?: number, vramFree?: number }} [o]
  */
-export async function fakeComfy({ argv = ['main.py'], models = {}, fail = false, steps = 3, vramFree = 11e9 } = {}) {
+export async function fakeComfy({ argv = ['main.py'], models = {}, fail = false, hang = false, steps = 3, vramFree = 11e9 } = {}) {
   const calls = { prompts: [], interrupts: 0, frees: [], uploads: [], log: [] };
   const sockets = new Map();   // clientId -> socket
   const history = {};
@@ -30,10 +30,11 @@ export async function fakeComfy({ argv = ['main.py'], models = {}, fail = false,
     VAELoader: ['vae_name', models.vae || ['sdxl_vae_fp16_fix.safetensors']],
     CLIPLoader: ['clip_name', models.text_encoders || []],
     LoraLoader: ['lora_name', models.loras || []],
+    UpscaleModelLoader: ['model_name', models.upscale_models || []],
   };
   const objectInfo = Object.fromEntries(Object.entries(loaders).filter(([k]) => k !== 'UnetLoaderGGUF' || models.gguf)
     .map(([k, [field, list]]) => [k, { input: { required: { [field]: k === 'UNETLoader' ? ['COMBO', { options: list }] : [list, {}] } } }]));
-  for (const k of ['KSampler', 'CLIPTextEncode', 'EmptyLatentImage', 'VAEDecode', 'SaveImage', 'LoadImage', 'EmptySD3LatentImage']) objectInfo[k] = { input: { required: {} } };
+  for (const k of ['KSampler', 'CLIPTextEncode', 'EmptyLatentImage', 'VAEDecode', 'SaveImage', 'LoadImage', 'EmptySD3LatentImage', 'ImageUpscaleWithModel']) objectInfo[k] = { input: { required: {} } };
 
   const send = (id, msg) => { const s = sockets.get(id); if (s && !s.destroyed) s.write(frame(JSON.stringify(msg))); };
   const body = req => new Promise(r => { const c = []; req.on('data', d => c.push(d)); req.on('end', () => r(Buffer.concat(c))); });
@@ -52,6 +53,7 @@ export async function fakeComfy({ argv = ['main.py'], models = {}, fail = false,
       setTimeout(() => {
         send(p.client_id, { type: 'execution_start', data: { prompt_id: id } });
         for (let i = 1; i <= steps; i++) send(p.client_id, { type: 'progress', data: { value: i, max: steps, prompt_id: id, node: '3' } });
+        if (typeof hang === 'function' ? hang(p.prompt) : hang) return;   // a ComfyUI that froze: no result, ever
         if (fail) { send(p.client_id, { type: 'execution_error', data: { prompt_id: id, exception_message: 'CUDA out of memory' } }); history[id] = { status: { status_str: 'error', completed: false }, outputs: {} }; return; }
         history[id] = { status: { status_str: 'success', completed: true }, outputs: { 9: { images: [{ filename: `inkwright_${String(n).padStart(5, '0')}_.png`, subfolder: '', type: 'output' }] } } };
         send(p.client_id, { type: 'executing', data: { node: null, prompt_id: id } });

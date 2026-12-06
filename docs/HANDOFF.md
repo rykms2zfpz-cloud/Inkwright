@@ -149,6 +149,14 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
   ComfyUI with resume + SHA-256, the Images view, tour chapter "Make pictures of your story", What's new 0.8.0.
   Checked live with ComfyUI 0.44.0 on the RTX 3080 Ti. Not yet: scenes that use the reference image (edit/IP-Adapter
   model), clips (M10). Next: M9 (cover studio + KDP export).
+- **M9 done (PRs #20–#21, 2026-12-06):** KDP size calculator and license block (ADR 018: spine per paper, bleed,
+  page ranges, spine text above 79 pages, eBook 1600 × 2560; KDP's 6 × 9 / 500 cream example gives 13.5 × 9.25 in),
+  cover layout with the shipped SIL OFL fonts, Cover studio in the Book view (ADR 019): text-free cover art into
+  `Art/Covers/<book>/`, 4× ESRGAN upscale as a separate time-limited ComfyUI job, eBook JPEG captured at full size
+  through device emulation, paperback wrap via printToPDF, both measured after export into `Upload/Covers/`;
+  thumbnail size/contrast and print DPI warnings; ComfyUI log file and a "stopped answering" check. Tour chapter
+  "Make a cover", What's new 0.9.0. Checked live (Z-Image Turbo GGUF + 4x-UltraSharp, 3 of 3 runs in ~45 s).
+  Next: M10.
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 

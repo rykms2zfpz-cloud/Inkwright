@@ -75,11 +75,19 @@ test("M7 features are in the Write help, and What's new 0.7.0 matches package.js
   for (const f of ['Continuity', 'Codex', 'Context Inspector', 'Keep the story straight']) expect(wn).toContain(f);
 });
 
-test("What's new 0.8.0 lists the M8 features and matches package.json", () => {
+test("What's new 0.8.0 lists the M8 features", () => {
   const wn = read('whats-new');
-  expect(latestVersion(wn)).toBe('0.8.0');
+  expect(wn).toContain('## 0.8.0');
   for (const f of ['Images', 'ComfyUI', 'Story moments', 'SHA-256', 'Make pictures of your story']) expect(wn).toContain(f);
-  expect(JSON.parse(fs.readFileSync('package.json', 'utf8')).version).toBe('0.8.0');
+});
+
+test("What's new 0.9.0 lists the M9 features and matches package.json; the Book help explains the cover studio", () => {
+  const wn = read('whats-new');
+  expect(latestVersion(wn)).toBe('0.9.0');
+  for (const f of ['Cover studio', '1600 × 2560', 'commercial use', 'Make a cover']) expect(wn).toContain(f);
+  expect(JSON.parse(fs.readFileSync('package.json', 'utf8')).version).toBe('0.9.0');
+  const b = read('book');
+  for (const f of ['## Cover studio', 'Paint cover art', 'KDP', 'more than 79 pages', 'Upload/Covers', 'barcode', 'upscale']) expect(b).toContain(f);
 });
 
 test('M8: the Images help explains ComfyUI, styles, the adult-only rule and the gallery', () => {

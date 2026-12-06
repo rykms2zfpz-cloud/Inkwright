@@ -207,3 +207,66 @@ test('a moment is rendered into Art/Chapters/<chapter>/ with its sidecar', async
   assert.equal(fake.calls.prompts.length, 1);
   assert.deepEqual(art.gallery(novel).map(g => g.kind), ['moment']);
 });
+
+// ---------- M9 (HANDOFF 6.1): cover art is a picture without any text; Inkwright sets the type ----------
+test('a cover prompt asks for no text and leaves room for the title; named people are described, minors refused', () => {
+  const novel = novelFixture();
+  const p = art.coverPrompt(novel, { idea: 'Mara Venn on a storm-lashed lighthouse gallery at night', titlePosition: 'top' });
+  assert.equal(p.ok, true);
+  assert.match(p.positive, /no text/i);
+  assert.match(p.positive, /top/i);
+  assert.ok(!p.positive.includes('Mara Venn'));
+  assert.match(p.positive, /30-year-old/);
+  assert.match(p.negative, /letters/);
+  assert.ok(p.height / p.width > 1.5);
+  assert.match(art.coverPrompt(novel, { idea: 'Pip by the sea' }).message, /18/);
+  assert.match(art.coverPrompt(novel, { idea: 'a nude figure on the rocks' }).message, /.+/);
+  assert.equal(art.coverPrompt(novel, { idea: '  ' }).ok, false);
+});
+
+test('cover art is rendered tall into Art/Covers/<book>/ with its sidecar and listed in the gallery', async () => {
+  fake = await fakeComfy({ models: { checkpoints: ['juggernautXL_ragnarok.safetensors'] } });
+  const novel = novelFixture();
+  const queue = createQueue({ unloadOllama: async () => [], comfyBase: () => fake.base });
+  const r = await art.renderCover(novel, { book: 'The Keeper’s Light', idea: 'a lighthouse in a storm' }, { base: fake.base, queue, seed: () => 5, now: () => new Date('2026-12-06T10:00:00Z') });
+  assert.equal(r.file, 'Art/Covers/The Keeper’s Light/2026-12-06 seed 5.png');
+  assert.equal(r.sidecar.kind, 'cover');
+  assert.equal(r.sidecar.license, art.catalog().find(m => m.id === 'juggernaut-xl').license);
+  const latent = Object.values(fake.calls.prompts[0].prompt).find(n => n.class_type === 'EmptyLatentImage');
+  assert.ok(latent.inputs.height / latent.inputs.width > 1.5);
+  assert.equal(latent.inputs.width % 64, 0);
+  assert.deepEqual(art.gallery(novel).map(g => g.kind), ['cover']);
+});
+
+test('with an upscale model installed, cover art is upscaled in a second ComfyUI job, after the card was emptied', async () => {
+  fake = await fakeComfy({ models: { checkpoints: ['juggernautXL_ragnarok.safetensors'], upscale_models: ['4x-AnimeSharp.pth', '4x-UltraSharp.pth'] } });
+  const novel = novelFixture();
+  const queue = createQueue({ unloadOllama: async () => [], comfyBase: () => fake.base });
+  const r = await art.renderCover(novel, { book: 'B', idea: 'a lighthouse in a storm', style: 'painterly' }, { base: fake.base, queue, seed: () => 5 });
+  assert.equal(fake.calls.prompts.length, 2);
+  assert.ok(!Object.values(fake.calls.prompts[0].prompt).some(n => n.class_type === 'UpscaleModelLoader'));   // painting alone
+  const wf = fake.calls.prompts[1].prompt;
+  assert.equal(Object.values(wf).find(n => n.class_type === 'UpscaleModelLoader').inputs.model_name, '4x-UltraSharp.pth');
+  assert.ok(Object.values(wf).some(n => n.class_type === 'LoadImage'));
+  assert.equal(fake.calls.uploads.length, 1);
+  const preview = Object.values(wf).find(n => n.class_type === 'PreviewImage');
+  assert.equal(wf[preview.inputs.images[0]].class_type, 'ImageUpscaleWithModel');
+  assert.equal(fake.calls.frees.length, 2);   // the image model is unloaded before the upscaler loads
+  assert.equal(r.sidecar.upscaler, '4x-UltraSharp.pth');
+  assert.deepEqual(Object.keys(r.sidecar.pixels), ['width', 'height']);
+  // portraits are not upscaled
+  await art.renderPortrait(novel, 'Mara Venn', { style: 'painterly' }, { base: fake.base, queue });
+  assert.equal(fake.calls.prompts.length, 3);
+});
+
+test('an upscale that freezes is stopped after its time limit; the painted picture is kept, with a note', async () => {
+  fake = await fakeComfy({ models: { checkpoints: ['juggernautXL_ragnarok.safetensors'], upscale_models: ['4x-UltraSharp.pth'] },
+    hang: p => Object.values(p).some(n => n.class_type === 'ImageUpscaleWithModel') });
+  const novel = novelFixture();
+  const queue = createQueue({ unloadOllama: async () => [], comfyBase: () => fake.base });
+  const r = await art.renderCover(novel, { book: 'B', idea: 'a lighthouse in a storm' }, { base: fake.base, queue, seed: () => 5, upscaleMs: 500 });
+  assert.ok(fs.readFileSync(novel.abs(r.file)).equals(PNG));
+  assert.equal(r.sidecar.upscaler, undefined);
+  assert.match(r.sidecar.upscaleError, /too long|stopped/i);
+  assert.equal(fake.calls.interrupts, 1);
+});

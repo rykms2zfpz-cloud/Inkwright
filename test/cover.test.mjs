@@ -93,6 +93,7 @@ test('the paperback wrap puts back, spine and front at the calculated inches, sp
   assert.match(html, /left:\s*6\.125in/);              // spine starts after bleed + back
   assert.match(html, /width:\s*1\.25in/);              // spine width
   assert.match(html, /class="spine-text"/);
+  assert.match(html, /text-orientation:\s*sideways/);   // punctuation like ’ turns with the letters on the spine
   assert.match(html, /class="barcode"/);
   assert.ok(html.includes('Tonight there are forty-two.'));
   const thin = layout.wrap(SPEC, cover.paperback({ trim: '6x9', pages: 60, paper: 'white' }), { fontDir: '/f' });

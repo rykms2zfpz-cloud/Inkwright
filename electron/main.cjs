@@ -285,6 +285,7 @@ function comfyInstalls() {
   const s = settings.get();
   return c.detect({ folders: [s.comfyPath, ...c.commonFolders()].filter(Boolean) });
 }
+const comfyLog = () => path.join(app.getPath('userData'), 'logs', 'comfyui.log');
 async function comfyBase(/** @type {(m: string) => void} */ onStage) {
   const c = require('./comfy/client.cjs');
   const base = settings.get().comfyHost || c.DEFAULT;
@@ -292,7 +293,79 @@ async function comfyBase(/** @type {(m: string) => void} */ onStage) {
   if (p.running) return base;
   const inst = comfyInstalls()[0];
   if (!inst) throw new Error('ComfyUI was not found on this PC. Pick its folder in Settings › Images, or install ComfyUI Desktop from comfy.org.');
-  return c.start(inst, { port: Number(new URL(base).port) || 8188, onStage });
+  return c.start(inst, { port: Number(new URL(base).port) || 8188, onStage, logFile: comfyLog() });
+}
+
+// ---------- covers (M9): rendered in a hidden offscreen window with the shipped fonts ----------
+const FONT_DIR = path.join(RESOURCES, 'fonts');
+/** A file:// address the cover CSS accepts (no quotes or brackets). @param {string} abs */
+const fileHref = abs => require('url').pathToFileURL(abs).href.replace(/[()']/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+
+/**
+ * Loads cover HTML in a hidden offscreen window at its full size, waits for the fonts and a paint, runs `fn`.
+ * Windows clamps even hidden windows to the screen's height, so the page size is set with Chromium's device
+ * emulation instead, and `shot` captures through the same channel (capturePage only sees a screen's worth).
+ * @template T @param {string} html @param {{ width: number, height: number }} size
+ * @param {(w: BrowserWindow, shot: () => Promise<Buffer>) => Promise<T>} fn @returns {Promise<T>}
+ */
+async function coverWindow(html, { width, height }, fn) {
+  const tmp = path.join(app.getPath('temp'), `inkwright-cover-${process.pid}-${Date.now()}.html`);
+  fs.writeFileSync(tmp, html, 'utf8');
+  const w = new BrowserWindow({ show: false, width, height, useContentSize: true, enableLargerThanScreen: true, webPreferences: { offscreen: true, sandbox: true, contextIsolation: true, nodeIntegration: false } });
+  try {
+    await w.loadFile(tmp);
+    const dbg = w.webContents.debugger;
+    dbg.attach('1.3');
+    await dbg.sendCommand('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await w.webContents.executeJavaScript('document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))))');
+    const shot = async () => Buffer.from((await dbg.sendCommand('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width, height, scale: 1 }, captureBeyondViewport: true })).data, 'base64');
+    return await fn(w, shot);
+  } finally { w.destroy(); try { fs.unlinkSync(tmp); } catch { /* gone */ } }
+}
+
+/** Everything the Cover studio shows: the design, sizes for KDP, the art and its warnings. @param {any} n */
+function coverState(n) {
+  const ce = require('./core/coverExport.cjs');
+  const cover = require('./core/cover.cjs');
+  const spec = ce.spec(n);
+  const words = book.selected(n).reduce((a, c) => a + require('./core/novel.cjs').words(n.read(c.path)), 0);
+  const pages = Number(spec.pages) || ce.estimatePages(words, spec.trim);
+  /** @type {any} */ let dims = null, sizeError = '', art = null, artError = '';
+  try { dims = cover.paperback({ trim: spec.trim, pages, paper: spec.paper }); } catch (e) { sizeError = /** @type {Error} */ (e).message; }
+  try { art = ce.coverArt(n, spec.art); } catch (e) { artError = /** @type {Error} */ (e).message; }
+  const choices = require('./comfy/art.cjs').gallery(n).filter((/** @type {any} */ g) => g.kind === 'cover' || g.kind === 'moment').map((/** @type {any} */ g) => ({ file: g.file, kind: g.kind, license: g.license, model: g.model }));
+  return { spec, pages, estimated: !Number(spec.pages), words, dims, sizeError, artError, warnings: ce.sharpness(art?.pixels, dims),
+    art: art && { file: art.rel, pixels: art.pixels, model: art.sidecar?.model || '', license: art.sidecar?.license || '' },
+    choices, trims: cover.TRIMS, papers: Object.keys(cover.PER_PAGE) };
+}
+
+/**
+ * Renders the 1600 × 2560 eBook front and measures the title (size and contrast) for the thumbnail check.
+ * The art goes in as a JPEG scaled to the cover, so the page can read its colours. @param {any} n @param {boolean} forExport
+ */
+async function renderEbookCover(n, forExport) {
+  const { nativeImage } = require('electron');
+  const ce = require('./core/coverExport.cjs');
+  const layout = require('./core/coverLayout.cjs');
+  const spec = ce.spec(n);
+  const art = forExport ? ce.coverArt(n, spec.art) : (() => { try { return ce.coverArt(n, spec.art); } catch { return null; } })();
+  let artUrl = '';
+  if (art) {
+    const img = nativeImage.createFromPath(art.abs);
+    const sz = img.getSize();
+    if (!sz.width) throw new Error(`The cover picture ${art.rel} could not be read.`);
+    const s = Math.max(1600 / sz.width, 2560 / sz.height);
+    artUrl = `data:image/jpeg;base64,${img.resize({ width: Math.ceil(sz.width * s), height: Math.ceil(sz.height * s), quality: 'best' }).toJPEG(92).toString('base64')}`;
+  }
+  return coverWindow(layout.front({ ...spec, artUrl }, { fontDir: FONT_DIR }), { width: 1600, height: 2560 }, async (w, shot) => {
+    const m = await w.webContents.executeJavaScript(layout.MEASURE);
+    const img = nativeImage.createFromBuffer(await shot());
+    const sz = img.getSize();
+    if (sz.width !== 1600 || sz.height !== 2560) throw new Error(`The cover rendered at ${sz.width} × ${sz.height} px instead of 1600 × 2560. Nothing was saved.`);
+    const contrast = layout.contrast(spec.titleColor || '#f6efe4', m.rgb);
+    const dims = coverState(n).dims;
+    return { jpeg: img.toJPEG(92), contrast, warnings: [...layout.thumbnailCheck({ titlePx: m.titlePx, contrast }), ...ce.sharpness(art?.pixels, dims)] };
+  });
 }
 
 /** Runs the local helper's chapter summary as a background job. @param {any} n @param {string} rel */
@@ -604,9 +677,55 @@ const api = {
     });
     job.setStage(`Saved ${job.result.file}`);
   }).snapshot(),
+  'images.log': () => { const f = comfyLog(); if (!fs.existsSync(f)) return false; shell.showItemInFolder(f); return true; },
   'images.gallery': () => require('./comfy/art.cjs').gallery(need()),
   'images.reference': (/** @type {string} */ file) => require('./comfy/art.cjs').setReference(need(), file),
   'images.data': (/** @type {string} */ file) => { const n = need(); if (!/^Art\/[^\\:]+\.png$/i.test(file) || file.includes('..')) throw new Error('Not an image in Art/.'); return `data:image/png;base64,${fs.readFileSync(n.abs(file)).toString('base64')}`; },
+  // Cover studio (M9, ADR 018/019): text-free art from ComfyUI, type set by Inkwright, files measured after export
+  'cover.get': () => coverState(need()),
+  'cover.set': (/** @type {Record<string, any>} */ patch) => { require('./core/coverExport.cjs').saveSpec(need(), patch); return coverState(need()); },
+  'cover.paint': (/** @type {string} */ idea) => jobs.start('image', async job => {
+    const n = need();
+    const s = settings.get();
+    const ce = require('./core/coverExport.cjs');
+    const spec = ce.saveSpec(n, { idea });
+    const base = await comfyBase(m => job.setStage(m));
+    job.setStage('Painting cover art (no text: Inkwright sets the title)');
+    job.result = await require('./comfy/art.cjs').renderCover(n, { book: spec.title, idea, style: n.settings.imageStyle || s.imageStyle, monetizing: s.monetize !== false, titlePosition: spec.titlePosition }, {
+      base, queue: require('./comfy/gpuQueue.cjs').queue(), signal: job.signal, onStage: m => job.setStage(m),
+      onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
+    });
+    ce.saveSpec(n, { art: job.result.file });
+    job.setStage(`Saved ${job.result.file}`);
+  }).snapshot(),
+  'cover.preview': async () => {
+    const n = need();
+    const r = await renderEbookCover(n, false);
+    const small = require('electron').nativeImage.createFromBuffer(r.jpeg).resize({ width: 480, quality: 'best' });
+    return { image: `data:image/jpeg;base64,${small.toJPEG(85).toString('base64')}`, warnings: r.warnings, contrast: r.contrast };
+  },
+  'cover.export': async () => {
+    const n = need();
+    const ce = require('./core/coverExport.cjs');
+    const st = coverState(n);
+    if (st.artError) throw new Error(st.artError);
+    if (!st.dims) throw new Error(st.sizeError || 'Set the trim size, paper and page count first.');
+    const name = require('./core/novel.cjs').safeName(st.spec.title || n.title());
+    const eb = await renderEbookCover(n, true);
+    const problems = ce.checkEbook(eb.jpeg);
+    const jpg = `Upload/Covers/${name} - eBook cover.jpg`;
+    n.writeRaw(jpg, eb.jpeg);
+    const pdf = `Upload/Covers/${name} - paperback cover ${st.spec.trim} ${st.dims.pages}p ${st.spec.paper}.pdf`;
+    const art = ce.coverArt(n, st.spec.art);
+    const html = require('./core/coverLayout.cjs').wrap({ ...st.spec, artUrl: art ? fileHref(art.abs) : '' }, st.dims, { fontDir: FONT_DIR });
+    const bytes = await coverWindow(html, { width: Math.round(st.dims.width * 96), height: Math.round(st.dims.height * 96) },
+      w => w.webContents.printToPDF({ pageSize: { width: st.dims.width, height: st.dims.height }, printBackground: true, preferCSSPageSize: true }));
+    problems.push(...ce.checkWrap(bytes, st.dims));
+    n.writeRaw(pdf, bytes);
+    if (problems.length) throw new Error(`The cover files were written but don’t match KDP’s sizes: ${problems.join(' ')}`);
+    shell.showItemInFolder(n.abs(pdf));
+    return { files: [jpg, pdf], warnings: eb.warnings, dims: st.dims };
+  },
   'chapter.summarize': (/** @type {string} */ rel) => summarizeJob(need(), rel).snapshot(),
   // Continuity v2 (M7, ADR 013): typed ledger, diffs to approve, deterministic checks
   'continuity.state': () => { const s = require('./core/continuity.cjs').load(need()); return { ...s, snapshots: undefined, pending: s.diffs.filter((/** @type {any} */ d) => d.status === 'pending') }; },

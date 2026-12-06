@@ -119,6 +119,7 @@ async function models(base = DEFAULT) {
     vae: combo(info, 'VAELoader', 'vae_name'),
     text_encoders: combo(info, 'CLIPLoader', 'clip_name'),
     loras: combo(info, 'LoraLoader', 'lora_name'),
+    upscale_models: combo(info, 'UpscaleModelLoader', 'model_name'),
     nodes: Object.keys(info),
   };
 }
@@ -128,10 +129,11 @@ const cancelled = () => Object.assign(appError('CANCELLED', 'Cancelled.'), { can
 /**
  * Runs one API-format workflow and returns its images.
  * @param {string} base @param {Record<string, any>} workflow
- * @param {{ onProgress?: (p: { value: number, max: number, node?: string }) => void, onStage?: (m: string) => void, signal?: AbortSignal, timeoutMs?: number }} [o]
+ * `lostMs`: how long ComfyUI may stay unreachable during a job before the job fails (it crashed or froze).
+ * @param {{ onProgress?: (p: { value: number, max: number, node?: string }) => void, onStage?: (m: string) => void, signal?: AbortSignal, timeoutMs?: number, lostMs?: number }} [o]
  * @returns {Promise<{ promptId: string, images: { filename: string, subfolder: string, type: string, bytes: Buffer }[] }>}
  */
-async function run(base, workflow, { onProgress, onStage, signal, timeoutMs = 30 * 60000 } = {}) {
+async function run(base, workflow, { onProgress, onStage, signal, timeoutMs = 30 * 60000, lostMs = 60000 } = {}) {
   const b = local(base);
   if (signal?.aborted) { await interrupt(b); throw cancelled(); }
   const clientId = crypto.randomUUID();
@@ -152,7 +154,7 @@ async function run(base, workflow, { onProgress, onStage, signal, timeoutMs = 30
       const done = (/** @type {any} */ e = undefined) => { clearInterval(poll); clearTimeout(timer); signal?.removeEventListener('abort', onAbort); e ? reject(e) : resolve(undefined); };
       const onAbort = () => { interrupt(b).finally(() => done(cancelled())); };
       signal?.addEventListener('abort', onAbort, { once: true });
-      const timer = setTimeout(() => done(appError('COMFY_TIMEOUT', 'ComfyUI took too long; the job was stopped.')), timeoutMs);
+      const timer = setTimeout(() => { interrupt(b).finally(() => done(appError('COMFY_TIMEOUT', 'ComfyUI took too long; the job was stopped.'))); }, timeoutMs);
       ws.addEventListener('message', ev => {
         if (typeof ev.data !== 'string') return;   // binary frames are live previews
         let m;
@@ -165,14 +167,19 @@ async function run(base, workflow, { onProgress, onStage, signal, timeoutMs = 30
         else if (m.type === 'execution_interrupted') done(cancelled());
         else if ((m.type === 'executing' && d.node == null) || m.type === 'execution_success') done();
       });
-      // a backup in case WebSocket messages are missed: the history says when the job is finished
+      // a backup in case WebSocket messages are missed: the history says when the job is finished. It also notices
+      // a ComfyUI that crashed or froze: no answer for `lostMs` fails the job.
+      let seen = Date.now();
       const poll = setInterval(async () => {
         try {
-          const h = (await (await req(`${b}/history/${promptId}`)).json())[promptId];
+          const h = (await (await req(`${b}/history/${promptId}`, { timeout: Math.min(10000, lostMs) })).json())[promptId];
+          seen = Date.now();
           if (h?.status?.completed) done();
           else if (h?.status?.status_str === 'error') done(appError('COMFY_FAILED', 'ComfyUI stopped with an error.'));
-        } catch { /* ComfyUI busy or restarting: try again on the next tick */ }
-      }, 2000);
+        } catch {   // busy for a moment: try again on the next tick, unless it has been gone too long
+          if (Date.now() - seen > lostMs) done(appError('COMFY_LOST', `ComfyUI stopped answering in the middle of the job (for ${Math.round(lostMs / 1000)} s). It may have crashed or run out of memory; Images › Show ComfyUI log shows what it said.`));
+        }
+      }, Math.min(2000, Math.max(100, lostMs / 4)));
     });
   } finally { try { ws.close(); } catch { /* already closed */ } }
 
@@ -207,17 +214,28 @@ async function upload(base, bytes, name) {
 const live = new Set();
 /**
  * Starts an installed ComfyUI hidden, on this PC only. Resolves when it answers, or rejects after `waitMs`.
- * @param {{ root: string, python: string }} install @param {{ port?: number, waitMs?: number, onStage?: (m: string) => void }} [o]
+ * Its output goes to `logFile` (kept small: a log over 5 MB starts again), so a crash can be explained.
+ * @param {{ root: string, python: string }} install @param {{ port?: number, waitMs?: number, onStage?: (m: string) => void, logFile?: string }} [o]
  */
-async function start(install, { port = 8188, waitMs = 180000, onStage } = {}) {
+async function start(install, { port = 8188, waitMs = 180000, onStage, logFile } = {}) {
   if (!install?.python || !exists(install.python)) throw appError('COMFY_MISSING', 'ComfyUI\'s Python was not found. Pick the ComfyUI folder again in Settings › Images.');
-  const p = spawn(install.python, ['main.py', '--listen', '127.0.0.1', '--port', String(port), '--disable-auto-launch'], { cwd: install.root, windowsHide: true, stdio: 'ignore' });
+  /** @type {number | 'ignore'} */
+  let out = 'ignore';
+  if (logFile) {
+    fs.mkdirSync(path.dirname(logFile), { recursive: true });
+    try { if (fs.statSync(logFile).size > 5e6) fs.renameSync(logFile, `${logFile}.old`); } catch { /* no log yet */ }
+    out = fs.openSync(logFile, 'a');
+    fs.writeSync(out, `\n===== ${new Date().toISOString()} Inkwright starts ComfyUI in ${install.root} =====\n`);
+  }
+  const p = spawn(install.python, ['main.py', '--listen', '127.0.0.1', '--port', String(port), '--disable-auto-launch'], { cwd: install.root, windowsHide: true, stdio: ['ignore', out, out] });
+  if (typeof out === 'number') fs.closeSync(out);   // the child keeps its own handle
+  const tail = () => { if (!logFile) return ''; try { const t = fs.readFileSync(logFile, 'utf8').trim().split(/\r?\n/).slice(-4).join(' / '); return t ? ` Its last words: ${t.slice(-400)}` : ''; } catch { return ''; } };
   live.add(p);
   p.on('close', () => live.delete(p));
   const base = `http://127.0.0.1:${port}`;
   const t = Date.now();
   while (Date.now() - t < waitMs) {
-    if (p.exitCode != null) throw appError('COMFY_START', `ComfyUI stopped while starting (exit code ${p.exitCode}). Start it once by hand to see the error.`);
+    if (p.exitCode != null) throw appError('COMFY_START', `ComfyUI stopped while starting (exit code ${p.exitCode}).${tail() || ' Start it once by hand to see the error.'}`);
     onStage?.(`Starting ComfyUI (${Math.round((Date.now() - t) / 1000)} s)`);
     if ((await probe(base)).running) return base;
     await new Promise(r => setTimeout(r, 1500));

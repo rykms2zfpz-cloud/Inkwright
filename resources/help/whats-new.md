@@ -1,5 +1,14 @@
 # What's new
 
+## 0.9.0
+- **Cover studio** in Book: paint cover art without text on your PC, or use your own picture. Inkwright sets the title, series, tagline and author with fonts that are free for commercial use.
+- **Covers for KDP:** the Kindle cover (1600 × 2560 JPEG) and the paperback full wrap (PDF) with spine and bleed from KDP's own formulas. Both files are measured after export.
+- Warnings when the title is hard to read at Amazon's thumbnail size, or the picture would print soft.
+- Cover art is enlarged 4× when ComfyUI has an upscale model.
+- Art from a model that doesn't allow commercial use can't go on a cover you sell.
+- Images › **Show ComfyUI log**, and a job stops with a clear message if ComfyUI stops answering.
+- New tour chapter: **Make a cover**.
+
 ## 0.8.0
 - **Images:** pictures of your story, painted by ComfyUI on your own PC. Inkwright finds it, starts it, and picks a model for your style (Painterly fantasy, Anime, Realistic).
 - **Portraits of your cast** from the Story Bible: adults only, safe for work, never a real person. Keep one as the character's reference picture.
