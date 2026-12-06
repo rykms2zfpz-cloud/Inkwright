@@ -43,6 +43,7 @@ test('Write: chapters open with Enter; F6 jumps between areas; focus is always v
   const { app, page } = await launch({ novel: tempNovel(), width: 1600, height: 1000 });
   try {
     const regionOf = () => page.evaluate(() => document.activeElement?.closest('[data-region]')?.getAttribute('data-region') ?? null);
+    await expect(page.locator('.files .file.on')).toBeVisible();   // the Write view loads on demand; wait until a chapter is open
     await page.keyboard.press('F6');
     expect(await regionOf()).toBe('nav');
     await page.keyboard.press('F6');

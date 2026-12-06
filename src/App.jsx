@@ -142,10 +142,23 @@ export default function App() {
   const saveSettings = async patch => { const s = await call('settings.set', patch); setSettings(s); showTheme(s.theme); if ('uiScale' in patch) call('window.zoom', s.uiScale || 1).catch(() => {}); return s; };
   const dark = document.documentElement.dataset.theme === 'dark';
 
-  const opened = info => {
+  const opened = (info, /** @type {string} */ at) => {
     setNovel(info);
-    setView(info.planning && !info.planning.done && !info.chapters.length ? 'plan' : info.chapters.length ? 'write' : 'plan');
+    setView(at || (info.planning && !info.planning.done && !info.chapters.length ? 'plan' : info.chapters.length ? 'write' : 'plan'));
   };
+  const restoring = useRef(false);
+  // After a reload (an update of the window's code, Ctrl+R) the open novel and view come back. sessionStorage lives
+  // as long as the window, so a fresh start of the app still begins in the Library.
+  useEffect(() => {   // runs before the effect below, which would clear the entry while no novel is open yet
+    const last = (() => { try { return JSON.parse(sessionStorage.getItem('open.novel') || 'null'); } catch { return null; } })();
+    if (!last?.root) return;
+    restoring.current = true;
+    call('library.open', last.root).then(info => opened(info, last.view)).catch(() => sessionStorage.removeItem('open.novel')).finally(() => { restoring.current = false; });
+  }, []);
+  useEffect(() => {
+    if (novel) sessionStorage.setItem('open.novel', JSON.stringify({ root: novel.root, view }));
+    else if (!restoring.current) sessionStorage.removeItem('open.novel');
+  }, [novel?.root, view]);   // eslint-disable-line react-hooks/exhaustive-deps
   const close = async () => { await call('library.close'); setNovel(null); setView('home'); if (focus) setFocusMode({ focus: false, fullscreen: false }); };
   const ultrawide = !!settings && isUltrawide(settings.ultrawide, size.w, size.h);
   const title = windowTitle(novel);

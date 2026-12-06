@@ -107,3 +107,16 @@ test('focus mode: Ctrl+. and F11 hide everything except the page; Esc brings it 
     await expect(page.locator('.statusbar')).toBeVisible();
   } finally { await app.close(); }
 });
+
+test('after a reload the open novel and view come back (no trip to the Library)', async () => {
+  const { app, page } = await launch({ novel: tempNovel() });
+  try {
+    await page.keyboard.press('Control+K');
+    await page.keyboard.type('Roadmap');
+    await page.keyboard.press('Enter');
+    await page.reload();
+    await page.waitForSelector('.app');
+    await expect(page.locator('.titlebar .tb-novel')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Timeline' })).toBeVisible();
+  } finally { await app.close(); }
+});
