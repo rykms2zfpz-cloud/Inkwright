@@ -215,9 +215,10 @@ const live = new Set();
 /**
  * Starts an installed ComfyUI hidden, on this PC only. Resolves when it answers, or rejects after `waitMs`.
  * Its output goes to `logFile` (kept small: a log over 5 MB starts again), so a crash can be explained.
- * @param {{ root: string, python: string }} install @param {{ port?: number, waitMs?: number, onStage?: (m: string) => void, logFile?: string }} [o]
+ * `pidFile`: where the started process is written down, so the next start can stop it if Inkwright couldn't (orphan.cjs).
+ * @param {{ root: string, python: string }} install @param {{ port?: number, waitMs?: number, onStage?: (m: string) => void, logFile?: string, pidFile?: string }} [o]
  */
-async function start(install, { port = 8188, waitMs = 180000, onStage, logFile } = {}) {
+async function start(install, { port = 8188, waitMs = 180000, onStage, logFile, pidFile } = {}) {
   if (!install?.python || !exists(install.python)) throw appError('COMFY_MISSING', 'ComfyUI\'s Python was not found. Pick the ComfyUI folder again in Settings › Images.');
   /** @type {number | 'ignore'} */
   let out = 'ignore';
@@ -231,7 +232,8 @@ async function start(install, { port = 8188, waitMs = 180000, onStage, logFile }
   if (typeof out === 'number') fs.closeSync(out);   // the child keeps its own handle
   const tail = () => { if (!logFile) return ''; try { const t = fs.readFileSync(logFile, 'utf8').trim().split(/\r?\n/).slice(-4).join(' / '); return t ? ` Its last words: ${t.slice(-400)}` : ''; } catch { return ''; } };
   live.add(p);
-  p.on('close', () => live.delete(p));
+  if (pidFile && p.pid) require('./orphan.cjs').record(pidFile, { pid: p.pid, python: install.python, root: install.root, port });
+  p.on('close', () => { live.delete(p); if (pidFile) require('./orphan.cjs').forget(pidFile); });
   const base = `http://127.0.0.1:${port}`;
   const t = Date.now();
   while (Date.now() - t < waitMs) {
