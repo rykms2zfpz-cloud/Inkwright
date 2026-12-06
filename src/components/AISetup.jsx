@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import { call } from '../api.js';
 import { loadedText, modelLine } from '../ollamaInfo.js';
@@ -135,6 +135,35 @@ function LocalModels({ ctx }) {
         )}
         <button onClick={recheck} disabled={busy}>{busy ? 'Checking…' : 'Check again'}</button>
       </div>
+      <KoboldBox ctx={ctx} />
     </div>
+  );
+}
+
+/** Optional: KoboldCpp writes the prose (DRY, XTC and the slop-phrase ban); Ollama keeps the helper. */
+function KoboldBox({ ctx }) {
+  const { settings, saveSettings, notify } = ctx;
+  const [st, setSt] = useState(null);
+  const on = settings.writerBackend === 'koboldcpp';
+  const check = () => call('kobold.status').then(setSt).catch(e => notify(e.message, 'error'));
+  useEffect(() => { if (on) check(); }, [on, settings.koboldHost]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <details className="status-box" open={on} data-tour="kobold">
+      <summary>Write with KoboldCpp instead (advanced)</summary>
+      <p className="small">KoboldCpp runs one model file you start it with. Its samplers stop repeated phrases (DRY), make the wording less predictable (XTC) and ban typical AI phrases while it writes. Ollama still runs the helper.</p>
+      <label className="check"><input type="checkbox" checked={on} onChange={e => saveSettings({ writerBackend: e.target.checked ? 'koboldcpp' : 'ollama' })} /> KoboldCpp writes the prose</label>
+      {on && <>
+        <label className="row">Address<input value={settings.koboldHost || ''} onChange={e => saveSettings({ koboldHost: e.target.value })} /></label>
+        <label className="row">Chat template
+          <select value={settings.koboldTemplate || 'mistral'} onChange={e => saveSettings({ koboldTemplate: e.target.value })}>
+            <option value="mistral">Mistral (Nemo, Rocinante, Cydonia, UnslopNemo)</option>
+            <option value="chatml">ChatML (Mag-Mell, Qwen)</option>
+          </select>
+        </label>
+        {st && (st.version ? <p className="ok small">✓ KoboldCpp {st.version} is running{st.model ? ` with ${st.model}` : ''}.</p>
+          : <p className="bad small">KoboldCpp isn’t running at {settings.koboldHost}. Start it with your model file, then check again.</p>)}
+        <button className="small" onClick={check}>Check KoboldCpp</button>
+      </>}
+    </details>
   );
 }

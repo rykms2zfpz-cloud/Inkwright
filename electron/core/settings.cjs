@@ -13,6 +13,9 @@ const DEFAULTS = {
   ollamaHost: 'http://127.0.0.1:11434',
   ollamaModel: '',                // the writer model (prose)
   helperModel: '',                // checks and summaries; '' = the writer model does both (no swaps)
+  writerBackend: 'ollama',        // 'ollama' or 'koboldcpp' (optional: DRY, XTC and the slop-phrase ban)
+  koboldHost: 'http://127.0.0.1:5001',
+  koboldTemplate: 'mistral',      // the chat template of the GGUF KoboldCpp runs
   monetize: true,                 // the book earns money (Patreon, KDP): hide non-commercial models (Part 14)
   brainstormBlind: false,         // hide which model wrote each brainstorm card (HANDOFF 2.2)
   numCtx: 16384,                  // Nemo-class models stay coherent to ~16K (RULER), HANDOFF Part 4 #3

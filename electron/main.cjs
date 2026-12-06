@@ -305,6 +305,7 @@ const api = {
   'ai.status': () => llm.status(),
   'claude.login': () => { claude.login(); return true; },
   'ollama.start': () => ollama.ensureRunning(),
+  'kobold.status': async () => { const k = require('./ai/providers/koboldcpp.cjs'); const host = settings.get().koboldHost; const version = await k.version(host); return { host, version, model: version ? await k.model(host) : null }; },
   // Frees the graphics card: unloads every model Ollama has in memory (keep_alive 0).
   'ollama.unloadAll': () => require('./ai/residency.cjs').unloadAll(settings.get().ollamaHost),
   'models.recommend': async () => {
