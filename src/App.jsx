@@ -74,6 +74,13 @@ export default function App() {
   const [helpPage, setHelpPage] = useState('index');
   const [version, setVersion] = useState('');
   useEffect(() => { call('app.version').then(setVersion).catch(() => {}); }, []);
+  // cold-start budget (HANDOFF 8.3): the first frame with the real app, not the splash, measured by test/e2e/perf
+  const readyMarked = useRef(false);
+  useEffect(() => {
+    if (!settings || readyMarked.current) return;
+    readyMarked.current = true;
+    requestAnimationFrame(() => performance.mark('inkwright-ready'));
+  }, [settings]);
   // a tour step that waits for the palette moves on once it was opened and closed again (so the tour never sits on
   // top of the palette or takes its keyboard focus)
   const paletteWasOpen = useRef(false);
