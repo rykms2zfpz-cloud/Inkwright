@@ -428,7 +428,7 @@ webview { display: inline-flex; }
 .tour { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
 .tour-dim { position: absolute; inset: 0; background: rgba(10, 8, 6, .45); }
 .tour-hole { position: absolute; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(10, 8, 6, .45), 0 0 0 2px var(--accent); transition: all .18s; }
-.tour-card { position: absolute; pointer-events: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: 0 14px 40px rgba(0, 0, 0, .35); outline: none; }
+.tour-card { position: absolute; pointer-events: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: 0 14px 40px rgba(0, 0, 0, .35); outline: none; max-height: calc(100vh - 24px); overflow-y: auto; }
 .tour-card h3 { font-size: 17px; margin: 4px 0 6px; } .tour-card p { line-height: 1.5; }
 .tour-count { font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .tour-hole { transition: none; } }
