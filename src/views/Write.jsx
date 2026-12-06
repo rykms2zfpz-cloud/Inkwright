@@ -53,7 +53,14 @@ export default function Write({ ctx }) {
       else if (e.altKey && !e.shiftKey) { e.preventDefault(); setInspectorClosed(v => !v); }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // the tour shows hidden parts while it talks about them, and closes the slide-out again afterwards
+    const onReveal = (/** @type {Event} */ e) => {
+      const target = /** @type {CustomEvent} */ (e).detail;
+      if (target === 'binder') { setBinderClosed(false); setBinderOpen(true); } else setBinderOpen(false);
+      if (target === 'inspector') setInspectorClosed(false);
+    };
+    window.addEventListener('tour:reveal', onReveal);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('tour:reveal', onReveal); };
   }, []);
   const editor = useRef(null);
   const area = useRef(null);
@@ -172,7 +179,7 @@ export default function Write({ ctx }) {
 
   return (
     <div className={`write${desk ? ' desk' : ''}${binderClosed ? ' binder-closed' : ''}${inspectorClosed ? ' inspector-closed' : ''}${binderOpen ? ' binder-open' : ''}`} style={panel.style}>
-      <aside className="files" data-region="binder" aria-label="Chapters">
+      <aside className="files" data-region="binder" data-tour="binder" aria-label="Chapters">
         <div className="row"><h3>Chapters</h3><span className="grow" /><button className="icon" title="New chapter" onClick={newChapter}>+</button><button className="icon" title="Hide the chapter list (Ctrl+Shift+B)" onClick={() => { setBinderOpen(false); setBinderClosed(true); }}>«</button></div>
         <div className="file-list">
           {novel.chapters.map((c, i) => (
@@ -191,7 +198,7 @@ export default function Write({ ctx }) {
         </details>
       </aside>
 
-      <section className="editor-pane" data-region="page">
+      <section className="editor-pane" data-region="page" data-tour="page">
         <div className="toolbar">
           <button className="icon binder-toggle" title="Chapters (Ctrl+Shift+B)" onClick={() => { if (binderClosed) setBinderClosed(false); else setBinderOpen(v => !v); }}>☰</button>
           <div className="seg">{[['write', 'Write'], ['markdown', 'Markdown'], ['read', 'E-book']].map(([m, l]) => <button key={m} className={mode === m ? 'on' : ''} onClick={async () => { await flush(); setMode(m); }}>{l}</button>)}</div>
@@ -226,7 +233,7 @@ export default function Write({ ctx }) {
         const cur = desk && col === 1 ? tab2 : (desk && !CONTEXT_TABS.some(([t]) => t === tab) ? 'next' : tab);
         const pickTab = desk && col === 1 ? setTab2 : setTab;
         return (
-          <aside key={col} className={`side${desk ? (col ? ' tools' : ' context') : ''}`} data-region={col ? undefined : 'inspector'} aria-label={col ? 'AI tools' : 'Side panel'}>
+          <aside key={col} className={`side${desk ? (col ? ' tools' : ' context') : ''}`} data-region={col ? undefined : 'inspector'} data-tour={col ? undefined : 'inspector'} aria-label={col ? 'AI tools' : 'Side panel'}>
             {!desk && <Resizer panel={panel} />}
             <div className="tabs">{tabs.map(([t, l]) => <button key={t} className={cur === t ? 'on' : ''} onClick={() => pickTab(t)}>{t === 'style' && flags.length ? `${l} ${flags.length}` : l}</button>)}{(!desk || col === 1) && <button className="collapse" title="Hide the side panel (Ctrl+Alt+B)" onClick={() => setInspectorClosed(true)}>»</button>}</div>
             <div className="side-body">

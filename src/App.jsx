@@ -15,6 +15,10 @@ import { AIBadge } from './components/AISetup.jsx';
 import { applyTheme, nativeSource } from './theme.js';
 import { isUltrawide, LAYOUTS, UI_SIZES } from './layout.js';
 import Palette from './components/Palette.jsx';
+import Tour from './components/Tour.jsx';
+import Help from './views/Help.jsx';
+import { TOURS } from './tour/tours.js';
+import { HELP_PAGES, VIEW_HELP as HELP_FOR, whatsNewNote } from './help.js';
 import Wizard from './components/Wizard.jsx';
 import { saveLabel, windowTitle } from './titlebar.js';
 import { focusKey } from './focus.js';
@@ -65,6 +69,17 @@ export default function App() {
   const [update, setUpdate] = useState(null);
   const [dismissed, setDismissed] = useState(() => new Set());
   const [palette, setPalette] = useState(false);
+  const [tour, setTour] = useState(/** @type {{ id: string, step: number } | null} */ (null));
+  const [helpPage, setHelpPage] = useState('index');
+  const [version, setVersion] = useState('');
+  useEffect(() => { call('app.version').then(setVersion).catch(() => {}); }, []);
+  // a tour step that waits for the palette moves on once it was opened and closed again (so the tour never sits on
+  // top of the palette or takes its keyboard focus)
+  const paletteWasOpen = useRef(false);
+  useEffect(() => {
+    if (palette) paletteWasOpen.current = true;
+    else if (paletteWasOpen.current) { paletteWasOpen.current = false; window.dispatchEvent(new Event('tour:palette-tried')); }
+  }, [palette]);
   const [dockOpen, setDockOpen] = useState(true);
   const [focus, setFocus] = useState(false);   // focus mode: only the page (HANDOFF 8.1)
   const focusRef = useRef({ focus: false, novel: false, palette: false });
@@ -87,6 +102,14 @@ export default function App() {
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keydown', onRegionKey); off(); };
   }, [setFocusMode]);
   const [saveState, setSaveState] = useState(null);   // the Write view reports it; the title bar shows it
+  // F1: help for the view you are in
+  const viewRef = useRef(view);
+  useEffect(() => { viewRef.current = view; }, [view]);
+  useEffect(() => {
+    const onF1 = (/** @type {KeyboardEvent} */ e) => { if (e.key === 'F1') { e.preventDefault(); setHelpPage(HELP_FOR[viewRef.current] || 'index'); setView('help'); } };
+    window.addEventListener('keydown', onF1);
+    return () => window.removeEventListener('keydown', onF1);
+  }, []);
   useEffect(() => { call('window.info').then(i => document.documentElement.classList.toggle('mica', !!i.mica)).catch(() => {}); }, []);
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   useEffect(() => {
@@ -131,6 +154,18 @@ export default function App() {
 
   if (!settings) return <div className="splash">Inkwright</div>;
 
+  // Tour (HANDOFF 16.2): a fresh copy of the sample novel, then the overlay. Progress is kept in settings.tour.
+  async function startTour(/** @type {string} */ id) {
+    try { opened(await call('tour.start')); setTour({ id, step: 0 }); }
+    catch (e) { notify(`Couldn't start the tour: ${e.message}`, 'error'); }
+  }
+  function endTour(/** @type {boolean} */ done) {
+    if (tour) saveSettings({ tour: { ...(settings.tour || {}), [tour.id]: done ? 'done' : tour.step } });
+    setTour(null);
+  }
+  // Help (HANDOFF 16.3): F1 opens the page of the current view.
+  function openHelp(/** @type {string} */ page = HELP_FOR[view] || 'index') { setHelpPage(page); setView('help'); }
+
   function paletteItems() {
     const zoom = settings.uiScale || 1;
     const i = UI_SIZES.indexOf(zoom);
@@ -138,6 +173,8 @@ export default function App() {
       { id: 'v:home', label: 'Library', group: 'Go to', run: () => setView('home') },
       ...(novel ? NAV.map(([id, label]) => ({ id: `v:${id}`, label, group: 'Go to', run: () => setView(id) })) : []),
       { id: 'v:settings', label: 'Settings', group: 'Go to', run: () => setView('settings') },
+      ...HELP_PAGES.map(p => ({ id: `h:${p.id}`, label: p.title, group: 'Help', run: () => openHelp(p.id) })),
+      ...TOURS.map(t => ({ id: `t:${t.id}`, label: `Tour: ${t.title}`, group: 'Help', run: () => startTour(t.id) })),
       ...(novel ? novel.chapters.map((c, n) => ({ id: `c:${c.path}`, label: `${n + 1} · ${c.title}`, group: 'Chapter', run: () => { setOpenFile(c.path); setView('write'); } })) : []),
       ...(novel ? novel.references.map(r => ({ id: `r:${r.path}`, label: r.name, group: 'Note', run: () => { setOpenFile(r.path); setView('write'); } })) : []),
       { id: 'a:theme', label: dark ? 'Switch to light mode' : 'Switch to dark mode', group: 'Action', run: () => saveSettings({ theme: dark ? 'light' : 'dark' }) },
@@ -153,7 +190,7 @@ export default function App() {
     <div className={`app${ultrawide ? ' ultrawide' : ''}${focus && novel ? ' focus-mode' : ''}`}>
       <TitleBar novel={novel} save={saveLabel(view === 'write' ? saveState : null)} onSearch={() => setPalette(true)} />
       <div className="frame">
-      <aside className="nav" data-region="nav" aria-label="Main menu">
+      <aside className="nav" data-region="nav" data-tour="nav" aria-label="Main menu">
         <div className="brand" title="Inkwright" {...asButton} onClick={() => setView(novel ? 'write' : 'home')}><span className="long">Inkwright</span><span className="short">I</span></div>
         <button className={view === 'home' ? 'on' : ''} title="Library" onClick={() => setView('home')}><span aria-hidden="true">⌂</span><span className="lbl">Library</span></button>
         {novel && <>
@@ -163,7 +200,8 @@ export default function App() {
         <div className="grow" />
         {update?.state === 'ready' && <button className="update-ready" title="The new version also installs by itself when you close Inkwright" onClick={() => call('update.install')}><span aria-hidden="true">↻</span><span className="lbl">Update to {update.version}</span></button>}
         <AIBadge ai={ai} settings={settings} onClick={() => setView('settings')} />
-        <button title="Switch between light and dark (more choices in Settings)" onClick={() => saveSettings({ theme: dark ? 'light' : 'dark' })}><span aria-hidden="true">{dark ? '☀' : '☾'}</span><span className="lbl">{dark ? 'Light mode' : 'Dark mode'}</span></button>
+        <button data-tour="help" className={view === 'help' ? 'on' : ''} title="Help (F1)" onClick={() => openHelp()}><span aria-hidden="true">?</span><span className="lbl">Help</span></button>
+        <button data-tour="theme" title="Switch between light and dark (more choices in Settings)" onClick={() => saveSettings({ theme: dark ? 'light' : 'dark' })}><span aria-hidden="true">{dark ? '☀' : '☾'}</span><span className="lbl">{dark ? 'Light mode' : 'Dark mode'}</span></button>
         <button className={view === 'settings' ? 'on' : ''} title="Settings" onClick={() => setView('settings')}><span aria-hidden="true">⚙</span><span className="lbl">Settings</span></button>
         {novel && <button title="Close novel" onClick={close}><span aria-hidden="true">×</span><span className="lbl">Close novel</span></button>}
       </aside>
@@ -178,6 +216,7 @@ export default function App() {
         ))}
         {view === 'home' && <Home ctx={ctx} onOpen={opened} />}
         {view === 'settings' && <Settings ctx={ctx} />}
+        {view === 'help' && <Help page={helpPage} setPage={setHelpPage} tours={TOURS} progress={settings.tour || {}} onTour={startTour} onWizard={() => saveSettings({ onboarded: false })} />}
         {novel && view === 'plan' && <Planner ctx={ctx} />}
         {novel && view === 'write' && <Write ctx={ctx} />}
         {novel && view === 'roadmap' && <Roadmap ctx={ctx} />}
@@ -191,15 +230,17 @@ export default function App() {
         {novel && <span title="Words written today / daily goal">Today {Math.max(0, novel.wordsToday.mine + novel.wordsToday.outside).toLocaleString('en')} / {(novel.dailyGoal || 1500).toLocaleString('en')}{novel.streak ? ` · 🔥 ${novel.streak}` : ''}</span>}
         {novel && <span>{novel.totalWords.toLocaleString('en')} words · {novel.chapters.length} ch.</span>}
         <span className="grow" />
+        {version && whatsNewNote(settings, version) && <button className="link whats-new" onClick={() => { saveSettings({ seenVersion: version }); openHelp('whats-new'); }}>What’s new in {version}</button>}
         {job?.status === 'running' && <button className="job" title="Show the running task" onClick={() => setDockOpen(true)}><i className="spinner" /> {job.stage || job.kind}{job.progress > 0 ? ` · ${Math.round(job.progress * 100)}%` : ''}</button>}
-        <label className="layout" title="Ultrawide mode uses the whole width of a 21:9 monitor. Automatic turns it on for wide windows (2560 px and wider).">Layout
+        <label className="layout" data-tour="layout" title="Ultrawide mode uses the whole width of a 21:9 monitor. Automatic turns it on for wide windows (2560 px and wider).">Layout
           <select value={settings.ultrawide || 'auto'} onChange={e => saveSettings({ ultrawide: e.target.value })}>{LAYOUTS.map(l => <option key={l.id} value={l.id}>{l.id === 'auto' ? `Automatic (${ultrawide ? 'ultrawide' : 'normal'})` : l.label}</option>)}</select>
         </label>
       </footer>
       </div>
       </div>
-      {!settings.onboarded && <Wizard ctx={ctx} onOpen={opened} onCreate={() => { sessionStorage.setItem('home.create', '1'); setView('home'); }} />}
+      {!settings.onboarded && <Wizard ctx={ctx} onOpen={opened} onCreate={() => { sessionStorage.setItem('home.create', '1'); setView('home'); }} onTour={() => startTour('basics')} />}
       {palette && <Palette onClose={() => setPalette(false)} items={paletteItems()} />}
+      {tour && !palette && <Tour id={tour.id} step={tour.step} setView={setView} onStep={i => setTour(t => t && { ...t, step: i })} onEnd={done => endTour(done)} />}
       {toast && <div className={`toast ${toast.kind}`} {...asButton} onClick={() => setToast(null)}>{toast.msg}</div>}
     </div>
   );
@@ -213,7 +254,7 @@ function TitleBar({ novel, save, onSearch }) {
       {novel && <span className="tb-novel" title={novel.root}>{novel.title}</span>}
       {save && <span className={`tb-save ${save.kind}`} role="status">{save.text}</span>}
       <span className="grow" />
-      <button className="tb-search" title="Search chapters, notes and actions (Ctrl+K)" onClick={onSearch}>Search… <kbd>Ctrl+K</kbd></button>
+      <button className="tb-search" data-tour="search" title="Search chapters, notes and actions (Ctrl+K)" onClick={onSearch}>Search… <kbd>Ctrl+K</kbd></button>
     </header>
   );
 }

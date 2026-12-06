@@ -1,0 +1,39 @@
+// M3: help system (HANDOFF Part 16.3).
+import { test, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { HELP_PAGES, VIEW_HELP, whatsNewNote, latestVersion } from '../src/help.js';
+
+const DIR = path.join(import.meta.dirname, '..', 'resources', 'help');
+const read = id => fs.readFileSync(path.join(DIR, `${id}.md`), 'utf8');
+
+test('every view has a help page, and every listed page exists', () => {
+  for (const id of Object.values(VIEW_HELP)) expect(HELP_PAGES.map(p => p.id)).toContain(id);
+  for (const p of HELP_PAGES) expect(fs.existsSync(path.join(DIR, `${p.id}.md`)), p.id).toBe(true);
+  for (const id of ['keyboard', 'ai-setup', 'privacy', 'whats-new']) expect(HELP_PAGES.map(p => p.id)).toContain(id);
+});
+
+test('links between help pages point to pages that exist', () => {
+  for (const p of HELP_PAGES) {
+    for (const [, target] of read(p.id).matchAll(/\]\(([^)#]+)\.md(?:#[^)]*)?\)/g)) {
+      expect(fs.existsSync(path.join(DIR, `${target}.md`)), `${p.id} → ${target}`).toBe(true);
+    }
+  }
+});
+
+test('the keyboard page lists the shortcuts the app really has', () => {
+  const k = read('keyboard');
+  for (const key of ['Ctrl+K', 'F1', 'F6', 'F11', 'Ctrl+.', 'Ctrl+Shift+B', 'Ctrl+Alt+B']) expect(k).toContain(key);
+});
+
+test("What's new: newest version is read from the page", () => {
+  expect(latestVersion('# What’s new\n\n## 0.3.0\n- a\n\n## 0.2.0\n- b')).toBe('0.3.0');
+  expect(latestVersion('nothing')).toBe(null);
+});
+
+test("What's new note: once per new version, never on a fresh profile", () => {
+  expect(whatsNewNote({ onboarded: false, seenVersion: null }, '0.3.0')).toBe(false);
+  expect(whatsNewNote({ onboarded: true, seenVersion: '0.2.0' }, '0.3.0')).toBe(true);
+  expect(whatsNewNote({ onboarded: true, seenVersion: '0.3.0' }, '0.3.0')).toBe(false);
+  expect(whatsNewNote({ onboarded: true }, '0.3.0')).toBe(true);
+});

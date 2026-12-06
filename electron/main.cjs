@@ -18,6 +18,9 @@ const ollama = require('./ai/providers/ollama.cjs');
 const llm = require('./ai/llm.cjs');
 const guard = require('./ai/guard.cjs');
 const { Firewall } = guard;
+const replay = require('./ai/providers/replay.cjs');
+const sample = require('./core/sample.cjs');
+const SAMPLE_RES = path.join(__dirname, '..', 'resources', 'sample-novel');
 const planner = require('./core/planner.cjs');
 const pipeline = require('./core/pipeline.cjs');
 const roadmap = require('./core/roadmap.cjs');
@@ -134,7 +137,10 @@ function openNovel(dir) {
   novel = new Novel(dir);
   novel.ensure();
   holdLock(novel);
-  settings.addRecent(dir);
+  // The tour's sample novel answers every AI call from recordings (offline, never the author's Claude plan).
+  const isSample = sample.isSample(app.getPath('userData'), dir);
+  replay.use(isSample ? path.join(SAMPLE_RES, 'recorded.json') : null);
+  if (!isSample) settings.addRecent(dir);
   watch(novel);
   return info();
 }
@@ -207,6 +213,13 @@ async function saveDialog(title, defaultPath, filters) {
 const api = {
   // app & AI
   'app.version': () => app.getVersion(),
+  // Help pages (HANDOFF 16.3): Markdown shipped in resources/help. Only plain page names, never a path.
+  'help.page': id => {
+    if (!/^[a-z][a-z-]*$/.test(String(id))) throw new Error('Unknown help page.');
+    const f = path.join(__dirname, '..', 'resources', 'help', `${id}.md`);
+    if (!fs.existsSync(f)) throw new Error(`There is no help page called "${id}".`);
+    return fs.readFileSync(f, 'utf8');
+  },
   'settings.get': () => settings.get(),
   'settings.set': patch => settings.set(patch),
   // Title bar, menus and scrollbars follow the app's theme ('system' = follow Windows).
@@ -266,6 +279,8 @@ const api = {
     return openNovel(n.root);
   },
   'library.open': dir => openNovel(dir),
+  // "Take the tour": a fresh copy of the sample novel in the app's data folder, never in the author's Novels folder.
+  'tour.start': () => openNovel(sample.reset(app.getPath('userData'), SAMPLE_RES)),
   'library.forget': dir => { settings.set({ recent: (settings.get().recent || []).filter(r => r !== dir) }); return true; },
   // Deleting moves the whole novel folder to the Recycle Bin (restorable), and only folders that are novels.
   'library.trash': async dir => {
@@ -281,7 +296,7 @@ const api = {
   'update.state': () => updateState,
   'update.check': () => checkForUpdates(true),
   'update.install': () => { if (updateState.state === 'ready') { jobs.current?.cancel(); claude.killAll(); setTimeout(() => require('electron-updater').autoUpdater.quitAndInstall(), 300); } return true; },
-  'library.close': () => { releaseLock(); novel = null; try { watcher?.close(); } catch { /* closed */ } return true; },
+  'library.close': () => { releaseLock(); novel = null; replay.use(null); try { watcher?.close(); } catch { /* closed */ } return true; },
 
   // novel & chapters
   'novel.info': () => info(),
@@ -338,6 +353,7 @@ const api = {
   'job.stopAfter': () => { if (jobs.current) { jobs.current.stopAfter = true; jobs.current.say('Will stop after this chapter.', 'warn'); } return true; },
   'stream.cancel': id => { streams.get(id)?.abort(); return true; },
   'agent.run': prompt => jobs.start('agent', async job => {
+    if (replay.active()) throw new Error(replay.NONE);
     if (llm.backend() !== 'claude') throw new Error('The Claude agent needs the Claude backend (Settings).');
     const n = need();
     job.setStage('Claude is working in your novel folder');
@@ -531,6 +547,8 @@ app.whenReady().then(() => {
   // Windows shows notifications under this id (the same as the installer's appId).
   if (process.platform === 'win32') app.setAppUserModelId('app.inkwright.desktop');
   settings.init(app.getPath('userData'));
+  // A fresh profile gets the setup wizard, not a "What's new" note (HANDOFF 16.3).
+  if (!settings.get().onboarded && !settings.get().seenVersion) settings.set({ seenVersion: app.getVersion() });
   // The reader-comments browser may not use the camera, microphone, notifications, etc.
   const { session } = require('electron');
   session.fromPartition('persist:feedback').setPermissionRequestHandler((_wc, _perm, cb) => cb(false));

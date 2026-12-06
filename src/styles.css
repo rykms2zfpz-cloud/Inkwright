@@ -423,3 +423,26 @@ webview { display: inline-flex; }
 .wizard-body .hw { line-height: 1.8; }
 .wizard footer { padding: 14px 28px; border-top: 1px solid var(--line); }
 .wizard .start-choices button { font-size: 16px; padding: 12px 20px; }
+
+/* tour overlay (HANDOFF 16.2) */
+.tour { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.tour-dim { position: absolute; inset: 0; background: rgba(10, 8, 6, .45); }
+.tour-hole { position: absolute; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(10, 8, 6, .45), 0 0 0 2px var(--accent); transition: all .18s; }
+.tour-card { position: absolute; pointer-events: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: 0 14px 40px rgba(0, 0, 0, .35); outline: none; }
+.tour-card h3 { font-size: 17px; margin: 4px 0 6px; } .tour-card p { line-height: 1.5; }
+.tour-count { font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .tour-hole { transition: none; } }
+
+/* help (HANDOFF 16.3) */
+.help-view { display: grid; grid-template-columns: 220px minmax(0, 1fr); height: 100%; }
+.help-nav { border-right: 1px solid var(--line); padding: 14px 8px; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
+.help-nav button { text-align: left; border: none; background: none; white-space: normal; }
+.help-nav button.on { background: var(--panel); box-shadow: var(--shadow); }
+.help-page { overflow: auto; max-width: 860px; }
+.help-md { line-height: 1.6; } .help-md h1 { margin-bottom: 14px; } .help-md h2 { margin-top: 22px; }
+.help-md table { border-collapse: collapse; margin: 8px 0 14px; } .help-md td, .help-md th { border: 1px solid var(--line); padding: 6px 10px; text-align: left; }
+.help-md code, .help-md kbd { font-family: Consolas, monospace; background: var(--panel2); padding: 1px 5px; border-radius: 4px; }
+.help-md li { margin: 4px 0; }
+.tour-row { padding: 6px 0; border-bottom: 1px solid var(--line); }
+@container main (max-width: 800px) { .help-view { grid-template-columns: 1fr; } .help-nav { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--line); } }
+.statusbar .whats-new { font-size: 13px; padding: 0 4px; }
