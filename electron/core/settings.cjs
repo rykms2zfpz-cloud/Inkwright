@@ -27,6 +27,8 @@ const DEFAULTS = {
   smartQuotes: true,
   autoUpdate: true,
   onboarded: false,
+  tour: {},                       // tour progress: { [chapterId]: 'done' | stepIndex } (HANDOFF 16.2)
+  seenVersion: null,              // the version whose What's new the author has seen (HANDOFF 16.3)
   windowState: {},               // window position per monitor (core/windowState.cjs)
 };
 
