@@ -1,0 +1,80 @@
+// A fake ComfyUI server for offline tests (HANDOFF Part 5.7): records /prompt, sends progress over the WebSocket
+// /ws?clientId=…, and returns a fixture PNG from /history + /view. Speaks just enough of the WebSocket protocol
+// (RFC 6455 handshake + unmasked text frames from the server) that Node's built-in WebSocket client accepts it.
+import http from 'node:http';
+import crypto from 'node:crypto';
+
+// a 1×1 PNG
+export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+function frame(text) {
+  const data = Buffer.from(text);
+  const len = data.length;
+  const head = len < 126 ? Buffer.from([0x81, len]) : len < 65536 ? Buffer.from([0x81, 126, len >> 8, len & 255]) : null;
+  if (!head) throw new Error('frame too big for the fake');
+  return Buffer.concat([head, data]);
+}
+
+/**
+ * @param {{ argv?: string[], models?: Record<string, string[]>, fail?: boolean, steps?: number, vramFree?: number }} [o]
+ */
+export async function fakeComfy({ argv = ['main.py'], models = {}, fail = false, steps = 3, vramFree = 11e9 } = {}) {
+  const calls = { prompts: [], interrupts: 0, frees: [], uploads: [], log: [] };
+  const sockets = new Map();   // clientId -> socket
+  const history = {};
+  let n = 0;
+  const loaders = {
+    CheckpointLoaderSimple: ['ckpt_name', models.checkpoints || ['juggernautXL_ragnarok.safetensors']],
+    UNETLoader: ['unet_name', models.diffusion_models || []],
+    UnetLoaderGGUF: ['unet_name', models.gguf || []],
+    VAELoader: ['vae_name', models.vae || ['sdxl_vae_fp16_fix.safetensors']],
+    CLIPLoader: ['clip_name', models.text_encoders || []],
+    LoraLoader: ['lora_name', models.loras || []],
+  };
+  const objectInfo = Object.fromEntries(Object.entries(loaders).filter(([k]) => k !== 'UnetLoaderGGUF' || models.gguf)
+    .map(([k, [field, list]]) => [k, { input: { required: { [field]: k === 'UNETLoader' ? ['COMBO', { options: list }] : [list, {}] } } }]));
+  for (const k of ['KSampler', 'CLIPTextEncode', 'EmptyLatentImage', 'VAEDecode', 'SaveImage', 'LoadImage', 'EmptySD3LatentImage']) objectInfo[k] = { input: { required: {} } };
+
+  const send = (id, msg) => { const s = sockets.get(id); if (s && !s.destroyed) s.write(frame(JSON.stringify(msg))); };
+  const body = req => new Promise(r => { const c = []; req.on('data', d => c.push(d)); req.on('end', () => r(Buffer.concat(c))); });
+  const json = (res, v, code = 200) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(v)); };
+
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://x');
+    calls.log.push(`${req.method} ${url.pathname}`);
+    if (url.pathname === '/system_stats') return json(res, { system: { os: 'nt', comfyui_version: '0.44.0', python_version: '3.12', argv }, devices: [{ name: 'cuda:0 NVIDIA GeForce RTX 3080 Ti', type: 'cuda', vram_total: 12e9, vram_free: vramFree }] });
+    if (url.pathname === '/object_info') return json(res, objectInfo);
+    if (url.pathname === '/prompt' && req.method === 'POST') {
+      const p = JSON.parse((await body(req)).toString());
+      calls.prompts.push(p);
+      const id = `p${++n}`;
+      json(res, { prompt_id: id, number: n, node_errors: {} });
+      setTimeout(() => {
+        send(p.client_id, { type: 'execution_start', data: { prompt_id: id } });
+        for (let i = 1; i <= steps; i++) send(p.client_id, { type: 'progress', data: { value: i, max: steps, prompt_id: id, node: '3' } });
+        if (fail) { send(p.client_id, { type: 'execution_error', data: { prompt_id: id, exception_message: 'CUDA out of memory' } }); history[id] = { status: { status_str: 'error', completed: false }, outputs: {} }; return; }
+        history[id] = { status: { status_str: 'success', completed: true }, outputs: { 9: { images: [{ filename: `inkwright_${String(n).padStart(5, '0')}_.png`, subfolder: '', type: 'output' }] } } };
+        send(p.client_id, { type: 'executing', data: { node: null, prompt_id: id } });
+      }, 20);
+      return;
+    }
+    if (url.pathname.startsWith('/history/')) { const id = url.pathname.slice(9); return json(res, history[id] ? { [id]: history[id] } : {}); }
+    if (url.pathname === '/view') { res.writeHead(200, { 'content-type': 'image/png' }); return res.end(PNG); }
+    if (url.pathname === '/interrupt') { calls.interrupts++; return json(res, {}); }
+    if (url.pathname === '/free') { calls.frees.push(JSON.parse((await body(req)).toString() || '{}')); return json(res, {}); }
+    if (url.pathname === '/upload/image') { const b = await body(req); calls.uploads.push(b.length); return json(res, { name: 'ref.png', subfolder: 'inkwright', type: 'input' }); }
+    json(res, { error: 'not found' }, 404);
+  });
+  server.on('upgrade', (req, socket) => {
+    const url = new URL(req.url, 'http://x');
+    const accept = crypto.createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+    socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+    socket.on('error', () => { /* the client went away: nothing to clean up in a fake */ });
+    socket.on('data', d => { if ((d[0] & 0x0f) === 8) socket.end(); });   // close frame
+    sockets.set(url.searchParams.get('clientId'), socket);
+    socket.write(frame(JSON.stringify({ type: 'status', data: { status: { exec_info: { queue_remaining: 0 } }, sid: url.searchParams.get('clientId') } })));
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  return { base, calls, close: () => { for (const s of sockets.values()) s.destroy(); return new Promise(r => server.close(r)); } };
+}

@@ -417,7 +417,7 @@ const api = {
   },
   'update.state': () => updateState,
   'update.check': () => checkForUpdates(true),
-  'update.install': () => { if (updateState.state === 'ready') { jobs.current?.cancel(); claude.killAll(); setTimeout(() => require('electron-updater').autoUpdater.quitAndInstall(), 300); } return true; },
+  'update.install': () => { if (updateState.state === 'ready') { jobs.current?.cancel(); claude.killAll(); require('./comfy/client.cjs').stopAll(); setTimeout(() => require('electron-updater').autoUpdater.quitAndInstall(), 300); } return true; },
   'library.close': () => { releaseLock(); novel = null; replay.use(null); try { watcher?.close(); } catch { /* closed */ } return true; },
 
   // novel & chapters
@@ -780,4 +780,4 @@ app.whenReady().then(() => {
 
 app.on('window-all-closed', () => { jobs.current?.cancel(); keepAwake(false); app.quit(); });
 // Never leave Claude Code (or anything else we started) running after Inkwright closes.
-app.on('will-quit', () => { claude.killAll(); releaseLock(); });
+app.on('will-quit', () => { claude.killAll(); require('./comfy/client.cjs').stopAll(); releaseLock(); });
