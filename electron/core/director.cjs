@@ -30,8 +30,12 @@ const STOP = ['[INST]', '</s>', '<|im_end|>', '<|im_start|>'];
 const countWords = (/** @type {string} */ t) => (String(t).match(/[\p{L}\p{N}’']+/gu) || []).length;
 const cancelled = () => Object.assign(new Error('Cancelled'), { cancelled: true });
 
-/** What the local writer needs from the novel folder. @param {any} novel */
-function context(novel) {
+/**
+ * What the local writer needs from the novel folder. `pending`: drafts made earlier in the same overnight run, still
+ * waiting for review; they count as the chapters before this one.
+ * @param {any} novel @param {{ title: string, text: string, scenes?: { summary?: string }[] }[]} [pending]
+ */
+function context(novel, pending = []) {
   const setup = novel.load('setup.json', null) || {};
   const map = novel.load('roadmap.json', null) || {};
   const brief = novel.readData('brief.md') || md.toText(novel.exists('Story Bible.md') ? novel.read('Story Bible.md') : '');
@@ -40,7 +44,8 @@ function context(novel) {
   const log = require('./summary.cjs').forClaude(novel, novel.load('chapter-log.json', []) || []);
   const chapters = novel.chapters();
   const last = chapters.at(-1);
-  const prevText = last ? novel.read(last.path).replace(/^#.*\n+/, '').trim() : '';
+  const lastPending = pending.at(-1);
+  const prevText = lastPending ? String(lastPending.text || '').trim() : last ? novel.read(last.path).replace(/^#.*\n+/, '').trim() : '';
 
   // Style rules: POV/tense/spelling lines of the brief and the voice description; never the ban list.
   const povLines = brief.split('\n').filter((/** @type {string} */ l) => /\b(POV|point of view|tense|spelling|person)\b/i.test(l)).slice(0, 6).join('\n');
@@ -74,8 +79,9 @@ function context(novel) {
   const codexEntries = cx.merge(novel.load(cx.STORE, []), cx.seed(codex));
 
   const summary = log.slice(-2).map((/** @type {any} */ e) => `Chapter ${e.number} (${e.title}): ${e.summary}`).join('\n');
-  const logText = log.map((/** @type {any} */ e) => `- Ch ${e.number} – ${e.title}: ${e.summary}${e.openThreads ? ` Open: ${e.openThreads}` : ''}`).join('\n');
-  return { title: setup.title || novel.title(), brief, rules, codex: codexEntries, exemplars, summary, logText, prevText, nextNumber: chapters.length + 1 };
+  const drafted = pending.map((p, i) => `- Ch ${chapters.length + i + 1} – ${p.title} (drafted tonight, not reviewed yet): ${(p.scenes || []).map(x => x.summary).filter(Boolean).join(' ')}`);
+  const logText = [...log.map((/** @type {any} */ e) => `- Ch ${e.number} – ${e.title}: ${e.summary}${e.openThreads ? ` Open: ${e.openThreads}` : ''}`), ...drafted].join('\n');
+  return { title: setup.title || novel.title(), brief, rules, codex: codexEntries, exemplars, summary, logText, prevText, nextNumber: chapters.length + pending.length + 1 };
 }
 
 /** Codex entries named (or aliased) in a text, most-mentioned first. @param {{ name: string, aliases: string[], text: string }[]} codex @param {string} text */
@@ -92,24 +98,39 @@ function cardText(s, i, n) {
 }
 
 /**
- * Drafts the next chapter. Returns the draft; saves nothing.
+ * Drafts the next chapter. Returns the draft; saves nothing in the book. With `deps.checkpoint`, the state is saved
+ * after every beat, and a later call resumes after the last saved beat without a new plan (overnight runs survive a
+ * crash or a restart; HANDOFF Part 4 item 15).
  * @param {any} novel
- * @param {{ note?: string }} opts
+ * @param {{ note?: string, pending?: any[] }} opts
  * @param {{ direct: (o: any) => Promise<any>, write: (req: any) => Promise<string>, helper?: (t: string) => Promise<any>, model: string,
- *   template?: string, signal?: AbortSignal, onStage?: (msg: string) => void, onContext?: (c: any) => void, phase?: (role: 'writer' | 'helper') => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
+ *   template?: string, signal?: AbortSignal, onStage?: (msg: string) => void, onContext?: (c: any) => void, checkpoint?: { load: () => any, save: (s: any) => void },
+ *   phase?: (role: 'writer' | 'helper') => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
  */
-async function draftChapter(novel, { note = '' } = {}, deps) {
+async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   const { direct, write, helper, model, signal, onStage } = deps;
-  const ctx = context(novel);
+  const ctx = context(novel, pending);
   const template = deps.template || pb.templateFor(model);
+  const cp = deps.checkpoint;
+  /** @type {any} */
+  let state = cp?.load() || null;
+  const plan = state?.plan || await makePlan();
+  if (!state) { state = { version: 1, plan, scenes: [], beats: [], recent: ctx.prevText ? `${ctx.prevText}\n\n` : '', sceneStart: '' }; cp?.save(state); }
+  else onStage?.(`Resuming after ${state.scenes.length} scene(s) and ${state.beats.length} beat(s)`);
+  return writeScenes(plan);
 
+  async function makePlan() {
   onStage?.('Planning the scenes');
   const prompt = [`Plan chapter ${ctx.nextNumber} of "${ctx.title}".`, `WRITING BRIEF:\n${pb.head(ctx.brief, 6000)}`, `WHAT HAS HAPPENED SO FAR:\n${ctx.logText || '(nothing yet: this is the first chapter)'}`,
     note.trim() && `AUTHOR'S NOTE FOR THIS CHAPTER: ${note.trim()}`,
     'Return JSON: "title"; "scenes": 2–5 scene cards, each with "summary", "pov", "place", "goal", "conflict", "turn", "cast" (names as in the Story Bible), "mature" ("none", "violence" or "sexual"), "words" (target), and "beats": 2–4 beats, each {"goal": what happens in it, "words": 400–700}.'].filter(Boolean).join('\n\n');
   const plan = await direct({ guard: { purpose: 'scene-cards' }, system: DIRECTOR_SYSTEM, prompt, schema: CARD_SCHEMA, kind: 'plan', signal });
   if (!plan || !Array.isArray(plan.scenes) || !plan.scenes.length) throw new Error('The director returned no scene cards. Try again, or plan the chapter by hand.');
+  return plan;
+  }
 
+  /** @param {any} plan */
+  async function writeScenes(plan) {
   const bible = minorGate.bibleFrom(novel);
   const sceneBeats = plan.scenes.map((/** @type {any} */ s) => pb.beats(s));
   /** @type {{ role: string, model: string, ms: number }[]} */
@@ -122,15 +143,17 @@ async function draftChapter(novel, { note = '' } = {}, deps) {
     const r = await deps.phase?.(want);
     if (r?.swapped) swaps.push({ role: want, model: r.model, ms: r.ms });
   };
-  let recent = ctx.prevText ? `${ctx.prevText}\n\n` : '';
-  const scenes = [];
+  let recent = state.recent;
+  const scenes = [...state.scenes];
   for (const [i, s] of plan.scenes.entries()) {
+    if (i < state.scenes.length) continue;   // finished before a restart
     const level = s.mature;
     const card = cardText(s, i, plan.scenes.length);
     const picked = require('./codex.cjs').select(ctx.codex, { text: [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal), pb.tail(recent, 2500)].join('\n'), chapter: ctx.nextNumber, budget: pb.LIMITS.codex });
     const codex = picked.filter(r => r.included).map(r => ({ name: r.name, text: r.text.replace(/^### .*\n/, '') }));
     const isPrivate = level !== 'none' && level !== 'violence';
-    const before = recent;
+    if (!state.beats.length) state.sceneStart = recent;
+    const before = state.sceneStart;
     const gate = async (/** @type {'before'|'after'} */ stage, output = '', quick = false, prior = recent) => {
       const r = await minorGate.check({ level, stage, cast: s.cast || [], bible, card, prior: pb.tail(prior, 2000), output, helper, quick });
       if ((isPrivate && !quick) || !r.ok) minorGate.record(novel, r.event);
@@ -140,8 +163,10 @@ async function draftChapter(novel, { note = '' } = {}, deps) {
     // once after it on the whole scene; between beats the bible and word checks run without the helper.
     if (isPrivate) { await switchTo('helper'); await gate('before'); }
     await switchTo('writer');
-    const beats = [];
+    /** @type {any[]} */
+    const beats = [...state.beats];
     for (const [j, b] of sceneBeats[i].entries()) {
+      if (j < beats.length) continue;   // written before a restart
       if (signal?.aborted) throw cancelled();
       await gate('before', '', true);
       const next = sceneBeats[i][j + 1]?.goal || sceneBeats[i + 1]?.[0]?.goal || 'The end of the chapter.';
@@ -157,14 +182,19 @@ async function draftChapter(novel, { note = '' } = {}, deps) {
       if (level === 'sexual') guard.registerExplicit(novel, out);
       recent += out;
       beats.push({ goal: b.goal, text: out, words: countWords(out), model, provenance: 'ai-generated' });
+      Object.assign(state, { beats, recent });
+      cp?.save(state);   // atomic: a crash from here on loses nothing up to this beat
     }
     const sceneText = beats.map(b => b.text).join('').trim();
     if (isPrivate) { await switchTo('helper'); await gate('after', sceneText, false, before); }   // blocked: the whole draft is dropped
     recent = `${recent.trimEnd()}\n\n`;   // the next scene starts a new paragraph (nothing pre-filled)
     scenes.push({ summary: s.summary, mature: level, cast: s.cast || [], beats, text: sceneText });
+    Object.assign(state, { scenes, beats: [], recent });
+    cp?.save(state);
   }
   const text = scenes.map(s => s.text).join('\n\n* * *\n\n');
   return { title: String(plan.title || `Chapter ${ctx.nextNumber}`), scenes, text, words: countWords(text), model, swaps };
+  }
 }
 
 /**
