@@ -37,7 +37,14 @@ export default function Brainstorm({ ctx, card, onActive }) {
   const run = p => p.catch(e => notify(e.message, 'error'));
   const patch = p => run(call('brainstorm.update', card.topic, dRef.current.id, p).then(setD));
   const shown = d ? d.cards.filter(c => c.round === d.round || d.picked.includes(c.id) || d.starred.includes(c.id)) : [];
-  const toggle = id => { const cur = dRef.current; if (!cur || cur.merged) return; patch({ picked: cur.picked.includes(id) ? cur.picked.filter(x => x !== id) : [...cur.picked, id] }); };
+  // Picks change on screen at once and in order (fast key presses must not overwrite each other); the server's
+  // reply is not applied, so an older reply can't undo a newer pick.
+  const toggle = id => {
+    const cur = dRef.current; if (!cur || cur.merged) return;
+    const next = { ...cur, picked: cur.picked.includes(id) ? cur.picked.filter(x => x !== id) : [...cur.picked, id] };
+    dRef.current = next; setD(next);
+    run(call('brainstorm.update', card.topic, cur.id, { picked: next.picked }));
+  };
   const saveComment = () => d && comment !== d.comment ? call('brainstorm.update', card.topic, d.id, { comment }).then(setD) : Promise.resolve(d);
   const merge = () => run(saveComment().then(() => call('brainstorm.merge', card.topic, dRef.current.id)));
 

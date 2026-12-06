@@ -60,3 +60,20 @@ test('blind mode hides the source until after the merge; "You decide" picks for 
     await expect(page.getByText(/You picked blind: card 5 by Claude, card 6 by Claude/)).toBeVisible();
   } finally { await app.close(); }
 });
+
+test('fast keys: 5, 6 and Enter right after each other keep both picks', async () => {
+  const { app, page, userData } = await launch({ width: 1600, height: 1000 });
+  const dir = path.join(userData, 'sample-novel', 'The Keeper’s Light');
+  try {
+    await openSamplePlan(page);
+    await page.getByRole('button', { name: 'Brainstorm 8 ideas' }).click();
+    await expect(page.locator('.bs-card:not(.skeleton)')).toHaveCount(8);
+    await page.locator('h2', { hasText: 'green lamp cost' }).click();
+    await page.keyboard.press('5');
+    await page.keyboard.press('6');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('textbox', { name: 'Merged entry' })).toBeVisible();
+    const file = JSON.parse(fs.readFileSync(path.join(dir, '.margin', 'inkwright', 'brainstorm', 'world.json'), 'utf8'));
+    expect(file.decisions[0].picked).toHaveLength(2);
+  } finally { await app.close(); }
+});
