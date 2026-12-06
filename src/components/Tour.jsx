@@ -18,6 +18,7 @@ export default function Tour({ id, step, setView, onStep, onEnd }) {
   const s = ch?.steps[step];
   const [rect, setRect] = useState(/** @type {DOMRect | null} */ (null));
   const [missing, setMissing] = useState(false);
+  const [cardH, setCardH] = useState(260);   // measured after render: long steps make the card taller
   const card = useRef(/** @type {HTMLDivElement | null} */ (null));
   const last = !!ch && step >= ch.steps.length - 1;
 
@@ -54,6 +55,7 @@ export default function Tour({ id, step, setView, onStep, onEnd }) {
   }, [id, step]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useLayoutEffect(() => { card.current?.focus(); }, [step]);
+  useLayoutEffect(() => { const h = card.current?.offsetHeight; if (h && h !== cardH) setCardH(h); });
 
   if (!ch || !s) return null;
   const onKey = (/** @type {React.KeyboardEvent} */ e) => {
@@ -62,13 +64,13 @@ export default function Tour({ id, step, setView, onStep, onEnd }) {
     else if (e.key === 'ArrowLeft') { e.preventDefault(); back(); }
   };
 
-  // the card goes beside the target where there is room, else below it, else in the middle
-  const W = 360, pad = 14, vw = window.innerWidth, vh = window.innerHeight;
-  let pos = { left: vw / 2 - W / 2, top: vh / 2 - 100 };
+  // the card goes beside the target where there is room, else below it, else in the middle; never past the window's bottom
+  const W = 360, pad = 14, vw = window.innerWidth, vh = window.innerHeight, maxTop = Math.max(12, vh - cardH - 12);
+  let pos = { left: vw / 2 - W / 2, top: Math.min(vh / 2 - 100, maxTop) };
   if (rect) {
-    if (rect.right + pad + W < vw) pos = { left: rect.right + pad, top: Math.min(Math.max(rect.top, 12), vh - 260) };
-    else if (rect.left - pad - W > 0) pos = { left: rect.left - pad - W, top: Math.min(Math.max(rect.top, 12), vh - 260) };
-    else pos = { left: Math.min(Math.max(rect.left, 12), vw - W - 12), top: Math.min(rect.bottom + pad, vh - 260) };
+    if (rect.right + pad + W < vw) pos = { left: rect.right + pad, top: Math.min(Math.max(rect.top, 12), maxTop) };
+    else if (rect.left - pad - W > 0) pos = { left: rect.left - pad - W, top: Math.min(Math.max(rect.top, 12), maxTop) };
+    else pos = { left: Math.min(Math.max(rect.left, 12), vw - W - 12), top: Math.min(rect.bottom + pad, maxTop) };
   }
 
   return (

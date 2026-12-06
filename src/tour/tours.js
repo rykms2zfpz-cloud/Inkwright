@@ -53,6 +53,15 @@ export const TOURS = [
       { id: 'prose', view: 'write', target: 'prose-check', title: 'Prose check', body: 'The Style tab now shows a prose check for the open chapter: a slop score (typical AI words and phrases per 1,000 words; under 8 is fine), how much repeats, and the phrases it found. It is a hint, not a grade.' },
     ],
   },
+  {
+    id: 'continuity',
+    title: 'Keep the story straight',
+    steps: [
+      { id: 'continuity', view: 'write', target: 'continuity', title: 'Continuity', body: 'After each chapter, Inkwright checks the facts it tracks: numbers that don’t add up, a dead character who acts, a name that is almost right, days out of order. Changes to the ledger wait here until you approve them, each with the sentence that shows it. Every chapter also gets a short summary written by your local model on this PC; for explicit chapters it is the only thing Claude ever sees.' },
+      { id: 'codex', view: 'write', target: 'codex', title: 'Codex', body: 'The codex holds what the writer must know about each character, place and thing, with other names (aliases) for it. An entry is sent to the writer only when its name or an alias comes up, or always if you pin it. Progressions change an entry from a given chapter on.' },
+      { id: 'inspector', view: 'write', target: 'context-inspector', title: 'What the writer saw', body: 'The Context tab shows, for each beat the local model wrote, which parts of your notes went into its prompt, how many tokens each took and why each codex entry was picked. Use it when the writer forgets something: you’ll see whether it was ever told.' },
+    ],
+  },
 ];
 
 /**

@@ -135,6 +135,12 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
   keeps the helper). Prose-eval harness (ADR 012: `npm run prose-eval` in CI, 12 golden cards with seeds, live mode
   for Ollama/KoboldCpp) and the chapter Prose check. Voice bake-off (blind pairs, local Elo, winner preset). Tour
   chapter "Pick and compare models", help, What's new 0.6.0. Next: M7.
+- **M7 done (PRs #14–#15, 2026-12-06):** continuity engine v2 (ADR 013: typed ledger in
+  `.margin/inkwright/continuity.json`, diffs with evidence quotes waiting for approval, deterministic validators for
+  arithmetic, rule bounds, status windows, near-miss names, day order and dead/absent characters acting), private
+  chapter summaries by the local helper (`summarySource: 'local'`; explicit chapters reach Claude only through them,
+  checked live with mistral-nemo:12b), codex v2 with aliases, activation, priority, budgets and progressions, and the
+  Context Inspector (ADR 014). Tour chapter "Keep the story straight", help, What's new 0.7.0. Next: M8 (ComfyUI).
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 

@@ -109,7 +109,7 @@ function land(novel, id) {
   const words = (body.match(/[\p{L}\p{N}’']+/gu) || []).length;
   const log = novel.load('chapter-log.json', []) || [];
   log.push({ number, path: rel, title: d.title, words, pov: 'main', ending: '', summary: scenes.map((/** @type {any} */ s) => s.summary).join(' '),
-    newNames: [], plantsPayoffs: [], openThreads: '', canonAdditions: [], interludeNext: false, date: new Date().toISOString(), source: 'director' });
+    newNames: [], plantsPayoffs: [], openThreads: '', canonAdditions: [], interludeNext: false, date: new Date().toISOString(), source: 'director', summarySource: 'card' });
   novel.store('chapter-log.json', log);
 
   // the deterministic continuity checks (ADR 013); the director's scene cards carry no ledger changes

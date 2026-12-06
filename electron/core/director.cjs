@@ -36,7 +36,8 @@ function context(novel) {
   const map = novel.load('roadmap.json', null) || {};
   const brief = novel.readData('brief.md') || md.toText(novel.exists('Story Bible.md') ? novel.read('Story Bible.md') : '');
   const voice = require('./voice.cjs').active(novel);
-  const log = novel.load('chapter-log.json', []) || [];
+  // Explicit chapters appear only through their local, non-explicit summary (HANDOFF Part 4 P0 item 1).
+  const log = require('./summary.cjs').forClaude(novel, novel.load('chapter-log.json', []) || []);
   const chapters = novel.chapters();
   const last = chapters.at(-1);
   const prevText = last ? novel.read(last.path).replace(/^#.*\n+/, '').trim() : '';

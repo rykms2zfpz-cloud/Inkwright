@@ -1,5 +1,12 @@
 # What's new
 
+## 0.7.0
+- **Continuity:** after each chapter, checks for numbers that don't add up, dead characters who act, near-miss names and days out of order. Ledger changes wait for your Approve, with the sentence that shows them.
+- **Codex** tab: aliases, when an entry is used, priority, size and changes from a chapter on.
+- **Context Inspector:** see exactly what the local writer was told for each beat, and why.
+- **Private chapter summaries:** your local model writes a short summary of each chapter on this PC; explicit chapters reach Claude only through it.
+- New tour chapter: **Keep the story straight**.
+
 ## 0.6.0
 - **Recommend models for my PC:** a writer and a helper that fit your graphics card, one-click download with the right settings, licenses shown.
 - **Voice bake-off:** 2–4 models write the same scene; you pick blind, the winner becomes your writer.

@@ -146,3 +146,9 @@ test('the sample novel comes with a plan in progress, and the brainstorm answers
   expect(rec['brainstorm.cards'].candidates.length).toBeGreaterThanOrEqual(9);   // Claude alone makes 8 in the tour
   for (const k of ['brainstorm.label', 'brainstorm.merge', 'brainstorm.decide', 'plan.turn']) expect(rec[k], k).toBeTruthy();
 });
+
+test('M7 has its own tour chapter: continuity, codex and the Context Inspector', () => {
+  const ch = TOURS.find(c => c.id === 'continuity');
+  expect(ch?.title).toBe('Keep the story straight');
+  expect(ch.steps.map(s => s.target)).toEqual(['continuity', 'codex', 'context-inspector']);
+});
