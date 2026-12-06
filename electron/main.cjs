@@ -279,6 +279,22 @@ async function saveDialog(title, defaultPath, filters) {
 }
 
 // ---------- the API the window calls ----------
+// ---------- images (M8, ADR 015/016): ComfyUI on this PC, one GPU job at a time ----------
+function comfyInstalls() {
+  const c = require('./comfy/client.cjs');
+  const s = settings.get();
+  return c.detect({ folders: [s.comfyPath, ...c.commonFolders()].filter(Boolean) });
+}
+async function comfyBase(/** @type {(m: string) => void} */ onStage) {
+  const c = require('./comfy/client.cjs');
+  const base = settings.get().comfyHost || c.DEFAULT;
+  const p = await c.probe(base);
+  if (p.running) return base;
+  const inst = comfyInstalls()[0];
+  if (!inst) throw new Error('ComfyUI was not found on this PC. Pick its folder in Settings › Images, or install ComfyUI Desktop from comfy.org.');
+  return c.start(inst, { port: Number(new URL(base).port) || 8188, onStage });
+}
+
 /** Runs the local helper's chapter summary as a background job. @param {any} n @param {string} rel */
 function summarizeJob(n, rel) {
   return jobs.start('summary', async job => {
@@ -531,6 +547,38 @@ const api = {
     r.summaryJob = summarizeJob(n, r.file).id;
     return r;
   },
+  'images.status': async () => {
+    const c = require('./comfy/client.cjs');
+    const s = settings.get();
+    const base = s.comfyHost || c.DEFAULT;
+    const installs = comfyInstalls();
+    const probe = await c.probe(base);
+    if (!probe.running) return { installs, probe, picks: null };
+    const art = require('./comfy/art.cjs');
+    const m = await c.models(base);
+    const picks = Object.fromEntries(Object.keys(art.STYLES).map(st => { const x = art.pickModel(m, { style: st, monetizing: s.monetize !== false }); return [st, x && { id: x.id, title: x.title, file: x.file, license: x.license }]; }));
+    return { installs, probe, picks, counts: { checkpoints: m.checkpoints.length, diffusion: m.diffusion_models.length, loras: m.loras.length } };
+  },
+  'images.start': () => jobs.start('comfy', async job => { job.result = { base: await comfyBase(m => job.setStage(m)) }; job.setStage('ComfyUI is running.'); }).snapshot(),
+  'images.portrait': (/** @type {string} */ name, /** @type {{ extra?: string, style?: string }} */ o = {}) => jobs.start('image', async job => {
+    const n = need();
+    const s = settings.get();
+    const base = await comfyBase(m => job.setStage(m));
+    job.setStage(`Painting a portrait of ${name}`);
+    job.result = await require('./comfy/art.cjs').renderPortrait(n, name, { style: o.style || n.settings.imageStyle || s.imageStyle, monetizing: s.monetize !== false, extra: o.extra || '' }, {
+      base, queue: require('./comfy/gpuQueue.cjs').queue(), signal: job.signal, onStage: m => job.setStage(m),
+      onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
+    });
+    job.setStage(`Saved ${job.result.file}`);
+  }).snapshot(),
+  'images.cast': () => {
+    const n = need();
+    const art = require('./comfy/art.cjs');
+    return require('./ai/minorGate.cjs').bibleFrom(n).map(b => { const p = art.portraitPrompt(n, b.name, {}); return { name: b.name, age: b.age, look: b.appearance, ok: p.ok, message: p.ok ? '' : /** @type {any} */ (p).message }; });
+  },
+  'images.gallery': () => require('./comfy/art.cjs').gallery(need()),
+  'images.reference': (/** @type {string} */ file) => require('./comfy/art.cjs').setReference(need(), file),
+  'images.data': (/** @type {string} */ file) => { const n = need(); if (!/^Art\/[^\\:]+\.png$/i.test(file) || file.includes('..')) throw new Error('Not an image in Art/.'); return `data:image/png;base64,${fs.readFileSync(n.abs(file)).toString('base64')}`; },
   'chapter.summarize': (/** @type {string} */ rel) => summarizeJob(need(), rel).snapshot(),
   // Continuity v2 (M7, ADR 013): typed ledger, diffs to approve, deterministic checks
   'continuity.state': () => { const s = require('./core/continuity.cjs').load(need()); return { ...s, snapshots: undefined, pending: s.diffs.filter((/** @type {any} */ d) => d.status === 'pending') }; },

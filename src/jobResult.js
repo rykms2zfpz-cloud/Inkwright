@@ -1,0 +1,12 @@
+// What the job dock shows for a finished job (HANDOFF 8.1).
+
+export const KIND = {
+  draft: 'Drafting with the local writer', write: 'Writing a chapter', loop: 'Auto-write', plan: 'Planning', brainstorm: 'Brainstorming',
+  bakeoff: 'Voice bake-off', reconcile: 'Checking your rules', map: 'Mapping chapters', revise: 'Revising', agent: 'Claude agent', download: 'Download',
+  image: 'Painting a picture', comfy: 'Starting ComfyUI', summary: 'Chapter summary',
+};
+
+/** True when a finished job made a chapter the author can open (not a picture or a summary). @param {any} job */
+export function chapterResult(job) {
+  return !!job && job.status !== 'running' && typeof job.result?.file === 'string' && /\.md$/i.test(job.result.file);
+}

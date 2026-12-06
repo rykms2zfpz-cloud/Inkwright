@@ -16,6 +16,9 @@ const DEFAULTS = {
   writerBackend: 'ollama',        // 'ollama' or 'koboldcpp' (optional: DRY, XTC and the slop-phrase ban)
   koboldHost: 'http://127.0.0.1:5001',
   koboldTemplate: 'mistral',      // the chat template of the GGUF KoboldCpp runs
+  comfyHost: 'http://127.0.0.1:8188', // ComfyUI on this PC only (HANDOFF Part 5.1)
+  comfyPath: '',                  // the ComfyUI folder the author picked; '' = look in the usual places
+  imageStyle: 'painterly',        // painterly | anime | realistic (Part 14: painterly fantasy)
   monetize: true,                 // the book earns money (Patreon, KDP): hide non-commercial models (Part 14)
   brainstormBlind: false,         // hide which model wrote each brainstorm card (HANDOFF 2.2)
   numCtx: 16384,                  // Nemo-class models stay coherent to ~16K (RULER), HANDOFF Part 4 #3

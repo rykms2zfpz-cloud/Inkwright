@@ -75,3 +75,8 @@ test("M7 features are in the Write help, and What's new 0.7.0 matches package.js
   for (const f of ['Continuity', 'Codex', 'Context Inspector', 'Keep the story straight']) expect(wn).toContain(f);
   expect(JSON.parse(fs.readFileSync('package.json', 'utf8')).version).toBe('0.7.0');
 });
+
+test('M8: the Images help explains ComfyUI, styles, the adult-only rule and the gallery', () => {
+  const p = read('images');
+  for (const f of ['Start ComfyUI', 'Settings › Images', 'Painterly fantasy', 'non-commercial', '18', 'safe-for-work', 'real person', 'Art/Characters', 'Use as reference', '127.0.0.1']) expect(p).toContain(f);
+});
