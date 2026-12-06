@@ -1,6 +1,7 @@
 # What's new
 
-## 0.13.0
+## 1.0.0
+Inkwright 1.0: everything from planning to publishing, now with a map of your story and a check of the programs on your PC.
 - **Story graph**: a new view with every chapter, character, place, event and thread of your story as one map, like Obsidian’s graph view. **Save as Obsidian notes** writes it as linked notes into the Story Notes folder, so you can open your novel in Obsidian. New tour steps in **Keep the story straight**.
 - **Programs on this PC**: the first step of the setup (and Settings › Programs) shows which programs Inkwright works best with are installed (Ollama and a writer model, Claude Code, ComfyUI and an image model) and installs the missing ones with one click. New tour step: **Programs on this PC**.
 - **Shared model folders**: the setup check also finds image models ComfyUI reads from another folder through `extra_model_paths.yaml` (for example a Forge or A1111 models folder).
