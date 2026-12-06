@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { call, fmt } from '../api.js';
 import CoverStudio from './CoverStudio.jsx';
+import AplusContent from './AplusContent.jsx';
 
 export default function Book({ ctx }) {
   const { novel, notify } = ctx;
@@ -54,6 +55,7 @@ export default function Book({ ctx }) {
         </section>
       </div>
       <CoverStudio ctx={ctx} />
+      <AplusContent ctx={ctx} />
       {preview && <div className="modal" onClick={() => setPreview(null)}><div className="modal-body wide" onClick={e => e.stopPropagation()}><header><h2>Print preview</h2><button className="icon" onClick={() => setPreview(null)}>×</button></header><iframe title="preview" className="print-preview" sandbox="" srcDoc={preview} /></div></div>}
     </div>
   );

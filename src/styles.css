@@ -545,6 +545,10 @@ ul.ctx-codex li { margin: 3px 0; }
 .image-pair figure { margin: 0; }
 .image-pair img, .image-pair .art-placeholder { width: 100%; height: auto; max-height: 70vh; object-fit: contain; display: block; }
 .cover-studio { margin-top: 16px; }
+.aplus { margin-top: 16px; }
+.aplus-preview { display: block; margin: 10px 0; max-width: 100%; height: auto; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+.aplus-preview.single, .aplus-preview.three { width: 300px; }
+.aplus-notes { margin: 6px 0; padding-left: 18px; }
 .cover-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .cover-grid h3 { margin: 16px 0 6px; font-size: 15px; }
 .cover-dims { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0; }

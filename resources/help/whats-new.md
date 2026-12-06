@@ -2,6 +2,7 @@
 
 ## 0.12.0
 - **Series look** in Book › Cover studio: save one look for a whole series (series name, title colour, position and size, art style) and give it to every book, each with its own accent colour. Inkwright tells you when a cover drifts from the series, and the **Series overview** shows all the covers side by side.
+- **A+ content** in Book: your pictures cut to the A+ module sizes KDP gives (wide banner, single and three images), under 2 MB at 300 DPI, and a check of your A+ text against KDP's rules (no prices, "free", "#1", links …).
 - **Image bake-off** in Images: your image models paint the same picture, you pick the better one in blind pairs, and the winner becomes the model for that style. Shows how many seconds each model needs per picture.
 
 ## 0.11.0

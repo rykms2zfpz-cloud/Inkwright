@@ -84,6 +84,7 @@ export const TOURS = [
       { id: 'size', view: 'book', target: 'cover-size', title: 'The size KDP wants', body: 'Pick the trim size and paper and enter the page count of your interior. Inkwright works out the spine and the full wrap with bleed, with KDP’s own formulas. Spine text only appears above 79 pages.' },
       { id: 'preview', view: 'book', target: 'cover-preview', title: 'Check the thumbnail', body: 'Most readers see your cover about 100 pixels tall in Amazon’s search results. The preview shows it at that size, and warns you when the title is too small or too faint.' },
       { id: 'export', view: 'book', target: 'cover-export', title: 'Export for KDP', body: 'Saves the Kindle cover (1600 × 2560 JPEG) and the paperback cover (PDF) in Upload/Covers and measures both. Art from a model that doesn’t allow commercial use is refused. Inkwright never uploads anything for you.' },
+      { id: 'aplus', view: 'book', target: 'aplus', title: 'A+ content', body: 'Further down your Amazon page there is room for extra pictures and text. Pick a module and one of your pictures: Inkwright cuts it to the exact size KDP wants. Paste your A+ text to check it against KDP’s rules. You upload it yourself once the book is live.' },
     ],
   },
   {

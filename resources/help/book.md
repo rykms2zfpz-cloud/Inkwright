@@ -32,4 +32,25 @@ Make every book of a series look like it belongs to the same series.
 
 **Sharp print:** if ComfyUI has an upscale model (for example 4x-UltraSharp in `models/upscale_models`), cover art is enlarged 4× after painting, enough for 300 DPI print. Without one, the cover still works, but the print may look soft and Inkwright tells you.
 
+## A+ content
+
+A+ content is the extra pictures and text further down your book's Amazon page. You add it yourself in KDP's
+**A+ Content Manager** (KDP › Marketing), and only once the book is live or on pre-order. Inkwright prepares the files;
+it never uploads anything.
+
+1. **Module.** Inkwright offers the modules whose sizes KDP publishes: the wide banner (*Image & text overlay*,
+   1940 × 600 px), the *Single left image* (600 × 600 px) and *Three images and text* (three pictures of 600 × 600 px;
+   pick the picture number for each).
+2. **Picture.** Any picture Inkwright painted (Images or the Cover studio). Story moments make good banners. Avoid
+   your cover picture: KDP wants A+ pictures that aren't on the page already, and Inkwright warns you.
+3. **Keep the** top, middle or bottom: which part of a tall picture stays in a wide module.
+4. **Export for A+** saves the picture at exactly the module's size (Amazon doesn't resize), as a JPEG under 2 MB,
+   marked 300 DPI, into `Upload/A+ Content`. A picture with too few pixels gets a "soft" or "blurry" warning.
+5. **Check your A+ text.** Paste your headlines and text. Inkwright lists what KDP's A+ guidelines don't allow: prices,
+   promotions (free, bonus, buy now, Kindle Unlimited), time words (now, new, latest, on sale), boasts (#1,
+   bestselling), links, contact details, customer reviews, words in capitals, and digits for numbers under 10. These
+   are hints: KDP's reviewers decide.
+
+**No words in the pictures.** The words go in Amazon's text boxes, where they stay sharp on phones.
+
 See also: [Publish](publish.md), [Images](images.md).

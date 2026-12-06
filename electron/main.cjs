@@ -362,6 +362,27 @@ function imageBakeView(r) {
   return { ...ib.blind(r), standings: r.done ? ib.standings(app.getPath('userData'), r) : null };
 }
 
+/**
+ * A picture from the novel's Art folder cropped and sized for an A+ module. Selling the book is commercial use, so the
+ * cover's license block applies (ADR 018). @param {any} n @param {{ module: string, file: string, focus: string }} o
+ */
+function aplusImage(n, o) {
+  const { nativeImage } = require('electron');
+  const ap = require('./core/aplus.cjs');
+  const module = ap.MODULES.find(m => m.id === o?.module);
+  if (!module) throw new Error('Pick an A+ module.');
+  const art = require('./core/coverExport.cjs').coverArt(n, String(o.file || ''));
+  if (!art) throw new Error('Pick a picture.');
+  const src = nativeImage.createFromPath(art.abs);
+  if (src.isEmpty()) throw new Error(`The picture ${art.rel} could not be read.`);
+  const size = src.getSize();
+  const focus = ['top', 'middle', 'bottom'].includes(o.focus) ? o.focus : 'middle';
+  const img = src.crop(ap.cropRect(size, module, focus)).resize({ width: module.width, height: module.height, quality: 'best' });
+  const warnings = ap.sourceWarnings(size, module, focus);
+  if (art.rel === require('./core/coverExport.cjs').spec(n).art) warnings.push('This is your cover picture. KDP wants A+ pictures that aren’t already on the page, so pick another one.');
+  return { img, module, warnings };
+}
+
 /** Style, license filter and the bake-off winner for the novel's images. @param {any} n @param {string} [style] */
 function imageOpts(n, style) {
   const s = settings.get();
@@ -893,6 +914,33 @@ const api = {
       if (b.file) { const img = nativeImage.createFromPath(b.file); if (!img.isEmpty()) image = `data:image/jpeg;base64,${img.resize({ height: 640, quality: 'best' }).toJPEG(85).toString('base64')}`; }
       return { number: b.number, title: b.title, folder: b.folder, gone: b.gone, image, current: !!novel && path.resolve(b.folder).toLowerCase() === path.resolve(novel.root).toLowerCase() };
     });
+  },
+  // A+ content (ADR 028): pictures cropped to KDP's module sizes, under 2 MB at 300 DPI, and a text check; never uploaded
+  'aplus.get': () => {
+    const n = need();
+    const ap = require('./core/aplus.cjs');
+    const pics = require('./comfy/art.cjs').gallery(n).map((/** @type {any} */ g) => ({ file: g.file, kind: g.kind, license: g.license, title: g.title || g.character || g.book || '' }));
+    let exported = [];
+    try { exported = fs.readdirSync(n.abs('Upload/A+ Content')).filter(f => /.jpe?g$/i.test(f)); } catch { /* nothing exported yet */ }
+    return { modules: ap.MODULES, pictures: pics, coverArt: require('./core/coverExport.cjs').spec(n).art || '', exported };
+  },
+  'aplus.check': (/** @type {string} */ text) => require('./core/aplus.cjs').checkText(text),
+  'aplus.preview': (/** @type {{ module: string, file: string, focus: string }} */ o) => {
+    const r = aplusImage(need(), o);
+    return { image: `data:image/jpeg;base64,${r.img.resize({ width: Math.min(r.module.width, 640), quality: 'best' }).toJPEG(85).toString('base64')}`, warnings: r.warnings };
+  },
+  'aplus.export': (/** @type {{ module: string, file: string, focus: string, slot?: number }} */ o) => {
+    const n = need();
+    const ap = require('./core/aplus.cjs');
+    const r = aplusImage(n, o);
+    const bytes = ap.fitUnder(q => ap.setDpi(r.img.toJPEG(q), ap.DPI), ap.MAX_BYTES);
+    const problems = ap.checkFile(bytes, r.module);
+    if (problems.length) throw new Error(`Nothing was saved: ${problems.join(' ')}`);
+    const book = require('./core/novel.cjs').safeName(require('./core/coverExport.cjs').spec(n).title || n.title());
+    const slot = r.module.count > 1 ? ` ${Math.max(1, Math.min(r.module.count, Number(o.slot) || 1))}` : '';
+    const file = `Upload/A+ Content/${book} - ${r.module.id}${slot}.jpg`;
+    n.writeRaw(file, bytes);
+    return { file, kb: Math.round(bytes.length / 1024), warnings: r.warnings };
   },
   'chapter.summarize': (/** @type {string} */ rel) => summarizeJob(need(), rel).snapshot(),
   // Continuity v2 (M7, ADR 013): typed ledger, diffs to approve, deterministic checks
