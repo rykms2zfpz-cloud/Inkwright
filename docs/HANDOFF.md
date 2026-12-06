@@ -110,6 +110,10 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
   pages (F1) and What's new, views loaded on demand (start-up JS 1161 → 262 kB, budget in `npm run check`), reload
   keeps the open novel, Ollama models in Settings. Tests: 128 unit, 21 E2E (`npm run e2e`, also in CI on Windows),
   including tour chapter 1 end to end and the ultrawide checks of acceptance scenario 18. Next: M4 (`docs/NEXT-SESSION.md`).
+- **M4 part 1 (branch `m4-pipeline`, 2026-12-06):** minor gate (ADR 005: Story Bible ages with aliases, English +
+  German word scan, local helper; before/after each beat and at every export; log without text), a fail-closed fix for
+  a damaged `mature.json`, promptBuilder + director + `ollama.generate` raw mode (ADR 006): a whole chapter is drafted
+  offline with stubs and nothing is saved. Next: model residency between phases, diff review, provenance v1, tour/help.
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 
