@@ -104,7 +104,7 @@ function land(novel, id) {
   const rel = novel.nextChapterPath(d.title);
   // Explicit first: the chapter is fenced off from Claude before its text exists (claudeGuard, ADR 004).
   if (scenes.some((/** @type {any} */ s) => s.mature === 'sexual')) guard.setLevel(novel, rel, 'sexual');
-  novel.write(rel, `# ${d.title}\n\n${body}\n`, 'claude', `Drafted by the local writer (ai:local:${d.model}), accepted in review`);
+  novel.write(rel, `# ${d.title}\n\n${body}\n`, 'claude', `Drafted by the local writer (ai:local:${d.model}), accepted in review`, { provenance: { model: d.model, kind: 'ai-generated' } });
 
   const words = (body.match(/[\p{L}\p{N}’']+/gu) || []).length;
   const log = novel.load('chapter-log.json', []) || [];
