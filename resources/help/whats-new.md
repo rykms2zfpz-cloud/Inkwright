@@ -2,6 +2,7 @@
 
 ## 0.12.0
 - **Series look** in Book › Cover studio: save one look for a whole series (series name, title colour, position and size, art style) and give it to every book, each with its own accent colour. Inkwright tells you when a cover drifts from the series, and the **Series overview** shows all the covers side by side.
+- **Image bake-off** in Images: your image models paint the same picture, you pick the better one in blind pairs, and the winner becomes the model for that style. Shows how many seconds each model needs per picture.
 
 ## 0.11.0
 - Better for screen reader users: the writing page, the panel edge and the buttons in the chapter list and library are now named and easy to reach. See [Keyboard shortcuts](keyboard.md).

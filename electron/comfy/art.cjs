@@ -53,27 +53,37 @@ function fill(workflow, values) {
   return walk(workflow);
 }
 
+/** @typedef {{ checkpoints: string[], diffusion_models: string[], vae: string[], text_encoders: string[], nodes: string[] }} Installed */
+
 /**
- * The best installed model for a style, with the files it needs; null if none fits.
- * @param {{ checkpoints: string[], diffusion_models: string[], vae: string[], text_encoders: string[], nodes: string[] }} installed
- * @param {{ style?: string, monetizing?: boolean }} o
+ * A catalog model with the installed files it needs, or null when it can't run here (files, nodes, template missing).
+ * @param {any} m @param {Installed} installed
  */
-function pickModel(installed, { style = 'painterly', monetizing = true } = {}) {
-  const tpl = new Map(templates().map(t => [t.id, t]));
-  for (const m of catalog()) {
-    if (!m.template || !(m.styles || []).includes(style)) continue;
-    if (monetizing && m.nonCommercial) continue;
-    const t = tpl.get(m.template);
-    if (!t || t.nodes.some((/** @type {string} */ n) => (t.customNodes || []).some(c => c.node === n) && !installed.nodes.includes(n))) continue;
-    const pool = t.nodes.includes('CheckpointLoaderSimple') ? installed.checkpoints : installed.diffusion_models;
-    const file = pool.find(f => f.toLowerCase().includes(m.match) && f.toLowerCase().endsWith(m.ext));
-    if (!file) continue;
-    const textEncoder = m.needs?.textEncoder ? installed.text_encoders.find(f => new RegExp(m.needs.textEncoder, 'i').test(f)) : '';
-    const vae = m.needs?.vae ? installed.vae.find(f => new RegExp(m.needs.vae, 'i').test(f)) : '';
-    if ((m.needs?.textEncoder && !textEncoder) || (m.needs?.vae && !vae)) continue;
-    return { ...m, file, textEncoder: textEncoder || '', vae: vae || '' };
-  }
-  return null;
+function resolve(m, installed) {
+  const t = m.template && templates().find(x => x.id === m.template);
+  if (!t || t.nodes.some((/** @type {string} */ n) => (t.customNodes || []).some(c => c.node === n) && !installed.nodes.includes(n))) return null;
+  const pool = t.nodes.includes('CheckpointLoaderSimple') ? installed.checkpoints : installed.diffusion_models;
+  const file = pool.find(f => f.toLowerCase().includes(m.match) && f.toLowerCase().endsWith(m.ext));
+  if (!file) return null;
+  const textEncoder = m.needs?.textEncoder ? installed.text_encoders.find(f => new RegExp(m.needs.textEncoder, 'i').test(f)) : '';
+  const vae = m.needs?.vae ? installed.vae.find(f => new RegExp(m.needs.vae, 'i').test(f)) : '';
+  if ((m.needs?.textEncoder && !textEncoder) || (m.needs?.vae && !vae)) return null;
+  return { ...m, file, textEncoder: textEncoder || '', vae: vae || '' };
+}
+
+/** The installed catalog models that can paint a style (non-commercial ones hidden when monetizing). @param {Installed} installed @param {{ style?: string, monetizing?: boolean }} o */
+function runnable(installed, { style = 'painterly', monetizing = true } = {}) {
+  return catalog().filter(m => (m.styles || []).includes(style) && !(monetizing && m.nonCommercial)).map(m => resolve(m, installed)).filter(Boolean);
+}
+
+/**
+ * The best installed model for a style, with the files it needs; null if none fits. `prefer` (the image bake-off's
+ * winner for this style) goes first when it can run; otherwise the catalog order decides.
+ * @param {Installed} installed @param {{ style?: string, monetizing?: boolean, prefer?: string }} o
+ */
+function pickModel(installed, { style = 'painterly', monetizing = true, prefer = '' } = {}) {
+  const all = runnable(installed, { style, monetizing });
+  return all.find(m => m.id === prefer) || all[0] || null;
 }
 
 /**
@@ -135,15 +145,15 @@ function freeName(novel, dir, base) {
  * with its sidecar (never over an existing file).
  * @param {any} novel
  * @param {{ kind: string, build: (promptStyle: 'natural' | 'tags') => any, dir: string, landscape?: boolean, tall?: boolean, side?: Record<string, any> }} what
- * @param {{ style?: string, monetizing?: boolean }} o
+ * @param {{ style?: string, monetizing?: boolean, prefer?: string }} o
  * @param {{ base: string, queue: { run: (kind: 'comfy', fn: () => Promise<any>) => Promise<any> }, models?: any, seed?: () => number, now?: () => Date, signal?: AbortSignal, onProgress?: (p: any) => void, onStage?: (m: string) => void, upscaleMs?: number }} deps
  */
-async function render(novel, what, { style = 'painterly', monetizing = true } = {}, deps) {
+async function render(novel, what, { style = 'painterly', monetizing = true, prefer = '' } = {}, deps) {
   const client = require('./client.cjs');
   const first = what.build('natural');
   if (!first.ok) throw appError('IMAGE_BLOCKED', first.message);
   const installed = deps.models || await client.models(deps.base);
-  const model = pickModel(installed, { style, monetizing });
+  const model = pickModel(installed, { style, monetizing, prefer });
   if (!model) throw appError('IMAGE_NO_MODEL', `No installed image model fits the “${style}” style${monetizing ? ' for a book you sell' : ''}. The Images view lists what to install.`);
   const p = what.build(model.promptStyle);
   if (!p.ok) throw appError('IMAGE_BLOCKED', p.message);
@@ -219,10 +229,10 @@ function character(novel, name) {
   return minorGate.bibleFrom(novel).find(b => b.name.toLowerCase() === k || b.aliases.some(a => a.toLowerCase() === k));
 }
 
-/** Renders one portrait of a Story Bible character. @param {any} novel @param {string} name @param {{ style?: string, monetizing?: boolean, extra?: string }} o @param {any} deps */
-function renderPortrait(novel, name, { style = 'painterly', monetizing = true, extra = '' } = {}, deps) {
+/** Renders one portrait of a Story Bible character. @param {any} novel @param {string} name @param {{ style?: string, monetizing?: boolean, extra?: string, prefer?: string }} o @param {any} deps */
+function renderPortrait(novel, name, { style = 'painterly', monetizing = true, extra = '', prefer = '' } = {}, deps) {
   const who = character(novel, name)?.name || name;
-  return render(novel, { kind: 'portrait', build: ps => portraitPrompt(novel, name, { style, extra, promptStyle: ps }), dir: `Art/Characters/${safeName(who)}`, side: { character: who } }, { style, monetizing }, deps);
+  return render(novel, { kind: 'portrait', build: ps => portraitPrompt(novel, name, { style, extra, promptStyle: ps }), dir: `Art/Characters/${safeName(who)}`, side: { character: who } }, { style, monetizing, prefer }, deps);
 }
 
 // ---------- moments (HANDOFF Part 5.4 step 1) ----------
@@ -280,7 +290,7 @@ function momentPrompt(novel, id, { style = 'painterly', promptStyle = 'natural' 
   return { ok: true, positive, negative: NEGATIVE, width: 1216, height: 832 };
 }
 
-/** Renders a story moment into Art/Chapters/<chapter>/. @param {any} novel @param {string} id @param {{ style?: string, monetizing?: boolean }} o @param {any} deps */
+/** Renders a story moment into Art/Chapters/<chapter>/. @param {any} novel @param {string} id @param {{ style?: string, monetizing?: boolean, prefer?: string }} o @param {any} deps */
 function renderMoment(novel, id, o = {}, deps) {
   const e = ((novel.load('roadmap.json', null) || {}).nodes || []).find((/** @type {any} */ n) => n.id === id) || {};
   const chapter = String(e.chapter || 'Story').split('/').pop().replace(/\.md$/i, '');
@@ -329,11 +339,11 @@ function coverPrompt(novel, { idea = '', style = 'painterly', promptStyle = 'nat
   return { ok: true, positive, negative: COVER_NEGATIVE, ...tallSize({ width: 832, height: 1216 }) };
 }
 
-/** Renders cover art into Art/Covers/<book>/. @param {any} novel @param {{ book: string, idea: string, style?: string, monetizing?: boolean, titlePosition?: 'top' | 'bottom' }} o @param {any} deps */
+/** Renders cover art into Art/Covers/<book>/. @param {any} novel @param {{ book: string, idea: string, style?: string, monetizing?: boolean, prefer?: string, titlePosition?: 'top' | 'bottom' }} o @param {any} deps */
 function renderCover(novel, o, deps) {
   const book = String(o.book || '').trim() || 'Cover';
   return render(novel, { kind: 'cover', tall: true, build: ps => coverPrompt(novel, { idea: o.idea, style: o.style, promptStyle: ps, titlePosition: o.titlePosition }), dir: `Art/Covers/${safeName(book)}`,
-    side: { book, idea: o.idea, titlePosition: o.titlePosition || 'top' } }, { style: o.style, monetizing: o.monetizing }, deps);
+    side: { book, idea: o.idea, titlePosition: o.titlePosition || 'top' } }, { style: o.style, monetizing: o.monetizing, prefer: o.prefer }, deps);
 }
 
 /** Every image under Art/ that has a sidecar, newest first. @param {any} novel */
@@ -375,4 +385,4 @@ function setReference(novel, file) {
   return `${dir}/ref.png`;
 }
 
-module.exports = { templates, catalog, modelsFor, fill, pickModel, portraitPrompt, refusal, renderPortrait, moments, momentPrompt, renderMoment, coverPrompt, renderCover, tallSize, pickUpscaler, pngSize, gallery, setReference, STYLES, NEGATIVE };
+module.exports = { templates, catalog, modelsFor, fill, pickModel, resolve, runnable, portraitPrompt, refusal, renderPortrait, moments, momentPrompt, renderMoment, coverPrompt, renderCover, tallSize, pickUpscaler, pngSize, gallery, setReference, STYLES, NEGATIVE };

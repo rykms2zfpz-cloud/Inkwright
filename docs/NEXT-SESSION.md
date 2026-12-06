@@ -34,7 +34,8 @@
 | M11 part 2 | merged (PR #26): perf budgets (ADR 024): generated 1M-word novel, `npm run perf`, nightly CI; start 0.40 s, switch 12 ms, typing p95 6.9 ms, memory 356 MB |
 | M11 part 3 | merged (PR #27): crash reports (ADR 025): redacted, kept on this PC, Settings › Crash reports (look, copy, delete), notice on next start; nothing is sent |
 | After M11 | merged: PR #28 (left-over ComfyUI cleanup, a Linux/macOS safety net), PR #29 (nightly perf window size; GitHub numbers in ADR 024), PR #31 (nightly typing budget 24 ms on GitHub's slower runner only: it measured 15.7 and 16.3 ms on the same code) |
-| Later polish 1 | series branding presets (ADR 026): Book › Cover studio › Series look; preset on the PC + copy in `.margin/inkwright/covers/series.json`, accent per book, drift check, read-only series overview; version 0.12.0 |
+| Later polish 1 | series branding presets (ADR 026): Book › Cover studio › Series look; preset on the PC + copy in `.margin/inkwright/covers/series.json`, accent per book, drift check, read-only series overview; version 0.12.0 (PR #32) |
+| Later polish 2 | image bake-off (ADR 027): Images › Image bake-off; blind pairs of pictures from 2–4 installed models of one style, image Elo + seconds per picture in the profile, the winner goes first for the style (`settings.imageModels`). Checked live: Z-Image Turbo GGUF vs Juggernaut XL, 4 pictures in ~70 s |
 | Tests | about 390 unit tests, 44 E2E (+ `npm run perf`), `npm run check` green |
 | This PC | Ollama (mistral-nemo:12b, qwen3:14b, cydonia 24B); ComfyUI 0.44.0 at `E:/StableDiffusion/ComfyUI` (venv, started by Inkwright hidden on 127.0.0.1:8188, log in `<profile>/logs/comfyui.log`), models shared from `E:/StableDiffusion/sd-webui-forge-neo/models` through `extra_model_paths.yaml` (Z-Image Turbo GGUF, Juggernaut XL, Nova Anime XL, Wan 2.2 i2v, 4x-UltraSharp and 4x-AnimeSharp upscalers), AnimateDiff, ComfyUI-GGUF and VideoHelperSuite custom nodes |
 
@@ -49,8 +50,8 @@ Known ComfyUI quirk (ADR 019): loading an upscaler in the same workflow as Z-Ima
    least room. Crash reports could later be sent to an EU service (ADR 025) once the author picks one.
    The HANDOFF milestones end with M11: next are the "later polish" items below and the author's to-do list. Accessibility: run `A11Y_DUMP=<file> npx playwright test
    test/e2e/a11y.e2e.mjs` to list colour pairs; moderate/minor axe findings are not enforced yet.
-3. Later polish, in the author's order: ~~series branding presets~~ (done, ADR 026), then an **image bake-off** like the
-   voice bake-off, then **A+ content images**. Scenes that use a character's reference picture need an edit /
+3. Later polish, in the author's order: ~~series branding presets~~ (done, ADR 026), ~~image bake-off~~ (done, ADR 027), then
+   **A+ content images**. Scenes that use a character's reference picture need an edit /
    IP-Adapter model: tell the author which model and its size, and wait for their OK before downloading.
    Possible later: a font-pair choice in the series preset (only Cinzel + EB Garamond ship today).
 Every milestone needs tour steps, help pages and What's new (HANDOFF Part 16.4).

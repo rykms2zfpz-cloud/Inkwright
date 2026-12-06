@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Clips from './Clips.jsx';
+import ImageBakeOff from '../components/ImageBakeOff.jsx';
 import { call } from '../api.js';
 
 const STYLE_NAMES = { painterly: 'Painterly fantasy', anime: 'Anime / light novel', realistic: 'Realistic' };
@@ -83,6 +84,11 @@ License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) retu
           ))}
         </details>}
         <p className="small muted">The graphics card does one big job at a time: your local writer model is unloaded before a picture is painted, and ComfyUI is emptied afterwards.</p>
+      </section>
+
+      <section className="panel" data-tour="images-bakeoff">
+        <h3>Image bake-off</h3>
+        <ImageBakeOff ctx={ctx} style={style} styleName={STYLE_NAMES[style]} canStart={!!running} onPick={loadStatus} />
       </section>
 
       <section className="panel" data-tour="images-cast">

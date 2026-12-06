@@ -356,6 +356,19 @@ function releaseState(n) {
   };
 }
 
+/** A bake-off run as the window sees it: blind while judging, with standings once done. @param {any} r */
+function imageBakeView(r) {
+  const ib = require('./comfy/imageBakeoff.cjs');
+  return { ...ib.blind(r), standings: r.done ? ib.standings(app.getPath('userData'), r) : null };
+}
+
+/** Style, license filter and the bake-off winner for the novel's images. @param {any} n @param {string} [style] */
+function imageOpts(n, style) {
+  const s = settings.get();
+  const st = style || n.settings.imageStyle || s.imageStyle;
+  return { style: st, monetizing: s.monetize !== false, prefer: s.imageModels?.[st] || '' };
+}
+
 /** Everything the Cover studio shows: the design, sizes for KDP, the art and its warnings. @param {any} n */
 function coverState(n) {
   const ce = require('./core/coverExport.cjs');
@@ -716,16 +729,15 @@ const api = {
     if (!probe.running) return { installs, probe, picks: null };
     const art = require('./comfy/art.cjs');
     const m = await c.models(base);
-    const picks = Object.fromEntries(Object.keys(art.STYLES).map(st => { const x = art.pickModel(m, { style: st, monetizing: s.monetize !== false }); return [st, x && { id: x.id, title: x.title, file: x.file, license: x.license }]; }));
+    const picks = Object.fromEntries(Object.keys(art.STYLES).map(st => { const x = art.pickModel(m, { style: st, monetizing: s.monetize !== false, prefer: s.imageModels?.[st] }); return [st, x && { id: x.id, title: x.title, file: x.file, license: x.license }]; }));
     return { installs, probe, picks, counts: { checkpoints: m.checkpoints.length, diffusion: m.diffusion_models.length, loras: m.loras.length } };
   },
   'images.start': () => jobs.start('comfy', async job => { job.result = { base: await comfyBase(m => job.setStage(m)) }; job.setStage('ComfyUI is running.'); }).snapshot(),
   'images.portrait': (/** @type {string} */ name, /** @type {{ extra?: string, style?: string }} */ o = {}) => jobs.start('image', async job => {
     const n = need();
-    const s = settings.get();
     const base = await comfyBase(m => job.setStage(m));
     job.setStage(`Painting a portrait of ${name}`);
-    job.result = await require('./comfy/art.cjs').renderPortrait(n, name, { style: o.style || n.settings.imageStyle || s.imageStyle, monetizing: s.monetize !== false, extra: o.extra || '' }, {
+    job.result = await require('./comfy/art.cjs').renderPortrait(n, name, { ...imageOpts(n, o.style), extra: o.extra || '' }, {
       base, queue: require('./comfy/gpuQueue.cjs').queue(), signal: job.signal, onStage: m => job.setStage(m),
       onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
     });
@@ -755,10 +767,9 @@ const api = {
   'images.moments': () => require('./comfy/art.cjs').moments(need()),
   'images.moment': (/** @type {string} */ id) => jobs.start('image', async job => {
     const n = need();
-    const s = settings.get();
     const base = await comfyBase(m => job.setStage(m));
     job.setStage('Painting a story moment');
-    job.result = await require('./comfy/art.cjs').renderMoment(n, id, { style: n.settings.imageStyle || s.imageStyle, monetizing: s.monetize !== false }, {
+    job.result = await require('./comfy/art.cjs').renderMoment(n, id, imageOpts(n), {
       base, queue: require('./comfy/gpuQueue.cjs').queue(), signal: job.signal, onStage: m => job.setStage(m),
       onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
     });
@@ -797,6 +808,29 @@ const api = {
     job.result = { done };
     job.setStage(`${done.length} clip(s) made`);
   }).snapshot(),
+  // Image bake-off (ADR 027): blind pairs of pictures from 2–4 image models, local Elo; test pictures stay in the profile
+  'imagebake.current': () => { const r = require('./comfy/imageBakeoff.cjs').latest(app.getPath('userData')); return r && imageBakeView(r); },
+  'imagebake.subjects': () => require('./comfy/imageBakeoff.cjs').SUBJECTS,
+  'imagebake.choices': async (/** @type {string} */ style) => {
+    const c = require('./comfy/client.cjs');
+    const base = settings.get().comfyHost || c.DEFAULT;
+    if (!(await c.probe(base)).running) return null;
+    return require('./comfy/imageBakeoff.cjs').choices(await c.models(base), { style, monetizing: settings.get().monetize !== false });
+  },
+  'imagebake.start': (/** @type {any} */ o) => jobs.start('imagebake', async job => {
+    const base = await comfyBase(m => job.setStage(m));
+    const r = await require('./comfy/imageBakeoff.cjs').run(app.getPath('userData'), o, {
+      base, queue: require('./comfy/gpuQueue.cjs').queue(), monetizing: settings.get().monetize !== false, signal: job.signal, onStage: m => job.setStage(m),
+      onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
+    });
+    job.result = imageBakeView(r);
+  }).snapshot(),
+  'imagebake.image': (/** @type {string} */ id, /** @type {string} */ entry) => {
+    const img = require('electron').nativeImage.createFromPath(require('./comfy/imageBakeoff.cjs').imagePath(app.getPath('userData'), id, entry));
+    if (img.isEmpty()) throw new Error('That bake-off picture is gone.');
+    return `data:image/jpeg;base64,${img.resize({ width: Math.min(900, img.getSize().width), quality: 'best' }).toJPEG(88).toString('base64')}`;
+  },
+  'imagebake.vote': (/** @type {string} */ id, /** @type {number} */ i, /** @type {'a'|'b'|'tie'} */ pick) => imageBakeView(require('./comfy/imageBakeoff.cjs').vote(app.getPath('userData'), id, i, pick)),
   'images.log': () => { const f = comfyLog(); if (!fs.existsSync(f)) return false; shell.showItemInFolder(f); return true; },
   'images.gallery': () => require('./comfy/art.cjs').gallery(need()),
   'images.reference': (/** @type {string} */ file) => require('./comfy/art.cjs').setReference(need(), file),
@@ -806,12 +840,11 @@ const api = {
   'cover.set': (/** @type {Record<string, any>} */ patch) => { require('./core/coverExport.cjs').saveSpec(need(), patch); return coverState(need()); },
   'cover.paint': (/** @type {string} */ idea) => jobs.start('image', async job => {
     const n = need();
-    const s = settings.get();
     const ce = require('./core/coverExport.cjs');
     const spec = ce.saveSpec(n, { idea });
     const base = await comfyBase(m => job.setStage(m));
     job.setStage('Painting cover art (no text: Inkwright sets the title)');
-    job.result = await require('./comfy/art.cjs').renderCover(n, { book: spec.title, idea, style: n.settings.imageStyle || s.imageStyle, monetizing: s.monetize !== false, titlePosition: spec.titlePosition }, {
+    job.result = await require('./comfy/art.cjs').renderCover(n, { book: spec.title, idea, ...imageOpts(n), titlePosition: spec.titlePosition }, {
       base, queue: require('./comfy/gpuQueue.cjs').queue(), signal: job.signal, onStage: m => job.setStage(m),
       onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
     });

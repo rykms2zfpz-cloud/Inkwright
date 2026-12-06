@@ -15,6 +15,18 @@ Pick **Painterly fantasy**, **Anime / light novel** or **Realistic** for this no
 installed image model for it and shows its license. If you sell your book, models with a non-commercial license are
 not used. "Check before publishing" means: read the model's license page before you put the picture in a book or post.
 
+## Image bake-off
+Not sure which model paints your style best? Compare them yourself, like the voice bake-off for writer models.
+
+1. Start ComfyUI, pick the style, then tick 2 to 4 installed models under **Image bake-off**.
+2. Pick a picture (a character, a landscape, a busy place, a creature) or describe your own. No names, adults only.
+3. Click **Start the image bake-off**. Each model paints the same picture twice with the same seeds. This takes a few
+   minutes; the test pictures stay in Inkwright's own folder, not in your novel.
+4. You see two pictures at a time, A and B, without the model names. Click the better one (keys A, B, T for a tie).
+5. At the end you see each model's wins, its rating over all your bake-offs (Elo), **Seconds per picture** and its
+   license. **Use … first for this style** makes the winner the model Inkwright uses for that style; the list shows
+   it as **goes first**. A model that isn't installed any more, or doesn't fit the style, is skipped.
+
 ## Portraits
 Each character in the Story Bible gets a **Paint portrait** button. The picture is built from their **age** and
 **look**, never from your chapters and never with their name. Add extra details (a coat, a lantern) in the box next

@@ -542,6 +542,8 @@ ul.ctx-codex li { margin: 3px 0; }
 .art-card figcaption { padding: 8px 10px; display: grid; gap: 4px; }
 
 /* Cover studio (M9) */
+.image-pair figure { margin: 0; }
+.image-pair img, .image-pair .art-placeholder { width: 100%; height: auto; max-height: 70vh; object-fit: contain; display: block; }
 .cover-studio { margin-top: 16px; }
 .cover-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .cover-grid h3 { margin: 16px 0 6px; font-size: 15px; }
