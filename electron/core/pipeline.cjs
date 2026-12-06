@@ -468,7 +468,7 @@ function toAdditions(map, book, chapterPath) {
 function save(novel, info, title, ending, body, wc, book, ledger, map) {
   const rel = novel.nextChapterPath(title);
   const backend = llm.backend();
-  novel.write(rel, `# ${title}\n\n${body.trim()}\n`, 'claude', `Written by ${backend === 'claude' ? 'Claude' : 'Ollama'} (Write next chapter)`);
+  novel.write(rel, `# ${title}\n\n${body.trim()}\n`, 'claude', `Written by ${backend === 'claude' ? 'Claude' : 'Ollama'} (Write next chapter)`, { provenance: { model: backend === 'claude' ? 'claude' : require('./settings.cjs').get().ollamaModel, kind: 'ai-generated' } });
   const warnings = [];
 
   // Chapter log

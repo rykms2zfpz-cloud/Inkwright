@@ -443,6 +443,9 @@ const api = {
   // publishing
   'publish.platforms': () => publish.PLATFORMS,
   'publish.plan': () => publish.plan(need()),
+  // Provenance (M4): AI share per chapter and the platform hints; the editor reports accepted AI rewrites.
+  'provenance.summary': () => require('./core/provenance.cjs').summary(need()),
+  'provenance.expect': (rel, text) => { const s = settings.get(); require('./core/provenance.cjs').expect(rel, text, llm.backend() === 'claude' ? 'claude' : s.ollamaModel); return true; },
   'publish.copy': async (rel, platform, opts) => {
     await exportGate(need(), [rel]);
     const f = publish.format(need(), rel, platform, opts);

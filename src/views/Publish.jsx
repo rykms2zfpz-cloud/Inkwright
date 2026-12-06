@@ -27,6 +27,30 @@ function Feedback() {
   );
 }
 
+const pct = x => `${Math.round(x * 100)}%`;
+
+// Who wrote what (provenance, M4): the AI share per chapter and for the book, with the platform hints.
+function AiDisclosure() {
+  const [s, setS] = useState(null);
+  useEffect(() => { call('provenance.summary').then(setS).catch(() => setS({ chapters: [], book: { aiShare: 0, assisted: 0 }, hints: [] })); }, []);
+  if (!s) return <p className="muted">Loading…</p>;
+  return (
+    <section className="card ai-disclosure" data-tour="ai-disclosure">
+      <h2>AI disclosure</h2>
+      <div className="stat-row">
+        <div className="stat"><b>{pct(s.book.aiShare)}</b><span>of the book’s text came from AI</span></div>
+        <div className="stat"><b>{pct(s.book.assisted)}</b><span>is your text edited by AI</span></div>
+      </div>
+      {s.hints.map((h, i) => <p key={i} className={h.level === 'warn' ? 'warn' : ''}><b>{h.platform}:</b> {h.text}</p>)}
+      <table className="chapters-table"><thead><tr><th>Chapter</th><th>From AI</th><th>AI-edited</th><th>Models</th></tr></thead><tbody>
+        {s.chapters.map(c => <tr key={c.path}><td>{c.path.split('/').pop().replace(/\.md$/, '')}{c.uncertain && <span className="muted small" title="Changed outside Inkwright or written before Inkwright tracked it; the share is an estimate from History."> · estimate</span>}</td>
+          <td>{pct(c.aiShare)}</td><td>{pct(c.assisted)}</td><td className="small">{c.models.join(', ')}</td></tr>)}
+      </tbody></table>
+      <p className="muted small">Counted per character: text the AI wrote (even after you edited it) counts as “from AI”, as KDP defines AI-generated; AI edits of your own words count as AI-edited (AI-assisted). Inkwright never posts anything for you.</p>
+    </section>
+  );
+}
+
 export default function Publish({ ctx }) {
   const { notify } = ctx;
   const [p, setP] = useState(null);
@@ -46,9 +70,9 @@ export default function Publish({ ctx }) {
   return (
     <div className="page">
       <header className="page-head"><h1>Publish</h1>
-        <div className="seg">{[['schedule', 'Schedule & copy'], ['feedback', 'Reader feedback']].map(([t, l]) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>)}</div>
+        <div className="seg">{[['schedule', 'Schedule & copy'], ['ai', 'AI disclosure'], ['feedback', 'Reader feedback']].map(([t, l]) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>)}</div>
       </header>
-      {tab === 'feedback' ? <Feedback /> : <>
+      {tab === 'feedback' ? <Feedback /> : tab === 'ai' ? <AiDisclosure /> : <>
         <div className="stat-row">
           <div className="stat"><b>{p.buffer}</b><span>chapters in the buffer</span></div>
           <div className="stat"><b>{p.bufferWeeks}</b><span>weeks of buffer at {p.perWeek}/week</span></div>
