@@ -63,12 +63,43 @@ function check(f) {
   };
 }
 
-/** Image model files in an installed ComfyUI's model folders that the catalog knows (first two levels). @param {string} root */
+const MODEL_KINDS = ['checkpoints', 'diffusion_models', 'unet'];
+
+/**
+ * The extra model folders ComfyUI reads from extra_model_paths.yaml (a model folder shared with Forge or A1111).
+ * Only the simple form ComfyUI documents: sections with base_path and `kind: folder` or a `|` list of folders.
+ * @param {string} root @returns {string[]}
+ */
+function extraModelFolders(root) {
+  let text;
+  try { text = fs.readFileSync(path.join(root, 'extra_model_paths.yaml'), 'utf8'); } catch { return []; }
+  /** @type {string[]} */ const out = [];
+  /** @type {{ base: string, kinds: Record<string, string[]> }[]} */ const sections = [];
+  /** @type {string[] | null} */ let list = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/\s+#.*$/, '');
+    if (!line.trim() || line.trimStart().startsWith('#')) continue;
+    if (!/^\s/.test(line)) { sections.push({ base: '', kinds: {} }); list = null; continue; }   // a new section, e.g. "forge:"
+    const sec = sections[sections.length - 1];
+    if (!sec) continue;
+    const m = line.match(/^\s+([\w-]+):\s*(.*)$/);
+    if (m) {
+      const value = m[2].trim().replace(/^["']|["']$/g, '');
+      if (m[1] === 'base_path') { sec.base = value; list = null; }
+      else { list = sec.kinds[m[1]] = []; if (value && value !== '|') list.push(value); }
+    } else if (list) list.push(line.trim());
+  }
+  for (const sec of sections)
+    for (const kind of MODEL_KINDS)
+      for (const p of sec.kinds[kind] || []) out.push(path.resolve(root, sec.base, p));
+  return out;
+}
+
+/** Image model files ComfyUI can see (its own model folders and the extra ones) that the catalog knows. @param {string} root */
 function imageModelsIn(root) {
   const catalog = require('../comfy/art.cjs').catalog().filter((/** @type {any} */ m) => m.kind === 'image');
   const out = new Set();
-  for (const sub of ['checkpoints', 'diffusion_models', 'unet']) {
-    const dir = path.join(root, 'models', sub);
+  for (const dir of [...MODEL_KINDS.map(sub => path.join(root, 'models', sub)), ...extraModelFolders(root)]) {
     /** @type {string[]} */ let names;
     try { names = fs.readdirSync(dir, { recursive: true }).map(String); } catch { continue; }   // folder not there
     for (const n of names) {
