@@ -81,11 +81,10 @@ test("What's new 0.8.0 lists the M8 features", () => {
   for (const f of ['Images', 'ComfyUI', 'Story moments', 'SHA-256', 'Make pictures of your story']) expect(wn).toContain(f);
 });
 
-test("What's new 0.10.0 lists overnight runs and matches package.json; the Write help explains them", () => {
+test("What's new 0.10.0 lists overnight runs; the Write help explains them", () => {
   const wn = read('whats-new');
-  expect(latestVersion(wn)).toBe('0.10.0');
+  expect(wn).toContain('## 0.10.0');
   for (const f of ['Draft overnight', 'crash or restart', 'too hot', '3 failures in a row']) expect(wn).toContain(f);
-  expect(JSON.parse(fs.readFileSync('package.json', 'utf8')).version).toBe('0.10.0');
   const w = read('write');
   for (const f of ['## Draft overnight', 'Start overnight run', 'GPU temperature limit', '83 °C', 'At most one beat', 'Stop the overnight run', 'Review']) expect(w).toContain(f);
 });
@@ -114,4 +113,13 @@ test("What's new 0.9.0 lists the M9 features; the Book help explains the cover s
 test('M8: the Images help explains ComfyUI, styles, the adult-only rule and the gallery', () => {
   const p = read('images');
   for (const f of ['Start ComfyUI', 'Settings › Images', 'Painterly fantasy', 'non-commercial', '18', 'safe-for-work', 'real person', 'Art/Characters', 'Use as reference', '127.0.0.1']) expect(p).toContain(f);
+});
+
+test("M11 accessibility: What's new 0.11.0 matches package.json; the keyboard page explains screen readers and contrast", () => {
+  const wn = read('whats-new');
+  expect(latestVersion(wn)).toBe('0.11.0');
+  expect(JSON.parse(fs.readFileSync('package.json', 'utf8')).version).toBe('0.11.0');
+  for (const f of ['screen reader', 'contrast']) expect(wn).toContain(f);
+  const k = read('keyboard');
+  for (const f of ['## Screen readers and contrast', 'NVDA', 'Narrator', 'Chapter text', '4.5 : 1']) expect(k).toContain(f);
 });

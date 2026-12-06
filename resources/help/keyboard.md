@@ -15,3 +15,12 @@
 | Ctrl+= / Ctrl+- | Bigger / smaller interface (also Settings › Look › UI size) |
 
 In the tour: Enter or → for the next step, ← to go back, Esc to end it.
+
+## Screen readers and contrast
+- Every view is checked automatically for the WCAG 2.2 AA rules (in light, sepia and dark mode) before each release.
+- Text and buttons have a contrast of at least 4.5 : 1 against their background, also in dark mode.
+- The writing page is called **Chapter text** for screen readers such as NVDA or Narrator. The chapter list and the
+  library read each chapter or novel as one button; the small buttons beside it (rename, lock, delete) come right
+  after it with Tab.
+- The side-panel edge can be moved with ← and → and tells screen readers its width; Home resets it.
+- Inkwright has not yet been tested by hand with NVDA or Narrator. If something is hard to reach, please say so.

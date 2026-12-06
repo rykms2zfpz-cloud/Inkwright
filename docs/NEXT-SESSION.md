@@ -1,4 +1,4 @@
-# Next session: M11 (updated 2026-12-06, M10 done)
+# Next session: M11 part 2 (updated 2026-12-06, M10 done, M11 accessibility done)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -29,8 +29,9 @@
 | M0–M9 | merged into `main` (PRs #1–#21). M9 = KDP cover sizes, license block, Cover studio, eBook JPEG + paperback PDF export |
 | M10 part 1 | merged (PR #22): overnight runs (ADR 020): beat checkpoints, auto-resume after restart, GPU temperature guard; checked live with mistral-nemo |
 | M10 part 2 | merged (PR #23): publishing v2 (ADR 021): Patreon tiers + buffer health, Stub Planner (KDP Select / Kindle+), stats CSV, platform rules file, golden-file paste tests |
-| M10 part 3 | clips (ADR 022), branch `m10-clips`: Wan 2.2 i2v from own pictures, clip queue, overnight clips; live 5 s clip in 113 s |
-| Tests | about 378 unit tests, 40 E2E, `npm run check` green |
+| M10 part 3 | merged (PR #24): clips (ADR 022): Wan 2.2 i2v from own pictures, clip queue, overnight clips; live 5 s clip in 113 s |
+| M11 part 1 | accessibility (ADR 023), branch `m11-a11y`: axe-core audit of every view in light/sepia/dark (E2E), contrast colours, resizer value, editor name, no buttons inside buttons; version 0.11.0 |
+| Tests | about 380 unit tests, 43 E2E, `npm run check` green |
 | This PC | Ollama (mistral-nemo:12b, qwen3:14b, cydonia 24B); ComfyUI 0.44.0 at `E:/StableDiffusion/ComfyUI` (venv, started by Inkwright hidden on 127.0.0.1:8188, log in `<profile>/logs/comfyui.log`), models shared from `E:/StableDiffusion/sd-webui-forge-neo/models` through `extra_model_paths.yaml` (Z-Image Turbo GGUF, Juggernaut XL, Nova Anime XL, Wan 2.2 i2v, 4x-UltraSharp and 4x-AnimeSharp upscalers), AnimateDiff, ComfyUI-GGUF and VideoHelperSuite custom nodes |
 
 Live checks: write a temporary `test/e2e/zz-live.e2e.mjs` that launches with a temp copy of `resources/sample-novel` and real settings, drive the UI, copy the outputs to the scratchpad, and delete the spec before committing. To look at a PDF, open it in an Electron window with `webPreferences: { plugins: true }` and `capturePage`.
@@ -40,8 +41,10 @@ Known ComfyUI quirk (ADR 019): loading an upscaler in the same workflow as Z-Ima
 ## Next steps
 1. **M10 leftovers (optional):** kill orphaned ComfyUI processes on start; opt-in "start with Windows" so an
    overnight run resumes after a reboot (ask the author first).
-2. **M11** accessibility audit (axe), perf budgets (1M-word fixture), opt-in crash reports. Signing (SignPath) stays a
-   to-do for the author.
+2. **M11 part 2:** perf budgets with a 1M-word fixture (cold start < 1.5 s, chapter switch < 150 ms, typing p95 <
+   16 ms, memory < 400 MB), then opt-in crash reports (local preview, redaction; ask before any account or service).
+   Signing (SignPath) stays a to-do for the author. Accessibility: run `A11Y_DUMP=<file> npx playwright test
+   test/e2e/a11y.e2e.mjs` to list colour pairs; moderate/minor axe findings are not enforced yet.
 3. Later polish: series branding presets across books (HANDOFF Part 6), A+ content images; M8: scenes that use the character reference picture (needs an edit / IP-Adapter model: ask before
    downloading), image bake-off like the voice bake-off.
 Every milestone needs tour steps, help pages and What's new (HANDOFF Part 16.4).
@@ -132,3 +135,4 @@ Suggested order (a failing test first each time):
 > `m4-pipeline`, beginning with the minor gate. Follow AGENTS.md: small commits, a failing test before every fix,
 > `npm run check` green before push. Explain in simple English. Ask me before anything that would change my novel
 > folders or publish anything. Never touch the "TBD" novel; ask me which test novel to use.
+- Try Inkwright once with NVDA or Narrator (Windows' screen reader, Ctrl+Win+Enter) and say what is hard to reach.
