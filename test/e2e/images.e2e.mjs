@@ -15,12 +15,22 @@ test('images: find ComfyUI, refuse a minor, paint a portrait, keep it as the ref
     { name: 'Mara Venn', fields: { age: '30', look: 'tall, dark hair tied back, oilskin coat' } },
     { name: 'Pip', fields: { age: '12', look: 'freckles' } },
   ] } }));
+  fs.writeFileSync(path.join(novel, '.margin', 'roadmap.json'), JSON.stringify({ nodes: [
+    { id: 'c-mara', kind: 'character', title: 'Mara Venn', aliases: ['Mara'] },
+    { id: 'e1', kind: 'event', title: 'The wreck', summary: 'Mara sees a ship break on the reef.', chapter: 'Chapters/01 Arrival.md' },
+  ], links: [{ from: 'c-mara', to: 'e1', kind: 'involves' }] }));
   // Ollama is not running here (port 9): unloading it fails fast and must not stop the picture.
   const { app, page } = await launch({ novel, width: 1500, height: 1000, settings: { comfyHost: comfy.base, ollamaHost: 'http://127.0.0.1:9' } });
   try {
     await page.locator('.nav').getByRole('button', { name: 'Images', exact: true }).click();
     await expect(page.locator('[data-tour="images-status"]')).toContainText('Running: ComfyUI 0.44.0', { timeout: 20000 });
     await expect(page.locator('[data-tour="images-status"]')).toContainText('Juggernaut XL');
+    // the model list for the style: what can be downloaded (never clicked here: no real downloads in tests)
+    const models = page.locator('[data-tour="images-models"]');
+    await models.locator('summary').click();
+    await expect(models).toContainText('Juggernaut XL');
+    await expect(models.getByRole('button', { name: /Download \(12\.2 GB\)/ })).toBeVisible();
+    await expect(models).not.toContainText('FLUX.1 [dev]');   // non-commercial, hidden when the book earns money
     const cast = page.locator('[data-tour="images-cast"]');
     await expect(cast).toContainText('Pip');
     await expect(cast).toContainText('under 18');
@@ -48,5 +58,14 @@ test('images: find ComfyUI, refuse a minor, paint a portrait, keep it as the ref
     await card.getByRole('button', { name: 'Use as reference' }).click();
     await expect(card).toContainText('Reference');
     expect(fs.existsSync(path.join(dir, 'ref.png'))).toBe(true);
+
+    // a story moment from the roadmap: landscape, the person described, never named
+    await page.locator('[data-tour="images-moments"]').getByRole('button', { name: 'Paint this moment' }).click();
+    await expect(page.locator('.art-card')).toHaveCount(2, { timeout: 30000 });
+    const moment = Object.values(comfy.calls.prompts[1].prompt);
+    expect(moment.find(n => n.class_type === 'CLIPTextEncode').inputs.text).not.toContain('Mara');
+    const latent = moment.find(n => n.class_type === 'EmptyLatentImage').inputs;
+    expect(latent.width).toBeGreaterThan(latent.height);
+    expect(fs.readdirSync(path.join(novel, 'Art', 'Chapters', '01 Arrival')).some(f => f.endsWith('.png'))).toBe(true);
   } finally { await app.close(); await comfy.close(); }
 });

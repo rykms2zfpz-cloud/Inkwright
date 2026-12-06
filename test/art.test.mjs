@@ -123,3 +123,87 @@ test('the gallery lists images with their sidecars, and one can become the chara
   assert.equal(novel.load('inkwright/codex.json', [])[0].image, ref);
   assert.throws(() => art.setReference(novel, '../outside.png'), /outside|Art/);
 });
+
+test('the image catalog: every download has a SHA-256, a size and a known folder on huggingface.co; templates exist', () => {
+  const ids = new Set(art.templates().map(t => t.id));
+  for (const m of art.catalog()) {
+    if (m.template) assert.ok(ids.has(m.template), `${m.id}: template ${m.template}`);
+    assert.ok(typeof m.nonCommercial === 'boolean' || m.license === 'check', `${m.id}: license state`);
+    for (const f of m.files || []) {
+      assert.match(f.sha256, /^[0-9a-f]{64}$/, `${m.id}/${f.filename}`);
+      assert.ok(f.size > 0);
+      assert.ok(f.url.startsWith('https://huggingface.co/'));
+      require('../electron/comfy/download.cjs').targetFor({ root: 'C:/x' }, f);
+    }
+  }
+});
+
+test('the model list for a style shows what is installed, what can be downloaded, and hides non-commercial ones', () => {
+  const list = art.modelsFor(INSTALLED, { style: 'painterly', monetizing: true });
+  const byId = Object.fromEntries(list.map(m => [m.id, m]));
+  assert.equal(byId['z-image-turbo-gguf'].installed, true);
+  assert.equal(byId['z-image-turbo'].installed, false);
+  assert.equal(byId['z-image-turbo'].download, true);
+  assert.ok(byId['z-image-turbo'].sizeGB > 12 && byId['z-image-turbo'].sizeGB < 12.3);
+  assert.equal(byId['flux1-dev'], undefined);
+  assert.equal(byId['flux1-schnell'].download, false);   // gated: by hand
+  assert.ok(art.modelsFor(INSTALLED, { style: 'painterly', monetizing: false }).some(m => m.id === 'flux1-dev'));
+});
+
+// ---------- moments (HANDOFF Part 5.4 step 1): roadmap events become picture suggestions ----------
+function storyFixture() {
+  const novel = novelFixture();
+  novel.write('Chapters/01 Storm.md', '# Storm\n\nText.');
+  novel.write('Chapters/02 Night.md', '# Night\n\nText.');
+  novel.store('roadmap.json', { nodes: [
+    { id: 'c-mara', kind: 'character', title: 'Mara Venn', aliases: ['Mara'] },
+    { id: 'c-pip', kind: 'character', title: 'Pip' },
+    { id: 'p-light', kind: 'place', title: 'the lighthouse gallery', summary: 'An iron balcony around the lamp, high above the sea.' },
+    { id: 'e1', kind: 'event', title: 'The wreck', summary: 'Mara sees a ship break on the reef and runs down the cliff stairs.', chapter: 'Chapters/01 Storm.md' },
+    { id: 'e2', kind: 'event', title: 'Pip hides', summary: 'Pip hides in the boathouse.', chapter: 'Chapters/01 Storm.md' },
+    { id: 'e3', kind: 'event', title: 'The night', summary: 'They talk.', chapter: 'Chapters/02 Night.md' },
+    { id: 'e4', kind: 'event', title: 'Maybe', summary: 'x', chapter: 'Chapters/01 Storm.md', proposed: true },
+  ], links: [{ from: 'c-mara', to: 'e1', kind: 'involves' }, { from: 'p-light', to: 'e1', kind: 'at' }, { from: 'c-pip', to: 'e2', kind: 'involves' }, { from: 'c-mara', to: 'e3', kind: 'involves' }] });
+  require('../electron/ai/guard.cjs').setLevel(novel, 'Chapters/02 Night.md', 'sexual');
+  return novel;
+}
+
+test('moments come from accepted roadmap events, never from explicit chapters, and say who is in them', () => {
+  const m = art.moments(storyFixture());
+  assert.deepEqual(m.map(x => x.id), ['e1', 'e2']);
+  const wreck = m.find(x => x.id === 'e1');
+  assert.deepEqual(wreck.cast, ['Mara Venn']);
+  assert.equal(wreck.place, 'the lighthouse gallery');
+  assert.equal(wreck.ok, true);
+  const pip = m.find(x => x.id === 'e2');
+  assert.equal(pip.ok, false);
+  assert.match(pip.message, /18/);
+});
+
+test('a moment prompt describes the people instead of naming them, with the place, landscape', () => {
+  const p = art.momentPrompt(storyFixture(), 'e1', { style: 'painterly' });
+  assert.equal(p.ok, true);
+  assert.ok(!/Mara/.test(p.positive), p.positive);
+  assert.match(p.positive, /30-year-old/);
+  assert.match(p.positive, /iron balcony/);
+  assert.match(p.positive, /ship break on the reef/);
+  assert.match(p.positive, /The 30-year-old sees/);
+  assert.ok(p.width > p.height);
+});
+
+test('a moment is rendered into Art/Chapters/<chapter>/ with its sidecar', async () => {
+  fake = await fakeComfy({ models: { checkpoints: ['juggernautXL_ragnarok.safetensors'] } });
+  const novel = storyFixture();
+  const queue = createQueue({ unloadOllama: async () => [], comfyBase: () => fake.base });
+  const r = await art.renderMoment(novel, 'e1', { style: 'painterly' }, { base: fake.base, queue, seed: () => 9, now: () => new Date('2026-12-06T10:00:00Z') });
+  assert.equal(r.file, 'Art/Chapters/01 Storm/2026-12-06 seed 9.png');
+  assert.equal(r.sidecar.kind, 'moment');
+  assert.equal(r.sidecar.eventId, 'e1');
+  assert.deepEqual(r.sidecar.cast, ['Mara Venn']);
+  const latent = Object.values(fake.calls.prompts[0].prompt).find(n => n.class_type === 'EmptyLatentImage');
+  assert.ok(latent.inputs.width > latent.inputs.height);
+  await assert.rejects(art.renderMoment(novel, 'e2', {}, { base: fake.base, queue }), /18/);
+  await assert.rejects(art.renderMoment(novel, 'e3', {}, { base: fake.base, queue }), /explicit/i);
+  assert.equal(fake.calls.prompts.length, 1);
+  assert.deepEqual(art.gallery(novel).map(g => g.kind), ['moment']);
+});
