@@ -279,6 +279,19 @@ async function saveDialog(title, defaultPath, filters) {
 }
 
 // ---------- the API the window calls ----------
+/** Runs the local helper's chapter summary as a background job. @param {any} n @param {string} rel */
+function summarizeJob(n, rel) {
+  return jobs.start('summary', async job => {
+    const s = settings.get();
+    job.setStage('Writing a private summary of the chapter with the local helper');
+    const sum = require('./core/summary.cjs');
+    const model = s.helperModel || s.ollamaModel;
+    await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m) });
+    job.result = await sum.summarizeChapter(n, rel, { summarize: sum.localSummarizer({ host: s.ollamaHost, model, signal: job.signal }) });
+    job.setStage(job.result.source === 'local' ? 'Chapter summary saved (written on this PC).' : 'The summary quoted the explicit chapter, so it was withheld.');
+  });
+}
+
 const api = {
   // app & AI
   'app.version': () => app.getVersion(),
@@ -511,7 +524,14 @@ const api = {
   'draft.decide': (id, beatId, decision) => require('./core/staging.cjs').decide(need(), id, beatId, decision),
   'draft.decideAll': (id, decision) => require('./core/staging.cjs').decideAll(need(), id, decision),
   'draft.discard': id => require('./core/staging.cjs').discard(need(), id),
-  'draft.land': id => require('./core/staging.cjs').land(need(), id),
+  'draft.land': id => {
+    const n = need();
+    const r = require('./core/staging.cjs').land(n, id);
+    // The local, non-explicit summary replaces the scene-card summary in the chapter log (M7); a failure only leaves the old one.
+    r.summaryJob = summarizeJob(n, r.file).id;
+    return r;
+  },
+  'chapter.summarize': (/** @type {string} */ rel) => summarizeJob(need(), rel).snapshot(),
   // Continuity v2 (M7, ADR 013): typed ledger, diffs to approve, deterministic checks
   'continuity.state': () => { const s = require('./core/continuity.cjs').load(need()); return { ...s, snapshots: undefined, pending: s.diffs.filter((/** @type {any} */ d) => d.status === 'pending') }; },
   'continuity.decide': (/** @type {string} */ id, /** @type {'approve'|'reject'} */ how, /** @type {any} */ to) => require('./core/continuity.cjs').decideAndSync(need(), id, how, to === undefined ? {} : { to }),
