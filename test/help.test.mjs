@@ -141,3 +141,11 @@ test("Series look (HANDOFF 6.2) is in the Book help, the covers tour and What's 
   const { TOURS } = await import('../src/tour/tours.js');
   expect(TOURS.find(t => t.id === 'covers').steps.map(s => s.target)).toContain('cover-series');
 });
+
+test("Image bake-off (ADR 027) is in the Images help, the pictures tour and What's new 0.12.0", async () => {
+  const h = read('images');
+  for (const f of ['## Image bake-off', 'Start the image bake-off', 'goes first', 'Seconds per picture']) expect(h).toContain(f);
+  expect(read('whats-new')).toContain('Image bake-off');
+  const { TOURS } = await import('../src/tour/tours.js');
+  expect(TOURS.flatMap(t => t.steps).map(s => s.target)).toContain('images-bakeoff');
+});
