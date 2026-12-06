@@ -181,9 +181,9 @@ function localWriter({ host, model, generate, tags, onToken }) {
  * mode, both behind claudeGuard), the writer and helper on this PC's Ollama, one model loaded at a time.
  * The inject object is for tests.
  * @param {any} s settings
- * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, signal?: AbortSignal }} [inject]
+ * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: (t: string) => void, signal?: AbortSignal }} [inject]
  */
-function realDeps(s, { ensure, generate, chat, tags, complete, onStage, onSwap, signal } = {}) {
+function realDeps(s, { ensure, generate, chat, tags, complete, onStage, onSwap, onToken, signal } = {}) {
   if (!s.ollamaModel) throw new Error('Pick a writer model in Settings › AI (Ollama) first: the local model writes the prose.');
   const host = s.ollamaHost;
   const models = { writer: s.ollamaModel, helper: s.helperModel || s.ollamaModel };
@@ -191,7 +191,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, onStage, onSwap, 
     model: models.writer, signal, onStage,
     phase: require('../ai/residency.cjs').phases(host, models, { ensure, onStage, onSwap }),
     direct: async (/** @type {any} */ o) => (await (complete || require('../ai/llm.cjs').complete)({ ...o, onStage })).value,
-    write: localWriter({ host, model: models.writer, generate, tags }),
+    write: localWriter({ host, model: models.writer, generate, tags, onToken }),
     helper: minorGate.localHelper({ host, model: models.helper, chat, signal }),
   };
 }

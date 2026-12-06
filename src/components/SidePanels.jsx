@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import { call, streamCall, fmt, ago } from '../api.js';
+import DraftReview from './DraftReview.jsx';
 
 // ---------- Write next chapter (pipeline) ----------
 export function WriteNextPanel({ ctx, rel }) {
@@ -12,6 +13,11 @@ export function WriteNextPanel({ ctx, rel }) {
   const running = job?.status === 'running';
   useEffect(() => { call('write.next', kind).then(setNext).catch(() => setNext(null)); call('write.log').then(setLog); }, [kind, novel.chapters.length]);
   const start = loop => call(loop ? 'write.loop' : 'write.chapter', { kind, extra }).then(() => setExtra('')).catch(e => notify(e.message, 'error'));
+  const [drafts, setDrafts] = useState([]);
+  const [review, setReview] = useState(null);
+  const loadDrafts = () => call('draft.list').then(setDrafts).catch(() => setDrafts([]));
+  useEffect(() => { if (!running) loadDrafts(); }, [running, novel.chapters.length]);
+  const draft = () => call('draft.start', { note: extra }).then(() => setExtra('')).catch(e => notify(e.message, 'error'));
 
   return (
     <div className="panel">
@@ -36,6 +42,13 @@ export function WriteNextPanel({ ctx, rel }) {
         <button disabled={running || !novel.hasBible} onClick={() => start(true)} title="Keeps writing chapters until you stop it. Keeps the PC awake.">Auto-write…</button>
         {rel && <button disabled={running} onClick={() => call('write.revise', rel, extra).catch(e => notify(e.message, 'error'))} title="Revises the open chapter scene by scene against the style rules, as a new version">Revise open chapter</button>}
       </div>
+      <div className="local-draft" data-tour="local-draft">
+        <h4>Claude directs, your local model writes</h4>
+        <p className="muted small">Claude plans the scene cards; the writer model on this PC writes the prose beat by beat. You review every part before it becomes a chapter.</p>
+        <button disabled={running || !novel.hasBible} onClick={draft}>Draft with the local writer</button>
+        {drafts.map(dr => <div key={dr.id} className="row small"><span className="grow">Draft: <b>{dr.title}</b> · {fmt(dr.words)} words{dr.pending ? ` · ${dr.pending} to decide` : ''}</span><button onClick={() => setReview(dr.id)}>Review</button></div>)}
+      </div>
+      {review && <DraftReview id={review} ctx={ctx} onClose={() => { setReview(null); loadDrafts(); }} />}
       <p className="muted small">Plan → write scene by scene → anti-AI style revision → length fix → continuity pass (chapter log, ledger, roadmap proposals, flags). Every step is saved in History.</p>
       {log.length > 0 && <details><summary>Chapter log ({log.length})</summary>{log.slice().reverse().map(e => <div key={e.path + e.number} className="log-entry"><b>Ch {e.number} – {e.title}</b> <span className="muted small">{fmt(e.words)} w · {e.ending}</span><p className="small">{e.summary}</p>{e.openThreads && <p className="small muted">Open: {e.openThreads}</p>}</div>)}</details>}
       <LedgerBox ctx={ctx} />

@@ -135,7 +135,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (job && job.status !== 'running' && ['write', 'loop', 'plan', 'map', 'revise', 'agent'].includes(job.kind)) refreshNovel();
+    if (job && job.status !== 'running' && ['write', 'loop', 'plan', 'map', 'revise', 'agent', 'draft'].includes(job.kind)) refreshNovel();
   }, [job?.status, job?.chapters?.length]);
 
   const notify = useCallback((msg, kind = 'info') => { setToast({ msg, kind }); setTimeout(() => setToast(t => (t?.msg === msg ? null : t)), kind === 'error' ? 7000 : 3500); }, []);
