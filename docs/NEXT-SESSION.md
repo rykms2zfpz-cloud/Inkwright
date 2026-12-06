@@ -1,4 +1,4 @@
-# Next session: M9 (cover studio + KDP), then M10–M11 (updated 2026-12-06, end of M8)
+# Next session: M10 (publishing v2, clips, overnight), then M11 (updated 2026-12-06, end of M9)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -26,20 +26,19 @@
 ## Where things stand
 | What | State |
 |---|---|
-| M0–M8 | merged into `main` (PRs #1–#19). M8 = ComfyUI client, GPU queue, portraits, story moments, downloads, Images view |
-| Tests | 322 unit tests, 34 E2E, `npm run check` green |
-| This PC | Ollama (mistral-nemo:12b, qwen3:14b, cydonia 24B); ComfyUI 0.44.0 at `E:StableDiffusionComfyUI` (venv, started by Inkwright hidden on 127.0.0.1:8188), with Z-Image Turbo GGUF, Juggernaut XL, Nova Anime XL, Wan 2.2 i2v, AnimateDiff, ComfyUI-GGUF and VideoHelperSuite custom nodes |
+| M0–M9 | merged into `main` (PRs #1–#21). M9 = KDP cover sizes, license block, Cover studio, eBook JPEG + paperback PDF export |
+| Tests | about 350 unit tests, 37 E2E, `npm run check` green |
+| This PC | Ollama (mistral-nemo:12b, qwen3:14b, cydonia 24B); ComfyUI 0.44.0 at `E:/StableDiffusion/ComfyUI` (venv, started by Inkwright hidden on 127.0.0.1:8188, log in `<profile>/logs/comfyui.log`), models shared from `E:/StableDiffusion/sd-webui-forge-neo/models` through `extra_model_paths.yaml` (Z-Image Turbo GGUF, Juggernaut XL, Nova Anime XL, Wan 2.2 i2v, 4x-UltraSharp and 4x-AnimeSharp upscalers), AnimateDiff, ComfyUI-GGUF and VideoHelperSuite custom nodes |
 
-Live-check scripts used this session are easy to rebuild: a temp novel (`createNovel(mkdtemp)`), `comfy.start(comfy.detect({ folders: comfy.commonFolders() })[0])`, then `art.renderPortrait` / `art.renderMoment` with `gpuQueue.createQueue`; stop with `comfy.stopAll()`.
+Live checks: write a temporary `test/e2e/zz-live.e2e.mjs` that launches with a temp copy of `resources/sample-novel` and real settings, drive the UI, copy the outputs to the scratchpad, and delete the spec before committing. To look at a PDF, open it in an Electron window with `webPreferences: { plugins: true }` and `capturePage`.
+Known ComfyUI quirk (ADR 019): loading an upscaler in the same workflow as Z-Image froze ComfyUI 0.44 in 2 of 4 runs; upscale in a separate job after `/free`.
 
 ## Next steps
-1. **M9** cover studio + KDP export (HANDOFF Part 6, scenario 13: size calculator against KDP examples, license block).
-   Covers are always SFW and use the same image safety and model licenses as M8 (non-commercial models never on a cover).
-2. **M10** publishing v2 (release planner, Stub Planner, compliance), video clips (Wan 2.2 i2v is installed: image→video
+1. **M10** publishing v2 (release planner, Stub Planner, compliance), video clips (Wan 2.2 i2v is installed: image→video
    from an approved still, overnight), overnight mode that survives a forced restart.
-3. **M11** accessibility audit (axe), perf budgets (1M-word fixture), opt-in crash reports. Signing (SignPath) stays a
+2. **M11** accessibility audit (axe), perf budgets (1M-word fixture), opt-in crash reports. Signing (SignPath) stays a
    to-do for the author.
-4. Later M8 polish: scenes that use the character reference picture (needs an edit / IP-Adapter model: ask before
+3. Later polish: series branding presets across books (HANDOFF Part 6), A+ content images; M8: scenes that use the character reference picture (needs an edit / IP-Adapter model: ask before
    downloading), image bake-off like the voice bake-off.
 Every milestone needs tour steps, help pages and What's new (HANDOFF Part 16.4).
 
@@ -51,6 +50,7 @@ Every milestone needs tour steps, help pages and What's new (HANDOFF Part 16.4).
 - The "Check for a newer list" catalog URL only works once the GitHub repo is public.
 - Decide whether to download Z-Image Turbo for ComfyUI's built-in nodes (12.2 GB; the GGUF one you have already works).
 - Check the license of Nova Anime XL (and other anime checkpoints) before publishing art made with them; the app shows "check before publishing" until then.
+- Before uploading a cover: compare the paperback size with KDP's own cover calculator (the app says so too).
 - SignPath signing, the first release, auto-merge if wanted, and deleting old merged branches (m2-*, m3-*, m4-*,
   m5-*, m6-models).
 

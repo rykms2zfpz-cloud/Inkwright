@@ -72,6 +72,16 @@ export const TOURS = [
       { id: 'gallery', view: 'images', target: 'images-gallery', title: 'The gallery', body: 'Every picture is saved in the novel’s Art folder with a note of how it was made and with which model and license. Use as reference makes a portrait the face of that character in the Codex.' },
     ],
   },
+  {
+    id: 'covers',
+    title: 'Make a cover',
+    steps: [
+      { id: 'art', view: 'book', target: 'cover-art', title: 'A picture without text', body: 'Describe the picture and click Paint cover art, or pick one from your Art folder. AI models write letters badly, so the picture never has text: Inkwright sets the title and author itself, with fonts that are free for commercial use.' },
+      { id: 'size', view: 'book', target: 'cover-size', title: 'The size KDP wants', body: 'Pick the trim size and paper and enter the page count of your interior. Inkwright works out the spine and the full wrap with bleed, with KDP’s own formulas. Spine text only appears above 79 pages.' },
+      { id: 'preview', view: 'book', target: 'cover-preview', title: 'Check the thumbnail', body: 'Most readers see your cover about 100 pixels tall in Amazon’s search results. The preview shows it at that size, and warns you when the title is too small or too faint.' },
+      { id: 'export', view: 'book', target: 'cover-export', title: 'Export for KDP', body: 'Saves the Kindle cover (1600 × 2560 JPEG) and the paperback cover (PDF) in Upload/Covers and measures both. Art from a model that doesn’t allow commercial use is refused. Inkwright never uploads anything for you.' },
+    ],
+  },
 ];
 
 /**
