@@ -447,3 +447,4 @@ webview { display: inline-flex; }
 @container main (max-width: 800px) { .help-view { grid-template-columns: 1fr; } .help-nav { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--line); } }
 .statusbar .whats-new { font-size: 13px; padding: 0 4px; }
 .view-loading { height: 100%; }
+.ollama-models div { padding: 3px 0; } .ollama-models button { margin-top: 6px; }

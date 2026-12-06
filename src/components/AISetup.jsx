@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { asButton } from '../keyboard.js';
 import { call } from '../api.js';
+import { loadedText, modelLine } from '../ollamaInfo.js';
 
 export function AIBadge({ ai, settings, onClick }) {
   if (!ai) return <div className="ai-badge muted" {...asButton} onClick={onClick}>Checking AI…</div>;
@@ -87,6 +88,14 @@ export default function AISetup({ ctx, compact }) {
                   {(ai.ollama.models || []).map(m => <option key={m.name || m} value={m.name || m}>{m.name || m}</option>)}
                 </select>
               </label>
+              {(ai.ollama.details || []).length > 0 && <details className="ollama-models">
+                <summary>On this PC ({ai.ollama.details.length})</summary>
+                {ai.ollama.details.map(m => {
+                  const loaded = (ai.ollama.loaded || []).find(l => l.name === m.name);
+                  return <div key={m.name} className="small"><span>{modelLine(m)}</span>{loaded && <span className={loaded.gpu >= 0.995 ? 'ok' : 'warn'}> · {loadedText(loaded)}</span>}{!m.local && <span className="warn"> · cloud model: never used for explicit chapters</span>}</div>;
+                })}
+                {(ai.ollama.loaded || []).length > 0 && <button className="small" onClick={() => call('ollama.unloadAll').then(recheck).catch(e => notify(e.message, 'error'))}>Free the graphics card</button>}
+              </details>}
               <details>
                 <summary>Download a model</summary>
                 {SUGGESTED.map(([m, d]) => <div key={m} className="row"><button onClick={() => call('ollama.pull', m).catch(e => notify(e.message, 'error'))}>Get {m}</button><small>{d}</small></div>)}

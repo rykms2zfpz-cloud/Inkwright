@@ -236,6 +236,8 @@ const api = {
   'ai.status': () => llm.status(),
   'claude.login': () => { claude.login(); return true; },
   'ollama.start': () => ollama.ensureRunning(),
+  // Frees the graphics card: unloads every model Ollama has in memory (keep_alive 0).
+  'ollama.unloadAll': () => require('./ai/residency.cjs').unloadAll(settings.get().ollamaHost),
   'ollama.pull': model => jobs.start('download', async job => {
     job.setStage(`Downloading ${model}`);
     await ollama.pull(settings.get().ollamaHost, model, { signal: job.signal, onProgress: ({ status: st, completed: done, total }) => { job.progress = total ? done / total : 0; job.stage = `${st}${total ? ` ${Math.round((done / total) * 100)}%` : ''}`; job.changed(); } });
