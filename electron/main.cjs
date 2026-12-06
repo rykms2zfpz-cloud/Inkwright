@@ -76,6 +76,20 @@ function keepAwake(on) {
 }
 
 function need() { if (!novel) throw new Error('Open a novel first.'); return novel; }
+
+// Crash reports (M11, ADR 025): redacted, kept on this PC only; the author can look at them, copy them or delete them.
+const crash = require('./core/crash.cjs');
+const crashDir = () => path.join(app.getPath('userData'), 'crash-reports');
+function recordCrash(kind, error) {
+  try {
+    const s = settings.get();
+    const ctx = { home: os.homedir(), user: os.userInfo().username, novels: [novel?.root, s.novelsFolder, ...(s.recent || [])].filter(Boolean) };
+    crash.save(crashDir(), crash.build({ kind, error, version: app.getVersion(), osRelease: os.release(), ctx }));
+  } catch (e) { console.error('[inkwright] could not save a crash report:', e); }
+}
+// the monitor only watches: the app still behaves as before (Electron's error dialog), the report is just written first
+process.on('uncaughtExceptionMonitor', e => recordCrash('main', e));
+process.on('unhandledRejection', e => { console.error('[inkwright] unhandled rejection:', e); recordCrash('main', e); });
 // The minor gate runs again before any text leaves the app (HANDOFF Part 4 P0 item 2, ADR 005). Only chapters marked
 // explicit are checked; the helper is the local model, loaded alone.
 async function exportGate(n, paths) {
@@ -434,6 +448,12 @@ const api = {
     if (!fs.existsSync(f)) throw new Error(`There is no help page called "${id}".`);
     return fs.readFileSync(f, 'utf8');
   },
+  'crash.list': () => crash.list(crashDir()),
+  'crash.text': id => { const r = crash.list(crashDir()).find(x => x.id === id); return r ? crash.shareText(r) : null; },
+  'crash.copy': id => { const r = crash.list(crashDir()).find(x => x.id === id); if (r) clipboard.writeText(crash.shareText(r)); return !!r; },
+  'crash.clear': () => { crash.clear(crashDir()); return []; },
+  // errors in the window: the message and stack only, redacted like the others
+  'crash.report': e => { recordCrash('window', { name: String(e?.name || ''), message: String(e?.message || 'error'), stack: String(e?.stack || '') }); return true; },
   'settings.get': () => settings.get(),
   'settings.set': patch => settings.set(patch),
   // Title bar, menus and scrollbars follow the app's theme ('system' = follow Windows).
@@ -1012,6 +1032,7 @@ function createWindow() {
   // crash buffer in the roadmap fixes that.)
   win.webContents.on('render-process-gone', (_e, d) => {
     console.error('[inkwright] renderer gone:', d.reason, d.exitCode);
+    if (d.reason !== 'clean-exit') recordCrash('window', { message: `The window stopped (${d.reason}, exit code ${d.exitCode}) and was reloaded` });
     if (d.reason !== 'clean-exit' && win && !win.isDestroyed()) setTimeout(() => win.reload(), 500);
   });
   if (DEV) win.loadURL('http://localhost:5199');
@@ -1068,6 +1089,9 @@ app.whenReady().then(() => {
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 
+app.on('child-process-gone', (_e, d) => {
+  if (!['clean-exit', 'killed'].includes(d.reason)) recordCrash(String(d.type).toLowerCase(), { message: `The ${d.type} process stopped (${d.reason}, exit code ${d.exitCode})${d.name ? `: ${d.name}` : ''}` });
+});
 app.on('window-all-closed', () => { jobs.current?.cancel(); keepAwake(false); app.quit(); });
 // Never leave Claude Code (or anything else we started) running after Inkwright closes.
 app.on('before-quit', () => { if (jobs.current?.kind === 'overnight' && jobs.current.status === 'running') jobs.current.cancel('quit'); });

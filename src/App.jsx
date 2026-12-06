@@ -74,6 +74,18 @@ export default function App() {
   const [helpPage, setHelpPage] = useState('index');
   const [version, setVersion] = useState('');
   useEffect(() => { call('app.version').then(setVersion).catch(() => {}); }, []);
+  // a problem since the last start: say so once, and where the report is (M11)
+  const crashChecked = useRef(false);
+  useEffect(() => {
+    if (!settings || crashChecked.current) return;
+    crashChecked.current = true;
+    call('crash.list').then(list => {
+      const newest = list[0]?.at;
+      if (!newest || (settings.crashSeen && newest <= settings.crashSeen)) return;
+      call('settings.set', { crashSeen: newest }).catch(() => {});
+      setToast({ msg: 'Inkwright had a problem last time. A report is kept on this PC only: Settings › Crash reports.', kind: 'info' });
+    }).catch(() => {});
+  }, [settings]);
   // cold-start budget (HANDOFF 8.3): the first frame with the real app, not the splash, measured by test/e2e/perf
   const readyMarked = useRef(false);
   useEffect(() => {

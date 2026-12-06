@@ -15,3 +15,7 @@ Claude's rules don't allow sexually explicit content, and it is your own Claude 
 Before and after a sexual scene is written, Inkwright checks three ways that no character in it is, or could be, under 18: the ages in your Story Bible, the words in the scene card and the text, and a check by the local helper model. If anything is unclear (a missing age, for example) it stops and tells you what to fix. The same check runs again before an export. This check cannot be turned off.
 
 See also: [Setting up the AI](ai-setup.md).
+
+## Crash reports
+Crash reports stay on this PC and never contain your book's text, folder names or your user name. Nothing is sent
+unless you copy a report and send it yourself. See [Settings](settings.md#crash-reports).

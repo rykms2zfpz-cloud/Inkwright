@@ -17,6 +17,7 @@ const DEFAULTS = {
   koboldHost: 'http://127.0.0.1:5001',
   koboldTemplate: 'mistral',      // the chat template of the GGUF KoboldCpp runs
   overnightNovel: '',             // the novel of an overnight run that was going: the next start resumes it (M10)
+  crashSeen: '',                  // the newest crash report the author was told about (M11, ADR 025)
   nightTempLimit: 83,             // °C: the overnight run pauses above this (HANDOFF Part 4 item 15)
   comfyHost: 'http://127.0.0.1:8188', // ComfyUI on this PC only (HANDOFF Part 5.1)
   comfyPath: '',                  // the ComfyUI folder the author picked; '' = look in the usual places

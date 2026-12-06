@@ -5,6 +5,7 @@
 - Stronger contrast for grey text, links and the green, amber and red notes, in light, sepia and dark mode.
 - Every view is now checked automatically for the WCAG 2.2 AA accessibility rules.
 - Checked with a 1-million-word novel: Inkwright starts in under half a second, switches chapters in about 12 ms and keeps up with fast typing.
+- **Crash reports** in Settings: when something goes wrong, a short report is kept on this PC only, without your folders, user name or book text. Look at it, copy it for a bug report, or delete it.
 
 ## 0.10.0
 - **Draft overnight** in Write: draft several chapters in a row while you sleep. Each one waits for your review in the morning.
