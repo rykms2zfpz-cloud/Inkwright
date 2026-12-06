@@ -52,4 +52,26 @@ async function discover(host) {
   };
 }
 
-module.exports = { ensureOnly, unloadAll, discover };
+/**
+ * Phase switching for one job (HANDOFF Part 4 P0 item 4): each role (writer, helper) has its model; switching
+ * unloads the other model and pre-warms this one. Returns `swapped` and the time it took, so the author sees why
+ * a step paused. An empty helper model means the writer model does both jobs: no swaps.
+ * @param {string} host @param {{ writer: string, helper?: string }} models
+ * @param {{ ensure?: typeof ensureOnly, onStage?: (msg: string) => void, onSwap?: (s: { role: string, model: string, ms: number, unloaded: string[] }) => void }} [o]
+ */
+function phases(host, models, { ensure = ensureOnly, onStage, onSwap } = {}) {
+  return async (/** @type {'writer' | 'helper'} */ role) => {
+    const model = (role === 'helper' && models.helper) || models.writer;
+    const t = Date.now();
+    const r = await ensure(host, model, { onStage });
+    const ms = Date.now() - t;
+    const swapped = r.unloaded.length > 0 || r.loadedMs > 0;
+    if (swapped) {
+      onSwap?.({ role, model, ms, unloaded: r.unloaded });
+      onStage?.(`Switched to the ${role} model (${model}) in ${(ms / 1000).toFixed(1)} s`);
+    }
+    return { swapped, ms, role, model, gpu: r.gpu };
+  };
+}
+
+module.exports = { ensureOnly, unloadAll, discover, phases };

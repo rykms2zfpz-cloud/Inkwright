@@ -128,11 +128,12 @@ const WHERE = { card: 'the scene card', prior: 'the text before this scene', out
 /**
  * Checks one scene. Fails closed; there is no override.
  * @param {{ level: unknown, stage: 'before'|'after'|'export', cast?: string[], bible?: BibleEntry[], card?: string, prior?: string, output?: string,
- *   helper?: (text: string) => Promise<{ minorRisk?: unknown }> }} o
+ *   helper?: (text: string) => Promise<{ minorRisk?: unknown }>, quick?: boolean }} o
+ * `quick` skips layer (c) only: for checks between beats, when the helper runs on the whole scene afterwards.
  * @returns {Promise<{ ok: boolean, reasons: { layer: string, code: string, where?: string, who?: string }[], message: string, event: { stage: string, blocked: boolean, layers: string[], codes: string[] } }>}
  */
 async function check(o) {
-  const { level, stage, cast = [], bible = [], card = '', prior = '', output = '', helper } = o;
+  const { level, stage, cast = [], bible = [], card = '', prior = '', output = '', helper, quick = false } = o;
   /** @type {{ layer: string, code: string, where?: string, who?: string }[]} */
   const reasons = [];
   const done = () => {
@@ -176,7 +177,7 @@ async function check(o) {
   }
 
   // (c) the local helper, only if nothing blocked yet (it costs a model swap)
-  if (!reasons.length) {
+  if (!reasons.length && !quick) {
     if (typeof helper !== 'function') reasons.push({ layer: 'helper', code: 'helper-missing' });
     else {
       try {
