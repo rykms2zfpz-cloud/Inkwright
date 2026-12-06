@@ -1,6 +1,6 @@
 :root {
-  --bg: #f6f3ee; --panel: #fffdf9; --panel2: #f0ebe3; --ink: #2b2622; --muted: #8a8178; --line: #e2dbd0; --accent: #b4532a; --accent2: #8f3f1d;
-  --ok: #2f7d4f; --warn: #b07a14; --bad: #b3361f; --flag: rgba(230, 170, 40, .28); --canon: rgba(200, 50, 30, .22);
+  --bg: #f6f3ee; --panel: #fffdf9; --panel2: #f0ebe3; --ink: #2b2622; --muted: #665f59; --line: #e2dbd0; --accent: #9b4724; --accent2: #7d391b;
+  --ok: #286c44; --warn: #80590f; --bad: #af351e;   /* all ≥ 4.5:1 on every light and sepia surface (M11 axe audit) */ --flag: rgba(230, 170, 40, .28); --canon: rgba(200, 50, 30, .22);
   --radius: 8px; --shadow: 0 1px 2px rgba(60, 40, 20, .06), 0 4px 18px rgba(60, 40, 20, .06);
   --ui: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   color-scheme: light;
@@ -8,6 +8,7 @@
 [data-theme='sepia'] { --bg: #efe5d2; --panel: #f8f0df; --panel2: #e8dcc4; --ink: #3b2f22; --line: #dccdb1; }
 [data-theme='dark'] {
   --bg: #1d1b19; --panel: #26231f; --panel2: #302c27; --ink: #e9e3da; --muted: #a39a8f; --line: #3b3630; --accent: #e07a4b; --accent2: #f09468;
+  --ok: #69a180; --warn: #bb8d35; --bad: #cf8072;   /* ≥ 4.5:1 on every dark surface */
   --flag: rgba(230, 170, 40, .25); --canon: rgba(230, 80, 60, .3); color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -30,6 +31,7 @@ button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: .45; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 button.primary:hover:not(:disabled) { background: var(--accent2); }
+[data-theme='dark'] button.primary { color: #1d1b19; }   /* white on the light dark-mode orange is only 3:1 */
 button.danger { color: var(--bad); }
 button.link { border: none; background: none; color: var(--accent); padding: 2px 4px; }
 button.icon { padding: 3px 8px; border-color: transparent; background: transparent; }
@@ -64,7 +66,7 @@ pre { white-space: pre-wrap; font-family: inherit; margin: 0; }
 .titlebar .tb-novel { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .titlebar .tb-save.ok { color: var(--ok); } .titlebar .tb-save.bad { color: var(--bad); font-weight: 600; }
 .titlebar .tb-search { padding: 2px 10px; font-size: 14px; color: var(--muted); min-width: 220px; text-align: left; display: flex; gap: 10px; background: var(--panel); }
-.titlebar .tb-search kbd { margin-left: auto; font: inherit; opacity: .8; }
+.titlebar .tb-search kbd { margin-left: auto; font: inherit; }
 /* Mica (Windows 11): the title bar and sidebar let the window material through; the work area stays opaque paper. */
 html.mica body { background: transparent; }
 html.mica .titlebar { background: transparent; }
@@ -114,8 +116,9 @@ html.mica .workspace { background: var(--bg); }
 .tile h3 { font-family: Georgia, serif; font-size: 18px; font-weight: normal; }
 .tile .corner { position: absolute; top: 6px; right: 6px; }
 .tile h3 { padding-right: 56px; }
+.tile-wrap { position: relative; display: grid; min-width: 0; } .tile-wrap > .tile { min-width: 0; overflow-wrap: anywhere; }
 .tile-actions { position: absolute; top: 6px; right: 6px; display: flex; gap: 2px; opacity: .45; transition: opacity .1s; }
-.tile:hover .tile-actions { opacity: 1; }
+.tile-wrap:hover .tile-actions, .tile-wrap:focus-within .tile-actions { opacity: 1; }
 .nav button.update-ready { background: var(--accent); color: #fff; font-weight: 600; }
 .nav button.update-ready span { color: #fff; }
 .welcome { max-width: 760px; }
@@ -172,12 +175,12 @@ html.mica .workspace { background: var(--bg); }
 .file .lock { font-size: 14px; margin-right: 4px; opacity: .8; }
 /* The chapter buttons show on hover and whenever the chapter has keyboard focus; hidden with opacity, not display,
    so Tab still reaches them. */
-.file .acts { display: flex; position: absolute; right: 6px; opacity: 0; pointer-events: none; }
-.file { position: relative; }
-.file:hover .acts, .file:focus-within .acts { opacity: 1; pointer-events: auto; }
-.file:hover .w, .file:focus-within .w { visibility: hidden; }
-.tile:focus-within .tile-actions { opacity: 1; }
-.file .acts button { padding: 0 4px; font-size: 14px; }
+.file-row { position: relative; }
+.file-row .acts { display: flex; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); opacity: 0; pointer-events: none; }
+.file-row:hover .acts, .file-row:focus-within .acts { opacity: 1; pointer-events: auto; }
+.file-row:hover .w, .file-row:focus-within .w { visibility: hidden; }
+.file-row .acts button { padding: 0 4px; font-size: 14px; }
+.file-rename { width: 100%; }
 .file input { padding: 2px 4px; }
 .refs { margin-top: auto; }
 .editor-pane { display: flex; flex-direction: column; min-width: 0; background: var(--panel); }

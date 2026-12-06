@@ -44,7 +44,7 @@ test('publishing v2: a Patreon tier breaks the buffer, the Stub Planner plans th
 
     // mark a chapter explicit, then the rules card counts it
     await page.locator('.nav').getByRole('button', { name: 'Write', exact: true }).click();
-    const row = page.locator('.files .file', { hasText: 'Low Tide' }).first();
+    const row = page.locator('.files .file-row', { hasText: 'Low Tide' }).first();
     await row.hover();
     await row.getByTitle('Mark as explicit (never sent to Claude)').click();
     await page.locator('.nav').getByRole('button', { name: 'Publish', exact: true }).click();
