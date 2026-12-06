@@ -157,6 +157,13 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
   thumbnail size/contrast and print DPI warnings; ComfyUI log file and a "stopped answering" check. Tour chapter
   "Make a cover", What's new 0.9.0. Checked live (Z-Image Turbo GGUF + 4x-UltraSharp, 3 of 3 runs in ~45 s).
   Next: M10.
+- **M10 part 1, overnight runs (PR m10-overnight, 2026-12-06):** ADR 020. Draft N chapters in a row, each staged for
+  review; a beat-level checkpoint in `.margin/inkwright/overnight-chapter.json` (resume asks for no new plan and
+  writes at most the cut-off beat again); chapters of the night count as context for the next; auto-resume on the
+  next start (`settings.overnightNovel`); GPU temperature guard (nvidia-smi, 83 °C, 5 °C hysteresis, 30 s checks);
+  3 failures in a row stop the run. E2E kills the app mid-chapter and checks the resume (scenario 14). Checked live
+  with Ollama mistral-nemo:12b (1 chapter, 4 beats, 33 s). Tour step "Draft overnight", Write help, What's new 0.10.0.
+  Next in M10: publishing v2 (release planner, Stub Planner, compliance), video clips (Wan 2.2 i2v).
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 
