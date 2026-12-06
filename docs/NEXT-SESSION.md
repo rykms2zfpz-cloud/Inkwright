@@ -33,6 +33,7 @@
 | M11 part 1 | merged (PR #25): accessibility (ADR 023): axe-core audit of every view in light/sepia/dark (E2E), contrast colours, resizer value, editor name, no buttons inside buttons; version 0.11.0 |
 | M11 part 2 | merged (PR #26): perf budgets (ADR 024): generated 1M-word novel, `npm run perf`, nightly CI; start 0.40 s, switch 12 ms, typing p95 6.9 ms, memory 356 MB |
 | M11 part 3 | merged (PR #27): crash reports (ADR 025): redacted, kept on this PC, Settings › Crash reports (look, copy, delete), notice on next start; nothing is sent |
+| After M11 | merged: PR #28 (left-over ComfyUI cleanup, a Linux/macOS safety net), PR #29 (nightly perf window size; GitHub numbers in ADR 024) |
 | Tests | about 390 unit tests, 44 E2E (+ `npm run perf`), `npm run check` green |
 | This PC | Ollama (mistral-nemo:12b, qwen3:14b, cydonia 24B); ComfyUI 0.44.0 at `E:/StableDiffusion/ComfyUI` (venv, started by Inkwright hidden on 127.0.0.1:8188, log in `<profile>/logs/comfyui.log`), models shared from `E:/StableDiffusion/sd-webui-forge-neo/models` through `extra_model_paths.yaml` (Z-Image Turbo GGUF, Juggernaut XL, Nova Anime XL, Wan 2.2 i2v, 4x-UltraSharp and 4x-AnimeSharp upscalers), AnimateDiff, ComfyUI-GGUF and VideoHelperSuite custom nodes |
 
@@ -41,8 +42,7 @@ E2E restart tests: kill the whole process tree (`taskkill /T /F`); a plain kill 
 Known ComfyUI quirk (ADR 019): loading an upscaler in the same workflow as Z-Image froze ComfyUI 0.44 in 2 of 4 runs; upscale in a separate job after `/free`.
 
 ## Next steps
-1. **M10 leftover (optional):** opt-in "start with Windows" so an overnight run resumes after a reboot (ask the
-   author first). Left-over ComfyUI: done (electron/comfy/orphan.cjs); on Windows it can't really happen (the job
+1. **Start with Windows:** the author said "not now" (2026-12-06); don't build or ask again unless they bring it up. Left-over ComfyUI: done (electron/comfy/orphan.cjs); on Windows it can't really happen (the job
    object stops ComfyUI with Inkwright, checked with a hard Electron crash), the cleanup covers Linux/macOS.
 2. **M11 is done** apart from signing (SignPath, the author's). Perf budgets: `npm run perf` (ADR 024); memory has the
    least room. Crash reports could later be sent to an EU service (ADR 025) once the author picks one.
