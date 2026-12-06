@@ -81,7 +81,7 @@ function LedgerBox({ ctx }) {
 }
 
 // ---------- Style flags for the open chapter ----------
-export function StylePanel({ flags, lintIssues, stats, onPick, onFix, onIgnore, enabled, setEnabled }) {
+export function StylePanel({ flags, lintIssues, stats, prose, onPick, onFix, onIgnore, enabled, setEnabled }) {
   const groups = {};
   for (const f of flags) (groups[f.category] = groups[f.category] || []).push(f);
   return (
@@ -91,6 +91,7 @@ export function StylePanel({ flags, lintIssues, stats, onPick, onFix, onIgnore, 
         <span>{fmt(stats.words)} words</span><span>{stats.readingMinutes} min read</span><span>⌀ sentence {stats.avgSentence}{stats.targets.sentenceMin ? ` (aim ${stats.targets.sentenceMin}–${stats.targets.sentenceMax})` : ''}</span>
         <span>one-liners {stats.oneLinerShare}%{stats.targets.oneLinerMin ? ` (aim ${stats.targets.oneLinerMin}–${stats.targets.oneLinerMax})` : ''}</span><span>dialogue {stats.dialogueShare}%</span>
       </div>}
+      {prose && prose.words > 0 && <ProseCheck p={prose} />}
       {!flags.length && <p className="muted">No style flags. Nice.</p>}
       {Object.entries(groups).map(([cat, fs]) => (
         <details key={cat} open={fs.length < 8}>
@@ -110,6 +111,22 @@ export function StylePanel({ flags, lintIssues, stats, onPick, onFix, onIgnore, 
       ))}
       {lintIssues?.length > 0 && <details><summary>Anti-AI check <span className="muted">({lintIssues.length})</span></summary>{lintIssues.map((i, k) => <div key={k} className="flag-item" {...asButton} onClick={() => i.index >= 0 && onPick({ index: i.index, length: (i.detail || '').length || 8 })}><b>{i.rule}</b> <span className="muted">{i.detail}</span>{i.excerpt && <div className="small">{i.excerpt}</div>}</div>)}</details>}
     </div>
+  );
+}
+
+/** The chapter's prose-eval numbers (the same metrics as the bake-off and the CI harness; ADR 012). */
+function ProseCheck({ p }) {
+  const items = [...p.slopPhrases.map(h => `“${h.phrase}”${h.count > 1 ? ` ×${h.count}` : ''}`), ...p.slopWords.map(w => `${w.word}${w.count > 1 ? ` ×${w.count}` : ''}`)];
+  return (
+    <details className="prose-check" data-tour="prose-check" open={p.flags.length > 0}>
+      <summary>Prose check <span className={p.flags.length ? 'warn' : 'ok'}>{p.flags.length ? p.flags.join(', ') : 'fine'}</span></summary>
+      <div className="stats-mini">
+        <span title="Typical AI words and phrases per 1,000 words (60% words, 25% “not X, but Y”, 15% phrases). Under 8 is fine.">slop score {p.slopScore}</span>
+        <span title="Share of four-word sequences that repeat. Over 0.08 reads as looping.">repeats {p.rep4}</span>
+        <span>“not X, but Y” {p.notXbutY}×</span>
+      </div>
+      {items.length > 0 && <p className="small muted">Found: {items.join(', ')}</p>}
+    </details>
   );
 }
 

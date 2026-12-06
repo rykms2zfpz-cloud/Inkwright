@@ -6,22 +6,17 @@
 //   to results/ (git-ignored). Nothing leaves the PC.
 const fs = require('fs');
 const path = require('path');
-const pb = require('../../electron/ai/promptBuilder.cjs');
 const pe = require('../../electron/core/proseEval.cjs');
 
 const DIR = __dirname;
-const NUM_CTX = 16384;
+const NUM_CTX = pe.NUM_CTX;
 
-function golden() { return JSON.parse(fs.readFileSync(path.join(DIR, 'golden.json'), 'utf8')); }
+function golden() { return JSON.parse(fs.readFileSync(path.join(DIR, '..', '..', 'resources', 'golden-cards.json'), 'utf8')); }
 
-/** The beat prompt for a golden card (the same builder the director uses). @param {any} g @param {any} c @param {string} template */
-function promptFor(g, c, template, build = pb.build) {
-  const generate = Math.max(1500, Math.min(2500, Math.ceil(c.words * 2.5)));
-  return { generate, ...build({ rules: g.rules, card: `${c.card} About ${c.words} words.`, nextBeat: c.next, codex: g.codex.map((/** @type {any} */ x) => ({ name: x.name, text: x.text })), recent: c.recent, template, numCtx: NUM_CTX, generate }) };
-}
+const promptFor = pe.promptFor;
 
-/** @param {{ build?: typeof pb.build, samplesDir?: string }} [o] */
-function gate({ build = pb.build, samplesDir = path.join(DIR, 'samples') } = {}) {
+/** @param {{ build?: typeof import('../../electron/ai/promptBuilder.cjs').build, samplesDir?: string }} [o] */
+function gate({ build = require('../../electron/ai/promptBuilder.cjs').build, samplesDir = path.join(DIR, 'samples') } = {}) {
   const g = golden();
   const problems = [];
   for (const c of g.cards) for (const t of ['mistral', 'chatml']) {
@@ -54,7 +49,7 @@ async function live({ generate, template, model, onCard }) {
   for (const c of g.cards) {
     onCard?.(c.id);
     const p = promptFor(g, c, template);
-    const text = p.prefill + await generate({ prompt: p.prompt, options: { num_ctx: NUM_CTX, num_predict: p.generate, seed: c.seed, temperature: 0.9, min_p: 0.05, top_p: 1, top_k: 0, repeat_penalty: 1.03, stop: ['[INST]', '</s>', '<|im_end|>', '<|im_start|>'] } });
+    const text = p.prefill + await generate({ prompt: p.prompt, options: pe.optionsFor(p.generate, c.seed) });
     rows.push({ id: c.id, text, ...pe.metrics(text, { targetWords: c.words, codex: g.codex }) });
   }
   return { model, template, date: new Date().toISOString(), summary: pe.summarize(rows), rows };

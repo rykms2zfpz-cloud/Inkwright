@@ -3,6 +3,7 @@ import { asButton } from '../keyboard.js';
 import { call } from '../api.js';
 import { loadedText, modelLine } from '../ollamaInfo.js';
 import ModelAdvisor from './ModelAdvisor.jsx';
+import BakeOff from './BakeOff.jsx';
 
 export function AIBadge({ ai, settings, onClick }) {
   if (!ai) return <div className="ai-badge muted" {...asButton} onClick={onClick}>Checking AI…</div>;
@@ -95,6 +96,10 @@ function LocalModels({ ctx }) {
         <button onClick={() => setAdvise(a => !a)} aria-expanded={advise}>{advise ? 'Hide recommendations' : 'Recommend models for my PC'}</button>
         {advise && <ModelAdvisor ctx={ctx} />}
       </div>
+      {ai?.ollama?.running && <details className="advisor-box" data-tour="bakeoff">
+        <summary>Voice bake-off: compare models by reading</summary>
+        <BakeOff ctx={ctx} />
+      </details>}
       <div className="status-box">
         {!ai ? <p>Checking…</p> : !ai.ollama?.running ? (
           <>

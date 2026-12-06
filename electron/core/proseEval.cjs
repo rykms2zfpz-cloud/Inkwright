@@ -8,6 +8,7 @@ const slop = require('../ai/slop.cjs');
 
 const WEIGHTS = Object.freeze({ words: 0.6, notXbutY: 0.25, phrases: 0.15 });
 const REP4_LIMIT = 0.08;
+const NUM_CTX = 16384;
 const GATE = { slopScore: 8, rep4: REP4_LIMIT };
 
 const SLOP_WORDS = ['tapestry', 'testament', 'delve', 'delved', 'palpable', 'unwavering', 'orbs', 'ministrations', 'glint',
@@ -72,4 +73,18 @@ function gate(s, limits = {}) {
   return { ok: reasons.length === 0, reasons };
 }
 
-module.exports = { metrics, summarize, gate, WEIGHTS, GATE, SLOP_WORDS, REP4_LIMIT };
+/**
+ * The beat prompt for a golden (or custom) scene card: the same builder and budget the director uses.
+ * @param {{ rules: string, codex: { name: string, text: string }[] }} g @param {{ card: string, words: number, next?: string, recent?: string }} c @param {string} template
+ */
+function promptFor(g, c, template, build = require('../ai/promptBuilder.cjs').build) {
+  const generate = Math.max(1500, Math.min(2500, Math.ceil(c.words * 2.5)));
+  return { generate, ...build({ rules: g.rules, card: `${c.card} About ${c.words} words.`, nextBeat: c.next, codex: g.codex.map(x => ({ name: x.name, text: x.text })), recent: c.recent, template, numCtx: NUM_CTX, generate }) };
+}
+
+/** Sampler options for a golden-card sample: fixed seed, the default prose preset. @param {number} generate @param {number} seed */
+function optionsFor(generate, seed) {
+  return { num_ctx: NUM_CTX, num_predict: generate, seed, temperature: 0.9, min_p: 0.05, top_p: 1, top_k: 0, repeat_penalty: 1.03, stop: ['[INST]', '</s>', '<|im_end|>', '<|im_start|>'] };
+}
+
+module.exports = { promptFor, optionsFor, NUM_CTX, metrics, summarize, gate, WEIGHTS, GATE, SLOP_WORDS, REP4_LIMIT };

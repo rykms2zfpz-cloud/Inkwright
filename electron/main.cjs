@@ -324,6 +324,26 @@ const api = {
     if (!m) throw new Error('That model is not in the list.');
     return recommender.patchFor(m, role);
   },
+  // Voice bake-off (M6, ADR 012): same card and seeds on 2–4 installed models, blind A/B pairs, local Elo.
+  'bakeoff.cards': () => require('./core/bakeoff.cjs').cards(RESOURCES).cards.map((/** @type {any} */ c) => ({ id: c.id, card: c.card, mood: c.mood })),
+  'bakeoff.current': () => { const bo = require('./core/bakeoff.cjs'); const r = bo.latest(app.getPath('userData')); return r ? { ...bo.blind(r), standings: r.done ? bo.standings(app.getPath('userData'), r) : null } : null; },
+  'bakeoff.start': (/** @type {{ cardId?: string, card?: string, models: string[], samples?: number }} */ o) => jobs.start('bakeoff', async job => {
+    const bo = require('./core/bakeoff.cjs');
+    const host = settings.get().ollamaHost;
+    const r = await bo.run(app.getPath('userData'), o, {
+      resources: RESOURCES, signal: job.signal, onStage: m => job.setStage(m),
+      ensure: m => require('./ai/residency.cjs').ensureOnly(host, m, { onStage: x => job.setStage(x) }),
+      generate: async g => (await ollama.generate(host, { model: g.model, prompt: g.prompt, options: g.options, signal: g.signal, onToken: t => job.token(t) })).text,
+    });
+    job.result = bo.blind(r);
+    job.setStage(`Bake-off ready: ${r.pairs.length} pairs to read.`);
+  }).snapshot(),
+  'bakeoff.vote': (/** @type {string} */ id, /** @type {number} */ i, /** @type {'a'|'b'|'tie'} */ pick) => {
+    const bo = require('./core/bakeoff.cjs');
+    const r = bo.vote(app.getPath('userData'), id, i, pick);
+    return { ...bo.blind(r), standings: r.done ? bo.standings(app.getPath('userData'), r) : null };
+  },
+  'bakeoff.patch': (/** @type {string} */ model) => require('./core/bakeoff.cjs').winnerPatch(model, recommender.load(RESOURCES, app.getPath('userData'))),
   /** Downloads a model; afterwards it becomes the writer, or the settings in `patch` apply (a helper, a sampler preset). */
   'ollama.pull': (/** @type {string} */ model, /** @type {Record<string, any> | undefined} */ patch) => jobs.start('download', async job => {
     job.setStage(`Downloading ${model}`);
@@ -529,6 +549,7 @@ const api = {
   'style.run': text => style.run(need(), text),
   'style.lint': text => lint.check(text, lint.countWords(text), { banned: (need().load('setup.json', null)?.lists?.banned || []).map(e => e.name) }),
   'style.stats': text => style.stats(text, need().settings),
+  'eval.text': (/** @type {string} */ text) => require('./core/proseEval.cjs').metrics(text),
   'style.checks': () => style.checks(need()),
   'style.feedback': (checkId, action, excerpt, forever) => { style.feedback(need(), checkId, action, excerpt, forever); return true; },
   'style.toggle': (id, on) => { style.toggle(need(), id, on); return style.checks(need()); },
