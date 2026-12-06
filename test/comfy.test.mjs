@@ -108,3 +108,20 @@ test('a failed ComfyUI job still frees the card, and the next job runs', async (
   assert.equal(fake.calls.frees.length, 1);
   assert.equal(await q.run('comfy', async () => 'ok'), 'ok');
 });
+
+test('a ComfyUI that stops answering in the middle of a job fails the job with a plain message instead of waiting', async () => {
+  fake = await fakeComfy({ hang: true });
+  const t = Date.now();
+  const job = comfy.run(fake.base, { 1: { class_type: 'KSampler', inputs: {} } }, { lostMs: 600 });
+  setTimeout(() => { fake.close(); fake = null; }, 150);
+  await assert.rejects(job, /stopped answering/i);
+  assert.ok(Date.now() - t < 8000);
+});
+
+test('ComfyUI started by Inkwright writes its log to a file; a crash while starting shows the end of it', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-fakecomfy-'));
+  fs.writeFileSync(path.join(root, 'main.py'), 'console.log("Starting server"); console.error("ModuleNotFoundError: No module named \'torch\'"); process.exit(1);');
+  const log = path.join(root, 'logs', 'comfyui.log');
+  await assert.rejects(comfy.start({ root, python: process.execPath }, { port: 9, waitMs: 20000, logFile: log }), err => /exit code 1/.test(err.message) && /No module named 'torch'/.test(err.message));
+  assert.match(fs.readFileSync(log, 'utf8'), /Starting server/);
+});

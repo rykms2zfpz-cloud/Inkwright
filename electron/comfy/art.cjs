@@ -134,9 +134,9 @@ function freeName(novel, dir, base) {
  * Picks the model, builds the prompt in the model's prompt style, renders through the GPU queue and saves the image
  * with its sidecar (never over an existing file).
  * @param {any} novel
- * @param {{ kind: string, build: (promptStyle: 'natural' | 'tags') => any, dir: string, landscape?: boolean, side?: Record<string, any> }} what
+ * @param {{ kind: string, build: (promptStyle: 'natural' | 'tags') => any, dir: string, landscape?: boolean, tall?: boolean, side?: Record<string, any> }} what
  * @param {{ style?: string, monetizing?: boolean }} o
- * @param {{ base: string, queue: { run: (kind: 'comfy', fn: () => Promise<any>) => Promise<any> }, models?: any, seed?: () => number, now?: () => Date, signal?: AbortSignal, onProgress?: (p: any) => void, onStage?: (m: string) => void }} deps
+ * @param {{ base: string, queue: { run: (kind: 'comfy', fn: () => Promise<any>) => Promise<any> }, models?: any, seed?: () => number, now?: () => Date, signal?: AbortSignal, onProgress?: (p: any) => void, onStage?: (m: string) => void, upscaleMs?: number }} deps
  */
 async function render(novel, what, { style = 'painterly', monetizing = true } = {}, deps) {
   const client = require('./client.cjs');
@@ -151,21 +151,66 @@ async function render(novel, what, { style = 'painterly', monetizing = true } = 
   if (!t) throw new Error(`Workflow template not found: ${model.template}`);
   const seed = (deps.seed || (() => crypto.randomInt(1, 2 ** 31)))();
   const d = model.defaults || {};
-  const size = what.landscape ? { width: Math.max(d.width, d.height), height: Math.min(d.width, d.height) } : {};
+  const size = what.tall ? tallSize(d) : what.landscape ? { width: Math.max(d.width, d.height), height: Math.min(d.width, d.height) } : {};
   const values = { model: model.file, textEncoder: model.textEncoder, vae: model.vae, positive: p.positive, negative: p.negative, seed, ...d, ...size };
   const wf = fill(t.workflow, values);
+  const upscaler = what.tall ? pickUpscaler(installed.upscale_models, style) : null;
   const r = await deps.queue.run('comfy', () => client.run(deps.base, wf, { signal: deps.signal, onProgress: deps.onProgress, onStage: deps.onStage }));
   const img = r.images[0];
   if (!img) throw appError('COMFY_FAILED', 'ComfyUI finished without an image.');
   const date = (deps.now ? deps.now() : new Date()).toISOString();
   const file = freeName(novel, what.dir, `${date.slice(0, 10)} seed ${seed}`);
-  novel.writeRaw(file, img.bytes);
+  novel.writeRaw(file, img.bytes);   // kept even if the upscale below fails
+  let bytes = img.bytes, upscaleError = '';
+  if (upscaler) {
+    // A second job on an emptied card: loading the upscaler next to the image model can freeze ComfyUI (seen with
+    // 0.44 and dynamic VRAM). A freeze is stopped after the time limit and the painted picture is kept.
+    try {
+      deps.onStage?.(`Upscaling with ${upscaler}`);
+      const up = await deps.queue.run('comfy', async () => {
+        const ref = await client.upload(deps.base, img.bytes, `cover seed ${seed}.png`);
+        return client.run(deps.base, upscaleWorkflow(ref, upscaler), { signal: deps.signal, onProgress: deps.onProgress, onStage: deps.onStage, timeoutMs: deps.upscaleMs || 180000 });
+      });
+      if (!up.images[0]) throw new Error('ComfyUI finished the upscale without an image.');
+      bytes = up.images[0].bytes;
+      novel.writeRaw(file, bytes);
+    } catch (e) {
+      if (/** @type {any} */ (e).cancelled) throw e;
+      upscaleError = `The upscale didn't work, so the picture keeps its painted size: ${/** @type {Error} */ (e).message}`;
+    }
+  }
   const sidecar = { version: 1, kind: what.kind, ...what.side, style, prompt: p.positive, negative: p.negative, seed, model: model.file, modelId: model.id, license: model.license,
     textEncoder: model.textEncoder || undefined, vae: model.vae || undefined, template: t.id, steps: values.steps, cfg: values.cfg, width: values.width, height: values.height,
-    workflowSha256: crypto.createHash('sha256').update(JSON.stringify(t.workflow)).digest('hex'), sha256: crypto.createHash('sha256').update(img.bytes).digest('hex'),
+    upscaler: upscaler && !upscaleError ? upscaler : undefined, upscaleError: upscaleError || undefined, pixels: pngSize(bytes) || undefined,
+    workflowSha256: crypto.createHash('sha256').update(JSON.stringify(t.workflow)).digest('hex'), sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
     provenance: 'ai-generated', created: date };
   novel.writeRaw(file.replace(/\.png$/, '.json'), JSON.stringify(sidecar, null, 2) + '\n');
   return { file, sidecar };
+}
+
+/** The ESRGAN-type upscaler for cover art: an anime one for anime, otherwise a general one. @param {string[] | undefined} list @param {string} style */
+function pickUpscaler(list, style) {
+  const all = (list || []).filter(x => /[.](pth|safetensors)$/i.test(x));
+  if (!all.length) return null;
+  const anime = all.find(x => /anime/i.test(x));
+  if (style === 'anime' && anime) return anime;
+  return all.find(x => /ultrasharp|remacri|realesrgan_x4plus(?!_anime)|4x[_-]?nmkd/i.test(x)) || all.find(x => !/anime/i.test(x)) || all[0];
+}
+
+/** Upscales an uploaded picture with an ESRGAN-type model, with ComfyUI's own nodes. @param {string} image @param {string} name */
+function upscaleWorkflow(image, name) {
+  return {
+    1: { class_type: 'LoadImage', inputs: { image } },
+    2: { class_type: 'UpscaleModelLoader', inputs: { model_name: name } },
+    3: { class_type: 'ImageUpscaleWithModel', inputs: { upscale_model: ['2', 0], image: ['1', 0] } },
+    4: { class_type: 'PreviewImage', inputs: { images: ['3', 0] } },
+  };
+}
+
+/** Width and height from a PNG header, or null. @param {Buffer} b */
+function pngSize(b) {
+  if (!b || b.length < 24 || b.readUInt32BE(12) !== 0x49484452) return null;
+  return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
 }
 
 /** A Story Bible character by name or alias. @param {any} novel @param {string} name */
@@ -244,6 +289,53 @@ function renderMoment(novel, id, o = {}, deps) {
     side: { eventId: id, title: e.title, chapter: e.chapter, cast: m?.cast || [] } }, o, deps);
 }
 
+/** A cover-shaped size (about 1 : 1.6, like the Kindle cover) with the same pixel count the model was trained for, in steps of 64. @param {{ width?: number, height?: number }} d */
+function tallSize(d) {
+  const area = (Number(d.width) || 1024) * (Number(d.height) || 1024);
+  const width = Math.max(512, Math.round(Math.sqrt(area / 1.6) / 64) * 64);
+  return { width, height: Math.round(width * 1.6 / 64) * 64 };
+}
+
+const COVER_NEGATIVE = `${NEGATIVE}, letters, words, typography, title, caption, logo, frame, border, book mockup`;
+
+/**
+ * The prompt for cover art: the author's idea, as a picture with no text at all and an empty area where Inkwright
+ * will set the title. Story Bible people named in the idea are described (age and look), never named; only adults.
+ * @param {any} novel @param {{ idea?: string, style?: string, promptStyle?: 'natural' | 'tags', titlePosition?: 'top' | 'bottom' }} o
+ * @returns {{ ok: true, positive: string, negative: string, width: number, height: number } | { ok: false, message: string }}
+ */
+function coverPrompt(novel, { idea = '', style = 'painterly', promptStyle = 'natural', titlePosition = 'top' } = {}) {
+  let text = String(idea).trim().replace(/\s+/g, ' ');
+  if (!text) return { ok: false, message: 'Describe the picture for the cover first (what should be on it, no text).' };
+  const people = [];
+  for (const c of minorGate.bibleFrom(novel)) {
+    const names = [c.name, ...c.aliases].filter(Boolean).sort((a, b) => b.length - a.length);
+    if (!names.some(n => new RegExp(`\\b${esc(n)}\\b`, 'iu').test(text))) continue;
+    const age = minorGate.parseAge(c.age);
+    if (age == null || age < 18) return { ok: false, message: `${c.name} is not a numeric 18 or more in the Story Bible. Inkwright only makes images of adults.` };
+    if (!c.appearance.trim()) return { ok: false, message: `${c.name} needs a look in the Story Bible.` };
+    for (const n of names) text = text.replace(new RegExp(`\\b${esc(n)}\\b`, 'giu'), `the ${age}-year-old`);
+    people.push(`a ${age}-year-old adult: ${c.appearance.trim().replace(/[.\s]+$/, '')}`);
+  }
+  text = text.replace(/^(\p{Ll})/u, c => c.toUpperCase());
+  const room = titlePosition === 'bottom' ? 'bottom' : 'top';
+  const [lead] = (STYLES[style] || STYLES.painterly)[promptStyle];
+  const parts = promptStyle === 'tags'
+    ? [lead, 'book cover art', text, ...people, `calm empty area at the ${room} third`, 'no text, no letters, no logo', 'dramatic lighting, detailed']
+    : [lead, `Book cover art: ${text.replace(/[.\s]+$/, '')}.`, people.length ? `People: ${people.join('; ')}.` : '', `Keep the ${room} third calm and simple, with no important detail, as space for a title.`, 'No text, no letters, no logo anywhere in the picture.', 'Dramatic light, rich detail, portrait format.'];
+  const positive = parts.filter(Boolean).join(promptStyle === 'tags' ? ', ' : ' ');
+  const why = refusal(positive);
+  if (why) return { ok: false, message: why };
+  return { ok: true, positive, negative: COVER_NEGATIVE, ...tallSize({ width: 832, height: 1216 }) };
+}
+
+/** Renders cover art into Art/Covers/<book>/. @param {any} novel @param {{ book: string, idea: string, style?: string, monetizing?: boolean, titlePosition?: 'top' | 'bottom' }} o @param {any} deps */
+function renderCover(novel, o, deps) {
+  const book = String(o.book || '').trim() || 'Cover';
+  return render(novel, { kind: 'cover', tall: true, build: ps => coverPrompt(novel, { idea: o.idea, style: o.style, promptStyle: ps, titlePosition: o.titlePosition }), dir: `Art/Covers/${safeName(book)}`,
+    side: { book, idea: o.idea, titlePosition: o.titlePosition || 'top' } }, { style: o.style, monetizing: o.monetizing }, deps);
+}
+
 /** Every image under Art/ that has a sidecar, newest first. @param {any} novel */
 function gallery(novel) {
   /** @type {any[]} */
@@ -260,7 +352,7 @@ function gallery(novel) {
       try { side = JSON.parse(fs.readFileSync(abs.replace(/\.png$/i, '.json'), 'utf8')); } catch { continue; }   // not one of ours
       let reference = false;
       try { reference = JSON.parse(fs.readFileSync(path.join(dir, 'ref.json'), 'utf8')).from === novel.rel(abs); } catch { /* no reference picked yet */ }
-      out.push({ file: novel.rel(abs), character: side.character || '', title: side.title || '', kind: side.kind, style: side.style, seed: side.seed, model: side.model, license: side.license, created: side.created, reference });
+      out.push({ file: novel.rel(abs), character: side.character || '', title: side.title || '', book: side.book || '', kind: side.kind, style: side.style, seed: side.seed, model: side.model, license: side.license, created: side.created, reference });
     }
   };
   walk(root);
@@ -283,4 +375,4 @@ function setReference(novel, file) {
   return `${dir}/ref.png`;
 }
 
-module.exports = { templates, catalog, modelsFor, fill, pickModel, portraitPrompt, refusal, renderPortrait, moments, momentPrompt, renderMoment, gallery, setReference, STYLES, NEGATIVE };
+module.exports = { templates, catalog, modelsFor, fill, pickModel, portraitPrompt, refusal, renderPortrait, moments, momentPrompt, renderMoment, coverPrompt, renderCover, tallSize, pickUpscaler, pngSize, gallery, setReference, STYLES, NEGATIVE };
