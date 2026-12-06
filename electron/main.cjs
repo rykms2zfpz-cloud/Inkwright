@@ -22,6 +22,8 @@ const replay = require('./ai/providers/replay.cjs');
 const sample = require('./core/sample.cjs');
 const SAMPLE_RES = path.join(__dirname, '..', 'resources', 'sample-novel');
 const planner = require('./core/planner.cjs');
+const brainstorm = require('./core/brainstorm.cjs');
+const brainstormDeps = require('./ai/brainstormDeps.cjs');
 const pipeline = require('./core/pipeline.cjs');
 const roadmap = require('./core/roadmap.cjs');
 const checks = require('./core/checks.cjs');
@@ -176,13 +178,68 @@ function plannerState() {
   return { setup: s, summary: planner.summary(s), catalog: { fields: catalog.fields, lists: catalog.lists, topics: catalog.topicsFor(!!s.deep) } };
 }
 
-function plannerTurn(action) {
+/** @param {string} action @param {Record<string, string> | null} [keep] values that stay exactly as given (a merged brainstorm entry) */
+function plannerTurn(action, keep = null) {
   const n = need();
   return jobs.start('plan', async job => {
     job.setStage('Claude is thinking…'.replace('Claude', llm.backend() === 'claude' ? 'Claude' : 'The model'));
     await planner.turn(n, action, { signal: job.signal, onProgress: m => job.setStage(m) });
+    if (keep) { const s = n.load('setup.json'); s.changed = []; for (const [k, v] of Object.entries(keep)) planner.set(s, k, v); n.store('setup.json', s); }
     planner.writeDocs(n, n.load('setup.json'));
     job.result = plannerState();
+  });
+}
+
+// ---------- brainstorm (M5, ADR 009) ----------
+/** The planning question as the brainstorm sees it: premise and decisions as inspiration, the rules only for labels. */
+function brainstormContext(/** @type {any} */ n) {
+  const s = n.load('setup.json', null);
+  if (!s) throw new Error('Start planning first: the brainstorm answers the planning questions.');
+  const lines = planner.digest(s).split('\n').filter(l => l && !/^(Title|Spark):/.test(l));
+  return { s, premise: s.spark || s.title || '', decisions: lines.slice(0, 40), rules: lines.join('\n') };
+}
+/** @param {string} topic */
+function topicFields(topic) {
+  const t = catalog.topic(topic);
+  return (t?.keys || []).map((/** @type {string} */ k) => catalog.field(k)).filter(Boolean).map((/** @type {any} */ f) => ({ key: f.key, label: f.title }));
+}
+/** @param {'start'|'more'} mode @param {any} o */
+function brainstormJob(mode, o) {
+  const n = need();
+  return jobs.start('brainstorm', async job => {
+    const c = brainstormContext(n);
+    const d0 = mode === 'more' ? brainstorm.get(n, o.topic, o.id) : null;
+    const q = { topic: o.topic, question: d0?.question || o.question, problem: d0?.problem || o.problem || '', premise: c.premise, decisions: c.decisions,
+      wildness: o.wildness || d0?.wildness || 'bold', rejected: d0 ? brainstorm.rejectedMemory(d0) : [] };
+    const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
+    job.setStage(deps.claude && deps.local ? 'Claude and your local model are brainstorming…' : deps.claude ? 'Claude is brainstorming…' : 'Your local model is brainstorming…');
+    const r = await brainstorm.generate(q, deps);
+    job.setStage('Marking ideas that break your canon…');
+    const cards = await brainstorm.label(r.cards, c.rules, deps.merger);
+    job.result = mode === 'more' ? brainstorm.addRound(n, o.topic, o.id, cards)
+      : brainstorm.start(n, { ...q, cards, blind: !!o.blind, warnings: r.warnings });
+    if (r.warnings.length) job.say(r.warnings.join(' '), 'warn');
+  });
+}
+/** @param {string} topic @param {string} id @param {boolean} [youDecide] */
+function brainstormMergeJob(topic, id, youDecide = false) {
+  const n = need();
+  return jobs.start('brainstorm', async job => {
+    const c = brainstormContext(n);
+    const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
+    let d = brainstorm.get(n, topic, id);
+    if (youDecide) {
+      job.setStage('Choosing the strongest ideas…');
+      const shown = d.cards.filter((/** @type {any} */ x) => x.round === d.round);
+      const pick = await brainstorm.decide({ question: d.question, cards: shown }, deps.merger);
+      if (!pick.picked.length) throw new Error('No card was picked. Pick one yourself, or ask for 8 more.');
+      d = brainstorm.update(n, topic, id, { picked: pick.picked, reason: pick.reason });
+    }
+    if (!d.picked.length) throw new Error('Pick at least one card first.');
+    job.setStage(deps.claude ? 'Claude is merging your picks…' : 'Your local model is merging your picks (Claude is not in use)…');
+    const merged = await brainstorm.merge({ question: d.question, fields: topicFields(topic), comment: d.comment, bible: c.rules,
+      cards: d.cards.filter((/** @type {any} */ x) => d.picked.includes(x.id)) }, deps.merger);
+    job.result = brainstorm.update(n, topic, id, { merged: { ...merged, by: deps.claude ? 'claude' : deps.localModel } });
   });
 }
 
@@ -349,6 +406,29 @@ const api = {
   'plan.acceptIssue': id => { const n = need(); const s = n.load('setup.json'); s.accepted = [...new Set([...(s.accepted || []), id])]; n.store('setup.json', s); return plannerState(); },
   'plan.finish': () => { planner.finish(need()); return plannerState(); },
   'plan.preview': doc => planner.render(doc, need().load('setup.json')),
+  'brainstorm.start': (/** @type {any} */ o) => brainstormJob('start', o).snapshot(),
+  'brainstorm.more': (/** @type {string} */ topic, /** @type {string} */ id) => brainstormJob('more', { topic, id }).snapshot(),
+  'brainstorm.current': (/** @type {string} */ topic, /** @type {string} */ question) => brainstorm.list(need(), topic).find((/** @type {any} */ d) => d.question === question && !d.applied) || null,
+  'brainstorm.update': (/** @type {string} */ topic, /** @type {string} */ id, /** @type {any} */ patch) => brainstorm.update(need(), topic, id, patch),
+  'brainstorm.merge': (/** @type {string} */ topic, /** @type {string} */ id) => brainstormMergeJob(topic, id).snapshot(),
+  'brainstorm.decide': (/** @type {string} */ topic, /** @type {string} */ id) => brainstormMergeJob(topic, id, true).snapshot(),
+  'brainstorm.history': (/** @type {string} */ topic) => brainstorm.list(need(), topic),
+  'brainstorm.stats': () => brainstorm.stats(need()),
+  'brainstorm.apply': (/** @type {string} */ topic, /** @type {string} */ id, /** @type {string | undefined} */ value) => {
+    const n = need();
+    const d = brainstorm.get(n, topic, id);
+    if (!d.merged) throw new Error('Merge the picked cards first.');
+    const m = { ...d.merged, value: String(value ?? d.merged.value).trim() };
+    const s = n.load('setup.json');
+    const titles = d.cards.filter((/** @type {any} */ x) => d.picked.includes(x.id)).map((/** @type {any} */ x) => `“${x.title}”`).join(' + ');
+    s.pendingQuestion = d.question; s.pendingAnswer = m.value;
+    n.store('setup.json', s);
+    brainstorm.update(n, topic, id, { merged: m, applied: new Date().toISOString() });
+    let msg = `[ANSWER] to “${d.question}”: the author brainstormed, picked ${titles} and merged them into this entry`;
+    msg += m.field ? ` (Inkwright saves it as ${m.field} word for word; do not set ${m.field} yourself):\n${m.value}` : `. Put it into the plan faithfully; do not soften it:\n${m.value}`;
+    if (m.contradictions.length) msg += `\nContradictions the author keeps for now (flag them, do not fix them): ${m.contradictions.join('; ')}`;
+    return plannerTurn(msg, m.field ? { [m.field]: m.value } : null).snapshot();
+  },
   'plan.reopen': () => { const n = need(); const s = n.load('setup.json'); s.done = false; s.reviewed = false; n.store('setup.json', s); return plannerState(); },
 
   // writing

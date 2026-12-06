@@ -6,10 +6,10 @@ const path = require('path');
 
 const FOLDER = 'sample-novel';
 const TITLE = 'The Keeper’s Light';
-// The recorded AI answers stay in resources; they are not part of the novel. The sample draft goes into the staging
-// folder, so the tour can show the draft review without running a model.
-const SKIP = new Set(['recorded.json', 'sample-draft.json']);
-const DRAFT = 'sample-draft.json';
+// The recorded AI answers stay in resources; they are not part of the novel.
+// Files that go into the hidden .margin folder of the copy (a draft to review, a plan in progress for the brainstorm).
+const PLACED = { 'sample-draft.json': ['.margin', 'inkwright', 'staging', 'sample-tour-draft.json'], 'sample-setup.json': ['.margin', 'setup.json'] };
+const SKIP = new Set(['recorded.json', ...Object.keys(PLACED)]);
 
 /** @param {string} userData */
 function home(userData) { return path.join(userData, FOLDER); }
@@ -40,11 +40,12 @@ function reset(userData, resources) {
   fs.rmSync(base, { recursive: true, force: true });
   const dir = path.join(base, TITLE);
   copyTree(resources, dir);
-  const draft = path.join(resources, DRAFT);
-  if (fs.existsSync(draft)) {
-    const staging = path.join(dir, '.margin', 'inkwright', 'staging');
-    fs.mkdirSync(staging, { recursive: true });
-    fs.writeFileSync(path.join(staging, 'sample-tour-draft.json'), fs.readFileSync(draft));
+  for (const [name, to] of Object.entries(PLACED)) {
+    const from = path.join(resources, name);
+    if (!fs.existsSync(from)) continue;
+    const dst = path.join(dir, ...to);
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.writeFileSync(dst, fs.readFileSync(from));
   }
   return dir;
 }

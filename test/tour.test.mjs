@@ -136,3 +136,13 @@ test('the sample novel comes with a draft waiting for review (no model needed in
   expect(drafts[0].pending).toBeGreaterThan(0);
   expect(fs.existsSync(path.join(dir, 'sample-draft.json'))).toBe(false);   // not copied into the novel itself
 });
+
+test('the sample novel comes with a plan in progress, and the brainstorm answers are recorded', () => {
+  const dir = sample.reset(tmp(), RES);
+  const s = new Novel(dir).load('setup.json', null);
+  expect(s?.card?.question).toMatch(/green lamp/);
+  expect(fs.existsSync(path.join(dir, 'sample-setup.json'))).toBe(false);
+  const rec = JSON.parse(fs.readFileSync(path.join(RES, 'recorded.json'), 'utf8'));
+  expect(rec['brainstorm.cards'].candidates.length).toBeGreaterThanOrEqual(9);   // Claude alone makes 8 in the tour
+  for (const k of ['brainstorm.label', 'brainstorm.merge', 'brainstorm.decide', 'plan.turn']) expect(rec[k], k).toBeTruthy();
+});
