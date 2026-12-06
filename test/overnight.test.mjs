@@ -131,6 +131,33 @@ test('stopping keeps what is finished and marks the run stopped (no resume after
   assert.equal(overnight.needsResume(novel), false);
 });
 
+test('with "then make the queued clips", the clips come after the last chapter, each behind the temperature guard; a clip problem does not fail the night', async () => {
+  const novel = novelFixture();
+  overnight.start(novel, { chapters: 1, clips: true });
+  const order = [];
+  const temps = [60, 60, 90, 70];
+  const { deps: d } = deps({ temps: n => temps[Math.min(n - 1, temps.length - 1)], write: (_r, k) => { order.push(`beat${k}`); return words(500, `W${k}`); } });
+  const r = await overnight.run(novel, { ...d, clips: async ({ beforeEach }) => { for (const c of ['c1', 'c2']) { await beforeEach(); order.push(c); } return ['Art/Clips/a.mp4', 'Art/Clips/b.mp4'] ; } });
+  assert.equal(r.status, 'done');
+  assert.deepEqual(order.slice(-2), ['c1', 'c2']);
+  assert.ok(order.indexOf('c1') > order.indexOf('beat4'));
+  assert.equal(r.clipsDone, 2);
+  assert.ok(r.events.some(e => /2 clip/.test(e.msg)));
+
+  const n2 = novelFixture();
+  overnight.start(n2, { chapters: 1, clips: true });
+  const bad = deps();
+  const r2 = await overnight.run(n2, { ...bad.deps, clips: async () => { throw new Error('ComfyUI was not found'); } });
+  assert.equal(r2.status, 'done');
+  assert.ok(r2.events.some(e => e.level === 'warn' && /clips.*ComfyUI was not found/i.test(e.msg)));
+
+  const n3 = novelFixture();   // without the option the clips are left alone
+  overnight.start(n3, { chapters: 1 });
+  let called = false;
+  await overnight.run(n3, { ...deps().deps, clips: async () => { called = true; return []; } });
+  assert.equal(called, false);
+});
+
 test('the GPU temperature is read from nvidia-smi output; no NVIDIA card means no reading', () => {
   assert.equal(hardware.parseTemperature('67\n'), 67);
   assert.equal(hardware.parseTemperature('71\n58\n'), 71);   // the hottest card counts
