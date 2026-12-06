@@ -597,3 +597,37 @@ blockquote.notice { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var
 .crash-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
 .crash-list .row { justify-content: space-between; }
 .crash-text { white-space: pre-wrap; word-break: break-word; font-size: 12px; background: var(--panel2); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; max-height: 260px; overflow: auto; }
+
+/* Story graph (ADR 031) */
+:root { --g-chapter: #9b4724; --g-character: #3a6ea5; --g-place: #4f7f3f; --g-event: #8f6d1c; --g-thread: #7f4597; --g-item: #24807b; --g-lore: #5f636b; }
+[data-theme='dark'] { --g-chapter: #e07a4b; --g-character: #78a6dc; --g-place: #84b86f; --g-event: #d4ad55; --g-thread: #bb8bd2; --g-item: #5cc0b8; --g-lore: #a3a8b0; }
+.graph-view { display: flex; flex-direction: column; height: 100%; padding: 12px 20px 0; gap: 8px; }
+.graph-head h2 { margin: 0 12px 0 0; }
+.graph-search { width: 220px; }
+.graph-kinds .chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 10px; opacity: .55; }
+.graph-kinds .chip.on { opacity: 1; }
+.graph-kinds .chip i, .graph-view .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: var(--k); margin-right: 6px; }
+.graph-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 340px; gap: 12px; }
+.graph-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; user-select: none; border-radius: var(--radius);
+  background: radial-gradient(circle at 50% 45%, var(--panel) 0%, var(--bg) 75%); border: 1px solid var(--line); }
+.graph-canvas:active { cursor: grabbing; }
+.kind-chapter { --k: var(--g-chapter); } .kind-character { --k: var(--g-character); } .kind-place { --k: var(--g-place); } .kind-event { --k: var(--g-event); }
+.kind-thread { --k: var(--g-thread); } .kind-item { --k: var(--g-item); } .kind-lore { --k: var(--g-lore); }
+.graph-canvas .node circle, .graph-canvas .node rect { fill: var(--k); stroke: var(--panel); stroke-width: 1.5; transition: opacity .15s; cursor: pointer; }
+.graph-canvas .node text { font: 11px var(--ui); fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; pointer-events: none; }
+.graph-canvas .node.sel circle, .graph-canvas .node.sel rect { stroke: var(--ink); stroke-width: 2.5; }
+.graph-canvas .node.hit circle, .graph-canvas .node.hit rect { stroke: var(--accent); stroke-width: 3; }
+.graph-canvas .node.dim { opacity: .18; }
+.graph-canvas .edge { stroke: var(--muted); stroke-opacity: .35; transition: stroke-opacity .15s; }
+.graph-canvas .edge.mentions { stroke-dasharray: none; }
+.graph-canvas .edge.lit { stroke: var(--accent); stroke-opacity: .9; }
+.graph-canvas .edge.dim { stroke-opacity: .06; }
+.graph-side { overflow: auto; padding: 0 4px 16px; display: flex; flex-direction: column; gap: 12px; }
+.graph-side h3 { margin: 6px 0; }
+.graph-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
+.graph-list button { text-align: left; }
+.graph-pic { width: 100%; border-radius: var(--radius); margin: 4px 0; }
+.graph-notes { border-top: 1px solid var(--line); padding-top: 8px; }
+.graph-empty { display: grid; place-content: center; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); padding: 24px; }
+@container main (max-width: 900px) { .graph-body { grid-template-columns: 1fr; grid-template-rows: 1fr auto; } .graph-side { max-height: 40vh; } }
+@media (prefers-reduced-motion: reduce) { .graph-canvas .node circle, .graph-canvas .node rect, .graph-canvas .edge { transition: none; } }

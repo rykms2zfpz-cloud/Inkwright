@@ -8,6 +8,8 @@ const { History, deviceId, writeReadme } = require('../storage/history.cjs');
 
 const MD = /\.(md|markdown)$/i;
 const SKIP_DIRS = new Set(['.margin', '.git', 'node_modules', '.obsidian', '.trash']);
+// Notes Inkwright writes for Obsidian (ADR 031): visible to the author, never chapters or reference material.
+const VAULT_DIR = 'Story Notes';
 
 const words = s => (String(s).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
 const uuid = () => crypto.randomUUID().toUpperCase();
@@ -104,7 +106,7 @@ class Novel {
     const counts = {};
     for (const f of this.allMarkdown()) {
       const d = path.posix.dirname(f);
-      if (d === '.' || /^(Reference Material|Proofreading|Upload|Wiki)/i.test(d)) continue;
+      if (d === '.' || /^(Reference Material|Proofreading|Upload|Wiki|Story Notes)/i.test(d)) continue;
       counts[d] = (counts[d] || 0) + 1;
     }
     const best = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
@@ -119,7 +121,7 @@ class Novel {
 
   references() {
     const folder = this.chapterFolder();
-    return this.allMarkdown().filter(f => path.posix.dirname(f) !== folder).map(p => ({ path: p, name: path.posix.basename(p).replace(MD, '') }));
+    return this.allMarkdown().filter(f => path.posix.dirname(f) !== folder && !f.startsWith(`${VAULT_DIR}/`)).map(p => ({ path: p, name: path.posix.basename(p).replace(MD, '') }));
   }
 
   title() {
@@ -303,4 +305,4 @@ function createNovel(parent, title) {
 /** This app on this computer, for history logs and locks (see electron/storage/history.cjs). */
 Novel.device = deviceId('inkwright');
 
-module.exports = { Novel, createNovel, sha, words, safeName, wordDelta, natural, uuid, atomicWrite, readJSON, renameWithRetry, stamp };
+module.exports = { Novel, createNovel, sha, words, safeName, wordDelta, natural, uuid, atomicWrite, readJSON, renameWithRetry, stamp, VAULT_DIR };
