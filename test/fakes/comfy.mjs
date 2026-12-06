@@ -4,6 +4,9 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 
+// the start of an MP4 file (an ftyp box): enough for tests that save and list clips
+export const MP4 = Buffer.from('000000186674797069736f6d0000020069736f6d69736f32', 'hex');
+
 // a 1×1 PNG
 export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
@@ -16,9 +19,9 @@ function frame(text) {
 }
 
 /**
- * @param {{ argv?: string[], models?: Record<string, string[]>, fail?: boolean, hang?: boolean | ((workflow: any) => boolean), steps?: number, vramFree?: number }} [o]
+ * @param {{ argv?: string[], models?: Record<string, string[]>, fail?: boolean, hang?: boolean | ((workflow: any) => boolean), steps?: number, vramFree?: number, video?: boolean }} [o]
  */
-export async function fakeComfy({ argv = ['main.py'], models = {}, fail = false, hang = false, steps = 3, vramFree = 11e9 } = {}) {
+export async function fakeComfy({ argv = ['main.py'], models = {}, fail = false, hang = false, steps = 3, vramFree = 11e9, video = false } = {}) {
   const calls = { prompts: [], interrupts: 0, frees: [], uploads: [], log: [] };
   const sockets = new Map();   // clientId -> socket
   const history = {};
@@ -35,6 +38,8 @@ export async function fakeComfy({ argv = ['main.py'], models = {}, fail = false,
   const objectInfo = Object.fromEntries(Object.entries(loaders).filter(([k]) => k !== 'UnetLoaderGGUF' || models.gguf)
     .map(([k, [field, list]]) => [k, { input: { required: { [field]: k === 'UNETLoader' ? ['COMBO', { options: list }] : [list, {}] } } }]));
   for (const k of ['KSampler', 'CLIPTextEncode', 'EmptyLatentImage', 'VAEDecode', 'SaveImage', 'LoadImage', 'EmptySD3LatentImage', 'ImageUpscaleWithModel']) objectInfo[k] = { input: { required: {} } };
+  // the nodes of the Wan 2.2 clip workflow, in a ComfyUI new enough to have them
+  if (video) for (const k of ['LoraLoaderModelOnly', 'ModelSamplingSD3', 'WanImageToVideo', 'KSamplerAdvanced', 'CreateVideo', 'SaveVideo']) objectInfo[k] = { input: { required: {} } };
 
   const send = (id, msg) => { const s = sockets.get(id); if (s && !s.destroyed) s.write(frame(JSON.stringify(msg))); };
   const body = req => new Promise(r => { const c = []; req.on('data', d => c.push(d)); req.on('end', () => r(Buffer.concat(c))); });
@@ -55,13 +60,14 @@ export async function fakeComfy({ argv = ['main.py'], models = {}, fail = false,
         for (let i = 1; i <= steps; i++) send(p.client_id, { type: 'progress', data: { value: i, max: steps, prompt_id: id, node: '3' } });
         if (typeof hang === 'function' ? hang(p.prompt) : hang) return;   // a ComfyUI that froze: no result, ever
         if (fail) { send(p.client_id, { type: 'execution_error', data: { prompt_id: id, exception_message: 'CUDA out of memory' } }); history[id] = { status: { status_str: 'error', completed: false }, outputs: {} }; return; }
-        history[id] = { status: { status_str: 'success', completed: true }, outputs: { 9: { images: [{ filename: `inkwright_${String(n).padStart(5, '0')}_.png`, subfolder: '', type: 'output' }] } } };
+        const isVideo = Object.values(p.prompt).some(x => x.class_type === 'SaveVideo');
+        history[id] = { status: { status_str: 'success', completed: true }, outputs: { 9: { images: [{ filename: `inkwright_${String(n).padStart(5, '0')}_.${isVideo ? 'mp4' : 'png'}`, subfolder: '', type: 'output' }], ...(isVideo ? { animated: [true] } : {}) } } };
         send(p.client_id, { type: 'executing', data: { node: null, prompt_id: id } });
       }, 20);
       return;
     }
     if (url.pathname.startsWith('/history/')) { const id = url.pathname.slice(9); return json(res, history[id] ? { [id]: history[id] } : {}); }
-    if (url.pathname === '/view') { res.writeHead(200, { 'content-type': 'image/png' }); return res.end(PNG); }
+    if (url.pathname === '/view') { const mp4 = /[.]mp4$/.test(url.searchParams.get('filename') || ''); res.writeHead(200, { 'content-type': mp4 ? 'video/mp4' : 'image/png' }); return res.end(mp4 ? MP4 : PNG); }
     if (url.pathname === '/interrupt') { calls.interrupts++; return json(res, {}); }
     if (url.pathname === '/free') { calls.frees.push(JSON.parse((await body(req)).toString() || '{}')); return json(res, {}); }
     if (url.pathname === '/upload/image') { const b = await body(req); calls.uploads.push(b.length); return json(res, { name: 'ref.png', subfolder: 'inkwright', type: 'input' }); }

@@ -3,7 +3,7 @@
 export const KIND = {
   draft: 'Drafting with the local writer', write: 'Writing a chapter', loop: 'Auto-write', plan: 'Planning', brainstorm: 'Brainstorming',
   bakeoff: 'Voice bake-off', reconcile: 'Checking your rules', map: 'Mapping chapters', revise: 'Revising', agent: 'Claude agent', download: 'Download',
-  image: 'Painting a picture', comfy: 'Starting ComfyUI', summary: 'Chapter summary', overnight: 'Overnight run',
+  image: 'Painting a picture', comfy: 'Starting ComfyUI', summary: 'Chapter summary', overnight: 'Overnight run', clip: 'Making a clip',
 };
 
 /** True when a finished job made a chapter the author can open (not a picture or a summary). @param {any} job */

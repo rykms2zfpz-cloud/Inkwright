@@ -33,6 +33,7 @@ test('every bundled workflow uses only the nodes it declares, and filling keeps 
   assert.ok(all.length >= 2);
   for (const t of all) {
     for (const n of Object.values(t.workflow)) assert.ok(t.nodes.includes(n.class_type), `${t.id}: ${n.class_type} not declared`);
+    if (t.kind === 'clip') continue;   // clip templates are filled in video.test.mjs
     const wf = art.fill(t.workflow, { model: 'm', positive: 'p', negative: 'n', width: 832, height: 1216, seed: 7, steps: 9, cfg: 1, textEncoder: 'te', vae: 'v' });
     assert.ok(!JSON.stringify(wf).includes('{{'), `${t.id}: unfilled placeholder`);
     const sampler = Object.values(wf).find(n => n.class_type === 'KSampler');

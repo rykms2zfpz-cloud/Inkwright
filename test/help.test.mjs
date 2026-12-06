@@ -90,6 +90,12 @@ test("What's new 0.10.0 lists overnight runs and matches package.json; the Write
   for (const f of ['## Draft overnight', 'Start overnight run', 'GPU temperature limit', '83 °C', 'At most one beat', 'Stop the overnight run', 'Review']) expect(w).toContain(f);
 });
 
+test("M10 clips: What's new and the Images help explain clips, the queue and the files Wan 2.2 needs", () => {
+  expect(read('whats-new')).toContain('**Clips** in Images');
+  const p = read('images');
+  for (const f of ['## Clips', 'Wan 2.2', 'what moves', 'Add to the queue', 'Make queued clips', 'Then make the queued clips', 'Art/Clips/', 'Apache 2.0', 'marked explicit', 'UMT5-XXL']) expect(p).toContain(f);
+});
+
 test("M10 publishing v2: What's new and the Publish help explain tiers, buffer health, the Stub Planner and the rules", () => {
   const wn = read('whats-new');
   for (const f of ['Patreon & buffer', 'Stub Planner', 'Platform rules', 'Import stats (CSV)', 'Plan your releases']) expect(wn).toContain(f);

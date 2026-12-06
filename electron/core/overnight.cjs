@@ -35,14 +35,14 @@ function checkpoint(novel) {
 
 /**
  * Sets up a new overnight run (replacing a finished one). @param {any} novel
- * @param {{ chapters?: number, note?: string, tempLimit?: number }} o
+ * @param {{ chapters?: number, note?: string, tempLimit?: number, clips?: boolean }} o
  */
-function start(novel, { chapters = 3, note = '', tempLimit = 83 } = {}) {
+function start(novel, { chapters = 3, note = '', tempLimit = 83, clips = false } = {}) {
   const cur = load(novel);
   if (cur && needsResume(novel)) throw appError('NIGHT_BUSY', 'An overnight run is still going in this novel. Stop it first.');
   checkpoint(novel).clear();
   const n = Math.max(1, Math.min(20, Math.round(Number(chapters)) || 1));
-  return save(novel, { version: 1, id: crypto.randomUUID(), status: 'running', chapters: n, note: String(note || ''), tempLimit: Math.max(60, Math.min(95, Number(tempLimit) || 83)),
+  return save(novel, { version: 1, id: crypto.randomUUID(), status: 'running', chapters: n, note: String(note || ''), tempLimit: Math.max(60, Math.min(95, Number(tempLimit) || 83)), clips: !!clips,
     done: [], failures: 0, started: new Date().toISOString(), events: [{ at: new Date().toISOString(), msg: `Started: ${n} chapter(s)`, level: 'stage' }] });
 }
 
@@ -70,7 +70,8 @@ function pending(novel, run) {
  * start resumes it; any other abort stops it.
  * @param {any} novel
  * @param {{ draft: any, temperature?: () => Promise<number | null>, sleep?: (ms: number) => Promise<void>, now?: () => number,
- *   signal?: AbortSignal, onStage?: (m: string) => void, onChapter?: (d: { draftId: string, title: string }) => void }} deps
+ *   signal?: AbortSignal, onStage?: (m: string) => void, onChapter?: (d: { draftId: string, title: string }) => void,
+ *   clips?: (o: { beforeEach: () => Promise<void> }) => Promise<string[]> }} deps
  */
 async function run(novel, deps) {
   const r = load(novel);
@@ -142,8 +143,22 @@ async function run(novel, deps) {
         await sleep(RETRY_WAIT);
       }
     }
+    // then the queued clips (ADR 022), each behind the same temperature guard; a clip problem never fails the night
+    if (r.clips && deps.clips && r.clipsDone == null) {
+      stage('Making the queued clips');
+      try {
+        const made = await deps.clips({ beforeEach: async () => { lastCheck = -Infinity; await cool(); } });
+        r.clipsDone = made.length;
+        stage(`${made.length} clip(s) made`);
+      } catch (e) {
+        const err = /** @type {any} */ (e);
+        if (err.fatal || err.cancelled || quitting() || signal?.aborted) throw e;
+        r.clipsDone = 0;
+        stage(`The clips were not made: ${err.message}`, 'warn');
+      }
+    }
     r.status = 'done';
-    stage(`Done: ${r.done.length} chapter(s) are waiting for your review`);
+    stage(`Done: ${r.done.length} chapter(s) are waiting for your review${r.clipsDone ? `, ${r.clipsDone} clip(s) in Art/Clips` : ''}`);
     return r;
   } catch (e) {
     const err = /** @type {any} */ (e);

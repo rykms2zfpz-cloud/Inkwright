@@ -70,6 +70,7 @@ function OvernightBox({ ctx, disabled }) {
   const [chapters, setChapters] = useState(3);
   const [note, setNote] = useState('');
   const [limit, setLimit] = useState(settings?.nightTempLimit || 83);
+  const [clips, setClips] = useState(false);
   const load = () => call('night.state').then(setSt).catch(() => setSt(null));
   useEffect(() => { load(); }, [job?.status, job?.id, ctx.novel.root]);   // eslint-disable-line react-hooks/exhaustive-deps
   const running = st?.running || (job?.kind === 'overnight' && job.status === 'running');
@@ -90,7 +91,8 @@ function OvernightBox({ ctx, disabled }) {
           <label>Pause above (°C)<input type="number" min={60} max={95} value={limit} onChange={e => setLimit(Number(e.target.value) || 83)} aria-label="GPU temperature limit" /></label>
         </div>
         <label>Note for these chapters (optional)<textarea rows={2} value={note} onChange={e => setNote(e.target.value)} aria-label="Overnight note" /></label>
-        <button disabled={disabled || busy} onClick={() => call('night.start', { chapters, note, tempLimit: limit }).then(load).catch(e => notify(e.message, 'error'))}>Start overnight run</button>
+        <label className="row small"><input type="checkbox" checked={clips} onChange={e => setClips(e.target.checked)} />Then make the queued clips (Images › Clips)</label>
+        <button disabled={disabled || busy} onClick={() => call('night.start', { chapters, note, tempLimit: limit, clips }).then(load).catch(e => notify(e.message, 'error'))}>Start overnight run</button>
       </>}
     </details>
   );

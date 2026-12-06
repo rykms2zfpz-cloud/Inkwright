@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Clips from './Clips.jsx';
 import { call } from '../api.js';
 
 const STYLE_NAMES = { painterly: 'Painterly fantasy', anime: 'Anime / light novel', realistic: 'Realistic' };
@@ -114,6 +115,8 @@ License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) retu
           </div>
         ))}
       </section>
+
+      <Clips items={items} job={job} notify={notify} canStart={!!(status?.installs?.length || running)} />
 
       <section className="panel" data-tour="images-gallery">
         <h3>Gallery</h3>

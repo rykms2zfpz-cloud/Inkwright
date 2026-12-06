@@ -12,6 +12,8 @@
 - **Import stats (CSV)** to compare the days you post with the other days.
 - Fixed: a System window written between ``` marks no longer shows the marks when you paste the chapter.
 - New tour chapter: **Plan your releases**.
+- **Clips** in Images: a few seconds of movement from one of your pictures, made on your PC with Wan 2.2. Make one now, or queue several and let the overnight run make them after the chapters.
+- Picture and clip descriptions about undressing are refused too, not only nudity words.
 
 ## 0.9.0
 - **Cover studio** in Book: paint cover art without text on your PC, or use your own picture. Inkwright sets the title, series, tagline and author with fonts that are free for commercial use.

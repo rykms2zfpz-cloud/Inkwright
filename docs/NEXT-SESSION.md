@@ -1,4 +1,4 @@
-# Next session: M10 video clips, then M11 (updated 2026-12-06, overnight runs and publishing v2 done)
+# Next session: M11 (updated 2026-12-06, M10 done)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -28,8 +28,9 @@
 |---|---|
 | M0–M9 | merged into `main` (PRs #1–#21). M9 = KDP cover sizes, license block, Cover studio, eBook JPEG + paperback PDF export |
 | M10 part 1 | merged (PR #22): overnight runs (ADR 020): beat checkpoints, auto-resume after restart, GPU temperature guard; checked live with mistral-nemo |
-| M10 part 2 | publishing v2 (ADR 021), branch `m10-publish`: Patreon tiers + buffer health, Stub Planner (KDP Select / Kindle+), stats CSV, platform rules file, golden-file paste tests |
-| Tests | about 356 unit tests, 37 E2E, `npm run check` green |
+| M10 part 2 | merged (PR #23): publishing v2 (ADR 021): Patreon tiers + buffer health, Stub Planner (KDP Select / Kindle+), stats CSV, platform rules file, golden-file paste tests |
+| M10 part 3 | clips (ADR 022), branch `m10-clips`: Wan 2.2 i2v from own pictures, clip queue, overnight clips; live 5 s clip in 113 s |
+| Tests | about 378 unit tests, 40 E2E, `npm run check` green |
 | This PC | Ollama (mistral-nemo:12b, qwen3:14b, cydonia 24B); ComfyUI 0.44.0 at `E:/StableDiffusion/ComfyUI` (venv, started by Inkwright hidden on 127.0.0.1:8188, log in `<profile>/logs/comfyui.log`), models shared from `E:/StableDiffusion/sd-webui-forge-neo/models` through `extra_model_paths.yaml` (Z-Image Turbo GGUF, Juggernaut XL, Nova Anime XL, Wan 2.2 i2v, 4x-UltraSharp and 4x-AnimeSharp upscalers), AnimateDiff, ComfyUI-GGUF and VideoHelperSuite custom nodes |
 
 Live checks: write a temporary `test/e2e/zz-live.e2e.mjs` that launches with a temp copy of `resources/sample-novel` and real settings, drive the UI, copy the outputs to the scratchpad, and delete the spec before committing. To look at a PDF, open it in an Electron window with `webPreferences: { plugins: true }` and `capturePage`.
@@ -37,9 +38,8 @@ E2E restart tests: kill the whole process tree (`taskkill /T /F`); a plain kill 
 Known ComfyUI quirk (ADR 019): loading an upscaler in the same workflow as Z-Image froze ComfyUI 0.44 in 2 of 4 runs; upscale in a separate job after `/free`.
 
 ## Next steps
-1. **Rest of M10:** video clips (Wan 2.2 i2v is installed:
-   image→video from an approved still, can run in the overnight run). Optional: kill orphaned ComfyUI processes on
-   start; opt-in "start with Windows" so an overnight run resumes after a reboot (ask the author first).
+1. **M10 leftovers (optional):** kill orphaned ComfyUI processes on start; opt-in "start with Windows" so an
+   overnight run resumes after a reboot (ask the author first).
 2. **M11** accessibility audit (axe), perf budgets (1M-word fixture), opt-in crash reports. Signing (SignPath) stays a
    to-do for the author.
 3. Later polish: series branding presets across books (HANDOFF Part 6), A+ content images; M8: scenes that use the character reference picture (needs an edit / IP-Adapter model: ask before

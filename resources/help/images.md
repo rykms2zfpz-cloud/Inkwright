@@ -31,6 +31,16 @@ If a character can't be painted, the reason is shown next to their name.
 One big job at a time: before a picture is painted, your local writer model is unloaded from the graphics card, and
 ComfyUI is emptied afterwards, so writing and painting never fight over memory.
 
+## Clips
+**Clips** makes a few seconds of movement from one of your pictures, on this PC, with Wan 2.2 (image to video).
+
+- Pick a portrait, story moment or cover from the list, describe **what moves** ("she turns toward the sea, the camera slowly pushes in") and choose 3, 5 or 8 seconds.
+- **Make the clip now**, or **Add to the queue** and later click **Make queued clips**. With **Then make the queued clips** in Write › Draft overnight, the queue runs after the night's chapters, and pauses while the graphics card is too hot.
+- A 5-second clip takes a few minutes on a 12 GB card.
+- Only pictures Inkwright painted can move (they passed the safety checks), never a picture from a chapter marked explicit. Names are left out of the prompt, and the same safety rules apply as for pictures: adults only, safe for work, never a real person.
+- Clips are saved in `Art/Clips/` as MP4, each with a `.json` note (picture, movement, seed, models, license: Wan 2.2 is Apache 2.0).
+- ComfyUI needs the Wan 2.2 image-to-video files: the high-noise and low-noise models, the two lightx2v 4-step LoRAs, the UMT5-XXL text encoder and the Wan 2.1 VAE. If any are missing, the Clips section lists them.
+
 ## Gallery
 Every picture is saved in the novel's `Art` folder (`Art/Characters/<name>/`), with a `.json` note beside it: the
 prompt, seed, model and license, so it can be made again and you know it is AI-made. **Use as reference** makes a

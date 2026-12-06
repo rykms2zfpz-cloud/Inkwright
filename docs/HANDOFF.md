@@ -171,7 +171,12 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
   (checked date + verify links). Golden-file tests for paste-ready HTML per platform; they caught fenced ``` blocks
   leaking into pastes (fixed in `md.toHTML`). Publish tabs "Patreon & buffer", "Kindle exclusivity", "AI disclosure &
   rules"; tour chapter "Plan your releases"; Publish help; What's new 0.10.0.
-  Next in M10: video clips (Wan 2.2 i2v).
+  Merged as PR #23 (with a tour fix: a lazy view is asked again to reveal its tab; checked with the CPU slowed 6×).
+- **M10 part 3, clips (PR m10-clips, 2026-12-06):** ADR 022. Wan 2.2 14B image-to-video (lightx2v 4 steps) from
+  Inkwright's own pictures, template from the author's tested ComfyUI workflow; names become "the person"; clip queue,
+  optionally made by the overnight run after its chapters (temperature guard per clip). The E2E found that
+  undressing wording passed the image safety words: fixed for pictures and clips. Live: 5 s clip in 113 s.
+  **M10 is complete.** Next: M11 (axe audit, perf budgets with a 1M-word fixture, opt-in crash reports).
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 
