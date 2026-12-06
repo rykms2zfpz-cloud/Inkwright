@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "sample-tour-draft",
+  "status": "open",
+  "created": "2026-12-06T09:00:00Z",
+  "title": "The Plate Under the Weed",
+  "model": "sample (recorded)",
+  "swaps": [],
+  "scenes": [
+    {
+      "summary": "Wren reads the brass plate on the drowned post.",
+      "mature": "none",
+      "cast": ["Wren"],
+      "beats": [
+        { "id": "s1b1", "goal": "Wren cleans the plate and reads the first words.", "text": "The letters were older than the town's alphabet, all hooks and long tails, but the number at the bottom was plain enough: forty-two. Wren rubbed it again to be sure. The sea had kept the brass bright where the weed lay thickest.", "words": 44, "model": "sample (recorded)", "provenance": "ai-generated", "decision": "pending", "mature": "none" },
+        { "id": "s1b2", "goal": "The tide turns and she has to choose: stay or go back.", "text": "Behind her the first ripple slid over the mud, quiet as a cat. She had perhaps ten minutes. She counted the posts still ahead of her, then counted them again, and did not like either answer.", "words": 37, "model": "sample (recorded)", "provenance": "ai-generated", "decision": "pending", "mature": "none" }
+      ]
+    },
+    {
+      "summary": "Tamsin calls from the slip.",
+      "mature": "none",
+      "cast": ["Wren", "Tamsin"],
+      "beats": [
+        { "id": "s2b1", "goal": "Tamsin arrives with a rope and an opinion.", "text": "\"You're standing in the sea,\" Tamsin called from the top of the slip, as if Wren might not have noticed. She had a coil of rope over her shoulder and her mother's good lantern, unlit. \"Come back and tell me what it says.\"", "words": 43, "model": "sample (recorded)", "provenance": "ai-generated", "decision": "pending", "mature": "none" }
+      ]
+    }
+  ]
+}

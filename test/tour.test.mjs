@@ -102,3 +102,37 @@ test('tour progress and the last seen version are kept in the app settings', () 
   expect(settings.get().tour).toEqual({ basics: 'done' });
   expect(settings.get().seenVersion).toBe('0.3.0');
 });
+
+// M4 step 6 (HANDOFF 16.4): each milestone adds its own tour chapter; every target must exist in the UI code.
+test('every tour target is a data-tour attribute that exists in the UI', () => {
+  const src = path.join(import.meta.dirname, '..', 'src');
+  const code = [];
+  const walkDir = d => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walkDir(p); else if (/\.jsx?$/.test(f.name)) code.push(fs.readFileSync(p, 'utf8')); } };
+  walkDir(src);
+  const all = code.join(' ');
+  for (const ch of TOURS) {
+    expect(ch.steps.length, ch.id).toBeGreaterThanOrEqual(3);
+    for (const s of ch.steps) {
+      expect(s.title && s.body, `${ch.id}/${s.id}`).toBeTruthy();
+      // a plain attribute, or a computed one like data-tour={col ? undefined : 'inspector'}
+      const found = all.includes(`data-tour="${s.target}"`) || new RegExp(`data-tour=\\{[^}]*'${s.target}'\\}`).test(all);
+      expect(found, `${ch.id}/${s.id} → ${s.target}`).toBe(true);
+    }
+  }
+});
+
+test('M4 has its own tour chapter: local models, the draft, the review and the AI disclosure', () => {
+  const ch = TOURS.find(c => c.id === 'local-writer');
+  expect(ch?.title).toBe('Write with your local model');
+  expect(ch.steps.map(s => s.target)).toEqual(expect.arrayContaining(['local-models', 'local-draft', 'draft-review', 'ai-disclosure']));
+});
+
+test('the sample novel comes with a draft waiting for review (no model needed in the tour)', () => {
+  const staging = require('../electron/core/staging.cjs');
+  const dir = sample.reset(tmp(), RES);
+  const n = new Novel(dir);
+  const drafts = staging.list(n);
+  expect(drafts.map(d => d.title)).toEqual(['The Plate Under the Weed']);
+  expect(drafts[0].pending).toBeGreaterThan(0);
+  expect(fs.existsSync(path.join(dir, 'sample-draft.json'))).toBe(false);   // not copied into the novel itself
+});

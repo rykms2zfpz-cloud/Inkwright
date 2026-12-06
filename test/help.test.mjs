@@ -37,3 +37,15 @@ test("What's new note: once per new version, never on a fresh profile", () => {
   expect(whatsNewNote({ onboarded: true, seenVersion: '0.3.0' }, '0.3.0')).toBe(false);
   expect(whatsNewNote({ onboarded: true }, '0.3.0')).toBe(true);
 });
+
+// M4 step 6 (HANDOFF 16.4): the new features have help text and a What's new entry.
+test("M4 features are in the help pages and in What's new", () => {
+  expect(read('write')).toMatch(/Draft with the local writer/);
+  expect(read('write')).toMatch(/Review/);
+  expect(read('ai-setup')).toMatch(/Helper model/);
+  expect(read('publish')).toMatch(/AI disclosure/);
+  expect(read('privacy')).toMatch(/minor/i);
+  const wn = read('whats-new');
+  expect(latestVersion(wn)).toBe('0.4.0');
+  for (const f of ['local writer', 'AI disclosure', 'Helper model']) expect(wn).toContain(f);
+});

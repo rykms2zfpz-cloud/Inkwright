@@ -26,7 +26,6 @@ const SUGGESTED = [
 export default function AISetup({ ctx, compact }) {
   const { ai, settings, saveSettings, refreshAI, notify } = ctx;
   const [busy, setBusy] = useState(false);
-  const [pull, setPull] = useState('');
   const backend = settings.backend === 'ollama' ? 'ollama' : 'claude';
 
   const login = async () => {
@@ -71,48 +70,65 @@ export default function AISetup({ ctx, compact }) {
         </div>
       )}
 
-      {backend === 'ollama' && (
-        <div className="status-box">
-          {!ai ? <p>Checking…</p> : !ai.ollama?.running ? (
-            <>
-              <p className="bad">Ollama isn’t running.</p>
-              <p>Install it from <a href="#" onClick={e => { e.preventDefault(); call('shell.open', 'https://ollama.com/download'); }}>ollama.com</a>, then start it.</p>
-              <button onClick={() => call('ollama.start').then(() => setTimeout(recheck, 2500))}>Start Ollama</button>
-            </>
-          ) : (
-            <>
-              <p className="ok">✓ Ollama {ai.ollama.version} is running.</p>
-              <label className="row">Writer model
-                <select value={settings.ollamaModel} onChange={e => saveSettings({ ollamaModel: e.target.value }).then(refreshAI)}>
-                  <option value="">Pick a model…</option>
-                  {(ai.ollama.models || []).map(m => <option key={m.name || m} value={m.name || m}>{m.name || m}</option>)}
-                </select>
-              </label>
-              <label className="row">Helper model
-                <select data-tour="helper-model" value={settings.helperModel || ''} onChange={e => saveSettings({ helperModel: e.target.value }).then(refreshAI)}>
-                  <option value="">Same as the writer (no switching)</option>
-                  {(ai.ollama.models || []).map(m => <option key={m.name || m} value={m.name || m}>{m.name || m}</option>)}
-                </select>
-              </label>
-              <p className="small">The helper runs the safety and continuity checks. Only one model fits on the graphics card at a time, so a different helper means a short pause each time Inkwright switches; the job shows how long it took.</p>
-              {(ai.ollama.details || []).length > 0 && <details className="ollama-models">
-                <summary>On this PC ({ai.ollama.details.length})</summary>
-                {ai.ollama.details.map(m => {
-                  const loaded = (ai.ollama.loaded || []).find(l => l.name === m.name);
-                  return <div key={m.name} className="small"><span>{modelLine(m)}</span>{loaded && <span className={loaded.gpu >= 0.995 ? 'ok' : 'warn'}> · {loadedText(loaded)}</span>}{!m.local && <span className="warn"> · cloud model: never used for explicit chapters</span>}</div>;
-                })}
-                {(ai.ollama.loaded || []).length > 0 && <button className="small" onClick={() => call('ollama.unloadAll').then(recheck).catch(e => notify(e.message, 'error'))}>Free the graphics card</button>}
-              </details>}
-              <details>
-                <summary>Download a model</summary>
-                {SUGGESTED.map(([m, d]) => <div key={m} className="row"><button onClick={() => call('ollama.pull', m).catch(e => notify(e.message, 'error'))}>Get {m}</button><small>{d}</small></div>)}
-                <div className="row"><input placeholder="other model, e.g. qwen3:32b" value={pull} onChange={e => setPull(e.target.value)} /><button disabled={!pull} onClick={() => call('ollama.pull', pull).catch(e => notify(e.message, 'error'))}>Download</button></div>
-              </details>
-            </>
-          )}
-          <button onClick={recheck} disabled={busy}>{busy ? 'Checking…' : 'Check again'}</button>
-        </div>
-      )}
+      {backend === 'ollama' && <LocalModels ctx={ctx} />}
+      {backend === 'claude' && !compact && <section className="local-writer">
+        <h3>Local writer (optional)</h3>
+        <p className="small muted">For “Draft with the local writer”: Claude plans the scenes, a model on this PC writes the prose. Explicit scenes only ever go to this local model.</p>
+        <LocalModels ctx={ctx} />
+      </section>}
+    </div>
+  );
+}
+
+/** Ollama status, the writer and helper model pickers and downloads. Shown for the Ollama backend, and as the
+ * optional local writer next to Claude. */
+function LocalModels({ ctx }) {
+  const { ai, settings, saveSettings, refreshAI, notify } = ctx;
+  const [busy, setBusy] = useState(false);
+  const [pull, setPull] = useState('');
+  const recheck = async () => { setBusy(true); await refreshAI(); setBusy(false); };
+  return (
+    <div data-tour="local-models">
+      <div className="status-box">
+        {!ai ? <p>Checking…</p> : !ai.ollama?.running ? (
+          <>
+            <p className="bad">Ollama isn’t running.</p>
+            <p>Install it from <a href="#" onClick={e => { e.preventDefault(); call('shell.open', 'https://ollama.com/download'); }}>ollama.com</a>, then start it.</p>
+            <button onClick={() => call('ollama.start').then(() => setTimeout(recheck, 2500))}>Start Ollama</button>
+          </>
+        ) : (
+          <>
+            <p className="ok">✓ Ollama {ai.ollama.version} is running.</p>
+            <label className="row">Writer model
+              <select value={settings.ollamaModel} onChange={e => saveSettings({ ollamaModel: e.target.value }).then(refreshAI)}>
+                <option value="">Pick a model…</option>
+                {(ai.ollama.models || []).map(m => <option key={m.name || m} value={m.name || m}>{m.name || m}</option>)}
+              </select>
+            </label>
+            <label className="row">Helper model
+              <select data-tour="helper-model" value={settings.helperModel || ''} onChange={e => saveSettings({ helperModel: e.target.value }).then(refreshAI)}>
+                <option value="">Same as the writer (no switching)</option>
+                {(ai.ollama.models || []).map(m => <option key={m.name || m} value={m.name || m}>{m.name || m}</option>)}
+              </select>
+            </label>
+            <p className="small">The helper runs the safety and continuity checks. Only one model fits on the graphics card at a time, so a different helper means a short pause each time Inkwright switches; the job shows how long it took.</p>
+            {(ai.ollama.details || []).length > 0 && <details className="ollama-models">
+              <summary>On this PC ({ai.ollama.details.length})</summary>
+              {ai.ollama.details.map(m => {
+                const loaded = (ai.ollama.loaded || []).find(l => l.name === m.name);
+                return <div key={m.name} className="small"><span>{modelLine(m)}</span>{loaded && <span className={loaded.gpu >= 0.995 ? 'ok' : 'warn'}> · {loadedText(loaded)}</span>}{!m.local && <span className="warn"> · cloud model: never used for explicit chapters</span>}</div>;
+              })}
+              {(ai.ollama.loaded || []).length > 0 && <button className="small" onClick={() => call('ollama.unloadAll').then(recheck).catch(e => notify(e.message, 'error'))}>Free the graphics card</button>}
+            </details>}
+            <details>
+              <summary>Download a model</summary>
+              {SUGGESTED.map(([m, d]) => <div key={m} className="row"><button onClick={() => call('ollama.pull', m).catch(e => notify(e.message, 'error'))}>Get {m}</button><small>{d}</small></div>)}
+              <div className="row"><input placeholder="other model, e.g. qwen3:32b" value={pull} onChange={e => setPull(e.target.value)} /><button disabled={!pull} onClick={() => call('ollama.pull', pull).catch(e => notify(e.message, 'error'))}>Download</button></div>
+            </details>
+          </>
+        )}
+        <button onClick={recheck} disabled={busy}>{busy ? 'Checking…' : 'Check again'}</button>
+      </div>
     </div>
   );
 }

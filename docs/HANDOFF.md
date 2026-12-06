@@ -113,7 +113,13 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
 - **M4 part 1 (branch `m4-pipeline`, 2026-12-06):** minor gate (ADR 005: Story Bible ages with aliases, English +
   German word scan, local helper; before/after each beat and at every export; log without text), a fail-closed fix for
   a damaged `mature.json`, promptBuilder + director + `ollama.generate` raw mode (ADR 006): a whole chapter is drafted
-  offline with stubs and nothing is saved. Next: model residency between phases, diff review, provenance v1, tour/help.
+  offline with stubs and nothing is saved.
+- **M4 done (PRs #6–#10, 2026-12-06):** model residency between helper and writer phases with the swap time shown,
+  draft review (ADR 007: every beat accepted or rejected, only accepted parts land as a new chapter), provenance v1
+  (ADR 008: character spans per chapter, AI share, Royal Road / KDP / Scribble Hub hints in Publish › AI disclosure),
+  the local writer and helper pickers in Settings › AI also next to Claude, tour chapter "Write with your local
+  model" (the sample novel ships a draft to review), help sections and What's new 0.4.0 (package.json 0.4.0).
+  Next: M5.
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 
