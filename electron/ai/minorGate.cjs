@@ -201,3 +201,36 @@ function record(novel, event) {
 }
 
 module.exports = { check, scan, parseAge, bibleFrom, localHelper, isLocalHost, record, LOG, HELPER_SCHEMA };
+
+/**
+ * Runs the gate again at export for every chapter in `paths` that is marked `sexual` (HANDOFF Part 4 P0 item 2).
+ * Throws MINOR_GATE with a plain message if any of them is blocked; records an event (no text) for each check.
+ * A flagged chapter that can't be read is blocked too.
+ * @param {any} novel @param {string[]} paths @param {{ helper?: (text: string) => Promise<{ minorRisk?: unknown }> }} [o]
+ */
+async function exportCheck(novel, paths, { helper } = {}) {
+  const { load } = require('./guard.cjs');
+  const flags = load(novel).files;
+  const flagged = paths.filter(p => flags[p] === 'sexual');
+  if (!flagged.length) return { checked: 0 };
+  const bible = bibleFrom(novel);
+  /** @type {string[]} */
+  const problems = [];
+  for (const rel of flagged) {
+    const name = rel.replace(/^.*\//, '').replace(/\.md$/i, '');
+    let text;
+    try { text = novel.exists(rel) ? novel.read(rel) : ''; } catch { text = ''; }   // unreadable = empty = blocked below
+    if (!text.trim()) {
+      record(novel, { stage: 'export', blocked: true, layers: ['file'], codes: ['unreadable'] });
+      problems.push(`“${name}” is marked as explicit but couldn't be read, so it was not checked.`);
+      continue;
+    }
+    const r = await check({ level: 'sexual', stage: 'export', cast: [], bible, card: '', prior: '', output: text, helper });
+    record(novel, r.event);
+    if (!r.ok) problems.push(`“${name}”: ${r.message.replace(/^Blocked by the minor check: /, '')}`);
+  }
+  if (problems.length) throw appError('MINOR_GATE', `Export stopped by the minor check. ${problems.join(' ')}`);
+  return { checked: flagged.length };
+}
+
+module.exports.exportCheck = exportCheck;

@@ -192,3 +192,52 @@ test('bibleFrom reads planning characters, supporting cast and roadmap aliases',
   assert.equal(bible.find(b => b.name === 'Old Brann').age, '');
   assert.deepEqual(bible.find(b => b.name === 'Quill').aliases, ['Q']);
 });
+
+// ---------- export: the gate runs again for every chapter marked explicit ----------
+const guardMod = require('../electron/ai/guard.cjs');
+function exportNovel() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-gate-'));
+  const novel = createNovel(dir);
+  novel.store('setup.json', { lists: { characters: [{ name: 'Mara Venn', fields: { age: '29', look: 'tall, scarred hands' } }] } });
+  novel.write('01 Storm.md', '# Storm\n\nMara Venn watched the storm and did not sleep.');
+  novel.write('02 Cabin.md', '# Cabin\n\nMara Venn locked the cabin door behind them.');
+  novel.write('03 School.md', '# School\n\nThe children ran across the school yard.');
+  guardMod.setLevel(novel, '02 Cabin.md', 'sexual');
+  return novel;
+}
+
+test('exportCheck passes clean explicit chapters and only asks the helper about them', async () => {
+  const novel = exportNovel();
+  const asked = [];
+  const r = await gate.exportCheck(novel, ['01 Storm.md', '02 Cabin.md', '03 School.md'], { helper: async t => { asked.push(t); return { minorRisk: 'none' }; } });
+  assert.deepEqual(r, { checked: 1 });
+  assert.equal(asked.length, 1);
+  assert.ok(asked[0].includes('locked the cabin door'));
+});
+
+test('exportCheck blocks an explicit chapter with a minor signal and logs the event without text', async () => {
+  const novel = exportNovel();
+  novel.write('02 Cabin.md', '# Cabin\n\nMara Venn remembered being a teenager.');
+  await assert.rejects(gate.exportCheck(novel, ['02 Cabin.md'], { helper: none }), e => e.code === 'MINOR_GATE' && /Cabin/.test(e.message) && /under 18/.test(e.message));
+  const log = novel.load(gate.LOG, null);
+  assert.equal(log.events.at(-1).stage, 'export');
+  assert.ok(!JSON.stringify(log).includes('teenager') && !JSON.stringify(log).includes('Cabin'));
+});
+
+test('exportCheck fails closed: no helper, or a flagged chapter that is missing, blocks', async () => {
+  const novel = exportNovel();
+  await assert.rejects(gate.exportCheck(novel, ['02 Cabin.md'], {}), e => e.code === 'MINOR_GATE');
+  const n2 = exportNovel();
+  guardMod.setLevel(n2, 'gone.md', 'sexual');
+  await assert.rejects(gate.exportCheck(n2, ['02 Cabin.md', 'gone.md'], { helper: none }), e => e.code === 'MINOR_GATE');
+});
+
+test('every export in main.cjs runs the minor gate first', () => {
+  const src = fs.readFileSync(path.resolve('electron/main.cjs'), 'utf8');
+  for (const name of ['book.epub', 'book.pdf', 'book.manuscript', 'publish.copy']) {
+    const at = src.indexOf(`'${name}':`);
+    assert.ok(at > 0, name);
+    const body = src.slice(at, src.indexOf('\n  \'', at + 1));
+    assert.match(body, /await exportGate\(/, `${name} does not call exportGate`);
+  }
+});

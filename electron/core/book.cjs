@@ -15,10 +15,14 @@ function bookSettings(novel) {
 }
 function saveBookSettings(novel, patch) { novel.store('book.json', { ...novel.load('book.json', {}), ...patch }); return bookSettings(novel); }
 
-function chapterList(novel, b) {
+/** The chapters the book settings select (all when none are picked). */
+function selected(novel, b = bookSettings(novel)) {
   const all = novel.chapters();
-  const pick = Array.isArray(b.chapters) && b.chapters.length ? all.filter(c => b.chapters.includes(c.path)) : all;
-  return pick.map((c, i) => {
+  return Array.isArray(b.chapters) && b.chapters.length ? all.filter(c => b.chapters.includes(c.path)) : all;
+}
+
+function chapterList(novel, b) {
+  return selected(novel, b).map((c, i) => {
     const src = novel.read(c.path);
     return { path: c.path, title: md.titleOf(src, c.name), html: md.toHTML(src, { dropFirstHeading: true, sceneBreak: `<p class="scene-break">${md.escHTML(b.sceneBreak)}</p>` }), words: words(md.toText(src)), n: i + 1 };
   });
@@ -116,10 +120,10 @@ blockquote{margin:1em 2em;font-style:italic}`;
 /** One Markdown or plain-text manuscript file. */
 function manuscript(novel, format = 'md') {
   const b = bookSettings(novel);
-  const chapters = novel.chapters().filter(c => !Array.isArray(b.chapters) || !b.chapters.length || b.chapters.includes(c.path));
+  const chapters = selected(novel, b);
   const body = chapters.map(c => novel.read(c.path).trim()).join('\n\n\n');
   const head = `# ${b.title}\n\n${b.author ? `by ${b.author}\n\n` : ''}`;
   return format === 'txt' ? md.toText(head + body) : head + body;
 }
 
-module.exports = { TRIMS, bookSettings, saveBookSettings, epub, printHTML, manuscript, chapterList };
+module.exports = { TRIMS, bookSettings, saveBookSettings, epub, printHTML, manuscript, chapterList, selected };

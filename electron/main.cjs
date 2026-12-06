@@ -70,6 +70,15 @@ function keepAwake(on) {
 }
 
 function need() { if (!novel) throw new Error('Open a novel first.'); return novel; }
+// The minor gate runs again before any text leaves the app (HANDOFF Part 4 P0 item 2, ADR 005). Only chapters marked
+// explicit are checked; the helper is the local model, loaded alone.
+async function exportGate(n, paths) {
+  const minorGate = require('./ai/minorGate.cjs');
+  const s = settings.get();
+  const model = s.helperModel || s.ollamaModel;
+  const ask = minorGate.localHelper({ host: s.ollamaHost, model });
+  return minorGate.exportCheck(n, paths, { helper: async t => { await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model); return ask(t); } });
+}
 
 // ---------- novel watching: files changed outside Inkwright (Claude agent, sync, another editor) ----------
 const ownWrites = new Map();
@@ -417,6 +426,7 @@ const api = {
   'publish.platforms': () => publish.PLATFORMS,
   'publish.plan': () => publish.plan(need()),
   'publish.copy': async (rel, platform, opts) => {
+    await exportGate(need(), [rel]);
     const f = publish.format(need(), rel, platform, opts);
     const wrap = (h, t) => [f.before && (h ? `<p>${f.before.replace(/\n/g, '<br>')}</p><hr>` : f.before + '\n\n---\n\n'), h ? f.html : t, f.after && (h ? `<hr><p>${f.after.replace(/\n/g, '<br>')}</p>` : '\n\n---\n\n' + f.after)].filter(Boolean).join('\n');
     await writeClipboard(clipboard, ClipboardItem, { text: wrap(false, f.text), html: f.html ? wrap(true) : undefined });
@@ -430,10 +440,10 @@ const api = {
   'book.settings': patch => (patch ? book.saveBookSettings(need(), patch) : book.bookSettings(need())),
   'book.trims': () => book.TRIMS,
   'book.pickCover': async () => { const r = await dialog.showOpenDialog(win, { title: 'Cover image', filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png'] }], properties: ['openFile'] }); if (r.canceled) return book.bookSettings(need()); return book.saveBookSettings(need(), { cover: r.filePaths[0] }); },
-  'book.epub': async () => { const n = need(); const out = await saveDialog('Save e-book', path.join(n.root, `${book.bookSettings(n).title}.epub`), [{ name: 'EPUB', extensions: ['epub'] }]); if (!out) return null; const r = await book.epub(n, out); shell.showItemInFolder(out); return r; },
-  'book.pdf': async () => { const n = need(); const b = book.bookSettings(n); const out = await saveDialog('Save print PDF', path.join(n.root, `${b.title} (${b.trim}).pdf`), [{ name: 'PDF', extensions: ['pdf'] }]); if (!out) return null; const p = book.printHTML(n); await printPDF(p.html, p.width, p.height, out); shell.openPath(out); return { file: out, chapters: p.chapters, words: p.words }; },
+  'book.epub': async () => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const out = await saveDialog('Save e-book', path.join(n.root, `${book.bookSettings(n).title}.epub`), [{ name: 'EPUB', extensions: ['epub'] }]); if (!out) return null; const r = await book.epub(n, out); shell.showItemInFolder(out); return r; },
+  'book.pdf': async () => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const b = book.bookSettings(n); const out = await saveDialog('Save print PDF', path.join(n.root, `${b.title} (${b.trim}).pdf`), [{ name: 'PDF', extensions: ['pdf'] }]); if (!out) return null; const p = book.printHTML(n); await printPDF(p.html, p.width, p.height, out); shell.openPath(out); return { file: out, chapters: p.chapters, words: p.words }; },
   'book.previewHTML': () => book.printHTML(need()).html,
-  'book.manuscript': async fmt => { const n = need(); const out = await saveDialog('Save manuscript', path.join(n.root, `${n.title()} manuscript.${fmt === 'txt' ? 'txt' : 'md'}`), [{ name: fmt === 'txt' ? 'Text' : 'Markdown', extensions: [fmt === 'txt' ? 'txt' : 'md'] }]); if (!out) return null; fs.writeFileSync(out, book.manuscript(n, fmt), 'utf8'); shell.showItemInFolder(out); return { file: out }; },
+  'book.manuscript': async fmt => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const out = await saveDialog('Save manuscript', path.join(n.root, `${n.title()} manuscript.${fmt === 'txt' ? 'txt' : 'md'}`), [{ name: fmt === 'txt' ? 'Text' : 'Markdown', extensions: [fmt === 'txt' ? 'txt' : 'md'] }]); if (!out) return null; fs.writeFileSync(out, book.manuscript(n, fmt), 'utf8'); shell.showItemInFolder(out); return { file: out }; },
 };
 
 ipcMain.handle('call', async (_e, name, args) => {
