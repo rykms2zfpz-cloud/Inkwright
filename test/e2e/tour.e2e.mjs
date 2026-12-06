@@ -8,7 +8,7 @@ test('tour chapter 1 runs end to end on a fresh copy of the sample novel', async
   const { app, page, userData } = await launch({ settings: { onboarded: false }, width: 1600, height: 960 });
   try {
     const wiz = page.getByRole('dialog', { name: 'Set up Inkwright' });
-    for (let i = 0; i < 3; i++) await wiz.getByRole('button', { name: 'Skip this step' }).click();
+    for (let i = 0; i < 2; i++) await wiz.getByRole('button', { name: 'Skip this step' }).click();
     await wiz.getByRole('button', { name: 'Take the tour' }).click();
 
     // the sample copy lives in the app's data folder, never in the Novels folder
@@ -131,7 +131,7 @@ test('tour chapter "Pick and compare models" runs end to end', async () => {
     await page.keyboard.press('Enter');
     const card = page.locator('.tour-card');
     const total = Number((await page.locator('.tour-count').textContent()).match(/of (\d+)/)[1]);
-    expect(total).toBe(4);
+    expect(total).toBe(5);
     for (let i = 1; i <= total; i++) {
       await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
       await expect(card).not.toContainText('not open right now');

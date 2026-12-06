@@ -1,17 +1,17 @@
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
-import { launch } from './app.mjs';
+import { launch, FRESH_PC } from './app.mjs';
 
 test('fresh profile: the setup wizard appears; skipping every step lands in a working Library', async () => {
   const { app, page, userData } = await launch({ settings: { onboarded: false } });
   try {
     const wiz = page.getByRole('dialog', { name: 'Set up Inkwright' });
     await expect(wiz).toBeVisible();
-    await expect(wiz).toContainText('Step 1 of 4');
-    for (const n of [2, 3, 4]) {
+    await expect(wiz).toContainText('Step 1 of 3');
+    for (const n of [2, 3]) {
       await wiz.getByRole('button', { name: 'Skip this step' }).click();
-      await expect(wiz).toContainText(`Step ${n} of 4`);
+      await expect(wiz).toContainText(`Step ${n} of 3`);
     }
     await wiz.getByRole('button', { name: 'Skip this step' }).click();
     await expect(wiz).toBeHidden();
@@ -28,15 +28,33 @@ test('"Skip setup" on the first step ends the wizard at once', async () => {
   } finally { await app.close(); }
 });
 
-test('the PC step shows what was found and a model suggestion', async () => {
+test('first step: what is installed, what is missing, and installs one after another after one confirmation (ADR 030)', async () => {
   const { app, page } = await launch({ settings: { onboarded: false } });
   try {
     const wiz = page.getByRole('dialog', { name: 'Set up Inkwright' });
-    await wiz.getByRole('button', { name: 'Next' }).click();
     await expect(wiz).toContainText('Your PC');
-    await expect(wiz).toContainText(/GB of memory/);
-    await wiz.getByRole('button', { name: 'Next' }).click();
-    await expect(wiz).toContainText(/Suggested writer model/);
-    await expect(wiz).toContainText(/mistral-nemo|llama3\.1/);
+    await expect(wiz).toContainText('NVIDIA graphics card with 12 GB');
+    await expect(wiz).toContainText('5 recommended parts are missing');
+    await expect(wiz.getByText('Install Ollama first')).toBeVisible();          // the writer model waits for Ollama
+    await expect(wiz.getByText('Install ComfyUI first')).toBeVisible();
+    // installs go through a stand-in for winget; nothing is installed on the test PC
+    await app.evaluate(() => { globalThis.inkwrightTest.setupRuns = []; globalThis.inkwrightTest.setupRunner = async (exe, args) => { globalThis.inkwrightTest.setupRuns.push(args[2]); await new Promise(r => setTimeout(r, 300)); return { code: 0, out: 'Successfully installed' }; }; });
+    page.once('dialog', d => d.accept());
+    await wiz.getByRole('button', { name: 'Install all recommended (3)' }).click();
+    await expect.poll(() => app.evaluate(() => globalThis.inkwrightTest.setupRuns), { timeout: 20000 }).toEqual(['Ollama.Ollama', 'Anthropic.ClaudeCode', 'Comfy.ComfyUI-Desktop']);
+    page.once('dialog', d => d.dismiss());                                         // "Cancel" installs nothing
+    await wiz.getByRole('button', { name: 'Install Ollama' }).click();
+    await page.waitForTimeout(500);
+    expect(await app.evaluate(() => globalThis.inkwrightTest.setupRuns.length)).toBe(3);
+  } finally { await app.close(); }
+});
+
+test('a ready PC says everything is ready', async () => {
+  const ready = { ...FRESH_PC, ollama: { running: true, installed: true, models: ['qwen3:14b'] }, claude: { installed: true, loggedIn: true }, comfy: { installed: true, root: 'E:/ComfyUI', imageModels: ['Z-Image Turbo'] } };
+  const { app, page } = await launch({ settings: { onboarded: false }, setupFacts: ready });
+  try {
+    const wiz = page.getByRole('dialog', { name: 'Set up Inkwright' });
+    await expect(wiz).toContainText('Everything Inkwright works best with is ready.');
+    await expect(wiz.getByRole('button', { name: /^Install/ })).toHaveCount(0);
   } finally { await app.close(); }
 });

@@ -48,6 +48,7 @@ export const TOURS = [
     id: 'models',
     title: 'Pick and compare models',
     steps: [
+      { id: 'programs', view: 'settings', target: 'setup-check', title: 'Programs on this PC', body: 'Inkwright checks which free programs it works best with are installed: Ollama and a writer model, Claude Code, ComfyUI and an image model. Missing ones install with one click (Windows Package Manager), or open their download page. Nothing is installed without your click.' },
       { id: 'recommend', view: 'settings', target: 'recommend', title: 'What fits on this PC', body: 'Inkwright looks at your graphics card and suggests a writer and a helper that fit, with room for the story so far. Bigger models are marked “slow”. One click downloads a model with its best settings. If you earn money with your book, models with a non-commercial license are hidden.' },
       { id: 'bakeoff', view: 'settings', target: 'bakeoff', title: 'Choose by reading', body: 'The voice bake-off has 2 to 4 models write the same scene twice. You read them in pairs without knowing which model wrote which (keys A, B, T for a tie). The names show at the end, with a rating that builds up over all your bake-offs. One click makes the winner your writer.' },
       { id: 'kobold', view: 'settings', target: 'kobold', title: 'KoboldCpp (optional)', body: 'If you use KoboldCpp, it can write the prose instead of Ollama. Its samplers stop repeated phrases and ban typical AI phrases while it writes. Ollama still runs the helper. Explicit scenes only go to a KoboldCpp on this PC.' },

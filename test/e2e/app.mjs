@@ -14,15 +14,21 @@ export function tempNovel() {
   return dir;
 }
 
+// What the first-start check "finds" in tests: a PC with a 12 GB card and nothing installed (ADR 030)
+export const FRESH_PC = {
+  platform: 'win32', winget: true, hw: { gpus: [{ vramMB: 12288 }] }, advice: { writer: { model: 'mistral-nemo:12b-instruct-2407-q5_K_M', label: 'Mistral Nemo 12B', size: '8.7 GB' } },
+  ollama: { running: false, installed: false, models: [] }, claude: { installed: false, loggedIn: false }, comfy: { installed: false, imageModels: [] },
+};
+
 /**
- * @param {{ width?: number, height?: number, settings?: object, novel?: string, scale?: number, userData?: string }} [o]
+ * @param {{ width?: number, height?: number, settings?: object, novel?: string, scale?: number, userData?: string, setupFacts?: object }} [o]
  */
 export async function launch(o = {}) {
   // `userData`: start again with the profile of an earlier launch (a restart), keeping its settings as the app left them
   const userData = o.userData || fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-e2e-profile-'));
   const settings = { onboarded: true, autoUpdate: false, novelsFolder: path.join(userData, 'Novels'), recent: o.novel ? [o.novel] : [], ...(o.settings || {}) };
   if (!o.userData) fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify(settings));
-  const app = await electron.launch({ args: ['.', ...(o.scale ? [`--force-device-scale-factor=${o.scale}`] : [])], env: { ...process.env, INKWRIGHT_USER_DATA: userData, INKWRIGHT_DEV: '', INKWRIGHT_E2E: '1' } });
+  const app = await electron.launch({ args: ['.', ...(o.scale ? [`--force-device-scale-factor=${o.scale}`] : [])], env: { ...process.env, INKWRIGHT_USER_DATA: userData, INKWRIGHT_DEV: '', INKWRIGHT_E2E: '1', INKWRIGHT_SETUP_FACTS: JSON.stringify(o.setupFacts || FRESH_PC) } });
   const page = await app.firstWindow();
   await page.waitForSelector('.app');
   if (o.width) await app.evaluate(({ BrowserWindow }, s) => { const w = BrowserWindow.getAllWindows()[0]; w.unmaximize(); w.setContentSize(s.width, s.height); w.setPosition(0, 0); }, { width: o.width, height: o.height || 900 });

@@ -2,6 +2,21 @@
 
 Inkwright can use two kinds of AI. You can use either, or both.
 
+## Programs on this PC
+The first step of the setup, and **Settings › Programs**, show which programs Inkwright works best with are
+installed, for your PC:
+
+- **Ollama** and **a writer model**: write the prose on your own graphics card.
+- **Claude Code**: Claude plans, reviews and checks continuity with your Claude plan. **Sign in** opens Claude’s own
+  sign-in.
+- **ComfyUI** and **an image model**: paint portraits, story moments and covers.
+
+With an NVIDIA graphics card of 8 GB or more, all of them are recommended; with a smaller card the local ones are
+optional. **Install** uses the Windows Package Manager (winget), which checks the installer; Windows may ask you to
+allow it. Models are downloaded by Ollama or by Inkwright (checked with SHA-256). **Install all recommended**
+installs the missing ones one after another. Nothing is installed without your click, and Inkwright works without
+any of them.
+
 ## Claude
 Uses your own Claude subscription through Claude Code, the program that comes with the Claude desktop app. Sign in once; Inkwright then uses your plan's usage. No API key and no extra cost.
 
