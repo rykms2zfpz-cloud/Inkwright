@@ -27,4 +27,7 @@ typing p95 < 16 ms on a 15 000-word chapter, memory < 400 MB. The author writes 
   private (635 MB summed working set, JS heap 13 MB).
 - The novel's size barely matters: a 3-chapter novel uses about 28 MB less. Most of the memory is Electron itself
   (browser, GPU and network processes), so the memory budget has the least room.
+- First nightly run on GitHub (windows-latest): start 0.93 s, switch 19 ms, typing p95 15.7 ms, memory 227 MB. Typing
+  is close to its budget on that slower machine, so an occasional nightly failure there is expected; the author's PC
+  is the reference.
 - Results can be written to a file with `INKWRIGHT_PERF_OUT=<file>`.
