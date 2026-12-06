@@ -111,7 +111,7 @@ const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings,
       Flags,
     ],
     content: toEditorMarkdown(markdown),
-    editorProps: { attributes: { spellcheck: 'true', class: 'prose' } },
+    editorProps: { attributes: { spellcheck: 'true', class: 'prose', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Chapter text' } },
     onUpdate: ({ editor }) => {
       let md = fromEditorMarkdown(editor.storage.markdown.getMarkdown());
       if (!md.endsWith('\n')) md += '\n';

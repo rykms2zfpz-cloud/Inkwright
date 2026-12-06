@@ -54,11 +54,14 @@ export default function Home({ ctx, onOpen }) {
 
         <div className="grid">
           {list.map(n => (
-            <div key={n.root} className="tile" {...asButton} onClick={() => open(n.root)}>
-              <h3>{n.title}</h3>
-              <p>{n.chapters} chapter{n.chapters === 1 ? '' : 's'}{n.planned ? ' · planned' : ''}</p>
-              <p className="muted small" title={n.root}>{n.root}</p>
-              <div className="tile-actions" onClick={e => e.stopPropagation()}>
+            // the tile and its buttons are siblings: a button inside a button can't be reached by screen readers (M11 axe)
+            <div key={n.root} className="tile-wrap">
+              <div className="tile" {...asButton} onClick={() => open(n.root)}>
+                <h3>{n.title}</h3>
+                <p>{n.chapters} chapter{n.chapters === 1 ? '' : 's'}{n.planned ? ' · planned' : ''}</p>
+                <p className="muted small" title={n.root}>{n.root}</p>
+              </div>
+              <div className="tile-actions">
                 {n.recent && <button className="icon" title="Remove from this list (keeps the files)" onClick={() => call('library.forget', n.root).then(load)}>×</button>}
                 <button className="icon danger" title="Delete novel (moves the folder to the Recycle Bin)" onClick={() => trash(n)}>🗑</button>
               </div>

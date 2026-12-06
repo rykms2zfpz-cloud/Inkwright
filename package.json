@@ -1,7 +1,7 @@
 {
   "name": "inkwright",
   "productName": "Inkwright",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Plan, write, revise and publish web novels with Claude (your own Claude sign-in) or a local Ollama model.",
   "main": "electron/main.cjs",
   "author": "Inkwright",
@@ -67,6 +67,7 @@
     "@playwright/test": "^1.65.2",
     "@types/node": "^22.20.7",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
     "concurrently": "^10.1.0",
     "cross-env": "^10.1.0",
     "electron": "45.6.1",

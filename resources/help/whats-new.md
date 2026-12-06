@@ -1,5 +1,10 @@
 # What's new
 
+## 0.11.0
+- Better for screen reader users: the writing page, the panel edge and the buttons in the chapter list and library are now named and easy to reach. See [Keyboard shortcuts](keyboard.md).
+- Stronger contrast for grey text, links and the green, amber and red notes, in light, sepia and dark mode.
+- Every view is now checked automatically for the WCAG 2.2 AA accessibility rules.
+
 ## 0.10.0
 - **Draft overnight** in Write: draft several chapters in a row while you sleep. Each one waits for your review in the morning.
 - The run survives a crash or restart: every finished beat is saved, and Inkwright carries on by itself when it starts again.
