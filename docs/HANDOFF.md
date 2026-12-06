@@ -100,13 +100,16 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
 - **M2 (branch `m2-providers`, on top of `m1-storage-v2`, 2026-12-05):** provider layer (`electron/ai/providers/`,
   capability flags), Claude runner rewrite (stdin prompt, deny rules, watchdog), claudeGuard (ADR 004) with the
   chapter-list lock button, Ollama discovery and residency (one model loaded, `OLLAMA_NO_CLOUD=1`, local-only for
-  explicit text). Tests: `test/ai.test.mjs` (fake claude, fake Ollama server, guard). Not done yet: showing Ollama
-  discovery/residency in Settings, and automatic marks from the M5 mature-scene flow.
-- **M3 started (branch `m3-shell`, on top of `m2-providers`, 2026-12-05), not pushed yet:** dark mode easy to reach
-  (System default, sidebar switch, native title bar), a layout that works from 980 px to the 1080 px portrait monitor
-  (icon rail, narrower panels, chapter slide-out, Ctrl+Shift+B / Ctrl+Alt+B), Ultrawide mode with the Writer's desk
-  (`src/layout.js`), status bar, UI size, text never below 14 px, command palette (Ctrl+K). What is left of M3 is in
-  `docs/NEXT-SESSION.md`.
+  explicit text). Tests: `test/ai.test.mjs` (fake claude, fake Ollama server, guard). Ollama discovery/residency
+  shows in Settings › AI (done in M3). Still to come: automatic marks from the M5 mature-scene flow.
+- **M3 (PR #4 part 1 merged; part 2 on branch `m3-shell-2`, 2026-12-06):** the new shell (Part 8) and Parts 16/17.
+  Part 1: dark mode (System default), a layout from 980 px to the 1080 px portrait monitor, Ultrawide mode with the
+  Writer's desk, status bar, UI size, text never below 14 px, command palette (Ctrl+K). Part 2: custom title bar
+  (Mica, window position per monitor), resizable side panel, job dock with taskbar progress, focus mode, keyboard-only
+  use (F6), first-run wizard, tutorial engine with a sample novel and recorded AI answers (replay provider), help
+  pages (F1) and What's new, views loaded on demand (start-up JS 1161 → 262 kB, budget in `npm run check`), reload
+  keeps the open novel, Ollama models in Settings. Tests: 128 unit, 21 E2E (`npm run e2e`, also in CI on Windows),
+  including tour chapter 1 end to end and the ultrawide checks of acceptance scenario 18. Next: M4 (`docs/NEXT-SESSION.md`).
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 

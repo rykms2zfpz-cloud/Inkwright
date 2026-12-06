@@ -15,7 +15,8 @@ Claude (through the user's own Claude Code CLI) plans and reviews; a local model
 | `npm test` | all tests (`test/**/*.test.mjs`, Vitest; `npx vitest` watches) |
 | `npm run lint` | ESLint (0 errors allowed; warnings are tracked for M3) |
 | `npm run typecheck` | TypeScript checks the JavaScript (`tsconfig.json` loose for old code, `tsconfig.strict.json` strict for new/converted modules) |
-| `npm run check` | lint + typecheck + tests + production build: must be green before any push |
+| `npm run check` | lint + typecheck + tests + production build + start-up size budget (`scripts/budget.mjs`): must be green before any push |
+| `npm run e2e` | end-to-end tests of the real Electron app (Playwright, `test/e2e/`); throwaway profile and novels, never the author's folders. Also runs in CI on Windows |
 | `npm run dev` | app with hot reload |
 | `npm run dist` | Windows installer in `release/` |
 
@@ -28,8 +29,11 @@ Claude (through the user's own Claude Code CLI) plans and reviews; a local model
 - `electron/core/*.cjs` — planner, pipeline (write next chapter), roadmap, style, voice, notes, publish, book
 - `electron/ai/` — `llm.cjs` (one entry point; every call declares `guard: { purpose, sceneIds? }`),
   `providers/claude.cjs` (Claude Code CLI: `once`, `agent`), `providers/ollama.cjs`, `residency.cjs` (one local model
-  in memory, discovery), `guard.cjs` (claudeGuard, ADR 004: explicit chapters never reach Claude)
-- `src/` — React renderer (`views/`, `components/`), talks to main only via `window.inkwright.call(name, ...args)`
+  in memory, discovery), `guard.cjs` (claudeGuard, ADR 004: explicit chapters never reach Claude),
+  `providers/replay.cjs` (recorded answers while the tour's sample novel is open)
+- `src/` — React renderer (`views/` loaded on demand with `React.lazy`, `components/`), talks to main only via
+  `window.inkwright.call(name, ...args)`. Tours are data in `src/tour/tours.js` (steps point at `data-tour` attributes).
+- `resources/` — shipped files: `sample-novel/` (the tour's novel + `recorded.json`), `help/` (help pages, What's new)
 - `test/` — Vitest tests (ES modules that `require()` the CommonJS app code); `test/storage*.test.mjs` cover the file-safety rules below
 
 ## Non-negotiable rules
