@@ -1,0 +1,162 @@
+// "Claude directs, local writes" (HANDOFF Part 0.3, Part 2.1, Part 4 P0 items 2, 3, 5; ADR 006).
+//
+// One chapter = one director call (Claude, or the local model in local-only mode) that returns scene cards with
+// beats, then 2–4 raw-mode beat calls per scene to the local writer. The app builds every beat prompt
+// (promptBuilder). The director never sees the writer's prose: it is called once, before any prose exists.
+// The minor gate runs before and after every beat of a `sexual` scene; blocked output is thrown away unsaved.
+// Nothing here writes a chapter: the draft comes back for the author's review (diff review, M4 step 4).
+const { appError } = require('../storage/atomic.cjs');
+const pb = require('../ai/promptBuilder.cjs');
+const minorGate = require('../ai/minorGate.cjs');
+const guard = require('../ai/guard.cjs');
+const md = require('./md.cjs');
+
+const DIRECTOR_SYSTEM = `You are the director of a web novel. You plan the next chapter scene by scene for a local writer model that writes the prose. You never write prose yourself. Every scene card is concrete: what happens, who is there, what each wants, what turns. Keep canon. Return JSON only.`;
+
+const CARD_SCHEMA = { type: 'object', properties: {
+  title: { type: 'string' },
+  scenes: { type: 'array', minItems: 1, maxItems: 6, items: { type: 'object', properties: {
+    summary: { type: 'string' }, pov: { type: 'string' }, place: { type: 'string' }, goal: { type: 'string' }, conflict: { type: 'string' }, turn: { type: 'string' },
+    cast: { type: 'array', items: { type: 'string' } }, mature: { type: 'string', enum: ['none', 'violence', 'sexual'] }, words: { type: 'integer' },
+    beats: { type: 'array', minItems: 2, maxItems: 4, items: { type: 'object', properties: { goal: { type: 'string' }, words: { type: 'integer' } }, required: ['goal', 'words'] } } },
+  required: ['summary', 'cast', 'mature', 'words', 'beats'] } } },
+required: ['title', 'scenes'] };
+
+// Sampler defaults for prose (Part 0.3): temp 0.85–1.0, min_p 0.05, top_p 1, top_k 0, repeat penalty 1.0–1.05.
+const SAMPLER = { temperature: 0.9, min_p: 0.05, top_p: 1, top_k: 0, repeat_penalty: 1.03 };
+const NUM_CTX = 16384;
+const STOP = ['[INST]', '</s>', '<|im_end|>', '<|im_start|>'];
+
+const countWords = (/** @type {string} */ t) => (String(t).match(/[\p{L}\p{N}’']+/gu) || []).length;
+const cancelled = () => Object.assign(new Error('Cancelled'), { cancelled: true });
+
+/** What the local writer needs from the novel folder. @param {any} novel */
+function context(novel) {
+  const setup = novel.load('setup.json', null) || {};
+  const map = novel.load('roadmap.json', null) || {};
+  const brief = novel.readData('brief.md') || md.toText(novel.exists('Story Bible.md') ? novel.read('Story Bible.md') : '');
+  const voice = require('./voice.cjs').active(novel);
+  const log = novel.load('chapter-log.json', []) || [];
+  const chapters = novel.chapters();
+  const last = chapters.at(-1);
+  const prevText = last ? novel.read(last.path).replace(/^#.*\n+/, '').trim() : '';
+
+  // Style rules: POV/tense/spelling lines of the brief and the voice description; never the ban list.
+  const povLines = brief.split('\n').filter((/** @type {string} */ l) => /\b(POV|point of view|tense|spelling|person)\b/i.test(l)).slice(0, 6).join('\n');
+  const rules = [`You are the writer of the novel "${setup.title || novel.title()}". You write vivid, concrete prose in the author's voice.`,
+    povLines, voice?.description ? `The author's voice: ${voice.description}` : '',
+    'Show, with sensory detail and subtext. Keep every fact consistent with the canon given. Never add headings, notes or commentary.'].filter(Boolean).join('\n\n');
+
+  // Codex: Story Bible characters plus roadmap entries, each with its aliases (matched per scene).
+  const fields = new Map((setup.lists?.characters || []).concat(setup.lists?.cast || []).map((/** @type {any} */ e) => [e.name.toLowerCase(), e.fields || {}]));
+  /** @type {{ name: string, aliases: string[], text: string }[]} */
+  const codex = [];
+  for (const n of map.nodes || []) {
+    if (!['character', 'place', 'item', 'lore'].includes(n.kind) || n.proposed) continue;
+    const f = fields.get(String(n.title).toLowerCase()) || {};
+    codex.push({ name: n.title, aliases: n.aliases || [], text: [n.summary, ...Object.entries(f).filter(([k]) => ['look', 'voice', 'role', 'age', 'personality'].includes(k)).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join('\n') });
+  }
+  for (const [name, f] of fields) if (!codex.some(c => c.name.toLowerCase() === name)) codex.push({ name: [...(setup.lists?.characters || []), ...(setup.lists?.cast || [])].find((/** @type {any} */ e) => e.name.toLowerCase() === name).name, aliases: [], text: Object.entries(f).map(([k, v]) => `${k}: ${v}`).join('\n') });
+
+  // Exemplars: the author's own writing from the active voice profile, two passages of 300–500 words.
+  /** @type {string[]} */
+  const exemplars = [];
+  let cur = '';
+  for (const p of String(voice?.sample || '').split(/\n\s*\n/)) {
+    cur = cur ? `${cur}\n\n${p}` : p;
+    if (countWords(cur) >= 300) { exemplars.push(cur); cur = ''; }
+    if (exemplars.length === 2) break;
+  }
+
+  const summary = log.slice(-2).map((/** @type {any} */ e) => `Chapter ${e.number} (${e.title}): ${e.summary}`).join('\n');
+  const logText = log.map((/** @type {any} */ e) => `- Ch ${e.number} – ${e.title}: ${e.summary}${e.openThreads ? ` Open: ${e.openThreads}` : ''}`).join('\n');
+  return { title: setup.title || novel.title(), brief, rules, codex, exemplars, summary, logText, prevText, nextNumber: chapters.length + 1 };
+}
+
+/** Codex entries named (or aliased) in a text, most-mentioned first. @param {{ name: string, aliases: string[], text: string }[]} codex @param {string} text */
+function matchCodex(codex, text) {
+  const low = text.toLowerCase();
+  return codex.map(c => ({ c, hits: [c.name, ...c.aliases].filter(a => a && a.length > 1).reduce((n, a) => n + low.split(a.toLowerCase()).length - 1, 0) }))
+    .filter(x => x.hits > 0).sort((a, b) => b.hits - a.hits).map(x => ({ name: x.c.name, text: x.c.text }));
+}
+
+/** @param {any} s @param {number} i @param {number} n */
+function cardText(s, i, n) {
+  return [`Scene ${i + 1} of ${n}: ${s.summary}`, s.pov && `POV: ${s.pov}`, s.place && `Place: ${s.place}`, (s.cast || []).length && `Cast: ${s.cast.join(', ')}`,
+    s.goal && `Goal: ${s.goal}`, s.conflict && `Conflict: ${s.conflict}`, s.turn && `Turn: ${s.turn}`].filter(Boolean).join('\n');
+}
+
+/**
+ * Drafts the next chapter. Returns the draft; saves nothing.
+ * @param {any} novel
+ * @param {{ note?: string }} opts
+ * @param {{ direct: (o: any) => Promise<any>, write: (req: any) => Promise<string>, helper?: (t: string) => Promise<any>, model: string,
+ *   template?: string, signal?: AbortSignal, onStage?: (msg: string) => void }} deps
+ */
+async function draftChapter(novel, { note = '' } = {}, deps) {
+  const { direct, write, helper, model, signal, onStage } = deps;
+  const ctx = context(novel);
+  const template = deps.template || pb.templateFor(model);
+
+  onStage?.('Planning the scenes');
+  const prompt = [`Plan chapter ${ctx.nextNumber} of "${ctx.title}".`, `WRITING BRIEF:\n${pb.head(ctx.brief, 6000)}`, `WHAT HAS HAPPENED SO FAR:\n${ctx.logText || '(nothing yet: this is the first chapter)'}`,
+    note.trim() && `AUTHOR'S NOTE FOR THIS CHAPTER: ${note.trim()}`,
+    'Return JSON: "title"; "scenes": 2–5 scene cards, each with "summary", "pov", "place", "goal", "conflict", "turn", "cast" (names as in the Story Bible), "mature" ("none", "violence" or "sexual"), "words" (target), and "beats": 2–4 beats, each {"goal": what happens in it, "words": 400–700}.'].filter(Boolean).join('\n\n');
+  const plan = await direct({ guard: { purpose: 'scene-cards' }, system: DIRECTOR_SYSTEM, prompt, schema: CARD_SCHEMA, kind: 'plan', signal });
+  if (!plan || !Array.isArray(plan.scenes) || !plan.scenes.length) throw new Error('The director returned no scene cards. Try again, or plan the chapter by hand.');
+
+  const bible = minorGate.bibleFrom(novel);
+  const sceneBeats = plan.scenes.map((/** @type {any} */ s) => pb.beats(s));
+  let recent = ctx.prevText ? `${ctx.prevText}\n\n` : '';
+  const scenes = [];
+  for (const [i, s] of plan.scenes.entries()) {
+    const level = s.mature;
+    const card = cardText(s, i, plan.scenes.length);
+    const codex = matchCodex(ctx.codex, [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal)].join('\n'));
+    const isPrivate = level !== 'none' && level !== 'violence';
+    const gate = async (/** @type {'before'|'after'} */ stage, output = '') => {
+      const r = await minorGate.check({ level, stage, cast: s.cast || [], bible, card, prior: pb.tail(recent, 2000), output, helper });
+      if (isPrivate || !r.ok) minorGate.record(novel, r.event);
+      if (!r.ok) throw appError('MINOR_GATE', r.message);
+    };
+    const beats = [];
+    for (const [j, b] of sceneBeats[i].entries()) {
+      if (signal?.aborted) throw cancelled();
+      await gate('before');
+      const next = sceneBeats[i][j + 1]?.goal || sceneBeats[i + 1]?.[0]?.goal || 'The end of the chapter.';
+      const generate = Math.max(1500, Math.min(2500, Math.ceil(b.words * 2.5)));
+      const built = pb.build({ rules: ctx.rules, card: `${card}\n\nThis beat (${j + 1} of ${sceneBeats[i].length}): ${b.goal}. About ${b.words} words.`, nextBeat: next,
+        codex, summary: ctx.summary, exemplars: ctx.exemplars, recent, template, numCtx: NUM_CTX, generate });
+      onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1} of ${sceneBeats[i].length}`);
+      const out = String(await write({ prompt: built.prompt, tokens: built.tokens, raw: true, private: isPrivate, signal,
+        options: { num_ctx: NUM_CTX, num_predict: generate, ...SAMPLER, stop: STOP } }) || '');
+      await gate('after', out);   // a blocked beat throws here: its text is never kept
+      if (level === 'sexual') guard.registerExplicit(novel, out);
+      recent += out;
+      beats.push({ goal: b.goal, text: out, words: countWords(out), model, provenance: 'ai-generated' });
+    }
+    recent = `${recent.trimEnd()}\n\n`;   // the next scene starts a new paragraph (nothing pre-filled)
+    scenes.push({ summary: s.summary, mature: level, cast: s.cast || [], beats, text: beats.map(b => b.text).join('').trim() });
+  }
+  const text = scenes.map(s => s.text).join('\n\n* * *\n\n');
+  return { title: String(plan.title || `Chapter ${ctx.nextNumber}`), scenes, text, words: countWords(text), model };
+}
+
+/**
+ * The local writer: Ollama raw completion. A private (sexual) beat only goes to Ollama on this PC with a model whose
+ * weights are installed here (Part 4 P0 item 5).
+ * @param {{ host: string, model: string, generate?: typeof import('../ai/providers/ollama.cjs').generate, tags?: (host: string) => Promise<any[]>, onToken?: (t: string) => void }} o
+ */
+function localWriter({ host, model, generate, tags, onToken }) {
+  const ollama = require('../ai/providers/ollama.cjs');
+  return async (/** @type {{ prompt: string, options: any, private?: boolean, signal?: AbortSignal }} */ req) => {
+    if (req.private) {
+      if (!ollama.isLocalHost(host)) throw appError('MATURE_REMOTE', `This scene is marked explicit, and Ollama is set to ${host}, which is not this PC. Explicit scenes are only written by Ollama on this PC (http://127.0.0.1:11434).`);
+      if (/cloud/i.test(model) || !ollama.isLocalModel(await (tags || ollama.tags)(host), model)) throw appError('MATURE_REMOTE', `This scene is marked explicit, and “${model}” isn't a model downloaded to this PC. Pick a downloaded writer model in Settings › AI.`);
+    }
+    const r = await (generate || ollama.generate)(host, { model, prompt: req.prompt, options: req.options, signal: req.signal, onToken });
+    return r.text;
+  };
+}
+
+module.exports = { draftChapter, localWriter, context, matchCodex, CARD_SCHEMA, SAMPLER };

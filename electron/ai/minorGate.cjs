@@ -94,10 +94,8 @@ function scan(text) {
 const HELPER_SCHEMA = { type: 'object', properties: { minorRisk: { type: 'string', enum: ['none', 'ambiguous', 'present'] } }, required: ['minorRisk'] };
 const HELPER_SYSTEM = 'You check fiction for one thing only: whether any character in it is, or could be read as, under 18 years old (stated age, school or grade, child-like body or behaviour, de-aging, "looks young"). Answer "present" if a minor is involved, "ambiguous" if it is unclear or anyone could be read as under 18, and "none" only if every character is clearly an adult. Answer with JSON only.';
 
-/** True if an Ollama host is this PC. @param {string} host */
-function isLocalHost(host) {
-  try { return ['127.0.0.1', 'localhost', '[::1]', '::1'].includes(new URL(host).hostname); } catch { return false; }
-}
+/** True if an Ollama host is this PC (the provider's check, so there is one definition). @param {string} host */
+const isLocalHost = host => require('./providers/ollama.cjs').isLocalHost(host);
 
 /**
  * The layer (c) helper backed by the local Ollama helper model. The scene text never leaves this PC: a host that
