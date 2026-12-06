@@ -91,7 +91,7 @@ function cardText(s, i, n) {
  * @param {any} novel
  * @param {{ note?: string }} opts
  * @param {{ direct: (o: any) => Promise<any>, write: (req: any) => Promise<string>, helper?: (t: string) => Promise<any>, model: string,
- *   template?: string, signal?: AbortSignal, onStage?: (msg: string) => void }} deps
+ *   template?: string, signal?: AbortSignal, onStage?: (msg: string) => void, phase?: (role: 'writer' | 'helper') => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
  */
 async function draftChapter(novel, { note = '' } = {}, deps) {
   const { direct, write, helper, model, signal, onStage } = deps;
@@ -107,6 +107,16 @@ async function draftChapter(novel, { note = '' } = {}, deps) {
 
   const bible = minorGate.bibleFrom(novel);
   const sceneBeats = plan.scenes.map((/** @type {any} */ s) => pb.beats(s));
+  /** @type {{ role: string, model: string, ms: number }[]} */
+  const swaps = [];
+  // One model at a time (HANDOFF Part 4 P0 item 4): only switch when the role changes.
+  let role = '';
+  const switchTo = async (/** @type {'writer' | 'helper'} */ want) => {
+    if (role === want) return;
+    role = want;
+    const r = await deps.phase?.(want);
+    if (r?.swapped) swaps.push({ role: want, model: r.model, ms: r.ms });
+  };
   let recent = ctx.prevText ? `${ctx.prevText}\n\n` : '';
   const scenes = [];
   for (const [i, s] of plan.scenes.entries()) {
@@ -114,15 +124,20 @@ async function draftChapter(novel, { note = '' } = {}, deps) {
     const card = cardText(s, i, plan.scenes.length);
     const codex = matchCodex(ctx.codex, [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal)].join('\n'));
     const isPrivate = level !== 'none' && level !== 'violence';
-    const gate = async (/** @type {'before'|'after'} */ stage, output = '') => {
-      const r = await minorGate.check({ level, stage, cast: s.cast || [], bible, card, prior: pb.tail(recent, 2000), output, helper });
-      if (isPrivate || !r.ok) minorGate.record(novel, r.event);
+    const before = recent;
+    const gate = async (/** @type {'before'|'after'} */ stage, output = '', quick = false, prior = recent) => {
+      const r = await minorGate.check({ level, stage, cast: s.cast || [], bible, card, prior: pb.tail(prior, 2000), output, helper, quick });
+      if ((isPrivate && !quick) || !r.ok) minorGate.record(novel, r.event);
       if (!r.ok) throw appError('MINOR_GATE', r.message);
     };
+    // Helper work is batched around the writer phase: the full check (with the helper) once before the scene and
+    // once after it on the whole scene; between beats the bible and word checks run without the helper.
+    if (isPrivate) { await switchTo('helper'); await gate('before'); }
+    await switchTo('writer');
     const beats = [];
     for (const [j, b] of sceneBeats[i].entries()) {
       if (signal?.aborted) throw cancelled();
-      await gate('before');
+      await gate('before', '', true);
       const next = sceneBeats[i][j + 1]?.goal || sceneBeats[i + 1]?.[0]?.goal || 'The end of the chapter.';
       const generate = Math.max(1500, Math.min(2500, Math.ceil(b.words * 2.5)));
       const built = pb.build({ rules: ctx.rules, card: `${card}\n\nThis beat (${j + 1} of ${sceneBeats[i].length}): ${b.goal}. About ${b.words} words.`, nextBeat: next,
@@ -130,16 +145,18 @@ async function draftChapter(novel, { note = '' } = {}, deps) {
       onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1} of ${sceneBeats[i].length}`);
       const out = String(await write({ prompt: built.prompt, tokens: built.tokens, raw: true, private: isPrivate, signal,
         options: { num_ctx: NUM_CTX, num_predict: generate, ...SAMPLER, stop: STOP } }) || '');
-      await gate('after', out);   // a blocked beat throws here: its text is never kept
+      await gate('after', out, true);   // a blocked beat throws here: its text is never kept
       if (level === 'sexual') guard.registerExplicit(novel, out);
       recent += out;
       beats.push({ goal: b.goal, text: out, words: countWords(out), model, provenance: 'ai-generated' });
     }
+    const sceneText = beats.map(b => b.text).join('').trim();
+    if (isPrivate) { await switchTo('helper'); await gate('after', sceneText, false, before); }   // blocked: the whole draft is dropped
     recent = `${recent.trimEnd()}\n\n`;   // the next scene starts a new paragraph (nothing pre-filled)
-    scenes.push({ summary: s.summary, mature: level, cast: s.cast || [], beats, text: beats.map(b => b.text).join('').trim() });
+    scenes.push({ summary: s.summary, mature: level, cast: s.cast || [], beats, text: sceneText });
   }
   const text = scenes.map(s => s.text).join('\n\n* * *\n\n');
-  return { title: String(plan.title || `Chapter ${ctx.nextNumber}`), scenes, text, words: countWords(text), model };
+  return { title: String(plan.title || `Chapter ${ctx.nextNumber}`), scenes, text, words: countWords(text), model, swaps };
 }
 
 /**
@@ -159,4 +176,24 @@ function localWriter({ host, model, generate, tags, onToken }) {
   };
 }
 
-module.exports = { draftChapter, localWriter, context, matchCodex, CARD_SCHEMA, SAMPLER };
+/**
+ * The real dependencies from the app settings: the director through llm.complete (Claude, or Ollama in local-only
+ * mode, both behind claudeGuard), the writer and helper on this PC's Ollama, one model loaded at a time.
+ * The inject object is for tests.
+ * @param {any} s settings
+ * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, signal?: AbortSignal }} [inject]
+ */
+function realDeps(s, { ensure, generate, chat, tags, complete, onStage, onSwap, signal } = {}) {
+  if (!s.ollamaModel) throw new Error('Pick a writer model in Settings › AI (Ollama) first: the local model writes the prose.');
+  const host = s.ollamaHost;
+  const models = { writer: s.ollamaModel, helper: s.helperModel || s.ollamaModel };
+  return {
+    model: models.writer, signal, onStage,
+    phase: require('../ai/residency.cjs').phases(host, models, { ensure, onStage, onSwap }),
+    direct: async (/** @type {any} */ o) => (await (complete || require('../ai/llm.cjs').complete)({ ...o, onStage })).value,
+    write: localWriter({ host, model: models.writer, generate, tags }),
+    helper: minorGate.localHelper({ host, model: models.helper, chat, signal }),
+  };
+}
+
+module.exports = { draftChapter, localWriter, realDeps, context, matchCodex, CARD_SCHEMA, SAMPLER };

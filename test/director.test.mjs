@@ -167,7 +167,10 @@ test('sexual scene: the gate runs before and after each beat, explicit output is
   const r = await director.draftChapter(novel, {}, deps);
   assert.equal(calls.write.length, 2);
   assert.ok(calls.write.every(w => w.private === true), 'the writer is told to stay on this PC');
-  assert.equal(asked.length, 4, 'before + after for each of 2 beats');
+  // M4 step 3 batches the helper (HANDOFF Part 4 P0 item 4): once before the scene and once after it on the whole
+  // scene, so the models don't swap for every beat; the bible and word checks still run before and after each beat.
+  assert.equal(asked.length, 2, 'helper before the scene + helper after the whole scene');
+  for (const b of r.scenes[0].beats) assert.ok(asked[1].includes(b.text.trim().slice(0, 40)), 'the after check sees every beat');
   assert.ok(guard.Firewall.forNovel(novel).match(r.scenes[0].beats[0].text) != null, 'explicit output is fenced off from Claude');
 });
 
