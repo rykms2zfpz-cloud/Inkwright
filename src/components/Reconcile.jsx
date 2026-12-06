@@ -14,7 +14,7 @@ export default function Reconcile({ ctx, onPlan }) {
   const running = job?.kind === 'reconcile' && job.status === 'running';
   const busy = job?.status === 'running';
   const load = () => call('reconcile.state').then(setSt).catch(() => setSt(null));
-  useEffect(() => { load(); }, [ctx.novel.root]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [ctx.novel.root]);
   // a plan turn may have put a brainstorm entry into the plan
   useEffect(() => {
     if (job?.status === 'running') return;

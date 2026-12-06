@@ -302,9 +302,18 @@ function comfyInstalls() {
 }
 const comfyLog = () => path.join(app.getPath('userData'), 'logs', 'comfyui.log');
 const comfyPidFile = () => path.join(app.getPath('userData'), 'comfyui.pid.json');
+/** ComfyUI's address: the one in Settings, else this PC's. */
+const comfyHost = () => settings.get().comfyHost || require('./comfy/client.cjs').DEFAULT;
+/**
+ * What every GPU job passes to the picture and clip code: the address, the GPU queue, cancel, stage and progress.
+ * @param {any} job @param {string} base
+ */
+const gpuDeps = (job, base) => ({ base, queue: require('./comfy/gpuQueue.cjs').queue(), signal: job.signal, onStage: (/** @type {string} */ m) => job.setStage(m),
+  onProgress: (/** @type {{ value: number, max: number }} */ p) => { job.progress = p.max ? p.value / p.max : 0; job.changed(); } });
+
 async function comfyBase(/** @type {(m: string) => void} */ onStage) {
   const c = require('./comfy/client.cjs');
-  const base = settings.get().comfyHost || c.DEFAULT;
+  const base = comfyHost();
   const p = await c.probe(base);
   if (p.running) return base;
   const inst = comfyInstalls()[0];
@@ -457,8 +466,7 @@ function nightJob(n) {
         onChapter: d => job.say(`Chapter ready for review: “${d.title}”`, 'headline'),
         // then the queued clips (ADR 022): ComfyUI takes the card after the writer is unloaded by the GPU queue
         clips: async ({ beforeEach }) => require('./comfy/video.cjs').runQueue(n, {
-          base: await comfyBase(m => job.setStage(m)), queue: require('./comfy/gpuQueue.cjs').queue(), signal: job.signal, beforeEach,
-          onStage: m => job.setStage(m), onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
+          ...gpuDeps(job, await comfyBase(m => job.setStage(m))), beforeEach,
         }) });
       job.result = { done: r.done.length, chapters: r.chapters };
       settings.set({ overnightNovel: '' });
@@ -518,15 +526,15 @@ const api = {
     if (process.env.INKWRIGHT_E2E) return sc.check(JSON.parse(process.env.INKWRIGHT_SETUP_FACTS || '{}'));   // tests never probe the real PC
     const hw = await hardware.detect();
     const c = require('./comfy/client.cjs');
-    const [st, winget, probe] = await Promise.all([llm.status(), sc.hasWinget(), c.probe(settings.get().comfyHost || c.DEFAULT).catch(() => ({ running: false }))]);
+    const [st, winget, probe] = await Promise.all([llm.status(), sc.hasWinget(), c.probe(comfyHost()).catch(() => ({ running: false }))]);
     const inst = comfyInstalls()[0];
     let imageModels = inst ? sc.imageModelsIn(inst.root) : [];
     if (probe.running) {
-      try { const m = await c.models(settings.get().comfyHost || c.DEFAULT); const art = require('./comfy/art.cjs'); imageModels = [...new Set(Object.keys(art.STYLES).flatMap(st => art.runnable(m, { style: st, monetizing: false }).map((/** @type {any} */ x) => x.title)))]; } catch { /* keep the folder scan */ }
+      try { const m = await c.models(comfyHost()); const art = require('./comfy/art.cjs'); imageModels = [...new Set(Object.keys(art.STYLES).flatMap(st => art.runnable(m, { style: st, monetizing: false }).map((/** @type {any} */ x) => x.title)))]; } catch { /* keep the folder scan */ }
     }
     return sc.check({ hw, advice: hardware.adviceFor(hw), winget, claude: st.claude,
       ollama: { running: st.ollama.running, installed: st.ollama.running || sc.ollamaInstalled(), models: st.ollama.models },
-      comfy: { installed: !!inst || probe.running, root: inst?.root || settings.get().comfyHost || c.DEFAULT, imageModels } });
+      comfy: { installed: !!inst || probe.running, root: inst?.root || comfyHost(), imageModels } });
   },
   'setup.install': (/** @type {string} */ id) => jobs.start('setup', async job => {
     const sc = require('./core/setupCheck.cjs');
@@ -766,7 +774,7 @@ const api = {
   'images.status': async () => {
     const c = require('./comfy/client.cjs');
     const s = settings.get();
-    const base = s.comfyHost || c.DEFAULT;
+    const base = comfyHost();
     const installs = comfyInstalls();
     const probe = await c.probe(base);
     if (!probe.running) return { installs, probe, picks: null };
@@ -781,8 +789,7 @@ const api = {
     const base = await comfyBase(m => job.setStage(m));
     job.setStage(`Painting a portrait of ${name}`);
     job.result = await require('./comfy/art.cjs').renderPortrait(n, name, { ...imageOpts(n, o.style), extra: o.extra || '' }, {
-      base, queue: require('./comfy/gpuQueue.cjs').queue(), signal: job.signal, onStage: m => job.setStage(m),
-      onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
+      ...gpuDeps(job, base),
     });
     job.setStage(`Saved ${job.result.file}`);
   }).snapshot(),
@@ -793,7 +800,7 @@ const api = {
   },
   'images.models': async (/** @type {string} */ style) => {
     const c = require('./comfy/client.cjs');
-    const base = settings.get().comfyHost || c.DEFAULT;
+    const base = comfyHost();
     if (!(await c.probe(base)).running) return null;
     return require('./comfy/art.cjs').modelsFor(await c.models(base), { style, monetizing: settings.get().monetize !== false });
   },
@@ -813,8 +820,7 @@ const api = {
     const base = await comfyBase(m => job.setStage(m));
     job.setStage('Painting a story moment');
     job.result = await require('./comfy/art.cjs').renderMoment(n, id, imageOpts(n), {
-      base, queue: require('./comfy/gpuQueue.cjs').queue(), signal: job.signal, onStage: m => job.setStage(m),
-      onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
+      ...gpuDeps(job, base),
     });
     job.setStage(`Saved ${job.result.file}`);
   }).snapshot(),
@@ -822,8 +828,7 @@ const api = {
   'images.clipStatus': async () => {
     const n = need();
     const video = require('./comfy/video.cjs');
-    const s = settings.get();
-    const base = s.comfyHost || require('./comfy/client.cjs').DEFAULT;
+    const base = comfyHost();
     /** @type {any} */
     let wan = { ok: false, missing: [], checked: false };
     try { if ((await require('./comfy/client.cjs').probe(base)).running) wan = { ...video.findWan(await require('./comfy/client.cjs').models(base)), checked: true }; } catch { /* ComfyUI not running: checked when it is */ }
@@ -834,8 +839,7 @@ const api = {
     const base = await comfyBase(m => job.setStage(m));
     job.setStage('Making a clip (a few minutes)');
     job.result = await require('./comfy/video.cjs').renderClip(n, { file, motion, seconds }, {
-      base, queue: require('./comfy/gpuQueue.cjs').queue(), signal: job.signal, onStage: m => job.setStage(m),
-      onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
+      ...gpuDeps(job, base),
     });
     job.setStage(`Saved ${job.result.file}`);
   }).snapshot(),
@@ -845,8 +849,7 @@ const api = {
     const n = need();
     const base = await comfyBase(m => job.setStage(m));
     const done = await require('./comfy/video.cjs').runQueue(n, {
-      base, queue: require('./comfy/gpuQueue.cjs').queue(), signal: job.signal, onStage: m => job.setStage(m),
-      onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
+      ...gpuDeps(job, base),
     });
     job.result = { done };
     job.setStage(`${done.length} clip(s) made`);
@@ -856,15 +859,14 @@ const api = {
   'imagebake.subjects': () => require('./comfy/imageBakeoff.cjs').SUBJECTS,
   'imagebake.choices': async (/** @type {string} */ style) => {
     const c = require('./comfy/client.cjs');
-    const base = settings.get().comfyHost || c.DEFAULT;
+    const base = comfyHost();
     if (!(await c.probe(base)).running) return null;
     return require('./comfy/imageBakeoff.cjs').choices(await c.models(base), { style, monetizing: settings.get().monetize !== false });
   },
   'imagebake.start': (/** @type {any} */ o) => jobs.start('imagebake', async job => {
     const base = await comfyBase(m => job.setStage(m));
     const r = await require('./comfy/imageBakeoff.cjs').run(app.getPath('userData'), o, {
-      base, queue: require('./comfy/gpuQueue.cjs').queue(), monetizing: settings.get().monetize !== false, signal: job.signal, onStage: m => job.setStage(m),
-      onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
+      ...gpuDeps(job, base), monetizing: settings.get().monetize !== false,
     });
     job.result = imageBakeView(r);
   }).snapshot(),
@@ -888,8 +890,7 @@ const api = {
     const base = await comfyBase(m => job.setStage(m));
     job.setStage('Painting cover art (no text: Inkwright sets the title)');
     job.result = await require('./comfy/art.cjs').renderCover(n, { book: spec.title, idea, ...imageOpts(n), titlePosition: spec.titlePosition }, {
-      base, queue: require('./comfy/gpuQueue.cjs').queue(), signal: job.signal, onStage: m => job.setStage(m),
-      onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
+      ...gpuDeps(job, base),
     });
     ce.saveSpec(n, { art: job.result.file });
     job.setStage(`Saved ${job.result.file}`);
