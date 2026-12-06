@@ -1,0 +1,255 @@
+// Continuity engine v2 (HANDOFF Part 4 P2 #9; ADR 013). A typed state ledger: entities with ids, aliases, a status
+// (alive / dead / absent since a chapter) and fields (stats, ranks, anything), per-chapter snapshots, and diffs the
+// continuity pass proposes as {entityId, field, from, to, evidenceQuote, chapter} for the author to approve.
+// Deterministic validators (no AI) check a chapter's text against it: stat arithmetic and rule bounds, status
+// windows against the ledger, near-miss spellings of canonical names ("Firebolt" vs "Fire Bolt"), the order of days,
+// and dead or absent characters acting. Stored in .margin/inkwright/continuity.json.
+const crypto = require('crypto');
+const { distance } = require('./checks.cjs');
+
+const STORE = 'inkwright/continuity.json';
+const ACT = 'said|says|asked|replied|answered|shouted|yelled|whispered|called|muttered|laughed|smiled|nodded|grinned|sighed|ran|walked|climbed|came|went|stepped|stood|sat|turned|looked|grabbed|took|pulled|pushed|held|opened|closed|drew|struck|spat|raised|reached|caught|threw|kissed|leaned|waved';
+const MEMORY = /\b(remember(?:ed|s)?|recall(?:ed|s)?|memor(?:y|ies)|used to|grave|ghost|dream(?:ed|t|s)?|had once|once had|would have|in the old days|portrait|statue)\b/i;
+
+const norm = (/** @type {string} */ s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+const esc = (/** @type {string} */ s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const num = (/** @type {any} */ v) => typeof v === 'number' ? v : (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim()) ? Number(v) : null);
+const slug = (/** @type {string} */ s) => norm(s).slice(0, 40) || 'entity';
+const signed = (/** @type {number} */ n) => `${n < 0 ? '-' : '+'} ${Math.abs(n)}`;
+
+function empty() { return { version: 2, main: null, entities: {}, rules: { stats: {} }, days: {}, snapshots: {}, diffs: [] }; }
+
+/** @param {any} novel */
+function load(novel) { return { ...empty(), ...novel.load(STORE, null) || fromLedger(novel.load('ledger.json', null)) }; }
+/** @param {any} novel @param {any} s */
+function save(novel, s) { novel.store(STORE, s); }
+
+/** Migration: the v1 ledger ({current: {who: {stat: value}}, items}) becomes entities. @param {any} ledger */
+function fromLedger(ledger) {
+  const s = empty();
+  const add = (/** @type {string} */ name, /** @type {string} */ kind) => {
+    let id = slug(name);
+    while (s.entities[id] && s.entities[id].name !== name) id += '2';
+    s.entities[id] = s.entities[id] || { id, name, kind, aliases: [], status: 'alive', fields: {} };
+    return s.entities[id];
+  };
+  for (const [who, stats] of Object.entries(ledger?.current || {})) Object.assign(add(who, 'character').fields, stats);
+  for (const it of ledger?.items || []) add(it.item, /skill|spell|ability/i.test(it.note || '') ? 'skill' : 'item').owner = it.who;
+  s.main = Object.keys(s.entities)[0] || null;
+  return s;
+}
+
+/** The entity a name (or alias) means: exact, then the same letters, then one typo away. @param {any} s @param {string} who */
+function resolve(s, who) {
+  const all = Object.values(s.entities);
+  const w = String(who || '').trim().toLowerCase();
+  const names = (/** @type {any} */ e) => [e.name, ...(e.aliases || [])];
+  return all.find(e => names(e).some(n => n.toLowerCase() === w))
+    || all.find(e => names(e).some(n => norm(n) === norm(w)))
+    || all.find(e => names(e).some(n => norm(n).length >= 5 && distance(norm(n), norm(w)) <= 1)) || null;
+}
+
+/**
+ * Turns what the continuity pass reported into pending diffs. Nothing in the ledger changes until approved.
+ * @param {any} s @param {number} chapter @param {{ who: string, field: string, change?: number, to?: any, evidenceQuote?: string }[]} reported @param {string} text
+ */
+function propose(s, chapter, reported, text = '') {
+  const flat = String(text).replace(/\s+/g, ' ');
+  const out = [];
+  for (const r of reported || []) {
+    const field = String(r.field || '').trim();
+    if (!field) continue;
+    const e = resolve(s, r.who);
+    const cur = e ? (field === 'status' ? e.status : e.fields[field]) : null;
+    const from = cur === undefined ? null : cur;
+    const change = num(r.change);
+    const to = r.to !== undefined && r.to !== null ? r.to : change !== null ? (num(from) ?? 0) + change : null;
+    const quote = String(r.evidenceQuote || '').trim();
+    const d = { id: crypto.randomUUID(), entityId: e ? e.id : null, ...(e ? {} : { newEntity: String(r.who || '').trim() }), field, from, to, change,
+      evidenceQuote: quote, evidenceFound: !!quote && flat.includes(quote.replace(/\s+/g, ' ')), chapter, status: 'pending' };
+    s.diffs.push(d);
+    out.push(d);
+  }
+  return out;
+}
+
+/** Approve (optionally with a corrected value) or reject one diff. @param {any} s @param {string} id @param {'approve'|'reject'} how @param {{ to?: any }} [edit] */
+function decide(s, id, how, edit = {}) {
+  const d = s.diffs.find((/** @type {any} */ x) => x.id === id);
+  if (!d) throw new Error('Unknown diff.');
+  if (d.status !== 'pending') return d;
+  if (how === 'reject') { d.status = 'rejected'; return d; }
+  if (edit.to !== undefined) d.to = edit.to;
+  let e = d.entityId ? s.entities[d.entityId] : null;
+  if (!e) {
+    let nid = slug(d.newEntity);
+    while (s.entities[nid]) nid += '2';
+    e = s.entities[nid] = { id: nid, name: d.newEntity, kind: 'character', aliases: [], status: 'alive', fields: {} };
+    d.entityId = nid;
+  }
+  if (d.field === 'status') { e.status = String(d.to); e.since = d.chapter; } else e.fields[d.field] = d.to;
+  d.status = 'approved';
+  return d;
+}
+
+/** Copies the entities as they stand after a chapter. @param {any} s @param {number} chapter */
+function snapshot(s, chapter) { s.snapshots[String(chapter)] = JSON.parse(JSON.stringify(s.entities)); return s; }
+
+/** The day a chapter is set on ("Day 5", "day 12"), or null. @param {string} text */
+function dayOf(text) { const m = String(text).match(/\bday (\d{1,4})\b/i); return m ? Number(m[1]) : null; }
+
+/** Status-window lines: "Strength: 14", "[Level: 4]", "| HP: 20 |". @param {string} text */
+function windowStats(text) {
+  const out = [];
+  for (const line of String(text).split('\n')) {
+    const m = line.match(/^\s*[[|]?\s*([A-Z][A-Za-z' ]{0,24}?)\s*:\s*(-?\d+(?:\.\d+)?)\s*[\]|]?\s*$/);
+    if (m) out.push({ stat: m[1].trim(), value: Number(m[2]), line: line.trim() });
+  }
+  return out;
+}
+
+/**
+ * Deterministic checks of one chapter against the ledger. Pending diffs for this chapter count as the expected state.
+ * @param {any} s @param {{ chapter: number, text: string, flashback?: boolean }} o
+ * @returns {{ kind: string, severity: 'error'|'warn', message: string, entityId?: string, quote?: string, found?: string, canonical?: string }[]}
+ */
+function validate(s, { chapter, text, flashback = false }) {
+  /** @type {any[]} */
+  const issues = [];
+  const t = String(text || '');
+  const rules = s.rules?.stats || {};
+  const ruleCheck = (/** @type {string} */ stat, /** @type {number} */ v, /** @type {string} */ where) => {
+    const r = Object.entries(rules).find(([k]) => k.toLowerCase() === stat.toLowerCase())?.[1];
+    if (!r) return;
+    if (r.min != null && v < r.min) issues.push({ kind: 'rule', severity: 'error', message: `${stat} is ${v} ${where}, below the minimum of ${r.min}.` });
+    if (r.max != null && v > r.max) issues.push({ kind: 'rule', severity: 'error', message: `${stat} is ${v} ${where}, above the maximum of ${r.max}.` });
+  };
+
+  // 1. arithmetic of this chapter's diffs, and the rule bounds
+  /** @type {Record<string, Record<string, number>>} */
+  const expected = {};
+  for (const d of s.diffs.filter((/** @type {any} */ x) => x.chapter === chapter && x.status !== 'rejected')) {
+    const from = num(d.from), to = num(d.to), change = num(d.change);
+    const name = s.entities[d.entityId]?.name || d.newEntity || '?';
+    if (from !== null && change !== null && to !== null && from + change !== to)
+      issues.push({ kind: 'arithmetic', severity: 'error', entityId: d.entityId, message: `${name}'s ${d.field}: ${from} ${signed(change)} = ${from + change}, but the continuity pass says ${to}.` });
+    const truth = from !== null && change !== null ? from + change : to;
+    if (truth !== null && d.entityId) (expected[d.entityId] = expected[d.entityId] || {})[d.field.toLowerCase()] = truth;
+    if (to !== null) ruleCheck(d.field, to, `after chapter ${chapter}`);
+    if (d.evidenceQuote && d.evidenceFound === false) issues.push({ kind: 'evidence', severity: 'warn', entityId: d.entityId, message: `The quote for ${name}'s ${d.field} is not in the chapter: “${d.evidenceQuote}”.` });
+  }
+
+  // 2. status windows against the main character's ledger
+  const main = s.main && s.entities[s.main];
+  for (const w of windowStats(t)) {
+    ruleCheck(w.stat, w.value, 'in the status window');
+    if (!main) continue;
+    const key = Object.keys(main.fields).find(k => k.toLowerCase() === w.stat.toLowerCase());
+    const want = expected[main.id]?.[w.stat.toLowerCase()] ?? (key ? num(main.fields[key]) : null);
+    if (want !== null && want !== undefined && want !== w.value)
+      issues.push({ kind: 'window', severity: 'error', entityId: main.id, quote: w.line, message: `The status window says ${w.stat} ${w.value}; the ledger says ${want}.` });
+  }
+
+  // 3. near-miss spellings of canonical names (skills, items, characters, places)
+  const tokens = [...t.matchAll(/[\p{L}\p{N}'’-]+/gu)];
+  const seen = new Set();
+  for (const e of Object.values(s.entities)) for (const canonical of [e.name, ...(e.aliases || [])]) {
+    const c = norm(canonical), n = canonical.trim().split(/\s+/).length;
+    if (c.length < 5) continue;
+    for (let len = Math.max(1, n - 1); len <= n + 1; len++) for (let i = 0; i + len <= tokens.length; i++) {
+      const start = tokens[i].index, last = tokens[i + len - 1];
+      const raw = t.slice(start, /** @type {number} */ (last.index) + last[0].length);
+      if (/\n/.test(raw) || !/^\p{Lu}/u.test(raw) || raw.toLowerCase() === canonical.toLowerCase()) continue;
+      const r = norm(raw);
+      const near = r === c || (c.length >= 6 && Math.abs(r.length - c.length) <= 1 && distance(r, c) <= 1);
+      if (!near || seen.has(raw) || Object.values(s.entities).some(x => [x.name, ...(x.aliases || [])].some(a => a.toLowerCase() === raw.toLowerCase()))) continue;
+      seen.add(raw);
+      issues.push({ kind: 'name', severity: 'warn', entityId: e.id, found: raw, canonical, message: `“${raw}” looks like “${canonical}”.` });
+    }
+  }
+
+  // 4. the order of days
+  const day = dayOf(t);
+  const before = Object.entries(s.days || {}).filter(([c]) => Number(c) < chapter).sort((a, b) => Number(b[0]) - Number(a[0]))[0];
+  if (!flashback && day !== null && before && day < before[1])
+    issues.push({ kind: 'timeline', severity: 'warn', message: `This chapter is set on day ${day}, but chapter ${before[0]} was already day ${before[1]}. Mark it as a flashback if that is on purpose.` });
+
+  // 5. dead or absent characters acting (memories and flashbacks are fine)
+  if (!flashback) for (const e of Object.values(s.entities)) {
+    if (e.kind !== 'character' || !['dead', 'absent'].includes(e.status) || !(e.since < chapter)) continue;
+    const names = [e.name, ...(e.aliases || [])].filter(n => n.length >= 3).map(esc).join('|');
+    const rx = new RegExp(`\\b(?:${names})\\b(?:['’]s)?\\s+(?:${ACT})\\b|\\b(?:${ACT})\\s+(?:${names})\\b`, 'i');
+    for (const sentence of t.split(/(?<=[.!?])\s+|\n+/)) {
+      if (!rx.test(sentence) || MEMORY.test(sentence)) continue;
+      issues.push({ kind: e.status, severity: e.status === 'dead' ? 'error' : 'warn', entityId: e.id, quote: sentence.trim(),
+        message: e.status === 'dead' ? `${e.name} died in chapter ${e.since}, but acts here.` : `${e.name} has been away since chapter ${e.since}, but acts here.` });
+      break;
+    }
+  }
+  return issues;
+}
+
+/**
+ * After a chapter is saved: files the continuity pass's changes as diffs, records the day, runs the validators and
+ * keeps the issues for the chapter. @param {any} novel
+ * @param {{ number: number, text: string, reported?: any[], flashback?: boolean }} o
+ */
+function afterChapter(novel, { number, text, reported = [], flashback = false }) {
+  const s = load(novel);
+  const diffs = propose(s, number, reported, text);
+  const day = dayOf(text);
+  if (day !== null && !flashback) s.days[String(number)] = day;
+  const issues = validate(s, { chapter: number, text, flashback });
+  s.issues = { ...(s.issues || {}), [String(number)]: issues };
+  save(novel, s);
+  return { diffs, issues };
+}
+
+/**
+ * Approve or reject a diff, and keep the v1 ledger (what the writer reads) in step: an approved value is written
+ * there, a rejected one puts the old value back. @param {any} novel @param {string} id @param {'approve'|'reject'} how @param {{ to?: any }} [edit]
+ */
+function decideAndSync(novel, id, how, edit = {}) {
+  const s = load(novel);
+  const d = decide(s, id, how, edit);
+  save(novel, s);
+  const name = s.entities[d.entityId]?.name || d.newEntity;
+  const ledger = novel.load('ledger.json', null);
+  if (ledger && name && d.field !== 'status') {
+    const cur = (ledger.current[name] = ledger.current[name] || {});
+    const v = d.status === 'approved' ? d.to : d.from;
+    if (v === null || v === undefined) delete cur[d.field]; else cur[d.field] = v;
+    novel.store('ledger.json', ledger);
+    novel.write('Progression Ledger.md', require('./pipeline.cjs').renderLedger(ledger, novel.title()), 'edit', `Continuity: ${name}'s ${d.field} ${d.status === 'approved' ? `set to ${v}` : `kept at ${v}`}`);
+  }
+  return s;
+}
+
+const STATUS = new Set(['alive', 'dead', 'absent']);
+
+/** @param {any} novel @param {string} id @param {{ status?: string, since?: number, aliases?: string[], kind?: string }} patch */
+function updateEntity(novel, id, patch) {
+  const s = load(novel);
+  const e = s.entities[id];
+  if (!e) throw new Error('Unknown entity.');
+  if (patch.status !== undefined) {
+    if (!STATUS.has(patch.status)) throw new Error('The status must be alive, dead or absent.');
+    e.status = patch.status;
+    if (patch.status === 'alive') delete e.since; else e.since = Number(patch.since) || e.since || 1;
+  }
+  if (patch.aliases !== undefined) e.aliases = patch.aliases.map(a => String(a).trim()).filter(Boolean);
+  if (patch.kind !== undefined) e.kind = String(patch.kind);
+  save(novel, s);
+  return s;
+}
+
+/** @param {any} novel @param {string} id */
+function setMain(novel, id) {
+  const s = load(novel);
+  if (!s.entities[id]) throw new Error('Unknown entity.');
+  s.main = id;
+  save(novel, s);
+  return s;
+}
+
+module.exports = { afterChapter, decideAndSync, updateEntity, setMain, load, save, fromLedger, resolve, propose, decide, snapshot, validate, dayOf, windowStats, empty, STORE };

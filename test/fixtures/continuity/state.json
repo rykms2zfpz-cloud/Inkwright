@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "main": "marrow",
+  "entities": {
+    "marrow": { "id": "marrow", "name": "Marrow", "kind": "character", "aliases": ["the keeper"], "status": "alive", "fields": { "Strength": 12, "Level": 4, "Lamp Oil": 3 } },
+    "hask": { "id": "hask", "name": "Old Hask", "kind": "character", "aliases": ["Hask"], "status": "dead", "since": 3, "fields": {} },
+    "ilse": { "id": "ilse", "name": "Ilse", "kind": "character", "aliases": [], "status": "absent", "since": 4, "fields": {} },
+    "firebolt": { "id": "firebolt", "name": "Fire Bolt", "kind": "skill", "aliases": [], "status": "alive", "fields": { "rank": "II" } },
+    "lantern": { "id": "lantern", "name": "Tidewarden's Lantern", "kind": "item", "aliases": ["green lamp"], "status": "alive", "fields": {} }
+  },
+  "rules": { "stats": { "Strength": { "min": 0, "max": 99 }, "Lamp Oil": { "min": 0 } } },
+  "days": { "4": 7 },
+  "snapshots": {},
+  "diffs": []
+}

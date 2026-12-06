@@ -68,9 +68,13 @@ function context(novel) {
     if (exemplars.length === 2) break;
   }
 
+  // The author's codex (aliases, activation, priority, budgets, progressions; ADR 014), new names added from the seed.
+  const cx = require('./codex.cjs');
+  const codexEntries = cx.merge(novel.load(cx.STORE, []), cx.seed(codex));
+
   const summary = log.slice(-2).map((/** @type {any} */ e) => `Chapter ${e.number} (${e.title}): ${e.summary}`).join('\n');
   const logText = log.map((/** @type {any} */ e) => `- Ch ${e.number} – ${e.title}: ${e.summary}${e.openThreads ? ` Open: ${e.openThreads}` : ''}`).join('\n');
-  return { title: setup.title || novel.title(), brief, rules, codex, exemplars, summary, logText, prevText, nextNumber: chapters.length + 1 };
+  return { title: setup.title || novel.title(), brief, rules, codex: codexEntries, exemplars, summary, logText, prevText, nextNumber: chapters.length + 1 };
 }
 
 /** Codex entries named (or aliased) in a text, most-mentioned first. @param {{ name: string, aliases: string[], text: string }[]} codex @param {string} text */
@@ -91,7 +95,7 @@ function cardText(s, i, n) {
  * @param {any} novel
  * @param {{ note?: string }} opts
  * @param {{ direct: (o: any) => Promise<any>, write: (req: any) => Promise<string>, helper?: (t: string) => Promise<any>, model: string,
- *   template?: string, signal?: AbortSignal, onStage?: (msg: string) => void, phase?: (role: 'writer' | 'helper') => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
+ *   template?: string, signal?: AbortSignal, onStage?: (msg: string) => void, onContext?: (c: any) => void, phase?: (role: 'writer' | 'helper') => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
  */
 async function draftChapter(novel, { note = '' } = {}, deps) {
   const { direct, write, helper, model, signal, onStage } = deps;
@@ -122,7 +126,8 @@ async function draftChapter(novel, { note = '' } = {}, deps) {
   for (const [i, s] of plan.scenes.entries()) {
     const level = s.mature;
     const card = cardText(s, i, plan.scenes.length);
-    const codex = matchCodex(ctx.codex, [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal)].join('\n'));
+    const picked = require('./codex.cjs').select(ctx.codex, { text: [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal), pb.tail(recent, 2500)].join('\n'), chapter: ctx.nextNumber, budget: pb.LIMITS.codex });
+    const codex = picked.filter(r => r.included).map(r => ({ name: r.name, text: r.text.replace(/^### .*\n/, '') }));
     const isPrivate = level !== 'none' && level !== 'violence';
     const before = recent;
     const gate = async (/** @type {'before'|'after'} */ stage, output = '', quick = false, prior = recent) => {
@@ -143,6 +148,8 @@ async function draftChapter(novel, { note = '' } = {}, deps) {
       const built = pb.build({ rules: ctx.rules, card: `${card}\n\nThis beat (${j + 1} of ${sceneBeats[i].length}): ${b.goal}. About ${b.words} words.`, nextBeat: next,
         codex, summary: ctx.summary, exemplars: ctx.exemplars, recent, template, numCtx: NUM_CTX, generate });
       onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1} of ${sceneBeats[i].length}`);
+      // Context Inspector (ADR 014): every block of this call, its tokens and why it is there
+      deps.onContext?.({ call: `Scene ${i + 1}, beat ${j + 1}`, model, tokens: built.tokens, generate, numCtx: NUM_CTX, sections: built.sections, dropped: built.dropped, codex: picked.map(({ text: _t, ...r }) => r) });
       const out = String(await write({ prompt: built.prompt, tokens: built.tokens, raw: true, private: isPrivate, signal,
         options: { num_ctx: NUM_CTX, num_predict: generate, ...SAMPLER, stop: STOP } }) || '');
       await gate('after', out, true);   // a blocked beat throws here: its text is never kept
@@ -194,9 +201,9 @@ function koboldWriter({ host, generate, onToken }) {
  * mode, both behind claudeGuard), the writer and helper on this PC's Ollama, one model loaded at a time.
  * The inject object is for tests.
  * @param {any} s settings
- * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, unloadAll?: (host: string) => Promise<string[]>, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: (t: string) => void, signal?: AbortSignal }} [inject]
+ * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, unloadAll?: (host: string) => Promise<string[]>, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: (t: string) => void, onContext?: (c: any) => void, signal?: AbortSignal }} [inject]
  */
-function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStage, onSwap, onToken, signal } = {}) {
+function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStage, onSwap, onToken, onContext, signal } = {}) {
   const host = s.ollamaHost;
   if (s.writerBackend === 'koboldcpp') {
     // KoboldCpp holds the writer; Ollama only runs the helper, and is emptied while KoboldCpp writes (one model on the card)
@@ -205,7 +212,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
     const ensureH = ensure || residency.ensureOnly;
     const free = unloadAll || residency.unloadAll;
     return {
-      model: 'KoboldCpp', template: s.koboldTemplate === 'chatml' ? 'chatml' : 'mistral', signal, onStage,
+      model: 'KoboldCpp', template: s.koboldTemplate === 'chatml' ? 'chatml' : 'mistral', signal, onStage, onContext,
       phase: async (/** @type {'writer'|'helper'} */ role) => {
         const t = Date.now();
         if (role === 'helper' && helperModel) { const r = await ensureH(host, helperModel, { onStage }); return { swapped: r.loadedMs > 0 || r.unloaded.length > 0, ms: Date.now() - t, role, model: helperModel, gpu: r.gpu }; }
@@ -221,7 +228,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
   if (!s.ollamaModel) throw new Error('Pick a writer model in Settings › AI (Ollama) first: the local model writes the prose.');
   const models = { writer: s.ollamaModel, helper: s.helperModel || s.ollamaModel };
   return {
-    model: models.writer, signal, onStage,
+    model: models.writer, signal, onStage, onContext,
     phase: require('../ai/residency.cjs').phases(host, models, { ensure, onStage, onSwap }),
     direct: async (/** @type {any} */ o) => (await (complete || require('../ai/llm.cjs').complete)({ ...o, onStage })).value,
     write: localWriter({ host, model: models.writer, generate, tags, onToken }),

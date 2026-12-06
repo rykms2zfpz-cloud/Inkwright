@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import { call, streamCall, fmt, ago } from '../api.js';
 import DraftReview from './DraftReview.jsx';
+import { ContinuityBox } from './ContinuityPanels.jsx';
 
 // ---------- Write next chapter (pipeline) ----------
 export function WriteNextPanel({ ctx, rel }) {
@@ -55,6 +56,7 @@ export function WriteNextPanel({ ctx, rel }) {
       {review && <DraftReview id={review} ctx={ctx} onClose={() => { setReview(null); loadDrafts(); }} />}
       <p className="muted small">Plan → write scene by scene → anti-AI style revision → length fix → continuity pass (chapter log, ledger, roadmap proposals, flags). Every step is saved in History.</p>
       {log.length > 0 && <details><summary>Chapter log ({log.length})</summary>{log.slice().reverse().map(e => <div key={e.path + e.number} className="log-entry"><b>Ch {e.number} – {e.title}</b> <span className="muted small">{fmt(e.words)} w · {e.ending}</span><p className="small">{e.summary}</p>{e.openThreads && <p className="small muted">Open: {e.openThreads}</p>}</div>)}</details>}
+      <ContinuityBox ctx={ctx} rel={rel} />
       <LedgerBox ctx={ctx} />
     </div>
   );

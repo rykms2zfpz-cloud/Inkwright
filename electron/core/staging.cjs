@@ -112,9 +112,11 @@ function land(novel, id) {
     newNames: [], plantsPayoffs: [], openThreads: '', canonAdditions: [], interludeNext: false, date: new Date().toISOString(), source: 'director' });
   novel.store('chapter-log.json', log);
 
+  // the deterministic continuity checks (ADR 013); the director's scene cards carry no ledger changes
+  const cont = require('./continuity.cjs').afterChapter(novel, { number, text: body });
   d.status = 'landed'; d.closed = new Date().toISOString(); d.file = rel;
   novel.store(file(id), d);
-  return { file: rel, words, accepted: beats.filter((/** @type {any} */ b) => b.decision === 'accepted').length, rejected: beats.filter((/** @type {any} */ b) => b.decision === 'rejected').length };
+  return { file: rel, words, issues: cont.issues, accepted: beats.filter((/** @type {any} */ b) => b.decision === 'accepted').length, rejected: beats.filter((/** @type {any} */ b) => b.decision === 'rejected').length };
 }
 
 module.exports = { stage, get, list, decide, decideAll, discard, land, DIR };
