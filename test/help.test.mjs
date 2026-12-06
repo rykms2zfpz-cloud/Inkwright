@@ -123,3 +123,10 @@ test("M11 accessibility: What's new 0.11.0 matches package.json; the keyboard pa
   const k = read('keyboard');
   for (const f of ['## Screen readers and contrast', 'NVDA', 'Narrator', 'Chapter text', '4.5 : 1']) expect(k).toContain(f);
 });
+
+test("M11 crash reports: Settings and Privacy help and What's new explain that reports stay on this PC", () => {
+  const s = read('settings');
+  for (const f of ['## Crash reports', 'on this PC only', 'Look at it', 'Copy', 'Delete all reports', 'never sent']) expect(s).toContain(f);
+  expect(read('privacy')).toContain('Crash reports');
+  expect(read('whats-new')).toContain('**Crash reports**');
+});
