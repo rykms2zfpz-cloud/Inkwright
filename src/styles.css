@@ -560,3 +560,10 @@ ul.ctx-codex li { margin: 3px 0; }
 .stats-result .bars span { flex: 1; min-width: 3px; background: var(--line); border-radius: 2px 2px 0 0; }
 .stats-result .bars span.release { background: var(--accent); }
 blockquote.notice { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--panel2); }
+
+/* Clips (M10) */
+.clip-queue ul { list-style: none; padding: 0; margin: 4px 0; }
+.clip-queue li { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.clip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
+.clip-grid figure { margin: 0; }
+.clip-grid video { width: 100%; border-radius: 6px; background: #000; }

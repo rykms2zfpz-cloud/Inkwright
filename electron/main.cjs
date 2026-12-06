@@ -396,7 +396,12 @@ function nightJob(n) {
     });
     try {
       const r = await require('./core/overnight.cjs').run(n, { draft: deps, temperature: hardware.gpuTemperature, signal: job.signal, onStage: m => job.setStage(m),
-        onChapter: d => job.say(`Chapter ready for review: “${d.title}”`, 'headline') });
+        onChapter: d => job.say(`Chapter ready for review: “${d.title}”`, 'headline'),
+        // then the queued clips (ADR 022): ComfyUI takes the card after the writer is unloaded by the GPU queue
+        clips: async ({ beforeEach }) => require('./comfy/video.cjs').runQueue(n, {
+          base: await comfyBase(m => job.setStage(m)), queue: require('./comfy/gpuQueue.cjs').queue(), signal: job.signal, beforeEach,
+          onStage: m => job.setStage(m), onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
+        }) });
       job.result = { done: r.done.length, chapters: r.chapters };
       settings.set({ overnightNovel: '' });
     } catch (e) {
@@ -648,7 +653,7 @@ const api = {
   }).snapshot(),
   // Overnight run (M10, ADR 020): N chapters staged for review, resumes after a crash or restart
   'night.state': () => { const n = need(); const o = require('./core/overnight.cjs'); return { run: o.load(n), resumable: o.needsResume(n), running: jobs.current?.kind === 'overnight' && jobs.current.status === 'running' }; },
-  'night.start': (/** @type {{ chapters?: number, note?: string, tempLimit?: number }} */ o = {}) => { const n = need(); require('./core/overnight.cjs').start(n, o); return nightJob(n).snapshot(); },
+  'night.start': (/** @type {{ chapters?: number, note?: string, tempLimit?: number, clips?: boolean }} */ o = {}) => { const n = need(); require('./core/overnight.cjs').start(n, o); return nightJob(n).snapshot(); },
   'night.resume': () => nightJob(need()).snapshot(),
   'night.stop': () => { if (jobs.current?.kind === 'overnight' && jobs.current.status === 'running') jobs.current.cancel(); else { require('./core/overnight.cjs').stop(need()); settings.set({ overnightNovel: '' }); } return true; },
   'night.pending': () => {
@@ -728,6 +733,39 @@ const api = {
       onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
     });
     job.setStage(`Saved ${job.result.file}`);
+  }).snapshot(),
+  // clips (M10, ADR 022): Wan 2.2 image→video from Inkwright's own pictures, one now or a queue for later
+  'images.clipStatus': async () => {
+    const n = need();
+    const video = require('./comfy/video.cjs');
+    const s = settings.get();
+    const base = s.comfyHost || require('./comfy/client.cjs').DEFAULT;
+    /** @type {any} */
+    let wan = { ok: false, missing: [], checked: false };
+    try { if ((await require('./comfy/client.cjs').probe(base)).running) wan = { ...video.findWan(await require('./comfy/client.cjs').models(base)), checked: true }; } catch { /* ComfyUI not running: checked when it is */ }
+    return { wan, clips: video.clips(n).map((/** @type {any} */ c) => ({ ...c, url: fileHref(n.abs(c.file)) })), queue: video.queue(n).items };
+  },
+  'images.clip': (/** @type {string} */ file, /** @type {string} */ motion, /** @type {number} */ seconds) => jobs.start('clip', async job => {
+    const n = need();
+    const base = await comfyBase(m => job.setStage(m));
+    job.setStage('Making a clip (a few minutes)');
+    job.result = await require('./comfy/video.cjs').renderClip(n, { file, motion, seconds }, {
+      base, queue: require('./comfy/gpuQueue.cjs').queue(), signal: job.signal, onStage: m => job.setStage(m),
+      onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
+    });
+    job.setStage(`Saved ${job.result.file}`);
+  }).snapshot(),
+  'images.clipQueue': (/** @type {string} */ file, /** @type {string} */ motion, /** @type {number} */ seconds) => require('./comfy/video.cjs').enqueue(need(), { file, motion, seconds }).items,
+  'images.clipDequeue': (/** @type {string} */ id) => require('./comfy/video.cjs').dequeue(need(), id).items,
+  'images.clipRun': () => jobs.start('clip', async job => {
+    const n = need();
+    const base = await comfyBase(m => job.setStage(m));
+    const done = await require('./comfy/video.cjs').runQueue(n, {
+      base, queue: require('./comfy/gpuQueue.cjs').queue(), signal: job.signal, onStage: m => job.setStage(m),
+      onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
+    });
+    job.result = { done };
+    job.setStage(`${done.length} clip(s) made`);
   }).snapshot(),
   'images.log': () => { const f = comfyLog(); if (!fs.existsSync(f)) return false; shell.showItemInFolder(f); return true; },
   'images.gallery': () => require('./comfy/art.cjs').gallery(need()),
