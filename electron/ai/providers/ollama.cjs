@@ -69,6 +69,28 @@ async function unload(host, model) {
   await request(host, '/api/generate', { model, keep_alive: 0, stream: false }, { timeout: 60000 });
 }
 
+/**
+ * Raw text completion (POST /api/generate with raw: true): the app built the whole prompt with the chat template
+ * itself, so Ollama applies none, and the model continues the pre-filled prose. Thinking is off for prose.
+ * @param {string} host
+ * @param {{ model: string, prompt: string, options?: Record<string, unknown>, onToken?: (t: string) => void, signal?: AbortSignal, keepAlive?: string }} o
+ * @returns {Promise<{ text: string, evalCount: number | null, promptEvalCount: number | null, doneReason: string | null }>}
+ */
+async function generate(host, { model, prompt, options, onToken, signal, keepAlive = '30m' }) {
+  let text = '';
+  /** @type {any} */
+  let last = {};
+  await request(host, '/api/generate', { model, prompt, raw: true, think: false, stream: true, options, keep_alive: keepAlive }, {
+    signal,
+    onLine: o => {
+      if (o.error) throw Object.assign(new Error('Ollama: ' + o.error), { ollama: true });
+      if (o.response) { text += o.response; onToken?.(o.response); }
+      if (o.done) last = o;
+    },
+  });
+  return { text, evalCount: last.eval_count ?? null, promptEvalCount: last.prompt_eval_count ?? null, doneReason: last.done_reason ?? null };
+}
+
 /** messages: [{role, content}] → full reply text. */
 async function chat(host, { model, messages, options, format, onToken, signal }) {
   let out = '';
@@ -120,4 +142,4 @@ function isLocalModel(installed, model) {
 
 const capabilities = Object.freeze({ jsonSchema: true, sessions: false, fileTools: false, rawCompletion: true, minP: true, dry: false, xtc: false, phraseBan: false, logitBias: false, local: true });
 
-module.exports = { id: 'ollama', capabilities, request, version, models, tags, ps, load, unload, chat, pull, ensureRunning, isLocalHost, isLocalModel, SERVE_ENV };
+module.exports = { id: 'ollama', capabilities, request, version, models, tags, ps, load, unload, chat, pull, ensureRunning, isLocalHost, isLocalModel, SERVE_ENV, generate };
