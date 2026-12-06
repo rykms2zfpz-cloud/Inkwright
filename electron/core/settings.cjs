@@ -16,6 +16,8 @@ const DEFAULTS = {
   writerBackend: 'ollama',        // 'ollama' or 'koboldcpp' (optional: DRY, XTC and the slop-phrase ban)
   koboldHost: 'http://127.0.0.1:5001',
   koboldTemplate: 'mistral',      // the chat template of the GGUF KoboldCpp runs
+  overnightNovel: '',             // the novel of an overnight run that was going: the next start resumes it (M10)
+  nightTempLimit: 83,             // °C: the overnight run pauses above this (HANDOFF Part 4 item 15)
   comfyHost: 'http://127.0.0.1:8188', // ComfyUI on this PC only (HANDOFF Part 5.1)
   comfyPath: '',                  // the ComfyUI folder the author picked; '' = look in the usual places
   imageStyle: 'painterly',        // painterly | anime | realistic (Part 14: painterly fantasy)

@@ -44,4 +44,20 @@ function adviceFor(hw) {
   return { tier: 'none', writer: SMALL, note: 'No NVIDIA graphics card found. A small 8B model runs on the processor, but slowly; Claude alone is the easier choice.' };
 }
 
-module.exports = { parseNvidiaSmi, detect, adviceFor };
+/** The hottest NVIDIA card's temperature from `nvidia-smi --query-gpu=temperature.gpu`, or null. @param {string} out */
+function parseTemperature(out) {
+  const t = String(out || '').split(/\r?\n/).map(l => Number.parseFloat(l.trim())).filter(Number.isFinite);
+  return t.length ? Math.max(...t) : null;
+}
+
+/** The GPU temperature now (°C), or null without an NVIDIA card. @returns {Promise<number | null>} */
+function gpuTemperature() {
+  return new Promise(resolve => {
+    try {
+      execFile('nvidia-smi', ['--query-gpu=temperature.gpu', '--format=csv,noheader,nounits'], { timeout: 5000, windowsHide: true },
+        (err, stdout) => resolve(err ? null : parseTemperature(stdout)));
+    } catch { resolve(null); }   // no nvidia-smi: no reading, the run goes on
+  });
+}
+
+module.exports = { parseNvidiaSmi, detect, adviceFor, parseTemperature, gpuTemperature };

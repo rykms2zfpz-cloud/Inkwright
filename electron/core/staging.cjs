@@ -24,7 +24,7 @@ function stage(novel, draft) {
   const id = `${new Date().toISOString().slice(0, 10)}-${crypto.randomUUID().slice(0, 8)}`;
   novel.store(file(id), {
     version: 1, id, status: 'open', created: new Date().toISOString(), title: String(draft.title || 'Untitled'), model: String(draft.model || ''),
-    swaps: draft.swaps || [],
+    swaps: draft.swaps || [], ...(draft.night ? { night: String(draft.night) } : {}),
     scenes: (draft.scenes || []).map((/** @type {any} */ s, i) => ({
       summary: String(s.summary || ''), mature: s.mature, cast: s.cast || [],
       beats: (s.beats || []).map((/** @type {any} */ b, j) => ({ id: `s${i + 1}b${j + 1}`, goal: String(b.goal || ''), text: String(b.text || ''), words: b.words || 0,
@@ -49,7 +49,7 @@ function list(novel) {
   return names.filter(n => /^[a-z0-9-]+\.json$/.test(n)).map(n => {
     try { return get(novel, n.slice(0, -5)); } catch { return null; }   // a damaged draft is moved aside by readJSON; skip it
   }).filter(d => d && d.status === 'open')
-    .map(d => ({ id: d.id, title: d.title, created: d.created, model: d.model,
+    .map(d => ({ id: d.id, title: d.title, created: d.created, model: d.model, night: d.night || '',
       words: d.scenes.reduce((/** @type {number} */ a, /** @type {any} */ s) => a + s.beats.reduce((/** @type {number} */ x, /** @type {any} */ b) => x + (b.words || 0), 0), 0),
       pending: d.scenes.reduce((/** @type {number} */ a, /** @type {any} */ s) => a + s.beats.filter((/** @type {any} */ b) => b.decision === 'pending').length, 0) }))
     .sort((a, b) => String(b.created).localeCompare(String(a.created)));
