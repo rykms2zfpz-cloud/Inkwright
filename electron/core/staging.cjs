@@ -1,0 +1,120 @@
+// Staging and review of AI drafts (HANDOFF Part 0.4 rule 1, Part 2.1 step 7; ADR 007).
+//
+// A director draft is kept in `.margin/inkwright/staging/<id>.json` (Inkwright-only data, so a crash never loses
+// it and Claude's file tools can't read it: claudeGuard denies `.margin/inkwright/**`). The author accepts or
+// rejects every beat; only then does `land` write a new chapter from the accepted beats, with a History step tagged
+// `ai:local:<model>` and a chapter-log entry. Discarded and landed drafts stay on disk, closed.
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { appError } = require('../storage/atomic.cjs');
+const guard = require('../ai/guard.cjs');
+
+const DIR = 'inkwright/staging';
+const DECISIONS = ['pending', 'accepted', 'rejected'];
+
+/** @param {string} id */
+function file(id) {
+  if (!/^[a-z0-9-]{6,64}$/.test(String(id || ''))) throw appError('BAD_DRAFT', 'That draft could not be found (bad draft id).');
+  return `${DIR}/${id}.json`;
+}
+
+/** Stages a draft from director.draftChapter. Returns its id. @param {any} novel @param {any} draft */
+function stage(novel, draft) {
+  const id = `${new Date().toISOString().slice(0, 10)}-${crypto.randomUUID().slice(0, 8)}`;
+  novel.store(file(id), {
+    version: 1, id, status: 'open', created: new Date().toISOString(), title: String(draft.title || 'Untitled'), model: String(draft.model || ''),
+    swaps: draft.swaps || [],
+    scenes: (draft.scenes || []).map((/** @type {any} */ s, i) => ({
+      summary: String(s.summary || ''), mature: s.mature, cast: s.cast || [],
+      beats: (s.beats || []).map((/** @type {any} */ b, j) => ({ id: `s${i + 1}b${j + 1}`, goal: String(b.goal || ''), text: String(b.text || ''), words: b.words || 0,
+        model: String(b.model || draft.model || ''), provenance: b.provenance || 'ai-generated', decision: 'pending' })),
+    })),
+  });
+  return id;
+}
+
+/** @param {any} novel @param {string} id */
+function get(novel, id) {
+  const d = novel.load(file(id), null);
+  if (!d || d.version !== 1 || !Array.isArray(d.scenes)) throw appError('BAD_DRAFT', 'That draft could not be found. It may have been removed outside Inkwright.');
+  return d;
+}
+
+/** Open drafts, newest first, with how many parts still need a decision. @param {any} novel */
+function list(novel) {
+  /** @type {string[]} */
+  let names = [];
+  try { names = fs.readdirSync(path.join(novel.dir, DIR)); } catch { /* no drafts yet */ }
+  return names.filter(n => /^[a-z0-9-]+\.json$/.test(n)).map(n => {
+    try { return get(novel, n.slice(0, -5)); } catch { return null; }   // a damaged draft is moved aside by readJSON; skip it
+  }).filter(d => d && d.status === 'open')
+    .map(d => ({ id: d.id, title: d.title, created: d.created, model: d.model,
+      words: d.scenes.reduce((/** @type {number} */ a, /** @type {any} */ s) => a + s.beats.reduce((/** @type {number} */ x, /** @type {any} */ b) => x + (b.words || 0), 0), 0),
+      pending: d.scenes.reduce((/** @type {number} */ a, /** @type {any} */ s) => a + s.beats.filter((/** @type {any} */ b) => b.decision === 'pending').length, 0) }))
+    .sort((a, b) => String(b.created).localeCompare(String(a.created)));
+}
+
+/** @param {any} d */
+function open(d) { if (d.status !== 'open') throw appError('BAD_DRAFT', `This draft was already ${d.status === 'landed' ? 'put into a chapter' : 'discarded'}.`); }
+
+/** @param {any} novel @param {string} id @param {string} beatId @param {string} decision */
+function decide(novel, id, beatId, decision) {
+  if (!DECISIONS.includes(decision)) throw new Error(`Unknown decision: ${decision}`);
+  const d = get(novel, id);
+  const b = d.scenes.flatMap((/** @type {any} */ s) => s.beats).find((/** @type {any} */ x) => x.id === beatId);
+  if (!b) throw appError('BAD_DRAFT', 'That part of the draft could not be found.');
+  b.decision = decision;
+  novel.store(file(id), d);
+  return d;
+}
+
+/** @param {any} novel @param {string} id @param {string} decision */
+function decideAll(novel, id, decision) {
+  if (!DECISIONS.includes(decision)) throw new Error(`Unknown decision: ${decision}`);
+  const d = get(novel, id);
+  for (const s of d.scenes) for (const b of s.beats) b.decision = decision;
+  novel.store(file(id), d);
+  return d;
+}
+
+/** @param {any} novel @param {string} id */
+function discard(novel, id) {
+  const d = get(novel, id);
+  open(d);
+  d.status = 'discarded'; d.closed = new Date().toISOString();
+  novel.store(file(id), d);
+  return d;
+}
+
+/**
+ * Writes a new chapter from the accepted beats. Every beat must have a decision first.
+ * @param {any} novel @param {string} id
+ */
+function land(novel, id) {
+  const d = get(novel, id);
+  open(d);
+  const beats = d.scenes.flatMap((/** @type {any} */ s) => s.beats);
+  if (beats.some((/** @type {any} */ b) => b.decision === 'pending')) throw appError('DRAFT_UNDECIDED', 'Accept or reject every part of the draft first.');
+  const scenes = d.scenes.map((/** @type {any} */ s) => ({ ...s, kept: s.beats.filter((/** @type {any} */ b) => b.decision === 'accepted') })).filter((/** @type {any} */ s) => s.kept.length);
+  if (!scenes.length) throw appError('DRAFT_EMPTY', 'Nothing was accepted, so there is nothing to put into a chapter. Discard the draft instead.');
+
+  const body = scenes.map((/** @type {any} */ s) => s.kept.map((/** @type {any} */ b) => b.text).join('').trim()).join('\n\n* * *\n\n');
+  const number = novel.chapters().length + 1;
+  const rel = novel.nextChapterPath(d.title);
+  // Explicit first: the chapter is fenced off from Claude before its text exists (claudeGuard, ADR 004).
+  if (scenes.some((/** @type {any} */ s) => s.mature === 'sexual')) guard.setLevel(novel, rel, 'sexual');
+  novel.write(rel, `# ${d.title}\n\n${body}\n`, 'claude', `Drafted by the local writer (ai:local:${d.model}), accepted in review`);
+
+  const words = (body.match(/[\p{L}\p{N}’']+/gu) || []).length;
+  const log = novel.load('chapter-log.json', []) || [];
+  log.push({ number, path: rel, title: d.title, words, pov: 'main', ending: '', summary: scenes.map((/** @type {any} */ s) => s.summary).join(' '),
+    newNames: [], plantsPayoffs: [], openThreads: '', canonAdditions: [], interludeNext: false, date: new Date().toISOString(), source: 'director' });
+  novel.store('chapter-log.json', log);
+
+  d.status = 'landed'; d.closed = new Date().toISOString(); d.file = rel;
+  novel.store(file(id), d);
+  return { file: rel, words, accepted: beats.filter((/** @type {any} */ b) => b.decision === 'accepted').length, rejected: beats.filter((/** @type {any} */ b) => b.decision === 'rejected').length };
+}
+
+module.exports = { stage, get, list, decide, decideAll, discard, land, DIR };
