@@ -8,7 +8,11 @@ import path from 'path';
 import { launch } from './app.mjs';
 import { bigNovel } from '../../scripts/bigNovel.mjs';
 
-const BUDGET = { startMs: 1500, switchMs: 150, typeP95Ms: 16, memoryMb: 400 };
+// The budgets are for a real desktop PC (the author's: typing p95 6.9 ms). GitHub's shared windows-latest runner is about
+// twice as slow and measured 15.7 and 16.3 ms on the same code, so the nightly flipped between pass and fail at random.
+// There typing gets 1.5× room (24 ms): it still catches a real slowdown (a doubling would be ~32 ms), without noise.
+const CI_TYPING_ROOM = 1.5;
+const BUDGET = { startMs: 1500, switchMs: 150, typeP95Ms: 16 * (process.env.GITHUB_ACTIONS ? CI_TYPING_ROOM : 1), memoryMb: 400 };
 const p95 = a => [...a].sort((x, y) => x - y)[Math.ceil(a.length * 0.95) - 1];
 const median = a => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 
