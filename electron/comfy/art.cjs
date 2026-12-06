@@ -76,6 +76,20 @@ function pickModel(installed, { style = 'painterly', monetizing = true } = {}) {
   return null;
 }
 
+/**
+ * The catalog models for a style, as the Images view lists them: installed or not, downloadable or by hand.
+ * @param {{ checkpoints: string[], diffusion_models: string[] }} installed @param {{ style?: string, monetizing?: boolean }} o
+ */
+function modelsFor(installed, { style = 'painterly', monetizing = true } = {}) {
+  const all = [...installed.checkpoints, ...installed.diffusion_models].map(f => f.toLowerCase());
+  return catalog().filter(m => (m.styles || []).includes(style) && !(monetizing && m.nonCommercial)).map(m => ({
+    id: m.id, title: m.title, license: m.license, nonCommercial: m.nonCommercial, url: m.url, template: m.template,
+    installed: all.some(f => f.includes(m.match) && f.endsWith(m.ext)) && (m.files || []).every((/** @type {any} */ x) => x.folder !== 'diffusion_models' || all.includes(x.filename.toLowerCase())),
+    download: !m.gated && (m.files || []).length > 0,
+    sizeGB: Math.round((m.files || []).reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x.size, 0) / 1e8) / 10,
+  }));
+}
+
 /** Why a prompt text may not be used, or '' if it may. @param {string} text */
 function refusal(text) {
   if (SEXUAL.test(text)) return 'Images are safe-for-work only: the description has sexual or nude wording.';
@@ -117,38 +131,117 @@ function freeName(novel, dir, base) {
 }
 
 /**
- * Renders one portrait and saves it (never over an existing file).
- * @param {any} novel @param {string} name @param {{ style?: string, monetizing?: boolean, extra?: string }} o
+ * Picks the model, builds the prompt in the model's prompt style, renders through the GPU queue and saves the image
+ * with its sidecar (never over an existing file).
+ * @param {any} novel
+ * @param {{ kind: string, build: (promptStyle: 'natural' | 'tags') => any, dir: string, landscape?: boolean, side?: Record<string, any> }} what
+ * @param {{ style?: string, monetizing?: boolean }} o
  * @param {{ base: string, queue: { run: (kind: 'comfy', fn: () => Promise<any>) => Promise<any> }, models?: any, seed?: () => number, now?: () => Date, signal?: AbortSignal, onProgress?: (p: any) => void, onStage?: (m: string) => void }} deps
  */
-async function renderPortrait(novel, name, { style = 'painterly', monetizing = true, extra = '' } = {}, deps) {
+async function render(novel, what, { style = 'painterly', monetizing = true } = {}, deps) {
   const client = require('./client.cjs');
-  const first = portraitPrompt(novel, name, { style, extra });
-  if (!first.ok) throw appError('IMAGE_BLOCKED', /** @type {any} */ (first).message);
+  const first = what.build('natural');
+  if (!first.ok) throw appError('IMAGE_BLOCKED', first.message);
   const installed = deps.models || await client.models(deps.base);
   const model = pickModel(installed, { style, monetizing });
-  if (!model) throw appError('IMAGE_NO_MODEL', `No installed image model fits the “${style}” style${monetizing ? ' for a book you sell' : ''}. Settings › Images lists what to install.`);
-  const p = portraitPrompt(novel, name, { style, extra, promptStyle: model.promptStyle });
-  if (!p.ok) throw appError('IMAGE_BLOCKED', /** @type {any} */ (p).message);
+  if (!model) throw appError('IMAGE_NO_MODEL', `No installed image model fits the “${style}” style${monetizing ? ' for a book you sell' : ''}. The Images view lists what to install.`);
+  const p = what.build(model.promptStyle);
+  if (!p.ok) throw appError('IMAGE_BLOCKED', p.message);
   const t = templates().find(x => x.id === model.template);
   if (!t) throw new Error(`Workflow template not found: ${model.template}`);
   const seed = (deps.seed || (() => crypto.randomInt(1, 2 ** 31)))();
-  const values = { model: model.file, textEncoder: model.textEncoder, vae: model.vae, positive: p.positive, negative: p.negative, seed, ...model.defaults };
+  const d = model.defaults || {};
+  const size = what.landscape ? { width: Math.max(d.width, d.height), height: Math.min(d.width, d.height) } : {};
+  const values = { model: model.file, textEncoder: model.textEncoder, vae: model.vae, positive: p.positive, negative: p.negative, seed, ...d, ...size };
   const wf = fill(t.workflow, values);
   const r = await deps.queue.run('comfy', () => client.run(deps.base, wf, { signal: deps.signal, onProgress: deps.onProgress, onStage: deps.onStage }));
   const img = r.images[0];
   if (!img) throw appError('COMFY_FAILED', 'ComfyUI finished without an image.');
-  const char = minorGate.bibleFrom(novel).find(b => b.name.toLowerCase() === name.toLowerCase() || b.aliases.some(a => a.toLowerCase() === name.toLowerCase()));
-  const who = char?.name || name;
   const date = (deps.now ? deps.now() : new Date()).toISOString();
-  const file = freeName(novel, `Art/Characters/${safeName(who)}`, `${date.slice(0, 10)} seed ${seed}`);
+  const file = freeName(novel, what.dir, `${date.slice(0, 10)} seed ${seed}`);
   novel.writeRaw(file, img.bytes);
-  const sidecar = { version: 1, kind: 'portrait', character: who, style, prompt: p.positive, negative: p.negative, seed, model: model.file, modelId: model.id, license: model.license,
+  const sidecar = { version: 1, kind: what.kind, ...what.side, style, prompt: p.positive, negative: p.negative, seed, model: model.file, modelId: model.id, license: model.license,
     textEncoder: model.textEncoder || undefined, vae: model.vae || undefined, template: t.id, steps: values.steps, cfg: values.cfg, width: values.width, height: values.height,
     workflowSha256: crypto.createHash('sha256').update(JSON.stringify(t.workflow)).digest('hex'), sha256: crypto.createHash('sha256').update(img.bytes).digest('hex'),
     provenance: 'ai-generated', created: date };
   novel.writeRaw(file.replace(/\.png$/, '.json'), JSON.stringify(sidecar, null, 2) + '\n');
   return { file, sidecar };
+}
+
+/** A Story Bible character by name or alias. @param {any} novel @param {string} name */
+function character(novel, name) {
+  const k = String(name).toLowerCase();
+  return minorGate.bibleFrom(novel).find(b => b.name.toLowerCase() === k || b.aliases.some(a => a.toLowerCase() === k));
+}
+
+/** Renders one portrait of a Story Bible character. @param {any} novel @param {string} name @param {{ style?: string, monetizing?: boolean, extra?: string }} o @param {any} deps */
+function renderPortrait(novel, name, { style = 'painterly', monetizing = true, extra = '' } = {}, deps) {
+  const who = character(novel, name)?.name || name;
+  return render(novel, { kind: 'portrait', build: ps => portraitPrompt(novel, name, { style, extra, promptStyle: ps }), dir: `Art/Characters/${safeName(who)}`, side: { character: who } }, { style, monetizing }, deps);
+}
+
+// ---------- moments (HANDOFF Part 5.4 step 1) ----------
+const esc = (/** @type {string} */ s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Story events as picture suggestions: accepted roadmap events, never from a chapter marked explicit. @param {any} novel */
+function moments(novel) {
+  const map = novel.load('roadmap.json', null) || {};
+  let files = {};
+  try { files = require('../ai/guard.cjs').load(novel).files; } catch { return []; }   // damaged flags: suggest nothing (fail closed)
+  const nodes = new Map((map.nodes || []).map((/** @type {any} */ n) => [n.id, n]));
+  return (map.nodes || []).filter((/** @type {any} */ n) => n.kind === 'event' && !n.proposed && files[n.chapter] !== 'sexual').map((/** @type {any} */ e) => {
+    const cast = (map.links || []).filter((/** @type {any} */ l) => l.to === e.id && l.kind === 'involves').map((/** @type {any} */ l) => nodes.get(l.from)).filter((/** @type {any} */ n) => n?.kind === 'character').map((/** @type {any} */ n) => n.title);
+    const place = (map.links || []).filter((/** @type {any} */ l) => l.to === e.id && l.kind === 'at').map((/** @type {any} */ l) => nodes.get(l.from)).find(Boolean);
+    const p = momentPrompt(novel, e.id, {});
+    return { id: e.id, title: e.title, summary: e.summary || '', chapter: e.chapter || '', cast, place: place?.title || '', ok: p.ok, message: p.ok ? '' : /** @type {any} */ (p).message };
+  });
+}
+
+/**
+ * The prompt for a story event: people described (age and look), never named; the place from the roadmap; landscape.
+ * @param {any} novel @param {string} id @param {{ style?: string, promptStyle?: 'natural' | 'tags' }} o
+ * @returns {{ ok: true, positive: string, negative: string, width: number, height: number } | { ok: false, message: string }}
+ */
+function momentPrompt(novel, id, { style = 'painterly', promptStyle = 'natural' } = {}) {
+  const map = novel.load('roadmap.json', null) || {};
+  const e = (map.nodes || []).find((/** @type {any} */ n) => n.id === id && n.kind === 'event');
+  if (!e) return { ok: false, message: 'This moment is no longer in the roadmap.' };
+  let files;
+  try { files = require('../ai/guard.cjs').load(novel).files; } catch { return { ok: false, message: 'The list of explicit chapters is damaged, so no pictures are made from the story.' }; }
+  if (files[e.chapter] === 'sexual') return { ok: false, message: 'This moment is in a chapter marked explicit, so no picture is made from it.' };
+  const nodes = new Map((map.nodes || []).map((/** @type {any} */ n) => [n.id, n]));
+  const linked = (/** @type {string} */ kind) => (map.links || []).filter((/** @type {any} */ l) => l.to === e.id && l.kind === kind).map((/** @type {any} */ l) => nodes.get(l.from)).filter(Boolean);
+  const people = [];
+  let text = `${e.title}. ${e.summary || ''}`.trim();
+  for (const n of linked('involves').filter((/** @type {any} */ n) => n.kind === 'character')) {
+    const c = character(novel, n.title);
+    if (!c) return { ok: false, message: `“${n.title}” is in this moment but not in the Story Bible. Add them with an age and a look.` };
+    const age = minorGate.parseAge(c.age);
+    if (age == null || age < 18) return { ok: false, message: `${c.name} is in this moment and is not a numeric 18 or more in the Story Bible. Inkwright only makes images of adults.` };
+    if (!c.appearance.trim()) return { ok: false, message: `${c.name} needs a look in the Story Bible.` };
+    for (const name of [c.name, ...c.aliases, ...(n.aliases || [])].sort((a, b) => b.length - a.length)) text = text.replace(new RegExp(`\\b${esc(name)}\\b`, 'giu'), `the ${age}-year-old`);
+    people.push(`a ${age}-year-old adult: ${c.appearance.trim().replace(/[.\s]+$/, '')}`);
+  }
+  text = text.replace(/(^|[.!?]\s+)(\p{Ll})/gu, (_m, p, c) => p + c.toUpperCase());   // a replaced name may start a sentence
+  const place = linked('at')[0];
+  const [lead] = (STYLES[style] || STYLES.painterly)[promptStyle];
+  const tail = promptStyle === 'tags' ? 'wide shot, scenery, dramatic lighting, detailed background' : 'Wide cinematic composition, dramatic light, detailed environment.';
+  const parts = promptStyle === 'tags'
+    ? [lead, text, ...people, place && `${place.title}${place.summary ? `, ${place.summary}` : ''}`, tail]
+    : [lead, text, people.length ? `People: ${people.join('; ')}.` : '', place ? `Setting: ${place.title}${place.summary ? ` (${place.summary.replace(/[.\s]+$/, '')})` : ''}.` : '', tail];
+  const positive = parts.filter(Boolean).join(promptStyle === 'tags' ? ', ' : ' ');
+  const why = refusal(positive);
+  if (why) return { ok: false, message: why };
+  return { ok: true, positive, negative: NEGATIVE, width: 1216, height: 832 };
+}
+
+/** Renders a story moment into Art/Chapters/<chapter>/. @param {any} novel @param {string} id @param {{ style?: string, monetizing?: boolean }} o @param {any} deps */
+function renderMoment(novel, id, o = {}, deps) {
+  const e = ((novel.load('roadmap.json', null) || {}).nodes || []).find((/** @type {any} */ n) => n.id === id) || {};
+  const chapter = String(e.chapter || 'Story').split('/').pop().replace(/\.md$/i, '');
+  const m = moments(novel).find(x => x.id === id);
+  return render(novel, { kind: 'moment', landscape: true, build: ps => momentPrompt(novel, id, { style: o.style, promptStyle: ps }), dir: `Art/Chapters/${safeName(chapter)}`,
+    side: { eventId: id, title: e.title, chapter: e.chapter, cast: m?.cast || [] } }, o, deps);
 }
 
 /** Every image under Art/ that has a sidecar, newest first. @param {any} novel */
@@ -167,7 +260,7 @@ function gallery(novel) {
       try { side = JSON.parse(fs.readFileSync(abs.replace(/\.png$/i, '.json'), 'utf8')); } catch { continue; }   // not one of ours
       let reference = false;
       try { reference = JSON.parse(fs.readFileSync(path.join(dir, 'ref.json'), 'utf8')).from === novel.rel(abs); } catch { /* no reference picked yet */ }
-      out.push({ file: novel.rel(abs), character: side.character || '', kind: side.kind, style: side.style, seed: side.seed, model: side.model, license: side.license, created: side.created, reference });
+      out.push({ file: novel.rel(abs), character: side.character || '', title: side.title || '', kind: side.kind, style: side.style, seed: side.seed, model: side.model, license: side.license, created: side.created, reference });
     }
   };
   walk(root);
@@ -190,4 +283,4 @@ function setReference(novel, file) {
   return `${dir}/ref.png`;
 }
 
-module.exports = { templates, catalog, fill, pickModel, portraitPrompt, refusal, renderPortrait, gallery, setReference, STYLES, NEGATIVE };
+module.exports = { templates, catalog, modelsFor, fill, pickModel, portraitPrompt, refusal, renderPortrait, moments, momentPrompt, renderMoment, gallery, setReference, STYLES, NEGATIVE };

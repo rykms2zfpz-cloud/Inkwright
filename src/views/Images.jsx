@@ -9,9 +9,9 @@ function Picture({ item, onReference }) {
   useEffect(() => { let live = true; call('images.data', item.file).then(d => { if (live) setSrc(d); }).catch(() => {}); return () => { live = false; }; }, [item.file]);
   return (
     <figure className={`art-card${item.reference ? ' ref' : ''}`}>
-      {src ? <img src={src} alt={`Portrait of ${item.character}`} /> : <div className="art-placeholder" aria-busy="true" />}
+      {src ? <img src={src} alt={item.kind === 'moment' ? `Story moment: ${item.title || ''}` : `Portrait of ${item.character}`} /> : <div className="art-placeholder" aria-busy="true" />}
       <figcaption>
-        <b>{item.character}</b>{item.reference && <span className="tag">Reference</span>}
+        <b>{item.kind === 'moment' ? item.title : item.character}</b>{item.reference && <span className="tag">Reference</span>}
         <div className="muted small">{item.model} · seed {item.seed}{item.license === 'check' ? ' · check the license before publishing' : item.license ? ` · ${item.license}` : ''}</div>
         {!item.reference && item.kind === 'portrait' && <button className="small" onClick={() => onReference(item.file)}>Use as reference</button>}
       </figcaption>
@@ -26,13 +26,15 @@ export default function Images({ ctx }) {
   const [cast, setCast] = useState([]);
   const [items, setItems] = useState([]);
   const [extra, setExtra] = useState({});
+  const [models, setModels] = useState(null);
+  const [moments, setMoments] = useState([]);
   const style = novel?.settings?.imageStyle || ctx.settings.imageStyle || 'painterly';
 
-  const loadStatus = () => call('images.status').then(setStatus).catch(e => notify(e.message, 'error'));
-  const loadArt = () => { call('images.cast').then(setCast).catch(() => {}); call('images.gallery').then(setItems).catch(() => {}); };
+  const loadStatus = () => { call('images.status').then(setStatus).catch(e => notify(e.message, 'error')); call('images.models', style).then(setModels).catch(() => {}); };
+  const loadArt = () => { call('images.cast').then(setCast).catch(() => {}); call('images.gallery').then(setItems).catch(() => {}); call('images.moments').then(setMoments).catch(() => {}); };
   useEffect(() => { loadStatus(); loadArt(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!job || job.status === 'running' || !['image', 'comfy'].includes(job.kind)) return;
+    if (!job || job.status === 'running' || !['image', 'comfy', 'download'].includes(job.kind)) return;
     if (job.status === 'error') notify(job.error, 'error');
     loadStatus(); loadArt();
   }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -40,8 +42,14 @@ export default function Images({ ctx }) {
   const busy = job?.status === 'running';
   const running = status?.probe?.running;
   const pick = status?.picks?.[style];
-  const setStyle = v => call('novel.settings', { imageStyle: v }).then(refreshNovel).then(loadStatus).catch(e => notify(e.message, 'error'));
+  const setStyle = v => call('novel.settings', { imageStyle: v }).then(refreshNovel).then(() => { loadStatus(); return call('images.models', v).then(setModels); }).catch(e => notify(e.message, 'error'));
   const paint = name => call('images.portrait', name, { extra: extra[name] || '' }).catch(e => notify(e.message, 'error'));
+  const install = m => {
+    if (!window.confirm(`Download ${m.title} (${m.sizeGB} GB) into ComfyUI's models folder?
+
+License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) return;
+    call('images.install', m.id).catch(e => notify(e.message, 'error'));
+  };
   const reference = file => call('images.reference', file).then(() => { notify('Saved as the reference picture. The codex entry links to it.', 'info'); loadArt(); }).catch(e => notify(e.message, 'error'));
 
   return (
@@ -60,6 +68,17 @@ export default function Images({ ctx }) {
           </select></label>
           {running && <span className="small muted">{pick ? <>Uses <b>{pick.title}</b> ({pick.license === 'check' ? 'license: check before publishing' : pick.license})</> : 'No installed model fits this style.'}</span>}
         </div>
+        {models && <details className="image-models" data-tour="images-models">
+          <summary>Models for this style ({models.filter(m => m.installed).length} installed)</summary>
+          {models.map(m => (
+            <div key={m.id} className="cast-row">
+              <div className="grow"><b>{m.title}</b> <span className="small muted">· {m.license === 'check' ? 'license: check before publishing' : m.license}</span></div>
+              {m.installed ? <span className="tag">Installed</span>
+                : m.download ? <button disabled={busy} onClick={() => install(m)}>Download ({m.sizeGB} GB)</button>
+                  : <a href={m.url} target="_blank" rel="noreferrer">Download by hand</a>}
+            </div>
+          ))}
+        </details>}
         <p className="small muted">The graphics card does one big job at a time: your local writer model is unloaded before a picture is painted, and ComfyUI is emptied afterwards.</p>
       </section>
 
@@ -76,6 +95,20 @@ export default function Images({ ctx }) {
               <input aria-label={`Extra details for ${c.name}`} placeholder="Extra details (optional)" value={extra[c.name] || ''} onChange={e => setExtra(x => ({ ...x, [c.name]: e.target.value }))} />
               <button className="primary" disabled={busy || !status?.installs?.length && !running} onClick={() => paint(c.name)}>Paint portrait</button>
             </>}
+          </div>
+        ))}
+      </section>
+
+      <section className="panel" data-tour="images-moments">
+        <h3>Story moments</h3>
+        <p className="small muted">Events from your Roadmap. People are described by their age and look, never named; chapters marked explicit are left out.</p>
+        {!moments.length && <p className="muted">No events in the Roadmap yet. Map a chapter in Roadmap to get suggestions.</p>}
+        {moments.map(m => (
+          <div key={m.id} className="cast-row">
+            <div className="grow"><b>{m.title}</b> <span className="small muted">· {m.chapter.split('/').pop().replace(/[.]md$/i, '')}{m.cast.length ? ` · ${m.cast.join(', ')}` : ''}</span>
+              {m.ok ? <div className="small muted">{m.summary}</div> : <div className="small warn">{m.message}</div>}
+            </div>
+            {m.ok && <button disabled={busy || !status?.installs?.length && !running} onClick={() => call('images.moment', m.id).catch(e => notify(e.message, 'error'))}>Paint this moment</button>}
           </div>
         ))}
       </section>

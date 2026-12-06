@@ -576,6 +576,34 @@ const api = {
     const art = require('./comfy/art.cjs');
     return require('./ai/minorGate.cjs').bibleFrom(n).map(b => { const p = art.portraitPrompt(n, b.name, {}); return { name: b.name, age: b.age, look: b.appearance, ok: p.ok, message: p.ok ? '' : /** @type {any} */ (p).message }; });
   },
+  'images.models': async (/** @type {string} */ style) => {
+    const c = require('./comfy/client.cjs');
+    const base = settings.get().comfyHost || c.DEFAULT;
+    if (!(await c.probe(base)).running) return null;
+    return require('./comfy/art.cjs').modelsFor(await c.models(base), { style, monetizing: settings.get().monetize !== false });
+  },
+  'images.install': (/** @type {string} */ id) => jobs.start('download', async job => {
+    const model = require('./comfy/art.cjs').catalog().find((/** @type {any} */ m) => m.id === id);
+    if (!model) throw new Error('This model is not in the catalog.');
+    const inst = comfyInstalls()[0];
+    if (!inst) throw new Error('ComfyUI was not found on this PC. Pick its folder in Settings › Images first.');
+    job.setStage(`Downloading ${model.title} into ${inst.root}`);
+    job.result = await require('./comfy/download.cjs').installModel(inst, model, { signal: job.signal,
+      onProgress: (d, t, file) => { job.progress = t ? d / t : 0; job.stage = `${file}: ${(d / 1e9).toFixed(1)} of ${(t / 1e9).toFixed(1)} GB`; job.changed(); } });
+    job.setStage(`${model.title} is installed. ComfyUI sees it on its next job.`);
+  }).snapshot(),
+  'images.moments': () => require('./comfy/art.cjs').moments(need()),
+  'images.moment': (/** @type {string} */ id) => jobs.start('image', async job => {
+    const n = need();
+    const s = settings.get();
+    const base = await comfyBase(m => job.setStage(m));
+    job.setStage('Painting a story moment');
+    job.result = await require('./comfy/art.cjs').renderMoment(n, id, { style: n.settings.imageStyle || s.imageStyle, monetizing: s.monetize !== false }, {
+      base, queue: require('./comfy/gpuQueue.cjs').queue(), signal: job.signal, onStage: m => job.setStage(m),
+      onProgress: p => { job.progress = p.max ? p.value / p.max : 0; job.changed(); },
+    });
+    job.setStage(`Saved ${job.result.file}`);
+  }).snapshot(),
   'images.gallery': () => require('./comfy/art.cjs').gallery(need()),
   'images.reference': (/** @type {string} */ file) => require('./comfy/art.cjs').setReference(need(), file),
   'images.data': (/** @type {string} */ file) => { const n = need(); if (!/^Art\/[^\\:]+\.png$/i.test(file) || file.includes('..')) throw new Error('Not an image in Art/.'); return `data:image/png;base64,${fs.readFileSync(n.abs(file)).toString('base64')}`; },

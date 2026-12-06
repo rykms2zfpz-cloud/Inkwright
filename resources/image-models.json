@@ -2,20 +2,165 @@
   "version": 1,
   "note": "Image models Inkwright knows (HANDOFF Part 5.2/5.3). 'match' is a lower-case piece of the file name. A license of 'check' means: read the model page before publishing art made with it.",
   "models": [
-    { "id": "z-image-turbo-gguf", "title": "Z-Image Turbo (GGUF)", "kind": "image", "family": "z-image", "match": "z_image_turbo", "ext": ".gguf",
-      "template": "portrait-zimage-gguf", "needs": { "textEncoder": "qwen3_4b", "vae": "flux_ae|^ae[.]safetensors" }, "promptStyle": "natural",
-      "defaults": { "steps": 9, "cfg": 1, "width": 832, "height": 1216 }, "styles": ["painterly", "realistic"],
-      "license": "Apache-2.0", "nonCommercial": false, "url": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo" },
-    { "id": "juggernaut-xl", "title": "Juggernaut XL", "kind": "image", "family": "sdxl", "match": "juggernautxl", "ext": ".safetensors",
-      "template": "portrait-sdxl", "promptStyle": "natural",
-      "defaults": { "steps": 22, "cfg": 5, "width": 832, "height": 1216 }, "styles": ["painterly", "realistic"],
-      "license": "CreativeML Open RAIL++-M", "nonCommercial": false, "url": "https://huggingface.co/RunDiffusion/Juggernaut-XL-v9" },
-    { "id": "nova-anime-xl", "title": "Nova Anime XL", "kind": "image", "family": "sdxl", "match": "novaanimexl", "ext": ".safetensors",
-      "template": "portrait-sdxl", "promptStyle": "tags",
-      "defaults": { "steps": 28, "cfg": 5.5, "width": 832, "height": 1216 }, "styles": ["anime"],
-      "license": "check", "nonCommercial": null, "url": "https://civitai.com/models/376130" },
-    { "id": "flux1-dev", "title": "FLUX.1 [dev]", "kind": "image", "family": "flux", "match": "flux1-dev", "ext": ".safetensors",
-      "template": null, "promptStyle": "natural", "styles": ["painterly", "realistic"],
-      "license": "FLUX.1 [dev] Non-Commercial License", "nonCommercial": true, "url": "https://huggingface.co/black-forest-labs/FLUX.1-dev" }
+    {
+      "id": "z-image-turbo-gguf",
+      "title": "Z-Image Turbo (GGUF)",
+      "kind": "image",
+      "family": "z-image",
+      "match": "z_image_turbo",
+      "ext": ".gguf",
+      "template": "portrait-zimage-gguf",
+      "needs": {
+        "textEncoder": "qwen_?3_4b",
+        "vae": "flux_ae|^ae[.]safetensors"
+      },
+      "promptStyle": "natural",
+      "defaults": {
+        "steps": 9,
+        "cfg": 1,
+        "width": 832,
+        "height": 1216
+      },
+      "styles": [
+        "painterly",
+        "realistic"
+      ],
+      "license": "Apache-2.0",
+      "nonCommercial": false,
+      "url": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo"
+    },
+    {
+      "id": "z-image-turbo",
+      "title": "Z-Image Turbo",
+      "kind": "image",
+      "family": "z-image",
+      "match": "z_image_turbo",
+      "ext": ".safetensors",
+      "template": "portrait-zimage",
+      "needs": {
+        "textEncoder": "qwen_?3_4b",
+        "vae": "flux_ae|^ae[.]safetensors"
+      },
+      "promptStyle": "natural",
+      "defaults": {
+        "steps": 9,
+        "cfg": 1,
+        "width": 832,
+        "height": 1216
+      },
+      "styles": [
+        "painterly",
+        "realistic"
+      ],
+      "license": "Apache-2.0",
+      "nonCommercial": false,
+      "gated": false,
+      "url": "https://huggingface.co/Comfy-Org/z_image_turbo",
+      "vramMin": 8,
+      "files": [
+        {
+          "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/diffusion_models/z_image_turbo_int8_convrot.safetensors",
+          "folder": "diffusion_models",
+          "filename": "z_image_turbo_int8_convrot.safetensors",
+          "size": 6201001296,
+          "sha256": "be517ebd47c912a5626a588e1aeea43e6be4a43c0cdcd2b48a2a780d9f358635"
+        },
+        {
+          "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b_fp8_mixed.safetensors",
+          "folder": "text_encoders",
+          "filename": "qwen_3_4b_fp8_mixed.safetensors",
+          "size": 5631994051,
+          "sha256": "72450b19758172c5a7273cf7de729d1c17e7f434a104a00167624cba94f68f15"
+        },
+        {
+          "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors",
+          "folder": "vae",
+          "filename": "ae.safetensors",
+          "size": 335304388,
+          "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"
+        }
+      ]
+    },
+    {
+      "id": "juggernaut-xl",
+      "title": "Juggernaut XL",
+      "kind": "image",
+      "family": "sdxl",
+      "match": "juggernautxl",
+      "ext": ".safetensors",
+      "template": "portrait-sdxl",
+      "promptStyle": "natural",
+      "defaults": {
+        "steps": 22,
+        "cfg": 5,
+        "width": 832,
+        "height": 1216
+      },
+      "styles": [
+        "painterly",
+        "realistic"
+      ],
+      "license": "CreativeML Open RAIL++-M",
+      "nonCommercial": false,
+      "url": "https://huggingface.co/RunDiffusion/Juggernaut-XL-v9"
+    },
+    {
+      "id": "nova-anime-xl",
+      "title": "Nova Anime XL",
+      "kind": "image",
+      "family": "sdxl",
+      "match": "novaanimexl",
+      "ext": ".safetensors",
+      "template": "portrait-sdxl",
+      "promptStyle": "tags",
+      "defaults": {
+        "steps": 28,
+        "cfg": 5.5,
+        "width": 832,
+        "height": 1216
+      },
+      "styles": [
+        "anime"
+      ],
+      "license": "check",
+      "nonCommercial": null,
+      "url": "https://civitai.com/models/376130"
+    },
+    {
+      "id": "flux1-dev",
+      "title": "FLUX.1 [dev]",
+      "kind": "image",
+      "family": "flux",
+      "match": "flux1-dev",
+      "ext": ".safetensors",
+      "template": null,
+      "promptStyle": "natural",
+      "styles": [
+        "painterly",
+        "realistic"
+      ],
+      "license": "FLUX.1 [dev] Non-Commercial License",
+      "nonCommercial": true,
+      "url": "https://huggingface.co/black-forest-labs/FLUX.1-dev",
+      "gated": true
+    },
+    {
+      "id": "flux1-schnell",
+      "title": "FLUX.1 [schnell]",
+      "kind": "image",
+      "family": "flux",
+      "match": "flux1-schnell",
+      "ext": ".safetensors",
+      "template": null,
+      "promptStyle": "natural",
+      "styles": [
+        "painterly",
+        "realistic"
+      ],
+      "license": "Apache-2.0",
+      "nonCommercial": false,
+      "gated": true,
+      "url": "https://huggingface.co/black-forest-labs/FLUX.1-schnell"
+    }
   ]
 }
