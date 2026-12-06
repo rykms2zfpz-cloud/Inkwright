@@ -30,5 +30,7 @@ high-noise and low-noise models).
 - Timeouts: 45 minutes per clip, and ComfyUI may be silent for 3 minutes (model swaps) before the job counts as lost.
 
 ## Consequences
-- Checked live: a 9-frame probe (35 s) and a 5 s clip from a real Z-Image portrait (see the PR).
+- Checked live on the RTX 3080 Ti: a 9-frame probe in 35 s; a Z-Image portrait in 24 s and a 5 s clip from it
+  (480 × 704, 81 frames, H.264, 0.9 MB) in 113 s. The frames show the woman turning toward the sea in the
+  painting's style; the lantern she held fades as she turns (a model limit, not an Inkwright one).
 - 8 s clips and larger sizes may not fit every card; the length choice is capped at 8 s.
