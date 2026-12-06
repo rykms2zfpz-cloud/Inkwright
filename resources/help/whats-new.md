@@ -1,5 +1,13 @@
 # What's new
 
+## 0.8.0
+- **Images:** pictures of your story, painted by ComfyUI on your own PC. Inkwright finds it, starts it, and picks a model for your style (Painterly fantasy, Anime, Realistic).
+- **Portraits of your cast** from the Story Bible: adults only, safe for work, never a real person. Keep one as the character's reference picture.
+- **Story moments:** events from your Roadmap as pictures; people are described, not named.
+- **Models for your style:** one-click downloads, each file checked (SHA-256) before it is used; size and license shown first.
+- Your writer model and ComfyUI take turns on the graphics card.
+- New tour chapter: **Make pictures of your story**.
+
 ## 0.7.0
 - **Continuity:** after each chapter, checks for numbers that don't add up, dead characters who act, near-miss names and days out of order. Ledger changes wait for your Approve, with the sentence that shows them.
 - **Codex** tab: aliases, when an entry is used, priority, size and changes from a chapter on.
