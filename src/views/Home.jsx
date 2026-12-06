@@ -28,7 +28,6 @@ export default function Home({ ctx, onOpen }) {
 
   return (
     <div className="page home">
-      <>
         <header className="page-head">
           <h1>Library</h1>
           <div className="row">
@@ -67,9 +66,15 @@ export default function Home({ ctx, onOpen }) {
               </div>
             </div>
           ))}
-          {!list.length && <p className="muted">No novels yet. Create one, or open an existing folder of Markdown chapters (including novels from Margin on the Mac or the Webnovel Writer).</p>}
         </div>
-      </>
+        {!list.length && !creating && (
+          <section className="empty-library">
+            <div className="empty-mark" aria-hidden="true">❦</div>
+            <h2>Your shelf is empty</h2>
+            <p className="muted">Start a new novel and plan it with Claude, or open a folder of Markdown chapters you already have (Margin and Webnovel Writer novels work too).</p>
+            <div className="row"><button className="primary" onClick={() => setCreating(true)}>Start a new novel</button><button onClick={openFolder}>Open a folder…</button></div>
+          </section>
+        )}
     </div>
   );
 }

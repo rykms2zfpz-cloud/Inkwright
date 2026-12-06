@@ -69,8 +69,9 @@ pre { white-space: pre-wrap; font-family: inherit; margin: 0; }
 .titlebar .tb-search kbd { margin-left: auto; font: inherit; }
 /* Mica (Windows 11): the title bar and sidebar let the window material through; the work area stays opaque paper. */
 html.mica body { background: transparent; }
-html.mica .titlebar { background: transparent; }
-html.mica .nav { background: color-mix(in srgb, var(--panel2) 45%, transparent); }
+/* Mostly theme colour, so the text stays readable even when the material behind is lighter than the theme. */
+html.mica .titlebar { background: color-mix(in srgb, var(--panel2) 75%, transparent); }
+html.mica .nav { background: color-mix(in srgb, var(--panel2) 80%, transparent); }
 html.mica .workspace { background: var(--bg); }
 .nav { width: 208px; flex: none; display: flex; flex-direction: column; gap: 2px; padding: 14px 10px; background: var(--panel2); border-right: 1px solid var(--line); }
 .nav .brand { font-family: Georgia, serif; font-size: 22px; padding: 4px 10px 14px; cursor: pointer; color: var(--accent); }
@@ -201,8 +202,9 @@ html.mica .workspace { background: var(--bg); }
 .prose pre { font-family: Consolas, monospace; font-size: .78em; line-height: 1.35; background: var(--panel2); border: 1px solid var(--line); border-left: 3px solid var(--accent); padding: 8px 12px; border-radius: 4px; white-space: pre; overflow-x: auto; }
 .prose blockquote { font-family: Consolas, monospace; font-size: .8em; font-style: normal; color: var(--ink); background: var(--panel2); border-left-color: var(--accent); padding: 8px 12px; }
 .prose p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--muted); float: left; height: 0; pointer-events: none; }
-.prose .flag { background: var(--flag); border-bottom: 2px solid rgba(200, 140, 20, .6); border-radius: 2px; }
-.prose .flag.canon { background: var(--canon); border-bottom-color: var(--bad); } .prose .flag.canon-warn { background: none; border-bottom: 2px dotted var(--bad); }
+/* Style warnings: a soft wavy underline, so a page full of them still reads as prose. */
+.prose .flag { text-decoration: underline wavy rgba(200, 140, 20, .75); text-decoration-thickness: 1.5px; text-underline-offset: 4px; text-decoration-skip-ink: none; border-radius: 2px; }
+.prose .flag.canon { background: var(--canon); text-decoration: underline solid var(--bad) 2px; } .prose .flag.canon-warn { background: none; text-decoration: underline dotted var(--bad) 2px; }
 .prose ::selection { background: rgba(180, 83, 42, .25); }
 .md-area { flex: 1; border: none; border-radius: 0; padding: 30px max(30px, calc(50% - 400px)); font-family: Consolas, monospace; line-height: 1.6; resize: none; background: var(--panel); }
 .ebook-bg { background: var(--panel2); padding: 30px 0; }
@@ -537,9 +539,19 @@ webview { display: inline-flex; }
 ul.ctx-codex { list-style: none; padding-left: 0; }
 ul.ctx-codex li { margin: 3px 0; }
 
+/* Empty Library: a calm welcome instead of a line of grey text. */
+.empty-library { max-width: 520px; margin: 8vh auto 0; text-align: center; padding: 36px 32px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.empty-library .empty-mark { font-family: Georgia, serif; font-size: 44px; line-height: 1; color: var(--accent); margin-bottom: 12px; }
+.empty-library h2 { font-family: Georgia, serif; font-weight: 400; font-size: 24px; }
+.empty-library p { margin-bottom: 18px; }
+.empty-library .row { justify-content: center; }
+
 /* Images (M8) */
-.images-view { padding: 16px 24px; display: grid; gap: 16px; max-width: 1600px; }
-.images-view .panel { padding: 14px 16px; }
+/* Same page look as Book, Publish and Style & voice: a page title and a card per section. */
+.images-view { padding: 24px 32px 60px; display: grid; gap: 16px; align-content: start; }
+.images-view > h2 { font-size: 24px; margin: 0 0 -4px; letter-spacing: -.01em; }
+.images-view .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
+.images-view .panel > h3 { font-size: 17px; margin-bottom: 10px; }
 .cast-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
 .cast-row input { width: 260px; }
 .art-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
