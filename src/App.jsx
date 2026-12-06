@@ -9,6 +9,7 @@ const StyleLab = lazy(() => import('./views/StyleLab.jsx'));
 const Notes = lazy(() => import('./views/Notes.jsx'));
 const Publish = lazy(() => import('./views/Publish.jsx'));
 const Book = lazy(() => import('./views/Book.jsx'));
+const Images = lazy(() => import('./views/Images.jsx'));
 import Settings from './views/Settings.jsx';
 import JobDock from './components/JobDock.jsx';
 import { AIBadge } from './components/AISetup.jsx';
@@ -25,7 +26,7 @@ import { focusKey } from './focus.js';
 
 const NAV = [
   ['plan', 'Plan', '✎'], ['write', 'Write', '¶'], ['roadmap', 'Roadmap', '⟿'], ['style', 'Style & voice', '♪'],
-  ['notes', 'Notes desk', '✉'], ['publish', 'Publish', '⇪'], ['book', 'Book', '❒'],
+  ['notes', 'Notes desk', '✉'], ['images', 'Images', '◩'], ['publish', 'Publish', '⇪'], ['book', 'Book', '❒'],
 ];
 
 /** Shows the theme in the window and matches the title bar and menus to it. @param {string} theme */
@@ -240,6 +241,7 @@ export default function App() {
         {novel && view === 'notes' && <Notes ctx={ctx} />}
         {novel && view === 'publish' && <Publish ctx={ctx} />}
         {novel && view === 'book' && <Book ctx={ctx} />}
+        {novel && view === 'images' && <Images ctx={ctx} />}
         </Suspense>
       </main>
       <JobDock job={job} ctx={ctx} open={dockOpen} setOpen={setDockOpen} />

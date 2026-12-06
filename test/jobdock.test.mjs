@@ -35,3 +35,12 @@ test('long error messages are cut so the notification stays readable', () => {
   const n = notificationFor(job(), job({ status: 'error', error: 'x'.repeat(500) }));
   expect(n.body.length).toBeLessThanOrEqual(200);
 });
+
+test('the dock offers "Open the chapter" only for a chapter, not for a picture or a summary', async () => {
+  const { chapterResult, KIND } = await import('../src/jobResult.js');
+  expect(chapterResult(job({ status: 'done', result: { file: 'Chapters/03 Low Tide.md', title: 'Low Tide', words: 3210 } }))).toBe(true);
+  expect(chapterResult(job({ kind: 'image', status: 'done', result: { file: 'Art/Characters/Mara/x.png', sidecar: {} } }))).toBe(false);
+  expect(chapterResult(job({ kind: 'summary', status: 'done', result: { summary: 'x', source: 'local' } }))).toBe(false);
+  expect(chapterResult(job({ result: { file: 'Chapters/03.md' } }))).toBe(false);   // still running
+  for (const k of ['image', 'comfy', 'summary']) expect(KIND[k]).toBeTruthy();
+});

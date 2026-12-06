@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { call, fmt } from '../api.js';
+import { KIND, chapterResult } from '../jobResult.js';
 
-const KIND = { draft: 'Drafting with the local writer', write: 'Writing a chapter', loop: 'Auto-write', plan: 'Planning', brainstorm: 'Brainstorming', bakeoff: 'Voice bake-off', reconcile: 'Checking your rules', map: 'Mapping chapters', revise: 'Revising', agent: 'Claude agent', download: 'Download' };
 
 /**
  * The job dock (HANDOFF 8.1): one bottom sheet for the running job: live stage, progress, stream preview,
@@ -38,7 +38,7 @@ export default function JobDock({ job, ctx, open, setOpen }) {
         </div>
         {running && job.text && <pre ref={live} className="live">{job.text.slice(-2500)}</pre>}
         {job.status === 'error' && <p className="bad">{job.error}</p>}
-        {r && r.file && !running && (
+        {chapterResult(job) && (
           <div className="result">
             <p><b>{r.title}</b> · {fmt(r.words)} words · ends on a {r.ending}</p>
             {r.summary && <p>{r.summary}</p>}
@@ -52,6 +52,7 @@ export default function JobDock({ job, ctx, open, setOpen }) {
           </div>
         )}
         {job.kind === 'agent' && r?.text && !running && <div className="result"><p>{r.text}</p></div>}
+        {job.kind === 'image' && job.status === 'done' && <div className="result"><button className="primary" onClick={() => ctx.setView('images')}>Open the gallery</button></div>}
         <div className="row">
           {running && job.loop && !job.stopAfter && <button onClick={() => call('job.stopAfter')}>Stop after this chapter</button>}
           {running && <button className="danger" onClick={() => call('job.cancel')}>{job.loop ? 'Stop now' : 'Cancel'}</button>}

@@ -51,6 +51,13 @@ export default function Settings({ ctx }) {
         </section>
       )}
       <section className="card">
+        <h2>Images</h2>
+        <p className="muted small">Pictures are painted by ComfyUI on this PC. Inkwright finds it by itself in the usual places; pick its folder if it doesn’t.</p>
+        <label>ComfyUI folder<span className="row"><input value={s.comfyPath} onChange={e => set({ comfyPath: e.target.value })} placeholder="Found automatically" /><button onClick={() => call('dialog.folder', 'The ComfyUI folder').then(p => p && set({ comfyPath: p }))}>Choose…</button></span></label>
+        <label>Address<input value={s.comfyHost} onChange={e => set({ comfyHost: e.target.value })} /></label>
+        <p className="muted small">Only a ComfyUI on this PC (127.0.0.1) is used: ComfyUI has no password.</p>
+      </section>
+      <section className="card">
         <h2>Editor</h2>
         <div className="grid4">
           <label>Font<select value={s.editorFont} onChange={e => set({ editorFont: e.target.value })}>{['Georgia', 'Cambria', 'Palatino Linotype', 'Garamond', 'Segoe UI', 'Calibri', 'Consolas'].map(f => <option key={f}>{f}</option>)}</select></label>
