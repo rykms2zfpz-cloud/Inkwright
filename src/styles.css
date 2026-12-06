@@ -486,3 +486,11 @@ webview { display: inline-flex; }
 @media (prefers-reduced-motion: reduce) { .bs-card.skeleton i { animation: none; } }
 .bs-merged textarea { width: 100%; font-family: Georgia, serif; font-size: 16px; line-height: 1.5; }
 .bs-merged ul { margin: 4px 0 8px 18px; padding: 0; }
+
+/* check against my rules (M5, HANDOFF 2.2c) */
+.reconcile .conflict { border-top: 1px solid var(--line); padding: 10px 0; }
+.reconcile .conflict.settled { opacity: .8; }
+.reconcile .fixes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 8px 0; }
+.reconcile .fix { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.reconcile .fix blockquote { margin: 0; padding-left: 10px; border-left: 3px solid var(--line); font-family: Georgia, serif; font-size: 15px; }
+.reconcile .fix ul { margin: 2px 0 4px 18px; padding: 0; }

@@ -24,6 +24,7 @@ const SAMPLE_RES = path.join(__dirname, '..', 'resources', 'sample-novel');
 const planner = require('./core/planner.cjs');
 const brainstorm = require('./core/brainstorm.cjs');
 const brainstormDeps = require('./ai/brainstormDeps.cjs');
+const reconcile = require('./core/reconcile.cjs');
 const pipeline = require('./core/pipeline.cjs');
 const roadmap = require('./core/roadmap.cjs');
 const checks = require('./core/checks.cjs');
@@ -428,6 +429,20 @@ const api = {
     msg += m.field ? ` (Inkwright saves it as ${m.field} word for word; do not set ${m.field} yourself):\n${m.value}` : `. Put it into the plan faithfully; do not soften it:\n${m.value}`;
     if (m.contradictions.length) msg += `\nContradictions the author keeps for now (flag them, do not fix them): ${m.contradictions.join('; ')}`;
     return plannerTurn(msg, m.field ? { [m.field]: m.value } : null).snapshot();
+  },
+  'reconcile.state': () => { const n = need(); return { pending: reconcile.pending(n).length, open: reconcile.open(n) }; },
+  'reconcile.check': (/** @type {boolean} */ all) => {
+    const n = need();
+    return jobs.start('reconcile', async job => {
+      const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
+      job.setStage(all ? 'Checking the whole Story Bible against your rules…' : 'Checking the new entries against your rules…');
+      job.result = await reconcile.check(n, { all: !!all }, deps.merger);
+    }).snapshot();
+  },
+  'reconcile.resolve': (/** @type {string} */ runId, /** @type {string} */ id, /** @type {'idea'|'rule'|'keep'} */ choice, /** @type {string} */ note) => {
+    const n = need();
+    const run = reconcile.resolve(n, runId, id, choice, note);
+    return { run, plan: plannerState(), pending: reconcile.pending(n).length };
   },
   'plan.reopen': () => { const n = need(); const s = n.load('setup.json'); s.done = false; s.reviewed = false; n.store('setup.json', s); return plannerState(); },
 

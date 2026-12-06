@@ -33,6 +33,9 @@ export default function Brainstorm({ ctx, card, onActive }) {
   useEffect(() => { onActive(!!d || running); }, [!!d, running]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setComment(d?.comment || ''); setValue(d?.merged?.value || ''); }, [d?.id, d?.merged?.value]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (d?.merged) call('brainstorm.stats').then(setStats).catch(() => {}); }, [d?.merged]);
+  // the tour moves on when the cards are there, and when they are merged
+  useEffect(() => { if (d && !d.merged) window.dispatchEvent(new Event('tour:brainstorm-ready')); }, [d?.id, d?.round]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (d?.merged) window.dispatchEvent(new Event('tour:brainstorm-merged')); }, [!!d?.merged]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = p => p.catch(e => notify(e.message, 'error'));
   const patch = p => run(call('brainstorm.update', card.topic, dRef.current.id, p).then(setD));

@@ -6,4 +6,18 @@ Plan the novel with the AI, one topic at a time: the spark, the heart of the sto
 - Everything you decide lands in the story bible on the right; click any field to edit it yourself.
 - The documents (Story Bible, Style Guide, Series Planning) are ordinary files in your novel folder.
 
+## Brainstorm 8 ideas
+On any question, **Brainstorm 8 ideas** asks Claude and your local model for four ideas each. Each card shows who wrote it.
+
+- **Wildness:** Grounded, Bold (default) or Wild ideas from the local model.
+- **Blind:** hides who wrote which card until after the merge, so you pick by the idea alone. Inkwright counts which model's ideas you pick.
+- Pick one or more cards: click them, or press **1–8**. ☆ keeps a card for the next round; ✎ edits it. Add a comment like "combine them, but darker".
+- **Enter** (or **Merge**) combines your picks into one entry. It keeps every name from them; anything left out is listed with **Restore**. Contradictions are listed, not quietly fixed.
+- **8 more** brings new ideas and skips the ones you passed over. **You decide** lets the AI pick and say why.
+- **Use this** saves the entry into the plan word for word. Every brainstorm is kept, so you can look back at the cards later.
+- If Claude can't be used, the local model makes all eight (and the other way round).
+
+## Your rules come last
+The ideas are made without your rules, so a rule never stops a good idea. Afterwards, **Check against my rules** compares the new entries with your rules. For each conflict you get two fixes: change the new idea a little, or change the old rule (with what else that touches). Or **keep it as an exception**, with a note. Nothing changes until you pick. **Check the whole bible** does the same for every entry. Write next reminds you when new entries are not checked yet.
+
 See also: [Write](write.md), [Setting up the AI](ai-setup.md).

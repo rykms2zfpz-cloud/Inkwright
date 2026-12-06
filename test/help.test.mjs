@@ -46,6 +46,15 @@ test("M4 features are in the help pages and in What's new", () => {
   expect(read('publish')).toMatch(/AI disclosure/);
   expect(read('privacy')).toMatch(/minor/i);
   const wn = read('whats-new');
-  expect(latestVersion(wn)).toBe('0.4.0');
+  expect(wn).toContain('## 0.4.0');
   for (const f of ['local writer', 'AI disclosure', 'Helper model']) expect(wn).toContain(f);
+});
+
+// M5 (HANDOFF 16.4): brainstorm and the rules check are in the help and in What's new.
+test("M5 features are in the Plan help page and in What's new", () => {
+  const plan = read('plan');
+  for (const f of ['Brainstorm 8 ideas', 'Blind', '1–8', 'Check against my rules', 'exception']) expect(plan).toContain(f);
+  const wn = read('whats-new');
+  expect(latestVersion(wn)).toBe('0.5.0');
+  for (const f of ['Brainstorm 8 ideas', 'Check against my rules']) expect(wn).toContain(f);
 });

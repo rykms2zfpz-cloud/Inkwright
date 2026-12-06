@@ -1,4 +1,7 @@
-# Next session: M4 is done, start M5 (written 2026-12-06)
+# Next session: M5 is done, start M6 (written 2026-12-06)
+
+**Update (end of M5):** M5 is complete (PRs #11–#12; HANDOFF 0.5). Next is M6 (HANDOFF Part 7.2): model
+recommender on a 12 GB fixture, bake-off, prose-eval harness in CI, KoboldCpp backend.
 
 **Update (end of M4):** M4 is complete and merged (PRs #6–#10; see HANDOFF 0.5). The sections below about M4 are
 kept for reference. Next is M5 (HANDOFF Part 7.2): 8-card brainstorm, merge with `keptFrom`/`droppedDetails`,

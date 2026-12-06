@@ -120,6 +120,14 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
   the local writer and helper pickers in Settings › AI also next to Claude, tour chapter "Write with your local
   model" (the sample novel ships a draft to review), help sections and What's new 0.4.0 (package.json 0.4.0).
   Next: M5.
+- **M5 done (PRs #11–#12, 2026-12-06):** brainstorm with 8 cards (ADR 009: Claude's 4 by verbalized sampling, the
+  helper's 4 by persona slots on a Wildness ladder, fallbacks both ways, near-duplicates dropped, "breaks: …" labels
+  after generation, number keys and Enter, star/edit/comment, 8 more with rejected-premise memory, You decide, blind
+  mode with pick statistics, a merge that keeps every name or lists it as dropped, decision files per topic, "Use
+  this" saves the value word for word). Reconciliation (ADR 010): "Check against my rules" and "Check the whole
+  bible", two fixes per conflict or an exception with a note, nothing applied without a pick, one History step per
+  fix, a reminder in Write next. Tour chapter "Brainstorm with 8 cards" (the sample novel ships a plan in progress
+  and recorded answers), help, What's new 0.5.0. Next: M6.
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 
