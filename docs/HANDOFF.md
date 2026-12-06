@@ -110,6 +110,10 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
   pages (F1) and What's new, views loaded on demand (start-up JS 1161 → 262 kB, budget in `npm run check`), reload
   keeps the open novel, Ollama models in Settings. Tests: 128 unit, 21 E2E (`npm run e2e`, also in CI on Windows),
   including tour chapter 1 end to end and the ultrawide checks of acceptance scenario 18. Next: M4 (`docs/NEXT-SESSION.md`).
+- **M4 part 1 (branch `m4-pipeline`, 2026-12-06):** minor gate (ADR 005: Story Bible ages with aliases, English +
+  German word scan, local helper; before/after each beat and at every export; log without text), a fail-closed fix for
+  a damaged `mature.json`, promptBuilder + director + `ollama.generate` raw mode (ADR 006): a whole chapter is drafted
+  offline with stubs and nothing is saved. Next: model residency between phases, diff review, provenance v1, tour/help.
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 
@@ -986,6 +990,13 @@ Use the fake backends (Part 11.1) unless a scenario says "manual".
   cast, place, notes, flags, ledger; ~23%) · AI tools (rewrite, muse, history; ~24%). *Draft & watch* = three columns:
   the author's chapter (~37%) · the local writer's live draft beat by beat with Accept/Retry/Edit (~37%) · director
   panel with Claude's scene card, checks and GPU use (~26%).
+
+**Answers from the author (2026-12-06), binding for M4:**
+- **#5 Mature scenes:** **explicit-local** is the default (not fade-to-black). Sexual scenes are written and reviewed
+  only by the local model (claudeGuard, Part 4 P0 items 1 and 5); the minor gate (ADR 005) applies to every one.
+- **Test novel:** temporary copies only (throwaway folders and copies of the bundled sample novel). Nothing is created
+  or changed in `Documents\Novels`; "TBD" is never touched.
+- **Base branch:** `m4-pipeline` starts from `m3-shell-2` (PR #5 was still open), so it is stacked on M3 part 2.
 
 **Note (2026-12-05):** Parts 16 (first-run setup, tutorial, help) and 17 (Ultrawide mode) are now written (end of this
 file, before the Appendix).

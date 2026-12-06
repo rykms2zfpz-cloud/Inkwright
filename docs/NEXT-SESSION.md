@@ -28,6 +28,8 @@ tutorial engine (sample novel *The Keeper's Light* + replay provider, tour "Find
 "Claude directs, local writes" pipeline + diff review + provenance v1 + minor gate.
 Done when: a full chapter is produced offline with stubs, and provenance shows the AI share.
 Binding details: HANDOFF Part 4 (P0 items 1–5), Part 2 (provenance, mature scenes).
+**Done in M4 part 1 (PR from `m4-pipeline`):** steps 1 and 2 below (ADR 005, ADR 006). Continue with step 3.
+
 Suggested order (a failing test first each time):
 1. **`minorGate`** (Part 4, P0 item 2): fails closed, three layers (bible ages ≥ 18 with aliases, English + German
    regex, helper `minorRisk`), runs before and after generation and at export, logs the event but never the text.

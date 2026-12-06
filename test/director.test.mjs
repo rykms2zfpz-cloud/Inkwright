@@ -1,0 +1,249 @@
+// M4 step 2: "Claude directs, local writes" (HANDOFF Part 2.1, Part 4 P0 items 2, 3, 5; acceptance scenario 5).
+// Claude writes scene cards once per chapter; the app builds each beat's prompt within the 16K budget; the local writer
+// continues the prose in raw mode, 2–4 beats of 400–700 words per scene. Everything runs offline with stubs.
+import { test } from 'vitest';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const http = require('http');
+
+const pb = require('../electron/ai/promptBuilder.cjs');
+const director = require('../electron/core/director.cjs');
+const ollama = require('../electron/ai/providers/ollama.cjs');
+const guard = require('../electron/ai/guard.cjs');
+const { createNovel } = require('../electron/core/novel.cjs');
+
+const words = n => Array.from({ length: n }, (_, i) => `word${i % 97}`).join(' ');
+const para = (n, tag) => `${tag} ` + words(n);
+
+// ---------- promptBuilder ----------
+const BIG = {
+  rules: words(3000), card: words(3000), nextBeat: 'They reach the tower.', codex: [{ name: 'Mara', text: words(3000) }, { name: 'Tower', text: words(3000) }],
+  summary: words(3000), exemplars: [words(2000), words(2000), words(2000)], recent: Array.from({ length: 60 }, (_, i) => para(120, `P${i}`)).join('\n\n'),
+};
+
+test('the prompt fits 16K with the generation budget, and every part keeps its own limit', () => {
+  const r = pb.build({ ...BIG, template: 'mistral', generate: 2048 });
+  assert.ok(r.tokens + 2048 <= 16384, `${r.tokens}`);
+  for (const [k, max] of Object.entries({ rules: 600, card: 800, codex: 1500, summary: 400, exemplars: 1500, recent: 2500 })) {
+    assert.ok(r.sections[k] <= max, `${k}: ${r.sections[k]} > ${max}`);
+  }
+  assert.ok(r.sections.recent >= 1400, 'recent prose gets its 1.5–2.5k share when there is room');
+});
+
+test('a small context drops parts in priority order: recent prose and exemplars shrink before the card or rules', () => {
+  const r = pb.build({ ...BIG, template: 'mistral', numCtx: 4096, generate: 1500 });
+  assert.ok(r.tokens + 1500 <= 4096, `${r.tokens}`);
+  assert.ok(r.sections.rules > 0 && r.sections.card > 0);
+  assert.ok((r.sections.exemplars || 0) === 0 || (r.sections.recent || 0) === 0 || r.sections.card === 800);
+  assert.ok(r.dropped.includes('exemplars') || r.dropped.includes('recent'));
+});
+
+test('stable parts come first, volatile last; the last paragraph is pre-filled so the model continues it', () => {
+  const recent = ['First old paragraph.', 'Middle paragraph here.', 'She opened the door and'].join('\n\n');
+  const r = pb.build({ rules: 'RULES-X', exemplars: ['EXEMPLAR-X'], codex: [{ name: 'Mara', text: 'CODEX-X' }], summary: 'SUMMARY-X', card: 'CARD-X', nextBeat: 'NEXT-X', recent, template: 'mistral' });
+  const at = s => r.prompt.indexOf(s);
+  assert.ok(at('RULES-X') < at('EXEMPLAR-X') && at('EXEMPLAR-X') < at('CODEX-X') && at('CODEX-X') < at('SUMMARY-X') && at('SUMMARY-X') < at('CARD-X') && at('CARD-X') < at('Middle paragraph'), r.prompt);
+  assert.ok(r.prompt.includes('NEXT-X'));
+  assert.ok(r.prompt.endsWith('She opened the door and'), JSON.stringify(r.prompt.slice(-60)));
+  assert.equal(r.prefill, 'She opened the door and');
+  assert.ok(at('[/INST]') < at('She opened the door and'));
+});
+
+test('recent prose is cut from the front, never the end', () => {
+  const r = pb.build({ rules: 'r', card: 'c', recent: Array.from({ length: 80 }, (_, i) => para(100, `P${i}`)).join('\n\n'), template: 'chatml' });
+  assert.ok(r.prompt.includes('P79 ') && !r.prompt.includes('P0 '));
+});
+
+test('templates: Mistral/Nemo use [INST], others ChatML; a template per model wins', () => {
+  assert.equal(pb.templateFor('mistral-nemo:12b-instruct-2407-q5_K_M'), 'mistral');
+  assert.equal(pb.templateFor('qwen3:14b'), 'chatml');
+  assert.equal(pb.templateFor('qwen3:14b', { 'qwen3:14b': 'mistral' }), 'mistral');
+  const c = pb.build({ rules: 'r', card: 'c', recent: 'Hello there.', template: 'chatml' });
+  assert.match(c.prompt, /^<\|im_start\|>system\n/);
+  assert.ok(c.prompt.endsWith('<|im_start|>assistant\nHello there.'));
+});
+
+test('beats: 2–4 per scene, 400–700 words each, even when the card asks for something else', () => {
+  assert.deepEqual(pb.beats({ words: 3000, beats: [] }).map(b => b.words), [700, 700, 700, 700]);
+  assert.deepEqual(pb.beats({ words: 300, beats: [] }).map(b => b.words), [400, 400]);
+  const b = pb.beats({ words: 1500, beats: [{ goal: 'a', words: 100 }, { goal: 'b', words: 2000 }, { goal: 'c', words: 500 }, { goal: 'd', words: 500 }, { goal: 'e', words: 500 }] });
+  assert.equal(b.length, 4);
+  assert.deepEqual(b.map(x => x.words), [400, 700, 500, 500]);
+  assert.deepEqual(b.map(x => x.goal), ['a', 'b', 'c', 'd e']);
+});
+
+// ---------- a whole chapter offline ----------
+function novelFixture() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-dir-'));
+  const novel = createNovel(dir);
+  novel.store('setup.json', { title: 'The Keeper', lists: {
+    characters: [{ name: 'Mara Venn', fields: { age: '29', look: 'tall, scarred hands', voice: 'dry' } }, { name: 'Teodor Hale', fields: { age: '34', look: 'broad, bearded' } }],
+    banned: [{ name: 'tapestry of emotions', fields: {} }],
+  } });
+  novel.store('roadmap.json', { nodes: [{ id: 'ch-mara', kind: 'character', title: 'Mara Venn', aliases: ['Mara'], summary: 'Keeper of the light.' }, { id: 'ch-teo', kind: 'character', title: 'Teodor Hale', aliases: ['Teo'], summary: 'Smuggler.' }] });
+  novel.writeData('brief.md', '# Brief\n\nPOV: Mara, close third, past tense. British spelling.');
+  novel.store('chapter-log.json', [{ number: 1, title: 'Storm', summary: 'Teo washes ashore and Mara hides him.', words: 2000 }]);
+  novel.write(`${novel.chapterFolder() === '.' ? '' : novel.chapterFolder() + '/'}01 Storm.md`.replace(/^\//, ''), '# Storm\n\n' + Array.from({ length: 10 }, (_, i) => para(150, `Old${i}`)).join('\n\n'));
+  return novel;
+}
+
+const PLAN = {
+  title: 'The Lamp Room',
+  scenes: [
+    { summary: 'Mara questions Teo in the lamp room.', cast: ['Mara', 'Teo'], mature: 'none', words: 1500, beats: [{ goal: 'Mara finds the wound', words: 500 }, { goal: 'Teo lies', words: 500 }, { goal: 'She sees through it', words: 500 }] },
+    { summary: 'The revenue cutter arrives.', cast: ['Mara'], mature: 'violence', words: 1500, beats: [{ goal: 'Lights on the water', words: 500 }, { goal: 'Mara signals', words: 500 }, { goal: 'Shots', words: 500 }] },
+    { summary: 'Aftermath; Mara decides to keep him.', cast: ['Mara', 'Teo'], mature: 'none', words: 1500, beats: [{ goal: 'Silence', words: 500 }, { goal: 'The choice', words: 500 }, { goal: 'The hook', words: 500 }] },
+  ],
+};
+
+function stubs(o = {}) {
+  const calls = { direct: [], write: [] };
+  return {
+    calls,
+    deps: {
+      direct: async input => { calls.direct.push(input); return o.plan || PLAN; },
+      write: async req => { calls.write.push(req); return o.write ? o.write(req, calls.write.length) : para(500, `Beat${calls.write.length}`); },
+      helper: async () => ({ minorRisk: 'none' }),
+      model: 'mistral-nemo:12b',
+      ...o.deps,
+    },
+  };
+}
+
+test('a full chapter is drafted offline: one director call, 9 beat calls, about 4,500 words, nothing saved', async () => {
+  const novel = novelFixture();
+  const before = novel.allMarkdown().sort();
+  const { calls, deps } = stubs();
+  const r = await director.draftChapter(novel, { note: 'make it tense' }, deps);
+  assert.equal(calls.direct.length, 1);
+  assert.equal(calls.write.length, 9);
+  assert.equal(r.title, 'The Lamp Room');
+  assert.equal(r.scenes.length, 3);
+  assert.ok(r.words >= 4400 && r.words <= 4600, String(r.words));
+  assert.equal((r.text.match(/\* \* \*/g) || []).length, 2, 'scene breaks between scenes');
+  assert.ok(r.scenes.every(s => s.beats.every(b => b.model === 'mistral-nemo:12b' && b.provenance === 'ai-generated')));
+  assert.deepEqual(novel.allMarkdown().sort(), before, 'no chapter file was created or changed');
+});
+
+test('every beat prompt is raw, within 16K, has no ban list, and continues the text written so far', async () => {
+  const novel = novelFixture();
+  const { calls, deps } = stubs();
+  await director.draftChapter(novel, {}, deps);
+  for (const [i, w] of calls.write.entries()) {
+    assert.equal(w.raw, true);
+    assert.equal(w.options.num_ctx, 16384);
+    assert.ok(w.tokens + w.options.num_predict <= 16384, `beat ${i}`);
+    assert.ok(w.options.num_predict >= 1500 && w.options.num_predict <= 2500, String(w.options.num_predict));
+    assert.ok(w.options.temperature >= 0.85 && w.options.temperature <= 1 && w.options.min_p === 0.05 && w.options.top_k === 0 && w.options.top_p === 1);
+    assert.ok(!/tapestry of emotions/i.test(w.prompt), 'banned phrases are enforced elsewhere, never listed in the prompt');
+    assert.ok(w.prompt.includes('Keeper of the light.'), 'codex entry matched by alias');
+  }
+  assert.ok(calls.write[1].prompt.includes('Beat1 '), 'beat 2 sees beat 1');
+  assert.ok(calls.write[0].prompt.includes('Old9 '), 'the first beat sees the end of the previous chapter');
+  assert.ok(calls.write[2].prompt.includes('Lights on the water'), "the last beat of a scene sees the next scene's first beat");
+});
+
+test('the director gets brief, log and cards to make, but never the local writer\'s prose', async () => {
+  const novel = novelFixture();
+  const { calls, deps } = stubs();
+  await director.draftChapter(novel, { note: 'make it tense' }, deps);
+  const d = calls.direct[0];
+  assert.equal(d.guard.purpose, 'scene-cards');
+  assert.ok(d.prompt.includes('make it tense') && d.prompt.includes('Teo washes ashore'));
+  assert.ok(!/Beat\d/.test(JSON.stringify(d)));
+});
+
+// ---------- the minor gate around every beat ----------
+const SEXUAL = { title: 'Night', scenes: [{ summary: 'Mara and Teo, finally.', cast: ['Mara', 'Teo'], mature: 'sexual', words: 1000, beats: [{ goal: 'a', words: 500 }, { goal: 'b', words: 500 }] }] };
+
+test('sexual scene: the gate runs before and after each beat, explicit output is registered for claudeGuard', async () => {
+  const novel = novelFixture();
+  const asked = [];
+  const { calls, deps } = stubs({ plan: SEXUAL, deps: { helper: async t => { asked.push(t); return { minorRisk: 'none' }; } } });
+  const r = await director.draftChapter(novel, {}, deps);
+  assert.equal(calls.write.length, 2);
+  assert.ok(calls.write.every(w => w.private === true), 'the writer is told to stay on this PC');
+  assert.equal(asked.length, 4, 'before + after for each of 2 beats');
+  assert.ok(guard.Firewall.forNovel(novel).match(r.scenes[0].beats[0].text) != null, 'explicit output is fenced off from Claude');
+});
+
+test('sexual scene with a 17-year-old in the bible: blocked before any writing', async () => {
+  const novel = novelFixture();
+  const s = novel.load('setup.json');
+  s.lists.characters[1].fields.age = '17';
+  novel.store('setup.json', s);
+  const { calls, deps } = stubs({ plan: SEXUAL });
+  await assert.rejects(director.draftChapter(novel, {}, deps), e => e.code === 'MINOR_GATE' && /Teodor Hale/.test(e.message));
+  assert.equal(calls.write.length, 0);
+  assert.equal(novel.load('inkwright/minor-gate-log.json').events.at(-1).stage, 'before');
+});
+
+test('sexual scene whose output signals a minor: the beat is discarded unsaved and nothing is returned', async () => {
+  const novel = novelFixture();
+  const before = novel.allMarkdown().sort();
+  const { deps } = stubs({ plan: SEXUAL, write: () => 'She remembered being a teenager. ' + words(400) });
+  await assert.rejects(director.draftChapter(novel, {}, deps), e => e.code === 'MINOR_GATE');
+  assert.deepEqual(novel.allMarkdown().sort(), before);
+  const log = JSON.stringify(novel.load('inkwright/minor-gate-log.json'));
+  assert.ok(log.includes('"after"') && !log.includes('teenager'));
+});
+
+test('an unknown content level from the director fails closed', async () => {
+  const novel = novelFixture();
+  const plan = { title: 'x', scenes: [{ ...SEXUAL.scenes[0], mature: 'spicy' }] };
+  const { calls, deps } = stubs({ plan });
+  await assert.rejects(director.draftChapter(novel, {}, deps), e => e.code === 'MINOR_GATE');
+  assert.equal(calls.write.length, 0);
+});
+
+test('cancelling stops between beats', async () => {
+  const novel = novelFixture();
+  const ac = new AbortController();
+  const { calls, deps } = stubs({ write: (_r, n) => { if (n === 2) ac.abort(); return para(500, 'x'); } });
+  await assert.rejects(director.draftChapter(novel, {}, { ...deps, signal: ac.signal }), e => e.cancelled === true);
+  assert.equal(calls.write.length, 2);
+});
+
+// ---------- the real local writer: Ollama /api/generate in raw mode ----------
+function fakeOllama(handler) {
+  return new Promise(resolve => {
+    const seen = [];
+    const srv = http.createServer((req, res) => {
+      let body = '';
+      req.on('data', d => (body += d));
+      req.on('end', () => { const j = body ? JSON.parse(body) : null; seen.push({ url: req.url, body: j }); handler(req, res, j); });
+    }).listen(0, '127.0.0.1', () => resolve({ host: `http://127.0.0.1:${srv.address().port}`, seen, close: () => srv.close() }));
+  });
+}
+
+test('ollama.generate streams a raw completion and returns text and token counts', async () => {
+  const f = await fakeOllama((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/x-ndjson' });
+    res.end(['{"response":" and the","done":false}', '{"response":" wind came in.","done":false}', '{"response":"","done":true,"done_reason":"stop","eval_count":7,"prompt_eval_count":120}'].join('\n') + '\n');
+  });
+  try {
+    const got = [];
+    const r = await ollama.generate(f.host, { model: 'nemo', prompt: 'P', options: { num_ctx: 16384 }, onToken: t => got.push(t) });
+    assert.deepEqual(r, { text: ' and the wind came in.', evalCount: 7, promptEvalCount: 120, doneReason: 'stop' });
+    assert.equal(got.join(''), ' and the wind came in.');
+    const b = f.seen[0].body;
+    assert.equal(f.seen[0].url, '/api/generate');
+    assert.equal(b.raw, true);
+    assert.equal(b.think, false);
+    assert.equal(b.stream, true);
+    assert.equal(b.options.num_ctx, 16384);
+  } finally { f.close(); }
+});
+
+test('localWriter refuses a remote host or a cloud model for a private (sexual) beat', async () => {
+  const w = director.localWriter({ host: 'http://192.168.0.9:11434', model: 'nemo', generate: async () => ({ text: 'x' }) });
+  await assert.rejects(w({ prompt: 'p', options: {}, private: true }), e => e.code === 'MATURE_REMOTE');
+  const c = director.localWriter({ host: 'http://127.0.0.1:11434', model: 'gpt-oss:120b-cloud', generate: async () => ({ text: 'x' }) });
+  await assert.rejects(c({ prompt: 'p', options: {}, private: true }), e => e.code === 'MATURE_REMOTE');
+  const ok = director.localWriter({ host: 'http://192.168.0.9:11434', model: 'nemo', generate: async () => ({ text: 'fine' }) });
+  assert.equal(await ok({ prompt: 'p', options: {}, private: false }), 'fine');
+});

@@ -9,6 +9,7 @@
 // fingerprint, or names a flagged file as one of its scenes, is stopped before Claude starts. The guard fails
 // closed: if it can't read the flags or a flagged file, the call is stopped too.
 const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 const { appError } = require('../storage/atomic.cjs');
 
@@ -34,8 +35,16 @@ function fingerprints(text) {
 
 /** @param {any} novel @returns {MatureFile} */
 function load(novel) {
-  const m = novel.load(STORE, null);
-  if (m == null) return { version: 1, files: {}, explicit: [] };
+  const damaged = () => appError('CLAUDE_BLOCKED', 'The list of explicit chapters (.margin/inkwright/mature.json) is damaged and has no backup, so nothing is sent to Claude and explicit chapters are not exported. A copy was kept next to it as mature.json.corrupt-…: restore it, or delete that copy and mark your explicit chapters again.');
+  const m = novel.load(STORE, null, () => { throw damaged(); });
+  if (m == null) {
+    // Missing list: fine for a new novel, but if a damaged copy sits next to it, the flags were lost (fail closed).
+    /** @type {string[]} */
+    let names = [];
+    try { names = fs.readdirSync(path.join(novel.dir, path.dirname(STORE))); } catch { /* no folder yet: nothing was ever flagged */ }
+    if (names.some(n => n.startsWith(`${path.basename(STORE)}.corrupt-`))) throw damaged();
+    return { version: 1, files: {}, explicit: [] };
+  }
   if (typeof m !== 'object' || typeof m.files !== 'object' || !Array.isArray(m.explicit ?? [])) {
     throw appError('CLAUDE_BLOCKED', 'The list of explicit chapters (.margin/inkwright/mature.json) is damaged, so nothing is sent to Claude until it is fixed.');
   }
