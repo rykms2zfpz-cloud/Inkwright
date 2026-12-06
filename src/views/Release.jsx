@@ -12,7 +12,7 @@ export function ReleasePlan({ notify }) {
   const [stats, setStats] = useState(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- load once on mount
   useEffect(() => { call('release.state').then(r => { setS(r); setTiers(r.tierSettings); }).catch(e => notify(e.message, 'error')); }, []);
-  if (!s) return <p className="muted">Loading…</p>;
+  if (!s) return <><section className="card health" data-tour="release-health"><h2>Buffer health</h2><p className="muted">Loading…</p></section><section className="card" data-tour="release-tiers"><h2>Patreon tiers</h2></section></>;   // the tour finds the cards at once
   const save = t => { setTiers(t); call('release.tiers', t).then(setS).catch(e => notify(e.message, 'error')); };
   const importCsv = async () => {
     const [f] = await call('dialog.files', 'Stats export (CSV)', ['csv', 'txt']);
@@ -58,7 +58,7 @@ export function StubPlanner({ notify }) {
   const [s, setS] = useState(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- load once on mount
   useEffect(() => { call('release.state').then(setS).catch(e => notify(e.message, 'error')); }, []);
-  if (!s) return <p className="muted">Loading…</p>;
+  if (!s) return <section className="card stub" data-tour="stub-planner"><h2>Stub Planner: going exclusive with Kindle</h2><p className="muted">Loading…</p></section>;
   const st = s.stub, p = s.stubPlan;
   const set = patch => call('release.stub', patch).then(setS).catch(e => notify(e.message, 'error'));
   const copyNotice = async () => { await navigator.clipboard.writeText(p.notice); notify('Stub notice copied. Paste it into the first chapter you take down.'); };
@@ -94,7 +94,7 @@ export function StubPlanner({ notify }) {
 export function Compliance() {
   const [s, setS] = useState(null);
   useEffect(() => { call('release.state').then(setS).catch(() => setS(null)); }, []);
-  if (!s) return null;
+  if (!s) return <section className="card compliance" data-tour="compliance"><h2>Platform rules</h2><p className="muted">Loading…</p></section>;
   const c = s.compliance;
   return (
     <section className="card compliance" data-tour="compliance">

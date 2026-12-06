@@ -206,10 +206,13 @@ test('tour chapter "Make a cover" runs end to end', async () => {
   } finally { await app.close(); }
 });
 
-// M10 (HANDOFF 16.4): the "Plan your releases" chapter opens the right Publish tab for every step.
-test('tour chapter "Plan your releases" runs end to end', async () => {
+// M10 (HANDOFF 16.4): the "Plan your releases" chapter opens the right Publish tab for every step. The CPU is slowed
+// down 6×, like a busy CI machine: the tab loads its data after the tour starts looking for the target.
+test('tour chapter "Plan your releases" runs end to end, also on a slow machine', async () => {
   const { app, page, userData } = await launch({ width: 1600, height: 960 });
   try {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
     await page.keyboard.press('Control+K');
     await page.keyboard.type('Tour: Plan your releases');
     await page.keyboard.press('Enter');
