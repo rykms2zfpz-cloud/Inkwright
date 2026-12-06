@@ -13,6 +13,7 @@ const DEFAULTS = {
   ollamaHost: 'http://127.0.0.1:11434',
   ollamaModel: '',                // the writer model (prose)
   helperModel: '',                // checks and summaries; '' = the writer model does both (no swaps)
+  monetize: true,                 // the book earns money (Patreon, KDP): hide non-commercial models (Part 14)
   brainstormBlind: false,         // hide which model wrote each brainstorm card (HANDOFF 2.2)
   numCtx: 16384,                  // Nemo-class models stay coherent to ~16K (RULER), HANDOFF Part 4 #3
   temperature: 0.85,

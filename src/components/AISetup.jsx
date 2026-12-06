@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { asButton } from '../keyboard.js';
 import { call } from '../api.js';
 import { loadedText, modelLine } from '../ollamaInfo.js';
+import ModelAdvisor from './ModelAdvisor.jsx';
 
 export function AIBadge({ ai, settings, onClick }) {
   if (!ai) return <div className="ai-badge muted" {...asButton} onClick={onClick}>Checking AI…</div>;
@@ -87,8 +88,13 @@ function LocalModels({ ctx }) {
   const [busy, setBusy] = useState(false);
   const [pull, setPull] = useState('');
   const recheck = async () => { setBusy(true); await refreshAI(); setBusy(false); };
+  const [advise, setAdvise] = useState(false);
   return (
     <div data-tour="local-models">
+      <div className="advisor-box" data-tour="recommend">
+        <button onClick={() => setAdvise(a => !a)} aria-expanded={advise}>{advise ? 'Hide recommendations' : 'Recommend models for my PC'}</button>
+        {advise && <ModelAdvisor ctx={ctx} />}
+      </div>
       <div className="status-box">
         {!ai ? <p>Checking…</p> : !ai.ollama?.running ? (
           <>
