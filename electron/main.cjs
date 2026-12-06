@@ -301,6 +301,7 @@ function comfyInstalls() {
   return c.detect({ folders: [s.comfyPath, ...c.commonFolders()].filter(Boolean) });
 }
 const comfyLog = () => path.join(app.getPath('userData'), 'logs', 'comfyui.log');
+const comfyPidFile = () => path.join(app.getPath('userData'), 'comfyui.pid.json');
 async function comfyBase(/** @type {(m: string) => void} */ onStage) {
   const c = require('./comfy/client.cjs');
   const base = settings.get().comfyHost || c.DEFAULT;
@@ -308,7 +309,7 @@ async function comfyBase(/** @type {(m: string) => void} */ onStage) {
   if (p.running) return base;
   const inst = comfyInstalls()[0];
   if (!inst) throw new Error('ComfyUI was not found on this PC. Pick its folder in Settings › Images, or install ComfyUI Desktop from comfy.org.');
-  return c.start(inst, { port: Number(new URL(base).port) || 8188, onStage, logFile: comfyLog() });
+  return c.start(inst, { port: Number(new URL(base).port) || 8188, onStage, logFile: comfyLog(), pidFile: comfyPidFile() });
 }
 
 // ---------- covers (M9): rendered in a hidden offscreen window with the shipped fonts ----------
@@ -1085,6 +1086,8 @@ app.whenReady().then(() => {
     { label: 'Help', submenu: [{ label: 'Claude Code sign-in help', click: () => shell.openExternal('https://docs.claude.com/en/docs/claude-code/setup') }, { label: 'Ollama', click: () => shell.openExternal('https://ollama.com/download') }] },
   ]));
   createWindow();
+  // a ComfyUI that the last run started and couldn't stop (crash, killed): stop exactly that one (never the author's own)
+  require('./comfy/orphan.cjs').cleanup(comfyPidFile()).then(r => { if (r === 'stopped') console.log('[inkwright] stopped the ComfyUI left over from the last run'); }).catch(() => {});
   if (settings.get().autoUpdate !== false) setTimeout(() => checkForUpdates(false), 4000);
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
