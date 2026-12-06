@@ -50,6 +50,16 @@ test('md: fiction markdown to HTML', () => {
   assert.match(h, /<em>Soft<\/em> and <strong>hard<\/strong>/);
 });
 
+test('md: a fenced block (```system or ```) is a System window; the fence marks never reach the reader', () => {
+  const h = md.toHTML('Before.\n\n```system\n[Skill gained: Lamplight]\nLevel 3 -> 4 *not italic*\n```\n\nAfter.');
+  assert.ok(!h.includes('```'), h);
+  assert.match(h, /<pre class="system">\[Skill gained: Lamplight\]\nLevel 3 -&gt; 4 \*not italic\*<\/pre>/);
+  assert.match(h, /<p>After\.<\/p>/);
+  const box = md.toHTML('```\n┌──┐\n│ A │\n└──┘\n```');
+  assert.equal(box, '<pre class="system">┌──┐\n│ A │\n└──┘</pre>');
+  assert.match(md.toHTML('```\nnever closed'), /<pre class="system">never closed<\/pre>/);
+});
+
 test('lint: finds anti-AI patterns', () => {
   const issues = lint.check('A testament to her will. She felt sad. Her voice was barely above a whisper. It was not fear, but rage.', 0, {});
   const rules = issues.map(i => i.rule);
