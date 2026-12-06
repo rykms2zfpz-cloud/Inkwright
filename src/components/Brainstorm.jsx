@@ -17,7 +17,8 @@ export default function Brainstorm({ ctx, card, onActive }) {
   const [value, setValue] = useState('');
   const [edit, setEdit] = useState(null);
   const [stats, setStats] = useState(null);
-  const blind = !!settings.brainstormBlind;
+  // shown at once, saved in the background (a controlled checkbox that waits for the save feels stuck)
+  const [blind, setBlind] = useState(!!settings.brainstormBlind);
   const running = job?.kind === 'brainstorm' && job.status === 'running';
   const busy = job?.status === 'running';
   const dRef = useRef(d);
@@ -64,7 +65,7 @@ export default function Brainstorm({ ctx, card, onActive }) {
     <div className="bs start" data-tour="brainstorm">
       <button disabled={busy} onClick={() => run(call('brainstorm.start', { topic: card.topic, question: card.question, problem: card.problem, wildness: wild, blind }))}>Brainstorm 8 ideas</button>
       <label className="row small">Wildness<select value={wild} onChange={e => setWild(e.target.value)}>{WILD.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-      <label className="check small" title="Hide which model wrote each card, so you pick by the idea alone"><input type="checkbox" checked={blind} onChange={e => saveSettings({ brainstormBlind: e.target.checked })} /> Blind</label>
+      <label className="check small" title="Hide which model wrote each card, so you pick by the idea alone"><input type="checkbox" checked={blind} onChange={e => { setBlind(e.target.checked); saveSettings({ brainstormBlind: e.target.checked }); }} /> Blind</label>
     </div>
   );
 
