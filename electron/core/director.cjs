@@ -84,13 +84,6 @@ function context(novel, pending = []) {
   return { title: setup.title || novel.title(), brief, rules, codex: codexEntries, exemplars, summary, logText, prevText, nextNumber: chapters.length + pending.length + 1 };
 }
 
-/** Codex entries named (or aliased) in a text, most-mentioned first. @param {{ name: string, aliases: string[], text: string }[]} codex @param {string} text */
-function matchCodex(codex, text) {
-  const low = text.toLowerCase();
-  return codex.map(c => ({ c, hits: [c.name, ...c.aliases].filter(a => a && a.length > 1).reduce((n, a) => n + low.split(a.toLowerCase()).length - 1, 0) }))
-    .filter(x => x.hits > 0).sort((a, b) => b.hits - a.hits).map(x => ({ name: x.c.name, text: x.c.text }));
-}
-
 /** @param {any} s @param {number} i @param {number} n */
 function cardText(s, i, n) {
   return [`Scene ${i + 1} of ${n}: ${s.summary}`, s.pov && `POV: ${s.pov}`, s.place && `Place: ${s.place}`, (s.cast || []).length && `Cast: ${s.cast.join(', ')}`,
@@ -267,4 +260,4 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
   };
 }
 
-module.exports = { draftChapter, localWriter, koboldWriter, realDeps, context, matchCodex, CARD_SCHEMA, SAMPLER };
+module.exports = { draftChapter, localWriter, koboldWriter, realDeps, context, CARD_SCHEMA, SAMPLER };

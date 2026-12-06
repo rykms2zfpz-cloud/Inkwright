@@ -27,7 +27,6 @@ function antiAISheet() {
 }
 
 function genreModules() { return cut(W(), '### Genre modules', '### Serial practices'); }
-function serialPractices() { return cut(W(), '### Serial practices', '### Data schema'); }
 
 const bannedNames = ['Elara', 'Elena', 'Clara', 'Lyra', 'Kael', 'Kaelen', 'Theron', 'Seraphine', 'Thorne', 'Vance', 'Voss', 'Aria', 'Nova', 'Luna', 'Sage', 'Zephyr', 'Rowan', 'Eldoria', 'Whispering Woods', 'Shadowfell'];
 const bannedWords = ['tapestry', 'testament', 'delve', 'symphony of', 'kaleidoscope', 'myriad', 'plethora', 'intricate', 'pivotal', 'profound', 'palpable', 'visceral', 'undeniable', 'resonate', 'embark', 'unwavering', 'beacon', 'crucible', 'labyrinthine', 'ethereal', 'a sense of'];
@@ -50,4 +49,4 @@ function areas() {
   ];
 }
 
-module.exports = { cut, ref, antiAISheet, genreModules, serialPractices, bannedNames, bannedWords, areas };
+module.exports = { cut, ref, antiAISheet, genreModules, bannedNames, bannedWords, areas };

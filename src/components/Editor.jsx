@@ -78,7 +78,7 @@ export function toEditorMarkdown(md) {
   flush();
   return out.join('\n');
 }
-export function fromEditorMarkdown(md) {
+function fromEditorMarkdown(md) {
   return String(md).replace(/```system\n([\s\S]*?)\n?```/g, (_, body) => body);
 }
 

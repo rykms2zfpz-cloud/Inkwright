@@ -72,7 +72,7 @@ function OvernightBox({ ctx, disabled }) {
   const [limit, setLimit] = useState(settings?.nightTempLimit || 83);
   const [clips, setClips] = useState(false);
   const load = () => call('night.state').then(setSt).catch(() => setSt(null));
-  useEffect(() => { load(); }, [job?.status, job?.id, ctx.novel.root]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [job?.status, job?.id, ctx.novel.root]);
   const running = st?.running || (job?.kind === 'overnight' && job.status === 'running');
   const busy = job?.status === 'running';
   const r = st?.run;

@@ -16,7 +16,7 @@ export function ContinuityBox({ ctx, rel }) {
   const [check, setCheck] = useState(null);
   const [flashback, setFlashback] = useState(false);
   const load = () => call('continuity.state').then(setS).catch(() => setS(null));
-  useEffect(() => { load(); setCheck(null); }, [novel.chapters.length, rel]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); setCheck(null); }, [novel.chapters.length, rel]);
   const run = p => p.then(load).catch(e => notify(e.message, 'error'));
   if (!s) return null;
   const ents = Object.values(s.entities || {});
