@@ -512,6 +512,28 @@ const api = {
   'window.info': () => ({ mica: MICA, titleBar: windowState.TITLE_BAR }),
   'window.title': title => { if (win && !win.isDestroyed()) win.setTitle(String(title || 'Inkwright').slice(0, 200)); return true; },
   'ai.status': () => llm.status(),
+  // first-start check (ADR 030): reads only; installs one program from the fixed list when the author clicks
+  'setup.check': async () => {
+    const sc = require('./core/setupCheck.cjs');
+    if (process.env.INKWRIGHT_E2E) return sc.check(JSON.parse(process.env.INKWRIGHT_SETUP_FACTS || '{}'));   // tests never probe the real PC
+    const hw = await hardware.detect();
+    const c = require('./comfy/client.cjs');
+    const [st, winget, probe] = await Promise.all([llm.status(), sc.hasWinget(), c.probe(settings.get().comfyHost || c.DEFAULT).catch(() => ({ running: false }))]);
+    const inst = comfyInstalls()[0];
+    let imageModels = inst ? sc.imageModelsIn(inst.root) : [];
+    if (probe.running) {
+      try { const m = await c.models(settings.get().comfyHost || c.DEFAULT); const art = require('./comfy/art.cjs'); imageModels = [...new Set(Object.keys(art.STYLES).flatMap(st => art.runnable(m, { style: st, monetizing: false }).map((/** @type {any} */ x) => x.title)))]; } catch { /* keep the folder scan */ }
+    }
+    return sc.check({ hw, advice: hardware.adviceFor(hw), winget, claude: st.claude,
+      ollama: { running: st.ollama.running, installed: st.ollama.running || sc.ollamaInstalled(), models: st.ollama.models },
+      comfy: { installed: !!inst || probe.running, root: inst?.root || settings.get().comfyHost || c.DEFAULT, imageModels } });
+  },
+  'setup.install': (/** @type {string} */ id) => jobs.start('setup', async job => {
+    const sc = require('./core/setupCheck.cjs');
+    const runner = /** @type {any} */ (globalThis).inkwrightTest?.setupRunner || sc.run;
+    job.result = await sc.install(id, { runner, onStage: m => job.setStage(m) });
+    job.setStage(`${job.result.title} is installed.`);
+  }).snapshot(),
   'claude.login': () => { claude.login(); return true; },
   'ollama.start': () => ollama.ensureRunning(),
   'kobold.status': async () => { const k = require('./ai/providers/koboldcpp.cjs'); const host = settings.get().koboldHost; const version = await k.version(host); return { host, version, model: version ? await k.model(host) : null }; },

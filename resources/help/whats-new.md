@@ -1,6 +1,7 @@
 # What's new
 
 ## 0.13.0
+- **Programs on this PC**: the first step of the setup (and Settings › Programs) shows which programs Inkwright works best with are installed (Ollama and a writer model, Claude Code, ComfyUI and an image model) and installs the missing ones with one click. New tour step: **Programs on this PC**.
 - **Reference pictures in story moments**: when a character has a reference picture and FLUX.2 [klein] 4B is installed (Images › Models), a story moment keeps their face. Without it, people are described as before.
 
 ## 0.12.0

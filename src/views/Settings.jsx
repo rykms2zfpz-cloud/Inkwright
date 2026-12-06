@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { call, on } from '../api.js';
 import AISetup from '../components/AISetup.jsx';
+import SetupCheck from '../components/SetupCheck.jsx';
 import { THEMES } from '../theme.js';
 import { LAYOUTS, UI_SIZES } from '../layout.js';
 
@@ -56,6 +57,7 @@ export default function Settings({ ctx }) {
   return (
     <div className="page narrow">
       <h1>Settings</h1>
+      <section className="card" data-tour="setup-check"><h2>Programs</h2><SetupCheck ctx={ctx} /></section>
       <section className="card"><h2>AI</h2><AISetup ctx={ctx} /></section>
       {claude ? (
         <section className="card">

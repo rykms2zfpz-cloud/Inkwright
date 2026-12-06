@@ -424,6 +424,13 @@ webview { display: inline-flex; }
 .wizard .steps li.on { background: var(--accent); color: #fff; font-weight: 600; } .wizard .steps li.done { color: var(--ink); }
 .wizard-body { padding: 8px 28px 16px; overflow: auto; font-size: 16px; }
 .wizard-body .hw { line-height: 1.8; }
+.setup-list { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 6px; }
+.setup-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.setup-item .tag { margin-left: 6px; }
+.setup-mark { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--panel2); }
+.setup-item.ok .setup-mark { background: var(--ok); color: var(--panel); }
+.setup-item.recommended .setup-mark { background: var(--warn); color: var(--panel); }
+.setup-summary { margin: 4px 0; }
 .wizard footer { padding: 14px 28px; border-top: 1px solid var(--line); }
 .wizard .start-choices button { font-size: 16px; padding: 12px 20px; }
 
