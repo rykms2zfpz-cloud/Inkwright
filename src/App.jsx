@@ -1,14 +1,14 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, lazy, Suspense } from 'react';
 import { asButton, nextRegion, REGIONS } from './keyboard.js';
 import { call, on } from './api.js';
 import Home from './views/Home.jsx';
-import Planner from './views/Planner.jsx';
-import Write from './views/Write.jsx';
-import Roadmap from './views/Roadmap.jsx';
-import StyleLab from './views/StyleLab.jsx';
-import Notes from './views/Notes.jsx';
-import Publish from './views/Publish.jsx';
-import Book from './views/Book.jsx';
+const Planner = lazy(() => import('./views/Planner.jsx'));
+const Write = lazy(() => import('./views/Write.jsx'));
+const Roadmap = lazy(() => import('./views/Roadmap.jsx'));
+const StyleLab = lazy(() => import('./views/StyleLab.jsx'));
+const Notes = lazy(() => import('./views/Notes.jsx'));
+const Publish = lazy(() => import('./views/Publish.jsx'));
+const Book = lazy(() => import('./views/Book.jsx'));
 import Settings from './views/Settings.jsx';
 import JobDock from './components/JobDock.jsx';
 import { AIBadge } from './components/AISetup.jsx';
@@ -16,7 +16,7 @@ import { applyTheme, nativeSource } from './theme.js';
 import { isUltrawide, LAYOUTS, UI_SIZES } from './layout.js';
 import Palette from './components/Palette.jsx';
 import Tour from './components/Tour.jsx';
-import Help from './views/Help.jsx';
+const Help = lazy(() => import('./views/Help.jsx'));
 import { TOURS } from './tour/tours.js';
 import { HELP_PAGES, VIEW_HELP as HELP_FOR, whatsNewNote } from './help.js';
 import Wizard from './components/Wizard.jsx';
@@ -214,6 +214,7 @@ export default function App() {
             <button className="link" title="Hide until the novel is opened again" onClick={() => setDismissed(d => new Set(d).add(w.key))}>Hide</button>
           </div>
         ))}
+        <Suspense fallback={<div className="view-loading" aria-busy="true" />}>
         {view === 'home' && <Home ctx={ctx} onOpen={opened} />}
         {view === 'settings' && <Settings ctx={ctx} />}
         {view === 'help' && <Help page={helpPage} setPage={setHelpPage} tours={TOURS} progress={settings.tour || {}} onTour={startTour} onWizard={() => saveSettings({ onboarded: false })} />}
@@ -224,6 +225,7 @@ export default function App() {
         {novel && view === 'notes' && <Notes ctx={ctx} />}
         {novel && view === 'publish' && <Publish ctx={ctx} />}
         {novel && view === 'book' && <Book ctx={ctx} />}
+        </Suspense>
       </main>
       <JobDock job={job} ctx={ctx} open={dockOpen} setOpen={setDockOpen} />
       <footer className="statusbar">

@@ -446,3 +446,4 @@ webview { display: inline-flex; }
 .tour-row { padding: 6px 0; border-bottom: 1px solid var(--line); }
 @container main (max-width: 800px) { .help-view { grid-template-columns: 1fr; } .help-nav { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--line); } }
 .statusbar .whats-new { font-size: 13px; padding: 0 4px; }
+.view-loading { height: 100%; }
