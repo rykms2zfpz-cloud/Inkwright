@@ -149,3 +149,11 @@ test("Image bake-off (ADR 027) is in the Images help, the pictures tour and What
   const { TOURS } = await import('../src/tour/tours.js');
   expect(TOURS.flatMap(t => t.steps).map(s => s.target)).toContain('images-bakeoff');
 });
+
+test("A+ content (ADR 028) is in the Book help, the covers tour and What's new 0.12.0", async () => {
+  const b = read('book');
+  for (const f of ['## A+ content', 'Export for A+', '2 MB', '300 DPI', 'Check your A+ text', 'A+ Content Manager']) expect(b).toContain(f);
+  expect(read('whats-new')).toContain('A+ content');
+  const { TOURS } = await import('../src/tour/tours.js');
+  expect(TOURS.find(t => t.id === 'covers').steps.map(s => s.target)).toContain('aplus');
+});

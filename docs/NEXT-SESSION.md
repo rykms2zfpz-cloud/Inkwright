@@ -35,7 +35,8 @@
 | M11 part 3 | merged (PR #27): crash reports (ADR 025): redacted, kept on this PC, Settings › Crash reports (look, copy, delete), notice on next start; nothing is sent |
 | After M11 | merged: PR #28 (left-over ComfyUI cleanup, a Linux/macOS safety net), PR #29 (nightly perf window size; GitHub numbers in ADR 024), PR #31 (nightly typing budget 24 ms on GitHub's slower runner only: it measured 15.7 and 16.3 ms on the same code) |
 | Later polish 1 | series branding presets (ADR 026): Book › Cover studio › Series look; preset on the PC + copy in `.margin/inkwright/covers/series.json`, accent per book, drift check, read-only series overview; version 0.12.0 (PR #32) |
-| Later polish 2 | image bake-off (ADR 027): Images › Image bake-off; blind pairs of pictures from 2–4 installed models of one style, image Elo + seconds per picture in the profile, the winner goes first for the style (`settings.imageModels`). Checked live: Z-Image Turbo GGUF vs Juggernaut XL, 4 pictures in ~70 s |
+| Later polish 2 | image bake-off (ADR 027): Images › Image bake-off; blind pairs of pictures from 2–4 installed models of one style, image Elo + seconds per picture in the profile, the winner goes first for the style (`settings.imageModels`). Checked live: Z-Image Turbo GGUF vs Juggernaut XL, 4 pictures in ~70 s (PR #33) |
+| Later polish 3 | A+ content (ADR 028): Book › A+ content; banner 1940 × 600, single and three images 600 × 600 cut from Inkwright pictures, JPEG < 2 MB marked 300 DPI in `Upload/A+ Content`, cover-reuse warning, text check against KDP's A+ guidelines; nothing uploaded |
 | Tests | about 390 unit tests, 44 E2E (+ `npm run perf`), `npm run check` green |
 | This PC | Ollama (mistral-nemo:12b, qwen3:14b, cydonia 24B); ComfyUI 0.44.0 at `E:/StableDiffusion/ComfyUI` (venv, started by Inkwright hidden on 127.0.0.1:8188, log in `<profile>/logs/comfyui.log`), models shared from `E:/StableDiffusion/sd-webui-forge-neo/models` through `extra_model_paths.yaml` (Z-Image Turbo GGUF, Juggernaut XL, Nova Anime XL, Wan 2.2 i2v, 4x-UltraSharp and 4x-AnimeSharp upscalers), AnimateDiff, ComfyUI-GGUF and VideoHelperSuite custom nodes |
 
@@ -50,10 +51,20 @@ Known ComfyUI quirk (ADR 019): loading an upscaler in the same workflow as Z-Ima
    least room. Crash reports could later be sent to an EU service (ADR 025) once the author picks one.
    The HANDOFF milestones end with M11: next are the "later polish" items below and the author's to-do list. Accessibility: run `A11Y_DUMP=<file> npx playwright test
    test/e2e/a11y.e2e.mjs` to list colour pairs; moderate/minor axe findings are not enforced yet.
-3. Later polish, in the author's order: ~~series branding presets~~ (done, ADR 026), ~~image bake-off~~ (done, ADR 027), then
-   **A+ content images**. Scenes that use a character's reference picture need an edit /
-   IP-Adapter model: tell the author which model and its size, and wait for their OK before downloading.
-   Possible later: a font-pair choice in the series preset (only Cinzel + EB Garamond ship today).
+3. Later polish, in the author's order: ~~series branding presets~~ (ADR 026), ~~image bake-off~~ (ADR 027), ~~A+ content~~
+   (ADR 028): all done. **Still open:** scenes that use a character's reference picture (see the model note below;
+   waits for the author's OK before any download). Ideas for later: a font-pair choice in the series preset, the A+
+   comparison chart from the series covers (KDP gives only its minimum size), the author's own pictures in A+.
+4. **Reference-picture scenes: model proposal (2026-12-06), waiting for the author's OK; nothing downloaded.**
+   Recommended: **FLUX.2 [klein] 4B** (distilled), Apache-2.0 ("open weights available for commercial use"), "multi-reference
+   editing" in one model, ComfyUI core nodes (VAE Encode → ReferenceLatent), no custom nodes. Files from
+   huggingface.co/Comfy-Org/Flux-2-Klein-4B: `split_files/diffusion_models/flux-2-klein-4b.safetensors` 7.75 GB,
+   `split_files/vae/flux2-vae.safetensors` 336 MB, text encoder `qwen_3_4b.safetensors` 8.04 GB or
+   `qwen_3_4b_fp4_flux2.safetensors` 3.85 GB (first try the `qwen3_4b_fp8_scaled.safetensors` Z-Image already uses:
+   same Qwen3-4B, may work and saves the download). So about 8.1 GB, at most 16.1 GB. Rejected: FLUX.1 Kontext dev
+   (non-commercial), Qwen-Image-Edit-2511 (Q4 GGUF ~13 GB, tight on 12 GB, slow), Z-Image-Edit (not released yet),
+   SDXL IP-Adapter / InstantID (custom nodes, insightface install). Not on this PC yet: no edit, IP-Adapter or
+   clip_vision model.
 Every milestone needs tour steps, help pages and What's new (HANDOFF Part 16.4).
 
 ## The author's to-do list (account and real-world items)
