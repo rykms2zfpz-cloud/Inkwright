@@ -19,6 +19,7 @@
     "icon": "electron scripts/icon.cjs",
     "prepare": "lefthook install || exit 0",
     "e2e": "vite build && playwright test",
+    "perf": "vite build && cross-env INKWRIGHT_PERF=1 playwright test test/e2e/perf.e2e.mjs",
     "prose-eval": "node tools/prose-eval/run.cjs"
   },
   "build": {
