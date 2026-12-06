@@ -1,5 +1,8 @@
 # What's new
 
+## 0.12.0
+- **Series look** in Book › Cover studio: save one look for a whole series (series name, title colour, position and size, art style) and give it to every book, each with its own accent colour. Inkwright tells you when a cover drifts from the series, and the **Series overview** shows all the covers side by side.
+
 ## 0.11.0
 - Better for screen reader users: the writing page, the panel edge and the buttons in the chapter list and library are now named and easy to reach. See [Keyboard shortcuts](keyboard.md).
 - Stronger contrast for grey text, links and the green, amber and red notes, in light, sepia and dark mode.

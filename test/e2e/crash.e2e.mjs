@@ -4,6 +4,8 @@ import { test, expect } from '@playwright/test';
 import os from 'os';
 import path from 'path';
 import { launch, tempNovel } from './app.mjs';
+import fs from 'fs';
+const VERSION = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', '..', 'package.json'), 'utf8')).version;
 
 test('a window error and a window crash are kept as redacted reports, shown in Settings, and can be deleted', async () => {
   test.setTimeout(90000);
@@ -38,7 +40,7 @@ test('a window error and a window crash are kept as redacted reports, shown in S
     // the error report, exactly as it would be shared: no home path, user name, e-mail or book text
     await card.locator('li', { hasText: 'Could not read' }).getByRole('button', { name: 'Look at it' }).click();
     const text = await card.locator('.crash-text').innerText();
-    expect(text).toContain('Inkwright 0.11.0 crash report (window)');
+    expect(text).toContain(`Inkwright ${VERSION} crash report (window)`);
     expect(text).toContain('<home>');
     for (const secret of [home, os.userInfo().username, 'me@example.com', 'lantern']) expect(text).not.toContain(secret);
     expect(text).not.toContain(path.basename(home));

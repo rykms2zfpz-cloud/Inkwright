@@ -194,7 +194,7 @@ test('tour chapter "Make a cover" runs end to end', async () => {
     await page.keyboard.press('Enter');
     const card = page.locator('.tour-card');
     const total = Number((await page.locator('.tour-count').textContent()).match(/of (\d+)/)[1]);
-    expect(total).toBe(4);
+    expect(total).toBe(5);   // art, series look, size, preview, export
     for (let i = 1; i <= total; i++) {
       await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
       await expect(card).not.toContainText('not open right now');

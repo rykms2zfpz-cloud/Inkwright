@@ -18,6 +18,16 @@ Make the Kindle cover and the paperback cover for KDP.
 4. **Preview** shows the cover large and at Amazon's search size. Warnings tell you when the title is too small or too faint, or the picture has too few pixels.
 5. **Export for KDP** saves two files in `Upload/Covers`: the eBook cover (1600 × 2560 JPEG) and the paperback full wrap (PDF). Both are measured after saving. Leave the white box on the back free: KDP prints the barcode there.
 
+### Series look
+
+Make every book of a series look like it belongs to the same series.
+
+- **Save this look as a preset** keeps this cover's series name, title colour, title position and size, and the art style (Painterly, Anime, Realistic), with a name you choose. It is kept on this PC, and the novel keeps its own copy.
+- In the next book, pick the preset and click **Use for this book**. The book gets the same look and **its own accent colour** (Book 1 ember, Book 2 storm blue, and so on), and its book number. Tagline, blurb and picture stay as they are.
+- If a cover drifts from the series (for example you changed the title colour), Inkwright says what is different. **Match the series** puts it back; **Use this look for the whole series** makes your change the new series look, for every book.
+- **Series overview** shows the last exported eBook cover of every book side by side, large and at Amazon's search size, so you can see whether they belong together. Inkwright only reads the other books' folders; it never changes them.
+- A novel from another PC brings its look with it: **Add it to this PC** saves it as a preset here.
+
 **Licenses:** a book you sell needs art from a model that allows commercial use. Art from a non-commercial model, or one whose license nobody checked yet, can't be exported. Paint it again with another model.
 
 **Sharp print:** if ComfyUI has an upscale model (for example 4x-UltraSharp in `models/upscale_models`), cover art is enlarged 4× after painting, enough for 300 DPI print. Without one, the cover still works, but the print may look soft and Inkwright tells you.

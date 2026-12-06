@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
+import SeriesLook from '../components/SeriesLook.jsx';
 
 const PAPER = { white: 'White', cream: 'Cream', 'standard-color': 'Standard color', 'premium-color': 'Premium color' };
 const inch = n => `${+Number(n).toFixed(3)} in`;
@@ -45,6 +46,8 @@ export default function CoverStudio({ ctx }) {
             <label>Paint new cover art (describe the picture, no text)<textarea rows={2} value={idea} onChange={e => setIdea(e.target.value)} placeholder="A lighthouse on a black cliff in a storm, one lit window" aria-label="Cover art idea" /></label>
             <button disabled={!idea.trim() || job?.status === 'running'} onClick={() => run('paint', () => call('cover.paint', idea))}>Paint cover art</button>
           </div>
+          <h3>Series look</h3>
+          <SeriesLook st={st} setSt={next => { setSt(next); setPreview(null); }} notify={notify} />
           <h3>Type</h3>
           <div className="grid2">
             <label>Series<input value={s.series} onChange={e => set({ series: e.target.value })} /></label>
