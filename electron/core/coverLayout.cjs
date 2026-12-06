@@ -11,7 +11,7 @@ function color(c, fallback) {
   return String(c);
 }
 /** @param {string} dir @param {string} name */
-const fileUrl = (dir, name) => `file:///${String(dir).replace(/\\/g, '/').replace(/^\/+/, '')}/${name}`;
+const fileUrl = (dir, name) => `file:///${encodeURI(String(dir).replace(/\\/g, '/').replace(/^\/+/, '')).replace(/'/g, '%27')}/${name}`;
 /** Only a data: image or a local file may be the art (never a web address). @param {unknown} u */
 function artUrl(u) {
   const s = String(u || '');
@@ -86,7 +86,7 @@ html, body { margin: 0; width: ${inch(d.width)}; height: ${inch(d.height)}; over
 .back .text p { margin: 0 0 0.12in; }
 .barcode { position: absolute; width: 2in; height: 1.2in; right: 0.25in; bottom: ${inch(d.bleed + 0.25)}; background: #fff; }
 .spine { left: ${inch(d.layout.spineX)}; width: ${inch(d.spine)}; background: ${accent}; }
-.spine-text { position: absolute; inset: 0.3in 0; display: flex; align-items: center; justify-content: space-between; writing-mode: vertical-rl; font: 700 ${inch(spineFont)} 'Cinzel', serif; color: #fff; letter-spacing: .08em; }
+.spine-text { position: absolute; inset: 0.3in 0; display: flex; align-items: center; justify-content: space-between; writing-mode: vertical-rl; text-orientation: sideways; font: 700 ${inch(spineFont)} 'Cinzel', serif; color: #fff; letter-spacing: .08em; }
 .front { left: ${inch(d.layout.frontX)}; width: ${inch(frontW)}; }
 ${p.css}
 </style></head><body>

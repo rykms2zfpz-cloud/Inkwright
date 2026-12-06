@@ -67,6 +67,8 @@ License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) retu
             {Object.entries(STYLE_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select></label>
           {running && <span className="small muted">{pick ? <>Uses <b>{pick.title}</b> ({pick.license === 'check' ? 'license: check before publishing' : pick.license})</> : 'No installed model fits this style.'}</span>}
+          <span className="grow" />
+          <button className="link" onClick={() => call('images.log').then(ok => { if (!ok) notify('There is no ComfyUI log yet. Inkwright writes one when it starts ComfyUI itself.'); })}>Show ComfyUI log</button>
         </div>
         {models && <details className="image-models" data-tour="images-models">
           <summary>Models for this style ({models.filter(m => m.installed).length} installed)</summary>

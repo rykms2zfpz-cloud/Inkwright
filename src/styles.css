@@ -537,3 +537,15 @@ ul.ctx-codex li { margin: 3px 0; }
 .art-card.ref { outline: 2px solid var(--accent); }
 .art-card img, .art-placeholder { display: block; width: 100%; aspect-ratio: 832 / 1216; object-fit: cover; background: var(--line); }
 .art-card figcaption { padding: 8px 10px; display: grid; gap: 4px; }
+
+/* Cover studio (M9) */
+.cover-studio { margin-top: 16px; }
+.cover-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.cover-grid h3 { margin: 16px 0 6px; font-size: 15px; }
+.cover-dims { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0; }
+.cover-dims dt { color: var(--muted); } .cover-dims dd { margin: 0; }
+.cover-preview { display: flex; align-items: flex-end; gap: 16px; margin: 10px 0; }
+.cover-preview .cover-full { width: 240px; height: auto; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+.cover-preview .cover-thumb { height: 100px; width: auto; display: block; }
+.cover-preview figure { margin: 0; }
+@media (max-width: 900px) { .cover-grid { grid-template-columns: 1fr; } }
