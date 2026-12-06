@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { call, fmt } from '../api.js';
+import { ReleasePlan, StubPlanner, Compliance } from './Release.jsx';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const FEEDBACK = [
@@ -62,7 +63,7 @@ export default function Publish({ ctx }) {
   const load = () => call('publish.plan').then(setP);
   // the tour opens the AI disclosure tab while it talks about it
   useEffect(() => {
-    const onReveal = (/** @type {Event} */ e) => { if (/** @type {CustomEvent} */ (e).detail === 'ai-disclosure') setTab('ai'); };
+    const onReveal = (/** @type {Event} */ e) => { const t = { 'ai-disclosure': 'ai', compliance: 'ai', 'release-health': 'release', 'release-tiers': 'release', 'stub-planner': 'kindle' }[/** @type {CustomEvent} */ (e).detail]; if (t) setTab(t); };
     window.addEventListener('tour:reveal', onReveal);
     return () => window.removeEventListener('tour:reveal', onReveal);
   }, []);
@@ -76,9 +77,9 @@ export default function Publish({ ctx }) {
   return (
     <div className="page">
       <header className="page-head"><h1>Publish</h1>
-        <div className="seg">{[['schedule', 'Schedule & copy'], ['ai', 'AI disclosure'], ['feedback', 'Reader feedback']].map(([t, l]) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>)}</div>
+        <div className="seg">{[['schedule', 'Schedule & copy'], ['release', 'Patreon & buffer'], ['kindle', 'Kindle exclusivity'], ['ai', 'AI disclosure & rules'], ['feedback', 'Reader feedback']].map(([t, l]) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>)}</div>
       </header>
-      {tab === 'feedback' ? <Feedback /> : tab === 'ai' ? <AiDisclosure /> : <>
+      {tab === 'feedback' ? <Feedback /> : tab === 'ai' ? <><AiDisclosure /><Compliance /></> : tab === 'release' ? <ReleasePlan notify={notify} /> : tab === 'kindle' ? <StubPlanner notify={notify} /> : <>
         <div className="stat-row">
           <div className="stat"><b>{p.buffer}</b><span>chapters in the buffer</span></div>
           <div className="stat"><b>{p.bufferWeeks}</b><span>weeks of buffer at {p.perWeek}/week</span></div>
