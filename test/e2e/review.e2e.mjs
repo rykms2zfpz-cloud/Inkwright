@@ -49,5 +49,15 @@ test('review a draft: decide every part, then only accepted parts land in a new 
     const added = files.find(f => /Lamp Room/.test(f));
     expect(fs.readFileSync(path.join(dir, 'Chapters', added), 'utf8')).toBe('# Lamp Room\n\nMara found the wound under his sleeve.\n\n* * *\n\nLights moved on the black water.\n');
     await expect(page.locator('[data-tour="local-draft"]')).not.toContainText('Lamp Room');
+
+    // Provenance: the landed chapter is AI text, the three old chapters are the author's.
+    await page.locator('.nav button', { hasText: 'Publish' }).first().click();
+    await page.getByRole('button', { name: 'AI disclosure' }).click();
+    const card = page.locator('[data-tour="ai-disclosure"]');
+    await expect(card.locator('tr', { hasText: 'Lamp Room' })).toContainText('100%');
+    await expect(card.locator('tr', { hasText: 'Arrival' })).toContainText('0%');
+    await expect(card).toContainText('KDP:');
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/ai-disclosure.png' });
   } finally { await app.close(); }
 });

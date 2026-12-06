@@ -163,6 +163,7 @@ export default function Write({ ctx }) {
     catch (e) { setRewrite(null); if (!e.cancelled) notify(e.message, 'error'); }
   };
   const acceptRewrite = () => {
+    call('provenance.expect', rel, rewrite.out).catch(() => { /* provenance is a record; the rewrite still applies */ });
     if (mode === 'write') editor.current.replaceSelection(rewrite.out);
     else { const [a, b] = rewrite.range; onChange(text.slice(0, a) + rewrite.out + text.slice(b)); }
     setRewrite(null);

@@ -158,7 +158,7 @@ class Novel {
    * (Margin, sync, the agent): the other version is recorded, the author's text is kept in History as a "conflict"
    * step, and an FS_CONFLICT error tells the editor to show the file as it is now.
    */
-  write(rel, text, kind = 'edit', summary = 'Edited in Inkwright', /** @type {{ baseHash?: string }} */ { baseHash } = {}) {
+  write(rel, text, kind = 'edit', summary = 'Edited in Inkwright', /** @type {{ baseHash?: string, provenance?: { model?: string, kind?: any } }} */ { baseHash, provenance } = {}) {
     this.ensure();
     const before = this.exists(rel) ? this.read(rel) : null;
     if (before === text) return false;
@@ -170,6 +170,7 @@ class Novel {
     if (before !== null && !this.versions().some(v => v.path === rel)) this.record(rel, before, 'baseline', 'First version Inkwright saw');
     this.writeRaw(rel, text);
     this.record(rel, text, kind, summary, wordDelta(before || '', text));
+    require('./provenance.cjs').track(this, rel, before, text, kind, provenance);   // never throws
     return true;
   }
 
@@ -239,6 +240,8 @@ class Novel {
     edit('chapter-log.json', list => { for (const e of list) if (e.path === from) e.path = to; });
     // The explicit-content flag must follow the file (a renamed explicit chapter must stay blocked for Claude).
     edit('inkwright/mature.json', m => { if (!m.files?.[from]) return false; m.files[to] = m.files[from]; delete m.files[from]; });
+    // Who wrote what (provenance) follows the file too, also into Deleted, so a restored chapter keeps its record.
+    edit('inkwright/provenance.json', p => { if (!p.chapters?.[from]) return false; p.chapters[to] = p.chapters[from]; delete p.chapters[from]; });
     edit('author-notes.json', n => { if (!n.chapters?.[from]) return false; n.chapters[to] = n.chapters[from]; delete n.chapters[from]; });
     edit('schedule.json', s => {
       if (!s.posted?.[from]) return false;
