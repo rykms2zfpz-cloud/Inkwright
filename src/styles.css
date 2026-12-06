@@ -351,11 +351,11 @@ webview { display: inline-flex; }
 /* ---------- shell: workspace + status bar ---------- */
 .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
 .workspace > .main { flex: 1; min-height: 0; }
-.statusbar { display: flex; gap: 18px; align-items: center; padding: 3px 14px; border-top: 1px solid var(--line); background: var(--panel2); color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; }
+.statusbar { display: flex; gap: 18px; align-items: center; padding: 3px 14px; border-top: 1px solid var(--line); background: var(--panel2); color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; }
 .statusbar .grow { flex: 1; }
 .statusbar .job { color: var(--ink); display: flex; gap: 6px; align-items: center; overflow: hidden; text-overflow: ellipsis; }
-.statusbar label.layout { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 13px; }
-.statusbar select { width: auto; padding: 1px 6px; font-size: 13px; background: transparent; border-color: transparent; }
+.statusbar label.layout { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 14px; }
+.statusbar select { width: auto; padding: 1px 6px; font-size: 14px; background: transparent; border-color: transparent; }
 .statusbar select:hover { border-color: var(--line); }
 
 /* ---------- Ultrawide mode (21:9): Writer's desk = chapters 13% · manuscript 40% · context 23% · AI tools 24% ---------- */
@@ -365,7 +365,7 @@ webview { display: inline-flex; }
 .write.desk.inspector-closed { grid-template-columns: 13fr 87fr 0 0; }
 .write.desk.binder-closed.inspector-closed { grid-template-columns: 0 1fr 0 0; }
 .write.desk > .side.tools { border-left: 1px solid var(--line); }
-.app.ultrawide .editor-content .prose { font-size: max(var(--editor-size, 20px), 22px); max-width: 75ch; }
+.app.ultrawide .editor-content .prose { font-size: max(var(--editor-size, 20px), 22px); max-width: calc(33em + 80px); }   /* ~70-75 characters a line in a book serif; `ch` (the width of "0") gave ~93 */
 .app.ultrawide .tabs button { font-size: 15px; padding: 7px 10px; }
 .app.ultrawide .side-body { font-size: 16px; }
 .app.ultrawide .files .file { font-size: 15px; padding: 7px 8px; }
@@ -445,6 +445,6 @@ webview { display: inline-flex; }
 .help-md li { margin: 4px 0; }
 .tour-row { padding: 6px 0; border-bottom: 1px solid var(--line); }
 @container main (max-width: 800px) { .help-view { grid-template-columns: 1fr; } .help-nav { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--line); } }
-.statusbar .whats-new { font-size: 13px; padding: 0 4px; }
+.statusbar .whats-new { font-size: 14px; padding: 0 4px; }
 .view-loading { height: 100%; }
 .ollama-models div { padding: 3px 0; } .ollama-models button { margin-top: 6px; }
