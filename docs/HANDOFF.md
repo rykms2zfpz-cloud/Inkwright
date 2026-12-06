@@ -987,6 +987,13 @@ Use the fake backends (Part 11.1) unless a scenario says "manual".
   the author's chapter (~37%) · the local writer's live draft beat by beat with Accept/Retry/Edit (~37%) · director
   panel with Claude's scene card, checks and GPU use (~26%).
 
+**Answers from the author (2026-12-06), binding for M4:**
+- **#5 Mature scenes:** **explicit-local** is the default (not fade-to-black). Sexual scenes are written and reviewed
+  only by the local model (claudeGuard, Part 4 P0 items 1 and 5); the minor gate (ADR 005) applies to every one.
+- **Test novel:** temporary copies only (throwaway folders and copies of the bundled sample novel). Nothing is created
+  or changed in `Documents\Novels`; "TBD" is never touched.
+- **Base branch:** `m4-pipeline` starts from `m3-shell-2` (PR #5 was still open), so it is stacked on M3 part 2.
+
 **Note (2026-12-05):** Parts 16 (first-run setup, tutorial, help) and 17 (Ultrawide mode) are now written (end of this
 file, before the Appendix).
 
