@@ -141,6 +141,14 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
   chapter summaries by the local helper (`summarySource: 'local'`; explicit chapters reach Claude only through them,
   checked live with mistral-nemo:12b), codex v2 with aliases, activation, priority, budgets and progressions, and the
   Context Inspector (ADR 014). Tour chapter "Keep the story straight", help, What's new 0.7.0. Next: M8 (ComfyUI).
+- **M8 done (PRs #16–#19, 2026-12-06):** ComfyUI client (ADR 015: detect venv/portable/Desktop installs, probe,
+  model lists from the loader nodes, `/prompt` + WebSocket, start hidden on 127.0.0.1, refuse remote, flag
+  `--listen` on the network) and one GPU queue (Ollama unloaded before, `/free` after). Portraits and story moments
+  (ADR 016/017: templates in `resources/comfy-workflows/`, `resources/image-models.json`, adults-only / SFW / no real
+  people, names never in prompts, `Art/` with sidecars, reference picture linked from the codex), downloads into
+  ComfyUI with resume + SHA-256, the Images view, tour chapter "Make pictures of your story", What's new 0.8.0.
+  Checked live with ComfyUI 0.44.0 on the RTX 3080 Ti. Not yet: scenes that use the reference image (edit/IP-Adapter
+  model), clips (M10). Next: M9 (cover studio + KDP export).
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 

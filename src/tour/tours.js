@@ -62,6 +62,16 @@ export const TOURS = [
       { id: 'inspector', view: 'write', target: 'context-inspector', title: 'What the writer saw', body: 'The Context tab shows, for each beat the local model wrote, which parts of your notes went into its prompt, how many tokens each took and why each codex entry was picked. Use it when the writer forgets something: you’ll see whether it was ever told.' },
     ],
   },
+  {
+    id: 'images',
+    title: 'Make pictures of your story',
+    steps: [
+      { id: 'comfy', view: 'images', target: 'images-status', title: 'ComfyUI on this PC', body: 'Pictures are painted by ComfyUI, a free program on your own PC. Inkwright finds it, can start it for you, and picks the best installed model for your style. Your writer model is unloaded first, so the two never fight over the graphics card.' },
+      { id: 'cast', view: 'images', target: 'images-cast', title: 'Portraits of your cast', body: 'Each character in the Story Bible gets a Paint portrait button. The picture comes from their age and look, never from your chapters. Only adults, only safe for work, never a real person: if a character can’t be painted, it says why.' },
+      { id: 'moments', view: 'images', target: 'images-moments', title: 'Story moments', body: 'Events from your Roadmap can become pictures too. People are described, not named, and chapters marked explicit are left out. Nothing is painted until you click.' },
+      { id: 'gallery', view: 'images', target: 'images-gallery', title: 'The gallery', body: 'Every picture is saved in the novel’s Art folder with a note of how it was made and with which model and license. Use as reference makes a portrait the face of that character in the Codex.' },
+    ],
+  },
 ];
 
 /**

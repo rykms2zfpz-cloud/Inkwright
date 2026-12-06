@@ -152,3 +152,10 @@ test('M7 has its own tour chapter: continuity, codex and the Context Inspector',
   expect(ch?.title).toBe('Keep the story straight');
   expect(ch.steps.map(s => s.target)).toEqual(['continuity', 'codex', 'context-inspector']);
 });
+
+test('M8 has its own tour chapter: ComfyUI, portraits, moments and the gallery', () => {
+  const ch = TOURS.find(c => c.id === 'images');
+  expect(ch?.title).toBe('Make pictures of your story');
+  expect(ch.steps.map(s => s.target)).toEqual(['images-status', 'images-cast', 'images-moments', 'images-gallery']);
+  expect(ch.steps.every(s => s.view === 'images')).toBe(true);
+});

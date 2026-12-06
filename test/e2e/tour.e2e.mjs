@@ -163,3 +163,24 @@ test('tour chapter "Keep the story straight" runs end to end', async () => {
     await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8')).tour?.continuity).toBe('done');
   } finally { await app.close(); }
 });
+
+// M8 (HANDOFF 16.4): the "Make pictures of your story" chapter: every step finds its target on the sample novel.
+test('tour chapter "Make pictures of your story" runs end to end', async () => {
+  const { app, page, userData } = await launch({ width: 1600, height: 960 });
+  try {
+    await page.keyboard.press('Control+K');
+    await page.keyboard.type('Tour: Make pictures');
+    await page.keyboard.press('Enter');
+    const card = page.locator('.tour-card');
+    const total = Number((await page.locator('.tour-count').textContent()).match(/of (\d+)/)[1]);
+    expect(total).toBe(4);
+    for (let i = 1; i <= total; i++) {
+      await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
+      await expect(card).not.toContainText('not open right now');
+      await expect(page.locator('.tour-hole')).toBeVisible();
+      await card.getByRole('button', { name: i === total ? 'Finish' : 'Next' }).click();
+    }
+    await expect(page.getByTestId('tour')).toBeHidden();
+    await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8')).tour?.images).toBe('done');
+  } finally { await app.close(); }
+});

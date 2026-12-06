@@ -1,4 +1,4 @@
-# Next session: M8 (ComfyUI), then M9–M11 (updated 2026-12-06, end of M7)
+# Next session: M9 (cover studio + KDP), then M10–M11 (updated 2026-12-06, end of M8)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -26,20 +26,21 @@
 ## Where things stand
 | What | State |
 |---|---|
-| M0–M7 | merged into `main` (PRs #1–#15). M7 = continuity v2, private local summaries, codex v2, Context Inspector |
-| Tests | 292 unit tests, 32 E2E, `npm run check` green |
-| This PC | Ollama with mistral-nemo:12b, qwen3:14b, cydonia (24B); used live to check the local summaries |
+| M0–M8 | merged into `main` (PRs #1–#19). M8 = ComfyUI client, GPU queue, portraits, story moments, downloads, Images view |
+| Tests | 322 unit tests, 34 E2E, `npm run check` green |
+| This PC | Ollama (mistral-nemo:12b, qwen3:14b, cydonia 24B); ComfyUI 0.44.0 at `E:StableDiffusionComfyUI` (venv, started by Inkwright hidden on 127.0.0.1:8188), with Z-Image Turbo GGUF, Juggernaut XL, Nova Anime XL, Wan 2.2 i2v, AnimateDiff, ComfyUI-GGUF and VideoHelperSuite custom nodes |
+
+Live-check scripts used this session are easy to rebuild: a temp novel (`createNovel(mkdtemp)`), `comfy.start(comfy.detect({ folders: comfy.commonFolders() })[0])`, then `art.renderPortrait` / `art.renderMoment` with `gpuQueue.createQueue`; stop with `comfy.stopAll()`.
 
 ## Next steps
-1. **M8 ComfyUI** (HANDOFF Part 5 and line ~421): detect, install, portraits, moments, gallery; GPU queue that
-   unloads Ollama first. Done when the fake-ComfyUI end-to-end test passes. Develop against the real ComfyUI on this
-   PC (find where it is installed first); tests use a fake ComfyUI server. Ask the author before installs and model
-   downloads (check licenses: FLUX.1-dev is non-commercial, so it is hidden when monetizing).
-2. **M9** cover studio + KDP export (scenario 13: size calculator against KDP examples, license block).
-3. **M10** publishing v2 (release planner, Stub Planner, compliance), video clips, overnight mode that survives a
-   forced restart.
-4. **M11** accessibility audit (axe), perf budgets (1M-word fixture), opt-in crash reports. Signing (SignPath)
-   stays a to-do for the author.
+1. **M9** cover studio + KDP export (HANDOFF Part 6, scenario 13: size calculator against KDP examples, license block).
+   Covers are always SFW and use the same image safety and model licenses as M8 (non-commercial models never on a cover).
+2. **M10** publishing v2 (release planner, Stub Planner, compliance), video clips (Wan 2.2 i2v is installed: image→video
+   from an approved still, overnight), overnight mode that survives a forced restart.
+3. **M11** accessibility audit (axe), perf budgets (1M-word fixture), opt-in crash reports. Signing (SignPath) stays a
+   to-do for the author.
+4. Later M8 polish: scenes that use the character reference picture (needs an edit / IP-Adapter model: ask before
+   downloading), image bake-off like the voice bake-off.
 Every milestone needs tour steps, help pages and What's new (HANDOFF Part 16.4).
 
 ## The author's to-do list (account and real-world items)
@@ -48,6 +49,8 @@ Every milestone needs tour steps, help pages and What's new (HANDOFF Part 16.4).
   <model> --save` once models are installed, and keep good outputs as reference samples.
 - Check the licenses of the community fine-tunes in `resources/models.json` before publishing with them.
 - The "Check for a newer list" catalog URL only works once the GitHub repo is public.
+- Decide whether to download Z-Image Turbo for ComfyUI's built-in nodes (12.2 GB; the GGUF one you have already works).
+- Check the license of Nova Anime XL (and other anime checkpoints) before publishing art made with them; the app shows "check before publishing" until then.
 - SignPath signing, the first release, auto-merge if wanted, and deleting old merged branches (m2-*, m3-*, m4-*,
   m5-*, m6-models).
 
