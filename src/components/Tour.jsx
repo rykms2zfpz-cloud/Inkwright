@@ -36,8 +36,8 @@ export default function Tour({ id, step, setView, onStep, onEnd }) {
     const find = () => {
       const el = visible(s.target);
       if (el) { setRect(el.getBoundingClientRect()); setMissing(false); return; }
-      if (tries === 2) reveal();   // the view may have mounted only now
-      if (++tries < 20) timer = window.setTimeout(find, 50);
+      if (tries % 10 === 2) reveal();   // the view may have mounted only now (a lazy view on a slow PC takes a while)
+      if (++tries < 60) timer = window.setTimeout(find, 50);   // up to 3 s: a view may load its data first (slow PCs, CI)
       else { setRect(null); setMissing(true); }
     };
     find();

@@ -1,0 +1,136 @@
+// Publishing v2 (HANDOFF Part 3 item 14, Part 4 item 12; ADR 021): Patreon tier offsets and buffer health on top of
+// the release schedule (publish.plan), the Stub Planner for KDP Select (Kindle+) exclusivity, a stats CSV import
+// compared with the release log, and the compliance helper. Pure functions; nothing is posted anywhere.
+const fs = require('fs');
+const path = require('path');
+
+const RULES = path.join(__dirname, '..', '..', 'resources', 'platform-rules.json');
+const DAY = 86400000;
+const iso = t => new Date(t).toISOString().slice(0, 10);
+const addDays = (d, n) => iso(new Date(`${d}T12:00:00Z`).getTime() + n * DAY);
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+/**
+ * Patreon tiers: on each public release date, a tier that is `ahead` chapters ahead gets the chapter `ahead` places
+ * later. The first `ahead` unposted chapters should already be on Patreon for that tier.
+ * @param {{ path: string, name: string, date: string }[]} planned unposted chapters in release order (publish.plan)
+ * @param {{ name: string, ahead: number }[]} tiers
+ */
+function tiers(planned, tiers) {
+  return (tiers || []).filter(t => t && t.ahead > 0).map(t => ({
+    name: t.name, ahead: t.ahead,
+    dueNow: planned.slice(0, t.ahead).map(c => ({ name: c.name, path: c.path })),
+    schedule: planned.slice(t.ahead).map((c, i) => ({ date: planned[i].date, name: c.name, path: c.path })),
+  }));
+}
+
+/**
+ * Buffer health: chapters written but not public, minus what the highest tier must already have.
+ * ok = 2 weeks or more to spare, low = less, broken = a tier promise can't be kept or nothing is left to post.
+ * @param {{ buffer: number, perWeek: number }} p @param {{ name: string, ahead: number }[]} tiers
+ */
+function health({ buffer, perWeek }, tiers = []) {
+  const top = (tiers || []).reduce((m, t) => (t.ahead > (m?.ahead || 0) ? t : m), null);
+  const spare = buffer - (top?.ahead || 0);
+  if (top && spare < 0) return { level: 'broken', spare, weeks: 0, message: `${top.name} is promised ${top.ahead} chapters ahead, but only ${buffer} are written beyond what is public. Write ${-spare} more or lower the tier.` };
+  if (buffer <= 0) return { level: 'broken', spare: 0, weeks: 0, message: 'Nothing is left to post: the next release date has no chapter.' };
+  const weeks = perWeek ? +(spare / perWeek).toFixed(1) : 0;
+  if (weeks < 2) return { level: 'low', spare, weeks, message: `Only ${plural(spare, 'chapter')} to spare (${weeks} weeks at ${perWeek} a week). Aim for 2 weeks or more.` };
+  return { level: 'ok', spare, weeks, message: `${plural(spare, 'chapter')} to spare: ${weeks} weeks at ${perWeek} a week.` };
+}
+
+/**
+ * Stub Planner: going exclusive with KDP Select (Kindle+) means taking the book's chapters down elsewhere. Keeps the
+ * first chapters while they stay within `samplePct` of the words, lists the rest to unpublish, writes a stub notice
+ * and the 90-day terms with a reminder a week before each renewal.
+ * @param {{ path: string, name: string, words: number }[]} chapters the book's chapters in order
+ * @param {{ samplePct?: number, enrolled?: string, title?: string, link?: string, terms?: number }} [o]
+ */
+function stubPlan(chapters, { samplePct = 10, enrolled, title = 'this book', link = '', terms = 4 } = {}) {
+  const total = chapters.reduce((s, c) => s + (c.words || 0), 0);
+  const limit = total * Math.max(0, samplePct) / 100;
+  const keep = []; let kept = 0;
+  for (const c of chapters) { if (kept + c.words > limit) break; keep.push(c); kept += c.words; }
+  const unpublish = chapters.slice(keep.length);
+  const notice = `${title} is now on Amazon${link ? `: ${link}` : ''}. The chapters from here on were taken down because the eBook is exclusive to Kindle (KDP Select). Thank you for reading it here first!`;
+  const list = [];
+  if (enrolled) for (let i = 0, s = enrolled; i < terms; i++) { const e = addDays(s, 90); list.push({ start: s, end: e, remind: addDays(e, -7) }); s = e; }
+  return {
+    keep, unpublish, keptWords: kept, totalWords: total, keptPct: total ? +(kept / total * 100).toFixed(1) : 0,
+    notice, terms: list,
+    warning: 'KDP’s help says an enrolled eBook must be exclusive to Kindle and names no share you may keep free elsewhere. Check the KDP Select terms before you keep any sample chapters up.',
+  };
+}
+
+// ---------- stats CSV ----------
+function splitRow(line, sep) {
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (q) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+    else if (ch === '"') q = true; else if (ch === sep) { out.push(cur); cur = ''; } else cur += ch;
+  }
+  out.push(cur);
+  return out.map(s => s.trim());
+}
+function toDay(s) {
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const m = /^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/.exec(s);   // 31.12.2026 or 12/31/2026
+  if (m) { const [a, b] = [+m[1], +m[2]]; const [d, mo] = s.includes('.') || a > 12 ? [a, b] : [b, a]; return `${m[3]}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+  return null;
+}
+const num = s => { const n = Number(String(s).replace(/[,\s]/g, '')); return Number.isFinite(n) ? n : null; };
+
+/**
+ * Reads a stats export (Royal Road, Patreon, any CSV with a date column) and compares release days with other days.
+ * @param {string} csv @param {{ date: string }[]} posted the release log (publish.plan().posted)
+ */
+function importStats(csv, posted) {
+  const lines = String(csv || '').split(/\r?\n/).filter(l => l.trim());
+  const sep = [',', ';', '\t'].map(s => ({ s, n: (lines[0] || '').split(s).length })).sort((a, b) => b.n - a.n)[0].s;
+  const head = splitRow(lines[0] || '', sep);
+  const rows = lines.slice(1).map(l => splitRow(l, sep));
+  let di = head.findIndex(h => /date|day/i.test(h));
+  if (di < 0) di = head.findIndex((_, i) => rows.length && rows.every(r => toDay(r[i] || '')));
+  if (di < 0 || !rows.length) throw new Error('No date column found. Export the stats as CSV with one row per day.');
+  let vi = head.findIndex((h, i) => i !== di && /view/i.test(h));
+  if (vi < 0) vi = head.findIndex((_, i) => i !== di && rows.every(r => num(r[i]) != null));
+  if (vi < 0) throw new Error('No number column found next to the dates.');
+  const release = new Set((posted || []).map(p => String(p.date).slice(0, 10)));
+  const days = rows.map(r => ({ day: toDay(r[di] || ''), value: num(r[vi]) })).filter(d => d.day && d.value != null);
+  const avg = a => (a.length ? Math.round(a.reduce((s, d) => s + d.value, 0) / a.length) : 0);
+  const rel = days.filter(d => release.has(d.day)), other = days.filter(d => !release.has(d.day));
+  const releaseAvg = avg(rel), otherAvg = avg(other);
+  const message = !rel.length ? `No release days in this file (${days.length} days read). Mark chapters as posted to compare.`
+    : `${head[vi]}: ${releaseAvg} on release days, ${otherAvg} on other days${otherAvg ? ` (${(releaseAvg / otherAvg).toFixed(1)}×)` : ''}.`;
+  return { column: head[vi], days: days.map(d => ({ ...d, release: release.has(d.day) })), releaseAvg, otherAvg, message };
+}
+
+// ---------- compliance ----------
+function rules() { return JSON.parse(fs.readFileSync(RULES, 'utf8')); }
+
+/**
+ * The compliance helper's numbers and notes for this book.
+ * @param {{ chapters: { path: string, words: number }[], explicit: Record<string, string>, aiShare: number }} p
+ */
+function compliance({ chapters, explicit, aiShare }) {
+  const total = chapters.reduce((s, c) => s + c.words, 0);
+  const ex = chapters.filter(c => explicit?.[c.path] === 'sexual');
+  const exWords = ex.reduce((s, c) => s + c.words, 0);
+  const share = total ? +(exWords / total).toFixed(3) : 0;
+  const pct = `${Math.round(share * 100)}%`;
+  /** @type {{ platform: string, level: 'info' | 'warn', text: string }[]} */
+  const notes = [];
+  if (ex.length) {
+    notes.push({ platform: 'Royal Road', level: share > 0.25 ? 'warn' : 'info', text: `${ex.length} of ${chapters.length} chapters (${pct} of the words) are explicit. Sexual content may not be the core of the story, and the Sexual Content tag hides it in the mobile app unless readers opt in.` });
+    notes.push({ platform: 'Scribble Hub', level: 'info', text: 'Every character in an explicit scene must be 18 or older by their real age. No plotless porn.' });
+    notes.push({ platform: 'KDP', level: share > 0.25 ? 'warn' : 'info', text: 'KDP doesn’t allow pornography; explicit chapters may get the book blocked.' });
+    notes.push({ platform: 'AO3', level: 'info', text: 'Rate the work Explicit.' });
+    notes.push({ platform: 'Your own website (Germany)', level: 'info', text: 'Explicit chapters need a closed adult user group (JMStV); an “I am 18+” pop-up is not enough.' });
+  }
+  if (aiShare > 0.5) notes.push({ platform: 'Scribble Hub', level: 'warn', text: `${Math.round(aiShare * 100)}% of the text is AI-written. Scribble Hub rejects stories created mostly by AI.` });
+  if (aiShare > 0) notes.push({ platform: 'AO3', level: 'info', text: 'Add the “AI-Generated Text” tag.' });
+  return { explicitChapters: ex.length, explicitWords: exWords, explicitWordShare: share, notes };
+}
+
+module.exports = { tiers, health, stubPlan, importStats, rules, compliance };
