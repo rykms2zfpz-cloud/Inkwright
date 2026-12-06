@@ -161,6 +161,51 @@
       "nonCommercial": false,
       "gated": true,
       "url": "https://huggingface.co/black-forest-labs/FLUX.1-schnell"
+    },
+    {
+      "id": "flux2-klein-4b",
+      "title": "FLUX.2 [klein] 4B (keeps faces from reference pictures)",
+      "kind": "reference",
+      "family": "flux2",
+      "match": "flux-2-klein-4b",
+      "ext": ".safetensors",
+      "template": "scene-ref-flux2klein",
+      "needs": {
+        "textEncoder": "qwen_?3_4b",
+        "vae": "flux2-vae"
+      },
+      "promptStyle": "natural",
+      "maxReferences": 3,
+      "defaults": {
+        "steps": 4,
+        "cfg": 1,
+        "width": 832,
+        "height": 1216
+      },
+      "styles": [
+        "painterly",
+        "anime",
+        "realistic"
+      ],
+      "license": "Apache-2.0",
+      "nonCommercial": false,
+      "url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
+      "files": [
+        {
+          "url": "https://huggingface.co/Comfy-Org/Flux-2-Klein-4B/resolve/main/split_files/diffusion_models/flux-2-klein-4b.safetensors",
+          "folder": "diffusion_models",
+          "filename": "flux-2-klein-4b.safetensors",
+          "size": 7751105712,
+          "sha256": "ec3d4e733a771f61c052fb4856c48b336c55eaf2c65487c2a1faeb9bbda7a343"
+        },
+        {
+          "url": "https://huggingface.co/Comfy-Org/Flux-2-Klein-4B/resolve/main/split_files/vae/flux2-vae.safetensors",
+          "folder": "vae",
+          "filename": "flux2-vae.safetensors",
+          "size": 336211292,
+          "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
+        }
+      ]
     }
   ]
 }
