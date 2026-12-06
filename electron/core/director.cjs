@@ -194,7 +194,7 @@ function koboldWriter({ host, generate, onToken }) {
  * mode, both behind claudeGuard), the writer and helper on this PC's Ollama, one model loaded at a time.
  * The inject object is for tests.
  * @param {any} s settings
- * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: (t: string) => void, signal?: AbortSignal }} [inject]
+ * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, unloadAll?: (host: string) => Promise<string[]>, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: (t: string) => void, signal?: AbortSignal }} [inject]
  */
 function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStage, onSwap, onToken, signal } = {}) {
   const host = s.ollamaHost;
