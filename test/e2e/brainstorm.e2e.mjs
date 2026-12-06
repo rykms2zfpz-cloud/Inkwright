@@ -77,3 +77,37 @@ test('fast keys: 5, 6 and Enter right after each other keep both picks', async (
     expect(file.decisions[0].picked).toHaveLength(2);
   } finally { await app.close(); }
 });
+
+test('check against my rules: a conflict shows two fixes; picking one changes only that rule', async () => {
+  const { app, page, userData } = await launch({ width: 1600, height: 1000 });
+  const dir = path.join(userData, 'sample-novel', 'The Keeper’s Light');
+  try {
+    await openSamplePlan(page);
+    await page.getByRole('button', { name: 'Brainstorm 8 ideas' }).click();
+    await expect(page.locator('.bs-card:not(.skeleton)')).toHaveCount(8);
+    await page.locator('h2', { hasText: 'green lamp cost' }).click();
+    await page.keyboard.press('5');
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Use this' }).click();
+    await expect(page.getByRole('heading', { name: /What can the green light do/ })).toBeVisible();
+
+    const box = page.locator('[data-tour="reconcile"]');
+    const check = box.getByRole('button', { name: /Check against my rules \(1 new\)/ });
+    await expect(check).toBeEnabled();
+    const before = fs.readFileSync(path.join(dir, '.margin', 'setup.json'), 'utf8');
+    await check.click();
+    await expect(box.locator('.conflict')).toHaveCount(1);
+    await expect(box).toContainText('Change the new idea');
+    await expect(box).toContainText('Change the rule');
+    expect(fs.readFileSync(path.join(dir, '.margin', 'setup.json'), 'utf8')).toBe(before);   // nothing changed yet
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'test-results/reconcile.png' });
+
+    await box.locator('.fix', { hasText: 'Change the rule' }).getByRole('button', { name: 'Use this fix' }).click();
+    await expect(box).toContainText('The rule was changed.');
+    const s = JSON.parse(fs.readFileSync(path.join(dir, '.margin', 'setup.json'), 'utf8'));
+    expect(s.lists.rules[0].fields.rule).toMatch(/lit the green lamp too, in secret/);
+    expect(s.values['world.power']).toMatch(/^Each time the green lamp is lit/);      // the new idea is unchanged
+    await expect(box.getByRole('button', { name: 'Check against my rules' })).toBeDisabled();   // nothing new left
+  } finally { await app.close(); }
+});

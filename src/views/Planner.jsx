@@ -3,6 +3,7 @@ import { asButton } from '../keyboard.js';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { call } from '../api.js';
 import Brainstorm from '../components/Brainstorm.jsx';
+import Reconcile from '../components/Reconcile.jsx';
 
 function FieldEditor({ field, value, onSave }) {
   const [v, setV] = useState(value || '');
@@ -180,6 +181,7 @@ export default function Planner({ ctx }) {
               ))}
             </div>
           )}
+          <Reconcile ctx={ctx} onPlan={setSt} />
           {s.history?.length > 0 && <details className="history"><summary>Your answers so far ({s.history.length})</summary>{s.history.slice().reverse().map((h, i) => <div key={i}><div className="muted small">{h.question}</div><div>{h.answer}</div></div>)}</details>}
         </>}
       </section>

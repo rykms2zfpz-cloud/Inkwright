@@ -1,24 +1,54 @@
 {
   "title": "The Keeper’s Light",
   "spark": "Wren, the last lamplighter of the harbour town Saltmere, finds a forty-second lamp on the harbour wall that nobody lit. It leads her to a drowned older harbour and a line of lamps under the sea.",
-  "done": false, "started": true, "sessionID": null, "topic": "world",
+  "done": false,
+  "started": true,
+  "sessionID": null,
+  "topic": "world",
   "values": {
     "core.premise": "The last lamplighter of a harbour town finds a lamp nobody lit, and follows it to a drowned older harbour.",
     "core.genre": "Quiet coastal fantasy with a mystery spine.",
     "core.tone": "Cold sea air, warm friendship, a slow uncanny dread."
   },
-  "lists": {},
+  "lists": {
+    "rules": [
+      {
+        "name": "Marrow kept his memories",
+        "fields": {
+          "rule": "Old Keeper Marrow lit Saltmere's lamps for forty years and never forgot a thing.",
+          "cost": "Lamplighting costs only time and cold hands."
+        }
+      }
+    ]
+  },
   "card": {
     "topic": "world",
     "problem": "The green lamp is the story's first piece of real magic. What it costs decides how dangerous Wren's curiosity is.",
     "question": "What does lighting the green lamp cost the one who lights it?",
     "options": [
-      { "title": "Nothing, at first", "detail": "The cost comes later and all at once." },
-      { "title": "A little warmth", "detail": "The lighter's hands stay cold for a day." }
+      {
+        "title": "Nothing, at first",
+        "detail": "The cost comes later and all at once."
+      },
+      {
+        "title": "A little warmth",
+        "detail": "The lighter's hands stay cold for a day."
+      }
     ],
-    "multi": true, "same": false
+    "multi": true,
+    "same": false
   },
   "react": "Good: the drowned harbour is settled. Now the lamp itself.",
-  "history": [], "edited": [], "changed": [], "flags": [], "accepted": [], "reviewed": false, "refChecked": false,
-  "deep": false, "adopted": false, "paused": false, "chapterOffset": 0, "turns": []
+  "history": [],
+  "edited": [],
+  "changed": [],
+  "flags": [],
+  "accepted": [],
+  "reviewed": false,
+  "refChecked": false,
+  "deep": false,
+  "adopted": false,
+  "paused": false,
+  "chapterOffset": 0,
+  "turns": []
 }

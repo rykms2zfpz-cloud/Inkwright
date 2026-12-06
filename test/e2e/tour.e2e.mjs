@@ -98,3 +98,26 @@ test('tour chapter "Write with your local model" runs end to end, the review ope
     await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8')).tour?.['local-writer']).toBe('done');
   } finally { await app.close(); }
 });
+
+// M5 (HANDOFF 16.4): the brainstorm chapter, by doing: start the brainstorm, pick and merge with the keys.
+test('tour chapter "Brainstorm with 8 cards" runs end to end by doing it', async () => {
+  const { app, page, userData } = await launch({ width: 1600, height: 1000 });
+  try {
+    await page.keyboard.press('Control+K');
+    await page.keyboard.type('Tour: Brainstorm');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.titlebar .tb-novel')).toHaveText('The Keeper’s Light');
+    const card = page.locator('.tour-card');
+    const total = Number((await page.locator('.tour-count').textContent()).match(/of (\d+)/)[1]);
+    for (let i = 1; i <= total; i++) {
+      await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
+      await expect(card).not.toContainText('not open right now');
+      await expect(page.locator('.tour-hole')).toBeVisible();
+      if (i === 1) await page.getByRole('button', { name: 'Brainstorm 8 ideas' }).click();
+      else if (i === 2) { await expect(page.locator('.bs-card:not(.skeleton)')).toHaveCount(8); await page.keyboard.press('5'); await page.keyboard.press('6'); await page.keyboard.press('Enter'); }
+      else await card.getByRole('button', { name: i === total ? 'Finish' : 'Next' }).click();
+    }
+    await expect(page.getByTestId('tour')).toBeHidden();
+    await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8')).tour?.brainstorm).toBe('done');
+  } finally { await app.close(); }
+});

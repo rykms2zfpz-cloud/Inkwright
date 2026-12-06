@@ -33,6 +33,16 @@ export const TOURS = [
       { id: 'disclosure', view: 'publish', target: 'ai-disclosure', title: 'Who wrote what', body: 'Inkwright counts, character by character, what came from AI and what you wrote or changed. Royal Road, Amazon KDP and Scribble Hub ask about AI use; this tab gives you the numbers. Inkwright never posts anything for you.' },
     ],
   },
+  {
+    id: 'brainstorm',
+    title: 'Brainstorm with 8 cards',
+    steps: [
+      { id: 'start', view: 'plan', target: 'brainstorm', waitFor: 'brainstorm-ready', title: 'Eight ideas at once', body: 'For any planning question, Claude and your local model each offer four ideas. Wildness makes them tamer or wilder; Blind hides who wrote which. Click “Brainstorm 8 ideas” now.' },
+      { id: 'pick', view: 'plan', target: 'brainstorm', waitFor: 'brainstorm-merged', title: 'Pick, then merge', body: 'Pick one card or several: click them or press their numbers (try 5 and 6). Star or edit any card, add a comment like “combine them, but darker”. Then press Enter to merge. “8 more” brings new ideas and skips the ones you passed over.' },
+      { id: 'merged', view: 'plan', target: 'brainstorm', title: 'One entry, nothing lost', body: 'The merge keeps every name from your picks. Anything it left out is listed, with Restore. Contradictions are listed, not quietly fixed. “Use this” puts the entry into your plan word for word.' },
+      { id: 'rules', view: 'plan', target: 'reconcile', title: 'Your rules come last', body: 'Ideas are made without your rules, so a rule never kills a good idea. “Check against my rules” then finds each conflict and offers two fixes: change the new idea a little, or change the old rule. Nothing changes until you pick.' },
+    ],
+  },
 ];
 
 /**

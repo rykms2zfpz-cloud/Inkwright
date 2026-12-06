@@ -505,14 +505,14 @@ function syncRoadmap(novel, s) {
 }
 
 /** Writes the documents, the brief and the anti-AI sheet; carries the targets into the novel's settings. */
-function writeDocs(novel, s, { final = false } = {}) {
+function writeDocs(novel, s, { final = false, summary = 'Updated by the planning session' } = {}) {
   for (const doc of Object.keys(DOCS)) {
     const rel = `${doc}.md`;
     const text = render(doc, s);
     // An adopted novel's own documents stay untouched until planning finishes; then they move to Reference Material.
     if (s.adopted && !final) { novel.writeData(`planning-preview/${rel}`, text); continue; }
     if (s.adopted && final && novel.exists(rel) && !novel.exists(`Reference Material/Before Inkwright/${rel}`)) novel.writeRaw(`Reference Material/Before Inkwright/${rel}`, novel.read(rel));
-    novel.write(rel, text, 'planning', 'Updated by the planning session');
+    novel.write(rel, text, 'planning', summary);
   }
   novel.writeData('brief.md', brief(s));
   novel.write('Negative Prompt Sheet.md', negativeSheet(s), 'planning', 'Updated by the planning session');

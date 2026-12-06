@@ -1,5 +1,12 @@
 # What's new
 
+## 0.5.0
+- **Brainstorm 8 ideas** in Plan: four from Claude, four from your local model, with Wildness and a Blind mode.
+- Pick with the number keys, merge with Enter: names are kept, left-out details can be restored, contradictions are listed.
+- **8 more** skips the ideas you passed over; **You decide** picks for you.
+- **Check against my rules:** two fixes for every conflict, or keep it as an exception. Nothing changes until you pick.
+- New tour chapter: **Brainstorm with 8 cards**.
+
 ## 0.4.0
 - **Draft with the local writer:** Claude plans the scenes, the model on your PC writes the prose. Explicit scenes never leave your PC.
 - **Review drafts** part by part: accept or reject, then put the accepted parts into a new chapter.

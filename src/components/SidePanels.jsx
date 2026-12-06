@@ -18,10 +18,14 @@ export function WriteNextPanel({ ctx, rel }) {
   const loadDrafts = () => call('draft.list').then(setDrafts).catch(() => setDrafts([]));
   useEffect(() => { if (!running) loadDrafts(); }, [running, novel.chapters.length]);
   const draft = () => call('draft.start', { note: extra }).then(() => setExtra('')).catch(e => notify(e.message, 'error'));
+  // brainstorm entries not yet checked against the rules (HANDOFF 2.2c: before "Write next chapter" uses them)
+  const [unchecked, setUnchecked] = useState(0);
+  useEffect(() => { call('reconcile.state').then(r => setUnchecked(r?.pending || 0)).catch(() => setUnchecked(0)); }, [novel.root]);
 
   return (
     <div className="panel">
       <h3>Write the next chapter</h3>
+      {unchecked > 0 && <p className="warn small">{unchecked} new plan {unchecked === 1 ? 'entry was' : 'entries were'} brainstormed without your rules. <button className="link" onClick={() => ctx.setView('plan')}>Check them in Plan</button> before the writer uses {unchecked === 1 ? 'it' : 'them'}.</p>}
       {!novel.hasBible && <p className="warn">Plan the novel first (or add a Story Bible.md), so the writer has canon to follow.</p>}
       {next && <div className="next-info">
         <b>{next.label}</b>

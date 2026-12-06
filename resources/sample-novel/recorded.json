@@ -108,5 +108,27 @@
       ],
       "multi": true
     }
+  },
+  "plan.reconcile": {
+    "conflicts": [
+      {
+        "entry": "field:world.power",
+        "rule": "list:rules:Marrow kept his memories:rule",
+        "evidence": "The new entry says every lighting of the green lamp takes a memory; the rule says Keeper Marrow lit lamps for forty years and never forgot a thing.",
+        "fixIdea": {
+          "target": "field:world.power",
+          "value": "Each time the green lamp is lit, a line is added to the Tidewarden's ledger under the sea, and the lighter loses one memory of dry land. Only the green lamp takes memories; the town's forty-one ordinary lamps take nothing. At forty lines the Tidewarden comes to collect.",
+          "summary": "Only the green lamp takes memories, so Marrow's ordinary lamps cost him nothing."
+        },
+        "fixRule": {
+          "target": "list:rules:Marrow kept his memories:rule",
+          "value": "Old Keeper Marrow lit the green lamp too, in secret; the gaps in his memory are why the town thinks him a little odd.",
+          "summary": "Marrow paid the price as well, and hid it.",
+          "knockOn": [
+            "Every scene with Marrow should leave room for the gaps in his memory."
+          ]
+        }
+      }
+    ]
   }
 }
