@@ -1,4 +1,8 @@
-# Next session: M5 is done, start M6 (written 2026-12-06)
+# Next session: M6 is done, start M7 (written 2026-12-06)
+
+**Update (end of M6):** M6 is complete (HANDOFF 0.5; ADRs 011–012): model catalog and recommender, KoboldCpp writer,
+prose-eval harness in CI (`npm run prose-eval`), chapter Prose check, voice bake-off, tour chapter "Pick and compare
+models", What's new 0.6.0. Next is M7 (HANDOFF Part 7.2): continuity v2, codex, Context Inspector.
 
 **Update (end of M5):** M5 is complete (PRs #11–#12; HANDOFF 0.5). Next is M6 (HANDOFF Part 7.2): model
 recommender on a 12 GB fixture, bake-off, prose-eval harness in CI, KoboldCpp backend.

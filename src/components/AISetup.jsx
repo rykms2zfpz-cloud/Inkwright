@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import { call } from '../api.js';
 import { loadedText, modelLine } from '../ollamaInfo.js';
+import ModelAdvisor from './ModelAdvisor.jsx';
+import BakeOff from './BakeOff.jsx';
 
 export function AIBadge({ ai, settings, onClick }) {
   if (!ai) return <div className="ai-badge muted" {...asButton} onClick={onClick}>Checking AI…</div>;
@@ -87,8 +89,17 @@ function LocalModels({ ctx }) {
   const [busy, setBusy] = useState(false);
   const [pull, setPull] = useState('');
   const recheck = async () => { setBusy(true); await refreshAI(); setBusy(false); };
+  const [advise, setAdvise] = useState(false);
   return (
     <div data-tour="local-models">
+      <div className="advisor-box" data-tour="recommend">
+        <button onClick={() => setAdvise(a => !a)} aria-expanded={advise}>{advise ? 'Hide recommendations' : 'Recommend models for my PC'}</button>
+        {advise && <ModelAdvisor ctx={ctx} />}
+      </div>
+      <details className="advisor-box" data-tour="bakeoff">
+        <summary>Voice bake-off: compare models by reading</summary>
+        {ai?.ollama?.running ? <BakeOff ctx={ctx} /> : <p className="muted small">Start Ollama first: the bake-off compares the models on this PC.</p>}
+      </details>
       <div className="status-box">
         {!ai ? <p>Checking…</p> : !ai.ollama?.running ? (
           <>
@@ -129,6 +140,35 @@ function LocalModels({ ctx }) {
         )}
         <button onClick={recheck} disabled={busy}>{busy ? 'Checking…' : 'Check again'}</button>
       </div>
+      <KoboldBox ctx={ctx} />
     </div>
+  );
+}
+
+/** Optional: KoboldCpp writes the prose (DRY, XTC and the slop-phrase ban); Ollama keeps the helper. */
+function KoboldBox({ ctx }) {
+  const { settings, saveSettings, notify } = ctx;
+  const [st, setSt] = useState(null);
+  const on = settings.writerBackend === 'koboldcpp';
+  const check = () => call('kobold.status').then(setSt).catch(e => notify(e.message, 'error'));
+  useEffect(() => { if (on) check(); }, [on, settings.koboldHost]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <details className="status-box" open={on} data-tour="kobold">
+      <summary>Write with KoboldCpp instead (advanced)</summary>
+      <p className="small">KoboldCpp runs one model file you start it with. Its samplers stop repeated phrases (DRY), make the wording less predictable (XTC) and ban typical AI phrases while it writes. Ollama still runs the helper.</p>
+      <label className="check"><input type="checkbox" checked={on} onChange={e => saveSettings({ writerBackend: e.target.checked ? 'koboldcpp' : 'ollama' })} /> KoboldCpp writes the prose</label>
+      {on && <>
+        <label className="row">Address<input value={settings.koboldHost || ''} onChange={e => saveSettings({ koboldHost: e.target.value })} /></label>
+        <label className="row">Chat template
+          <select value={settings.koboldTemplate || 'mistral'} onChange={e => saveSettings({ koboldTemplate: e.target.value })}>
+            <option value="mistral">Mistral (Nemo, Rocinante, Cydonia, UnslopNemo)</option>
+            <option value="chatml">ChatML (Mag-Mell, Qwen)</option>
+          </select>
+        </label>
+        {st && (st.version ? <p className="ok small">✓ KoboldCpp {st.version} is running{st.model ? ` with ${st.model}` : ''}.</p>
+          : <p className="bad small">KoboldCpp isn’t running at {settings.koboldHost}. Start it with your model file, then check again.</p>)}
+        <button className="small" onClick={check}>Check KoboldCpp</button>
+      </>}
+    </details>
   );
 }

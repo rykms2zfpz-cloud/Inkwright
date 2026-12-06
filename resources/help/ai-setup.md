@@ -14,6 +14,15 @@ Even with Claude as your main AI, a local model can write drafts (**Draft with t
 - **Writer model:** writes the prose.
 - **Helper model:** runs the safety and continuity checks. "Same as the writer" means no switching. A different helper is usually better at checks, but only one model fits on the graphics card at a time, so each switch takes a few seconds; the job shows how long.
 
+## Recommend models for my PC
+Settings › AI › **Recommend models for my PC** reads your graphics card and memory and suggests a writer and a helper that fit, with room for the story so far. Models that only fit partly in system memory are marked **slow**. **Download** gets a model with its suggested settings; models that need you to accept terms on their website get **Open page** instead. If you earn money with your book (Patreon, KDP), models with a non-commercial license are hidden. Community models often don't state a license: check the model's page before you publish. **Check for a newer list** fetches an updated model list from Inkwright's GitHub page.
+
+## Voice bake-off
+**Voice bake-off** compares 2–4 models on this PC. Each writes the same scene twice with the same settings. You read the samples in pairs without knowing which model wrote which (keys **A**, **B**, **T** for a tie). At the end the names show, with a rating that builds up over all your bake-offs and the prose-check numbers. **Use … as the writer** switches to the winner. Everything stays on your PC.
+
+## KoboldCpp (optional)
+If you run KoboldCpp, tick **KoboldCpp writes the prose** under *Write with KoboldCpp instead*. Start KoboldCpp with your model file first (address `http://127.0.0.1:5001`) and pick the chat template that matches the model. KoboldCpp stops repeated phrases (DRY), makes the wording less predictable (XTC) and bans typical AI phrases while it writes. Ollama still runs the helper and is emptied while KoboldCpp writes. Explicit scenes only go to a KoboldCpp on this PC.
+
 ## Which one?
 - Planning, checks and notes: Claude is best.
 - Explicit scenes: only Ollama on your PC (see [Privacy](privacy.md)).

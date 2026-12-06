@@ -33,6 +33,7 @@ export default function Write({ ctx }) {
   const [flags, setFlags] = useState([]);
   const [lintIssues, setLint] = useState([]);
   const [stats, setStats] = useState(null);
+  const [prose, setProse] = useState(null);
   const [highlight, setHighlight] = useState(true);
   const [saveState, setSaveState] = useState('saved');
   const reportSave = ctx.setSaveState;
@@ -59,6 +60,7 @@ export default function Write({ ctx }) {
       if (target === 'binder') { setBinderClosed(false); setBinderOpen(true); } else setBinderOpen(false);
       if (target === 'inspector') setInspectorClosed(false);
       if (target === 'local-draft') { setInspectorClosed(false); setTab('next'); }
+      if (target === 'prose-check') { setInspectorClosed(false); setTab('style'); }
     };
     window.addEventListener('tour:reveal', onReveal);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('tour:reveal', onReveal); };
@@ -126,9 +128,9 @@ export default function Write({ ctx }) {
       if (!rel) return;
       const plain = mode === 'write' && editor.current ? editor.current.text() : text;
       try {
-        const [fs, canon, li, st] = await Promise.all([call('style.run', plain), call('style.canon', plain), call('style.lint', plain), call('style.stats', plain)]);
+        const [fs, canon, li, st, pr] = await Promise.all([call('style.run', plain), call('style.canon', plain), call('style.lint', plain), call('style.stats', plain), call('eval.text', plain)]);
         setFlags([...canon.map((c, i) => ({ ...c, id: `canon-${i}`, category: 'Canon', cls: c.severity === 'error' ? 'canon' : 'canon-warn', excerpt: plain.slice(c.index, c.index + c.length) })), ...fs]);
-        setLint(li); setStats(st);
+        setLint(li); setStats(st); setProse(pr);
       } catch { /* novel closed */ }
     }, 900);
   }, [text, rel, mode]);
@@ -240,7 +242,7 @@ export default function Write({ ctx }) {
             <div className="tabs">{tabs.map(([t, l]) => <button key={t} className={cur === t ? 'on' : ''} onClick={() => pickTab(t)}>{t === 'style' && flags.length ? `${l} ${flags.length}` : l}</button>)}{(!desk || col === 1) && <button className="collapse" title="Hide the side panel (Ctrl+Alt+B)" onClick={() => setInspectorClosed(true)}>»</button>}</div>
             <div className="side-body">
               {cur === 'next' && <WriteNextPanel ctx={ctx} rel={isChapter ? rel : null} />}
-              {cur === 'style' && <StylePanel flags={flags} lintIssues={lintIssues} stats={stats} onPick={pick} onFix={fix} onIgnore={ignore} enabled={highlight} setEnabled={setHighlight} />}
+              {cur === 'style' && <StylePanel flags={flags} lintIssues={lintIssues} stats={stats} prose={prose} onPick={pick} onFix={fix} onIgnore={ignore} enabled={highlight} setEnabled={setHighlight} />}
               {cur === 'notes' && <NotesPanel ctx={ctx} rel={rel} onPick={pickQuote} getSelection={selection} />}
               {cur === 'history' && <HistoryPanel ctx={ctx} rel={rel} onRestored={() => open(rel)} />}
               {cur === 'muse' && <MusePanel ctx={ctx} getSelection={selection} />}

@@ -128,6 +128,13 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
   bible", two fixes per conflict or an exception with a note, nothing applied without a pick, one History step per
   fix, a reminder in Write next. Tour chapter "Brainstorm with 8 cards" (the sample novel ships a plan in progress
   and recorded answers), help, What's new 0.5.0. Next: M6.
+- **M6 done (2026-12-06):** model catalog `resources/models.json` (sizes and gated flags read from Hugging Face and
+  ollama.com) and "Recommend models for my PC" (ADR 011: weights + q8 KV cache + 0.8 GB in the free VRAM, offload
+  when RAM ≥ 32 GB, non-commercial hidden when monetizing, one-click pull with the sampler preset, catalog update
+  from the repo). KoboldCpp as an optional writer (ADR 011: SSE, abort by genkey, DRY/XTC/banned phrases; Ollama
+  keeps the helper). Prose-eval harness (ADR 012: `npm run prose-eval` in CI, 12 golden cards with seeds, live mode
+  for Ollama/KoboldCpp) and the chapter Prose check. Voice bake-off (blind pairs, local Elo, winner preset). Tour
+  chapter "Pick and compare models", help, What's new 0.6.0. Next: M7.
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 

@@ -494,3 +494,19 @@ webview { display: inline-flex; }
 .reconcile .fix { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .reconcile .fix blockquote { margin: 0; padding-left: 10px; border-left: 3px solid var(--line); font-family: Georgia, serif; font-size: 15px; }
 .reconcile .fix ul { margin: 2px 0 4px 18px; padding: 0; }
+
+/* model recommender (M6, HANDOFF 2.2b) */
+.advisor-box { margin-bottom: 10px; }
+.model-advisor { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-top: 8px; }
+.model-list h4 { margin: 10px 0 4px; }
+.model-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
+.model-row.pick { background: var(--panel2); margin: 0 -14px; padding: 8px 14px; }
+.model-row .ok { color: var(--ok); } .model-row .warn { color: var(--warn, #9a6b00); } .model-row .bad { color: var(--bad, #b3261e); }
+
+/* voice bake-off (M6) */
+.bakeoff-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0; }
+.bakeoff-pair article { border: 1px solid var(--line, #ccc); border-radius: 8px; padding: 8px 12px; max-height: 360px; overflow: auto; font-family: var(--prose-font, Georgia, serif); line-height: 1.55; }
+.bakeoff-pair h4 { margin: 0 0 4px; }
+.bakeoff-result table { border-collapse: collapse; margin: 6px 0; }
+.bakeoff-result th, .bakeoff-result td { padding: 2px 10px 2px 0; text-align: left; }
+.prose-check summary .ok, .prose-check summary .warn { margin-left: 6px; }

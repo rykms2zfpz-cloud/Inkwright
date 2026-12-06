@@ -1,5 +1,12 @@
 # What's new
 
+## 0.6.0
+- **Recommend models for my PC:** a writer and a helper that fit your graphics card, one-click download with the right settings, licenses shown.
+- **Voice bake-off:** 2–4 models write the same scene; you pick blind, the winner becomes your writer.
+- **Prose check** in Write › Style: slop score and repeats for the open chapter.
+- **KoboldCpp** as an optional writer, with repeat and AI-phrase bans while it writes.
+- New tour chapter: **Pick and compare models**.
+
 ## 0.5.0
 - **Brainstorm 8 ideas** in Plan: four from Claude, four from your local model, with Wildness and a Blind mode.
 - Pick with the number keys, merge with Enter: names are kept, left-out details can be restored, contradictions are listed.

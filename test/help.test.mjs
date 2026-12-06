@@ -55,6 +55,15 @@ test("M5 features are in the Plan help page and in What's new", () => {
   const plan = read('plan');
   for (const f of ['Brainstorm 8 ideas', 'Blind', '1–8', 'Check against my rules', 'exception']) expect(plan).toContain(f);
   const wn = read('whats-new');
-  expect(latestVersion(wn)).toBe('0.5.0');
+  expect(wn).toContain('## 0.5.0');
   for (const f of ['Brainstorm 8 ideas', 'Check against my rules']) expect(wn).toContain(f);
+});
+
+test("M6 features are in the AI setup and Style help, and What's new 0.6.0 matches package.json", () => {
+  const ai = read('ai-setup');
+  for (const f of ['Recommend models for my PC', 'Voice bake-off', 'KoboldCpp', 'non-commercial', 'license']) expect(ai).toContain(f);
+  expect(read('style')).toContain('Prose check');
+  const wn = read('whats-new');
+  expect(latestVersion(wn)).toBe('0.6.0');
+  expect(JSON.parse(fs.readFileSync('package.json', 'utf8')).version).toBe('0.6.0');
 });

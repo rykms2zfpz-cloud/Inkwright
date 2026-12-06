@@ -177,15 +177,48 @@ function localWriter({ host, model, generate, tags, onToken }) {
 }
 
 /**
+ * The KoboldCpp writer (optional backend): DRY, XTC and the slop-phrase ban while it writes. Explicit beats only go
+ * to a KoboldCpp on this PC (it runs a GGUF file from this PC's disk, so the model is local by construction).
+ * @param {{ host: string, generate?: typeof import('../ai/providers/koboldcpp.cjs').generate, onToken?: (t: string) => void }} o
+ */
+function koboldWriter({ host, generate, onToken }) {
+  const kobold = require('../ai/providers/koboldcpp.cjs');
+  return async (/** @type {{ prompt: string, options: any, private?: boolean, signal?: AbortSignal }} */ req) => {
+    if (req.private && !require('../ai/providers/ollama.cjs').isLocalHost(host)) throw appError('MATURE_REMOTE', `This scene is marked explicit, and KoboldCpp is set to ${host}, which is not this PC. Explicit scenes are only written on this PC (http://127.0.0.1:5001).`);
+    return (await (generate || kobold.generate)(host, { prompt: req.prompt, options: req.options, signal: req.signal, onToken })).text;
+  };
+}
+
+/**
  * The real dependencies from the app settings: the director through llm.complete (Claude, or Ollama in local-only
  * mode, both behind claudeGuard), the writer and helper on this PC's Ollama, one model loaded at a time.
  * The inject object is for tests.
  * @param {any} s settings
- * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: (t: string) => void, signal?: AbortSignal }} [inject]
+ * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, unloadAll?: (host: string) => Promise<string[]>, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: (t: string) => void, signal?: AbortSignal }} [inject]
  */
-function realDeps(s, { ensure, generate, chat, tags, complete, onStage, onSwap, onToken, signal } = {}) {
-  if (!s.ollamaModel) throw new Error('Pick a writer model in Settings › AI (Ollama) first: the local model writes the prose.');
+function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStage, onSwap, onToken, signal } = {}) {
   const host = s.ollamaHost;
+  if (s.writerBackend === 'koboldcpp') {
+    // KoboldCpp holds the writer; Ollama only runs the helper, and is emptied while KoboldCpp writes (one model on the card)
+    const helperModel = s.helperModel || s.ollamaModel;
+    const residency = require('../ai/residency.cjs');
+    const ensureH = ensure || residency.ensureOnly;
+    const free = unloadAll || residency.unloadAll;
+    return {
+      model: 'KoboldCpp', template: s.koboldTemplate === 'chatml' ? 'chatml' : 'mistral', signal, onStage,
+      phase: async (/** @type {'writer'|'helper'} */ role) => {
+        const t = Date.now();
+        if (role === 'helper' && helperModel) { const r = await ensureH(host, helperModel, { onStage }); return { swapped: r.loadedMs > 0 || r.unloaded.length > 0, ms: Date.now() - t, role, model: helperModel, gpu: r.gpu }; }
+        const gone = await free(host);
+        if (gone.length) onStage?.(`Freed the card for KoboldCpp (unloaded ${gone.join(', ')})`);
+        return { swapped: gone.length > 0, ms: Date.now() - t, role, model: 'KoboldCpp', gpu: null };
+      },
+      direct: async (/** @type {any} */ o) => (await (complete || require('../ai/llm.cjs').complete)({ ...o, onStage })).value,
+      write: koboldWriter({ host: s.koboldHost || 'http://127.0.0.1:5001', generate, onToken }),
+      helper: minorGate.localHelper({ host, model: helperModel, chat, signal }),
+    };
+  }
+  if (!s.ollamaModel) throw new Error('Pick a writer model in Settings › AI (Ollama) first: the local model writes the prose.');
   const models = { writer: s.ollamaModel, helper: s.helperModel || s.ollamaModel };
   return {
     model: models.writer, signal, onStage,
@@ -196,4 +229,4 @@ function realDeps(s, { ensure, generate, chat, tags, complete, onStage, onSwap, 
   };
 }
 
-module.exports = { draftChapter, localWriter, realDeps, context, matchCodex, CARD_SCHEMA, SAMPLER };
+module.exports = { draftChapter, localWriter, koboldWriter, realDeps, context, matchCodex, CARD_SCHEMA, SAMPLER };

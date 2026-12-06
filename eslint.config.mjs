@@ -15,7 +15,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['electron/**/*.cjs', 'scripts/**/*.cjs', 'test/**/*.cjs', '.claude/**/*.cjs', '*.cjs'],
+    files: ['electron/**/*.cjs', 'scripts/**/*.cjs', 'tools/**/*.cjs', 'test/**/*.cjs', '.claude/**/*.cjs', '*.cjs'],
     languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
   },
   {

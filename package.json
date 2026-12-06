@@ -1,7 +1,7 @@
 {
   "name": "inkwright",
   "productName": "Inkwright",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Plan, write, revise and publish web novels with Claude (your own Claude sign-in) or a local Ollama model.",
   "main": "electron/main.cjs",
   "author": "Inkwright",
@@ -18,7 +18,8 @@
     "snap": "vite build && electron scripts/snap.cjs",
     "icon": "electron scripts/icon.cjs",
     "prepare": "lefthook install || exit 0",
-    "e2e": "vite build && playwright test"
+    "e2e": "vite build && playwright test",
+    "prose-eval": "node tools/prose-eval/run.cjs"
   },
   "build": {
     "appId": "app.inkwright.desktop",
