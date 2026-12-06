@@ -250,3 +250,29 @@ test('localWriter refuses a remote host or a cloud model for a private (sexual) 
   const ok = director.localWriter({ host: 'http://192.168.0.9:11434', model: 'nemo', generate: async () => ({ text: 'fine' }) });
   assert.equal(await ok({ prompt: 'p', options: {}, private: false }), 'fine');
 });
+
+test('Context Inspector: every beat call reports its blocks, tokens and why each codex entry is in or out', async () => {
+  const novel = novelFixture();
+  const { calls, deps } = stubs();
+  const seen = [];
+  await director.draftChapter(novel, {}, { ...deps, onContext: c => seen.push(c) });
+  assert.equal(seen.length, calls.write.length);
+  const c = seen[0];
+  assert.match(c.call, /Scene 1, beat 1/);
+  assert.ok(c.tokens > 0 && c.numCtx === 16384 && c.generate >= 1500);
+  for (const k of ['rules', 'card', 'codex', 'summary', 'exemplars', 'recent']) assert.ok(k in c.sections, k);
+  const keeper = c.codex.find(x => x.included);
+  assert.ok(keeper && /mentioned/.test(keeper.reason), JSON.stringify(c.codex));
+  assert.ok(c.codex.every(x => typeof x.reason === 'string' && typeof x.tokens === 'number'));
+});
+
+test('the author\'s codex edits are used: a manual entry stays out, an always-on entry is in every beat', async () => {
+  const novel = novelFixture();
+  const ctx = director.context(novel);
+  const first = ctx.codex[0];
+  novel.store('inkwright/codex.json', [{ ...first, activation: 'manual' }, { id: 'tide', name: 'Tide Law', kind: 'lore', aliases: [], activation: 'always', priority: 9, tokenBudget: 100, text: 'TIDE-LAW-TEXT', progressions: [] }]);
+  const { calls, deps } = stubs();
+  await director.draftChapter(novel, {}, deps);
+  assert.ok(calls.write.every(w => w.prompt.includes('TIDE-LAW-TEXT')));
+  assert.ok(calls.write.every(w => !w.prompt.includes(`### ${first.name}\n`)));
+});

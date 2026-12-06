@@ -93,3 +93,44 @@ test('snapshots per chapter and migration from the v1 ledger', () => {
   assert.ok(Object.values(v2.entities).some(e => e.name === 'Fire Bolt'));
   assert.equal(v2.version, 2);
 });
+
+/** An in-memory novel: load/store/write like the real one. */
+function memNovel(files = {}) {
+  const data = { ...files };
+  const written = [];
+  return { data, written, load: (k, d) => (k in data ? JSON.parse(JSON.stringify(data[k])) : d), store: (k, v) => { data[k] = JSON.parse(JSON.stringify(v)); }, write: (rel, text, who, summary) => written.push({ rel, text, who, summary }), title: () => 'Test' };
+}
+
+test('after a chapter: diffs are filed, the day is recorded, issues are stored for the chapter', () => {
+  const novel = memNovel({ 'inkwright/continuity.json': state() });
+  const r = ct.afterChapter(novel, { number: 5, text: text('chapter5-errors.md'), reported });
+  assert.equal(r.diffs.length, 2);
+  assert.ok(r.issues.some(i => i.kind === 'dead'));
+  const s = ct.load(novel);
+  assert.equal(s.days['5'], 5);
+  assert.equal(s.issues['5'].length, r.issues.length);
+  assert.equal(s.diffs.filter(d => d.status === 'pending').length, 2);
+});
+
+test('approving or rejecting a diff corrects the v1 ledger the writer reads (rejecting puts the old value back)', () => {
+  const novel = memNovel({ 'inkwright/continuity.json': state(), 'ledger.json': { current: { Marrow: { Strength: 15, 'Lamp Oil': 2, Level: 4 } }, perChapter: [], items: [] } });
+  const { diffs } = ct.afterChapter(novel, { number: 5, text: text('chapter5-errors.md'), reported });
+  ct.decideAndSync(novel, diffs[0].id, 'approve', { to: 14 });
+  assert.equal(novel.load('ledger.json').current.Marrow.Strength, 14);
+  ct.decideAndSync(novel, diffs[1].id, 'reject');
+  assert.equal(novel.load('ledger.json').current.Marrow['Lamp Oil'], 3);
+  assert.equal(ct.load(novel).entities.marrow.fields.Strength, 14);
+  assert.ok(novel.written.some(w => w.rel === 'Progression Ledger.md'));
+});
+
+test('editing an entity: status, aliases and the main character; unknown fields are refused', () => {
+  const novel = memNovel({ 'inkwright/continuity.json': state() });
+  ct.updateEntity(novel, 'ilse', { status: 'alive' });
+  assert.equal(ct.load(novel).entities.ilse.status, 'alive');
+  ct.updateEntity(novel, 'hask', { status: 'dead', since: 2, aliases: ['Hask', 'the old man'] });
+  assert.deepEqual(ct.load(novel).entities.hask.aliases, ['Hask', 'the old man']);
+  ct.setMain(novel, 'ilse');
+  assert.equal(ct.load(novel).main, 'ilse');
+  assert.throws(() => ct.updateEntity(novel, 'ilse', { status: 'undead' }), /status/);
+  assert.throws(() => ct.updateEntity(novel, 'nobody', { status: 'dead' }), /Unknown/);
+});

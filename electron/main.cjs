@@ -497,6 +497,8 @@ const api = {
     const n = need();
     const deps = require('./core/director.cjs').realDeps(settings.get(), {
       signal: job.signal, onStage: m => job.setStage(m), onToken: t => job.token(t),
+      // Context Inspector: the last 60 calls are kept with the novel (block names, tokens, reasons; no prose)
+      onContext: c => { const log = [...n.load('inkwright/context-log.json', []), { ...c, at: new Date().toISOString() }].slice(-60); n.store('inkwright/context-log.json', log); },
       onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
     });
     const draft = await require('./core/director.cjs').draftChapter(n, { note: o.note || '' }, deps);
@@ -510,6 +512,30 @@ const api = {
   'draft.decideAll': (id, decision) => require('./core/staging.cjs').decideAll(need(), id, decision),
   'draft.discard': id => require('./core/staging.cjs').discard(need(), id),
   'draft.land': id => require('./core/staging.cjs').land(need(), id),
+  // Continuity v2 (M7, ADR 013): typed ledger, diffs to approve, deterministic checks
+  'continuity.state': () => { const s = require('./core/continuity.cjs').load(need()); return { ...s, snapshots: undefined, pending: s.diffs.filter((/** @type {any} */ d) => d.status === 'pending') }; },
+  'continuity.decide': (/** @type {string} */ id, /** @type {'approve'|'reject'} */ how, /** @type {any} */ to) => require('./core/continuity.cjs').decideAndSync(need(), id, how, to === undefined ? {} : { to }),
+  'continuity.entity': (/** @type {string} */ id, /** @type {any} */ patch) => require('./core/continuity.cjs').updateEntity(need(), id, patch),
+  'continuity.main': (/** @type {string} */ id) => require('./core/continuity.cjs').setMain(need(), id),
+  'continuity.check': (/** @type {string} */ rel, /** @type {boolean} */ flashback) => {
+    const n = need();
+    const number = n.chapters().findIndex((/** @type {any} */ c) => c.path === rel) + 1;
+    if (!number) throw new Error('Open a chapter to check it.');
+    return { number, ...require('./core/continuity.cjs').afterChapter(n, { number, text: n.read(rel), flashback: !!flashback }) };
+  },
+  // Codex v2 and the Context Inspector (M7, ADR 014)
+  'codex.list': () => require('./core/director.cjs').context(need()).codex,
+  'codex.save': (/** @type {any} */ entry) => {
+    const n = need();
+    const cx = require('./core/codex.cjs');
+    const e = cx.validate(entry);
+    const all = require('./core/director.cjs').context(n).codex;
+    const next = all.some((/** @type {any} */ x) => x.id === e.id) ? all.map((/** @type {any} */ x) => x.id === e.id ? { ...e, seeded: false } : x) : [...all, { ...e, id: e.id || `entry-${Date.now()}`, seeded: false }];
+    n.store(cx.STORE, next);
+    return next;
+  },
+  'codex.preview': (/** @type {string} */ text, /** @type {string[]} */ manual) => { const ctx = require('./core/director.cjs').context(need()); return { chapter: ctx.nextNumber, rows: require('./core/codex.cjs').select(ctx.codex, { text: String(text || ''), chapter: ctx.nextNumber, budget: 1500, manual: manual || [] }).map((/** @type {any} */ r) => ({ ...r, text: undefined })) }; },
+  'context.log': () => need().load('inkwright/context-log.json', []),
   'write.log': () => pipeline.chapterLog(need()),
   'write.ledger': value => { const n = need(); if (value) { n.store('ledger.json', value); n.write('Progression Ledger.md', pipeline.renderLedger(value, n.title()), 'edit', 'Ledger edited in Inkwright'); } return n.load('ledger.json', { current: {}, perChapter: [], items: [] }); },
   'job.current': () => jobs.current?.snapshot() || null,

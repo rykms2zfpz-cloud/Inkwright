@@ -5,6 +5,7 @@ import { call, streamCall, fmt } from '../api.js';
 import Editor from '../components/Editor.jsx';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { WriteNextPanel, StylePanel, NotesPanel, HistoryPanel, MusePanel, AgentPanel } from '../components/SidePanels.jsx';
+import { CodexPanel, ContextPanel } from '../components/ContinuityPanels.jsx';
 
 const PRESETS = [
   ['Tighten', 'Tighten this passage: cut filler and repetition, keep every beat.'],
@@ -17,8 +18,8 @@ const PRESETS = [
 const countWords = t => (String(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
 
 // Side panel tabs. On the ultrawide Writer's desk they split into two columns: this scene's context, and AI tools.
-const CONTEXT_TABS = [['next', 'Write next'], ['style', 'Style'], ['notes', 'Notes']];
-const TOOL_TABS = [['history', 'History'], ['muse', 'Muse'], ['agent', 'Agent']];
+const CONTEXT_TABS = [['next', 'Write next'], ['style', 'Style'], ['notes', 'Notes'], ['codex', 'Codex']];
+const TOOL_TABS = [['history', 'History'], ['muse', 'Muse'], ['agent', 'Agent'], ['context', 'Context']];
 
 export default function Write({ ctx }) {
   const { novel, settings, notify, openFile, setOpenFile, refreshNovel, job } = ctx;
@@ -61,6 +62,9 @@ export default function Write({ ctx }) {
       if (target === 'inspector') setInspectorClosed(false);
       if (target === 'local-draft') { setInspectorClosed(false); setTab('next'); }
       if (target === 'prose-check') { setInspectorClosed(false); setTab('style'); }
+      if (target === 'continuity') { setInspectorClosed(false); setTab('next'); }
+      if (target === 'codex') { setInspectorClosed(false); setTab('codex'); }
+      if (target === 'context-inspector') { setInspectorClosed(false); setTab('context'); }
     };
     window.addEventListener('tour:reveal', onReveal);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('tour:reveal', onReveal); };
@@ -247,6 +251,8 @@ export default function Write({ ctx }) {
               {cur === 'history' && <HistoryPanel ctx={ctx} rel={rel} onRestored={() => open(rel)} />}
               {cur === 'muse' && <MusePanel ctx={ctx} getSelection={selection} />}
               {cur === 'agent' && <AgentPanel ctx={ctx} />}
+              {cur === 'codex' && <CodexPanel ctx={ctx} />}
+              {cur === 'context' && <ContextPanel ctx={ctx} getText={() => (mode === 'write' && editor.current ? editor.current.text() : text)} />}
             </div>
           </aside>
         );

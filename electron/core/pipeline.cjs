@@ -225,7 +225,7 @@ const BOOK_SCHEMA = { type: 'object', properties: {
   summary: { type: 'string' }, ending_type: { type: 'string' },
   new_names: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, what: { type: 'string' } }, required: ['name', 'what'] } },
   plants_payoffs: { type: 'array', items: { type: 'string' } }, open_threads: { type: 'string' },
-  ledger: { type: 'array', items: { type: 'object', properties: { who: { type: 'string' }, stat: { type: 'string' }, change: { type: 'number' }, value: { type: 'string' } }, required: ['who', 'stat'] } },
+  ledger: { type: 'array', items: { type: 'object', properties: { who: { type: 'string' }, stat: { type: 'string' }, change: { type: 'number' }, value: { type: 'string' }, quote: { type: 'string' } }, required: ['who', 'stat'] } },
   items: { type: 'array', items: { type: 'object', properties: { who: { type: 'string' }, item: { type: 'string' }, note: { type: 'string' } }, required: ['who', 'item'] } },
   ledger_note: { type: 'string' },
   new_entities: { type: 'array', items: { type: 'object', properties: { kind: { type: 'string', enum: ['character', 'place', 'item', 'lore'] }, name: { type: 'string' }, summary: { type: 'string' } }, required: ['kind', 'name'] } },
@@ -258,7 +258,7 @@ Return JSON with:
 - "new_names": people, places and things introduced in this chapter, each {"name", "what"} (one line).
 - "plants_payoffs": setups planted or paid off here (empty list if none).
 - "open_threads": what the next chapter must pick up.
-- "ledger": every tracked number that changed, each {"who", "stat", "change": +/- number} or {"who", "stat", "value": "new text"} for non-numbers (ranks, tiers). Empty if nothing changed.
+- "ledger": every tracked number that changed, each {"who", "stat", "change": +/- number} or {"who", "stat", "value": "new text"} for non-numbers (ranks, tiers); each with "quote": the exact words from the chapter that show the change. A death is {"who", "stat": "status", "value": "dead"}. Empty if nothing changed.
 - "items": items, abilities or skills gained this chapter, each {"who", "item", "note"}.
 - "ledger_note": one short line for the per-chapter log.
 - "new_entities": new characters, places, items or lore that matter beyond this chapter, each {"kind", "name", "summary"}.
@@ -301,7 +301,7 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
   const s = settings.get();
   const ns = novel.settings;
   const setup = novel.load('setup.json', null);
-  const info = nextInfo(novel, kind);
+  const info = { ...nextInfo(novel, kind), extra };   // the author's note ("flashback" there skips the day-order check)
   job.result = { info };
   job.say(`About to write ${info.label}. ${info.reason}`, 'headline');
   const words = info.interlude ? [Number(ns.interludeMin || 1000), Number(ns.interludeMax || 2000)] : [Number(ns.chapterMin || 2500), Number(ns.chapterMax || 3500)];
@@ -495,6 +495,10 @@ function save(novel, info, title, ending, body, wc, book, ledger, map) {
   for (const it of book.items || []) ledger.items.push({ who: it.who, item: it.item, note: it.note || '', chapter: `Ch ${info.number}` });
   ledger.perChapter.push({ chapter: `Ch ${info.number}`, changes: changes.join('; '), note: book.ledger_note || '' });
   novel.store('ledger.json', ledger);
+  // Continuity v2 (ADR 013): the same changes as diffs for the author to approve, and the deterministic checks.
+  const cont = require('./continuity.cjs').afterChapter(novel, { number: info.number, text: body, flashback: /flashback/i.test(info.extra || ''),
+    reported: (book.ledger || []).map((/** @type {any} */ c) => ({ who: c.who, field: c.stat, change: c.change, to: c.value != null && c.value !== '' ? c.value : undefined, evidenceQuote: c.quote })) });
+  for (const i of cont.issues) if (i.severity === 'error') warnings.push(`Continuity: ${i.message}`);
   if (Object.keys(ledger.current).length || ledger.items.length) novel.write('Progression Ledger.md', renderLedger(ledger, novel.title()), 'claude', 'Updated by the continuity pass');
 
   // Roadmap proposals (+ the plan card is used up)
@@ -515,7 +519,7 @@ function save(novel, info, title, ending, body, wc, book, ledger, map) {
   }
   novel.store('annotations.json', notes);
   return { info, title, words: wc, file: rel, ending: realEnding, plannedEnding: ending, summary: book.summary || '', canonAdditions: book.canon_additions || [],
-    newNames: book.new_names || [], ledgerChanges: changes, warnings, flags: (book.flags || []).length, roadmap: counts };
+    newNames: book.new_names || [], ledgerChanges: changes, continuity: { diffs: cont.diffs.length, issues: cont.issues.length }, warnings, flags: (book.flags || []).length, roadmap: counts };
 }
 
 /** Auto-write: the same pipeline again and again until stopped. Each chapter re-reads what the previous one just saved. */

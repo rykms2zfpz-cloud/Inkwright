@@ -189,4 +189,67 @@ function validate(s, { chapter, text, flashback = false }) {
   return issues;
 }
 
-module.exports = { load, save, fromLedger, resolve, propose, decide, snapshot, validate, dayOf, windowStats, empty, STORE };
+/**
+ * After a chapter is saved: files the continuity pass's changes as diffs, records the day, runs the validators and
+ * keeps the issues for the chapter. @param {any} novel
+ * @param {{ number: number, text: string, reported?: any[], flashback?: boolean }} o
+ */
+function afterChapter(novel, { number, text, reported = [], flashback = false }) {
+  const s = load(novel);
+  const diffs = propose(s, number, reported, text);
+  const day = dayOf(text);
+  if (day !== null && !flashback) s.days[String(number)] = day;
+  const issues = validate(s, { chapter: number, text, flashback });
+  s.issues = { ...(s.issues || {}), [String(number)]: issues };
+  save(novel, s);
+  return { diffs, issues };
+}
+
+/**
+ * Approve or reject a diff, and keep the v1 ledger (what the writer reads) in step: an approved value is written
+ * there, a rejected one puts the old value back. @param {any} novel @param {string} id @param {'approve'|'reject'} how @param {{ to?: any }} [edit]
+ */
+function decideAndSync(novel, id, how, edit = {}) {
+  const s = load(novel);
+  const d = decide(s, id, how, edit);
+  save(novel, s);
+  const name = s.entities[d.entityId]?.name || d.newEntity;
+  const ledger = novel.load('ledger.json', null);
+  if (ledger && name && d.field !== 'status') {
+    const cur = (ledger.current[name] = ledger.current[name] || {});
+    const v = d.status === 'approved' ? d.to : d.from;
+    if (v === null || v === undefined) delete cur[d.field]; else cur[d.field] = v;
+    novel.store('ledger.json', ledger);
+    novel.write('Progression Ledger.md', require('./pipeline.cjs').renderLedger(ledger, novel.title()), 'edit', `Continuity: ${name}'s ${d.field} ${d.status === 'approved' ? `set to ${v}` : `kept at ${v}`}`);
+  }
+  return s;
+}
+
+const STATUS = new Set(['alive', 'dead', 'absent']);
+
+/** @param {any} novel @param {string} id @param {{ status?: string, since?: number, aliases?: string[], kind?: string }} patch */
+function updateEntity(novel, id, patch) {
+  const s = load(novel);
+  const e = s.entities[id];
+  if (!e) throw new Error('Unknown entity.');
+  if (patch.status !== undefined) {
+    if (!STATUS.has(patch.status)) throw new Error('The status must be alive, dead or absent.');
+    e.status = patch.status;
+    if (patch.status === 'alive') delete e.since; else e.since = Number(patch.since) || e.since || 1;
+  }
+  if (patch.aliases !== undefined) e.aliases = patch.aliases.map(a => String(a).trim()).filter(Boolean);
+  if (patch.kind !== undefined) e.kind = String(patch.kind);
+  save(novel, s);
+  return s;
+}
+
+/** @param {any} novel @param {string} id */
+function setMain(novel, id) {
+  const s = load(novel);
+  if (!s.entities[id]) throw new Error('Unknown entity.');
+  s.main = id;
+  save(novel, s);
+  return s;
+}
+
+module.exports = { afterChapter, decideAndSync, updateEntity, setMain, load, save, fromLedger, resolve, propose, decide, snapshot, validate, dayOf, windowStats, empty, STORE };
