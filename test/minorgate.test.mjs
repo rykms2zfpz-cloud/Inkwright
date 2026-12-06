@@ -241,3 +241,15 @@ test('every export in main.cjs runs the minor gate first', () => {
     assert.match(body, /await exportGate\(/, `${name} does not call exportGate`);
   }
 });
+
+// ---------- bug: a damaged list of explicit chapters with no backup read as "nothing is explicit" (fail open) ----------
+test('a damaged mature.json without a backup blocks Claude and export, also on the next call', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-gate-'));
+  const novel = createNovel(dir);
+  novel.write('01 A.md', '# A\n\nText.');
+  novel.writeRaw('.margin/inkwright/mature.json', '{ broken');   // written directly: no backup exists
+  for (let i = 0; i < 2; i++) {
+    assert.throws(() => guardMod.load(novel), e => e.code === 'CLAUDE_BLOCKED', `call ${i + 1}`);
+    await assert.rejects(gate.exportCheck(novel, ['01 A.md'], { helper: none }), `export call ${i + 1}`);
+  }
+});
