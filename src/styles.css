@@ -461,3 +461,28 @@ webview { display: inline-flex; }
 .draft-text { font-family: var(--editor-font, Georgia), serif; font-size: 17px; line-height: 1.6; max-width: 75ch; }
 .draft-text p { margin: 0 0 .6em; }
 .draft-actions { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 8px; }
+
+/* brainstorm cards (M5, HANDOFF 2.2): 2×4 on wide screens, 1 column on narrow ones */
+.bs { margin-bottom: 12px; }
+.bs.start { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.bs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+.bs-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; background: var(--panel); transition: border-color .1s, background .1s; display: flex; flex-direction: column; gap: 4px; }
+.bs-card:hover, .bs-card:focus-visible { border-color: var(--accent); }
+.bs-card.on { border-color: var(--accent); background: var(--panel2); box-shadow: inset 3px 0 0 var(--accent); }
+.bs-card p { margin: 0; font-size: 14px; line-height: 1.45; }
+.bs-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.bs-head kbd { font-size: 14px; min-width: 1.6em; text-align: center; }
+.bs-head .icon.small { padding: 0 4px; font-size: 15px; }
+.bs-head .icon.on { color: var(--accent); }
+.badge { font-size: 14px; padding: 0 7px; border-radius: 10px; background: var(--panel2); color: var(--muted); }
+.badge.claude { background: rgba(180, 83, 42, .15); color: var(--accent); }
+.badge.local { background: rgba(47, 125, 79, .15); color: var(--ok); }
+.badge.breaks { background: rgba(200, 140, 20, .18); color: var(--warn, #9a6b00); }
+.bs-edit { display: flex; flex-direction: column; gap: 6px; }
+.bs-card.skeleton { cursor: default; min-height: 120px; }
+.bs-card.skeleton i { display: block; height: 12px; border-radius: 6px; background: var(--panel2); animation: bs-pulse 1.2s ease-in-out infinite; }
+.bs-card.skeleton i:first-child { width: 60%; } .bs-card.skeleton i:nth-child(2) { width: 90%; } .bs-card.skeleton i:nth-child(3) { width: 75%; }
+@keyframes bs-pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .bs-card.skeleton i { animation: none; } }
+.bs-merged textarea { width: 100%; font-family: Georgia, serif; font-size: 16px; line-height: 1.5; }
+.bs-merged ul { margin: 4px 0 8px 18px; padding: 0; }

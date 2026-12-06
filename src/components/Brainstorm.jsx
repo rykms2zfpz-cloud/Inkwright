@@ -1,0 +1,135 @@
+import { useEffect, useRef, useState } from 'react';
+import { call } from '../api.js';
+
+const WILD = [['grounded', 'Grounded'], ['bold', 'Bold'], ['wild', 'Wild']];
+const typing = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.isContentEditable);
+
+/**
+ * Brainstorm with ~8 cards for the current planning question (HANDOFF 2.2, 2.2c; ADR 009): Claude's 4 and the local
+ * model's 4, picked with the mouse or the number keys 1–8, merged by Claude (Enter), then put into the plan.
+ * @param {{ ctx: any, card: { topic: string, question: string, problem?: string }, onActive: (on: boolean) => void }} props
+ */
+export default function Brainstorm({ ctx, card, onActive }) {
+  const { job, notify, settings, saveSettings } = ctx;
+  const [d, setD] = useState(null);
+  const [wild, setWild] = useState('bold');
+  const [comment, setComment] = useState('');
+  const [value, setValue] = useState('');
+  const [edit, setEdit] = useState(null);
+  const [stats, setStats] = useState(null);
+  const blind = !!settings.brainstormBlind;
+  const running = job?.kind === 'brainstorm' && job.status === 'running';
+  const busy = job?.status === 'running';
+  const dRef = useRef(d);
+  useEffect(() => { dRef.current = d; }, [d]);
+
+  useEffect(() => { call('brainstorm.current', card.topic, card.question).then(setD).catch(() => setD(null)); }, [card.topic, card.question]);
+  useEffect(() => {
+    if (job?.kind !== 'brainstorm' || job.status === 'running') return;
+    if (job.status === 'error') notify(job.error, 'error');
+    else if (job.result && job.result.question === card.question) setD(job.result);
+  }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onActive(!!d || running); }, [!!d, running]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setComment(d?.comment || ''); setValue(d?.merged?.value || ''); }, [d?.id, d?.merged?.value]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (d?.merged) call('brainstorm.stats').then(setStats).catch(() => {}); }, [d?.merged]);
+
+  const run = p => p.catch(e => notify(e.message, 'error'));
+  const patch = p => run(call('brainstorm.update', card.topic, dRef.current.id, p).then(setD));
+  const shown = d ? d.cards.filter(c => c.round === d.round || d.picked.includes(c.id) || d.starred.includes(c.id)) : [];
+  const toggle = id => { const cur = dRef.current; if (!cur || cur.merged) return; patch({ picked: cur.picked.includes(id) ? cur.picked.filter(x => x !== id) : [...cur.picked, id] }); };
+  const saveComment = () => d && comment !== d.comment ? call('brainstorm.update', card.topic, d.id, { comment }).then(setD) : Promise.resolve(d);
+  const merge = () => run(saveComment().then(() => call('brainstorm.merge', card.topic, dRef.current.id)));
+
+  // number keys 1–8 pick, Enter merges (not while typing)
+  useEffect(() => {
+    if (!d || d.merged || running) return;
+    const onKey = e => {
+      if (typing(e.target) || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (/^[1-9]$/.test(e.key)) { const c = shown[Number(e.key) - 1]; if (c) { e.preventDefault(); toggle(c.id); } }
+      else if (e.key === 'Enter' && dRef.current?.picked.length) { e.preventDefault(); merge(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  if (running && !d?.merged) return (
+    <div className="bs" data-tour="brainstorm">
+      <p className="muted small"><span className="spinner" /> {job.stage}</p>
+      <div className="bs-grid">{Array.from({ length: 8 }, (_, i) => <div key={i} className="bs-card skeleton"><i /><i /><i /></div>)}</div>
+      <button onClick={() => call('job.cancel')}>Stop</button>
+    </div>
+  );
+
+  if (!d) return (
+    <div className="bs start" data-tour="brainstorm">
+      <button disabled={busy} onClick={() => run(call('brainstorm.start', { topic: card.topic, question: card.question, problem: card.problem, wildness: wild, blind }))}>Brainstorm 8 ideas</button>
+      <label className="row small">Wildness<select value={wild} onChange={e => setWild(e.target.value)}>{WILD.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+      <label className="check small" title="Hide which model wrote each card, so you pick by the idea alone"><input type="checkbox" checked={blind} onChange={e => saveSettings({ brainstormBlind: e.target.checked })} /> Blind</label>
+    </div>
+  );
+
+  const num = id => shown.findIndex(c => c.id === id) + 1;
+  const reveal = !blind || !!d.merged;
+  return (
+    <div className="bs" data-tour="brainstorm">
+      {d.warnings?.length > 0 && <p className="warn small">{d.warnings.join(' ')}</p>}
+      {!d.merged ? <>
+        <div className="bs-grid" role="group" aria-label="Brainstorm cards. Number keys 1 to 8 pick, Enter merges.">
+          {shown.map((c, i) => {
+            const on = d.picked.includes(c.id);
+            return (
+              <div key={c.id} className={`bs-card${on ? ' on' : ''}`} role="checkbox" aria-checked={on} tabIndex={0}
+                onClick={e => { if (!e.target.closest('button,textarea,input')) toggle(c.id); }}
+                onKeyDown={e => { if (e.key === ' ' && e.target === e.currentTarget) { e.preventDefault(); toggle(c.id); } }}>
+                <div className="bs-head">
+                  <kbd>{i + 1}</kbd>
+                  {reveal && <span className={`badge ${c.source}`}>{c.source === 'claude' ? 'Claude' : c.model}</span>}
+                  {c.breaks?.length > 0 && <span className="badge breaks" title="Breaks something already decided. You can still pick it on purpose.">breaks: {c.breaks.join(', ')}</span>}
+                  <span className="grow" />
+                  <button className={`icon small${d.starred.includes(c.id) ? ' on' : ''}`} title="Star: keep this card when you ask for 8 more" aria-label={`Star card ${i + 1}`} onClick={() => patch({ starred: d.starred.includes(c.id) ? d.starred.filter(x => x !== c.id) : [...d.starred, c.id] })}>{d.starred.includes(c.id) ? '★' : '☆'}</button>
+                  <button className="icon small" title="Edit this card" aria-label={`Edit card ${i + 1}`} onClick={() => setEdit({ id: c.id, title: c.title, pitch: c.pitch })}>✎</button>
+                </div>
+                {edit?.id === c.id ? <div className="bs-edit">
+                  <input value={edit.title} onChange={e => setEdit({ ...edit, title: e.target.value })} aria-label="Card title" />
+                  <textarea rows={4} value={edit.pitch} onChange={e => setEdit({ ...edit, pitch: e.target.value })} aria-label="Card text" />
+                  <div className="row"><button className="primary small" onClick={() => { patch({ edit }); setEdit(null); }}>Save</button><button className="small" onClick={() => setEdit(null)}>Cancel</button></div>
+                </div> : <>
+                  <b>{c.title}</b>
+                  <p>{c.pitch}</p>
+                  {(c.implications || c.risks) && <p className="muted small">{c.implications}{c.risks ? ` Risk: ${c.risks}` : ''}</p>}
+                </>}
+              </div>
+            );
+          })}
+        </div>
+        {d.reason && <p className="small"><b>Picked for you:</b> {d.reason}</p>}
+        <textarea rows={2} placeholder="A comment for the merge, e.g. “combine 2 and 5, but darker” (optional)" value={comment} onChange={e => setComment(e.target.value)} onBlur={() => run(saveComment().then(setD))} />
+        <div className="row wrap">
+          <button className="primary" disabled={busy || !d.picked.length} onClick={merge}>Merge {d.picked.length ? `${d.picked.length} picked` : 'picked'}</button>
+          <button disabled={busy} title="New ideas; the ones you passed over are not repeated" onClick={() => run(saveComment().then(() => call('brainstorm.more', card.topic, d.id)))}>8 more</button>
+          <button disabled={busy} title="Claude picks the strongest card(s) and says why" onClick={() => run(saveComment().then(() => call('brainstorm.decide', card.topic, d.id)))}>You decide</button>
+          <span className="grow" />
+          <span className="muted small">Keys 1–8 pick · Enter merges</span>
+        </div>
+      </> : <div className="bs-merged">
+        <h3>Merged entry{d.merged.field ? <span className="muted small"> · {d.merged.field}</span> : ''}</h3>
+        <textarea rows={Math.min(12, Math.max(4, Math.ceil(value.length / 80)))} value={value} onChange={e => setValue(e.target.value)} aria-label="Merged entry" />
+        {d.merged.rationale && <p className="muted small">{d.merged.rationale}</p>}
+        {(() => {
+          // which card each paragraph draws on (paragraphs without a known card get no chip)
+          const chips = Object.entries(d.merged.keptFrom || {}).map(([p, ids]) => [p, ids.map(num).filter(Boolean)]).filter(([, ns]) => ns.length);
+          return chips.length > 0 && <p className="small">{chips.map(([p, ns]) => <span key={p} className="tag">¶{p} from {ns.map(n => `card ${n}`).join(', ')}</span>)}</p>;
+        })()}
+        {d.merged.droppedDetails?.length > 0 && <div className="small"><b>Left out</b> (restore any of them):
+          <ul>{d.merged.droppedDetails.map((x, i) => <li key={i}>{x} <button className="link small" disabled={busy} onClick={() => run(call('brainstorm.update', card.topic, d.id, { comment: `${comment ? comment + '\n' : ''}Keep: ${x}`, merged: null }).then(() => call('brainstorm.merge', card.topic, d.id)))}>Restore</button></li>)}</ul></div>}
+        {d.merged.contradictions?.length > 0 && <div className="warn small"><b>Contradicts what is already decided</b> (kept on purpose; settle it later with “Check against my rules”):<ul>{d.merged.contradictions.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
+        {d.blind && <p className="small">You picked blind: {d.cards.filter(c => d.picked.includes(c.id)).map(c => `card ${num(c.id)} by ${c.source === 'claude' ? 'Claude' : c.model}`).join(', ')}.{stats && ` So far you picked Claude’s ideas ${stats.claude.picked}× and the local model’s ${stats.local.picked}×.`}</p>}
+        <div className="row wrap">
+          <button className="primary" disabled={busy || !value.trim()} onClick={() => run(call('brainstorm.apply', card.topic, d.id, value).then(() => { setD(null); }))}>Use this</button>
+          <button disabled={busy} onClick={merge}>Merge again</button>
+          <button disabled={busy} onClick={() => patch({ merged: null })}>Change picks</button>
+        </div>
+      </div>}
+    </div>
+  );
+}

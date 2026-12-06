@@ -1,5 +1,112 @@
 {
   "_about": "Recorded AI answers for Inkwright's tour (HANDOFF Part 16.2). Keyed by guard.purpose. Used only while the sample novel is open; nothing here is sent anywhere.",
   "muse": "Three ideas for where the lamps could lead:\n\n1. **The keeper is Wren's grandmother, younger.** The drowned harbour keeps its own time; the green flames are lit by her, sixty years ago, and the ledger's column of numbers counts the nights she waited for someone to answer.\n\n2. **Admiral is the keeper.** Not a cat at all, or not only. He sleeps on the ledger because the ledger is his. Chapter 4 could open from inside his silence.\n\n3. **Every lamp Wren lights pays a debt.** The council never paid for new lamps because the old harbour already did; Saltmere's light is borrowed, and the drowned town wants it back.\n\nThe second one fits the Style Guide best: quiet humour that turns out to be serious.",
-  "write.rewrite": "Wren stopped with the pole still raised. The brass hook swung in the wind. She walked back along the wall and counted again, slowly, touching each post as she passed, as if the iron might lie to her eyes but never to her hands."
+  "write.rewrite": "Wren stopped with the pole still raised. The brass hook swung in the wind. She walked back along the wall and counted again, slowly, touching each post as she passed, as if the iron might lie to her eyes but never to her hands.",
+  "brainstorm.cards": {
+    "candidates": [
+      {
+        "title": "A name for every flame",
+        "pitch": "Each time Wren lights the green lamp she must speak a name aloud, and the sea keeps it: the person forgets their own name by morning.",
+        "implications": "Every lighting has a victim Wren chooses.",
+        "risks": "Readers may find Wren cruel if she picks carelessly.",
+        "probability": 0.04
+      },
+      {
+        "title": "The lamp burns the lighter's years",
+        "pitch": "The green flame feeds on time: an hour of light ages the lighter a day. Old Keeper Marrow lit it for forty years.",
+        "implications": "A visible, mounting price.",
+        "risks": "Ageing as a cost is familiar.",
+        "probability": 0.08
+      },
+      {
+        "title": "Light here, dark there",
+        "pitch": "For every green lamp lit in Saltmere, one lamp goes out in the drowned harbour below, and something down there notices.",
+        "implications": "Ties the two harbours together.",
+        "risks": "Hard to show on the page at first.",
+        "probability": 0.05
+      },
+      {
+        "title": "A debt to the Tidewarden",
+        "pitch": "The lamp is the Tidewarden's, and every lighting adds a line to a ledger kept under the sea. At forty lines the Tidewarden comes to collect.",
+        "implications": "A countdown and an antagonist.",
+        "risks": "A ledger echoes the town's records.",
+        "probability": 0.06
+      },
+      {
+        "title": "Memories of the shore",
+        "pitch": "The lighter loses one memory of dry land per lighting: first the taste of bread, later their mother's face.",
+        "implications": "Intimate, escalating loss.",
+        "risks": "Must track which memories are gone.",
+        "probability": 0.07
+      },
+      {
+        "title": "The flame chooses who pays",
+        "pitch": "Lighting it is free for Wren, but the cost lands on whoever stands nearest: tonight that is Tamsin.",
+        "implications": "Guilt and friendship under strain.",
+        "risks": "Could sideline Tamsin.",
+        "probability": 0.03
+      },
+      {
+        "title": "Salt in the blood",
+        "pitch": "Every lighting leaves salt in the lighter's veins; after enough nights they can breathe under water and cannot leave it.",
+        "implications": "Transformation, a way down to the drowned harbour.",
+        "risks": "Body change needs careful rules.",
+        "probability": 0.09
+      },
+      {
+        "title": "Silence for a season",
+        "pitch": "The lighter cannot speak a true word for a week; every lie told in that time becomes true in Saltmere.",
+        "implications": "Comic and dangerous at once.",
+        "risks": "Very powerful; may break plots.",
+        "probability": 0.02
+      },
+      {
+        "title": "It costs the town's own lamps",
+        "pitch": "Each green lighting snuffs one of the forty-one town lamps for good; when the last goes out, Saltmere belongs to the sea.",
+        "implications": "Raises stakes for the whole town.",
+        "risks": "Wren's job becomes the clock.",
+        "probability": 0.08
+      }
+    ]
+  },
+  "brainstorm.label": {
+    "labels": []
+  },
+  "brainstorm.merge": {
+    "field": "world.power",
+    "value": "Each time the green lamp is lit, a line is added to the Tidewarden's ledger under the sea, and the lighter loses one memory of dry land: first small things, like the taste of bread, later faces. At forty lines the Tidewarden comes to collect.",
+    "rationale": "The ledger gives the countdown; the lost memories make each lighting personal.",
+    "keptFrom": {
+      "1": [],
+      "2": []
+    },
+    "droppedDetails": [],
+    "contradictions": []
+  },
+  "brainstorm.decide": {
+    "picked": [
+      "5",
+      "6"
+    ],
+    "reason": "The Tidewarden's ledger gives the story a clock and an antagonist at once."
+  },
+  "plan.turn": {
+    "react": "A ledger and lost memories: every lighting now has a price Wren can feel. That makes her curiosity dangerous, which is what the story needs.",
+    "next": {
+      "topic": "world",
+      "problem": "With a cost in place, the reader needs to know what the lamp can do that makes paying worth it.",
+      "question": "What can the green light do that no ordinary lamp can?",
+      "options": [
+        {
+          "title": "Show the drowned harbour",
+          "detail": "In its light the old harbour appears, as it was."
+        },
+        {
+          "title": "Call the drowned",
+          "detail": "Those lost at sea can see the flame and come to it."
+        }
+      ],
+      "multi": true
+    }
+  }
 }

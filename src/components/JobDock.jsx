@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { call, fmt } from '../api.js';
 
-const KIND = { draft: 'Drafting with the local writer', write: 'Writing a chapter', loop: 'Auto-write', plan: 'Planning', map: 'Mapping chapters', revise: 'Revising', agent: 'Claude agent', download: 'Download' };
+const KIND = { draft: 'Drafting with the local writer', write: 'Writing a chapter', loop: 'Auto-write', plan: 'Planning', brainstorm: 'Brainstorming', map: 'Mapping chapters', revise: 'Revising', agent: 'Claude agent', download: 'Download' };
 
 /**
  * The job dock (HANDOFF 8.1): one bottom sheet for the running job: live stage, progress, stream preview,

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { call } from '../api.js';
+import Brainstorm from '../components/Brainstorm.jsx';
 
 function FieldEditor({ field, value, onSave }) {
   const [v, setV] = useState(value || '');
@@ -55,6 +56,7 @@ export default function Planner({ ctx }) {
   const [doc, setDoc] = useState(null);
   const [spark, setSpark] = useState('');
   const [deep, setDeep] = useState(false);
+  const [bsActive, setBsActive] = useState(false);
 
   const load = () => call('plan.state').then(setSt).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, [novel.root]);
@@ -130,6 +132,8 @@ export default function Planner({ ctx }) {
               <div className="muted small">{catalog.topics.find(t => t.id === card.topic)?.title || card.topic}</div>
               {card.problem && <p className="problem">{card.problem}</p>}
               <h2>{card.question}</h2>
+              {!card.first && <Brainstorm ctx={ctx} card={card} onActive={setBsActive} />}
+              {!bsActive && <>
               <div className="options">
                 {(card.options || []).map((o, i) => (
                   <div key={i} className={`option ${picked.includes(i) ? 'on' : ''}`} {...asButton} onClick={() => setPicked(p => (card.multi ? (p.includes(i) ? p.filter(x => x !== i) : [...p, i]) : (p.includes(i) ? [] : [i])))}>
@@ -148,6 +152,7 @@ export default function Planner({ ctx }) {
                 </>}
               </div>
               <p className="muted small">Ctrl+Enter to answer. Everything you decide lands in the documents right away; click any field on the right to edit it yourself.</p>
+              </>}
             </div>
           )}
           {!thinking && !card && !s.done && (
