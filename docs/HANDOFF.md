@@ -176,8 +176,8 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
   Inkwright's own pictures, template from the author's tested ComfyUI workflow; names become "the person"; clip queue,
   optionally made by the overnight run after its chapters (temperature guard per clip). The E2E found that
   undressing wording passed the image safety words: fixed for pictures and clips. Live: 5 s clip in 113 s.
-  **M10 is complete.** M11 accessibility audit done (ADR 023, axe in light/sepia/dark). Next: M11 perf budgets with
-  a 1M-word fixture, then opt-in crash reports.
+  **M10 is complete.** M11 accessibility audit done (ADR 023, axe in light/sepia/dark); perf budgets on a generated
+  1M-word novel pass (ADR 024, `npm run perf`, nightly CI). Next: opt-in crash reports.
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 
