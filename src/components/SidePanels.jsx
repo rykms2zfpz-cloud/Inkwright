@@ -52,6 +52,7 @@ export function WriteNextPanel({ ctx, rel }) {
         <p className="muted small">Claude plans the scene cards; the writer model on this PC writes the prose beat by beat. You review every part before it becomes a chapter.</p>
         <button disabled={running || !novel.hasBible} onClick={draft}>Draft with the local writer</button>
         {drafts.map(dr => <div key={dr.id} className="row small"><span className="grow">Draft: <b>{dr.title}</b> · {fmt(dr.words)} words{dr.pending ? ` · ${dr.pending} to decide` : ''}</span><button onClick={() => setReview(dr.id)}>Review</button></div>)}
+        <OvernightBox ctx={ctx} disabled={!novel.hasBible} />
       </div>
       {review && <DraftReview id={review} ctx={ctx} onClose={() => { setReview(null); loadDrafts(); }} />}
       <p className="muted small">Plan → write scene by scene → anti-AI style revision → length fix → continuity pass (chapter log, ledger, roadmap proposals, flags). Every step is saved in History.</p>
@@ -59,6 +60,39 @@ export function WriteNextPanel({ ctx, rel }) {
       <ContinuityBox ctx={ctx} rel={rel} />
       <LedgerBox ctx={ctx} />
     </div>
+  );
+}
+
+/** Overnight run (M10): several chapters drafted in a row while you sleep, each waiting for your review. */
+function OvernightBox({ ctx, disabled }) {
+  const { job, notify, settings } = ctx;
+  const [st, setSt] = useState(null);
+  const [chapters, setChapters] = useState(3);
+  const [note, setNote] = useState('');
+  const [limit, setLimit] = useState(settings?.nightTempLimit || 83);
+  const load = () => call('night.state').then(setSt).catch(() => setSt(null));
+  useEffect(() => { load(); }, [job?.status, job?.id, ctx.novel.root]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const running = st?.running || (job?.kind === 'overnight' && job.status === 'running');
+  const busy = job?.status === 'running';
+  const r = st?.run;
+  return (
+    <details className="overnight" data-tour="overnight" open={running || st?.resumable || undefined}>
+      <summary>Draft overnight</summary>
+      <p className="muted small">Drafts several chapters in a row while you sleep, each waiting for your review in the morning. It keeps the PC awake, pauses when the graphics card gets too hot, and carries on after a crash or a Windows restart once Inkwright is open again.</p>
+      {running ? <>
+        <p><b>Running:</b> {r ? `${r.done.length} of ${r.chapters} chapters drafted` : 'starting'}{r?.status === 'paused' ? ' · paused (graphics card too hot)' : ''}</p>
+        <button onClick={() => call('night.stop').then(load).catch(e => notify(e.message, 'error'))}>Stop the overnight run</button>
+      </> : <>
+        {st?.resumable && <p className="warn small">The last overnight run stopped early ({r.done.length} of {r.chapters} chapters). <button className="link" disabled={busy} onClick={() => call('night.resume').catch(e => notify(e.message, 'error'))}>Continue it</button> · <button className="link" onClick={() => call('night.stop').then(load)}>Forget it</button></p>}
+        {r && !st?.resumable && r.status !== 'running' && <p className="muted small">Last run: {r.status === 'done' ? 'finished' : r.status}, {r.done.length} of {r.chapters} chapters drafted{r.events?.length ? ` · ${r.events.at(-1).msg}` : ''}.</p>}
+        <div className="grid2">
+          <label>Chapters<input type="number" min={1} max={20} value={chapters} onChange={e => setChapters(Number(e.target.value) || 1)} aria-label="Chapters to draft overnight" /></label>
+          <label>Pause above (°C)<input type="number" min={60} max={95} value={limit} onChange={e => setLimit(Number(e.target.value) || 83)} aria-label="GPU temperature limit" /></label>
+        </div>
+        <label>Note for these chapters (optional)<textarea rows={2} value={note} onChange={e => setNote(e.target.value)} aria-label="Overnight note" /></label>
+        <button disabled={disabled || busy} onClick={() => call('night.start', { chapters, note, tempLimit: limit }).then(load).catch(e => notify(e.message, 'error'))}>Start overnight run</button>
+      </>}
+    </details>
   );
 }
 

@@ -25,7 +25,8 @@ class Job {
   say(msg, level = 'info') { this.events.push({ t: (Date.now() - this.started) / 1000, msg, level }); this.changed(true); }
   setStage(stage) { this.stage = stage; this.text = ''; this.say(stage, 'stage'); }
   token(t) { this.text += t; this.changed(); }
-  cancel() { this.controller.abort(); }
+  /** @param {any} [reason] 'quit' when the app is closing (an overnight run then resumes on the next start) */
+  cancel(reason) { this.controller.abort(reason); }
   snapshot() {
     return { id: this.id, kind: this.kind, status: this.status, stage: this.stage, events: this.events, text: this.text.slice(-6000), result: this.result, error: this.error,
       progress: this.progress, loop: this.loop, stopAfter: this.stopAfter, chapters: this.chapters, elapsed: (Date.now() - this.started) / 1000 };

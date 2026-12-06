@@ -1,8 +1,8 @@
 // The job dock's Windows side (HANDOFF 8.1): taskbar progress and one notification when a job ends.
 // Pure functions over job snapshots (core/jobs.cjs), so they are tested without Electron.
 
-const KIND = { write: 'Writing a chapter', loop: 'Auto-write', plan: 'Planning', map: 'Mapping chapters', revise: 'Revising', agent: 'Claude agent', download: 'Download', image: 'Painting a picture', comfy: 'Starting ComfyUI', summary: 'Chapter summary' };
-const DONE = { write: 'Chapter written', loop: 'Auto-write finished', plan: 'Planning step finished', map: 'Chapter map finished', revise: 'Revision finished', agent: 'Claude agent finished', download: 'Download finished', image: 'Picture painted', comfy: 'ComfyUI is running', summary: 'Chapter summary saved' };
+const KIND = { write: 'Writing a chapter', loop: 'Auto-write', plan: 'Planning', map: 'Mapping chapters', revise: 'Revising', agent: 'Claude agent', download: 'Download', image: 'Painting a picture', comfy: 'Starting ComfyUI', summary: 'Chapter summary', overnight: 'Overnight run' };
+const DONE = { write: 'Chapter written', loop: 'Auto-write finished', plan: 'Planning step finished', map: 'Chapter map finished', revise: 'Revision finished', agent: 'Claude agent finished', download: 'Download finished', image: 'Picture painted', comfy: 'ComfyUI is running', summary: 'Chapter summary saved', overnight: 'Overnight run finished' };
 
 /** @typedef {{ kind: string, status: string, progress?: number, chapters?: unknown[], error?: string, result?: any }} Snap */
 

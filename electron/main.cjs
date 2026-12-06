@@ -368,6 +368,26 @@ async function renderEbookCover(n, forExport) {
   });
 }
 
+/** Runs (or resumes) the overnight run of this novel as the background job. @param {any} n */
+function nightJob(n) {
+  return jobs.start('overnight', async job => {
+    settings.set({ overnightNovel: n.root });   // a crash or restart before the end: the next start resumes it
+    const deps = require('./core/director.cjs').realDeps(settings.get(), {
+      signal: job.signal, onToken: t => job.token(t),
+      onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
+    });
+    try {
+      const r = await require('./core/overnight.cjs').run(n, { draft: deps, temperature: hardware.gpuTemperature, signal: job.signal, onStage: m => job.setStage(m),
+        onChapter: d => job.say(`Chapter ready for review: “${d.title}”`, 'headline') });
+      job.result = { done: r.done.length, chapters: r.chapters };
+      settings.set({ overnightNovel: '' });
+    } catch (e) {
+      if (!(job.signal.aborted && job.signal.reason === 'quit') && !/** @type {any} */ (e).fatal) settings.set({ overnightNovel: '' });
+      throw e;
+    }
+  });
+}
+
 /** Runs the local helper's chapter summary as a background job. @param {any} n @param {string} rel */
 function summarizeJob(n, rel) {
   return jobs.start('summary', async job => {
@@ -608,6 +628,20 @@ const api = {
     job.result = { draft: id, title: draft.title, words: draft.words };
     job.setStage(`Draft ready: “${draft.title}”, ${draft.words} words. Review it to put it into a chapter.`);
   }).snapshot(),
+  // Overnight run (M10, ADR 020): N chapters staged for review, resumes after a crash or restart
+  'night.state': () => { const n = need(); const o = require('./core/overnight.cjs'); return { run: o.load(n), resumable: o.needsResume(n), running: jobs.current?.kind === 'overnight' && jobs.current.status === 'running' }; },
+  'night.start': (/** @type {{ chapters?: number, note?: string, tempLimit?: number }} */ o = {}) => { const n = need(); require('./core/overnight.cjs').start(n, o); return nightJob(n).snapshot(); },
+  'night.resume': () => nightJob(need()).snapshot(),
+  'night.stop': () => { if (jobs.current?.kind === 'overnight' && jobs.current.status === 'running') jobs.current.cancel(); else { require('./core/overnight.cjs').stop(need()); settings.set({ overnightNovel: '' }); } return true; },
+  'night.pending': () => {
+    const root = settings.get().overnightNovel;
+    if (!root || !fs.existsSync(root) || (jobs.current?.kind === 'overnight' && jobs.current.status === 'running')) return null;
+    const n = new Novel(root);
+    const o = require('./core/overnight.cjs');
+    if (!o.needsResume(n)) { settings.set({ overnightNovel: '' }); return null; }
+    const r = o.load(n);
+    return { root, title: n.title(), done: r.done.length, chapters: r.chapters };
+  },
   'draft.list': () => require('./core/staging.cjs').list(need()),
   'draft.get': id => require('./core/staging.cjs').get(need(), id),
   'draft.decide': (id, beatId, decision) => require('./core/staging.cjs').decide(need(), id, beatId, decision),
@@ -975,4 +1009,5 @@ app.whenReady().then(() => {
 
 app.on('window-all-closed', () => { jobs.current?.cancel(); keepAwake(false); app.quit(); });
 // Never leave Claude Code (or anything else we started) running after Inkwright closes.
+app.on('before-quit', () => { if (jobs.current?.kind === 'overnight' && jobs.current.status === 'running') jobs.current.cancel('quit'); });
 app.on('will-quit', () => { claude.killAll(); require('./comfy/client.cjs').stopAll(); releaseLock(); });

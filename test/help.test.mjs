@@ -81,11 +81,19 @@ test("What's new 0.8.0 lists the M8 features", () => {
   for (const f of ['Images', 'ComfyUI', 'Story moments', 'SHA-256', 'Make pictures of your story']) expect(wn).toContain(f);
 });
 
-test("What's new 0.9.0 lists the M9 features and matches package.json; the Book help explains the cover studio", () => {
+test("What's new 0.10.0 lists overnight runs and matches package.json; the Write help explains them", () => {
   const wn = read('whats-new');
-  expect(latestVersion(wn)).toBe('0.9.0');
+  expect(latestVersion(wn)).toBe('0.10.0');
+  for (const f of ['Draft overnight', 'crash or restart', 'too hot', '3 failures in a row']) expect(wn).toContain(f);
+  expect(JSON.parse(fs.readFileSync('package.json', 'utf8')).version).toBe('0.10.0');
+  const w = read('write');
+  for (const f of ['## Draft overnight', 'Start overnight run', 'GPU temperature limit', '83 °C', 'At most one beat', 'Stop the overnight run', 'Review']) expect(w).toContain(f);
+});
+
+test("What's new 0.9.0 lists the M9 features; the Book help explains the cover studio", () => {
+  const wn = read('whats-new');
+  expect(wn).toContain('## 0.9.0');
   for (const f of ['Cover studio', '1600 × 2560', 'commercial use', 'Make a cover']) expect(wn).toContain(f);
-  expect(JSON.parse(fs.readFileSync('package.json', 'utf8')).version).toBe('0.9.0');
   const b = read('book');
   for (const f of ['## Cover studio', 'Paint cover art', 'KDP', 'more than 79 pages', 'Upload/Covers', 'barcode', 'upscale']) expect(b).toContain(f);
 });

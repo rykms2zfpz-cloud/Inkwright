@@ -1,5 +1,12 @@
 # What's new
 
+## 0.10.0
+- **Draft overnight** in Write: draft several chapters in a row while you sleep. Each one waits for your review in the morning.
+- The run survives a crash or restart: every finished beat is saved, and Inkwright carries on by itself when it starts again.
+- It pauses while the graphics card is too hot and goes on when it has cooled down.
+- After 3 failures in a row the run stops with a plain message; finished chapters are kept.
+- New tour step: **Draft overnight**.
+
 ## 0.9.0
 - **Cover studio** in Book: paint cover art without text on your PC, or use your own picture. Inkwright sets the title, series, tagline and author with fonts that are free for commercial use.
 - **Covers for KDP:** the Kindle cover (1600 × 2560 JPEG) and the paperback full wrap (PDF) with spine and bleed from KDP's own formulas. Both files are measured after export.

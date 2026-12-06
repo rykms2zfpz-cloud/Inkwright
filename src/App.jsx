@@ -158,6 +158,14 @@ export default function App() {
     restoring.current = true;
     call('library.open', last.root).then(info => opened(info, last.view)).catch(() => sessionStorage.removeItem('open.novel')).finally(() => { restoring.current = false; });
   }, []);
+  // An overnight run that was going when the app stopped (crash, Windows restart): open its novel and carry on (M10).
+  useEffect(() => {
+    call('night.pending').then(p => {
+      if (!p) return;
+      return call('library.open', p.root).then(info => { opened(info, 'write'); return call('night.resume'); })
+        .then(() => notify(`Continuing the overnight run in “${p.title}” (${p.done} of ${p.chapters} chapters done). Stop it in Write › Write next.`));
+    }).catch(e => notify(e.message, 'error'));
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (novel) sessionStorage.setItem('open.novel', JSON.stringify({ root: novel.root, view }));
     else if (!restoring.current) sessionStorage.removeItem('open.novel');

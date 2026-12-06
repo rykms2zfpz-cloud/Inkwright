@@ -276,3 +276,36 @@ test('the author\'s codex edits are used: a manual entry stays out, an always-on
   assert.ok(calls.write.every(w => w.prompt.includes('TIDE-LAW-TEXT')));
   assert.ok(calls.write.every(w => !w.prompt.includes(`### ${first.name}\n`)));
 });
+
+// ---------- M10: overnight runs survive a forced restart (HANDOFF Part 4 item 15, acceptance scenario 14) ----------
+function memoryCheckpoint() {
+  let saved = null;
+  return { load: () => (saved ? structuredClone(saved) : null), save: s => { saved = structuredClone(s); }, get saved() { return saved; } };
+}
+
+test('a checkpoint is saved after every beat; after a crash the chapter resumes after the last finished beat, without a new plan', async () => {
+  const novel = novelFixture();
+  const cp = memoryCheckpoint();
+  const first = stubs({ write: (_r, n) => { if (n === 5) throw new Error('the app was killed'); return para(500, `First${n}`); } });
+  await assert.rejects(director.draftChapter(novel, {}, { ...first.deps, checkpoint: cp }), /killed/);
+  assert.equal(cp.saved.scenes.length, 1);       // scene 1 finished (3 beats)
+  assert.equal(cp.saved.beats.length, 1);        // scene 2: 1 beat finished
+  const again = stubs({ write: (_r, n) => para(500, `Again${n}`) });
+  const r = await director.draftChapter(novel, {}, { ...again.deps, checkpoint: cp });
+  assert.equal(again.calls.direct.length, 0);    // the plan came from the checkpoint
+  assert.equal(again.calls.write.length, 5);     // only the 5 missing beats
+  assert.ok(again.calls.write[0].prompt.includes('First4 '), 'the first new beat continues from the last saved one');
+  assert.equal(r.scenes.length, 3);
+  assert.deepEqual(r.scenes.flatMap(s => s.beats).map(b => b.text.split(' ')[0]), ['First1', 'First2', 'First3', 'First4', 'Again1', 'Again2', 'Again3', 'Again4', 'Again5']);
+  assert.ok(r.words >= 4400 && r.words <= 4600, String(r.words));
+});
+
+test('drafts made earlier the same night count as the chapters before this one', () => {
+  const novel = novelFixture();
+  const base = director.context(novel);
+  const c = director.context(novel, [{ title: 'The Lamp Room', text: 'Mara lit the lamp. The end of the night draft.', scenes: [{ summary: 'Mara questions Teo.' }] }]);
+  assert.equal(c.nextNumber, base.nextNumber + 1);
+  assert.match(c.prevText, /The end of the night draft/);
+  assert.match(c.logText, /The Lamp Room/);
+  assert.match(c.logText, /Mara questions Teo/);
+});

@@ -1,0 +1,44 @@
+// A fake Ollama for E2E tests: /api/version, /api/tags, /api/ps, /api/generate (load, unload and raw streaming
+// completions) and /api/chat (streams the director's plan as JSON). It lives in the test process, so it keeps
+// running while the app is killed and started again.
+import http from 'http';
+
+/**
+ * @param {{ model?: string, plan?: (n: number) => any, beat?: (n: number) => string, beatMs?: number }} [o]
+ */
+export async function fakeOllama({ model = 'fake-writer:12b', plan, beat, beatMs = 0 } = {}) {
+  const calls = { chat: [], generate: [], loads: [], unloads: [] };
+  const loaded = new Set();
+  const json = (res, v) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(v)); };
+  const body = req => new Promise(r => { let s = ''; req.on('data', d => (s += d)); req.on('end', () => r(s ? JSON.parse(s) : {})); });
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://x');
+    if (url.pathname === '/api/version') return json(res, { version: '0.12.0' });
+    if (url.pathname === '/api/tags') return json(res, { models: [{ name: model, size: 7e9, details: { family: 'llama', parameter_size: '12B', quantization_level: 'Q5_K_M', format: 'gguf' } }] });
+    if (url.pathname === '/api/ps') return json(res, { models: [...loaded].map(m => ({ name: m, model: m, size: 7e9, size_vram: 7e9, context_length: 16384 })) });
+    const b = await body(req);
+    if (url.pathname === '/api/generate' && !b.prompt) {
+      if (b.keep_alive === 0) { loaded.delete(b.model); calls.unloads.push(b.model); } else { loaded.add(b.model); calls.loads.push(b.model); }
+      return json(res, { model: b.model, done: true, done_reason: b.keep_alive === 0 ? 'unload' : 'load' });
+    }
+    res.writeHead(200, { 'content-type': 'application/x-ndjson' });
+    if (url.pathname === '/api/chat') {
+      calls.chat.push(b);
+      loaded.add(b.model);
+      res.write(JSON.stringify({ message: { role: 'assistant', content: JSON.stringify(plan ? plan(calls.chat.length) : { title: `Chapter ${calls.chat.length}`, scenes: [] }) }, done: false }) + '\n');
+      return res.end(JSON.stringify({ done: true }) + '\n');
+    }
+    if (url.pathname === '/api/generate') {
+      calls.generate.push(b);
+      loaded.add(b.model);
+      const n = calls.generate.length;
+      if (beatMs) await new Promise(r => setTimeout(r, beatMs));
+      if (res.destroyed) return;
+      res.write(JSON.stringify({ response: beat ? beat(n) : `Beat ${n}. The lamp burned on.`, done: false }) + '\n');
+      return res.end(JSON.stringify({ done: true, done_reason: 'stop', eval_count: 500, prompt_eval_count: 4000 }) + '\n');
+    }
+    res.writeHead(404); res.end();
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  return { host: `http://127.0.0.1:${server.address().port}`, calls, close: () => new Promise(r => { server.closeAllConnections?.(); server.close(r); }) };
+}

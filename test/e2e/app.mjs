@@ -15,12 +15,13 @@ export function tempNovel() {
 }
 
 /**
- * @param {{ width?: number, height?: number, settings?: object, novel?: string, scale?: number }} [o]
+ * @param {{ width?: number, height?: number, settings?: object, novel?: string, scale?: number, userData?: string }} [o]
  */
 export async function launch(o = {}) {
-  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-e2e-profile-'));
+  // `userData`: start again with the profile of an earlier launch (a restart), keeping its settings as the app left them
+  const userData = o.userData || fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-e2e-profile-'));
   const settings = { onboarded: true, autoUpdate: false, novelsFolder: path.join(userData, 'Novels'), recent: o.novel ? [o.novel] : [], ...(o.settings || {}) };
-  fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify(settings));
+  if (!o.userData) fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify(settings));
   const app = await electron.launch({ args: ['.', ...(o.scale ? [`--force-device-scale-factor=${o.scale}`] : [])], env: { ...process.env, INKWRIGHT_USER_DATA: userData, INKWRIGHT_DEV: '', INKWRIGHT_E2E: '1' } });
   const page = await app.firstWindow();
   await page.waitForSelector('.app');

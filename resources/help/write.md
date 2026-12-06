@@ -26,6 +26,17 @@ In **Write next**, **Draft with the local writer** lets Claude plan the scene ca
 - Close the review at any time; the draft waits. **Discard** throws it away.
 - Scenes marked explicit are only written by the local model and are checked for any hint of a minor before and after writing. See [Privacy](privacy.md).
 
+## Draft overnight
+**Draft overnight** in the side panel drafts several chapters one after another while you sleep.
+
+- Say how many chapters, add a note for the whole night if you like ("keep it tense"), and click **Start overnight run**.
+- Each chapter is planned with the chapters drafted earlier that night, so the story goes on from one to the next.
+- Every finished beat is saved. If the PC crashes or restarts, start Inkwright again: it opens the novel and carries on where it stopped. At most one beat is written again.
+- **GPU temperature limit** (default 83 °C): when the graphics card is that hot, the run pauses and checks every 30 seconds. It goes on when the card is 5 °C cooler. This needs an NVIDIA card.
+- If a step fails 3 times in a row (for example Ollama stopped), the run stops and says why. Chapters finished before that are kept.
+- **Stop the overnight run** keeps the finished chapters; a stopped run is not continued after a restart.
+- Nothing goes into your book by itself: in the morning every chapter is a draft waiting for **Review**.
+
 ## Continuity
 **Write next** has a **Continuity** box. After each chapter Inkwright checks the facts it tracks, without any AI:
 numbers that don't add up (gold, levels, stats), values outside your rules, a dead or absent character who acts,
