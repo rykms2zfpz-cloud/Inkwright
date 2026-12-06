@@ -69,3 +69,25 @@ test('image models are found in an installed ComfyUI by the catalog names', () =
   assert.deepEqual(sc.imageModelsIn(root), ['Z-Image Turbo']);
   assert.deepEqual(sc.imageModelsIn(path.join(root, 'nope')), []);
 });
+
+test('models in a folder shared through extra_model_paths.yaml count too (a Forge folder, as on many PCs)', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-setup-'));
+  const forge = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-forge-'));
+  fs.mkdirSync(path.join(forge, 'Stable-diffusion'), { recursive: true });
+  fs.writeFileSync(path.join(forge, 'Stable-diffusion', 'juggernautXL_ragnarok.safetensors'), '');
+  fs.mkdirSync(path.join(forge, 'more'), { recursive: true });
+  fs.writeFileSync(path.join(forge, 'more', 'novaAnimeXL_ilV190.safetensors'), '');
+  fs.writeFileSync(path.join(forge, 'Lora.safetensors'), '');
+  fs.writeFileSync(path.join(root, 'extra_model_paths.yaml'), [
+    '# shared with Forge',
+    'forge:',
+    `    base_path: ${forge.replace(/\\/g, '/')}/`,
+    '    checkpoints: Stable-diffusion   # the big ones',
+    '    loras: Lora',
+    '    diffusion_models: |',
+    '        more',
+    '        Stable-diffusion',
+    '',
+  ].join('\n'));
+  assert.deepEqual(sc.imageModelsIn(root).sort(), ['Juggernaut XL', 'Nova Anime XL'].sort());
+});
