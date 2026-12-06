@@ -448,3 +448,16 @@ webview { display: inline-flex; }
 .statusbar .whats-new { font-size: 14px; padding: 0 4px; }
 .view-loading { height: 100%; }
 .ollama-models div { padding: 3px 0; } .ollama-models button { margin-top: 6px; }
+
+/* Draft review (M4): accepted parts read as additions, rejected ones fade. */
+.draft-review .draft-scenes { flex: 1; overflow: auto; padding-right: 6px; }
+.draft-scene h3 { font-size: 16px; margin: 16px 0 8px; }
+.draft-beat { border-left: 4px solid var(--line); padding: 6px 12px; margin: 8px 0; border-radius: 4px; }
+.draft-beat.accepted { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 8%, transparent); }
+.draft-beat.rejected { border-left-color: var(--bad); }
+.draft-beat.rejected .draft-text, .draft-beat.rejected .muted { opacity: .55; }
+.draft-beat button.danger.on { background: var(--bad); border-color: var(--bad); color: #fff; }
+.draft-beat.rejected .draft-text { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--bad) 50%, transparent); }
+.draft-text { font-family: var(--editor-font, Georgia), serif; font-size: 17px; line-height: 1.6; max-width: 75ch; }
+.draft-text p { margin: 0 0 .6em; }
+.draft-actions { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 8px; }

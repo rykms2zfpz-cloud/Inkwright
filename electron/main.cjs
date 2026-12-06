@@ -357,6 +357,24 @@ const api = {
   'write.loop': ({ kind, extra }) => jobs.start('loop', job => pipeline.writeLoop(need(), job, { kind, extra, keepAwake })).snapshot(),
   'write.revise': (rel, note) => jobs.start('revise', async job => { job.result = await pipeline.reviseChapter(need(), rel, job, note); }).snapshot(),
   'write.rewrite': (id, passage, instruction, context, rel) => stream(id, (signal, onToken) => pipeline.rewritePassage(need(), passage, instruction, { signal, onToken, context, rel })),
+  // Claude directs, local writes (M4): the draft is staged, the author accepts or rejects each beat, then it lands.
+  'draft.start': (/** @type {{ note?: string }} */ o = {}) => jobs.start('draft', async job => {
+    const n = need();
+    const deps = require('./core/director.cjs').realDeps(settings.get(), {
+      signal: job.signal, onStage: m => job.setStage(m), onToken: t => job.token(t),
+      onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
+    });
+    const draft = await require('./core/director.cjs').draftChapter(n, { note: o.note || '' }, deps);
+    const id = require('./core/staging.cjs').stage(n, draft);
+    job.result = { draft: id, title: draft.title, words: draft.words };
+    job.setStage(`Draft ready: “${draft.title}”, ${draft.words} words. Review it to put it into a chapter.`);
+  }).snapshot(),
+  'draft.list': () => require('./core/staging.cjs').list(need()),
+  'draft.get': id => require('./core/staging.cjs').get(need(), id),
+  'draft.decide': (id, beatId, decision) => require('./core/staging.cjs').decide(need(), id, beatId, decision),
+  'draft.decideAll': (id, decision) => require('./core/staging.cjs').decideAll(need(), id, decision),
+  'draft.discard': id => require('./core/staging.cjs').discard(need(), id),
+  'draft.land': id => require('./core/staging.cjs').land(need(), id),
   'write.log': () => pipeline.chapterLog(need()),
   'write.ledger': value => { const n = need(); if (value) { n.store('ledger.json', value); n.write('Progression Ledger.md', pipeline.renderLedger(value, n.title()), 'edit', 'Ledger edited in Inkwright'); } return n.load('ledger.json', { current: {}, perChapter: [], items: [] }); },
   'job.current': () => jobs.current?.snapshot() || null,
