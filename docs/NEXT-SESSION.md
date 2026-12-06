@@ -12,9 +12,11 @@
   - HANDOFF Part 14 defaults: RAM detected at runtime, Royal Road + Patreon first, painterly fantasy, monetization
     yes (hide non-commercial models), public + MIT, Ollama first with KoboldCpp optional.
   - New npm packages are OK with a one-line reason in the PR.
-- Account items (SignPath, releases) stay on the author's to-do list. **New (evening of 2026-12-06):** the author is
-  at the PC and allows using the real ComfyUI (and real installs and downloads), but **ask for approval each time**
-  before installing, downloading models, or changing anything outside the repo.
+- Account items (SignPath, releases) stay on the author's to-do list.
+- **No more building with fakes only (author, evening of 2026-12-06):** use what is installed on this PC (Ollama,
+  ComfyUI, KoboldCpp if present, Claude Code) to build and check features for real. **Ask for approval each time**
+  before installing anything, downloading a model, or changing anything outside the repo. Unit tests and CI still use
+  fake servers (CI has no GPU and none of these programs), so keep them deterministic.
 - Wait for CI with `gh event listen --resource <PR url> --event com.github.pull_request.check_suite.status.changed.v1
   --timeout 20m` (run it in the background), then `gh pr checks N`.
 - Tooling trap: Bash heredocs mangle backslashes (`\n` in JS strings). Use the Edit/Write tools, or write a small
@@ -54,9 +56,8 @@ written yet):
    - Help (`write.md`: Continuity, Codex, Context Inspector), What's new 0.7.0, package 0.7.0, ADRs 013 and 014,
      HANDOFF 0.5 "M7 done", update this file. Then the PR and merge.
 2. **M8 ComfyUI** (HANDOFF Part 5 and line ~421): detect, install, portraits, moments, gallery; GPU queue that
-   unloads Ollama first. Done when the fake-ComfyUI end-to-end test passes. Build against a fake ComfyUI server in
-   tests; the real ComfyUI may now be used for manual checks **with the author's approval** for installs and
-   model downloads (check licenses: FLUX.1-dev is non-commercial, so it is hidden when monetizing).
+   unloads Ollama first. Done when the fake-ComfyUI end-to-end test passes. Develop against the real ComfyUI on this PC (find where it is
+   installed first); tests use a fake ComfyUI server. Ask the author before installs and model downloads (check licenses: FLUX.1-dev is non-commercial, so it is hidden when monetizing).
 3. **M9** cover studio + KDP export (scenario 13: size calculator against KDP examples, license block).
 4. **M10** publishing v2 (release planner, Stub Planner, compliance), video clips, overnight mode that survives a
    forced restart.
