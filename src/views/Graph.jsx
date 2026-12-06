@@ -1,0 +1,215 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { forceSimulation, forceLink, forceManyBody, forceCenter, forceCollide, forceX, forceY } from 'd3-force';
+import { call } from '../api.js';
+
+// Story graph (ADR 031): every chapter, character, place, item, piece of lore, event and thread, and how they connect,
+// drawn like Obsidian's graph view. The same graph can be saved as Obsidian notes in the "Story Notes" folder.
+export const KINDS = [
+  ['chapter', 'Chapters'], ['character', 'Characters'], ['place', 'Places'], ['event', 'Events'], ['thread', 'Threads'], ['item', 'Items'], ['lore', 'Lore'],
+];
+const KIND_ONE = { chapter: 'Chapter', character: 'Character', place: 'Place', event: 'Event', thread: 'Thread', item: 'Item', lore: 'Lore' };
+const LINK_WORDS = { involves: 'involves', at: 'takes place at', plants: 'plants', paysOff: 'pays off', causes: 'leads to', before: 'comes before', in: 'is in', mentions: 'mentions' };
+const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+export default function Graph({ ctx }) {
+  const { notify, setView, setOpenFile, novel } = ctx;
+  const [data, setData] = useState(null);
+  const [hidden, setHidden] = useState(() => new Set());
+  const [query, setQuery] = useState('');
+  const [sel, setSel] = useState(null);
+  const [hover, setHover] = useState(null);
+  const [view, setViewBox] = useState({ x: 0, y: 0, k: 1 });
+  const [pos, setPos] = useState(() => new Map());   // id → { x, y }, a fresh map every frame
+  const [size, setSize] = useState({ w: 800, h: 600 });
+  const svg = useRef(null);
+  const sim = useRef(null);
+  const drag = useRef(null);
+  const touched = useRef(false);   // the author moved or zoomed: don't fit again by itself
+  const sizeRef = useRef(size);
+  useEffect(() => { sizeRef.current = size; }, [size]);
+
+  const load = () => call('graph.state').then(setData).catch(e => notify(e.message, 'error'));
+  useEffect(() => { load(); }, [novel?.root]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const el = svg.current;
+    if (!el) return undefined;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [data]);
+
+  // the shown kinds, each point with its number of connections
+  const g = useMemo(() => {
+    if (!data) return null;
+    const keep = data.nodes.filter(n => !hidden.has(n.kind));
+    const ids = new Set(keep.map(n => n.id));
+    const links = data.links.filter(l => ids.has(l.from) && ids.has(l.to));
+    const degree = new Map();
+    for (const l of links) { degree.set(l.from, (degree.get(l.from) || 0) + 1); degree.set(l.to, (degree.get(l.to) || 0) + 1); }
+    return { nodes: keep.map(n => ({ ...n, degree: degree.get(n.id) || 0 })), links };
+  }, [data, hidden]);
+
+  // The layout runs on its own copies (d3 moves them); React gets a snapshot of the positions each frame.
+  useEffect(() => {
+    if (!g) return undefined;
+    const old = new Map((sim.current?.nodes() || []).map(n => [n.id, n]));   // points keep their place when kinds change
+    const nodes = g.nodes.map(n => ({ id: n.id, kind: n.kind, degree: n.degree, x: old.get(n.id)?.x, y: old.get(n.id)?.y }));
+    const links = g.links.map(l => ({ source: l.from, target: l.to, kind: l.kind, weight: l.weight }));
+    sim.current?.stop();
+    const s = forceSimulation(nodes)
+      .force('link', forceLink(links).id(n => n.id).distance(l => (l.kind === 'mentions' ? 70 : 50)).strength(l => (l.kind === 'mentions' ? Math.min(0.6, 0.1 + 0.05 * l.weight) : 0.5)))
+      .force('charge', forceManyBody().strength(-160))
+      .force('center', forceCenter(0, 0))
+      .force('x', forceX(0).strength(0.04)).force('y', forceY(0).strength(0.04))
+      .force('collide', forceCollide(n => radius(n) + 4));
+    sim.current = s;
+    const post = () => setPos(new Map(nodes.map(n => [n.id, { x: n.x, y: n.y }])));
+    let ticks = 0;
+    s.on('tick', () => { post(); if (++ticks === 120 && !touched.current) setViewBox(fit(nodes, sizeRef.current)); });
+    s.on('end', () => { if (!touched.current) setViewBox(fit(nodes, sizeRef.current)); });
+    if (reduced()) { s.stop(); s.tick(300); requestAnimationFrame(() => { post(); setViewBox(fit(nodes, sizeRef.current)); }); }
+    return () => s.stop();
+  }, [g]);
+
+  const near = useMemo(() => {
+    const focus = hover || sel;
+    if (!focus || !g) return null;
+    const set = new Set([focus]);
+    for (const l of g.links) { if (l.from === focus) set.add(l.to); if (l.to === focus) set.add(l.from); }
+    return set;
+  }, [hover, sel, g]);
+  const q = query.trim().toLowerCase();
+  const matches = q && g ? g.nodes.filter(n => [n.title, ...n.aliases].some(a => a.toLowerCase().includes(q))).map(n => n.id) : [];
+
+  if (!data) return <div className="view graph-view"><h2>Story graph</h2><p className="muted" aria-busy="true">Reading your story…</p></div>;
+
+  const toWorld = (cx, cy) => { const r = svg.current.getBoundingClientRect(); return { x: (cx - r.left - r.width / 2 - view.x) / view.k, y: (cy - r.top - r.height / 2 - view.y) / view.k }; };
+  const onWheel = e => { touched.current = true; const k = Math.max(0.2, Math.min(4, view.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); setViewBox({ ...view, k }); };
+  const down = (e, n) => {
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const node = n && sim.current?.nodes().find(x => x.id === n.id);
+    drag.current = node ? { node, moved: false } : { pan: true, sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false };
+    if (node) { node.fx = node.x; node.fy = node.y; sim.current.alphaTarget(0.2).restart(); }
+  };
+  const move = e => {
+    const d = drag.current;
+    if (!d) return;
+    d.moved = true;
+    touched.current = true;
+    if (d.pan) setViewBox(v => ({ ...v, x: d.vx + e.clientX - d.sx, y: d.vy + e.clientY - d.sy }));
+    else { const p = toWorld(e.clientX, e.clientY); d.node.fx = p.x; d.node.fy = p.y; }
+  };
+  const up = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (d?.node) { d.node.fx = null; d.node.fy = null; sim.current?.alphaTarget(0); if (!d.moved) setSel(d.node.id); }
+    else if (d && !d.moved) setSel(null);
+  };
+  const center = id => { const p = pos.get(id); if (p) setViewBox(v => ({ ...v, x: -p.x * v.k, y: -p.y * v.k })); setSel(id); };
+  const toggle = kind => setHidden(h => { const x = new Set(h); if (x.has(kind)) x.delete(kind); else x.add(kind); return x; });
+  const save = keep => call('graph.export', keep).then(r => { notify(`Saved ${r.notes} notes in the “${r.folder}” folder${r.removed ? `, removed ${r.removed} that are no longer in the story` : ''}.`, 'info'); load(); }).catch(e => notify(e.message, 'error'));
+  const counts = Object.fromEntries(KINDS.map(([k]) => [k, data.nodes.filter(n => n.kind === k).length]));
+  const s = sel && data.nodes.find(n => n.id === sel);
+  const showLabel = n => view.k > 3 || n.degree >= 6 || n.id === sel || n.id === hover || near?.has(n.id) || matches.includes(n.id);
+
+  return (
+    <div className="view graph-view">
+      <div className="graph-head row wrap">
+        <h2>Story graph</h2>
+        <span className="small muted">{data.nodes.length} entries · {data.links.length} connections</span>
+        <span className="grow" />
+        <button onClick={() => { touched.current = false; setViewBox(fit([...pos.values()], size)); }} title="Show the whole map">Fit</button>
+        <input type="search" className="graph-search" placeholder="Find a name…" aria-label="Find in the story graph" value={query} onChange={e => setQuery(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter' && matches[0]) center(matches[0].id); }} />
+      </div>
+      <div className="graph-kinds row wrap" role="group" aria-label="Show in the graph">
+        {KINDS.filter(([k]) => counts[k]).map(([k, label]) => (
+          <button key={k} className={`chip kind-${k}${hidden.has(k) ? '' : ' on'}`} aria-pressed={!hidden.has(k)} onClick={() => toggle(k)}><i aria-hidden="true" />{label} {counts[k]}</button>
+        ))}
+      </div>
+      <div className="graph-body" data-tour="story-graph">
+        {!data.nodes.length ? <div className="graph-empty"><p>No story to draw yet.</p><p className="muted">Write chapters, add people to the Story Bible, or map a chapter in Roadmap: each becomes a point here, linked to where it appears.</p></div>
+          : <svg ref={svg} className="graph-canvas" role="img" aria-label={`Story graph with ${g.nodes.length} entries. Use the list on the right to move through it with the keyboard.`}
+            onWheel={onWheel} onPointerDown={e => down(e, null)} onPointerMove={move} onPointerUp={up} onPointerLeave={up}>
+            <g transform={`translate(${size.w / 2 + view.x} ${size.h / 2 + view.y}) scale(${view.k})`}>
+              {g.links.map((l, i) => {
+                const a = pos.get(l.from), b = pos.get(l.to);
+                if (a?.x == null || b?.x == null) return null;
+                const lit = near && near.has(l.from) && near.has(l.to) && (l.from === (hover || sel) || l.to === (hover || sel));
+                return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={`edge ${l.kind}${lit ? ' lit' : near ? ' dim' : ''}`} strokeWidth={l.kind === 'mentions' ? Math.min(3, 0.6 + l.weight / 8) : 1.2} />;
+              })}
+              {g.nodes.map(n => pos.get(n.id)?.x != null && (
+                <g key={n.id} transform={`translate(${pos.get(n.id).x} ${pos.get(n.id).y})`} className={`node kind-${n.kind}${n.id === sel ? ' sel' : ''}${near && !near.has(n.id) ? ' dim' : ''}${matches.includes(n.id) ? ' hit' : ''}`}
+                  onPointerDown={e => down(e, n)} onPointerEnter={() => setHover(n.id)} onPointerLeave={() => setHover(h => (h === n.id ? null : h))}>
+                  {n.kind === 'chapter' ? <rect x={-radius(n)} y={-radius(n)} width={radius(n) * 2} height={radius(n) * 2} rx="3" /> : <circle r={radius(n)} />}
+                  {showLabel(n) && <text y={radius(n) + 12 / view.k + 2} textAnchor="middle" style={{ fontSize: 12 / view.k }}>{n.title}</text>}
+                </g>
+              ))}
+            </g>
+          </svg>}
+        <aside className="graph-side" aria-label="Details">
+          {s ? <Details n={s} data={data} onPick={center} onOpen={p => { setOpenFile(p); setView('write'); }} />
+            : <div>
+              <p className="small muted">Click a point to see it here. Drag to move, scroll to zoom. Chapters are squares; the thicker a line, the more often a chapter mentions a name.</p>
+              <h3>All entries</h3>
+              <ul className="graph-list">
+                {(q ? data.nodes.filter(n => matches.includes(n.id)) : data.nodes).slice(0, 400).map(n => <li key={n.id}><button className="link" onClick={() => center(n.id)}><i className={`dot kind-${n.kind}`} aria-hidden="true" />{n.title} <span className="small muted">· {KIND_ONE[n.kind]}</span></button></li>)}
+              </ul>
+            </div>}
+          <section className="graph-notes" data-tour="story-notes">
+            <h3>Obsidian notes</h3>
+            <p className="small muted">Saves this graph as linked Markdown notes in the <b>Story Notes</b> folder of your novel. Open the novel folder as a vault in Obsidian and its graph view shows your story. Your own text below a note’s end line is kept.</p>
+            <div className="row wrap">
+              <button className="primary" onClick={() => save()}>Save as Obsidian notes</button>
+              <button onClick={() => call('graph.obsidian').then(ok => { if (!ok) notify('Obsidian did not open. Install it from obsidian.md, then open the novel folder as a vault.'); })}>Open in Obsidian</button>
+              <button className="link" onClick={() => call('graph.reveal')}>Show folder</button>
+            </div>
+            <label className="check"><input type="checkbox" checked={data.storyNotes} onChange={e => save(e.target.checked)} /> Keep the notes up to date (each time you open the novel)</label>
+            {data.exported && <p className="small muted">Last saved {new Date(data.exported).toLocaleString()}.</p>}
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+/** Zoom and offset that show every point with a margin. @param {{ x?: number, y?: number }[]} pts @param {{ w: number, h: number }} size */
+function fit(pts, size) {
+  const xs = pts.map(p => p.x).filter(Number.isFinite), ys = pts.map(p => p.y).filter(Number.isFinite);
+  if (!xs.length) return { x: 0, y: 0, k: 1 };
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const k = Math.max(0.2, Math.min(2.5, (size.w - 120) / Math.max(1, x1 - x0), (size.h - 120) / Math.max(1, y1 - y0)));
+  return { x: -((x0 + x1) / 2) * k, y: -((y0 + y1) / 2) * k, k };
+}
+
+/** @param {{ degree?: number, kind: string }} n */
+function radius(n) { return (n.kind === 'chapter' ? 6 : 5) + Math.sqrt(n.degree || 0) * 2.2; }
+
+function Details({ n, data, onPick, onOpen }) {
+  const by = new Map(data.nodes.map(x => [x.id, x]));
+  const links = data.links.filter(l => l.from === n.id || l.to === n.id).sort((a, b) => (b.weight || 1) - (a.weight || 1));
+  return (
+    <div className="graph-details">
+      <p className="small muted"><i className={`dot kind-${n.kind}`} aria-hidden="true" />{KIND_ONE[n.kind]}{n.words ? ` · ${n.words.toLocaleString()} words` : ''}</p>
+      <h3>{n.title}</h3>
+      {n.image && <img src={n.image} alt={`Reference picture of ${n.title}`} className="graph-pic" />}
+      {n.pictures?.map(p => <img key={p} src={p} alt={`Picture of ${n.title}`} className="graph-pic" />)}
+      {n.aliases.length > 0 && <p className="small">Also called {n.aliases.join(', ')}</p>}
+      {Object.entries(n.fields).map(([k, v]) => <p key={k} className="small"><b>{k[0].toUpperCase() + k.slice(1)}:</b> {v}</p>)}
+      {n.summary && <p>{n.summary}</p>}
+      {n.kind === 'chapter' && <button onClick={() => onOpen(n.file)}>Open chapter</button>}
+      <h4>Connections ({links.length})</h4>
+      <ul className="graph-list">
+        {links.map((l, i) => {
+          const other = by.get(l.from === n.id ? l.to : l.from);
+          if (!other) return null;
+          const word = LINK_WORDS[l.kind] || l.kind;
+          return <li key={i}><button className="link" onClick={() => onPick(other.id)}>
+            {l.from === n.id ? <>{word} <b>{other.title}</b></> : <><b>{other.title}</b> {word} this</>}{l.kind === 'mentions' ? ` (${l.weight}×)` : ''}
+          </button></li>;
+        })}
+      </ul>
+    </div>
+  );
+}

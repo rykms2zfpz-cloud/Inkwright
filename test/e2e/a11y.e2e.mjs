@@ -8,7 +8,7 @@ import { createRequire } from 'module';
 const AXE = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 import { launch, tempNovel } from './app.mjs';
 
-const VIEWS = ['Plan', 'Write', 'Roadmap', 'Style & voice', 'Notes desk', 'Images', 'Publish', 'Book'];
+const VIEWS = ['Plan', 'Write', 'Roadmap', 'Story graph', 'Style & voice', 'Notes desk', 'Images', 'Publish', 'Book'];
 const PUBLISH_TABS = ['Patreon & buffer', 'Kindle exclusivity', 'AI disclosure & rules'];
 
 async function audit(page, where) {

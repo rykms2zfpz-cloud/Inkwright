@@ -11,7 +11,7 @@ export const TOURS = [
     id: 'basics',
     title: 'Find your way around',
     steps: [
-      { id: 'menu', target: 'nav', title: 'The main menu', body: 'Everything starts here: Plan, Write, Roadmap, Style & voice, Notes, Publish and Book. In a narrow window it shrinks to icons; hover one to see its name.' },
+      { id: 'menu', target: 'nav', title: 'The main menu', body: 'Everything starts here: Plan, Write, Roadmap, Story graph, Style & voice, Notes, Images, Publish and Book. In a narrow window it shrinks to icons; hover one to see its name.' },
       { id: 'chapters', view: 'write', target: 'binder', title: 'Your chapters', body: 'This sample novel has three short chapters. Click one to open it. Ctrl+Shift+B hides this list when you want more room.' },
       { id: 'page', view: 'write', target: 'page', title: 'The page', body: 'Write here. Everything saves by itself, and every saved step is kept in History, so nothing you write is ever lost. Try typing a sentence: this is a copy, you can’t break anything.' },
       { id: 'side', view: 'write', target: 'inspector', title: 'The side panel', body: 'Write next, Style checks, Notes, History, Muse and the Agent live here. Drag its edge to make it wider. Ctrl+Alt+B hides it.' },
@@ -62,6 +62,8 @@ export const TOURS = [
       { id: 'continuity', view: 'write', target: 'continuity', title: 'Continuity', body: 'After each chapter, Inkwright checks the facts it tracks: numbers that don’t add up, a dead character who acts, a name that is almost right, days out of order. Changes to the ledger wait here until you approve them, each with the sentence that shows it. Every chapter also gets a short summary written by your local model on this PC; for explicit chapters it is the only thing Claude ever sees.' },
       { id: 'codex', view: 'write', target: 'codex', title: 'Codex', body: 'The codex holds what the writer must know about each character, place and thing, with other names (aliases) for it. An entry is sent to the writer only when its name or an alias comes up, or always if you pin it. Progressions change an entry from a given chapter on.' },
       { id: 'inspector', view: 'write', target: 'context-inspector', title: 'What the writer saw', body: 'The Context tab shows, for each beat the local model wrote, which parts of your notes went into its prompt, how many tokens each took and why each codex entry was picked. Use it when the writer forgets something: you’ll see whether it was ever told.' },
+      { id: 'graph', view: 'graph', target: 'story-graph', title: 'Story graph', body: 'Every chapter, character, place, event and thread as one map, like Obsidian’s graph view. Lines show who appears where (the thicker, the more often) and how events connect. Click a point to see it; drag to move, scroll to zoom.' },
+      { id: 'story-notes', view: 'graph', target: 'story-notes', title: 'Notes for Obsidian', body: 'Save the same map as linked notes in the Story Notes folder of your novel. Open the novel folder in Obsidian and its graph shows your story. What you write below a note’s end line is kept when Inkwright updates it.' },
     ],
   },
   {

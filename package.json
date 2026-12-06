@@ -90,6 +90,7 @@
     "@tiptap/starter-kit": "^3.35.1",
     "@xyflow/react": "^13.0.3",
     "an-array-of-english-words": "^2.0.0",
+    "d3-force": "^3.0.1",
     "electron-updater": "6.8.11",
     "jszip": "^3.10.2",
     "marked": "^18.4.0",

@@ -171,6 +171,8 @@ function openNovel(dir) {
   replay.use(isSample ? path.join(SAMPLE_RES, 'recorded.json') : null);
   if (!isSample) settings.addRecent(dir);
   watch(novel);
+  // Obsidian notes kept up to date (ADR 031): refreshed on open when the author turned it on
+  if (novel.settings.storyNotes) try { require('./core/vault.cjs').exportNotes(novel); } catch (e) { console.warn('[inkwright] Story Notes not updated:', /** @type {Error} */ (e).message); }
   return info();
 }
 
@@ -1010,6 +1012,26 @@ const api = {
 
   // roadmap
   'roadmap.state': () => roadmapState(),
+  // story graph and Obsidian notes (ADR 031)
+  'graph.state': () => {
+    const n = need();
+    const vault = require('./core/vault.cjs');
+    const g = vault.graph(n);
+    const pictures = require('./comfy/art.cjs').gallery(n);
+    return {
+      nodes: g.nodes.map(x => ({ ...x, image: x.image ? fileHref(n.abs(x.image)) : '', note: x.kind === 'chapter' ? '' : vault.notePath(x),
+        pictures: pictures.filter((/** @type {any} */ p) => p.kind === 'moment' && x.kind === 'event' && p.title === x.title).slice(0, 3).map((/** @type {any} */ p) => fileHref(n.abs(p.file))) })),
+      links: g.links, storyNotes: !!n.settings.storyNotes, exported: n.load(vault.MANIFEST, null)?.exported || null,
+    };
+  },
+  'graph.export': (/** @type {boolean | undefined} */ keep) => {
+    const n = need();
+    if (typeof keep === 'boolean') n.saveSettings({ storyNotes: keep });
+    return require('./core/vault.cjs').exportNotes(n);
+  },
+  'graph.reveal': () => { const n = need(); shell.openPath(n.exists('Story Notes') ? n.abs('Story Notes') : n.root); return true; },
+  // Obsidian's own link opens the novel folder as a vault (Obsidian asks before it adds a new vault)
+  'graph.obsidian': () => shell.openExternal(`obsidian://open?path=${encodeURIComponent(need().root)}`).then(() => true, () => false),
   'roadmap.save': map => { const n = need(); n.store('roadmap.json', roadmap.normalize(map)); n.writeData('ROADMAP.md', roadmap.markdown(map, n.chapterPaths(), n.title(), [])); return roadmapState(); },
   'roadmap.settle': (accept, reject) => { const n = need(); const map = roadmap.settle(roadmap.normalize(n.load('roadmap.json', null)), { accept, reject }); n.store('roadmap.json', map); return roadmapState(); },
   'roadmap.ignore': (id, untilChapter) => { const n = need(); const map = roadmap.normalize(n.load('roadmap.json', null)); map.ignored = [...(map.ignored || []).filter(x => x.split('@')[0] !== id), untilChapter ? `${id}@${untilChapter}` : id]; n.store('roadmap.json', map); return roadmapState(); },
