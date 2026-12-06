@@ -10,6 +10,7 @@ const Notes = lazy(() => import('./views/Notes.jsx'));
 const Publish = lazy(() => import('./views/Publish.jsx'));
 const Book = lazy(() => import('./views/Book.jsx'));
 const Images = lazy(() => import('./views/Images.jsx'));
+const Graph = lazy(() => import('./views/Graph.jsx'));
 import Settings from './views/Settings.jsx';
 import JobDock from './components/JobDock.jsx';
 import { AIBadge } from './components/AISetup.jsx';
@@ -25,7 +26,7 @@ import { saveLabel, windowTitle } from './titlebar.js';
 import { focusKey } from './focus.js';
 
 const NAV = [
-  ['plan', 'Plan', '✎'], ['write', 'Write', '¶'], ['roadmap', 'Roadmap', '⟿'], ['style', 'Style & voice', '♪'],
+  ['plan', 'Plan', '✎'], ['write', 'Write', '¶'], ['roadmap', 'Roadmap', '⟿'], ['graph', 'Story graph', '✺'], ['style', 'Style & voice', '♪'],
   ['notes', 'Notes desk', '✉'], ['images', 'Images', '◩'], ['publish', 'Publish', '⇪'], ['book', 'Book', '❒'],
 ];
 
@@ -264,6 +265,7 @@ export default function App() {
         {novel && view === 'plan' && <Planner ctx={ctx} />}
         {novel && view === 'write' && <Write ctx={ctx} />}
         {novel && view === 'roadmap' && <Roadmap ctx={ctx} />}
+        {novel && view === 'graph' && <Graph ctx={ctx} />}
         {novel && view === 'style' && <StyleLab ctx={ctx} />}
         {novel && view === 'notes' && <Notes ctx={ctx} />}
         {novel && view === 'publish' && <Publish ctx={ctx} />}

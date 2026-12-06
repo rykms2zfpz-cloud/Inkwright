@@ -6,6 +6,7 @@ export const HELP_PAGES = [
   { id: 'plan', title: 'Help: Plan' },
   { id: 'write', title: 'Help: Write' },
   { id: 'roadmap', title: 'Help: Roadmap' },
+  { id: 'graph', title: 'Help: Story graph' },
   { id: 'style', title: 'Help: Style & voice' },
   { id: 'notes', title: 'Help: Notes desk' },
   { id: 'images', title: 'Help: Images' },
@@ -19,7 +20,7 @@ export const HELP_PAGES = [
 ];
 
 /** The page F1 opens in each view. */
-export const VIEW_HELP = { home: 'library', plan: 'plan', write: 'write', roadmap: 'roadmap', style: 'style', notes: 'notes', images: 'images', publish: 'publish', book: 'book', settings: 'settings', help: 'index' };
+export const VIEW_HELP = { home: 'library', plan: 'plan', write: 'write', roadmap: 'roadmap', graph: 'graph', style: 'style', notes: 'notes', images: 'images', publish: 'publish', book: 'book', settings: 'settings', help: 'index' };
 
 /** The newest version heading (`## 0.3.0`) on the What's new page. @param {string} md */
 export function latestVersion(md) {
