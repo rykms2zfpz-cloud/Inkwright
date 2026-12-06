@@ -23,7 +23,8 @@ test('1M-word novel: start, chapter switch, typing and memory stay within budget
   // Cold start: from the process start until the window shows the app (first a warm-up run, so the disk cache is the
   // same as when the author starts it a second time; the very first start after a reboot is not measured).
   for (const run of ['warm-up', 'measured']) {
-    const { app, page } = await launch({ novel });
+    // a normal desktop window: CI's small virtual screen would otherwise give the narrow layout (chapter list hidden)
+    const { app, page } = await launch({ novel, width: 1440, height: 900 });
     if (run === 'measured') {
       // the app's 'inkwright-ready' mark (first frame of the real app) minus the moment the main process started
       const mainStart = await app.evaluate(() => Date.now() - process.uptime() * 1000);
