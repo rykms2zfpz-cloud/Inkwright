@@ -1,4 +1,4 @@
-# Next session: later polish after M11 (updated 2026-12-06; M11 done except signing, which is the author's)
+# Next session: after 1.0.0 (updated 2026-12-07)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -8,64 +8,51 @@
 - Ask before anything that changes the author's novel folders or publishes anything.
 - Standing approvals (author, 2026-12-06):
   - Push each step, open a PR, and merge it yourself (`gh pr merge N --merge --match-head-commit <sha>`) only when
-    all three checks (ubuntu, windows, e2e) are green.
+    all three checks (ubuntu, windows, e2e) are green. If another PR merged meanwhile, `gh pr update-branch N` and
+    wait for CI again.
   - HANDOFF Part 14 defaults: RAM detected at runtime, Royal Road + Patreon first, painterly fantasy, monetization
     yes (hide non-commercial models), public + MIT, Ollama first with KoboldCpp optional.
   - New npm packages are OK with a one-line reason in the PR.
-- Account items (SignPath, releases) stay on the author's to-do list.
-- **No more building with fakes only (author, evening of 2026-12-06):** use what is installed on this PC (Ollama,
-  ComfyUI, KoboldCpp if present, Claude Code) to build and check features for real. **Ask for approval each time**
-  before installing anything, downloading a model, or changing anything outside the repo. Unit tests and CI still use
-  fake servers (CI has no GPU and none of these programs), so keep them deterministic.
-- Wait for CI with `gh event listen --resource <PR url> --event com.github.pull_request.check_suite.status.changed.v1
-  --timeout 20m` (run it in the background), then `gh pr checks N`.
-- Tooling trap: Bash heredocs mangle backslashes (`\n` in JS strings). Use the Edit/Write tools, or write a small
-  node script to the scratchpad and run it. Some files have CRLF line endings: normalize (`sed -i 's/\r$//'`) before
-  a node string replace.
+- Account items (SignPath, store listings) stay on the author's to-do list.
+- **Use the programs on this PC** (Ollama, ComfyUI, Claude Code) to build and check features for real. **Ask for
+  approval each time** before installing anything, downloading a model, or changing anything outside the repo. Unit
+  tests and CI keep using fake servers (CI has no GPU), so keep them deterministic.
+- "Start with Windows" stays postponed (author, 2026-12-06): don't build or ask unless they bring it up.
+- Wait for CI with `gh pr checks N --watch --interval 30` in the background.
+- Tooling traps: Bash heredocs mangle backslashes; use the Edit/Write tools or a node script in the scratchpad. In
+  PowerShell, pass PR bodies with `--body-file` (quotes inside `--body` break the arguments). Some files are CRLF.
+- React compiler lint: don't read or write refs during render and don't mutate memoized values (see Graph.jsx: d3
+  works on its own copies, React gets a position snapshot each tick).
 
 ## Where things stand
 | What | State |
 |---|---|
-| M0–M9 | merged into `main` (PRs #1–#21). M9 = KDP cover sizes, license block, Cover studio, eBook JPEG + paperback PDF export |
-| M10 part 1 | merged (PR #22): overnight runs (ADR 020): beat checkpoints, auto-resume after restart, GPU temperature guard; checked live with mistral-nemo |
-| M10 part 2 | merged (PR #23): publishing v2 (ADR 021): Patreon tiers + buffer health, Stub Planner (KDP Select / Kindle+), stats CSV, platform rules file, golden-file paste tests |
-| M10 part 3 | merged (PR #24): clips (ADR 022): Wan 2.2 i2v from own pictures, clip queue, overnight clips; live 5 s clip in 113 s |
-| M11 part 1 | merged (PR #25): accessibility (ADR 023): axe-core audit of every view in light/sepia/dark (E2E), contrast colours, resizer value, editor name, no buttons inside buttons; version 0.11.0 |
-| M11 part 2 | merged (PR #26): perf budgets (ADR 024): generated 1M-word novel, `npm run perf`, nightly CI; start 0.40 s, switch 12 ms, typing p95 6.9 ms, memory 356 MB |
-| M11 part 3 | merged (PR #27): crash reports (ADR 025): redacted, kept on this PC, Settings › Crash reports (look, copy, delete), notice on next start; nothing is sent |
-| After M11 | merged: PR #28 (left-over ComfyUI cleanup, a Linux/macOS safety net), PR #29 (nightly perf window size; GitHub numbers in ADR 024), PR #31 (nightly typing budget 24 ms on GitHub's slower runner only: it measured 15.7 and 16.3 ms on the same code) |
-| Later polish 1 | series branding presets (ADR 026): Book › Cover studio › Series look; preset on the PC + copy in `.margin/inkwright/covers/series.json`, accent per book, drift check, read-only series overview; version 0.12.0 (PR #32) |
-| Later polish 2 | image bake-off (ADR 027): Images › Image bake-off; blind pairs of pictures from 2–4 installed models of one style, image Elo + seconds per picture in the profile, the winner goes first for the style (`settings.imageModels`). Checked live: Z-Image Turbo GGUF vs Juggernaut XL, 4 pictures in ~70 s (PR #33) |
-| Later polish 3 | A+ content (ADR 028): Book › A+ content; banner 1940 × 600, single and three images 600 × 600 cut from Inkwright pictures, JPEG < 2 MB marked 300 DPI in `Upload/A+ Content`, cover-reuse warning, text check against KDP's A+ guidelines; nothing uploaded |
-| Tests | about 390 unit tests, 44 E2E (+ `npm run perf`), `npm run check` green |
-| This PC | Ollama (mistral-nemo:12b, qwen3:14b, cydonia 24B); ComfyUI 0.44.0 at `E:/StableDiffusion/ComfyUI` (venv, started by Inkwright hidden on 127.0.0.1:8188, log in `<profile>/logs/comfyui.log`), models shared from `E:/StableDiffusion/sd-webui-forge-neo/models` through `extra_model_paths.yaml` (Z-Image Turbo GGUF, Juggernaut XL, Nova Anime XL, Wan 2.2 i2v, 4x-UltraSharp and 4x-AnimeSharp upscalers), AnimateDiff, ComfyUI-GGUF and VideoHelperSuite custom nodes |
+| M0–M11 | merged (PRs #1–#31); see HANDOFF 0.5 and the ADRs. Signing (SignPath) is the author's |
+| Later polish | series look (ADR 026, #32), image bake-off (ADR 027, #33), A+ content (ADR 028, #34) |
+| 1.0 work | reference-picture scenes with FLUX.2 [klein] 4B (ADR 029, #35), first-start check of the programs on this PC with one-click winget installs (ADR 030, #36), Story graph + Obsidian notes in `Story Notes/` (ADR 031, #37), dead-code cleanup (#38), design touch-up (#39), setup check reads `extra_model_paths.yaml` (#40) |
+| Release | **1.0.0** on GitHub Releases (unsigned NSIS installer). Installed fresh on the author's PC; the old profile was renamed, not deleted |
+| Tests | about 430 unit tests, 50 E2E (+ `npm run perf`), `npm run check` green |
+| This PC | Ollama 0.40 (mistral-nemo:12b, qwen3:14b, cydonia 24B); ComfyUI 0.44.0 at `E:/StableDiffusion/ComfyUI` (+ models from `E:/StableDiffusion/sd-webui-forge-neo/models` through `extra_model_paths.yaml`: Z-Image Turbo GGUF, Juggernaut XL, Nova Anime XL, Wan 2.2 i2v, upscalers); FLUX.2 klein 4B + flux2-vae in ComfyUI's own models folder (klein works with the `qwen3_4b_fp8_scaled` text encoder); Claude Code is the copy inside the Claude desktop app, and on its own it is **not signed in** (the wizard's "Sign in with Claude" does it) |
 
-Live checks: write a temporary `test/e2e/zz-live.e2e.mjs` that launches with a temp copy of `resources/sample-novel` and real settings, drive the UI, copy the outputs to the scratchpad, and delete the spec before committing. To look at a PDF, open it in an Electron window with `webPreferences: { plugins: true }` and `capturePage`.
-E2E restart tests: kill the whole process tree (`taskkill /T /F`); a plain kill leaves helpers that hold the single-instance lock.
-Known ComfyUI quirk (ADR 019): loading an upscaler in the same workflow as Z-Image froze ComfyUI 0.44 in 2 of 4 runs; upscale in a separate job after `/free`.
+Live checks: a temporary `test/e2e/zz-live.e2e.mjs` (temp profile, sample novel), or a node script in the scratchpad
+that calls the electron/ modules (see ADR 029 for the reference-scene check). Delete temporary specs before committing.
+E2E restart tests: kill the whole process tree (`taskkill /T /F`).
+Known ComfyUI quirk (ADR 019): upscaler + Z-Image in one workflow froze ComfyUI 0.44; upscale in a separate job after `/free`.
 
-## Next steps
-1. **Start with Windows:** the author said "not now" (2026-12-06); don't build or ask again unless they bring it up. Left-over ComfyUI: done (electron/comfy/orphan.cjs); on Windows it can't really happen (the job
-   object stops ComfyUI with Inkwright, checked with a hard Electron crash), the cleanup covers Linux/macOS.
-2. **M11 is done** apart from signing (SignPath, the author's). Perf budgets: `npm run perf` (ADR 024); memory has the
-   least room. Crash reports could later be sent to an EU service (ADR 025) once the author picks one.
-   The HANDOFF milestones end with M11: next are the "later polish" items below and the author's to-do list. Accessibility: run `A11Y_DUMP=<file> npx playwright test
-   test/e2e/a11y.e2e.mjs` to list colour pairs; moderate/minor axe findings are not enforced yet.
-3. Later polish, in the author's order: ~~series branding presets~~ (ADR 026), ~~image bake-off~~ (ADR 027), ~~A+ content~~
-   (ADR 028): all done. **Still open:** scenes that use a character's reference picture (see the model note below;
-   waits for the author's OK before any download). Ideas for later: a font-pair choice in the series preset, the A+
-   comparison chart from the series covers (KDP gives only its minimum size), the author's own pictures in A+.
-4. **Reference-picture scenes: model proposal (2026-12-06), waiting for the author's OK; nothing downloaded.**
-   Recommended: **FLUX.2 [klein] 4B** (distilled), Apache-2.0 ("open weights available for commercial use"), "multi-reference
-   editing" in one model, ComfyUI core nodes (VAE Encode → ReferenceLatent), no custom nodes. Files from
-   huggingface.co/Comfy-Org/Flux-2-Klein-4B: `split_files/diffusion_models/flux-2-klein-4b.safetensors` 7.75 GB,
-   `split_files/vae/flux2-vae.safetensors` 336 MB, text encoder `qwen_3_4b.safetensors` 8.04 GB or
-   `qwen_3_4b_fp4_flux2.safetensors` 3.85 GB (first try the `qwen3_4b_fp8_scaled.safetensors` Z-Image already uses:
-   same Qwen3-4B, may work and saves the download). So about 8.1 GB, at most 16.1 GB. Rejected: FLUX.1 Kontext dev
-   (non-commercial), Qwen-Image-Edit-2511 (Q4 GGUF ~13 GB, tight on 12 GB, slow), Z-Image-Edit (not released yet),
-   SDXL IP-Adapter / InstantID (custom nodes, insightface install). Not on this PC yet: no edit, IP-Adapter or
-   clip_vision model.
-Every milestone needs tour steps, help pages and What's new (HANDOFF Part 16.4).
+## Next steps: post-1.0 work (from a review of HANDOFF against the code, 2026-12-07)
+None of these is started. Ask the author which matter before picking one.
+- **Pictures in books:** chapter illustrations in the EPUB; copy a picture with its caption; box-set and social
+  banners; an art brief for a human artist; hardcover covers; the EPUB cover taken straight from the Cover studio.
+- **Pictures in the editor:** character portraits on hover; reference sheets (front/side/back) and LoRA training;
+  inpainting (fix one part of a picture); tagging story moments while writing.
+- **Story memory:** hierarchical summaries (book → arc → chapter) for long serials; stat blocks for LitRPG; a
+  side-by-side diff between chapter versions; a three-way merge when a file changed outside Inkwright.
+- **AI backends:** an Anthropic API key as an alternative to Claude Code; a `usage.jsonl` log of AI use; pause and
+  resume automatically when Claude's usage limit is hit; editing in the prompt inspector.
+- **Safety and settings:** a mature-scene setting (HANDOFF Part 2); asking before installing ComfyUI custom nodes.
+- **Windows polish:** Electron Fuses and an `app://` protocol; jump list; drag-and-drop of files; typewriter
+  scrolling; a GPU panel; a crash ring buffer; badges on sidebar items; a migration test across versions.
+Every feature needs an ADR, tour steps, help pages and What's new (HANDOFF Part 16.4).
 
 ## The author's to-do list (account and real-world items)
 - Check the Royal Road / Scribble Hub AI rules by hand (their pages returned 403 to the tools), then update `resources/platform-rules.json` and its `checked` date.
@@ -77,7 +64,7 @@ Every milestone needs tour steps, help pages and What's new (HANDOFF Part 16.4).
 - Decide whether to download Z-Image Turbo for ComfyUI's built-in nodes (12.2 GB; the GGUF one you have already works).
 - Check the license of Nova Anime XL (and other anime checkpoints) before publishing art made with them; the app shows "check before publishing" until then.
 - Before uploading a cover: compare the paperback size with KDP's own cover calculator (the app says so too).
-- SignPath signing, the first release, auto-merge if wanted, and deleting old merged branches (m2-*, m3-*, m4-*,
+- SignPath signing (1.0.0 is unsigned, so Windows SmartScreen warns once), auto-merge if wanted, and deleting old merged branches (m2-*, m3-*, m4-*,
   m5-*, m6-models).
 
 ---
