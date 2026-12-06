@@ -200,7 +200,7 @@ function record(novel, event) {
   novel.store(LOG, { version: 1, events: events.slice(-LOG_SIZE) });
 }
 
-module.exports = { check, scan, parseAge, bibleFrom, localHelper, isLocalHost, record, LOG, HELPER_SCHEMA };
+module.exports = { check, scan, parseAge, bibleFrom, localHelper, isLocalHost, record, exportCheck, LOG, HELPER_SCHEMA };
 
 /**
  * Runs the gate again at export for every chapter in `paths` that is marked `sexual` (HANDOFF Part 4 P0 item 2).
@@ -233,4 +233,3 @@ async function exportCheck(novel, paths, { helper } = {}) {
   return { checked: flagged.length };
 }
 
-module.exports.exportCheck = exportCheck;
