@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { asButton } from '../keyboard.js';
+import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { ReactFlow, Background, Controls, MiniMap, Handle, Position, useNodesState } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { call } from '../api.js';
@@ -33,6 +35,7 @@ function ChapterLabel({ data }) { return <div className="rm-chapter">{data.label
 const nodeTypes = { story: StoryNode, chapter: ChapterLabel };
 
 export default function Roadmap({ ctx }) {
+  const panel = usePanelWidth('roadmap', !ctx.ultrawide);
   const { notify, job, novel } = ctx;
   const [st, setSt] = useState(null);
   const [sel, setSel] = useState(null);
@@ -114,7 +117,7 @@ export default function Roadmap({ ctx }) {
         <span className="grow" />
         {st.unmapped.length > 0 && <button disabled={running} onClick={() => call('roadmap.map', st.unmapped).catch(e => notify(e.message, 'error'))} title="The AI reads each chapter and proposes its events, people and setups">Map {st.unmapped.length} chapter{st.unmapped.length === 1 ? '' : 's'} with AI</button>}
       </div>
-      <div className="roadmap-body">
+      <div className={`roadmap-body${panel.sized ? ' sized' : ''}`} style={panel.style}>
         {view === 'graph' ? (
           <div className="flow">
             <ReactFlow nodes={rfNodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onConnect={onConnect}
@@ -133,7 +136,7 @@ export default function Roadmap({ ctx }) {
               return (
                 <div key={col.path || 'none'} className="tl-chapter">
                   <h4>{col.label}</h4>
-                  {ns.sort((a, b) => (a.order ?? 0.5) - (b.order ?? 0.5)).map(n => <div key={n.id} className={`tl-item ${n.proposed ? 'proposed' : ''}`} style={{ borderColor: COLORS[n.kind] }} onClick={() => setSel({ type: 'node', id: n.id })}><b>{n.title}</b>{n.summary && <p>{n.summary}</p>}</div>)}
+                  {ns.sort((a, b) => (a.order ?? 0.5) - (b.order ?? 0.5)).map(n => <div key={n.id} className={`tl-item ${n.proposed ? 'proposed' : ''}`} style={{ borderColor: COLORS[n.kind] }} {...asButton} onClick={() => setSel({ type: 'node', id: n.id })}><b>{n.title}</b>{n.summary && <p>{n.summary}</p>}</div>)}
                   {!ns.length && <p className="muted small">Nothing mapped.</p>}
                 </div>
               );
@@ -141,7 +144,8 @@ export default function Roadmap({ ctx }) {
           </div>
         )}
 
-        <aside className="inspector">
+        <aside className="inspector" data-region="inspector">
+        <Resizer panel={panel} />
           {node ? (
             <div className="panel">
               <div className="row"><h3 style={{ color: COLORS[node.kind] }}>{LABEL[node.kind]}</h3><span className="grow" /><button className="icon" onClick={() => setSel(null)}>×</button></div>
@@ -155,7 +159,7 @@ export default function Roadmap({ ctx }) {
               {node.anchor?.quote && <blockquote className="small">{node.anchor.quote}</blockquote>}
               {node.comment && <p className="small muted">{node.comment}</p>}
               <h4>Wires</h4>
-              {map.links.filter(l => l.from === node.id || l.to === node.id).map(l => <div key={l.id} className="small link-row" onClick={() => setSel({ type: 'link', id: l.id })}>{l.from === node.id ? `→ ${st.links[l.kind]} ${title(l.to)}` : `← ${title(l.from)} ${st.links[l.kind]}`}{l.proposed && ' (proposed)'}</div>)}
+              {map.links.filter(l => l.from === node.id || l.to === node.id).map(l => <div key={l.id} className="small link-row" {...asButton} onClick={() => setSel({ type: 'link', id: l.id })}>{l.from === node.id ? `→ ${st.links[l.kind]} ${title(l.to)}` : `← ${title(l.from)} ${st.links[l.kind]}`}{l.proposed && ' (proposed)'}</div>)}
               <p className="muted small">Drag from the right dot of one node to another to wire them.</p>
               <button className="danger" onClick={() => { save({ ...map, nodes: map.nodes.filter(n => n.id !== node.id), links: map.links.filter(l => l.from !== node.id && l.to !== node.id) }, 0); setSel(null); }}>Delete node</button>
             </div>
@@ -175,14 +179,14 @@ export default function Roadmap({ ctx }) {
                 <p className="muted small">From the planning session and the continuity pass. Accept what’s true; reject the rest.</p>
                 <div className="row"><button className="primary" onClick={() => settle([...proposedNodes.map(n => n.id), ...proposedLinks.map(l => l.id)], [])}>Accept all</button></div>
                 <div className="prop-list">
-                  {proposedNodes.slice(0, 60).map(n => <div key={n.id} className="prop" onClick={() => setSel({ type: 'node', id: n.id })}><span className="dot" style={{ background: COLORS[n.kind] }} /><span className="grow">{n.title}<small className="muted"> {chName(n.chapter)}</small></span><button className="link" onClick={e => { e.stopPropagation(); settle([n.id], []); }}>✓</button><button className="link" onClick={e => { e.stopPropagation(); settle([], [n.id]); }}>✕</button></div>)}
-                  {proposedLinks.slice(0, 40).map(l => <div key={l.id} className="prop" onClick={() => setSel({ type: 'link', id: l.id })}><span className="grow small">{title(l.from)} <i>{st.links[l.kind]}</i> {title(l.to)}</span><button className="link" onClick={e => { e.stopPropagation(); settle([l.id], []); }}>✓</button><button className="link" onClick={e => { e.stopPropagation(); settle([], [l.id]); }}>✕</button></div>)}
+                  {proposedNodes.slice(0, 60).map(n => <div key={n.id} className="prop" {...asButton} onClick={() => setSel({ type: 'node', id: n.id })}><span className="dot" style={{ background: COLORS[n.kind] }} /><span className="grow">{n.title}<small className="muted"> {chName(n.chapter)}</small></span><button className="link" onClick={e => { e.stopPropagation(); settle([n.id], []); }}>✓</button><button className="link" onClick={e => { e.stopPropagation(); settle([], [n.id]); }}>✕</button></div>)}
+                  {proposedLinks.slice(0, 40).map(l => <div key={l.id} className="prop" {...asButton} onClick={() => setSel({ type: 'link', id: l.id })}><span className="grow small">{title(l.from)} <i>{st.links[l.kind]}</i> {title(l.to)}</span><button className="link" onClick={e => { e.stopPropagation(); settle([l.id], []); }}>✓</button><button className="link" onClick={e => { e.stopPropagation(); settle([], [l.id]); }}>✕</button></div>)}
                 </div>
               </>}
               <h3>Continuity ({st.issues.length})</h3>
               {!st.issues.length && <p className="muted small">No continuity problems found in the accepted roadmap.</p>}
               {st.issues.map(i => (
-                <div key={i.id} className={`issue sev${i.severity}`} onClick={() => i.nodes?.[0] && setSel({ type: 'node', id: i.nodes[0] })}>
+                <div key={i.id} className={`issue sev${i.severity}`} {...asButton} onClick={() => i.nodes?.[0] && setSel({ type: 'node', id: i.nodes[0] })}>
                   {i.text}
                   <div className="row small"><button className="link" onClick={e => { e.stopPropagation(); call('roadmap.ignore', i.id).then(setSt); }}>Ignore</button><button className="link" onClick={e => { e.stopPropagation(); call('roadmap.ignore', i.id, st.chapters.length + 5).then(setSt); }}>Snooze 5 chapters</button></div>
                 </div>

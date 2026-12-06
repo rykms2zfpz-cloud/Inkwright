@@ -1,0 +1,52 @@
+// Starts the built Inkwright with a fresh profile and (optionally) a small temp novel.
+import { _electron as electron } from '@playwright/test';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+
+/** A throwaway novel folder: three short chapters. */
+export function tempNovel() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-e2e-novel-'));
+  const words = n => Array.from({ length: n }, (_, i) => ['The', 'lantern', 'swung', 'over', 'the', 'quiet', 'harbour', 'while', 'Mara', 'counted', 'boats.'][i % 11]).join(' ');
+  fs.mkdirSync(path.join(dir, 'Chapters'), { recursive: true });
+  for (const [i, t] of ['Arrival', 'The Ledger', 'Low Tide'].entries())
+    fs.writeFileSync(path.join(dir, 'Chapters', `${String(i + 1).padStart(2, '0')} ${t}.md`), `# ${t}\n\n${words(220)}\n\n${words(180)}\n`);
+  return dir;
+}
+
+/**
+ * @param {{ width?: number, height?: number, settings?: object, novel?: string, scale?: number }} [o]
+ */
+export async function launch(o = {}) {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-e2e-profile-'));
+  const settings = { onboarded: true, autoUpdate: false, novelsFolder: path.join(userData, 'Novels'), recent: o.novel ? [o.novel] : [], ...(o.settings || {}) };
+  fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify(settings));
+  const app = await electron.launch({ args: ['.', ...(o.scale ? [`--force-device-scale-factor=${o.scale}`] : [])], env: { ...process.env, INKWRIGHT_USER_DATA: userData, INKWRIGHT_DEV: '', INKWRIGHT_E2E: '1' } });
+  const page = await app.firstWindow();
+  await page.waitForSelector('.app');
+  if (o.width) await app.evaluate(({ BrowserWindow }, s) => { const w = BrowserWindow.getAllWindows()[0]; w.unmaximize(); w.setContentSize(s.width, s.height); w.setPosition(0, 0); }, { width: o.width, height: o.height || 900 });
+  if (o.novel) {
+    await page.locator('.tile').first().click();
+    await page.waitForSelector('.titlebar .tb-novel');
+  }
+  return { app, page, userData };
+}
+
+/**
+ * Starts a fake job in the main process that moves through stages until `finish` is called.
+ * @param {import('@playwright/test').ElectronApplication} app
+ */
+export async function fakeJob(app) {
+  await app.evaluate(() => {
+    const t = /** @type {any} */ (globalThis).inkwrightTest;
+    t.jobs.start('write', job => new Promise((resolve, reject) => {
+      job.setStage('Writing scene 1');
+      job.progress = 0.25; job.token('The lantern swung ');
+      t.finish = (/** @type {string} */ how) => {
+        if (how === 'error') reject(new Error('The local model stopped answering.'));
+        else { job.result = { title: 'Low Tide', words: 3210, file: 'Chapters/03 Low Tide.md', ending: 'cliffhanger' }; resolve(); }
+      };
+    }));
+  });
+  return { finish: (/** @type {string} */ how = 'done') => app.evaluate((_e, h) => /** @type {any} */ (globalThis).inkwrightTest.finish(h), how) };
+}

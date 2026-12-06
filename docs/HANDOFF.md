@@ -100,13 +100,16 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
 - **M2 (branch `m2-providers`, on top of `m1-storage-v2`, 2026-12-05):** provider layer (`electron/ai/providers/`,
   capability flags), Claude runner rewrite (stdin prompt, deny rules, watchdog), claudeGuard (ADR 004) with the
   chapter-list lock button, Ollama discovery and residency (one model loaded, `OLLAMA_NO_CLOUD=1`, local-only for
-  explicit text). Tests: `test/ai.test.mjs` (fake claude, fake Ollama server, guard). Not done yet: showing Ollama
-  discovery/residency in Settings, and automatic marks from the M5 mature-scene flow.
-- **M3 started (branch `m3-shell`, on top of `m2-providers`, 2026-12-05), not pushed yet:** dark mode easy to reach
-  (System default, sidebar switch, native title bar), a layout that works from 980 px to the 1080 px portrait monitor
-  (icon rail, narrower panels, chapter slide-out, Ctrl+Shift+B / Ctrl+Alt+B), Ultrawide mode with the Writer's desk
-  (`src/layout.js`), status bar, UI size, text never below 14 px, command palette (Ctrl+K). What is left of M3 is in
-  `docs/NEXT-SESSION.md`.
+  explicit text). Tests: `test/ai.test.mjs` (fake claude, fake Ollama server, guard). Ollama discovery/residency
+  shows in Settings › AI (done in M3). Still to come: automatic marks from the M5 mature-scene flow.
+- **M3 (PR #4 part 1 merged; part 2 on branch `m3-shell-2`, 2026-12-06):** the new shell (Part 8) and Parts 16/17.
+  Part 1: dark mode (System default), a layout from 980 px to the 1080 px portrait monitor, Ultrawide mode with the
+  Writer's desk, status bar, UI size, text never below 14 px, command palette (Ctrl+K). Part 2: custom title bar
+  (Mica, window position per monitor), resizable side panel, job dock with taskbar progress, focus mode, keyboard-only
+  use (F6), first-run wizard, tutorial engine with a sample novel and recorded AI answers (replay provider), help
+  pages (F1) and What's new, views loaded on demand (start-up JS 1161 → 262 kB, budget in `npm run check`), reload
+  keeps the open novel, Ollama models in Settings. Tests: 128 unit, 21 E2E (`npm run e2e`, also in CI on Windows),
+  including tour chapter 1 end to end and the ultrawide checks of acceptance scenario 18. Next: M4 (`docs/NEXT-SESSION.md`).
 - **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
   (diff approval for the agent) and 10 belong to M1, M4 and M11.
 
@@ -984,10 +987,8 @@ Use the fake backends (Part 11.1) unless a scenario says "manual".
   the author's chapter (~37%) · the local writer's live draft beat by beat with Accept/Retry/Edit (~37%) · director
   panel with Claude's scene card, checks and GPU use (~26%).
 
-**Note (2026-12-05):** Parts 16 (first-run setup, tutorial, help) and 17 (Ultrawide mode) are listed in the map (0.2)
-and referenced elsewhere (e.g. "Part 17.6", "Part 17.7"), but their text is missing from this file. Write them before
-M3 starts; until then, Part 0.3 (Tutorial, Ultrawide, Text size rows), acceptance scenario 18 and the answer to #12
-above are the spec.
+**Note (2026-12-05):** Parts 16 (first-run setup, tutorial, help) and 17 (Ultrawide mode) are now written (end of this
+file, before the Appendix).
 
 ---
 
@@ -1002,6 +1003,135 @@ above are the spec.
 - **GPU queue:** the single scheduler that decides whether Ollama, KoboldCpp or ComfyUI may use the GPU.
 - **Bake-off:** a blind side-by-side comparison of models on the same scene card.
 - **Margin:** the author's Mac app sharing the same novel folder format.
+
+---
+
+## Part 16 — First-run setup, interactive tutorial and built-in help
+
+Written 2026-12-05 (M3). Binding summary in Part 0.3 (Tutorial row) and acceptance scenario 17. Language: English,
+i18n-ready (Part 14 #11): every tour and help text lives in data files, never inside components.
+
+### 16.1 First-run wizard
+- Shown when the app setting `onboarded` is `false` (a fresh profile). It is a full-window overlay with 4 steps and a
+  progress line; **every step has "Skip"**, and "Skip setup" on any step ends the wizard. Skipping always lands in a
+  working app (the Library); nothing is required to use Inkwright.
+- Steps:
+  1. **AI setup:** Claude (your own Claude Code sign-in) · Ollama (local, free) · both · decide later. Reuses
+     `AISetup.jsx` (sign-in button, "check again", Ollama model pull). "Both" sets Claude as director and Ollama as writer
+     once M4 exists; until then it saves `backend` like today.
+  2. **Your PC:** detect hardware in the main process (`hardware.detect`: total RAM via `os.totalmem`, CPU via
+     `os.cpus`, GPU name and VRAM via `nvidia-smi --query-gpu=name,memory.total,memory.used --format=csv,noheader,nounits`
+     when present; no GPU found is a normal result, never an error). Read-only; nothing is installed.
+  3. **Models:** a simple recommendation from VRAM (the full recommender with the bake-off is M6, Part 2.2b). ≥ 12 GB:
+     a 12B writer at Q5_K_M; 8–11 GB: 12B at Q4_K_M; < 8 GB or no GPU: an 8B model or "Claude only". Shown as advice with
+     an "Install with Ollama" button that uses the existing pull; nothing downloads without a click.
+  4. **Start:** Create a novel · Open a novel folder · Take the tour (opens the sample novel, 16.2).
+- Finishing or skipping sets `onboarded: true`. Settings › Help has "Run the setup again" and "Restart the tour".
+
+### 16.2 Tutorial engine
+- **Tours are data** (`src/tour/tours.js`): chapters → steps `{ id, view?, target, title, body, next? }`. `target` is a
+  `data-tour="…"` attribute in the UI. `next` is either a button ("Next") or an event the author must do (for example
+  `{ waitFor: 'palette-open' }`), so the tour teaches by doing.
+- **Overlay** (`src/components/Tour.jsx`): dims the window except the target, a card next to it with title, body,
+  Back / Next / Skip tour, step "3 of 8". Keyboard: Enter/→ next, ← back, Esc ends. The card is focusable and announced
+  (`role="dialog"`, `aria-live`). Respects `prefers-reduced-motion`.
+- **A missing target is an error, never a silent skip:** in tests it fails the test (scenario 17); in the app the step
+  says "This part of the screen is not open right now" and offers Next.
+- **Sample novel** (`resources/sample-novel/`, a short original story, 3 chapters, notes, plan): "Take the tour" copies
+  it fresh into `userData/sample-novel/` (never into the author's Novels folder) and opens it. Each tour start resets
+  the copy, so the author can experiment freely.
+- **Recorded AI answers:** while the sample novel is open, every AI call is answered by the **replay provider**
+  (`electron/ai/providers/replay.cjs`) from `resources/sample-novel/recorded.json`, keyed by `guard.purpose`. It
+  works offline and never uses the author's Claude plan. A purpose without a recording returns a plain "no recorded
+  answer for this in the tour" message, never a real AI call. claudeGuard still runs first (the replay provider is
+  treated like a cloud provider, so the guard stays tested on the tour path).
+- **Tour chapters:** M3 ships chapter 1 "Find your way around" (rail, chapter list, palette, layout and theme switch,
+  focus mode, help). Each later milestone adds its own chapter (M4 writing with the local writer, M5 brainstorm, …).
+- Progress is kept in the app setting `tour: { [chapterId]: 'done' | stepIndex }`; Help lists all chapters with their
+  state.
+
+### 16.3 Help system
+- **Help pages** are Markdown in `resources/help/` (one per view plus "keyboard", "ai-setup", "privacy"), rendered with
+  `marked` (already a dependency) in a Help view; links between pages are relative `.md` links.
+- **F1** opens the help page of the current view; every help page and every tour chapter is in the command palette
+  (group "Help").
+- **What's new:** `resources/help/whats-new.md`, newest version first (`## 0.3.0`). After an update (app version differs
+  from the setting `seenVersion`) a small "What's new in 0.3.0" note appears in the status bar, never a modal; clicking it
+  opens the page. A fresh profile does not get the note (the wizard covers it).
+
+### 16.4 Rule for later milestones
+From M4 on, a milestone is only done when its features have: tour steps in a new chapter, a help page (or a section in
+the view's page), and a "What's new" entry. A test walks every tour chapter on the sample novel and fails on any
+missing `data-tour` target; another checks that every view has a help page.
+
+### 16.5 Tests
+- Unit: wizard step logic (skip, finish, `onboarded`), hardware parsing of `nvidia-smi` output, model advice from VRAM,
+  tour step walker (missing target fails), replay provider (recorded answer, unknown purpose, guard runs first),
+  help page index (every view has a page), What's new note (shown once per version, not on a fresh profile).
+- E2E (Playwright for Electron, Part 11.1): fresh profile → wizard appears → skip every step → Library works; start
+  tour chapter 1 → it runs end to end on the sample novel.
+
+---
+
+## Part 17 — Ultrawide mode for the 34" 3440×1440 monitor (toggle on/off)
+
+Written 2026-12-05 (M3), recording what was built on branch `m3-shell` plus the rules still to test. Binding summary:
+Part 0.3 (Ultrawide and Text size rows), the author's answer to Part 14 #12, acceptance scenario 18.
+
+### 17.1 When it is on (`src/layout.js`)
+- Setting `ultrawide`: `auto` (default) · `on` · `off`, in Settings › Look and as a switch in the status bar.
+- **Automatic:** on when the window content is ≥ 2560 px wide **and** the shape is ≥ 2.1 : 1.
+- **Fallback:** below ~2200 px it is always off, whatever the setting, because four columns no longer fit. The switch
+  between modes only changes CSS: the editor stays mounted, so text, selection, scroll position and running jobs are
+  kept.
+- Sizes are CSS pixels, so the UI size setting (17.7) is already included.
+
+### 17.2 Presets
+- **Writer's desk** (Write view; the default): four columns: chapters/outline **13%** · manuscript **40%** (22 px,
+  ≤ 75 characters a line, centered in its column) · this scene's context: Write next / Style / Notes tabs **23%** ·
+  AI tools: History / Muse / Agent **24%**. Hiding the chapter list (Ctrl+Shift+B) gives its width to the page; hiding
+  the side panels (Ctrl+Alt+B) gives the page everything.
+- **Draft & watch** (from M4, while a drafting job runs): the author's chapter **37%** · the local writer's live draft beat
+  by beat with Accept / Retry / Edit **37%** · director panel (Claude's scene card, checks, GPU use) **26%**.
+- **Automatic by view** (answer to #12): Writer's desk while writing; Draft & watch while an AI drafting job runs; back to
+  Writer's desk when the job ends or the author clicks into the page. The status-bar switch always overrides it, and a
+  manual choice sticks until "Automatic" is picked again. Before M4 there is no drafting job, so it is Writer's desk.
+- **Other views** get bigger text (16 px body) and more columns instead of wider lines: cards in auto-fill columns of
+  ≥ 320 px, Planner three columns, Notes desk and Roadmap two, Book three cards in a row; page width up to 2400 px.
+
+### 17.3 No empty areas, no long lines (Part 0.3)
+- Extra width goes to bigger text and to useful panels, never to margins. Each preset leaves **≤ ~8%** of the window
+  empty (measured in the snapshot test as the area not covered by visible panels, cards or text blocks).
+- Text lines stay **≤ ~75 characters**: the manuscript uses a bigger font (22 px), not longer lines.
+
+### 17.4 Layout below ultrawide (built in M3 part 1)
+- Below 1280 px the sidebar becomes an icon rail; below ~1040 px of content the chapter list becomes a ☰ slide-out.
+- Checked by hand on the 1080×1920 portrait monitor (full and half height), at 980×640, 1920×1040 and 3440×1392, light
+  and dark.
+
+### 17.5 Keyboard
+- **Ctrl+Shift+B** hides/shows the chapter list. (Part 8.1 says Ctrl+B, but Ctrl+B is Bold in the editor, so the
+  binder uses Ctrl+Shift+B. This replaces Part 8.1 on this point.)
+- **Ctrl+Alt+B** hides/shows the side panels; both choices are remembered.
+- **Ctrl+K** command palette, which also switches the layout (Automatic / Ultrawide / Normal).
+
+### 17.6 Panel widths
+- In the normal layout the inspector (side panels) is resizable by dragging its edge (also by keyboard: focus the edge,
+  ←/→ by 16 px) between 260 px and 50% of the window; the width is remembered **per view**.
+- In Ultrawide mode the column shares of 17.2 are fixed (they are what keeps lines ≤ 75 characters and empty area low).
+
+### 17.7 Text size
+- Nothing below **14 px** at 100% scaling, including the status bar, badges, tooltips rendered by the app and tab labels.
+  Body UI 15–16 px; editor 20 px default (22 px in Ultrawide mode); brainstorm card text 17–18 px (M5).
+- One **UI size** setting (90–150%, Electron zoom factor) scales everything; Settings › Look, the palette ("Bigger
+  interface" / "Smaller interface").
+
+### 17.8 Tests (acceptance scenario 18)
+- Unit: `isUltrawide` (auto rules, manual choice, fallback) — done in `test/layout.test.mjs`.
+- Snapshot/E2E (Playwright for Electron) at 3440×1440 with the mode on: Write view shows four columns with the shares
+  of 17.2 (± 2%); the manuscript line is ≤ 75 characters (measured from the font and the column width); resizing to
+  2000 px wide gives the normal layout with the same text and selection and the job still shown; empty area ≤ 8%; no
+  visible text element has a computed font size < 14 px (× UI size).
 
 ---
 

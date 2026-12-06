@@ -36,7 +36,12 @@ export default defineConfig([
     },
   },
   {
-    files: ['*.{js,mjs}', 'test/**/*.{js,mjs}'],
+    files: ['*.{js,mjs}', 'test/**/*.{js,mjs}', 'scripts/**/*.mjs'],
     languageOptions: { globals: { ...globals.node } },
+  },
+  {
+    // E2E tests run code inside the app window too (page.evaluate).
+    files: ['test/e2e/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 ]);

@@ -4,6 +4,7 @@
 // non-local model. A call without a purpose is refused: new call sites can't skip the firewall by accident.
 const claude = require('./providers/claude.cjs');
 const ollama = require('./providers/ollama.cjs');
+const replay = require('./providers/replay.cjs');
 const guard = require('./guard.cjs');
 const residency = require('./residency.cjs');
 const settings = require('../core/settings.cjs');
@@ -48,6 +49,7 @@ async function assertPrivate(host, model) {
  */
 async function complete(opts) {
   if (!opts.guard?.purpose) throw appError('CLAUDE_BLOCKED', 'Internal error: an AI call without a declared purpose was stopped (claudeGuard).');
+  if (replay.active()) return replay.once(opts);   // the tour's sample novel: recorded answers only
   if (backend() === 'claude') return claude.once(opts);
   const s = settings.get();
   if (!s.ollamaModel) throw new Error('Pick an Ollama model in Settings first.');

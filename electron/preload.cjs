@@ -6,7 +6,7 @@ contextBridge.exposeInMainWorld('inkwright', {
   // failure into an Error: an Error thrown here would lose `code` and `cancelled` on its way through contextBridge.
   invoke: (name, args) => ipcRenderer.invoke('call', name, args),
   on: (channel, fn) => {
-    if (!['job', 'stream', 'files-changed', 'update'].includes(channel)) return () => {};
+    if (!['job', 'stream', 'files-changed', 'update', 'focus'].includes(channel)) return () => {};
     const h = (_e, data) => fn(data);
     ipcRenderer.on(channel, h);
     return () => ipcRenderer.removeListener(channel, h);

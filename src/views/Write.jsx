@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { asButton } from '../keyboard.js';
 import { marked } from 'marked';
 import { call, streamCall, fmt } from '../api.js';
 import Editor from '../components/Editor.jsx';
+import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { WriteNextPanel, StylePanel, NotesPanel, HistoryPanel, MusePanel, AgentPanel } from '../components/SidePanels.jsx';
 
 const PRESETS = [
@@ -27,11 +29,14 @@ export default function Write({ ctx }) {
   const [tab, setTab] = useState('next');
   const [tab2, setTab2] = useState('muse');   // the AI tools column of the Writer's desk (ultrawide)
   const desk = !!ctx.ultrawide;
+  const panel = usePanelWidth('write', !desk);
   const [flags, setFlags] = useState([]);
   const [lintIssues, setLint] = useState([]);
   const [stats, setStats] = useState(null);
   const [highlight, setHighlight] = useState(true);
   const [saveState, setSaveState] = useState('saved');
+  const reportSave = ctx.setSaveState;
+  useEffect(() => { reportSave?.(rel ? saveState : null); }, [reportSave, saveState, rel]);
   const [rewrite, setRewrite] = useState(null);
   const [renaming, setRenaming] = useState(null);
   const [phone, setPhone] = useState(false);
@@ -48,7 +53,14 @@ export default function Write({ ctx }) {
       else if (e.altKey && !e.shiftKey) { e.preventDefault(); setInspectorClosed(v => !v); }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // the tour shows hidden parts while it talks about them, and closes the slide-out again afterwards
+    const onReveal = (/** @type {Event} */ e) => {
+      const target = /** @type {CustomEvent} */ (e).detail;
+      if (target === 'binder') { setBinderClosed(false); setBinderOpen(true); } else setBinderOpen(false);
+      if (target === 'inspector') setInspectorClosed(false);
+    };
+    window.addEventListener('tour:reveal', onReveal);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('tour:reveal', onReveal); };
   }, []);
   const editor = useRef(null);
   const area = useRef(null);
@@ -166,12 +178,12 @@ export default function Write({ ctx }) {
   const isChapter = rel && novel.chapters.some(c => c.path === rel);
 
   return (
-    <div className={`write${desk ? ' desk' : ''}${binderClosed ? ' binder-closed' : ''}${inspectorClosed ? ' inspector-closed' : ''}${binderOpen ? ' binder-open' : ''}`}>
-      <aside className="files">
+    <div className={`write${desk ? ' desk' : ''}${binderClosed ? ' binder-closed' : ''}${inspectorClosed ? ' inspector-closed' : ''}${binderOpen ? ' binder-open' : ''}`} style={panel.style}>
+      <aside className="files" data-region="binder" data-tour="binder" aria-label="Chapters">
         <div className="row"><h3>Chapters</h3><span className="grow" /><button className="icon" title="New chapter" onClick={newChapter}>+</button><button className="icon" title="Hide the chapter list (Ctrl+Shift+B)" onClick={() => { setBinderOpen(false); setBinderClosed(true); }}>«</button></div>
         <div className="file-list">
           {novel.chapters.map((c, i) => (
-            <div key={c.path} className={`file ${c.path === rel ? 'on' : ''}`} onClick={() => { setBinderOpen(false); open(c.path); }} onDoubleClick={() => setRenaming(c.path)}>
+            <div key={c.path} className={`file ${c.path === rel ? 'on' : ''}`} {...asButton} onClick={() => { setBinderOpen(false); open(c.path); }} onDoubleClick={() => setRenaming(c.path)}>
               {renaming === c.path ? <input autoFocus defaultValue={c.title === 'Untitled' ? '' : c.title} onBlur={e => doRename(c.path, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') setRenaming(null); }} onClick={e => e.stopPropagation()} />
                 : <><span className="n">{i + 1}</span><span className="t">{c.title}</span>{novel.mature?.[c.path] === 'sexual' && <span className="lock" title="Marked explicit: never sent to Claude, only to the local model">🔒</span>}<span className="w">{fmt(c.words)}</span>
                   <span className="acts"><button className="icon" title="Rename" onClick={e => { e.stopPropagation(); setRenaming(c.path); }}>✎</button><button className="icon" title={novel.mature?.[c.path] === 'sexual' ? 'Unmark explicit (Claude may read it again)' : 'Mark as explicit (never sent to Claude)'} onClick={async e => { e.stopPropagation(); await call('novel.mature', c.path, novel.mature?.[c.path] === 'sexual' ? 'none' : 'sexual'); await refreshNovel(); }}>{novel.mature?.[c.path] === 'sexual' ? '🔓' : '🔒'}</button><button className="icon" title="Remove" onClick={e => { e.stopPropagation(); remove(c.path); }}>🗑</button></span></>}
@@ -181,12 +193,12 @@ export default function Write({ ctx }) {
         </div>
         <details className="refs" open={!novel.chapters.length}>
           <summary>Reference ({novel.references.length})</summary>
-          {novel.references.map(r => <div key={r.path} className={`file ref ${r.path === rel ? 'on' : ''}`} onClick={() => open(r.path)} title={r.path}><span className="t">{r.name}</span></div>)}
+          {novel.references.map(r => <div key={r.path} className={`file ref ${r.path === rel ? 'on' : ''}`} {...asButton} onClick={() => open(r.path)} title={r.path}><span className="t">{r.name}</span></div>)}
           <button className="link small" onClick={async () => { const n = prompt('Name of the new note'); if (n) { const r = await call('novel.newReference', n); await refreshNovel(); open(r); } }}>+ New note</button>
         </details>
       </aside>
 
-      <section className="editor-pane">
+      <section className="editor-pane" data-region="page" data-tour="page">
         <div className="toolbar">
           <button className="icon binder-toggle" title="Chapters (Ctrl+Shift+B)" onClick={() => { if (binderClosed) setBinderClosed(false); else setBinderOpen(v => !v); }}>☰</button>
           <div className="seg">{[['write', 'Write'], ['markdown', 'Markdown'], ['read', 'E-book']].map(([m, l]) => <button key={m} className={mode === m ? 'on' : ''} onClick={async () => { await flush(); setMode(m); }}>{l}</button>)}</div>
@@ -221,7 +233,8 @@ export default function Write({ ctx }) {
         const cur = desk && col === 1 ? tab2 : (desk && !CONTEXT_TABS.some(([t]) => t === tab) ? 'next' : tab);
         const pickTab = desk && col === 1 ? setTab2 : setTab;
         return (
-          <aside key={col} className={`side${desk ? (col ? ' tools' : ' context') : ''}`}>
+          <aside key={col} className={`side${desk ? (col ? ' tools' : ' context') : ''}`} data-region={col ? undefined : 'inspector'} data-tour={col ? undefined : 'inspector'} aria-label={col ? 'AI tools' : 'Side panel'}>
+            {!desk && <Resizer panel={panel} />}
             <div className="tabs">{tabs.map(([t, l]) => <button key={t} className={cur === t ? 'on' : ''} onClick={() => pickTab(t)}>{t === 'style' && flags.length ? `${l} ${flags.length}` : l}</button>)}{(!desk || col === 1) && <button className="collapse" title="Hide the side panel (Ctrl+Alt+B)" onClick={() => setInspectorClosed(true)}>»</button>}</div>
             <div className="side-body">
               {cur === 'next' && <WriteNextPanel ctx={ctx} rel={isChapter ? rel : null} />}

@@ -36,6 +36,9 @@ button.icon { padding: 3px 8px; border-color: transparent; background: transpare
 button.icon:hover { background: var(--panel2); }
 input, select, textarea { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+/* Keyboard focus is always visible (HANDOFF 8.2; keyboard-only use is an M3 done-when). Mouse clicks don't show it. */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[role='button'] { cursor: pointer; }
 textarea { resize: vertical; line-height: 1.45; }
 input[type=checkbox], input[type=radio] { width: auto; accent-color: var(--accent); }
 label { display: block; margin: 0 0 10px; font-size: 14px; color: var(--muted); }
@@ -49,7 +52,24 @@ pre { white-space: pre-wrap; font-family: inherit; margin: 0; }
 .splash { display: grid; place-items: center; height: 100%; font-size: 28px; color: var(--muted); }
 
 /* layout */
-.app { display: flex; height: 100%; }
+.app { display: flex; flex-direction: column; height: 100%; }
+.frame { flex: 1; min-height: 0; display: flex; }
+/* Custom title bar (HANDOFF 8.1/8.2): the whole strip drags the window; Windows draws its buttons in the right part,
+   outside env(titlebar-area-*). */
+.titlebar { --tb-h: env(titlebar-area-height, 36px); flex: none; height: var(--tb-h); display: flex; gap: 12px; align-items: center;
+  padding: 0 12px 0 calc(env(titlebar-area-x, 0px) + 14px); width: env(titlebar-area-width, 100%); app-region: drag; -webkit-app-region: drag;
+  background: var(--panel2); font-size: 14px; color: var(--muted); user-select: none; white-space: nowrap; overflow: hidden; }
+.titlebar button { app-region: no-drag; -webkit-app-region: no-drag; }
+.titlebar .tb-app { font-family: Georgia, serif; color: var(--accent); font-size: 15px; }
+.titlebar .tb-novel { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.titlebar .tb-save.ok { color: var(--ok); } .titlebar .tb-save.bad { color: var(--bad); font-weight: 600; }
+.titlebar .tb-search { padding: 2px 10px; font-size: 14px; color: var(--muted); min-width: 220px; text-align: left; display: flex; gap: 10px; background: var(--panel); }
+.titlebar .tb-search kbd { margin-left: auto; font: inherit; opacity: .8; }
+/* Mica (Windows 11): the title bar and sidebar let the window material through; the work area stays opaque paper. */
+html.mica body { background: transparent; }
+html.mica .titlebar { background: transparent; }
+html.mica .nav { background: color-mix(in srgb, var(--panel2) 45%, transparent); }
+html.mica .workspace { background: var(--bg); }
 .nav { width: 208px; flex: none; display: flex; flex-direction: column; gap: 2px; padding: 14px 10px; background: var(--panel2); border-right: 1px solid var(--line); }
 .nav .brand { font-family: Georgia, serif; font-size: 22px; padding: 4px 10px 14px; cursor: pointer; color: var(--accent); }
 .nav button { display: flex; gap: 10px; align-items: center; text-align: left; border: none; background: none; padding: 7px 10px; }
@@ -150,7 +170,13 @@ pre { white-space: pre-wrap; font-family: inherit; margin: 0; }
 .file .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file .w { color: var(--muted); font-size: 14px; }
 .file .lock { font-size: 14px; margin-right: 4px; opacity: .8; }
-.file .acts { display: none; } .file:hover .acts { display: flex; } .file:hover .w { display: none; }
+/* The chapter buttons show on hover and whenever the chapter has keyboard focus; hidden with opacity, not display,
+   so Tab still reaches them. */
+.file .acts { display: flex; position: absolute; right: 6px; opacity: 0; pointer-events: none; }
+.file { position: relative; }
+.file:hover .acts, .file:focus-within .acts { opacity: 1; pointer-events: auto; }
+.file:hover .w, .file:focus-within .w { visibility: hidden; }
+.tile:focus-within .tile-actions { opacity: 1; }
 .file .acts button { padding: 0 4px; font-size: 14px; }
 .file input { padding: 2px 4px; }
 .refs { margin-top: auto; }
@@ -206,11 +232,14 @@ pre { white-space: pre-wrap; font-family: inherit; margin: 0; }
 pre.live { font-family: Georgia, serif; font-size: 14px; background: var(--panel2); padding: 8px 10px; border-radius: 6px; max-height: 220px; overflow: auto; color: var(--muted); }
 
 /* job panel */
-.job-panel { position: fixed; right: 16px; bottom: 16px; width: 440px; max-height: 70vh; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 30px rgba(0, 0, 0, .18); z-index: 30; display: flex; flex-direction: column; }
-.job-panel header { display: flex; gap: 8px; align-items: center; padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--line); }
-.job-panel header .stage { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 1; min-width: 0; color: var(--muted); font-size: 12.5px; }
-.job-panel .body { padding: 10px 12px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
-.job-panel.error { border-color: var(--bad); } .job-panel.done { border-color: var(--ok); }
+.job-dock { flex: none; display: flex; flex-direction: column; max-height: 45vh; background: var(--panel); border-top: 2px solid var(--line); }
+.job-dock header { display: flex; gap: 10px; align-items: center; padding: 6px 14px; min-height: 40px; }
+.job-dock header .stage { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 1; min-width: 0; color: var(--muted); font-size: 14px; }
+.job-dock header .pct { font-variant-numeric: tabular-nums; }
+.job-dock .dock-toggle { border: none; background: none; padding: 2px 6px; }
+.job-dock .body { padding: 4px 14px 12px; overflow: auto; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); }
+.job-dock.running { border-top-color: var(--accent); } .job-dock.error { border-top-color: var(--bad); } .job-dock.done { border-top-color: var(--ok); }
+.statusbar button.job { border: none; background: none; padding: 0 4px; font: inherit; color: inherit; display: inline-flex; gap: 6px; align-items: center; }
 .events { font-size: 14px; display: flex; flex-direction: column; gap: 2px; max-height: 180px; overflow: auto; }
 .ev span { color: var(--muted); display: inline-block; width: 38px; } .ev.headline { font-weight: 600; } .ev.warn { color: var(--warn); } .ev.error { color: var(--bad); } .ev.stage { color: var(--muted); } .ev.tool { color: var(--muted); font-family: Consolas, monospace; }
 .result { border-top: 1px solid var(--line); padding-top: 8px; font-size: 14px; }
@@ -322,11 +351,11 @@ webview { display: inline-flex; }
 /* ---------- shell: workspace + status bar ---------- */
 .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
 .workspace > .main { flex: 1; min-height: 0; }
-.statusbar { display: flex; gap: 18px; align-items: center; padding: 3px 14px; border-top: 1px solid var(--line); background: var(--panel2); color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; }
+.statusbar { display: flex; gap: 18px; align-items: center; padding: 3px 14px; border-top: 1px solid var(--line); background: var(--panel2); color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; }
 .statusbar .grow { flex: 1; }
 .statusbar .job { color: var(--ink); display: flex; gap: 6px; align-items: center; overflow: hidden; text-overflow: ellipsis; }
-.statusbar label.layout { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 13px; }
-.statusbar select { width: auto; padding: 1px 6px; font-size: 13px; background: transparent; border-color: transparent; }
+.statusbar label.layout { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 14px; }
+.statusbar select { width: auto; padding: 1px 6px; font-size: 14px; background: transparent; border-color: transparent; }
 .statusbar select:hover { border-color: var(--line); }
 
 /* ---------- Ultrawide mode (21:9): Writer's desk = chapters 13% · manuscript 40% · context 23% · AI tools 24% ---------- */
@@ -336,7 +365,7 @@ webview { display: inline-flex; }
 .write.desk.inspector-closed { grid-template-columns: 13fr 87fr 0 0; }
 .write.desk.binder-closed.inspector-closed { grid-template-columns: 0 1fr 0 0; }
 .write.desk > .side.tools { border-left: 1px solid var(--line); }
-.app.ultrawide .editor-content .prose { font-size: max(var(--editor-size, 20px), 22px); max-width: 75ch; }
+.app.ultrawide .editor-content .prose { font-size: max(var(--editor-size, 20px), 22px); max-width: calc(33em + 80px); }   /* ~70-75 characters a line in a book serif; `ch` (the width of "0") gave ~93 */
 .app.ultrawide .tabs button { font-size: 15px; padding: 7px 10px; }
 .app.ultrawide .side-body { font-size: 16px; }
 .app.ultrawide .files .file { font-size: 15px; padding: 7px 8px; }
@@ -362,3 +391,60 @@ webview { display: inline-flex; }
 .palette-item .g { color: var(--muted); font-size: 14px; width: 70px; flex: none; }
 .palette-item .l { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette-item .h { color: var(--muted); font-size: 14px; }
+
+/* ---------- resizable side panel (HANDOFF 8.1, 17.6); widths per view in src/panels.js ---------- */
+.side, .plan-sheet, .notes-desk .cards, .roadmap-body .inspector { position: relative; }
+.resizer { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 5; touch-action: none; }
+.resizer::after { content: ''; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; background: transparent; transition: background .12s; }
+.resizer:hover::after, .resizer.on::after, .resizer:focus-visible::after { background: var(--accent); }
+.resizer:focus-visible { outline: none; }
+.app:not(.ultrawide) .planner.sized { grid-template-columns: 210px minmax(380px, 1fr) var(--inspector-w); }
+.app:not(.ultrawide) .notes-desk.sized { grid-template-columns: minmax(0, 1fr) var(--inspector-w); }
+.app:not(.ultrawide) .roadmap-body.sized { grid-template-columns: minmax(0, 1fr) var(--inspector-w); }
+
+/* ---------- focus mode (F11 / Ctrl+.): only the page ---------- */
+.app.focus-mode .titlebar, .app.focus-mode .nav, .app.focus-mode .statusbar, .app.focus-mode .job-dock, .app.focus-mode .warning-bar,
+.app.focus-mode .write > .files, .app.focus-mode .write > .side, .app.focus-mode .editor-pane > .toolbar, .app.focus-mode .resizer { display: none !important; }
+.app.focus-mode .write { grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: 'page' !important; }
+.app.focus-mode .workspace { background: var(--bg); }
+
+/* ---------- reduced motion: Windows "Animation effects" off (HANDOFF 8.2) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- first-run wizard (HANDOFF 16.1) ---------- */
+.wizard { background: var(--panel); border-radius: 12px; width: min(820px, 94vw); max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0, 0, 0, .3); }
+.wizard header { padding: 22px 28px 6px; }
+.wizard .steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 10px 0 4px; }
+.wizard .steps li { flex: 1; padding: 6px 10px; border-radius: 6px; background: var(--panel2); color: var(--muted); font-size: 14px; }
+.wizard .steps li.on { background: var(--accent); color: #fff; font-weight: 600; } .wizard .steps li.done { color: var(--ink); }
+.wizard-body { padding: 8px 28px 16px; overflow: auto; font-size: 16px; }
+.wizard-body .hw { line-height: 1.8; }
+.wizard footer { padding: 14px 28px; border-top: 1px solid var(--line); }
+.wizard .start-choices button { font-size: 16px; padding: 12px 20px; }
+
+/* tour overlay (HANDOFF 16.2) */
+.tour { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.tour-dim { position: absolute; inset: 0; background: rgba(10, 8, 6, .45); }
+.tour-hole { position: absolute; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(10, 8, 6, .45), 0 0 0 2px var(--accent); transition: all .18s; }
+.tour-card { position: absolute; pointer-events: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: 0 14px 40px rgba(0, 0, 0, .35); outline: none; }
+.tour-card h3 { font-size: 17px; margin: 4px 0 6px; } .tour-card p { line-height: 1.5; }
+.tour-count { font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .tour-hole { transition: none; } }
+
+/* help (HANDOFF 16.3) */
+.help-view { display: grid; grid-template-columns: 220px minmax(0, 1fr); height: 100%; }
+.help-nav { border-right: 1px solid var(--line); padding: 14px 8px; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
+.help-nav button { text-align: left; border: none; background: none; white-space: normal; }
+.help-nav button.on { background: var(--panel); box-shadow: var(--shadow); }
+.help-page { overflow: auto; max-width: 860px; }
+.help-md { line-height: 1.6; } .help-md h1 { margin-bottom: 14px; } .help-md h2 { margin-top: 22px; }
+.help-md table { border-collapse: collapse; margin: 8px 0 14px; } .help-md td, .help-md th { border: 1px solid var(--line); padding: 6px 10px; text-align: left; }
+.help-md code, .help-md kbd { font-family: Consolas, monospace; background: var(--panel2); padding: 1px 5px; border-radius: 4px; }
+.help-md li { margin: 4px 0; }
+.tour-row { padding: 6px 0; border-bottom: 1px solid var(--line); }
+@container main (max-width: 800px) { .help-view { grid-template-columns: 1fr; } .help-nav { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--line); } }
+.statusbar .whats-new { font-size: 14px; padding: 0 4px; }
+.view-loading { height: 100%; }
+.ollama-models div { padding: 3px 0; } .ollama-models button { margin-top: 6px; }

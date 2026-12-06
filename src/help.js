@@ -1,0 +1,34 @@
+// Help pages (HANDOFF Part 16.3): Markdown in resources/help/, served by the main process ('help.page').
+
+export const HELP_PAGES = [
+  { id: 'index', title: 'Help: start here' },
+  { id: 'library', title: 'Help: Library' },
+  { id: 'plan', title: 'Help: Plan' },
+  { id: 'write', title: 'Help: Write' },
+  { id: 'roadmap', title: 'Help: Roadmap' },
+  { id: 'style', title: 'Help: Style & voice' },
+  { id: 'notes', title: 'Help: Notes desk' },
+  { id: 'publish', title: 'Help: Publish' },
+  { id: 'book', title: 'Help: Book' },
+  { id: 'settings', title: 'Help: Settings' },
+  { id: 'keyboard', title: 'Help: Keyboard shortcuts' },
+  { id: 'ai-setup', title: 'Help: Setting up the AI' },
+  { id: 'privacy', title: 'Help: Privacy and explicit chapters' },
+  { id: 'whats-new', title: 'What’s new' },
+];
+
+/** The page F1 opens in each view. */
+export const VIEW_HELP = { home: 'library', plan: 'plan', write: 'write', roadmap: 'roadmap', style: 'style', notes: 'notes', publish: 'publish', book: 'book', settings: 'settings', help: 'index' };
+
+/** The newest version heading (`## 0.3.0`) on the What's new page. @param {string} md */
+export function latestVersion(md) {
+  return md.match(/^##\s+v?(\d+\.\d+\.\d+)/m)?.[1] ?? null;
+}
+
+/**
+ * Whether the status bar shows "What's new": after an update only, never on a fresh profile (the wizard covers that).
+ * @param {{ onboarded?: boolean, seenVersion?: string | null }} s @param {string} version
+ */
+export function whatsNewNote(s, version) {
+  return !!s.onboarded && s.seenVersion !== version;
+}

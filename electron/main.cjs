@@ -1,19 +1,26 @@
 // Inkwright main process: window, IPC, background jobs. Everything that touches files or the AI runs here.
-const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, ClipboardItem, powerSaveBlocker, Menu, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, ClipboardItem, powerSaveBlocker, Menu, nativeTheme, screen, Notification } = require('electron');
+const os = require('os');
 const path = require('path');
 const fs = require('fs');
 const settings = require('./core/settings.cjs');
+const windowState = require('./core/windowState.cjs');
 const { Novel, createNovel, words } = require('./core/novel.cjs');
 const { writeClipboard } = require('./core/clip.cjs');
 const { sha } = require('./storage/atomic.cjs');
 const lock = require('./storage/lock.cjs');
 const { findConflictCopies } = require('./storage/conflicts.cjs');
 const { Jobs } = require('./core/jobs.cjs');
+const jobDock = require('./core/jobDock.cjs');
+const hardware = require('./core/hardware.cjs');
 const claude = require('./ai/providers/claude.cjs');
 const ollama = require('./ai/providers/ollama.cjs');
 const llm = require('./ai/llm.cjs');
 const guard = require('./ai/guard.cjs');
 const { Firewall } = guard;
+const replay = require('./ai/providers/replay.cjs');
+const sample = require('./core/sample.cjs');
+const SAMPLE_RES = path.join(__dirname, '..', 'resources', 'sample-novel');
 const planner = require('./core/planner.cjs');
 const pipeline = require('./core/pipeline.cjs');
 const roadmap = require('./core/roadmap.cjs');
@@ -36,7 +43,26 @@ let blocker = null;
 const streams = new Map();   // id -> AbortController for chat-style calls
 
 const send = (ch, data) => { if (win && !win.isDestroyed()) win.webContents.send(ch, data); };
-const jobs = new Jobs(snap => send('job', snap));
+// Every job update goes to the window (the job dock), to the taskbar button, and, when a job ends while Inkwright is
+// in the background, to one Windows notification.
+let lastJob = null;
+function jobChanged(snap) {
+  send('job', snap);
+  if (win && !win.isDestroyed()) {
+    const t = jobDock.taskbarFor(snap);
+    win.setProgressBar(t.progress, { mode: /** @type {any} */ (t.mode) });
+  }
+  const n = jobDock.notificationFor(lastJob, snap);
+  lastJob = snap;
+  if (n && Notification.isSupported() && !(win && !win.isDestroyed() && win.isFocused())) {
+    const note = new Notification({ title: n.title, body: n.body, icon: path.join(__dirname, '..', 'resources', 'icon.png') });
+    note.on('click', () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); } });
+    note.show();
+  }
+}
+const jobs = new Jobs(jobChanged);
+// E2E tests (test/e2e) start fake jobs through this; it only exists when the test runner sets INKWRIGHT_E2E.
+if (process.env.INKWRIGHT_E2E) Object.assign(globalThis, { inkwrightTest: { jobs } });
 
 function keepAwake(on) {
   if (on && blocker == null) blocker = powerSaveBlocker.start('prevent-app-suspension');
@@ -111,7 +137,10 @@ function openNovel(dir) {
   novel = new Novel(dir);
   novel.ensure();
   holdLock(novel);
-  settings.addRecent(dir);
+  // The tour's sample novel answers every AI call from recordings (offline, never the author's Claude plan).
+  const isSample = sample.isSample(app.getPath('userData'), dir);
+  replay.use(isSample ? path.join(SAMPLE_RES, 'recorded.json') : null);
+  if (!isSample) settings.addRecent(dir);
   watch(novel);
   return info();
 }
@@ -184,14 +213,31 @@ async function saveDialog(title, defaultPath, filters) {
 const api = {
   // app & AI
   'app.version': () => app.getVersion(),
+  // Help pages (HANDOFF 16.3): Markdown shipped in resources/help. Only plain page names, never a path.
+  'help.page': id => {
+    if (!/^[a-z][a-z-]*$/.test(String(id))) throw new Error('Unknown help page.');
+    const f = path.join(__dirname, '..', 'resources', 'help', `${id}.md`);
+    if (!fs.existsSync(f)) throw new Error(`There is no help page called "${id}".`);
+    return fs.readFileSync(f, 'utf8');
+  },
   'settings.get': () => settings.get(),
   'settings.set': patch => settings.set(patch),
   // Title bar, menus and scrollbars follow the app's theme ('system' = follow Windows).
   'window.zoom': factor => { const f = Math.min(2, Math.max(0.75, Number(factor) || 1)); win?.webContents.setZoomFactor(f); return f; },
-  'window.theme': source => { if (['system', 'light', 'dark'].includes(source)) nativeTheme.themeSource = source; return nativeTheme.shouldUseDarkColors; },
+  'window.theme': (source, shown) => {
+    if (['system', 'light', 'dark'].includes(source)) nativeTheme.themeSource = source;
+    if (win && !win.isDestroyed() && ['light', 'sepia', 'dark'].includes(shown)) win.setTitleBarOverlay(windowState.overlayFor(shown, MICA));
+    return nativeTheme.shouldUseDarkColors;
+  },
+  'window.fullscreen': on => { if (win && !win.isDestroyed()) win.setFullScreen(!!on); return !!on; },
+  'hardware.detect': async () => { const hw = await hardware.detect(); return { ...hw, advice: hardware.adviceFor(hw) }; },
+  'window.info': () => ({ mica: MICA, titleBar: windowState.TITLE_BAR }),
+  'window.title': title => { if (win && !win.isDestroyed()) win.setTitle(String(title || 'Inkwright').slice(0, 200)); return true; },
   'ai.status': () => llm.status(),
   'claude.login': () => { claude.login(); return true; },
   'ollama.start': () => ollama.ensureRunning(),
+  // Frees the graphics card: unloads every model Ollama has in memory (keep_alive 0).
+  'ollama.unloadAll': () => require('./ai/residency.cjs').unloadAll(settings.get().ollamaHost),
   'ollama.pull': model => jobs.start('download', async job => {
     job.setStage(`Downloading ${model}`);
     await ollama.pull(settings.get().ollamaHost, model, { signal: job.signal, onProgress: ({ status: st, completed: done, total }) => { job.progress = total ? done / total : 0; job.stage = `${st}${total ? ` ${Math.round((done / total) * 100)}%` : ''}`; job.changed(); } });
@@ -235,6 +281,8 @@ const api = {
     return openNovel(n.root);
   },
   'library.open': dir => openNovel(dir),
+  // "Take the tour": a fresh copy of the sample novel in the app's data folder, never in the author's Novels folder.
+  'tour.start': () => openNovel(sample.reset(app.getPath('userData'), SAMPLE_RES)),
   'library.forget': dir => { settings.set({ recent: (settings.get().recent || []).filter(r => r !== dir) }); return true; },
   // Deleting moves the whole novel folder to the Recycle Bin (restorable), and only folders that are novels.
   'library.trash': async dir => {
@@ -250,7 +298,7 @@ const api = {
   'update.state': () => updateState,
   'update.check': () => checkForUpdates(true),
   'update.install': () => { if (updateState.state === 'ready') { jobs.current?.cancel(); claude.killAll(); setTimeout(() => require('electron-updater').autoUpdater.quitAndInstall(), 300); } return true; },
-  'library.close': () => { releaseLock(); novel = null; try { watcher?.close(); } catch { /* closed */ } return true; },
+  'library.close': () => { releaseLock(); novel = null; replay.use(null); try { watcher?.close(); } catch { /* closed */ } return true; },
 
   // novel & chapters
   'novel.info': () => info(),
@@ -307,6 +355,7 @@ const api = {
   'job.stopAfter': () => { if (jobs.current) { jobs.current.stopAfter = true; jobs.current.say('Will stop after this chapter.', 'warn'); } return true; },
   'stream.cancel': id => { streams.get(id)?.abort(); return true; },
   'agent.run': prompt => jobs.start('agent', async job => {
+    if (replay.active()) throw new Error(replay.NONE);
     if (llm.backend() !== 'claude') throw new Error('The Claude agent needs the Claude backend (Settings).');
     const n = need();
     job.setStage('Claude is working in your novel folder');
@@ -402,13 +451,41 @@ function startBackground() {
   return dark ? '#1d1b19' : t === 'sepia' ? '#efe5d2' : '#f6f3ee';
 }
 
+// Mica (Windows 11 22H2+) shows through the title bar and the sidebar; older Windows gets plain theme colours.
+const MICA = windowState.micaSupported(process.platform, os.release());
+const DEFAULT_SIZE = { width: 1440, height: 920 };
+
+function shownTheme() {
+  const t = settings.get().theme;
+  return t === 'light' || t === 'sepia' || t === 'dark' ? t : nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
+}
+
+// The window opens where it was last on that monitor; a monitor that is gone or changed falls back to the primary one.
+function rememberBounds() {
+  if (!win || win.isDestroyed() || win.isMinimized()) return;
+  const normal = win.getNormalBounds();
+  const state = windowState.remember(settings.get().windowState, screen.getDisplayMatching(normal), normal, win.isMaximized());
+  settings.set({ windowState: state });
+}
+
 function createWindow() {
+  startBackground();
+  const b = windowState.pickBounds(settings.get().windowState, screen.getAllDisplays(), screen.getPrimaryDisplay(), DEFAULT_SIZE);
   win = new BrowserWindow({
-    width: 1440, height: 920, minWidth: 980, minHeight: 640, title: 'Inkwright', backgroundColor: startBackground(), show: false,
+    x: b.x, y: b.y, width: b.width, height: b.height, minWidth: 980, minHeight: 640, title: 'Inkwright', show: false,
+    backgroundColor: MICA ? '#00000000' : startBackground(),
+    // Hidden title bar with the native window buttons drawn over the page (Snap Layouts keep working).
+    titleBarStyle: 'hidden', titleBarOverlay: windowState.overlayFor(shownTheme(), MICA),
+    ...(MICA ? { backgroundMaterial: /** @type {'mica'} */ ('mica') } : {}),
     icon: path.join(__dirname, '..', 'resources', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: true, spellcheck: true },
   });
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => { if (b.maximized) win.maximize(); win.show(); });
+  let boundsTimer = null;
+  const later = () => { clearTimeout(boundsTimer); boundsTimer = setTimeout(rememberBounds, 500); };
+  win.on('resize', later); win.on('move', later);
+  win.on('maximize', rememberBounds); win.on('unmaximize', rememberBounds);
+  win.on('close', () => { clearTimeout(boundsTimer); rememberBounds(); });
   // Links open in the user's browser, never inside Inkwright.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('http://localhost:5199') && !url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
@@ -462,18 +539,25 @@ async function checkForUpdates(manual) {
 }
 
 // One Inkwright at a time: a second launch focuses the existing window (two instances would overwrite each other's files).
+// E2E tests (test/e2e) run with their own empty profile folder, so they never see or change the author's settings,
+// and their single-instance lock doesn't collide with a running Inkwright.
+if (process.env.INKWRIGHT_USER_DATA) app.setPath('userData', path.resolve(process.env.INKWRIGHT_USER_DATA));
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
 app.whenReady().then(() => {
+  // Windows shows notifications under this id (the same as the installer's appId).
+  if (process.platform === 'win32') app.setAppUserModelId('app.inkwright.desktop');
   settings.init(app.getPath('userData'));
+  // A fresh profile gets the setup wizard, not a "What's new" note (HANDOFF 16.3).
+  if (!settings.get().onboarded && !settings.get().seenVersion) settings.set({ seenVersion: app.getVersion() });
   // The reader-comments browser may not use the camera, microphone, notifications, etc.
   const { session } = require('electron');
   session.fromPartition('persist:feedback').setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'File', submenu: [{ role: 'quit', label: 'Exit' }] },
     { label: 'Edit', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
-    { label: 'View', submenu: /** @type {Electron.MenuItemConstructorOptions[]} */ ([{ role: 'reload' }, ...(DEV ? [{ role: 'toggleDevTools' }] : []), { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }]) },
+    { label: 'View', submenu: /** @type {Electron.MenuItemConstructorOptions[]} */ ([{ role: 'reload' }, ...(DEV ? [{ role: 'toggleDevTools' }] : []), { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { label: 'Focus mode', accelerator: 'F11', registerAccelerator: false, click: () => send('focus', 'toggle') }]) },
     { label: 'Help', submenu: [{ label: 'Claude Code sign-in help', click: () => shell.openExternal('https://docs.claude.com/en/docs/claude-code/setup') }, { label: 'Ollama', click: () => shell.openExternal('https://ollama.com/download') }] },
   ]));
   createWindow();

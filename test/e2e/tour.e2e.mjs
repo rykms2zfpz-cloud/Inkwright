@@ -1,0 +1,72 @@
+import { test, expect } from '@playwright/test';
+import fs from 'fs';
+import path from 'path';
+import { launch } from './app.mjs';
+
+// HANDOFF Part 16.5: start tour chapter 1 from the wizard and walk it end to end on the sample novel.
+test('tour chapter 1 runs end to end on a fresh copy of the sample novel', async () => {
+  const { app, page, userData } = await launch({ settings: { onboarded: false }, width: 1600, height: 960 });
+  try {
+    const wiz = page.getByRole('dialog', { name: 'Set up Inkwright' });
+    for (let i = 0; i < 3; i++) await wiz.getByRole('button', { name: 'Skip this step' }).click();
+    await wiz.getByRole('button', { name: 'Take the tour' }).click();
+
+    // the sample copy lives in the app's data folder, never in the Novels folder
+    await expect(page.locator('.titlebar .tb-novel')).toHaveText('The Keeper’s Light');
+    expect(fs.existsSync(path.join(userData, 'sample-novel', 'The Keeper’s Light', 'Chapters'))).toBe(true);
+    expect(fs.existsSync(path.join(userData, 'Novels'))).toBe(false);
+
+    const card = page.getByRole('dialog', { name: /./ }).filter({ has: page.locator('#tour-title') });
+    const total = Number((await page.locator('.tour-count').textContent()).match(/of (\d+)/)[1]);
+    for (let i = 1; i <= total; i++) {
+      await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
+      // a missing target is an error, never a silent skip
+      await expect(card).not.toContainText('not open right now');
+      await expect(page.locator('.tour-hole')).toBeVisible();
+      if (await card.getByText('Try it, or').isVisible()) {
+        await page.keyboard.press('Control+K');               // teaches by doing: open the palette
+        await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeVisible();
+        await page.keyboard.press('Escape');
+      } else {
+        await card.getByRole('button', { name: i === total ? 'Finish' : 'Next' }).click();
+      }
+    }
+    await expect(page.getByTestId('tour')).toBeHidden();
+    await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8')).tour?.basics).toBe('done');
+  } finally { await app.close(); }
+});
+
+test('in the tour, AI answers come from the recordings (no real AI call)', async () => {
+  const { app, page } = await launch({ width: 1600, height: 960 });
+  try {
+    await page.keyboard.press('Control+K');
+    await page.keyboard.type('Tour: Find');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.titlebar .tb-novel')).toHaveText('The Keeper’s Light');
+    await page.locator('.tour-card').press('Escape');          // leave the tour, stay in the sample
+    await page.keyboard.press('Control+K');
+    await page.keyboard.type('Write');
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Muse', exact: true }).click();
+    const box = page.getByPlaceholder(/Ask anything/);
+    await box.fill('Where could the lamps lead?');
+    await box.press('Enter');
+    await expect(page.getByText('Three ideas for where the lamps could lead')).toBeVisible();
+  } finally { await app.close(); }
+});
+
+test('in a narrow window the tour opens the hidden chapter list itself', async () => {
+  const { app, page } = await launch({ width: 1080, height: 1000 });
+  try {
+    await page.keyboard.press('Control+K');
+    await page.keyboard.type('Tour: Find');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.tour-count')).toContainText('1 of');
+    await page.locator('.tour-card').getByRole('button', { name: 'Next' }).click();
+    await expect(page.locator('.tour-count')).toContainText('2 of');
+    await expect(page.locator('.tour-card')).not.toContainText('not open right now');
+    await expect(page.locator('[data-tour="binder"]')).toBeVisible();
+    await page.locator('.tour-card').getByRole('button', { name: 'Next' }).click();
+    await expect(page.locator('[data-tour="binder"]')).toBeHidden();   // the slide-out closes again afterwards
+  } finally { await app.close(); }
+});
