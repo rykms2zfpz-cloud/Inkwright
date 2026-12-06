@@ -37,8 +37,10 @@ test('every bundled workflow uses only the nodes it declares, and filling keeps 
     const wf = art.fill(t.workflow, { model: 'm', positive: 'p', negative: 'n', width: 832, height: 1216, seed: 7, steps: 9, cfg: 1, textEncoder: 'te', vae: 'v' });
     assert.ok(!JSON.stringify(wf).includes('{{'), `${t.id}: unfilled placeholder`);
     const sampler = Object.values(wf).find(n => n.class_type === 'KSampler');
-    assert.equal(sampler.inputs.seed, 7);
-    assert.equal(typeof sampler.inputs.cfg, 'number');
+    const noise = Object.values(wf).find(n => n.class_type === 'RandomNoise');
+    const guider = Object.values(wf).find(n => n.class_type === 'CFGGuider');
+    assert.equal(sampler ? sampler.inputs.seed : noise.inputs.noise_seed, 7);
+    assert.equal(typeof (sampler || guider).inputs.cfg, 'number');
   }
   assert.throws(() => art.fill({ 1: { inputs: { a: '{{missing}}' } } }, {}), /missing/);
 });
@@ -207,6 +209,57 @@ test('a moment is rendered into Art/Chapters/<chapter>/ with its sidecar', async
   await assert.rejects(art.renderMoment(novel, 'e3', {}, { base: fake.base, queue }), /explicit/i);
   assert.equal(fake.calls.prompts.length, 1);
   assert.deepEqual(art.gallery(novel).map(g => g.kind), ['moment']);
+});
+
+// ---------- reference pictures (ADR 029): a moment keeps the cast's faces when a model can read them ----------
+const KLEIN = { diffusion_models: ['flux-2-klein-4b.safetensors'], text_encoders: ['qwen3_4b_fp8_scaled.safetensors'], vae: ['flux2-vae.safetensors'] };
+const KLEIN_NODES = ['EmptyFlux2LatentImage', 'RandomNoise', 'KSamplerSelect', 'Flux2Scheduler', 'CFGGuider', 'SamplerCustomAdvanced', 'PreviewImage', 'ImageScaleToTotalPixels', 'VAEEncode', 'ReferenceLatent', 'UNETLoader', 'CLIPLoader', 'VAELoader', 'CLIPTextEncode', 'VAEDecode', 'LoadImage'];
+
+test('a reference model is never picked for ordinary pictures, and only runs where ComfyUI has every node it needs', () => {
+  const installed = { checkpoints: [], diffusion_models: KLEIN.diffusion_models, vae: KLEIN.vae, text_encoders: KLEIN.text_encoders, nodes: KLEIN_NODES };
+  assert.equal(art.pickModel(installed, { style: 'painterly' }), null);
+  assert.equal(art.runnable(installed, { style: 'anime', reference: true })[0].id, 'flux2-klein-4b');
+  assert.deepEqual(art.runnable({ ...installed, nodes: KLEIN_NODES.filter(n => n !== 'ReferenceLatent') }, { reference: true }), []);   // an older ComfyUI
+});
+
+test('reference pictures are chained onto both sides of the guidance, one after another', () => {
+  const t = art.templates().find(x => x.id === 'scene-ref-flux2klein');
+  const wf = art.withReferences(art.fill(t.workflow, { model: 'm', positive: 'p', negative: 'n', width: 1216, height: 832, seed: 1, steps: 4, cfg: 1, textEncoder: 'te', vae: 'v' }), ['inkwright/a.png', 'inkwright/b.png']);
+  const guider = Object.values(wf).find(n => n.class_type === 'CFGGuider');
+  const last = wf[guider.inputs.positive[0]];
+  assert.equal(last.class_type, 'ReferenceLatent');
+  assert.equal(wf[last.inputs.conditioning[0]].class_type, 'ReferenceLatent');   // the first picture, then the second
+  assert.deepEqual(Object.values(wf).filter(n => n.class_type === 'LoadImage').map(n => n.inputs.image), ['inkwright/a.png', 'inkwright/b.png']);
+  assert.equal(wf[guider.inputs.negative[0]].class_type, 'ReferenceLatent');
+  for (const n of Object.values(wf)) assert.ok(t.nodes.includes(n.class_type), n.class_type);
+});
+
+test('a moment with a reference picture uploads it and notes it; without a reference model the people are only described', async () => {
+  fake = await fakeComfy({ models: { ...KLEIN, checkpoints: ['juggernautXL_ragnarok.safetensors'] }, nodes: KLEIN_NODES });
+  const novel = storyFixture();
+  const queue = createQueue({ unloadOllama: async () => [], comfyBase: () => fake.base });
+  assert.deepEqual(art.moments(novel).find(m => m.id === 'e1').references, []);
+  const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex');
+  novel.writeRaw('Art/Characters/Mara Venn/ref.png', png);
+  assert.deepEqual(art.moments(novel).find(m => m.id === 'e1').references, ['Mara Venn']);
+  const r = await art.renderMoment(novel, 'e1', { style: 'painterly' }, { base: fake.base, queue, seed: () => 3 });
+  assert.equal(r.sidecar.modelId, 'flux2-klein-4b');
+  assert.equal(r.sidecar.references[0].character, 'Mara Venn');
+  assert.match(r.sidecar.references[0].sha256, /^[0-9a-f]{64}$/);
+  assert.equal(fake.calls.uploads.length, 1);
+  const wf = fake.calls.prompts[0].prompt;
+  assert.ok(Object.values(wf).some(n => n.class_type === 'ReferenceLatent'));
+  assert.ok(!/Mara/.test(JSON.stringify(wf)), 'the name never reaches the prompt or the upload name');
+  assert.match(Object.values(wf).find(n => n.class_type === 'CLIPTextEncode').inputs.text, /reference picture/);
+  const latent = Object.values(wf).find(n => n.class_type === 'EmptyFlux2LatentImage');
+  assert.ok(latent.inputs.width > latent.inputs.height);
+  await fake.close();
+
+  fake = await fakeComfy({ models: { checkpoints: ['juggernautXL_ragnarok.safetensors'] } });
+  const plain = await art.renderMoment(novel, 'e1', { style: 'painterly' }, { base: fake.base, queue: createQueue({ unloadOllama: async () => [], comfyBase: () => fake.base }) });
+  assert.equal(plain.sidecar.modelId, 'juggernaut-xl');
+  assert.match(plain.sidecar.referencesSkipped, /described only/);
+  assert.deepEqual(fake.calls.uploads, []);
 });
 
 // ---------- M9 (HANDOFF 6.1): cover art is a picture without any text; Inkwright sets the type ----------

@@ -134,10 +134,8 @@ test("Series look (HANDOFF 6.2) is in the Book help, the covers tour and What's 
   const b = read('book');
   for (const f of ['### Series look', 'Save this look as a preset', 'Use for this book', 'Match the series', 'Series overview']) expect(b).toContain(f);
   const wn = read('whats-new');
-  expect(latestVersion(wn)).toBe('0.12.0');
+  expect(wn).toContain('## 0.12.0');
   expect(wn).toContain('Series look');
-  const pkg = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'package.json'), 'utf8'));
-  expect(pkg.version).toBe('0.12.0');
   const { TOURS } = await import('../src/tour/tours.js');
   expect(TOURS.find(t => t.id === 'covers').steps.map(s => s.target)).toContain('cover-series');
 });
@@ -156,4 +154,16 @@ test("A+ content (ADR 028) is in the Book help, the covers tour and What's new 0
   expect(read('whats-new')).toContain('A+ content');
   const { TOURS } = await import('../src/tour/tours.js');
   expect(TOURS.find(t => t.id === 'covers').steps.map(s => s.target)).toContain('aplus');
+});
+
+test("What's new: the newest version on the page is the app's version (package.json)", () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'package.json'), 'utf8'));
+  expect(latestVersion(read('whats-new'))).toBe(pkg.version);
+});
+
+test("Reference pictures in story moments (ADR 029) are in the Images help, the pictures tour and What's new", async () => {
+  expect(read('images')).toContain('**Reference pictures.**');
+  expect(read('whats-new')).toContain('Reference pictures in story moments');
+  const { TOURS } = await import('../src/tour/tours.js');
+  expect(TOURS.find(t => t.steps.some(s => s.target === 'images-moments')).steps.find(s => s.target === 'images-moments').body).toContain('reference picture');
 });

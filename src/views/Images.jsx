@@ -116,6 +116,7 @@ License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) retu
           <div key={m.id} className="cast-row">
             <div className="grow"><b>{m.title}</b> <span className="small muted">· {m.chapter.split('/').pop().replace(/[.]md$/i, '')}{m.cast.length ? ` · ${m.cast.join(', ')}` : ''}</span>
               {m.ok ? <div className="small muted">{m.summary}</div> : <div className="small warn">{m.message}</div>}
+              {m.ok && m.references?.length > 0 && <div className="small muted">Uses the reference picture of {m.references.join(', ')} when a model that reads reference pictures (FLUX.2 [klein]) is installed.</div>}
             </div>
             {m.ok && <button disabled={busy || !status?.installs?.length && !running} onClick={() => call('images.moment', m.id).catch(e => notify(e.message, 'error'))}>Paint this moment</button>}
           </div>

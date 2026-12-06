@@ -30,7 +30,7 @@ const SEXUAL = /\b(nsfw|nude|nudity|naked|topless|lingerie|underwear|sexy|seduct
 // "Looks like <someone>", "photo of <First Last>": the no-real-people rule (HANDOFF Part 5.6). A heuristic, not a list.
 const REAL_PERSON = [/\b(looks?\s+like|resembl\w*|look-?alike|in\s+the\s+likeness\s+of|played\s+by|as\s+played)\b/iu, /\b(photo|picture|image|portrait)\s+of\s+\p{Lu}\p{Ll}+\s+\p{Lu}\p{Ll}+/u];
 
-/** The bundled API-format workflow templates. @returns {{ id: string, title: string, nodes: string[], customNodes?: { node: string, repo: string }[], workflow: Record<string, any> }[]} */
+/** The bundled API-format workflow templates. @returns {{ id: string, title: string, nodes: string[], customNodes?: { node: string, repo: string }[], checkNodes?: boolean, workflow: Record<string, any> }[]} */
 function templates() {
   const dir = path.join(RES, 'comfy-workflows');
   return fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
@@ -61,7 +61,7 @@ function fill(workflow, values) {
  */
 function resolve(m, installed) {
   const t = m.template && templates().find(x => x.id === m.template);
-  if (!t || t.nodes.some((/** @type {string} */ n) => (t.customNodes || []).some(c => c.node === n) && !installed.nodes.includes(n))) return null;
+  if (!t || t.nodes.some((/** @type {string} */ n) => (t.checkNodes || (t.customNodes || []).some(c => c.node === n)) && !installed.nodes.includes(n))) return null;
   const pool = t.nodes.includes('CheckpointLoaderSimple') ? installed.checkpoints : installed.diffusion_models;
   const file = pool.find(f => f.toLowerCase().includes(m.match) && f.toLowerCase().endsWith(m.ext));
   if (!file) return null;
@@ -71,9 +71,14 @@ function resolve(m, installed) {
   return { ...m, file, textEncoder: textEncoder || '', vae: vae || '' };
 }
 
-/** The installed catalog models that can paint a style (non-commercial ones hidden when monetizing). @param {Installed} installed @param {{ style?: string, monetizing?: boolean }} o */
-function runnable(installed, { style = 'painterly', monetizing = true } = {}) {
-  return catalog().filter(m => (m.styles || []).includes(style) && !(monetizing && m.nonCommercial)).map(m => resolve(m, installed)).filter(Boolean);
+/**
+ * The installed catalog models that can paint a style (non-commercial ones hidden when monetizing). Models that take
+ * reference pictures (kind "reference") are only listed with `reference`, and then only they are.
+ * @param {Installed} installed @param {{ style?: string, monetizing?: boolean, reference?: boolean }} o
+ */
+function runnable(installed, { style = 'painterly', monetizing = true, reference = false } = {}) {
+  return catalog().filter(m => (m.styles || []).includes(style) && !(monetizing && m.nonCommercial) && (m.kind === 'reference') === reference)
+    .map(m => resolve(m, installed)).filter(Boolean);
 }
 
 /**
@@ -144,7 +149,7 @@ function freeName(novel, dir, base) {
  * Picks the model, builds the prompt in the model's prompt style, renders through the GPU queue and saves the image
  * with its sidecar (never over an existing file).
  * @param {any} novel
- * @param {{ kind: string, build: (promptStyle: 'natural' | 'tags') => any, dir: string, landscape?: boolean, tall?: boolean, side?: Record<string, any> }} what
+ * @param {{ kind: string, build: (promptStyle: 'natural' | 'tags') => any, dir: string, landscape?: boolean, tall?: boolean, side?: Record<string, any>, refs?: { character: string, file: string }[] }} what
  * @param {{ style?: string, monetizing?: boolean, prefer?: string }} o
  * @param {{ base: string, queue: { run: (kind: 'comfy', fn: () => Promise<any>) => Promise<any> }, models?: any, seed?: () => number, now?: () => Date, signal?: AbortSignal, onProgress?: (p: any) => void, onStage?: (m: string) => void, upscaleMs?: number }} deps
  */
@@ -153,17 +158,26 @@ async function render(novel, what, { style = 'painterly', monetizing = true, pre
   const first = what.build('natural');
   if (!first.ok) throw appError('IMAGE_BLOCKED', first.message);
   const installed = deps.models || await client.models(deps.base);
-  const model = pickModel(installed, { style, monetizing, prefer });
+  // With reference pictures and a model that reads them, the people keep their faces; otherwise they are described only.
+  const refModel = what.refs?.length ? runnable(installed, { style, monetizing, reference: true })[0] : null;
+  const model = refModel || pickModel(installed, { style, monetizing, prefer });
   if (!model) throw appError('IMAGE_NO_MODEL', `No installed image model fits the “${style}” style${monetizing ? ' for a book you sell' : ''}. The Images view lists what to install.`);
   const p = what.build(model.promptStyle);
   if (!p.ok) throw appError('IMAGE_BLOCKED', p.message);
+  const refs = refModel ? /** @type {{ character: string, file: string }[]} */ (what.refs).slice(0, refModel.maxReferences || 3) : [];
+  if (refs.length) p.positive += refs.length === 1 ? ' The person looks exactly like the person in the reference picture.' : ' The people look exactly like the people in the reference pictures, in the same order.';
   const t = templates().find(x => x.id === model.template);
   if (!t) throw new Error(`Workflow template not found: ${model.template}`);
   const seed = (deps.seed || (() => crypto.randomInt(1, 2 ** 31)))();
   const d = model.defaults || {};
   const size = what.tall ? tallSize(d) : what.landscape ? { width: Math.max(d.width, d.height), height: Math.min(d.width, d.height) } : {};
   const values = { model: model.file, textEncoder: model.textEncoder, vae: model.vae, positive: p.positive, negative: p.negative, seed, ...d, ...size };
-  const wf = fill(t.workflow, values);
+  let wf = fill(t.workflow, values);
+  if (refs.length) {
+    const names = [];
+    for (const [i, r] of refs.entries()) names.push(await client.upload(deps.base, fs.readFileSync(novel.abs(r.file)), `reference ${i + 1}.png`));   // no names, as in prompts
+    wf = withReferences(wf, names);
+  }
   const upscaler = what.tall ? pickUpscaler(installed.upscale_models, style) : null;
   const r = await deps.queue.run('comfy', () => client.run(deps.base, wf, { signal: deps.signal, onProgress: deps.onProgress, onStage: deps.onStage }));
   const img = r.images[0];
@@ -190,12 +204,46 @@ async function render(novel, what, { style = 'painterly', monetizing = true, pre
     }
   }
   const sidecar = { version: 1, kind: what.kind, ...what.side, style, prompt: p.positive, negative: p.negative, seed, model: model.file, modelId: model.id, license: model.license,
+    references: refs.length ? refs.map(r => ({ character: r.character, file: r.file, sha256: crypto.createHash('sha256').update(fs.readFileSync(novel.abs(r.file))).digest('hex') })) : undefined,
+    referencesSkipped: what.refs?.length && !refs.length ? 'No installed model reads reference pictures, so the people are described only.' : undefined,
     textEncoder: model.textEncoder || undefined, vae: model.vae || undefined, template: t.id, steps: values.steps, cfg: values.cfg, width: values.width, height: values.height,
     upscaler: upscaler && !upscaleError ? upscaler : undefined, upscaleError: upscaleError || undefined, pixels: pngSize(bytes) || undefined,
     workflowSha256: crypto.createHash('sha256').update(JSON.stringify(t.workflow)).digest('hex'), sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
     provenance: 'ai-generated', created: date };
   novel.writeRaw(file.replace(/\.png$/, '.json'), JSON.stringify(sidecar, null, 2) + '\n');
   return { file, sidecar };
+}
+
+/**
+ * Adds reference pictures to a FLUX.2-type workflow: each uploaded picture is scaled to about one megapixel, encoded
+ * with the VAE and chained onto both the positive and the negative conditioning (ComfyUI's ReferenceLatent), like
+ * ComfyUI's own "Image Edit (Flux.2 Klein)" blueprint. Node ids 100+ are free in every bundled template.
+ * @param {Record<string, any>} wf @param {string[]} images
+ */
+function withReferences(wf, images) {
+  const out = { ...wf };
+  const guider = Object.entries(out).find(([, n]) => n.class_type === 'CFGGuider');
+  const vae = Object.keys(out).find(k => out[k].class_type === 'VAELoader');
+  if (!guider || !vae) throw new Error('This workflow cannot take reference pictures.');
+  let pos = guider[1].inputs.positive, neg = guider[1].inputs.negative;
+  images.forEach((image, i) => {
+    const id = (/** @type {number} */ k) => String(100 + i * 10 + k);
+    out[id(0)] = { class_type: 'LoadImage', inputs: { image } };
+    out[id(1)] = { class_type: 'ImageScaleToTotalPixels', inputs: { upscale_method: 'nearest-exact', megapixels: 1, resolution_steps: 1, image: [id(0), 0] } };
+    out[id(2)] = { class_type: 'VAEEncode', inputs: { pixels: [id(1), 0], vae: [vae, 0] } };
+    out[id(3)] = { class_type: 'ReferenceLatent', inputs: { conditioning: pos, latent: [id(2), 0] } };
+    out[id(4)] = { class_type: 'ReferenceLatent', inputs: { conditioning: neg, latent: [id(2), 0] } };
+    pos = [id(3), 0]; neg = [id(4), 0];
+  });
+  out[guider[0]] = { ...guider[1], inputs: { ...guider[1].inputs, positive: pos, negative: neg } };
+  return out;
+}
+
+/** The reference pictures (Art/Characters/<name>/ref.png) of the given Story Bible characters that have one. @param {any} novel @param {string[]} names */
+function referencesOf(novel, names) {
+  return names.map(n => character(novel, n)?.name).filter(Boolean)
+    .map(name => ({ character: /** @type {string} */ (name), file: `Art/Characters/${safeName(/** @type {string} */ (name))}/ref.png` }))
+    .filter(r => novel.exists(r.file));
 }
 
 /** The ESRGAN-type upscaler for cover art: an anime one for anime, otherwise a general one. @param {string[] | undefined} list @param {string} style */
@@ -248,7 +296,7 @@ function moments(novel) {
     const cast = (map.links || []).filter((/** @type {any} */ l) => l.to === e.id && l.kind === 'involves').map((/** @type {any} */ l) => nodes.get(l.from)).filter((/** @type {any} */ n) => n?.kind === 'character').map((/** @type {any} */ n) => n.title);
     const place = (map.links || []).filter((/** @type {any} */ l) => l.to === e.id && l.kind === 'at').map((/** @type {any} */ l) => nodes.get(l.from)).find(Boolean);
     const p = momentPrompt(novel, e.id, {});
-    return { id: e.id, title: e.title, summary: e.summary || '', chapter: e.chapter || '', cast, place: place?.title || '', ok: p.ok, message: p.ok ? '' : /** @type {any} */ (p).message };
+    return { id: e.id, title: e.title, summary: e.summary || '', chapter: e.chapter || '', cast, references: referencesOf(novel, cast).map(r => r.character), place: place?.title || '', ok: p.ok, message: p.ok ? '' : /** @type {any} */ (p).message };
   });
 }
 
@@ -295,7 +343,7 @@ function renderMoment(novel, id, o = {}, deps) {
   const e = ((novel.load('roadmap.json', null) || {}).nodes || []).find((/** @type {any} */ n) => n.id === id) || {};
   const chapter = String(e.chapter || 'Story').split('/').pop().replace(/\.md$/i, '');
   const m = moments(novel).find(x => x.id === id);
-  return render(novel, { kind: 'moment', landscape: true, build: ps => momentPrompt(novel, id, { style: o.style, promptStyle: ps }), dir: `Art/Chapters/${safeName(chapter)}`,
+  return render(novel, { kind: 'moment', landscape: true, refs: referencesOf(novel, m?.cast || []), build: ps => momentPrompt(novel, id, { style: o.style, promptStyle: ps }), dir: `Art/Chapters/${safeName(chapter)}`,
     side: { eventId: id, title: e.title, chapter: e.chapter, cast: m?.cast || [] } }, o, deps);
 }
 
@@ -385,4 +433,4 @@ function setReference(novel, file) {
   return `${dir}/ref.png`;
 }
 
-module.exports = { templates, catalog, modelsFor, fill, pickModel, resolve, runnable, portraitPrompt, refusal, renderPortrait, moments, momentPrompt, renderMoment, coverPrompt, renderCover, tallSize, pickUpscaler, pngSize, gallery, setReference, STYLES, NEGATIVE };
+module.exports = { withReferences, referencesOf, templates, catalog, modelsFor, fill, pickModel, resolve, runnable, portraitPrompt, refusal, renderPortrait, moments, momentPrompt, renderMoment, coverPrompt, renderCover, tallSize, pickUpscaler, pngSize, gallery, setReference, STYLES, NEGATIVE };

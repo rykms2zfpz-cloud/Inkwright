@@ -19,9 +19,9 @@ function frame(text) {
 }
 
 /**
- * @param {{ argv?: string[], models?: Record<string, string[]>, fail?: boolean, hang?: boolean | ((workflow: any) => boolean), steps?: number, vramFree?: number, video?: boolean }} [o]
+ * @param {{ argv?: string[], models?: Record<string, string[]>, fail?: boolean, hang?: boolean | ((workflow: any) => boolean), steps?: number, vramFree?: number, video?: boolean, nodes?: string[] }} [o]
  */
-export async function fakeComfy({ argv = ['main.py'], models = {}, fail = false, hang = false, steps = 3, vramFree = 11e9, video = false } = {}) {
+export async function fakeComfy({ argv = ['main.py'], models = {}, fail = false, hang = false, steps = 3, vramFree = 11e9, video = false, nodes = [] } = {}) {
   const calls = { prompts: [], interrupts: 0, frees: [], uploads: [], log: [] };
   const sockets = new Map();   // clientId -> socket
   const history = {};
@@ -39,6 +39,7 @@ export async function fakeComfy({ argv = ['main.py'], models = {}, fail = false,
     .map(([k, [field, list]]) => [k, { input: { required: { [field]: k === 'UNETLoader' ? ['COMBO', { options: list }] : [list, {}] } } }]));
   for (const k of ['KSampler', 'CLIPTextEncode', 'EmptyLatentImage', 'VAEDecode', 'SaveImage', 'LoadImage', 'EmptySD3LatentImage', 'ImageUpscaleWithModel']) objectInfo[k] = { input: { required: {} } };
   // the nodes of the Wan 2.2 clip workflow, in a ComfyUI new enough to have them
+  for (const k of nodes) objectInfo[k] ??= { input: { required: {} } };
   if (video) for (const k of ['LoraLoaderModelOnly', 'ModelSamplingSD3', 'WanImageToVideo', 'KSamplerAdvanced', 'CreateVideo', 'SaveVideo']) objectInfo[k] = { input: { required: {} } };
 
   const send = (id, msg) => { const s = sockets.get(id); if (s && !s.destroyed) s.write(frame(JSON.stringify(msg))); };

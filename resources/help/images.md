@@ -39,6 +39,15 @@ Inkwright only paints:
 
 If a character can't be painted, the reason is shown next to their name.
 
+## Story moments
+Events from your Roadmap can become pictures. People are described by their age and look, never named, and chapters
+marked explicit are left out.
+
+**Reference pictures.** In the Gallery, **Use as reference** makes a portrait the face of that character. When a
+moment has characters with a reference picture and **FLUX.2 [klein] 4B** is installed (about 8 GB, Apache-2.0, in
+**Models for this style**), Inkwright gives it up to three reference pictures, so the people look the same in every
+scene. The picture note lists which references were used. Without that model the people are described only.
+
 ## The graphics card
 One big job at a time: before a picture is painted, your local writer model is unloaded from the graphics card, and
 ComfyUI is emptied afterwards, so writing and painting never fight over memory.

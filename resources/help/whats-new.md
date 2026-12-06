@@ -1,5 +1,8 @@
 # What's new
 
+## 0.13.0
+- **Reference pictures in story moments**: when a character has a reference picture and FLUX.2 [klein] 4B is installed (Images › Models), a story moment keeps their face. Without it, people are described as before.
+
 ## 0.12.0
 - **Series look** in Book › Cover studio: save one look for a whole series (series name, title colour, position and size, art style) and give it to every book, each with its own accent colour. Inkwright tells you when a cover drifts from the series, and the **Series overview** shows all the covers side by side.
 - **A+ content** in Book: your pictures cut to the A+ module sizes KDP gives (wide banner, single and three images), under 2 MB at 300 DPI, and a check of your A+ text against KDP's rules (no prices, "free", "#1", links …).
