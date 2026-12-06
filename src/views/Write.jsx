@@ -60,6 +60,7 @@ export default function Write({ ctx }) {
       if (target === 'binder') { setBinderClosed(false); setBinderOpen(true); } else setBinderOpen(false);
       if (target === 'inspector') setInspectorClosed(false);
       if (target === 'local-draft') { setInspectorClosed(false); setTab('next'); }
+      if (target === 'prose-check') { setInspectorClosed(false); setTab('style'); }
     };
     window.addEventListener('tour:reveal', onReveal);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('tour:reveal', onReveal); };

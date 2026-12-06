@@ -43,6 +43,16 @@ export const TOURS = [
       { id: 'rules', view: 'plan', target: 'reconcile', title: 'Your rules come last', body: 'Ideas are made without your rules, so a rule never kills a good idea. “Check against my rules” then finds each conflict and offers two fixes: change the new idea a little, or change the old rule. Nothing changes until you pick.' },
     ],
   },
+  {
+    id: 'models',
+    title: 'Pick and compare models',
+    steps: [
+      { id: 'recommend', view: 'settings', target: 'recommend', title: 'What fits on this PC', body: 'Inkwright looks at your graphics card and suggests a writer and a helper that fit, with room for the story so far. Bigger models are marked “slow”. One click downloads a model with its best settings. If you earn money with your book, models with a non-commercial license are hidden.' },
+      { id: 'bakeoff', view: 'settings', target: 'bakeoff', title: 'Choose by reading', body: 'The voice bake-off has 2 to 4 models write the same scene twice. You read them in pairs without knowing which model wrote which (keys A, B, T for a tie). The names show at the end, with a rating that builds up over all your bake-offs. One click makes the winner your writer.' },
+      { id: 'kobold', view: 'settings', target: 'kobold', title: 'KoboldCpp (optional)', body: 'If you use KoboldCpp, it can write the prose instead of Ollama. Its samplers stop repeated phrases and ban typical AI phrases while it writes. Ollama still runs the helper. Explicit scenes only go to a KoboldCpp on this PC.' },
+      { id: 'prose', view: 'write', target: 'prose-check', title: 'Prose check', body: 'The Style tab now shows a prose check for the open chapter: a slop score (typical AI words and phrases per 1,000 words; under 8 is fine), how much repeats, and the phrases it found. It is a hint, not a grade.' },
+    ],
+  },
 ];
 
 /**

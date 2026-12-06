@@ -96,10 +96,10 @@ function LocalModels({ ctx }) {
         <button onClick={() => setAdvise(a => !a)} aria-expanded={advise}>{advise ? 'Hide recommendations' : 'Recommend models for my PC'}</button>
         {advise && <ModelAdvisor ctx={ctx} />}
       </div>
-      {ai?.ollama?.running && <details className="advisor-box" data-tour="bakeoff">
+      <details className="advisor-box" data-tour="bakeoff">
         <summary>Voice bake-off: compare models by reading</summary>
-        <BakeOff ctx={ctx} />
-      </details>}
+        {ai?.ollama?.running ? <BakeOff ctx={ctx} /> : <p className="muted small">Start Ollama first: the bake-off compares the models on this PC.</p>}
+      </details>
       <div className="status-box">
         {!ai ? <p>Checking…</p> : !ai.ollama?.running ? (
           <>

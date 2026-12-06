@@ -91,7 +91,7 @@ export function StylePanel({ flags, lintIssues, stats, prose, onPick, onFix, onI
         <span>{fmt(stats.words)} words</span><span>{stats.readingMinutes} min read</span><span>⌀ sentence {stats.avgSentence}{stats.targets.sentenceMin ? ` (aim ${stats.targets.sentenceMin}–${stats.targets.sentenceMax})` : ''}</span>
         <span>one-liners {stats.oneLinerShare}%{stats.targets.oneLinerMin ? ` (aim ${stats.targets.oneLinerMin}–${stats.targets.oneLinerMax})` : ''}</span><span>dialogue {stats.dialogueShare}%</span>
       </div>}
-      {prose && prose.words > 0 && <ProseCheck p={prose} />}
+      <ProseCheck p={prose} />
       {!flags.length && <p className="muted">No style flags. Nice.</p>}
       {Object.entries(groups).map(([cat, fs]) => (
         <details key={cat} open={fs.length < 8}>
@@ -116,6 +116,7 @@ export function StylePanel({ flags, lintIssues, stats, prose, onPick, onFix, onI
 
 /** The chapter's prose-eval numbers (the same metrics as the bake-off and the CI harness; ADR 012). */
 function ProseCheck({ p }) {
+  if (!p || !p.words) return <p className="muted small" data-tour="prose-check">Prose check: open a chapter with text.</p>;
   const items = [...p.slopPhrases.map(h => `“${h.phrase}”${h.count > 1 ? ` ×${h.count}` : ''}`), ...p.slopWords.map(w => `${w.word}${w.count > 1 ? ` ×${w.count}` : ''}`)];
   return (
     <details className="prose-check" data-tour="prose-check" open={p.flags.length > 0}>
