@@ -82,12 +82,19 @@ export default function AISetup({ ctx, compact }) {
           ) : (
             <>
               <p className="ok">✓ Ollama {ai.ollama.version} is running.</p>
-              <label className="row">Model
+              <label className="row">Writer model
                 <select value={settings.ollamaModel} onChange={e => saveSettings({ ollamaModel: e.target.value }).then(refreshAI)}>
                   <option value="">Pick a model…</option>
                   {(ai.ollama.models || []).map(m => <option key={m.name || m} value={m.name || m}>{m.name || m}</option>)}
                 </select>
               </label>
+              <label className="row">Helper model
+                <select data-tour="helper-model" value={settings.helperModel || ''} onChange={e => saveSettings({ helperModel: e.target.value }).then(refreshAI)}>
+                  <option value="">Same as the writer (no switching)</option>
+                  {(ai.ollama.models || []).map(m => <option key={m.name || m} value={m.name || m}>{m.name || m}</option>)}
+                </select>
+              </label>
+              <p className="small">The helper runs the safety and continuity checks. Only one model fits on the graphics card at a time, so a different helper means a short pause each time Inkwright switches; the job shows how long it took.</p>
               {(ai.ollama.details || []).length > 0 && <details className="ollama-models">
                 <summary>On this PC ({ai.ollama.details.length})</summary>
                 {ai.ollama.details.map(m => {
