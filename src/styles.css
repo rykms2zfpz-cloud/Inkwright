@@ -570,3 +570,8 @@ blockquote.notice { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var
 .clip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
 .clip-grid figure { margin: 0; }
 .clip-grid video { width: 100%; border-radius: 6px; background: #000; }
+
+/* Settings › Crash reports (M11) */
+.crash-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+.crash-list .row { justify-content: space-between; }
+.crash-text { white-space: pre-wrap; word-break: break-word; font-size: 12px; background: var(--panel2); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; max-height: 260px; overflow: auto; }

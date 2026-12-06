@@ -13,6 +13,38 @@ const UPD_TEXT = {
   error: u => `Couldn’t check for updates: ${u.message}`,
 };
 
+/** Crash reports (M11, ADR 025): kept on this PC only, redacted; the author looks at them, copies one or deletes them. */
+function CrashReports() {
+  const [list, setList] = useState(/** @type {any[] | null} */ (null));
+  const [open, setOpen] = useState(/** @type {{ id: string, text: string } | null} */ (null));
+  const [copied, setCopied] = useState('');
+  useEffect(() => { call('crash.list').then(setList).catch(() => setList([])); }, []);
+  const show = async id => { if (open?.id === id) { setOpen(null); return; } setOpen({ id, text: await call('crash.text', id) }); };
+  return (
+    <section className="card" data-tour="crash-reports">
+      <h2>Crash reports</h2>
+      <p className="muted small">When something goes wrong, Inkwright keeps a short report <b>on this PC only</b>. Folder paths, your user name, keys, e-mail addresses and text from your book are removed first. Nothing is sent anywhere: to report a bug, copy a report and paste it into a GitHub issue or an e-mail.</p>
+      {list === null ? <p className="muted small">Loading…</p> : !list.length ? <p className="muted small">No crash reports. Good.</p> : (
+        <>
+          <ul className="crash-list">
+            {list.map(r => (
+              <li key={r.id}>
+                <div className="row">
+                  <span className="small"><b>{new Date(r.at).toLocaleString()}</b> · {r.kind} · {r.message.slice(0, 90)}</span>
+                  <button className="small" aria-expanded={open?.id === r.id} onClick={() => show(r.id)}>{open?.id === r.id ? 'Hide' : 'Look at it'}</button>
+                  <button className="small" onClick={async () => { await call('crash.copy', r.id); setCopied(r.id); setTimeout(() => setCopied(''), 2000); }}>{copied === r.id ? 'Copied' : 'Copy'}</button>
+                </div>
+                {open?.id === r.id && <pre className="crash-text" aria-label="The report, exactly as it would be shared">{open.text}</pre>}
+              </li>
+            ))}
+          </ul>
+          <button onClick={async () => { setList(await call('crash.clear')); setOpen(null); }}>Delete all reports</button>
+        </>
+      )}
+    </section>
+  );
+}
+
 export default function Settings({ ctx }) {
   const { settings, saveSettings, refreshAI } = ctx;
   const [version, setVersion] = useState('');
@@ -89,6 +121,7 @@ export default function Settings({ ctx }) {
           <span className="muted small">{UPD_TEXT[upd.state]?.(upd) || ''}</span>
         </div>
       </section>
+      <CrashReports />
       <p className="muted small">Inkwright {version}</p>
     </div>
   );
