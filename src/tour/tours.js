@@ -22,6 +22,17 @@ export const TOURS = [
       { id: 'help', target: 'help', title: 'Help', body: 'Press F1 for the help page of the view you are in. You can restart this tour from Help at any time. That’s it: open your own novel from the Library when you’re ready.' },
     ],
   },
+  {
+    id: 'local-writer',
+    title: 'Write with your local model',
+    steps: [
+      { id: 'models', view: 'settings', target: 'local-models', title: 'Your local writer', body: 'Besides Claude, a model on this PC (through Ollama) can write the prose. Pick a writer model here. A helper model is optional: it runs the safety and continuity checks, and Inkwright shows how long each switch between the two takes.' },
+      { id: 'draft', view: 'write', target: 'local-draft', title: 'Claude directs, your local model writes', body: 'Claude plans the scene cards from your notes and plan; it never sees the prose. Your local model writes each scene in short beats. Explicit scenes stay on this PC, and every scene is checked for any hint of a minor before and after writing: if in doubt, it stops.' },
+      { id: 'open', view: 'write', target: 'local-draft', waitFor: 'draft-opened', title: 'Review a draft', body: 'Nothing goes into your book by itself. This sample novel has a draft waiting: click Review next to “The Plate Under the Weed”.' },
+      { id: 'review', target: 'draft-review', title: 'Accept or reject each part', body: 'Accept the parts you like and reject the rest (Accept all and Reject all help). When every part is decided, “Put into a new chapter” adds only the accepted parts. You can close this and come back later; the draft waits.' },
+      { id: 'disclosure', view: 'publish', target: 'ai-disclosure', title: 'Who wrote what', body: 'Inkwright counts, character by character, what came from AI and what you wrote or changed. Royal Road, Amazon KDP and Scribble Hub ask about AI use; this tab gives you the numbers. Inkwright never posts anything for you.' },
+    ],
+  },
 ];
 
 /**

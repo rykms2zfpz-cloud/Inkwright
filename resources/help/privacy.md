@@ -11,4 +11,7 @@ Claude's rules don't allow sexually explicit content, and it is your own Claude 
 - From then on, no text from that chapter (or its older versions in History) is sent to Claude, not even a copied passage. The step stops with a message instead.
 - Explicit chapters only go to Ollama running on this PC, with a model you downloaded (never a cloud model).
 
+## Minors are never in sexual scenes
+Before and after a sexual scene is written, Inkwright checks three ways that no character in it is, or could be, under 18: the ages in your Story Bible, the words in the scene card and the text, and a check by the local helper model. If anything is unclear (a missing age, for example) it stops and tells you what to fix. The same check runs again before an export. This check cannot be turned off.
+
 See also: [Setting up the AI](ai-setup.md).

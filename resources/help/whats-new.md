@@ -1,5 +1,13 @@
 # What's new
 
+## 0.4.0
+- **Draft with the local writer:** Claude plans the scenes, the model on your PC writes the prose. Explicit scenes never leave your PC.
+- **Review drafts** part by part: accept or reject, then put the accepted parts into a new chapter.
+- **Helper model:** a second local model for the safety and continuity checks, with the switch time shown.
+- **AI disclosure** in Publish: how much of each chapter came from AI, with hints for Royal Road, KDP and Scribble Hub.
+- **Safety:** sexual scenes are checked for any hint of a minor before and after writing and before every export.
+- New tour chapter: **Write with your local model**.
+
 ## 0.3.0
 - **Dark mode** that follows Windows, with a quick switch in the menu.
 - **Works at every window size:** an icon menu for narrow windows, a slide-out chapter list, and **Ultrawide mode** with four columns on 21:9 monitors.

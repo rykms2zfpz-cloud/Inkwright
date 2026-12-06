@@ -6,6 +6,8 @@ import { call, fmt } from '../api.js';
 export default function DraftReview({ id, ctx, onClose }) {
   const [d, setD] = useState(null);
   const [busy, setBusy] = useState(false);
+  // the tour step "Review a draft" moves on once the review is open
+  useEffect(() => { if (d) window.dispatchEvent(new Event('tour:draft-opened')); }, [!!d]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { call('draft.get', id).then(setD).catch(e => { ctx.notify(e.message, 'error'); onClose(); }); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!d) return null;

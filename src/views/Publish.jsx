@@ -60,6 +60,12 @@ export default function Publish({ ctx }) {
   const [noteFor, setNoteFor] = useState(null);
   const [tab, setTab] = useState('schedule');
   const load = () => call('publish.plan').then(setP);
+  // the tour opens the AI disclosure tab while it talks about it
+  useEffect(() => {
+    const onReveal = (/** @type {Event} */ e) => { if (/** @type {CustomEvent} */ (e).detail === 'ai-disclosure') setTab('ai'); };
+    window.addEventListener('tour:reveal', onReveal);
+    return () => window.removeEventListener('tour:reveal', onReveal);
+  }, []);
   useEffect(() => { load(); call('publish.platforms').then(setPlatforms); call('publish.notes').then(setNotes); }, []);
   if (!p) return <div className="page">Loading…</div>;
   const s = p.schedule;

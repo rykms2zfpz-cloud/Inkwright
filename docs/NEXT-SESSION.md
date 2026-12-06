@@ -1,4 +1,8 @@
-# Next session: start M4 (written 2026-12-06)
+# Next session: M4 is done, start M5 (written 2026-12-06)
+
+**Update (end of M4):** M4 is complete and merged (PRs #6–#10; see HANDOFF 0.5). The sections below about M4 are
+kept for reference. Next is M5 (HANDOFF Part 7.2): 8-card brainstorm, merge with `keptFrom`/`droppedDetails`,
+decision history, blind mode.
 
 ## Where things stand
 | Branch | What | State |
@@ -19,7 +23,7 @@ tutorial engine (sample novel *The Keeper's Light* + replay provider, tour "Find
 (F1, What's new), lazy-loaded views with a size budget, reload restore, Ollama info in Settings › AI, E2E in CI.
 
 ## Small open points
-- `resources/help/whats-new.md` already says **0.3.0**; `package.json` is still 0.2.0. Bump it when releasing.
+- `package.json` is now 0.4.0, matching What's new. Nothing is released yet.
 - The test novel `C:\Users\timlu\Documents\Novels\Untitled novel` no longer exists (only "TBD" is in the recent
   list). Ask the author which test novel to use; until then use temp copies or the bundled sample novel. Never
   create or change anything in the Novels folder without asking.

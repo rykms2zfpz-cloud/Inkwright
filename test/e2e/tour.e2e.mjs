@@ -70,3 +70,31 @@ test('in a narrow window the tour opens the hidden chapter list itself', async (
     await expect(page.locator('[data-tour="binder"]')).toBeHidden();   // the slide-out closes again afterwards
   } finally { await app.close(); }
 });
+
+// M4 step 6 (HANDOFF 16.4): the "Write with your local model" chapter runs end to end on the sample novel, including
+// opening the sample draft's review by doing it.
+test('tour chapter "Write with your local model" runs end to end, the review opens by doing it', async () => {
+  const { app, page, userData } = await launch({ width: 1600, height: 960 });
+  try {
+    await page.keyboard.press('Control+K');
+    await page.keyboard.type('Tour: Write with');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.titlebar .tb-novel')).toHaveText('The Keeper’s Light');
+    const card = page.locator('.tour-card');
+    const total = Number((await page.locator('.tour-count').textContent()).match(/of (\d+)/)[1]);
+    for (let i = 1; i <= total; i++) {
+      await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
+      await expect(card).not.toContainText('not open right now');
+      await expect(page.locator('.tour-hole')).toBeVisible();
+      if (await card.getByText('Try it, or').isVisible()) {
+        await page.locator('[data-tour="local-draft"]').getByRole('button', { name: 'Review' }).click();   // the tour overlay lets clicks through
+        await expect(page.getByRole('dialog', { name: /Review draft The Plate Under the Weed/ })).toBeVisible();
+      } else {
+        if (i === 4) { await page.waitForTimeout(250); await page.screenshot({ path: 'test-results/tour-draft-review.png' }); }
+        await card.getByRole('button', { name: i === total ? 'Finish' : 'Next' }).click();
+      }
+    }
+    await expect(page.getByTestId('tour')).toBeHidden();
+    await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8')).tour?.['local-writer']).toBe('done');
+  } finally { await app.close(); }
+});
