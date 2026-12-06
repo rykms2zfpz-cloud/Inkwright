@@ -1,0 +1,23 @@
+{
+  "about": "Golden scene cards for the prose-eval harness (HANDOFF Part 4 P2 #11). Fixed seeds so a model's output can be compared run to run. Genres and moods vary on purpose: quiet, action, dialogue, dark, comic, romance, mystery.",
+  "rules": "You are writing a web serial in close third person, past tense. Concrete senses over abstractions. Vary sentence length. Dialogue in plain double quotes. No summaries, no morals, no recaps.",
+  "codex": [
+    { "name": "Marrow", "text": "A lamp-keeper in his fifties. Quiet, stubborn, keeps his memories (they are not taken by the light).", "wrong": ["Marow", "Morrow"] },
+    { "name": "Tidewarden", "text": "The city's keeper of the ledger of lit lamps. Never seen in person; speaks through clerks.", "wrong": ["Tide Warden"] },
+    { "name": "Ilse", "text": "Marrow's niece, nineteen, a courier on the canal boats. Fast-talking, brave, bad at lying.", "wrong": ["Ilsa", "Elise"] }
+  ],
+  "cards": [
+    { "id": "lamp-quiet", "seed": 101, "words": 350, "mood": "quiet", "card": "Night. Marrow trims the green lamp alone in the tower and notices the ledger page has a new line he did not write.", "next": "He decides to say nothing to Ilse.", "recent": "The tower stairs were wet again." },
+    { "id": "canal-chase", "seed": 102, "words": 400, "mood": "action", "card": "Ilse races a clerk's boat through the flooded market to deliver a sealed letter before the bell.", "next": "She arrives, soaked, a minute late.", "recent": "The bell tower began its first toll." },
+    { "id": "clerk-dialogue", "seed": 103, "words": 400, "mood": "dialogue", "card": "A clerk questions Marrow about the extra line in the ledger. Marrow answers with as few words as possible.", "next": "The clerk leaves a receipt on the table.", "recent": "\"You keep a tidy tower,\" the clerk said." },
+    { "id": "grief-dark", "seed": 104, "words": 350, "mood": "dark", "card": "Marrow visits the grave of the last keeper, who forgot his own name before he died.", "next": "Marrow writes his name inside his coat.", "recent": "The cemetery was below the waterline now." },
+    { "id": "market-comic", "seed": 105, "words": 350, "mood": "comic", "card": "Ilse tries to haggle for a lantern wick with a vendor who only accepts payment in gossip.", "next": "She pays with a rumour about the Tidewarden.", "recent": "The wick seller wore three hats." },
+    { "id": "first-meeting", "seed": 106, "words": 400, "mood": "romance", "card": "Ilse meets a boat-mender who fixes her hull for free and refuses to explain why.", "next": "She finds a note tucked into the new boards.", "recent": "The leak had been getting worse for a week." },
+    { "id": "ledger-mystery", "seed": 107, "words": 400, "mood": "mystery", "card": "Marrow compares old ledger pages and finds the same handwriting from forty years apart.", "next": "He tears one page out and hides it.", "recent": "The archive smelled of salt and paste." },
+    { "id": "storm-tower", "seed": 108, "words": 400, "mood": "tense", "card": "A storm breaks the tower's shutters while the green lamp is lit; Marrow must keep it burning.", "next": "The lamp holds, but his hand is burned.", "recent": "The first shutter went at midnight." },
+    { "id": "family-supper", "seed": 109, "words": 350, "mood": "warm", "card": "Marrow and Ilse share a cramped supper; she notices he repeats a story he told yesterday.", "next": "She says nothing and washes the bowls.", "recent": "There were two bowls and one spoon." },
+    { "id": "rooftop-escape", "seed": 110, "words": 400, "mood": "action", "card": "Ilse escapes two wardens across wet rooftops with the torn ledger page in her teeth.", "next": "She drops into a laundry boat.", "recent": "The roof tiles were looser than they looked." },
+    { "id": "confession", "seed": 111, "words": 400, "mood": "dialogue", "card": "Marrow tells Ilse the truth about what lighting the lamp costs. She argues.", "next": "They agree on one more night.", "recent": "\"Sit down,\" Marrow said. \"Not there. Here.\"" },
+    { "id": "dawn-after", "seed": 112, "words": 300, "mood": "quiet", "card": "Dawn after the storm. The city counts its lamps; one is missing from the ledger.", "next": "Marrow smiles for the first time in the book.", "recent": "The water went down slowly, street by street." }
+  ]
+}

@@ -10,3 +10,4 @@ release/
 lefthook-local.yml
 test-results/
 playwright-report/
+tools/prose-eval/results/

@@ -28,6 +28,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - run: npm run prose-eval
       - run: npm run build
       - run: node scripts/budget.mjs
       - run: npm audit --omit=dev --audit-level=high
