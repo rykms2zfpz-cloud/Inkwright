@@ -1,4 +1,4 @@
-# Next session: finish M7, then M8–M11 (written 2026-12-06, evening)
+# Next session: M8 (ComfyUI), then M9–M11 (updated 2026-12-06, end of M7)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -26,42 +26,19 @@
 ## Where things stand
 | What | State |
 |---|---|
-| M0–M6 | merged into `main` (PRs #1–#13). M6 = recommender, KoboldCpp, prose-eval (`npm run prose-eval` in CI), bake-off |
-| M7 parts 1–2 | branch `m7-continuity`, pushed; open a PR from it if none exists yet, merge when green |
-| Tests | 284 unit tests, 31 E2E, `npm run check` green |
-
-**M7 done so far** (ADR numbers reserved: 013 continuity, 014 codex + Context Inspector; the ADR files are not
-written yet):
-- `electron/core/continuity.cjs`: typed ledger v2 in `.margin/inkwright/continuity.json` (entities with
-  aliases/status/fields, snapshots, days, issues), diffs `{entityId, field, from, to, evidenceQuote, chapter}` waiting
-  for approval, `afterChapter`, `decideAndSync` (also corrects the v1 `ledger.json`), `updateEntity`, `setMain`, and
-  validators: arithmetic, rule bounds, status window vs ledger, near-miss names, day order, dead/absent acting.
-  Fixture: `test/fixtures/continuity/` (an errors chapter and a clean twin that must raise nothing).
-- Hooked into `pipeline.save` (BOOK_SCHEMA ledger items now have `quote`; deaths are `stat: "status"`) and
-  `staging.land`.
-- `electron/core/codex.cjs`: entries with aliases, activation, priority, tokenBudget, progressions; Aho–Corasick
-  `scan`, `select` with reasons; the store is `.margin/inkwright/codex.json`, seeded from the roadmap and plan. The
-  director uses it and reports every beat call through `onContext` (saved to `.margin/inkwright/context-log.json`).
-- UI (`src/components/ContinuityPanels.jsx`): ContinuityBox in Write next (data-tour `continuity`), Codex tab
-  (`codex`), Context tab (`context-inspector`). E2E: `test/e2e/continuity.e2e.mjs`.
+| M0–M7 | merged into `main` (PRs #1–#15). M7 = continuity v2, private local summaries, codex v2, Context Inspector |
+| Tests | 292 unit tests, 32 E2E, `npm run check` green |
+| This PC | Ollama with mistral-nemo:12b, qwen3:14b, cydonia (24B); used live to check the local summaries |
 
 ## Next steps
-1. **Finish M7:**
-   - Summaries: a non-explicit local summary per chapter ("plot events and character state changes in 3–6
-     sentences, no sexual detail", HANDOFF Part 4 P0 / line ~328) via the local helper, stored in the chapter log
-     with `summarySource: 'local'`. Use it for explicit chapters instead of anything Claude would see. Test with a
-     fake chat.
-   - Tour chapter "Keep the story straight" (steps: continuity, codex, context-inspector; add Write.jsx `tour:reveal`
-     cases, already done for these 3 targets) + a tour E2E like the M6 one.
-   - Help (`write.md`: Continuity, Codex, Context Inspector), What's new 0.7.0, package 0.7.0, ADRs 013 and 014,
-     HANDOFF 0.5 "M7 done", update this file. Then the PR and merge.
-2. **M8 ComfyUI** (HANDOFF Part 5 and line ~421): detect, install, portraits, moments, gallery; GPU queue that
-   unloads Ollama first. Done when the fake-ComfyUI end-to-end test passes. Develop against the real ComfyUI on this PC (find where it is
-   installed first); tests use a fake ComfyUI server. Ask the author before installs and model downloads (check licenses: FLUX.1-dev is non-commercial, so it is hidden when monetizing).
-3. **M9** cover studio + KDP export (scenario 13: size calculator against KDP examples, license block).
-4. **M10** publishing v2 (release planner, Stub Planner, compliance), video clips, overnight mode that survives a
+1. **M8 ComfyUI** (HANDOFF Part 5 and line ~421): detect, install, portraits, moments, gallery; GPU queue that
+   unloads Ollama first. Done when the fake-ComfyUI end-to-end test passes. Develop against the real ComfyUI on this
+   PC (find where it is installed first); tests use a fake ComfyUI server. Ask the author before installs and model
+   downloads (check licenses: FLUX.1-dev is non-commercial, so it is hidden when monetizing).
+2. **M9** cover studio + KDP export (scenario 13: size calculator against KDP examples, license block).
+3. **M10** publishing v2 (release planner, Stub Planner, compliance), video clips, overnight mode that survives a
    forced restart.
-5. **M11** accessibility audit (axe), perf budgets (1M-word fixture), opt-in crash reports. Signing (SignPath)
+4. **M11** accessibility audit (axe), perf budgets (1M-word fixture), opt-in crash reports. Signing (SignPath)
    stays a to-do for the author.
 Every milestone needs tour steps, help pages and What's new (HANDOFF Part 16.4).
 

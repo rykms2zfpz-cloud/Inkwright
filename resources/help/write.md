@@ -26,6 +26,37 @@ In **Write next**, **Draft with the local writer** lets Claude plan the scene ca
 - Close the review at any time; the draft waits. **Discard** throws it away.
 - Scenes marked explicit are only written by the local model and are checked for any hint of a minor before and after writing. See [Privacy](privacy.md).
 
+## Continuity
+**Write next** has a **Continuity** box. After each chapter Inkwright checks the facts it tracks, without any AI:
+numbers that don't add up (gold, levels, stats), values outside your rules, a dead or absent character who acts,
+a name that is almost right ("Firebolt" instead of "Fire Bolt"), and days out of order.
+
+- Changes to the ledger (someone gains a level, loses gold, dies) wait in the box until you **Approve** or **Reject**
+  them. Each shows the sentence from the chapter that proves it.
+- **Check the open chapter** runs the checks on the chapter you are reading. Tick "flashback" for a chapter set in
+  the past, so the day order is not checked.
+- **Characters and things** lists everyone the ledger knows, with their status and numbers. **Main** marks your
+  main character.
+- Every new chapter also gets a short **summary** (3–6 sentences) written by your local helper model on this PC. For
+  a chapter marked explicit, this summary is the only thing about it Claude ever sees; it never contains sexual
+  detail. If the local model is not running, the old summary stays.
+
+## Codex
+The **Codex** tab holds what the writer must know about each character, place, item and piece of lore.
+
+- **Aliases** are other names for the same entry ("Teo" for "Teodor Hale"). Separate them with commas.
+- **Activation:** *mention* sends the entry to the writer only when its name or an alias comes up in the scene;
+  *always* sends it every time; *manual* never sends it by itself.
+- **Priority** decides what goes in first when space is short; **token budget** caps how long the entry may be.
+- **Progressions** change an entry from a chapter on, one per line: `12: She has lost her left hand.`
+- New characters and places from your plan and roadmap are added by themselves. Your own edits always win.
+
+## Context Inspector
+The **Context** tab shows what the local writer saw for each beat it wrote: every part of the prompt (rules, scene
+card, codex, summary, your sample passages, recent prose) with its size in tokens, and why each codex entry was
+picked or left out. No prose is kept there. **Show what would be included** previews the codex for the open
+chapter. Use it when the writer forgets something: you'll see whether it was ever told.
+
 ## Ultrawide
 On a 21:9 monitor the Write view becomes four columns: chapters, the page, the scene's context and the AI tools. Switch it with **Layout** in the status bar.
 

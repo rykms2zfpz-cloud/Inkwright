@@ -64,6 +64,14 @@ test("M6 features are in the AI setup and Style help, and What's new 0.6.0 match
   for (const f of ['Recommend models for my PC', 'Voice bake-off', 'KoboldCpp', 'non-commercial', 'license']) expect(ai).toContain(f);
   expect(read('style')).toContain('Prose check');
   const wn = read('whats-new');
-  expect(latestVersion(wn)).toBe('0.6.0');
-  expect(JSON.parse(fs.readFileSync('package.json', 'utf8')).version).toBe('0.6.0');
+  expect(wn).toContain('## 0.6.0');
+});
+
+test("M7 features are in the Write help, and What's new 0.7.0 matches package.json", () => {
+  const w = read('write');
+  for (const f of ['## Continuity', '## Codex', '## Context Inspector', 'Approve', 'alias', 'summary', 'on this PC']) expect(w).toContain(f);
+  const wn = read('whats-new');
+  expect(latestVersion(wn)).toBe('0.7.0');
+  for (const f of ['Continuity', 'Codex', 'Context Inspector', 'Keep the story straight']) expect(wn).toContain(f);
+  expect(JSON.parse(fs.readFileSync('package.json', 'utf8')).version).toBe('0.7.0');
 });
