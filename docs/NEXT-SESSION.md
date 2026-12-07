@@ -1,4 +1,4 @@
-# Next session: after 1.0.0 (updated 2026-12-07)
+# Next session: after 1.0.1 and its review (updated 2026-12-07)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -21,6 +21,9 @@
 - Wait for CI with `gh pr checks N --watch --interval 30` in the background.
 - Tooling traps: Bash heredocs mangle backslashes; use the Edit/Write tools or a node script in the scratchpad. In
   PowerShell, pass PR bodies with `--body-file` (quotes inside `--body` break the arguments). Some files are CRLF.
+  Windows PowerShell 5.1 `Set-Content -Encoding utf8` and `Add-Content -Encoding utf8` write a byte-order mark: don't
+  use them on repo files (use the Edit/Write tools or `[IO.File]::WriteAllText`). Commit messages: write the file in
+  Bash (`printf ... > /tmp/m.txt; git commit -F /tmp/m.txt`), not PowerShell.
 - **AppData trap:** Claude runs as a Store (MSIX) app, so commands started from this session see a private copy of
   `%APPDATA%` (in `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming`) mixed with the real one, and the registry
   is virtualized too. To look at or change the author's real Inkwright profile or the real install, start the
@@ -36,13 +39,24 @@
 | Later polish | series look (ADR 026, #32), image bake-off (ADR 027, #33), A+ content (ADR 028, #34) |
 | 1.0 work | reference-picture scenes with FLUX.2 [klein] 4B (ADR 029, #35), first-start check of the programs on this PC with one-click winget installs (ADR 030, #36), Story graph + Obsidian notes in `Story Notes/` (ADR 031, #37), dead-code cleanup (#38), design touch-up (#39), setup check reads `extra_model_paths.yaml` (#40) |
 | Release | **1.0.1** on GitHub Releases (unsigned NSIS installer): downloads in their own job lane, the tour offered first, downloads ask first, dev copies use the taskbar id `app.inkwright.dev` (ADR 032, #43). 1.0.0 was Installed fresh on the author's PC; the old profile was renamed, not deleted |
-| Tests | about 430 unit tests, 50 E2E (+ `npm run perf`), `npm run check` green |
+| After the 1.0.1 review | agent works on a copy + review of every changed file (ADR 033, #45); minisign check of `latest.yml` before installing an update, active once `resources/update-key.pub` exists (ADR 034, #46); strict types for guard, minorGate and the Ollama provider (#47); README for 1.0 + GitHub description/topics (#48); release build in CI on `v*` tags into a draft release, manual run = dry run (#49); 45 merged branches deleted |
+| Tests | about 460 unit tests, 50 E2E (+ `npm run perf`), `npm run check` green |
 | This PC | Ollama 0.40 (mistral-nemo:12b, qwen3:14b, cydonia 24B); ComfyUI 0.44.0 at `E:/StableDiffusion/ComfyUI` (+ models from `E:/StableDiffusion/sd-webui-forge-neo/models` through `extra_model_paths.yaml`: Z-Image Turbo GGUF, Juggernaut XL, Nova Anime XL, Wan 2.2 i2v, upscalers); FLUX.2 klein 4B + flux2-vae in ComfyUI's own models folder (klein works with the `qwen3_4b_fp8_scaled` text encoder); Claude Code is the copy inside the Claude desktop app, and on its own it is **not signed in** (the wizard's "Sign in with Claude" does it) |
 
 Live checks: a temporary `test/e2e/zz-live.e2e.mjs` (temp profile, sample novel), or a node script in the scratchpad
 that calls the electron/ modules (see ADR 029 for the reference-scene check). Delete temporary specs before committing.
 E2E restart tests: kill the whole process tree (`taskkill /T /F`).
 Known ComfyUI quirk (ADR 019): upscaler + Z-Image in one workflow froze ComfyUI 0.44; upscale in a separate job after `/free`.
+
+## Left over from the 1.0.1 review
+- `pipeline.cjs` is not under `tsconfig.strict.json` yet: 168 strict errors of its own, and it pulls in roadmap,
+  checks, novel, voice, catalog and lint (about 400 more). Convert those modules one PR at a time, then add it.
+- **Possible bug in `src/views/Write.jsx` (the reload effect, "Reload when the file changed outside"):** the
+  `novel.load` reply isn't checked against `relRef.current`. If the author switches chapter while it loads, the old
+  chapter's text can land in the editor under the new chapter and be autosaved there (History keeps both). Fix with
+  `if (pending.current || relRef.current !== rel) return;`, after an E2E test that reproduces it (AGENTS rule 4).
+- Accepted Claude agent text doesn't get the after-writing minor-protection check (the export check catches it).
+- The release workflow (`.github/workflows/release.yml`) builds into a draft; publishing needs the signature first.
 
 ## Next steps: post-1.0 work (from a review of HANDOFF against the code, 2026-12-07)
 None of these is started. Ask the author which matter before picking one.
@@ -69,8 +83,12 @@ Every feature needs an ADR, tour steps, help pages and What's new (HANDOFF Part 
 - Decide whether to download Z-Image Turbo for ComfyUI's built-in nodes (12.2 GB; the GGUF one you have already works).
 - Check the license of Nova Anime XL (and other anime checkpoints) before publishing art made with them; the app shows "check before publishing" until then.
 - Before uploading a cover: compare the paperback size with KDP's own cover calculator (the app says so too).
-- SignPath signing (1.0.0 is unsigned, so Windows SmartScreen warns once), auto-merge if wanted, and deleting old merged branches (m2-*, m3-*, m4-*,
-  m5-*, m6-models).
+- **Update signing key (ADR 034):** run `node scripts/update-key.mjs new <file outside the repo>` with
+  `INKWRIGHT_KEY_PASS` set, keep the secret key file and passphrase safe (USB stick / password manager), commit
+  `resources/update-key.pub`. From the next release on: push the tag, let CI build the draft, download `latest.yml`,
+  `node scripts/update-key.mjs sign <key> latest.yml`, upload `latest.yml.minisig`, publish the draft.
+- **2FA on the GitHub account**: until updates are signed, the account is the only thing protecting auto-updates.
+- SignPath signing (1.0.0 is unsigned, so Windows SmartScreen warns once), auto-merge if wanted, (old merged branches were deleted on 2026-12-07).
 
 ---
 

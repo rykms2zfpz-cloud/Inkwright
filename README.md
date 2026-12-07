@@ -71,12 +71,17 @@ Rules for contributors (and AI coding agents) are in [AGENTS.md](AGENTS.md); the
 
 ### Releasing an update
 
-Installed copies look for the latest GitHub Release on startup. To ship a version: bump `version` in `package.json`,
-run `npm run dist`, sign `latest.yml` (see [ADR 034](docs/adr/034-update-signature.md)), and upload the files:
+Installed copies look for the latest GitHub Release on startup. To ship a version, bump `version` in `package.json`,
+merge it, and push a tag. CI (`.github/workflows/release.yml`) builds and tests the installer and puts it in a
+**draft** release. Then sign `latest.yml` (see [ADR 034](docs/adr/034-update-signature.md)), upload the signature
+and publish the draft:
 
 ```powershell
-node scripts/update-key.mjs sign <path-to-your-secret-key>
-gh release create v1.0.2 release\Inkwright-Setup-1.0.2.exe release\Inkwright-Setup-1.0.2.exe.blockmap release\latest.yml release\latest.yml.minisig --title "Inkwright 1.0.2" --notes "What changed"
+git tag v1.0.2; git push origin v1.0.2
+gh release download v1.0.2 --pattern latest.yml --dir signing
+node scripts/update-key.mjs sign <path-to-your-secret-key> signing\latest.yml
+gh release upload v1.0.2 signing\latest.yml.minisig
+gh release edit v1.0.2 --draft=false
 ```
 
 ## Layout of a novel folder
