@@ -267,7 +267,7 @@ export function AgentPanel({ ctx }) {
   const claude = ctx.settings.backend !== 'ollama';
   const running = ctx.job?.status === 'running';
   const load = () => call('agent.review').then(setReview).catch(() => setReview(null));
-  useEffect(() => { load(); }, [ctx.novel?.root]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [ctx.novel?.root]);
   useEffect(() => { if (ctx.job?.kind === 'agent' && ctx.job.status !== 'running') load(); }, [ctx.job?.status, ctx.job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const pending = review?.pending > 0;
   const act = p => p.then(setReview).catch(e => { ctx.notify(e.message, 'error'); load(); });
