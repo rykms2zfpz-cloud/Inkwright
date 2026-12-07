@@ -1,76 +1,93 @@
 # Inkwright
 
-A Windows desktop app for planning, writing, revising and publishing web novels with AI. It brings together the
-Mac apps **Margin** and **Lorewright** and the **Webnovel Writer** web app:
+A Windows desktop app for planning, writing, illustrating and publishing long web novels.
 
-- **Plan** – a brainstorming partner asks one decision at a time (with options and a recommendation), fills your
-  Story Bible, Style Guide and Series Planning as you go, checks the plan for contradictions, and finally tests it
-  against a fantasy writer's craft reference. Works for new novels and for novels you have already started.
-- **Write** – a rich editor (or plain Markdown), with style and canon highlights, notes on passages, full version
-  history, a muse to brainstorm with, "rewrite selection", and a Claude agent that can make changes across files.
-- **Write the next chapter** – plan → draft scene by scene → anti-AI style revision → length fix → continuity pass.
-  The continuity pass keeps a chapter log and a progression ledger (levels, XP, gold… whatever your story tracks),
-  and turns what happened into roadmap proposals and "please confirm" flags. **Auto-write** keeps going until you stop it.
-- **Roadmap** – a node graph and timeline of events, setups/payoffs, characters, places, items and lore, with
-  continuity checks (a dead character acting, a payoff before its setup, setups left open too long…).
-- **Style & voice** – ~20 editing checks that learn from what you fix and ignore, your own rules, standing lessons,
-  and a voice lab: build a profile from your chapters or from books (EPUB/TXT/MD/HTML), score chapters 0–100 against it.
-- **Notes desk** – general notes ("arc 2 drags") get an answer and concrete change cards you apply or skip.
-- **Publish** – copy chapters formatted for Royal Road, Scribble Hub, Wattpad or AO3, a release schedule with buffer,
-  author's notes, daily word goal and streak, and a built-in browser for reader comments.
-- **Book** – export an EPUB e-book and a print-ready PDF (6×9, 5×8, A5…), or a single manuscript file.
+**Claude directs, a local model writes.** Claude (through your own Claude plan) plans the story, breaks each chapter
+into beats, and reviews and checks continuity. A writer model on your own graphics card (Ollama or KoboldCpp) writes
+the prose, beat by beat. You accept or reject every AI change before it lands. Explicit scenes never leave your PC.
 
-Your novel is a plain folder of Markdown files you own. Inkwright's data lives in a hidden `.margin` folder in the
-same format as Margin on the Mac, so a novel opens on both.
+## What it does
 
-## AI: your own Claude, or free local models
+- **Plan**: a brainstorming partner asks one decision at a time (with options and a recommendation) and fills your
+  Story Bible, Style Guide and Series Planning. Brainstorm ideas are checked against your rules afterwards, and every
+  conflict offers two fixes. Works for new novels and novels you have already started.
+- **Write**: a rich or plain Markdown editor with style and canon highlights, notes on passages, full version history,
+  a muse, "rewrite selection", and a Claude agent for changes across many files. The agent works on a copy, and you
+  accept or reject each changed file.
+- **Write the next chapter**: Claude plans the chapter and its beats, the local writer drafts each beat, and you review
+  the draft beat by beat. Only the parts you accept become the chapter. A continuity pass keeps a chapter log and a
+  progression ledger (levels, XP, gold, or whatever your story tracks). **Auto-write** and an **overnight run** keep going
+  until you stop them.
+- **Roadmap and story graph**: a timeline and node graph of events, setups and payoffs, characters, places and lore,
+  with continuity checks. The story graph can also be saved as linked notes you open in Obsidian.
+- **Style and voice**: about 20 editing checks that learn from what you fix, your own rules, and a voice lab that scores
+  chapters against a profile built from your own writing. A **bake-off** compares writer models blind on your story.
+- **Pictures** (ComfyUI on your PC): character portraits, story moments, reference-picture scenes, an image bake-off,
+  covers with a series look, A+ content for KDP, and short clips. Every picture keeps the prompt, seed and model it was
+  made with.
+- **Publish**: chapters formatted for Royal Road, Scribble Hub, Wattpad or AO3, a release schedule with a buffer, the
+  AI share of every chapter (who wrote what) with each platform's disclosure hints, and the reader comments in a
+  built-in browser.
+- **Book**: an EPUB and a print-ready PDF (6×9, 5×8, A5 and others), or one manuscript file.
 
-Inkwright does **not** use an API key. Each person uses their own AI:
+Your novel is a plain folder of Markdown files you own. Inkwright's data lives in a hidden `.margin` folder in the same
+format as Margin on the Mac, so a novel opens in both apps.
 
-- **Claude (recommended)** – Inkwright runs *Claude Code*, which comes with the [Claude desktop app](https://claude.ai/download),
-  signed in to **your own** Claude Pro/Max plan. Usage counts against your plan, nothing extra is billed.
-  On first start, choose Claude and press **Sign in with Claude**: a small window opens and your browser asks you
-  to sign in. Inkwright never sees your password.
-  (If you installed Claude Code separately, that works too; set its path in Settings if it isn't found.)
-- **Ollama (free, local)** – install [Ollama](https://ollama.com/download), pick or download a model in Settings.
-  Private and free, but slower and with weaker prose than Claude.
+## The AI: your own Claude plus models on your PC
+
+Inkwright uses no API key and sends no telemetry.
+
+- **Claude**: Inkwright runs *Claude Code*, which comes with the [Claude desktop app](https://claude.ai/download),
+  signed in to **your own** Claude Pro or Max plan. Usage counts against your plan, with nothing billed on top. Claude plans, reviews
+  and checks; chapters marked as explicit are never sent to it.
+- **A local writer**: [Ollama](https://ollama.com/download) (or KoboldCpp) runs an open writing model on your graphics
+  card. Fine-tuned prose models write well, cost nothing, and keep the text on your PC. Settings recommends models that
+  fit your card, and the bake-off lets you pick the best for your story. Inkwright also works with Ollama alone.
+- **ComfyUI** (optional) paints the pictures, also on your PC.
+
+On first start, a setup check shows which of these programs are installed and can install the missing ones (through
+winget, only when you click).
 
 ## Install
 
-Download `Inkwright-Setup-x.y.z.exe` from the [Releases](https://github.com/rykms2zfpz-cloud/inkwright/releases) page
-and run it. (Windows may warn that the installer isn't signed: choose *More info → Run anyway*.)
+Download `Inkwright-Setup-x.y.z.exe` from [Releases](https://github.com/rykms2zfpz-cloud/Inkwright/releases) and run
+it. The installer isn't code-signed yet, so Windows may warn once: choose *More info → Run anyway*. Inkwright updates
+itself from the same page.
 
 ## Build from source
 
-Needs [Node.js](https://nodejs.org) 22.12 or newer.
+Needs [Node.js](https://nodejs.org) 22.12 or newer on Windows.
 
 ```powershell
 npm install
-npm run dev      # development (hot reload)
-npm test         # core tests (no AI calls)
+npm run dev      # the app with hot reload
+npm run check    # lint, type check, unit tests, build and size budget (must pass before a push)
+npm run e2e      # end-to-end tests of the real app (throwaway profile and sample novel)
 npm run dist     # builds release\Inkwright-Setup-<version>.exe
 ```
 
+Rules for contributors (and AI coding agents) are in [AGENTS.md](AGENTS.md); the design decisions are in
+[docs/adr](docs/adr).
+
 ### Releasing an update
 
-Installed copies check this repository's latest GitHub Release on startup and update themselves. To ship a version:
-bump `version` in `package.json`, run `npm run dist`, then upload the three files from `release\`:
+Installed copies look for the latest GitHub Release on startup. To ship a version: bump `version` in `package.json`,
+run `npm run dist`, sign `latest.yml` (see [ADR 034](docs/adr/034-update-signature.md)), and upload the files:
 
 ```powershell
-gh release create v0.3.0 release\Inkwright-Setup-0.3.0.exe release\Inkwright-Setup-0.3.0.exe.blockmap release\latest.yml --title "Inkwright 0.3.0" --notes "What changed"
+node scripts/update-key.mjs sign <path-to-your-secret-key>
+gh release create v1.0.2 release\Inkwright-Setup-1.0.2.exe release\Inkwright-Setup-1.0.2.exe.blockmap release\latest.yml release\latest.yml.minisig --title "Inkwright 1.0.2" --notes "What changed"
 ```
-
-`npm run snap` starts the app on a throwaway profile with a sample novel and saves screenshots of every screen.
 
 ## Layout of a novel folder
 
 ```
 My Novel/
   Chapters/Chapter 001 - Title.md …
-  Story Bible.md  Style Guide.md  Series Planning.md  Negative Prompt Sheet.md  Progression Ledger.md
-  Reference Material/…
-  .margin/   setup.json (planning) · roadmap.json · brief.md · lessons.md · chapter-log.json · ledger.json
-             history/ (every version of every file) · notes-desk.json · voice-profiles.json · schedule.json …
+  Story Bible.md  Style Guide.md  Series Planning.md  Progression Ledger.md
+  Reference Material/…   Art/…   Story Notes/ (optional, for Obsidian)
+  .margin/   setup.json · roadmap.json · chapter-log.json · ledger.json · history/ (every version of every file) …
+             inkwright/ (Inkwright-only data: provenance, drafts, reviews, brainstorm …)
 ```
 
 ## License

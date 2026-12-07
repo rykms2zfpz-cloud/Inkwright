@@ -3,7 +3,13 @@ const http = require('http');
 const https = require('https');
 const { spawn } = require('child_process');
 
-function request(host, pathName, body, /** @type {{ signal?: AbortSignal, timeout?: number, onLine?: (o: any) => void }} */ { signal, timeout = 3600000, onLine } = {}) {
+/**
+ * One HTTP call to Ollama. With `onLine` the reply is read as JSON lines (streaming); otherwise it resolves to the parsed body.
+ * @param {string} host @param {string} pathName @param {unknown} body
+ * @param {{ signal?: AbortSignal | undefined, timeout?: number, onLine?: (o: any) => void }} [o]
+ * @returns {Promise<any>}
+ */
+function request(host, pathName, body, { signal, timeout = 3600000, onLine } = {}) {
   return new Promise((resolve, reject) => {
     const u = new URL(pathName, host);
     const lib = u.protocol === 'https:' ? https : http;
@@ -17,11 +23,11 @@ function request(host, pathName, body, /** @type {{ signal?: AbortSignal, timeou
         let nl;
         while ((nl = buf.indexOf('\n')) >= 0) {
           const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
-          if (line) { try { onLine(JSON.parse(line)); } catch (e) { if (e.ollama) return req.destroy(e); } }
+          if (line) { try { onLine(JSON.parse(line)); } catch (e) { if (/** @type {any} */ (e)?.ollama) return req.destroy(/** @type {Error} */ (e)); } }
         }
       });
       res.on('end', () => {
-        if (res.statusCode >= 400) return reject(new Error(`Ollama error ${res.statusCode}: ${all.slice(0, 300)}`));
+        if ((res.statusCode ?? 0) >= 400) return reject(new Error(`Ollama error ${res.statusCode}: ${all.slice(0, 300)}`));
         if (onLine) { if (buf.trim()) { try { onLine(JSON.parse(buf)); } catch { /* tail */ } } return resolve(undefined); }
         try { resolve(JSON.parse(all)); } catch { resolve(all); }
       });
@@ -34,18 +40,21 @@ function request(host, pathName, body, /** @type {{ signal?: AbortSignal, timeou
   });
 }
 
+/** @param {string} host */
 async function version(host) {
   try { return (await request(host, '/api/version', null, { timeout: 3000 })).version || null; } catch { return null; }
 }
 
+/** @param {string} host */
 async function models(host) {
   return (await tags(host)).map(m => m.name);
 }
 
 /** Installed models with size and quantisation (GET /api/tags). [] when Ollama can't be reached. */
+/** @param {string} host @returns {Promise<{ name: string, size: number, family: string, params: string, quant: string, format: string }[]>} */
 async function tags(host) {
   try {
-    return ((await request(host, '/api/tags', null, { timeout: 5000 })).models || []).map(m => ({
+    return ((await request(host, '/api/tags', null, { timeout: 5000 })).models || []).map((/** @type {any} */ m) => ({
       name: m.name, size: Number(m.size) || 0, family: m.details?.family || '', params: m.details?.parameter_size || '',
       quant: m.details?.quantization_level || '', format: m.details?.format || '',
     }));
@@ -53,18 +62,21 @@ async function tags(host) {
 }
 
 /** Models loaded in memory right now (GET /api/ps); gpu = share of the model in VRAM (1 = "100% GPU"). */
+/** @param {string} host */
 async function ps(host) {
   const r = await request(host, '/api/ps', null, { timeout: 5000 });
-  return (r.models || []).map(m => ({ name: m.name || m.model, size: Number(m.size) || 0, vram: Number(m.size_vram) || 0,
+  return (r.models || []).map((/** @type {any} */ m) => ({ name: m.name || m.model, size: Number(m.size) || 0, vram: Number(m.size_vram) || 0,
     gpu: m.size ? Math.min(1, (Number(m.size_vram) || 0) / Number(m.size)) : 0, context: m.context_length || null, expires: m.expires_at || null }));
 }
 
 /** Loads a model without generating (empty prompt) and keeps it for `keepAlive`. */
+/** @param {string} host @param {string} model */
 async function load(host, model, keepAlive = '30m') {
   await request(host, '/api/generate', { model, keep_alive: keepAlive, stream: false }, { timeout: 600000 });
 }
 
 /** Unloads a model from memory now (keep_alive 0). */
+/** @param {string} host @param {string} model */
 async function unload(host, model) {
   await request(host, '/api/generate', { model, keep_alive: 0, stream: false }, { timeout: 60000 });
 }
@@ -91,7 +103,11 @@ async function generate(host, { model, prompt, options, onToken, signal, keepAli
   return { text, evalCount: last.eval_count ?? null, promptEvalCount: last.prompt_eval_count ?? null, doneReason: last.done_reason ?? null };
 }
 
-/** messages: [{role, content}] → full reply text. */
+/**
+ * messages: [{role, content}] → full reply text.
+ * @param {string} host
+ * @param {{ model: string, messages: { role: string, content: string }[], options?: Record<string, unknown>, format?: unknown, onToken?: (t: string) => void, signal?: AbortSignal | undefined }} o
+ */
 async function chat(host, { model, messages, options, format, onToken, signal }) {
   let out = '';
   await request(host, '/api/chat', { model, messages, stream: true, options, keep_alive: '30m', ...(format ? { format } : {}) }, {
@@ -105,6 +121,10 @@ async function chat(host, { model, messages, options, format, onToken, signal })
   return out;
 }
 
+/**
+ * @param {string} host @param {string} model
+ * @param {{ onProgress?: (p: { status: string, completed: number, total: number }) => void, signal?: AbortSignal | undefined }} o
+ */
 async function pull(host, model, { onProgress, signal }) {
   await request(host, '/api/pull', { model, stream: true }, {
     signal, timeout: 7200000,

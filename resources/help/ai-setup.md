@@ -23,7 +23,7 @@ any of them.
 Uses your own Claude subscription through Claude Code, the program that comes with the Claude desktop app. Sign in once; Inkwright then uses your plan's usage. No API key and no extra cost.
 
 ## Ollama (on your PC)
-A free program that runs open models on your own graphics card. Private and free, but slower and the prose is weaker than Claude's. Install Ollama, then pick or download a model in Settings › AI. With a 12 GB graphics card a 12B writing model fits well.
+A free program that runs open models on your own graphics card. Private and free: in Inkwright's design Claude directs and a local model writes the prose. A model fine-tuned for fiction writes well; the bake-off helps you pick one. Install Ollama, then pick or download a model in Settings › AI. With a 12 GB graphics card a 12B writing model fits well.
 
 ## Local writer next to Claude
 Even with Claude as your main AI, a local model can write drafts (**Draft with the local writer** in Write next). Settings › AI › **Local writer** shows whether Ollama is running and lets you pick:

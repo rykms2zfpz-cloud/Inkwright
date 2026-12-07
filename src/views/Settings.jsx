@@ -11,6 +11,8 @@ const UPD_TEXT = {
   latest: () => 'You have the newest version.',
   downloading: u => `Downloading ${u.version || 'update'}… ${u.percent || 0}%`,
   ready: u => `Version ${u.version} is downloaded and installs when you close Inkwright.`,
+  verifying: u => `Checking the signature of ${u.version}…`,
+  refused: u => u.message,
   error: u => `Couldn’t check for updates: ${u.message}`,
 };
 
@@ -118,7 +120,7 @@ export default function Settings({ ctx }) {
         <h2>Updates</h2>
         <label className="check"><input type="checkbox" checked={s.autoUpdate !== false} onChange={e => set({ autoUpdate: e.target.checked })} /> Check GitHub for a new version on startup and download it automatically</label>
         <div className="row">
-          <button onClick={() => call('update.check').then(setUpd)} disabled={upd.state === 'checking' || upd.state === 'downloading'}>Check now</button>
+          <button onClick={() => call('update.check').then(setUpd)} disabled={['checking', 'downloading', 'verifying'].includes(upd.state)}>Check now</button>
           {upd.state === 'ready' && <button className="primary" onClick={() => call('update.install')}>Restart and update to {upd.version}</button>}
           <span className="muted small">{UPD_TEXT[upd.state]?.(upd) || ''}</span>
         </div>
