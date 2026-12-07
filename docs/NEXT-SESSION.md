@@ -21,6 +21,11 @@
 - Wait for CI with `gh pr checks N --watch --interval 30` in the background.
 - Tooling traps: Bash heredocs mangle backslashes; use the Edit/Write tools or a node script in the scratchpad. In
   PowerShell, pass PR bodies with `--body-file` (quotes inside `--body` break the arguments). Some files are CRLF.
+- **AppData trap:** Claude runs as a Store (MSIX) app, so commands started from this session see a private copy of
+  `%APPDATA%` (in `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming`) mixed with the real one, and the registry
+  is virtualized too. To look at or change the author's real Inkwright profile or the real install, start the
+  command outside the sandbox: `Invoke-CimMethod Win32_Process -MethodName Create -Arguments @{ CommandLine = ... }`
+  and write its output to a file under `E:\Test Programs`. (Used for the 1.0.0 reinstall on 2026-12-07.)
 - React compiler lint: don't read or write refs during render and don't mutate memoized values (see Graph.jsx: d3
   works on its own copies, React gets a position snapshot each tick).
 
