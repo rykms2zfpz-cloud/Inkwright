@@ -35,7 +35,7 @@
 | M0–M11 | merged (PRs #1–#31); see HANDOFF 0.5 and the ADRs. Signing (SignPath) is the author's |
 | Later polish | series look (ADR 026, #32), image bake-off (ADR 027, #33), A+ content (ADR 028, #34) |
 | 1.0 work | reference-picture scenes with FLUX.2 [klein] 4B (ADR 029, #35), first-start check of the programs on this PC with one-click winget installs (ADR 030, #36), Story graph + Obsidian notes in `Story Notes/` (ADR 031, #37), dead-code cleanup (#38), design touch-up (#39), setup check reads `extra_model_paths.yaml` (#40) |
-| Release | **1.0.0** on GitHub Releases (unsigned NSIS installer). Installed fresh on the author's PC; the old profile was renamed, not deleted |
+| Release | **1.0.1** on GitHub Releases (unsigned NSIS installer): downloads in their own job lane, the tour offered first, downloads ask first, dev copies use the taskbar id `app.inkwright.dev` (ADR 032, #43). 1.0.0 was Installed fresh on the author's PC; the old profile was renamed, not deleted |
 | Tests | about 430 unit tests, 50 E2E (+ `npm run perf`), `npm run check` green |
 | This PC | Ollama 0.40 (mistral-nemo:12b, qwen3:14b, cydonia 24B); ComfyUI 0.44.0 at `E:/StableDiffusion/ComfyUI` (+ models from `E:/StableDiffusion/sd-webui-forge-neo/models` through `extra_model_paths.yaml`: Z-Image Turbo GGUF, Juggernaut XL, Nova Anime XL, Wan 2.2 i2v, upscalers); FLUX.2 klein 4B + flux2-vae in ComfyUI's own models folder (klein works with the `qwen3_4b_fp8_scaled` text encoder); Claude Code is the copy inside the Claude desktop app, and on its own it is **not signed in** (the wizard's "Sign in with Claude" does it) |
 
