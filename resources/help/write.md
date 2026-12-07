@@ -13,7 +13,7 @@ The editor, with your chapters on the left and tools on the right.
 - **Notes:** notes on a passage.
 - **History:** every saved step; restore any of them.
 - **Muse:** brainstorm with the AI.
-- **Agent:** let Claude work in the novel folder (you review the changes).
+- **Agent:** let Claude make changes across many files. It works on a copy; you accept or reject each changed file before anything is saved.
 
 Drag the panel's edge to resize it. **Ctrl+Shift+B** hides the chapter list, **Ctrl+Alt+B** the side panel. In a narrow window the chapter list opens from ☰.
 
