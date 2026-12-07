@@ -3,6 +3,7 @@ import { asButton } from '../keyboard.js';
 import { call, streamCall, fmt, ago } from '../api.js';
 import DraftReview from './DraftReview.jsx';
 import { ContinuityBox } from './ContinuityPanels.jsx';
+import { diffBlocks, diffCount } from '../diff.js';
 
 // ---------- Write next chapter (pipeline) ----------
 export function WriteNextPanel({ ctx, rel }) {
@@ -262,15 +263,71 @@ export function MusePanel({ ctx, getSelection }) {
 // ---------- Claude agent ----------
 export function AgentPanel({ ctx }) {
   const [text, setText] = useState('');
+  const [review, setReview] = useState(null);
   const claude = ctx.settings.backend !== 'ollama';
   const running = ctx.job?.status === 'running';
+  const load = () => call('agent.review').then(setReview).catch(() => setReview(null));
+  useEffect(() => { load(); }, [ctx.novel?.root]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ctx.job?.kind === 'agent' && ctx.job.status !== 'running') load(); }, [ctx.job?.status, ctx.job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const pending = review?.pending > 0;
+  const act = p => p.then(setReview).catch(e => { ctx.notify(e.message, 'error'); load(); });
   return (
     <div className="panel">
       <h3>Claude agent</h3>
-      <p className="muted small">Claude works directly in your novel folder (read, search and edit Markdown files only; no internet, no programs). Use it for changes across many files: “rename Tobin to Tomas everywhere”, “add a glossary of every place to the Story Bible”. Every change lands in History.</p>
+      <p className="muted small">Claude works on a copy of your novel’s Markdown files (read, search and edit only; no internet, no programs). Use it for changes across many files: “rename Tobin to Tomas everywhere”, “add a glossary of every place to the Story Bible”. Nothing is saved until you accept the changes below.</p>
       {!claude && <p className="warn">Needs the Claude backend (Settings).</p>}
-      <textarea rows={6} value={text} onChange={e => setText(e.target.value)} placeholder="What should Claude do?" />
-      <button className="primary" disabled={!claude || running || !text.trim()} onClick={() => call('agent.run', text).then(() => setText('')).catch(e => ctx.notify(e.message, 'error'))}>Run</button>
+      {pending ? <AgentReview review={review} act={act} /> : <>
+        <textarea rows={6} value={text} onChange={e => setText(e.target.value)} placeholder="What should Claude do?" />
+        <button className="primary" disabled={!claude || running || !text.trim()} onClick={() => call('agent.run', text).then(() => setText('')).catch(e => ctx.notify(e.message, 'error'))}>Run</button>
+      </>}
     </div>
   );
+}
+
+const STATUS = { changed: 'changed', added: 'new file', removed: 'removed (moves to Reference Material/Deleted)' };
+
+function AgentReview({ review, act }) {
+  return (
+    <div className="agent-review" data-testid="agent-review">
+      <p className="small"><b>Review the agent’s changes.</b> {review.pending} of {review.changes.length} still to decide.</p>
+      {review.summary && <p className="muted small agent-summary">{review.summary}</p>}
+      <div className="row">
+        <button className="primary small" onClick={() => act(call('agent.decideAll', 'accept'))}>Accept all</button>
+        <button className="small" onClick={() => act(call('agent.decideAll', 'reject'))}>Reject all</button>
+      </div>
+      {review.changes.map(c => <AgentChange key={c.id} c={c} act={act} />)}
+    </div>
+  );
+}
+
+function AgentChange({ c, act }) {
+  const blocks = c.status === 'changed' ? diffBlocks(c.before, c.after) : null;
+  const count = blocks ? diffCount(blocks) : null;
+  const done = c.decision !== 'pending';
+  return (
+    <details className={`agent-change${done ? ' settled' : ''}`} open={!done && c.status !== 'removed'}>
+      <summary><b>{c.path.split('/').pop().replace(/\.md$/i, '')}</b> <span className="muted small">{STATUS[c.status]}{count ? ` · +${count.added} −${count.removed} words` : ''}</span>
+        {done && <span className={`tag ${c.decision === 'accepted' ? 'ok' : 'muted'}`}>{c.decision}</span>}</summary>
+      {!done && <div className="row small">
+        <button className="primary small" onClick={() => act(call('agent.decide', c.id, 'accept'))}>Accept</button>
+        <button className="small" onClick={() => act(call('agent.decide', c.id, 'reject'))}>Reject</button>
+      </div>}
+      {!done && <div className="diff prose small">
+        {c.status === 'added' && <p className="diff-add">{c.after}</p>}
+        {c.status === 'removed' && <p className="diff-del">{c.before}</p>}
+        {blocks && <DiffBlocks blocks={blocks} />}
+      </div>}
+    </details>
+  );
+}
+
+/** Changed paragraphs with one unchanged paragraph of context; longer unchanged runs fold into "…". */
+function DiffBlocks({ blocks }) {
+  const folded = i => blocks[i]?.kind === 'same' && ![i - 1, i + 1].some(k => blocks[k] && blocks[k].kind !== 'same');
+  return blocks.map((b, i) => {
+    if (b.kind === 'same') return !folded(i) ? (b.text.trim() ? <p key={i} className="diff-same">{b.text}</p> : null) : (!folded(i - 1) ? <p key={i} className="muted diff-fold">…</p> : null);
+    if (b.kind === 'added') return <p key={i} className="diff-add">{b.text}</p>;
+    if (b.kind === 'removed') return <p key={i} className="diff-del">{b.text}</p>;
+    return <p key={i}>{b.parts.map((p, k) => p.op === '=' ? <span key={k}>{p.t}</span> : p.op === '+' ? <ins key={k}>{p.t}</ins> : <del key={k}>{p.t}</del>)}</p>;
+  });
 }
