@@ -23,7 +23,7 @@ function Picture({ item, onReference }) {
 
 /** Images (M8, HANDOFF Part 5): ComfyUI status, the style, portraits of the cast and the gallery. */
 export default function Images({ ctx }) {
-  const { job, notify, novel, refreshNovel } = ctx;
+  const { job, bgJob, notify, novel, refreshNovel } = ctx;
   const [status, setStatus] = useState(null);
   const [cast, setCast] = useState([]);
   const [items, setItems] = useState([]);
@@ -36,12 +36,19 @@ export default function Images({ ctx }) {
   const loadArt = () => { call('images.cast').then(setCast).catch(() => {}); call('images.gallery').then(setItems).catch(() => {}); call('images.moments').then(setMoments).catch(() => {}); };
   useEffect(() => { loadStatus(); loadArt(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!job || job.status === 'running' || !['image', 'comfy', 'download'].includes(job.kind)) return;
+    if (!job || job.status === 'running' || !['image', 'comfy'].includes(job.kind)) return;
     if (job.status === 'error') notify(job.error, 'error');
     loadStatus(); loadArt();
   }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // an image model download runs in the background lane (ADR 032)
+  useEffect(() => {
+    if (!bgJob || bgJob.status === 'running' || bgJob.kind !== 'download') return;
+    if (bgJob.status === 'error') notify(bgJob.error, 'error');
+    loadStatus();
+  }, [bgJob?.status, bgJob?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const busy = job?.status === 'running';
+  const downloading = bgJob?.status === 'running';
   const running = status?.probe?.running;
   const pick = status?.picks?.[style];
   const setStyle = v => call('novel.settings', { imageStyle: v }).then(refreshNovel).then(() => { loadStatus(); return call('images.models', v).then(setModels); }).catch(e => notify(e.message, 'error'));
@@ -78,7 +85,7 @@ License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) retu
             <div key={m.id} className="cast-row">
               <div className="grow"><b>{m.title}</b> <span className="small muted">· {m.license === 'check' ? 'license: check before publishing' : m.license}</span></div>
               {m.installed ? <span className="tag">Installed</span>
-                : m.download ? <button disabled={busy} onClick={() => install(m)}>Download ({m.sizeGB} GB)</button>
+                : m.download ? <button disabled={downloading} onClick={() => install(m)}>Download ({m.sizeGB} GB)</button>
                   : <a href={m.url} target="_blank" rel="noreferrer">Download by hand</a>}
             </div>
           ))}

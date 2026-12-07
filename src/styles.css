@@ -539,6 +539,11 @@ webview { display: inline-flex; }
 ul.ctx-codex { list-style: none; padding-left: 0; }
 ul.ctx-codex li { margin: 3px 0; }
 
+/* The tour offer (wizard's last step and the Library until the tour is taken or closed). */
+.tour-offer { border-left: 4px solid var(--accent); }
+.tour-offer p { margin: 6px 0 12px; }
+.card.tour-offer .row { margin-top: 10px; }
+
 /* Empty Library: a calm welcome instead of a line of grey text. */
 .empty-library { max-width: 520px; margin: 8vh auto 0; text-align: center; padding: 36px 32px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
 .empty-library .empty-mark { font-family: Georgia, serif; font-size: 44px; line-height: 1; color: var(--accent); margin-bottom: 12px; }

@@ -3,7 +3,7 @@ import { asButton } from '../keyboard.js';
 import { call } from '../api.js';
 import AISetup from '../components/AISetup.jsx';
 
-export default function Home({ ctx, onOpen }) {
+export default function Home({ ctx, onOpen, onTour }) {
   const { settings, saveSettings, notify, ai } = ctx;
   const [list, setList] = useState([]);
   // The setup wizard's "Create a novel" opens the form right away.
@@ -38,6 +38,13 @@ export default function Home({ ctx, onOpen }) {
 
         {ai && settings.backend !== 'ollama' && ai.claude && !ai.claude.loggedIn && (
           <section className="card warn-card"><b>Claude isn’t signed in yet.</b> Planning and writing need it. <AISetup ctx={ctx} compact /></section>
+        )}
+
+        {settings.tourHint !== false && !Object.keys(settings.tour || {}).length && !creating && onTour && (
+          <section className="card tour-offer" aria-label="Tour">
+            <b>New here? Take the tour.</b> A few minutes with a sample novel shows planning, writing and where everything is. Your own novels are not touched.
+            <div className="row"><button className="primary" onClick={onTour}>Take the tour</button><button onClick={() => saveSettings({ tourHint: false })}>Not now</button></div>
+          </section>
         )}
 
         {creating && (

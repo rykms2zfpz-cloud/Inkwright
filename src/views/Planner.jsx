@@ -152,6 +152,7 @@ export default function Planner({ ctx }) {
                   <button disabled={busyElsewhere} onClick={() => action('[FILL]')} title="Draft every open item of this topic at once">Fill this topic</button>
                 </>}
               </div>
+              {busyElsewhere && <p className="small warn" role="status">Waiting for another task to finish: {job.stage || job.kind}. You can stop it in the task panel at the bottom.</p>}
               <p className="muted small">Ctrl+Enter to answer. Everything you decide lands in the documents right away; click any field on the right to edit it yourself.</p>
               </>}
             </div>

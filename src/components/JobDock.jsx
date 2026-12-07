@@ -55,7 +55,7 @@ export default function JobDock({ job, ctx, open, setOpen }) {
         {job.kind === 'image' && job.status === 'done' && <div className="result"><button className="primary" onClick={() => ctx.setView('images')}>Open the gallery</button></div>}
         <div className="row">
           {running && job.loop && !job.stopAfter && <button onClick={() => call('job.stopAfter')}>Stop after this chapter</button>}
-          {running && <button className="danger" onClick={() => call('job.cancel')}>{job.loop ? 'Stop now' : 'Cancel'}</button>}
+          {running && <button className="danger" onClick={() => call('job.cancel', job.id)}>{job.loop ? 'Stop now' : 'Cancel'}</button>}
         </div>
       </div>}
     </div>

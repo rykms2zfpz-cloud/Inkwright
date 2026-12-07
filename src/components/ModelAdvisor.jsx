@@ -9,7 +9,7 @@ const FIT = { gpu: 'ok', offload: 'warn', no: 'bad' };
  * @param {{ ctx: any }} props
  */
 export default function ModelAdvisor({ ctx }) {
-  const { ai, settings, saveSettings, notify, job } = ctx;
+  const { ai, settings, saveSettings, notify, bgJob } = ctx;
   const [r, setR] = useState(null);
   const [busy, setBusy] = useState(false);
   const [all, setAll] = useState(false);
@@ -17,7 +17,7 @@ export default function ModelAdvisor({ ctx }) {
   useEffect(() => { load(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const installed = new Set((ai?.ollama?.models || []).map(m => String(m.name || m).toLowerCase()));
   const has = m => installed.has(m.pullRef.toLowerCase()) || installed.has(`${m.pullRef.toLowerCase()}:latest`);
-  const downloading = job?.kind === 'download' && job.status === 'running';
+  const downloading = bgJob?.kind === 'download' && bgJob.status === 'running';
   const use = async (m, role) => { try { await saveSettings(await call('models.patch', m.id, role)); notify(`${m.name} is now your ${role}.`, 'ok'); } catch (e) { notify(e.message, 'error'); } };
   const get = async (m, role) => { try { await call('ollama.pull', m.pullRef, await call('models.patch', m.id, role)); } catch (e) { notify(e.message, 'error'); } };
   const refresh = async () => {

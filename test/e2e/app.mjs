@@ -26,7 +26,7 @@ export const FRESH_PC = {
 export async function launch(o = {}) {
   // `userData`: start again with the profile of an earlier launch (a restart), keeping its settings as the app left them
   const userData = o.userData || fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-e2e-profile-'));
-  const settings = { onboarded: true, autoUpdate: false, novelsFolder: path.join(userData, 'Novels'), recent: o.novel ? [o.novel] : [], ...(o.settings || {}) };
+  const settings = { onboarded: true, autoUpdate: false, tourHint: false, novelsFolder: path.join(userData, 'Novels'), recent: o.novel ? [o.novel] : [], ...(o.settings || {}) };
   if (!o.userData) fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify(settings));
   const app = await electron.launch({ args: ['.', ...(o.scale ? [`--force-device-scale-factor=${o.scale}`] : [])], env: { ...process.env, INKWRIGHT_USER_DATA: userData, INKWRIGHT_DEV: '', INKWRIGHT_E2E: '1', INKWRIGHT_SETUP_FACTS: JSON.stringify(o.setupFacts || FRESH_PC) } });
   const page = await app.firstWindow();
