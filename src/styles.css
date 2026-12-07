@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --bg: #f6f3ee; --panel: #fffdf9; --panel2: #f0ebe3; --ink: #2b2622; --muted: #665f59; --line: #e2dbd0; --accent: #9b4724; --accent2: #7d391b;
   --ok: #286c44; --warn: #80590f; --bad: #af351e;   /* all ≥ 4.5:1 on every light and sepia surface (M11 axe audit) */ --flag: rgba(230, 170, 40, .28); --canon: rgba(200, 50, 30, .22);
   --radius: 8px; --shadow: 0 1px 2px rgba(60, 40, 20, .06), 0 4px 18px rgba(60, 40, 20, .06);
@@ -648,3 +648,15 @@ blockquote.notice { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var
 .graph-empty { display: grid; place-content: center; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); padding: 24px; }
 @container main (max-width: 900px) { .graph-body { grid-template-columns: 1fr; grid-template-rows: 1fr auto; } .graph-side { max-height: 40vh; } }
 @media (prefers-reduced-motion: reduce) { .graph-canvas .node circle, .graph-canvas .node rect, .graph-canvas .edge { transition: none; } }
+
+/* Claude agent review (ADR 033) */
+.agent-review { display: grid; gap: 8px; }
+.agent-summary { white-space: pre-wrap; max-height: 9em; overflow: auto; }
+.agent-change { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+.agent-change.settled { opacity: .7; }
+.agent-change summary { cursor: pointer; }
+.diff { max-height: 360px; overflow: auto; margin-top: 6px; }
+.diff p { margin: 0 0 .5em; white-space: pre-wrap; }
+.diff ins, .diff .diff-add { background: color-mix(in srgb, var(--ok) 18%, transparent); text-decoration: none; }
+.diff del, .diff .diff-del { background: color-mix(in srgb, var(--bad) 16%, transparent); text-decoration: line-through; }
+.diff .diff-same { color: var(--muted); }
