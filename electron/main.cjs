@@ -106,6 +106,20 @@ async function exportGate(n, paths) {
 
 // ---------- novel watching: files changed outside Inkwright (Claude agent, sync, another editor) ----------
 const ownWrites = new Map();
+
+/** Applies Claude agent review decisions; the open chapter and the file list reload afterwards. @param {(rv: any) => void} fn */
+function decideAgent(fn) {
+  const rv = require('./core/agentReview.cjs');
+  const n = need();
+  const before = new Map((rv.state(n)?.changes || []).map((/** @type {any} */ c) => [c.id, c.decision]));
+  try { fn(rv); } finally {
+    const s = rv.state(n);
+    const touched = (s?.changes || []).filter((/** @type {any} */ c) => c.decision === 'accepted' && before.get(c.id) === 'pending').map((/** @type {any} */ c) => c.path);
+    for (const p of touched) ownWrites.set(p, Date.now());
+    if (touched.length) send('files-changed', touched);
+  }
+  return rv.state(n);
+}
 function watch(n) {
   try { watcher?.close(); } catch { /* closed */ }
   watcher = null;
@@ -1007,13 +1021,23 @@ const api = {
     if (replay.active()) throw new Error(replay.NONE);
     if (llm.backend() !== 'claude') throw new Error('The Claude agent needs the Claude backend (Settings).');
     const n = need();
-    job.setStage('Claude is working in your novel folder');
-    const r = await claude.agent({ guard: { purpose: 'agent' }, prompt, cwd: n.root, signal: job.signal, onLine: l => job.say(l.text, l.kind === 'tool' ? 'tool' : 'info'),
-      system: `You are working inside the folder of the novel "${n.title()}" for its author. Chapters are Markdown files in "${n.chapterFolder()}"; the Story Bible, Style Guide and Series Planning are in the root; Inkwright's data is in .margin (don't edit JSON there unless asked). Do exactly what the author asks, change only what is needed, keep canon, and say briefly what you changed. Apply the anti-AI style rules to anything you write:\n${require('./core/knowledge.cjs').antiAISheet()}` });
-    for (const c of n.chapterPaths()) n.adoptExternal(c, 'Changed by the Claude agent');
-    job.result = r;
+    const review = require('./core/agentReview.cjs');
+    // The agent works in a copy; nothing reaches the novel until the author accepts it (ADR 033).
+    const work = review.prepare(n, guard.current());
+    let r;
+    try {
+      job.setStage('Claude is working on a copy of your novel');
+      r = await claude.agent({ guard: { purpose: 'agent' }, prompt, cwd: work.dir, signal: job.signal, onLine: l => job.say(l.text, l.kind === 'tool' ? 'tool' : 'info'),
+        system: `You are working in a copy of the Markdown files of the novel "${n.title()}" for its author. Chapters are Markdown files in "${n.chapterFolder()}"; the Story Bible, Style Guide and Series Planning are in the root. Do exactly what the author asks, change only what is needed, keep canon, and say briefly what you changed. Apply the anti-AI style rules to anything you write:\n${require('./core/knowledge.cjs').antiAISheet()}` });
+    } catch (e) { review.discard(work); throw e; }
+    const rv = review.collect(n, work, { prompt, summary: r.text });
+    job.result = { ...r, review: rv.changes.length };
     job.say(r.text, 'headline');
+    job.say(rv.changes.length ? `${rv.changes.length} file${rv.changes.length === 1 ? '' : 's'} changed. Nothing is saved until you accept the changes in the Claude agent panel.` : 'Claude changed no files.', 'info');
   }).snapshot(),
+  'agent.review': () => require('./core/agentReview.cjs').state(need()),
+  'agent.decide': (/** @type {string} */ id, /** @type {'accept' | 'reject'} */ how) => decideAgent(rv => rv.decide(need(), id, how === 'accept' ? 'accept' : 'reject')),
+  'agent.decideAll': (/** @type {'accept' | 'reject'} */ how) => decideAgent(rv => rv.decideAll(need(), how === 'accept' ? 'accept' : 'reject')),
 
   // roadmap
   'roadmap.state': () => roadmapState(),
@@ -1200,18 +1224,44 @@ function createWindow() {
 let updateState = { state: 'idle', current: app.getVersion() };
 let updaterReady = false;
 function setUpdate(s) { updateState = { ...updateState, ...s }; win?.webContents.send('update', updateState); }
+/**
+ * The minisign check of a downloaded update (ADR 034). Without resources/update-key.pub (builds made before the
+ * author created the release key) there is nothing to check against, and the update goes ahead as before.
+ * @param {{ version: string, sha512?: string, files?: { sha512?: string }[] }} info
+ * @returns {Promise<{ ok: boolean, reason?: string }>}
+ */
+async function verifyUpdate(info) {
+  const keyFile = path.join(__dirname, '..', 'resources', 'update-key.pub');
+  if (!fs.existsSync(keyFile)) return { ok: true };
+  const pub = require('../package.json').build.publish[0];
+  const base = `https://github.com/${pub.owner}/${pub.repo}/releases/download/v${info.version}/`;
+  const fetchText = async (/** @type {string} */ name) => {
+    const r = await fetch(base + name, { redirect: 'follow' });
+    if (r.status === 404) return '';
+    if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+    return r.text();
+  };
+  return require('./core/updateSig.cjs').checkUpdate(info, fetchText, fs.readFileSync(keyFile, 'utf8'));
+}
+
 async function checkForUpdates(manual) {
   if (!app.isPackaged) { setUpdate({ state: 'dev' }); return updateState; }
   const { autoUpdater } = require('electron-updater');
   if (!updaterReady) {
     updaterReady = true;
     autoUpdater.autoDownload = true;
-    autoUpdater.autoInstallOnAppQuit = true;
+    // Installed only after the signature check below passes (ADR 034).
+    autoUpdater.autoInstallOnAppQuit = false;
     autoUpdater.on('checking-for-update', () => setUpdate({ state: 'checking' }));
     autoUpdater.on('update-not-available', () => setUpdate({ state: 'latest', checked: Date.now() }));
     autoUpdater.on('update-available', i => setUpdate({ state: 'downloading', version: i.version, percent: 0 }));
     autoUpdater.on('download-progress', p => setUpdate({ state: 'downloading', percent: Math.round(p.percent) }));
-    autoUpdater.on('update-downloaded', i => setUpdate({ state: 'ready', version: i.version }));
+    autoUpdater.on('update-downloaded', async i => {
+      setUpdate({ state: 'verifying', version: i.version });
+      const r = await verifyUpdate(i);
+      if (r.ok) { autoUpdater.autoInstallOnAppQuit = true; setUpdate({ state: 'ready', version: i.version }); }
+      else setUpdate({ state: 'refused', message: `The update to ${i.version} was not installed: ${r.reason}. Inkwright keeps running as it is.` });
+    });
     autoUpdater.on('error', e => setUpdate({ state: 'error', message: String(e?.message || e).split('\n')[0] }));
   }
   try { await autoUpdater.checkForUpdates(); } catch (e) { if (manual) setUpdate({ state: 'error', message: e.message }); }
