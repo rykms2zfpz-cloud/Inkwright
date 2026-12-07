@@ -84,7 +84,8 @@ function scan(text) {
   const t = String(text || '').normalize('NFKC');
   /** @type {Set<string>} */
   const found = new Set();
-  for (const re of AGES) for (const m of t.matchAll(re)) if (num(m[1]) < 18) found.add('age-under-18');
+  // every AGES pattern has the age as a required group 1
+  for (const re of AGES) for (const m of t.matchAll(re)) if (num(/** @type {string} */ (m[1])) < 18) found.add('age-under-18');
   for (const [code, res] of SIGNALS) if (res.some(re => re.test(t))) found.add(code);
   return [...found];
 }
@@ -224,7 +225,7 @@ async function exportCheck(novel, paths, { helper } = {}) {
       problems.push(`“${name}” is marked as explicit but couldn't be read, so it was not checked.`);
       continue;
     }
-    const r = await check({ level: 'sexual', stage: 'export', cast: [], bible, card: '', prior: '', output: text, helper });
+    const r = await check({ level: 'sexual', stage: 'export', cast: [], bible, card: '', prior: '', output: text, ...(helper ? { helper } : {}) });
     record(novel, r.event);
     if (!r.ok) problems.push(`“${name}”: ${r.message.replace(/^Blocked by the minor check: /, '')}`);
   }

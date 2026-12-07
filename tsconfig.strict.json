@@ -6,5 +6,5 @@
     "strict": true, "noUncheckedIndexedAccess": true, "exactOptionalPropertyTypes": true,
     "noImplicitOverride": true, "noFallthroughCasesInSwitch": true, "useUnknownInCatchVariables": true
   },
-  "include": ["electron/core/clip.cjs", "electron/storage/**/*.cjs"]
+  "include": ["electron/core/clip.cjs", "electron/storage/**/*.cjs", "electron/ai/guard.cjs", "electron/ai/minorGate.cjs"]
 }
