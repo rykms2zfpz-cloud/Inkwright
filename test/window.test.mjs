@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest';
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const { pickBounds, remember, displayKey, overlayFor, micaSupported } = require('../electron/core/windowState.cjs');
+const { pickBounds, remember, displayKey, overlayFor, micaSupported, appUserModelId } = require('../electron/core/windowState.cjs');
 
 // The author's two monitors (HANDOFF NEXT-SESSION): ultrawide main at x 0, portrait to the left.
 const main = { bounds: { x: 0, y: 0, width: 3440, height: 1440 }, workArea: { x: 0, y: 0, width: 3440, height: 1392 }, scaleFactor: 1 };
@@ -67,4 +67,9 @@ test('Mica only on Windows 11 22H2 (build 22621) and newer', () => {
   expect(micaSupported('win32', '10.0.22000')).toBe(false);
   expect(micaSupported('win32', '10.0.19045')).toBe(false);
   expect(micaSupported('linux', '6.8.0')).toBe(false);
+});
+
+test('the installed app and developer or test copies get different taskbar ids, so Windows never groups them under one button', () => {
+  expect(appUserModelId(true)).toBe('app.inkwright.desktop');   // the installer's appId: shortcut, notifications, pinning
+  expect(appUserModelId(false)).toBe('app.inkwright.dev');
 });

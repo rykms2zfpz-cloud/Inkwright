@@ -45,10 +45,15 @@ export default function Wizard({ ctx, onOpen, onCreate, onTour }) {
           </>}
           {step === 2 && <>
             <h2>Start</h2>
+            {onTour && <div className="card inset tour-offer">
+              <b>New to Inkwright? Take the tour first (recommended).</b>
+              <p className="muted">A few minutes, step by step, with a sample novel: planning, writing, the side panels and where everything is. Your own novels are not touched. You can start it again any time from Help.</p>
+              <button className="primary" onClick={async () => { await finish(); onTour(); }}>Take the tour</button>
+            </div>}
+            <p>Or start right away:</p>
             <div className="row wrap start-choices">
-              <button className="primary" onClick={async () => { await finish(); onCreate(); }}>Create a novel</button>
+              <button className={onTour ? '' : 'primary'} onClick={async () => { await finish(); onCreate(); }}>Create a novel</button>
               <button onClick={openFolder}>Open a novel folder…</button>
-              {onTour && <button onClick={async () => { await finish(); onTour(); }}>Take the tour</button>}
             </div>
           </>}
         </section>

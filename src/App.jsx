@@ -13,6 +13,7 @@ const Images = lazy(() => import('./views/Images.jsx'));
 const Graph = lazy(() => import('./views/Graph.jsx'));
 import Settings from './views/Settings.jsx';
 import JobDock from './components/JobDock.jsx';
+import { dockJob } from './jobLanes.js';
 import { AIBadge } from './components/AISetup.jsx';
 import { applyTheme, nativeSource } from './theme.js';
 import { isUltrawide, LAYOUTS, UI_SIZES } from './layout.js';
@@ -66,6 +67,9 @@ export default function App() {
   const [novel, setNovel] = useState(null);
   const [view, setView] = useState('home');
   const [job, setJob] = useState(null);
+  // downloads and installs run next to the main job (ADR 032)
+  const [bgJob, setBgJob] = useState(null);
+  const [dockPick, setDockPick] = useState(null);   // the job whose status-bar button was clicked
   const [toast, setToast] = useState(null);
   const [openFile, setOpenFile] = useState(null);
   const [update, setUpdate] = useState(null);
@@ -149,7 +153,8 @@ export default function App() {
     call('settings.get').then(s => { setSettings(s); showTheme(s.theme); call('window.zoom', s.uiScale || 1).catch(() => {}); });
     refreshAI();
     call('job.current').then(setJob);
-    const offJob = on('job', setJob);
+    call('job.background').then(setBgJob);
+    const offJob = on('job', j => (j.lane === 'background' ? setBgJob : setJob)(j));
     const offFiles = on('files-changed', () => refreshNovel());
     const offUpd = on('update', setUpdate);
     return () => { offJob(); offFiles(); offUpd(); };
@@ -157,9 +162,9 @@ export default function App() {
 
   useEffect(() => {
     if (job && job.status !== 'running' && ['write', 'loop', 'plan', 'map', 'revise', 'agent', 'draft'].includes(job.kind)) refreshNovel();
-    // a finished download may have changed the writer or helper model (main sets them)
-    if (job && job.status === 'done' && job.kind === 'download') { call('settings.get').then(setSettings).catch(() => {}); refreshAI(); }
   }, [job?.status, job?.chapters?.length]);
+  // a finished download may have changed the writer or helper model (main sets them)
+  useEffect(() => { if (bgJob && bgJob.status === 'done' && bgJob.kind === 'download') { call('settings.get').then(setSettings).catch(() => {}); refreshAI(); } }, [bgJob?.status, bgJob?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const notify = useCallback((msg, kind = 'info') => { setToast({ msg, kind }); setTimeout(() => setToast(t => (t?.msg === msg ? null : t)), kind === 'error' ? 7000 : 3500); }, []);
   const saveSettings = async patch => { const s = await call('settings.set', patch); setSettings(s); showTheme(s.theme); if ('uiScale' in patch) call('window.zoom', s.uiScale || 1).catch(() => {}); return s; };
@@ -194,7 +199,7 @@ export default function App() {
   const ultrawide = !!settings && isUltrawide(settings.ultrawide, size.w, size.h);
   const title = windowTitle(novel);
   useEffect(() => { document.title = title; call('window.title', title).catch(() => {}); }, [title]);
-  const ctx = { ultrawide, settings, saveSettings, ai, refreshAI, novel, refreshNovel, job, notify, setView, openFile, setOpenFile, setSaveState };
+  const ctx = { ultrawide, settings, saveSettings, ai, refreshAI, novel, refreshNovel, job, bgJob, notify, setView, openFile, setOpenFile, setSaveState };
 
   if (!settings) return <div className="splash">Inkwright</div>;
 
@@ -259,7 +264,7 @@ export default function App() {
           </div>
         ))}
         <Suspense fallback={<div className="view-loading" aria-busy="true" />}>
-        {view === 'home' && <Home ctx={ctx} onOpen={opened} />}
+        {view === 'home' && <Home ctx={ctx} onOpen={opened} onTour={() => startTour('basics')} />}
         {view === 'settings' && <Settings ctx={ctx} />}
         {view === 'help' && <Help page={helpPage} setPage={setHelpPage} tours={TOURS} progress={settings.tour || {}} onTour={startTour} onWizard={() => saveSettings({ onboarded: false })} />}
         {novel && view === 'plan' && <Planner ctx={ctx} />}
@@ -273,13 +278,13 @@ export default function App() {
         {novel && view === 'images' && <Images ctx={ctx} />}
         </Suspense>
       </main>
-      <JobDock job={job} ctx={ctx} open={dockOpen} setOpen={setDockOpen} />
+      <JobDock job={dockJob(job, bgJob, dockPick)} ctx={ctx} open={dockOpen} setOpen={setDockOpen} />
       <footer className="statusbar">
         {novel && <span title="Words written today / daily goal">Today {Math.max(0, novel.wordsToday.mine + novel.wordsToday.outside).toLocaleString('en')} / {(novel.dailyGoal || 1500).toLocaleString('en')}{novel.streak ? ` · 🔥 ${novel.streak}` : ''}</span>}
         {novel && <span>{novel.totalWords.toLocaleString('en')} words · {novel.chapters.length} ch.</span>}
         <span className="grow" />
         {version && whatsNewNote(settings, version) && <button className="link whats-new" onClick={() => { saveSettings({ seenVersion: version }); openHelp('whats-new'); }}>What’s new in {version}</button>}
-        {job?.status === 'running' && <button className="job" title="Show the running task" onClick={() => setDockOpen(true)}><i className="spinner" /> {job.stage || job.kind}{job.progress > 0 ? ` · ${Math.round(job.progress * 100)}%` : ''}</button>}
+        {[job, bgJob].filter(j => j?.status === 'running').map(j => <button key={j.id} className="job" title="Show the running task" onClick={() => { setDockPick(j.id); setDockOpen(true); }}><i className="spinner" /> {j.stage || j.kind}{j.progress > 0 ? ` · ${Math.round(j.progress * 100)}%` : ''}</button>)}
         <label className="layout" data-tour="layout" title="Ultrawide mode uses the whole width of a 21:9 monitor. Automatic turns it on for wide windows (2560 px and wider).">Layout
           <select value={settings.ultrawide || 'auto'} onChange={e => saveSettings({ ultrawide: e.target.value })}>{LAYOUTS.map(l => <option key={l.id} value={l.id}>{l.id === 'auto' ? `Automatic (${ultrawide ? 'ultrawide' : 'normal'})` : l.label}</option>)}</select>
         </label>

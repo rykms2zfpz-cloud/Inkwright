@@ -80,4 +80,12 @@ function micaSupported(platform, release) {
   return Number.isFinite(build) && build >= 22621;
 }
 
-module.exports = { pickBounds, remember, displayKey, overlayFor, micaSupported, TITLE_BAR };
+/**
+ * The taskbar id. The installed app uses the installer's appId (its shortcut, pins and notifications use it too);
+ * a copy started from the project folder (dev, tests) gets its own, or Windows groups both under one button with
+ * the name and icon of whichever started first (\"Electron\" with an atom, 2026-12-07).
+ * @param {boolean} packaged
+ */
+const appUserModelId = packaged => (packaged ? 'app.inkwright.desktop' : 'app.inkwright.dev');
+
+module.exports = { pickBounds, remember, displayKey, overlayFor, micaSupported, appUserModelId, TITLE_BAR };

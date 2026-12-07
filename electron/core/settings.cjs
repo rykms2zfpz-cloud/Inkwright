@@ -41,6 +41,7 @@ const DEFAULTS = {
   autoUpdate: true,
   onboarded: false,
   tour: {},                       // tour progress: { [chapterId]: 'done' | stepIndex } (HANDOFF 16.2)
+  tourHint: true,                 // the Library offers the tour until it is taken or closed
   seenVersion: null,              // the version whose What's new the author has seen (HANDOFF 16.3)
   windowState: {},               // window position per monitor (core/windowState.cjs)
 };

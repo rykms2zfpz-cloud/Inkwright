@@ -3,6 +3,22 @@ import fs from 'fs';
 import path from 'path';
 import { launch, FRESH_PC } from './app.mjs';
 
+test('the last setup step recommends the tour first; skipped, the Library offers it until "Not now"', async () => {
+  const { app, page, userData } = await launch({ settings: { onboarded: false, tourHint: true } });
+  try {
+    const wiz = page.getByRole('dialog', { name: 'Set up Inkwright' });
+    for (let i = 0; i < 2; i++) await wiz.getByRole('button', { name: 'Skip this step' }).click();
+    await expect(wiz).toContainText('Take the tour first (recommended)');
+    await expect(wiz.getByRole('button', { name: 'Take the tour' })).toHaveClass(/primary/);
+    await wiz.getByRole('button', { name: 'Skip this step' }).click();
+    const offer = page.getByRole('region', { name: 'Tour' });
+    await expect(offer).toContainText('New here? Take the tour.');
+    await offer.getByRole('button', { name: 'Not now' }).click();
+    await expect(offer).toBeHidden();
+    await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8')).tourHint).toBe(false);
+  } finally { await app.close(); }
+});
+
 test('fresh profile: the setup wizard appears; skipping every step lands in a working Library', async () => {
   const { app, page, userData } = await launch({ settings: { onboarded: false } });
   try {

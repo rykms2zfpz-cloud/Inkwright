@@ -11,6 +11,8 @@ installed, for your PC:
   sign-in.
 - **ComfyUI** and **an image model**: paint portraits, story moments and covers.
 
+Downloads and installs run in the background: you can plan, write and paint while a model downloads. The status bar shows each running task; click one to see it or cancel it.
+
 With an NVIDIA graphics card of 8 GB or more, all of them are recommended; with a smaller card the local ones are
 optional. **Install** uses the Windows Package Manager (winget), which checks the installer; Windows may ask you to
 allow it. Models are downloaded by Ollama or by Inkwright (checked with SHA-256). **Install all recommended**

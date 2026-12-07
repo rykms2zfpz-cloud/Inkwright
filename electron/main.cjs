@@ -51,15 +51,19 @@ const streams = new Map();   // id -> AbortController for chat-style calls
 const send = (ch, data) => { if (win && !win.isDestroyed()) win.webContents.send(ch, data); };
 // Every job update goes to the window (the job dock), to the taskbar button, and, when a job ends while Inkwright is
 // in the background, to one Windows notification.
-let lastJob = null;
+/** @type {{ main: any, background: any }} */
+const lastJob = { main: null, background: null };
 function jobChanged(snap) {
   send('job', snap);
   if (win && !win.isDestroyed()) {
-    const t = jobDock.taskbarFor(snap);
+    // the taskbar shows the main job while it runs, else a running download, else what just changed
+    const running = [jobs.current, jobs.background].find(j => j && j.status === 'running');
+    const t = jobDock.taskbarFor(running && running.id !== snap.id ? running.snapshot() : snap);
     win.setProgressBar(t.progress, { mode: /** @type {any} */ (t.mode) });
   }
-  const n = jobDock.notificationFor(lastJob, snap);
-  lastJob = snap;
+  const lane = snap.lane === 'background' ? 'background' : 'main';
+  const n = jobDock.notificationFor(lastJob[lane], snap);
+  lastJob[lane] = snap;
   if (n && Notification.isSupported() && !(win && !win.isDestroyed() && win.isFocused())) {
     const note = new Notification({ title: n.title, body: n.body, icon: path.join(__dirname, '..', 'resources', 'icon.png') });
     note.on('click', () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -645,7 +649,7 @@ const api = {
   },
   'update.state': () => updateState,
   'update.check': () => checkForUpdates(true),
-  'update.install': () => { if (updateState.state === 'ready') { jobs.current?.cancel(); claude.killAll(); require('./comfy/client.cjs').stopAll(); setTimeout(() => require('electron-updater').autoUpdater.quitAndInstall(), 300); } return true; },
+  'update.install': () => { if (updateState.state === 'ready') { jobs.cancelAll(); claude.killAll(); require('./comfy/client.cjs').stopAll(); setTimeout(() => require('electron-updater').autoUpdater.quitAndInstall(), 300); } return true; },
   'library.close': () => { releaseLock(); novel = null; replay.use(null); try { watcher?.close(); } catch { /* closed */ } return true; },
 
   // novel & chapters
@@ -995,7 +999,8 @@ const api = {
   'write.log': () => pipeline.chapterLog(need()),
   'write.ledger': value => { const n = need(); if (value) { n.store('ledger.json', value); n.write('Progression Ledger.md', pipeline.renderLedger(value, n.title()), 'edit', 'Ledger edited in Inkwright'); } return n.load('ledger.json', { current: {}, perChapter: [], items: [] }); },
   'job.current': () => jobs.current?.snapshot() || null,
-  'job.cancel': () => { jobs.current?.cancel(); return true; },
+  'job.background': () => jobs.background?.snapshot() || null,
+  'job.cancel': (/** @type {string | undefined} */ id) => { if (id) jobs.cancel(id); else jobs.current?.cancel(); return true; },
   'job.stopAfter': () => { if (jobs.current) { jobs.current.stopAfter = true; jobs.current.say('Will stop after this chapter.', 'warn'); } return true; },
   'stream.cancel': id => { streams.get(id)?.abort(); return true; },
   'agent.run': prompt => jobs.start('agent', async job => {
@@ -1221,8 +1226,8 @@ if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
 app.whenReady().then(() => {
-  // Windows shows notifications under this id (the same as the installer's appId).
-  if (process.platform === 'win32') app.setAppUserModelId('app.inkwright.desktop');
+  // The taskbar and notification id: the installer's appId when installed, another one for dev and test copies.
+  if (process.platform === 'win32') app.setAppUserModelId(windowState.appUserModelId(app.isPackaged));
   settings.init(app.getPath('userData'));
   // A fresh profile gets the setup wizard, not a "What's new" note (HANDOFF 16.3).
   if (!settings.get().onboarded && !settings.get().seenVersion) settings.set({ seenVersion: app.getVersion() });
@@ -1245,7 +1250,7 @@ app.whenReady().then(() => {
 app.on('child-process-gone', (_e, d) => {
   if (!['clean-exit', 'killed'].includes(d.reason)) recordCrash(String(d.type).toLowerCase(), { message: `The ${d.type} process stopped (${d.reason}, exit code ${d.exitCode})${d.name ? `: ${d.name}` : ''}` });
 });
-app.on('window-all-closed', () => { jobs.current?.cancel(); keepAwake(false); app.quit(); });
+app.on('window-all-closed', () => { jobs.cancelAll(); keepAwake(false); app.quit(); });
 // Never leave Claude Code (or anything else we started) running after Inkwright closes.
 app.on('before-quit', () => { if (jobs.current?.kind === 'overnight' && jobs.current.status === 'running') jobs.current.cancel('quit'); });
 app.on('will-quit', () => { claude.killAll(); require('./comfy/client.cjs').stopAll(); releaseLock(); });

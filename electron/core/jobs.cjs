@@ -1,4 +1,5 @@
-// Long-running work (writing chapters, overnight runs, downloads) as observable jobs. One job at a time per novel.
+// Long-running work (writing chapters, overnight runs, downloads) as observable jobs: one main job at a time, plus one
+// download or install next to it.
 const crypto = require('crypto');
 
 class Job {
@@ -16,6 +17,7 @@ class Job {
     this.stopAfter = false;
     this.chapters = [];
     this.started = Date.now();
+    this.lane = 'main';          // 'main' (one at a time) or 'background' (downloads and installs)
     this.controller = new AbortController();
     this._emit = emit;
     this._timer = null;
@@ -28,7 +30,7 @@ class Job {
   /** @param {any} [reason] 'quit' when the app is closing (an overnight run then resumes on the next start) */
   cancel(reason) { this.controller.abort(reason); }
   snapshot() {
-    return { id: this.id, kind: this.kind, status: this.status, stage: this.stage, events: this.events, text: this.text.slice(-6000), result: this.result, error: this.error,
+    return { id: this.id, kind: this.kind, lane: this.lane, started: this.started, status: this.status, stage: this.stage, events: this.events, text: this.text.slice(-6000), result: this.result, error: this.error,
       progress: this.progress, loop: this.loop, stopAfter: this.stopAfter, chapters: this.chapters, elapsed: (Date.now() - this.started) / 1000 };
   }
   changed(now = false) {
@@ -39,12 +41,22 @@ class Job {
   }
 }
 
+// Downloads and installs only wait on the network and don't use the AI or the graphics card, so they run in their own
+// lane next to the main work: an 8 GB model download must not block planning or writing for half an hour.
+const BACKGROUND = new Set(['download', 'setup']);
+/** @param {string} kind @returns {'main' | 'background'} */
+const laneOf = kind => (BACKGROUND.has(kind) ? 'background' : 'main');
+
 class Jobs {
-  constructor(emit) { this.emit = emit; this.current = null; }
+  constructor(emit) { this.emit = emit; this.current = null; this.background = null; }
   start(kind, fn) {
-    if (this.current && this.current.status === 'running') throw new Error('Another task is still running. Stop it or wait.');
+    const lane = laneOf(kind);
+    const busy = lane === 'main' ? this.current : this.background;
+    if (busy && busy.status === 'running')
+      throw new Error(lane === 'main' ? 'Another task is still running. Stop it or wait.' : 'Another download or install is still running. Wait for it to finish.');
     const job = new Job(kind, this.emit);
-    this.current = job;
+    job.lane = lane;
+    if (lane === 'main') this.current = job; else this.background = job;
     job.changed(true);
     (async () => {
       try {
@@ -58,6 +70,15 @@ class Jobs {
     })();
     return job;
   }
+  /** Cancels the job with this id (in either lane). @param {string} id */
+  cancel(id) {
+    const job = [this.current, this.background].find(j => j && j.id === id);
+    if (!job) return false;
+    job.cancel();
+    return true;
+  }
+  /** @param {any} [reason] */
+  cancelAll(reason) { this.current?.cancel(reason); this.background?.cancel(reason); }
 }
 
-module.exports = { Job, Jobs };
+module.exports = { Job, Jobs, laneOf };

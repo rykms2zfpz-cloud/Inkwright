@@ -6,4 +6,6 @@ All your novels. Click one to open it.
 - **Open folder…** opens any folder of Markdown files, including one Margin uses on the Mac.
 - A novel is a normal folder: chapters are `.md` files, Inkwright's own data is in a hidden `.margin` folder. Back it up or sync it like any folder.
 
+- **New here? Take the tour.** Until you take the tour or press **Not now**, the Library offers it. It uses a sample novel, so your own novels are not touched. You can start any tour again from **Help**.
+
 See also: [Write](write.md), [Settings](settings.md).

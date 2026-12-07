@@ -8,7 +8,7 @@ const NEED = { recommended: 'Recommended', optional: 'Optional' };
  * step of the setup wizard and in Settings. Nothing is installed without a click and a confirmation.
  */
 export default function SetupCheck({ ctx }) {
-  const { job, notify } = ctx;
+  const { bgJob: job, notify } = ctx;   // installs and downloads run in the background lane (ADR 032)
   const [r, setR] = useState(null);
   const [checking, setChecking] = useState(true);
   const queue = useRef([]);   // installs waiting for the one that runs
