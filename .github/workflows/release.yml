@@ -1,0 +1,57 @@
+# Builds the Windows installer in CI when a version tag (v1.2.3) is pushed, and puts it in a DRAFT GitHub release.
+# Installers built here are what SignPath signs (HANDOFF Part 3 item 6: it requires CI-built artifacts), and nobody
+# ships a build from a PC that may hold other files.
+#
+# The draft is not visible to installed copies. The author then signs latest.yml with the offline key
+# (node scripts/update-key.mjs sign <key> <latest.yml>, ADR 034), uploads latest.yml.minisig, and publishes the draft.
+name: Release build
+on:
+  push:
+    tags: ['v*.*.*']
+  # A dry run from the Actions tab: builds and tests the installer, creates no release.
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write   # only to create the draft release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Tag matches package.json
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          if [ "v$v" != "$GITHUB_REF_NAME" ]; then echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json version $v"; exit 1; fi
+      # Same as CI: no install hooks from dependencies; only Electron's own installer runs, to fetch its binary.
+      - run: npm ci --ignore-scripts
+      - run: node node_modules/electron/install.js
+      - run: npm run check
+      - run: npm run e2e
+      - run: npx electron-builder --win --publish never
+      - name: SHA-256 of the files
+        shell: bash
+        run: |
+          cd release
+          v="$(node -p "require('../package.json').version")"
+          sha256sum "Inkwright-Setup-$v.exe" "Inkwright-Setup-$v.exe.blockmap" latest.yml | tee SHA256SUMS.txt
+      - name: Draft release
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Inkwright $v" \
+            --notes "Built by CI from $GITHUB_SHA. Before publishing: sign latest.yml (ADR 034) and upload latest.yml.minisig." \
+            "release/Inkwright-Setup-$v.exe" "release/Inkwright-Setup-$v.exe.blockmap" release/latest.yml release/SHA256SUMS.txt
