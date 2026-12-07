@@ -1,4 +1,4 @@
-﻿// ADR 033: Claude agent runs work on a copy and go through review (AGENTS.md rule 1). No real Claude here: the
+// ADR 033: Claude agent runs work on a copy and go through review (AGENTS.md rule 1). No real Claude here: the
 // "agent" is a function that edits the copy the way Claude's file tools would.
 import { test } from 'vitest';
 import { createRequire } from 'node:module';

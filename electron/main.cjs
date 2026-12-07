@@ -1,4 +1,4 @@
-﻿// Inkwright main process: window, IPC, background jobs. Everything that touches files or the AI runs here.
+// Inkwright main process: window, IPC, background jobs. Everything that touches files or the AI runs here.
 const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, ClipboardItem, powerSaveBlocker, Menu, nativeTheme, screen, Notification } = require('electron');
 const os = require('os');
 const path = require('path');

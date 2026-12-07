@@ -1,4 +1,4 @@
-﻿# Write
+# Write
 
 The editor, with your chapters on the left and tools on the right.
 

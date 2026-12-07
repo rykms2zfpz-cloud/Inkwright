@@ -1,4 +1,4 @@
-﻿// Claude agent runs go through review (ADR 033; AGENTS.md rule 1: AI output is never saved without a diff the
+// Claude agent runs go through review (ADR 033; AGENTS.md rule 1: AI output is never saved without a diff the
 // author can reject). The agent works in a temporary copy of the novel's Markdown files, never in the novel folder.
 // Afterwards every file it changed, added or removed becomes one change in a review; only accepted changes reach the
 // folder, through Novel.write (history step + provenance) or Novel.removeChapter (moves to Deleted, never deletes).

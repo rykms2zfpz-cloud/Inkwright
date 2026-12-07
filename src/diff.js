@@ -1,4 +1,4 @@
-﻿// A readable diff for the review of Claude agent changes (ADR 033): paragraphs first, then words inside a changed
+// A readable diff for the review of Claude agent changes (ADR 033): paragraphs first, then words inside a changed
 // paragraph. LCS on paragraphs, then on the words of each replaced pair, keeps it fast for whole chapters.
 
 /** Longest common subsequence as a list of ops. @param {string[]} a @param {string[]} b */
