@@ -1224,18 +1224,44 @@ function createWindow() {
 let updateState = { state: 'idle', current: app.getVersion() };
 let updaterReady = false;
 function setUpdate(s) { updateState = { ...updateState, ...s }; win?.webContents.send('update', updateState); }
+/**
+ * The minisign check of a downloaded update (ADR 034). Without resources/update-key.pub (builds made before the
+ * author created the release key) there is nothing to check against, and the update goes ahead as before.
+ * @param {{ version: string, sha512?: string, files?: { sha512?: string }[] }} info
+ * @returns {Promise<{ ok: boolean, reason?: string }>}
+ */
+async function verifyUpdate(info) {
+  const keyFile = path.join(__dirname, '..', 'resources', 'update-key.pub');
+  if (!fs.existsSync(keyFile)) return { ok: true };
+  const pub = require('../package.json').build.publish[0];
+  const base = `https://github.com/${pub.owner}/${pub.repo}/releases/download/v${info.version}/`;
+  const fetchText = async (/** @type {string} */ name) => {
+    const r = await fetch(base + name, { redirect: 'follow' });
+    if (r.status === 404) return '';
+    if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+    return r.text();
+  };
+  return require('./core/updateSig.cjs').checkUpdate(info, fetchText, fs.readFileSync(keyFile, 'utf8'));
+}
+
 async function checkForUpdates(manual) {
   if (!app.isPackaged) { setUpdate({ state: 'dev' }); return updateState; }
   const { autoUpdater } = require('electron-updater');
   if (!updaterReady) {
     updaterReady = true;
     autoUpdater.autoDownload = true;
-    autoUpdater.autoInstallOnAppQuit = true;
+    // Installed only after the signature check below passes (ADR 034).
+    autoUpdater.autoInstallOnAppQuit = false;
     autoUpdater.on('checking-for-update', () => setUpdate({ state: 'checking' }));
     autoUpdater.on('update-not-available', () => setUpdate({ state: 'latest', checked: Date.now() }));
     autoUpdater.on('update-available', i => setUpdate({ state: 'downloading', version: i.version, percent: 0 }));
     autoUpdater.on('download-progress', p => setUpdate({ state: 'downloading', percent: Math.round(p.percent) }));
-    autoUpdater.on('update-downloaded', i => setUpdate({ state: 'ready', version: i.version }));
+    autoUpdater.on('update-downloaded', async i => {
+      setUpdate({ state: 'verifying', version: i.version });
+      const r = await verifyUpdate(i);
+      if (r.ok) { autoUpdater.autoInstallOnAppQuit = true; setUpdate({ state: 'ready', version: i.version }); }
+      else setUpdate({ state: 'refused', message: `The update to ${i.version} was not installed: ${r.reason}. Inkwright keeps running as it is.` });
+    });
     autoUpdater.on('error', e => setUpdate({ state: 'error', message: String(e?.message || e).split('\n')[0] }));
   }
   try { await autoUpdater.checkForUpdates(); } catch (e) { if (manual) setUpdate({ state: 'error', message: e.message }); }
