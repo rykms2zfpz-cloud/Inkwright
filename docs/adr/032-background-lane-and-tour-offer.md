@@ -24,6 +24,10 @@ The author also got no tour: the setup's last step offered it only as a small th
 - The setup's last step leads with the tour (recommended; sample novel, the author's novels untouched). If the
   author skips it, the Library shows a small tour card until the tour is taken or "Not now" is pressed
   (`settings.tourHint`).
+- Downloads ask first everywhere (the model advisor's Download and AI setup's Get buttons, like the setup check).
+- The taskbar id is the installer's appId only for the installed app; copies started from the project folder use
+  `app.inkwright.dev`. On 2026-12-07 a leftover dev window shared the id, and Windows showed the author's Inkwright
+  under one button named "Electron" with an atom icon.
 
 ## Consequences
 - A download and a chapter can run at once. Both use the network and disk only lightly together; Ollama downloads

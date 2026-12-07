@@ -2,6 +2,8 @@
 
 ## 1.0.1
 - **Downloads no longer block your work**: while a model downloads you can plan, write and paint. Before, the planner's **Answer** button stayed grey until the download finished. When the planner does have to wait for another task, it now says which one.
+- **Downloads ask first**: the model **Download** and **Get** buttons in the AI setup ask before a big download starts, like the first setup step already did.
+- **Its own taskbar button**: a copy of Inkwright started from the project folder (for development) no longer shares the installed app's taskbar button, which made Inkwright show up as "Electron" with an atom icon.
 - **The tour comes first**: the last setup step recommends the tour, and the Library offers it until you take it or press **Not now**.
 
 ## 1.0.0

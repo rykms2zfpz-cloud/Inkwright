@@ -1226,8 +1226,8 @@ if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
 app.whenReady().then(() => {
-  // Windows shows notifications under this id (the same as the installer's appId).
-  if (process.platform === 'win32') app.setAppUserModelId('app.inkwright.desktop');
+  // The taskbar and notification id: the installer's appId when installed, another one for dev and test copies.
+  if (process.platform === 'win32') app.setAppUserModelId(windowState.appUserModelId(app.isPackaged));
   settings.init(app.getPath('userData'));
   // A fresh profile gets the setup wizard, not a "What's new" note (HANDOFF 16.3).
   if (!settings.get().onboarded && !settings.get().seenVersion) settings.set({ seenVersion: app.getVersion() });

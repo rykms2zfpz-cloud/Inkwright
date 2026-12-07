@@ -133,7 +133,7 @@ function LocalModels({ ctx }) {
             </details>}
             <details>
               <summary>Download a model</summary>
-              {SUGGESTED.map(([m, d]) => <div key={m} className="row"><button onClick={() => call('ollama.pull', m).catch(e => notify(e.message, 'error'))}>Get {m}</button><small>{d}</small></div>)}
+              {SUGGESTED.map(([m, d]) => <div key={m} className="row"><button onClick={() => window.confirm(`Download ${m}? ${d}\n\nIt downloads in the background; you can keep working.`) && call('ollama.pull', m).catch(e => notify(e.message, 'error'))}>Get {m}</button><small>{d}</small></div>)}
               <div className="row"><input placeholder="other model, e.g. qwen3:32b" value={pull} onChange={e => setPull(e.target.value)} /><button disabled={!pull} onClick={() => call('ollama.pull', pull).catch(e => notify(e.message, 'error'))}>Download</button></div>
             </details>
           </>

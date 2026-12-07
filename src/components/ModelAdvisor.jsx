@@ -19,7 +19,8 @@ export default function ModelAdvisor({ ctx }) {
   const has = m => installed.has(m.pullRef.toLowerCase()) || installed.has(`${m.pullRef.toLowerCase()}:latest`);
   const downloading = bgJob?.kind === 'download' && bgJob.status === 'running';
   const use = async (m, role) => { try { await saveSettings(await call('models.patch', m.id, role)); notify(`${m.name} is now your ${role}.`, 'ok'); } catch (e) { notify(e.message, 'error'); } };
-  const get = async (m, role) => { try { await call('ollama.pull', m.pullRef, await call('models.patch', m.id, role)); } catch (e) { notify(e.message, 'error'); } };
+  // a download is big: ask first, like the setup check does (ADR 032)
+  const get = async (m, role) => { if (!window.confirm(`Download ${m.name} (${m.sizeGB} GB)?\n\nIt downloads in the background; you can keep planning and writing. When it is done it becomes your ${role}.`)) return; try { await call('ollama.pull', m.pullRef, await call('models.patch', m.id, role)); } catch (e) { notify(e.message, 'error'); } };
   const refresh = async () => {
     setBusy(true);
     try { const u = await call('models.updateCatalog'); notify(`Model list from ${u.updated} (${u.count} models).`, 'ok'); await load(); } catch (e) { notify(`${e.message} The list that came with Inkwright is used.`, 'error'); } finally { setBusy(false); }
