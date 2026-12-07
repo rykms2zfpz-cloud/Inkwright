@@ -51,10 +51,6 @@ Known ComfyUI quirk (ADR 019): upscaler + Z-Image in one workflow froze ComfyUI 
 ## Left over from the 1.0.1 review
 - `pipeline.cjs` is not under `tsconfig.strict.json` yet: 168 strict errors of its own, and it pulls in roadmap,
   checks, novel, voice, catalog and lint (about 400 more). Convert those modules one PR at a time, then add it.
-- **Possible bug in `src/views/Write.jsx` (the reload effect, "Reload when the file changed outside"):** the
-  `novel.load` reply isn't checked against `relRef.current`. If the author switches chapter while it loads, the old
-  chapter's text can land in the editor under the new chapter and be autosaved there (History keeps both). Fix with
-  `if (pending.current || relRef.current !== rel) return;`, after an E2E test that reproduces it (AGENTS rule 4).
 - Accepted Claude agent text doesn't get the after-writing minor-protection check (the export check catches it).
 - The release workflow (`.github/workflows/release.yml`) builds into a draft; publishing needs the signature first.
 

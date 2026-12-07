@@ -1139,6 +1139,9 @@ const api = {
   'book.manuscript': async fmt => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const out = await saveDialog('Save manuscript', path.join(n.root, `${n.title()} manuscript.${fmt === 'txt' ? 'txt' : 'md'}`), [{ name: fmt === 'txt' ? 'Text' : 'Markdown', extensions: [fmt === 'txt' ? 'txt' : 'md'] }]); if (!out) return null; fs.writeFileSync(out, book.manuscript(n, fmt), 'utf8'); shell.showItemInFolder(out); return { file: out }; },
 };
 
+// E2E tests can slow down one call to reproduce races between the window's requests (test/e2e/reload.e2e.mjs).
+if (process.env.INKWRIGHT_E2E) /** @type {any} */ (globalThis).inkwrightTest.api = api;
+
 ipcMain.handle('call', async (_e, name, args) => {
   const fn = api[name];
   if (!fn) throw new Error(`Unknown call: ${name}`);

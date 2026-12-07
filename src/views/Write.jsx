@@ -114,8 +114,9 @@ export default function Write({ ctx }) {
     if (target !== rel || openFile) open(target);
   }, [openFile]);
   useEffect(() => () => { flush(); }, []);
-  // Reload when the file changed outside (AI wrote it, revision finished) and there's nothing unsaved.
-  useEffect(() => { if (rel && !pending.current && job?.status !== 'running') call('novel.load', rel).then(({ text: t, hash }) => { if (pending.current) return; base.current = { rel, hash }; if (t !== text) { setText(t); setLoaded(rel + ':' + Date.now()); } }).catch(() => {}); }, [novel, job?.status]);
+  // Reload when the file changed outside (AI wrote it, revision finished) and there's nothing unsaved. The answer is
+  // dropped if the author opened another chapter meanwhile: it would put this chapter's text under the other's name.
+  useEffect(() => { if (rel && !pending.current && job?.status !== 'running') call('novel.load', rel).then(({ text: t, hash }) => { if (pending.current || relRef.current !== rel) return; base.current = { rel, hash }; if (t !== text) { setText(t); setLoaded(rel + ':' + Date.now()); } }).catch(() => {}); }, [novel, job?.status]);
 
   const onChange = md => {
     setText(md);
