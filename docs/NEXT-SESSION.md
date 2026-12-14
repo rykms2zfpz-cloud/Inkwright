@@ -1,4 +1,4 @@
-# Next session: strict types and story memory done, 1.2.0 ready to release (updated 2026-12-14, night)
+# Next session: 1.2.0 released (updated 2026-12-15)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -49,7 +49,7 @@ that calls the electron/ modules (see ADR 029 for the reference-scene check). De
 E2E restart tests: kill the whole process tree (`taskkill /T /F`).
 Known ComfyUI quirk (ADR 019): upscaler + Z-Image in one workflow froze ComfyUI 0.44; upscale in a separate job after `/free`.
 
-## Done this round (2026-12-14): "strict types, then story memory" (version 1.2.0, not released yet)
+## Done this round (2026-12-14): "strict types, then story memory" (**1.2.0 released** 2026-12-15, unsigned, GitHub Releases, built by the release workflow from tag `v1.2.0`)
 - **Strict types finished**: every electron/core module the pipeline pulls in is under `tsconfig.strict.json`
   (#62 lint + catalog, #63 novel, #65 voice + llm + providers + settings, #66 checks, #67 roadmap, #68 pipeline +
   continuity + knowledge; summary.cjs and memory.cjs fixed on the way).
@@ -61,8 +61,7 @@ Known ComfyUI quirk (ADR 019): upscaler + Z-Image in one workflow froze ComfyUI 
     Book › *Narration script* (ADR 042, #71).
 - Still open from story memory: the outline (ADR 038) and cover concepts could read `memory.view`; stat arithmetic
   checks (HANDOFF item 9) could read the parsed stat block rows.
-- Next: ask the author whether to release 1.2.0 (tag `v1.2.0`, the release workflow builds a draft) and which
-  post-1.0 group below comes next.
+- Next: ask the author which post-1.0 group below comes next.
 
 ## Open from the 1.1.0 round
 - **KoboldCpp tried for real (#59)**: the author has KoboldCpp 1.126.2 in `E:\KoboldCpp` (Rocinante-X-12B Q5_K_M in
