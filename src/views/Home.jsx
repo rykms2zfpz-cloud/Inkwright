@@ -4,13 +4,14 @@ import { call } from '../api.js';
 import AISetup from '../components/AISetup.jsx';
 
 export default function Home({ ctx, onOpen, onTour }) {
-  const { settings, saveSettings, notify, ai } = ctx;
+  const { settings, saveSettings, notify, ai, novel, refreshNovel } = ctx;
   const [list, setList] = useState([]);
   // The setup wizard's "Create a novel" opens the form right away.
   const [creating, setCreating] = useState(() => { const c = sessionStorage.getItem('home.create') === '1'; sessionStorage.removeItem('home.create'); return c; });
   const [title, setTitle] = useState('');
   const [spark, setSpark] = useState('');
   const [deep, setDeep] = useState(false);
+  const [renaming, setRenaming] = useState(null);   // { root, title }
 
   const load = () => call('library.list').then(setList).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, [settings.novelsFolder]);
@@ -19,6 +20,18 @@ export default function Home({ ctx, onOpen, onTour }) {
   const openFolder = async () => { const d = await call('dialog.folder', 'Open a novel folder (Markdown chapters, or a Margin novel)'); if (d) open(d); };
   const create = async () => {
     try { onOpen(await call('library.create', { title: title.trim(), spark, deep })); } catch (e) { notify(e.message, 'error'); }
+  };
+
+  const rename = async () => {
+    const r = renaming; if (!r) return;
+    if (!r.title.trim()) { notify('Give the novel a title first.', 'error'); return; }
+    try {
+      const out = await call('library.rename', r.root, r.title.trim());
+      setRenaming(null);
+      notify(out.folderRenamed ? `Renamed to “${out.title}”. The folder is now “${out.root}”.` : `Renamed to “${out.title}”.`);
+      if (out.info || (novel && novel.root === r.root)) refreshNovel();
+      load();
+    } catch (e) { notify(e.message, 'error'); }
   };
 
   const trash = async n => {
@@ -62,15 +75,21 @@ export default function Home({ ctx, onOpen, onTour }) {
           {list.map(n => (
             // the tile and its buttons are siblings: a button inside a button can't be reached by screen readers (M11 axe)
             <div key={n.root} className="tile-wrap">
-              <div className="tile" {...asButton} onClick={() => open(n.root)}>
+              {renaming?.root === n.root ? <div className="tile renaming">
+                <label className="small">New title<input autoFocus value={renaming.title} maxLength={200} onChange={e => setRenaming({ ...renaming, title: e.target.value })}
+                  onKeyDown={e => { if (e.key === 'Enter') rename(); else if (e.key === 'Escape') setRenaming(null); }} /></label>
+                <p className="muted small">If the folder is named after the old title, it gets the new name too.</p>
+                <div className="row"><button className="primary small" onClick={rename}>Rename</button><button className="small" onClick={() => setRenaming(null)}>Cancel</button></div>
+              </div> : <div className="tile" {...asButton} onClick={() => open(n.root)}>
                 <h3>{n.title}</h3>
                 <p>{n.chapters} chapter{n.chapters === 1 ? '' : 's'}{n.planned ? ' · planned' : ''}</p>
                 <p className="muted small" title={n.root}>{n.root}</p>
-              </div>
-              <div className="tile-actions">
+              </div>}
+              {renaming?.root !== n.root && <div className="tile-actions">
+                <button className="icon" title="Rename this novel" aria-label={`Rename “${n.title}”`} onClick={() => setRenaming({ root: n.root, title: n.title })}>✎</button>
                 {n.recent && <button className="icon" title="Remove from this list (keeps the files)" onClick={() => call('library.forget', n.root).then(load)}>×</button>}
                 <button className="icon danger" title="Delete novel (moves the folder to the Recycle Bin)" onClick={() => trash(n)}>🗑</button>
-              </div>
+              </div>}
             </div>
           ))}
         </div>

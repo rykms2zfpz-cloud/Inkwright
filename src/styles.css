@@ -116,7 +116,8 @@ html.mica .workspace { background: var(--bg); }
 .tile:hover { transform: translateY(-1px); border-color: var(--accent); }
 .tile h3 { font-family: Georgia, serif; font-size: 18px; font-weight: normal; }
 .tile .corner { position: absolute; top: 6px; right: 6px; }
-.tile h3 { padding-right: 56px; }
+.tile h3 { padding-right: 84px; }
+.tile.renaming { cursor: default; display: grid; gap: 8px; }
 .tile-wrap { position: relative; display: grid; min-width: 0; } .tile-wrap > .tile { min-width: 0; overflow-wrap: anywhere; }
 .tile-actions { position: absolute; top: 6px; right: 6px; display: flex; gap: 2px; opacity: .45; transition: opacity .1s; }
 .tile-wrap:hover .tile-actions, .tile-wrap:focus-within .tile-actions { opacity: 1; }

@@ -5,7 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const settings = require('./core/settings.cjs');
 const windowState = require('./core/windowState.cjs');
-const { Novel, createNovel, words } = require('./core/novel.cjs');
+const { Novel, createNovel, renameNovel, words } = require('./core/novel.cjs');
 const { writeClipboard } = require('./core/clip.cjs');
 const { sha } = require('./storage/atomic.cjs');
 const lock = require('./storage/lock.cjs');
@@ -674,6 +674,22 @@ const api = {
     return openNovel(n.root);
   },
   'library.open': dir => openNovel(dir),
+  // A new title, any time (the folder follows when it was named after the old title). An open novel is closed for the
+  // move and opened again; not while a task works on it, because the task holds paths into the old folder.
+  'library.rename': (dir, title) => {
+    const abs = path.resolve(dir);
+    if (sample.isSample(app.getPath('userData'), abs)) throw new Error('The tour’s sample novel can’t be renamed.');
+    const isOpen = !!novel && path.resolve(novel.root) === abs;
+    if (isOpen && jobs.current?.status === 'running') throw new Error('A task is still working on this novel. Wait for it or stop it, then rename.');
+    if (isOpen) { releaseLock(); try { watcher?.close(); } catch { /* closed */ } novel = null; }
+    let r;
+    try { r = renameNovel(abs, title); } finally { if (isOpen && !r) openNovel(abs); }
+    const s = new Novel(r.root).load('setup.json', null);
+    // the plan's documents carry the title in their headings
+    if (s?.started) planner.writeDocs(new Novel(r.root), s, { summary: 'New title' });
+    if (r.folderRenamed) settings.set({ recent: (settings.get().recent || []).map(x => path.resolve(x) === abs ? r.root : x) });
+    return { ...r, info: isOpen ? openNovel(r.root) : null };
+  },
   // "Take the tour": a fresh copy of the sample novel in the app's data folder, never in the author's Novels folder.
   'tour.start': () => openNovel(sample.reset(app.getPath('userData'), SAMPLE_RES)),
   'library.forget': dir => { settings.set({ recent: (settings.get().recent || []).filter(r => r !== dir) }); return true; },
