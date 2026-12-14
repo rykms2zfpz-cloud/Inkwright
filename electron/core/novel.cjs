@@ -179,7 +179,8 @@ class Novel {
    * Writes a manuscript file and records the change as a history step (the first version of a file is kept forever).
    * With `baseHash` (the hash of the text the editor loaded) the write never overwrites a change made elsewhere
    * (Margin, sync, the agent): the other version is recorded, the author's text is kept in History as a "conflict"
-   * step, and an FS_CONFLICT error tells the editor to show the file as it is now.
+   * step, and an FS_CONFLICT error tells the editor to show the file as it is now. When both sides changed different
+   * paragraphs, the merged text is saved instead and FS_MERGED says so (ADR 041).
    */
   /** @param {string} rel @param {string} text */
   write(rel, text, kind = 'edit', summary = 'Edited in Inkwright', /** @type {{ baseHash?: string, provenance?: { model?: string, kind?: any } }} */ { baseHash, provenance } = {}) {
@@ -189,6 +190,12 @@ class Novel {
     if (baseHash && before !== null && sha(before) !== baseHash) {
       this.adoptExternal(rel);
       this.record(rel, text, 'conflict', 'Your edits — kept aside because the file was also changed outside Inkwright', wordDelta(before, text), true);
+      // Three-way merge (ADR 041): with the loaded version in History, paragraphs only one side changed merge by themselves.
+      /** @type {{ state: string, conflicts: number } | null} */
+      let m = null;
+      try { m = require('./merge3.cjs').onConflict(this, rel, baseHash, text, before); } catch (e) { console.warn('[inkwright] merge failed:', /** @type {any} */ (e)?.message || e); }
+      if (m?.state === 'merged') throw appError('FS_MERGED', 'This chapter was also changed outside Inkwright (Margin, sync or the Claude agent) while you were editing. Your edits and the other changes touched different paragraphs, so Inkwright merged them. Both versions are in History.');
+      if (m?.state === 'conflict') throw appError('FS_CONFLICT', `This chapter was also changed outside Inkwright (Margin, sync or the Claude agent) while you were editing, and ${m.conflicts === 1 ? 'one paragraph was' : `${m.conflicts} paragraphs were`} changed on both sides. The editor shows the other version for now; open History › Merge to combine both. Your version is safe in History (marked “Conflict”).`);
       throw appError('FS_CONFLICT', 'This chapter was changed outside Inkwright (Margin, sync or the Claude agent) while you were editing. Your version is safe in History (marked “Conflict”); the editor now shows the other version.');
     }
     if (before !== null && !this.versions().some(v => v.path === rel)) this.record(rel, before, 'baseline', 'First version Inkwright saw');

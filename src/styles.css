@@ -682,3 +682,12 @@ blockquote.notice { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var
 .vc-row.vc-added p:last-child { background: color-mix(in srgb, var(--ok) 12%, transparent); }
 .vc-fold { text-align: center; padding: 4px 0; }
 .compare-pick { margin: 4px 0 8px; gap: 6px; }
+
+/* History: three-way merge (ADR 041) */
+.merge-waiting { border: 1px solid var(--accent); border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; }
+.merge-body { max-height: 60vh; overflow: auto; }
+.merge-same { white-space: pre-wrap; }
+.merge-conflict { border: 1px solid var(--line); border-radius: 6px; margin: 8px 0; }
+.merge-conflict label { display: block; padding: 4px; border-radius: 4px; cursor: pointer; }
+.merge-conflict label.chosen { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.merge-text { display: block; white-space: pre-wrap; margin-top: 2px; }

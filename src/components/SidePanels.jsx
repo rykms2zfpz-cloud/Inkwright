@@ -258,10 +258,12 @@ export function NotesPanel({ ctx, rel, onPick, getSelection }) {
 }
 
 // ---------- History ----------
-export function HistoryPanel({ ctx, rel, onRestored }) {
+export function HistoryPanel({ ctx, rel, stamp, onRestored }) {
   const [list, setList] = useState([]);
   const [preview, setPreview] = useState(null);
-  useEffect(() => { if (rel) call('novel.history', rel).then(setList); }, [rel, ctx.job?.status]);
+  const [merge, setMerge] = useState(null);       // a three-way merge waiting for the author (ADR 041)
+  const [merging, setMerging] = useState(false);
+  useEffect(() => { if (rel) { call('novel.history', rel).then(setList); call('merge.pending', rel).then(setMerge).catch(() => setMerge(null)); } }, [rel, ctx.job?.status, stamp]);
   // Side by side (ADR 040): the older text on the left, the newer on the right.
   const olderThan = v => list[list.findIndex(x => x.id === v.id) + 1] || null;   // the list is newest first
   const compare = async (p, mode) => {
@@ -273,10 +275,12 @@ export function HistoryPanel({ ctx, rel, onRestored }) {
       setPreview({ ...p, mode, left: { label: new Date(o.date).toLocaleString(), text: t || '' }, right: { label: new Date(p.v.date).toLocaleString(), text: p.t } });
     } catch (e) { ctx.notify(e.message, 'error'); }
   };
-  const KIND = { edit: 'You', claude: 'AI', external: 'Outside', baseline: 'First version', restore: 'Restored', rename: 'Renamed', delete: 'Deleted', planning: 'Planning', conflict: 'Conflict' };
+  const KIND = { edit: 'You', claude: 'AI', external: 'Outside', baseline: 'First version', restore: 'Restored', rename: 'Renamed', delete: 'Deleted', planning: 'Planning', conflict: 'Conflict', merge: 'Merged' };
   return (
     <div className="panel">
       <h3>History</h3>
+      {merge && <div className="merge-waiting" data-tour="merge-open"><p className="small"><b>Merge waiting.</b> This chapter was changed outside Inkwright while you typed, and {merge.conflicts === 1 ? 'one paragraph was' : `${merge.conflicts} paragraphs were`} changed on both sides.</p><button className="primary small" onClick={() => setMerging(true)}>Merge…</button></div>}
+      {merging && merge && <MergeDialog ctx={ctx} merge={merge} onClose={() => setMerging(false)} onDone={() => { setMerging(false); setMerge(null); onRestored(); }} />}
       {list.map(v => (
         <div key={v.id} className="hist-item" {...asButton} onClick={() => call('novel.version', v.id).then(t => setPreview({ v, t, mode: 'text' }))}>
           <span className={`tag k-${v.kind}`}>{KIND[v.kind] || v.kind}</span> <span className="small">{new Date(v.date).toLocaleString()}</span>
@@ -295,6 +299,43 @@ export function HistoryPanel({ ctx, rel, onRestored }) {
         {preview.mode === 'text' ? <pre>{preview.t}</pre> : <VersionCompare left={preview.left} right={preview.right} />}
       </div></div>}
     </div>
+  );
+}
+
+/** Three-way merge (ADR 041): for every paragraph changed on both sides, keep yours, the outside one, or both. */
+function MergeDialog({ ctx, merge, onClose, onDone }) {
+  const conflicts = merge.chunks.filter(c => c.kind === 'conflict');
+  const [choices, setChoices] = useState(() => conflicts.map(() => 'mine'));
+  const [busy, setBusy] = useState(false);
+  const run = async p => { setBusy(true); try { await p; onDone(); } catch (e) { ctx.notify(e.message, 'error'); setBusy(false); } };
+  let n = -1;
+  return (
+    <div className="modal" onClick={onClose}><div className="modal-body doc wide merge-dialog" role="dialog" aria-label="Merge this chapter" onClick={e => e.stopPropagation()}>
+      <header><h2>Merge this chapter</h2><button className="icon" onClick={onClose} aria-label="Close">×</button></header>
+      <p className="muted small">Paragraphs only one side changed are already merged. For each paragraph changed on both sides, pick which text to keep. Every version stays in History.</p>
+      <div className="merge-body prose small">
+        {merge.chunks.map((c, i) => {
+          if (c.kind === 'same') return <p key={i} className="merge-same muted">{c.text.length > 240 ? c.text.slice(0, 120) + ' … ' + c.text.slice(-100) : c.text}</p>;
+          const k = ++n;
+          const pick = v => setChoices(x => x.map((y, j) => (j === k ? v : y)));
+          return (
+            <fieldset key={i} className="merge-conflict">
+              <legend>Changed on both sides{c.base ? '' : ' (new paragraph)'}</legend>
+              {c.base && <p className="muted small merge-base">Before: {c.base}</p>}
+              <div className="vc-row">
+                <label className={choices[k] === 'mine' ? 'chosen' : ''}><input type="radio" name={'m' + k} checked={choices[k] === 'mine'} onChange={() => pick('mine')} /> <b>Yours</b><span className="merge-text">{c.mine || '(deleted)'}</span></label>
+                <label className={choices[k] === 'theirs' ? 'chosen' : ''}><input type="radio" name={'m' + k} checked={choices[k] === 'theirs'} onChange={() => pick('theirs')} /> <b>Changed outside</b><span className="merge-text">{c.theirs || '(deleted)'}</span></label>
+              </div>
+              <label className="small"><input type="radio" name={'m' + k} checked={choices[k] === 'both'} onChange={() => pick('both')} /> Keep both (yours first)</label>
+            </fieldset>
+          );
+        })}
+      </div>
+      <div className="row">
+        <button className="primary" disabled={busy} onClick={() => run(call('merge.apply', merge.rel, choices))}>Save the merged chapter</button>
+        <button disabled={busy} onClick={() => run(call('merge.dismiss', merge.rel))}>Keep the text as it is now</button>
+      </div>
+    </div></div>
   );
 }
 
