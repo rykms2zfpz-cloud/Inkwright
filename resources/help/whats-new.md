@@ -1,6 +1,7 @@
 # What's new
 
 ## 1.1.0
+- **Outline the whole book**: Roadmap › *Outline the whole book…* plans every chapter to the end, each with the important things that must happen in it, without writing scenes. Claude or one of your local models makes it; you check and edit it, then use it as your chapter plan, which **Write chapter** follows one chapter at a time.
 - **Pick who writes, once**: at the top of **Write next**, choose Claude or your local writer; **Write chapter** does the rest, and a local draft opens for review as soon as it is ready. KoboldCpp now writes everything the local writer writes, not just the overnight run.
 - **A local model can plan the scenes too**: with the local writer, the scene cards can come from Claude, the same local model, another Ollama model or KoboldCpp's model. Different models are swapped on the graphics card by themselves.
 - **The local writer follows your chapter plan**: its drafts (and the overnight run) now take the next card of your chapter plan, one card per chapter. Before, they ignored the plan.
