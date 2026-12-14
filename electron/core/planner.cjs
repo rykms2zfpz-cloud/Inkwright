@@ -496,7 +496,8 @@ function syncRoadmap(novel, s) {
     if (i < 0) map.nodes.push(w);
     else if (map.nodes[i].proposed) Object.assign(map.nodes[i], { title: w.title, summary: w.summary, status: w.status });
   }
-  if (!s.done) {
+  // a whole-book outline in use (ADR 038) is the chapter plan now: planning changes don't bring their cards back
+  if (!s.done && !(map.cards || []).some(c => c.origin === 'outline')) {
     map.cards = (map.cards || []).filter(c => c.origin !== 'planning');
     entries(s, 'chapters').forEach((e, i) => map.cards.push({ id: 'card-' + planningID(`c${i + 1}`, e.name).slice(3), title: e.name, synopsis: j(e.fields.purpose, e.fields.beats && `— ${e.fields.beats}`), order: i + 1, origin: 'planning' }));
   }
