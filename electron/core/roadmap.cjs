@@ -3,30 +3,51 @@
 const crypto = require('crypto');
 const { sha } = require('./novel.cjs');
 
+/**
+ * @typedef {{ entity: string, key: string, value: string }} NodeState
+ * @typedef {{ id: string, kind: string, title: string, summary?: string, chapter?: string | null, status?: string, states?: NodeState[],
+ *   aliases?: string[], anchor?: { quote: string, prefix?: string, suffix?: string, hint?: number }, order?: number | null, x?: number, y?: number,
+ *   proposed?: boolean, comment?: string } & Record<string, any>} RNode
+ * @typedef {{ id: string, from: string, to: string, kind: string, note?: string, proposed?: boolean } & Record<string, any>} RLink
+ * @typedef {{ version: number, nodes: RNode[], links: RLink[], mapped: Record<string, string>, chapters: Record<string, any>, cards: any[],
+ *   plan: Record<string, any>, ignored: string[] } & Record<string, any>} RMap
+ * @typedef {{ id: string, severity: number, text: string, nodes: string[], link?: string, forClaude?: boolean }} RIssue
+ * @typedef {(chapter: string) => string} TextOf
+ */
 const KINDS = ['event', 'thread', 'character', 'place', 'item', 'lore'];
 const ENTITY = new Set(['character', 'place', 'item', 'lore']);
+/** @type {Record<string, string>} */
 const LINKS = {
   causes: 'causes', enables: 'enables', prevents: 'prevents', plants: 'sets up', paysOff: 'paid off by', involves: 'involves', at: 'happens at', uses: 'uses',
 };
 const CAUSAL = new Set(['causes', 'enables', 'prevents']);
 const UNAVAILABLE = new Set(['dead', 'deceased', 'killed', 'missing', 'lost', 'destroyed', 'gone', 'imprisoned', 'sealed']);
 
+/** @returns {RMap} */
 function empty() { return { version: 1, nodes: [], links: [], mapped: {}, chapters: {}, cards: [], plan: {}, ignored: [] }; }
+/** @param {any} m @returns {RMap} */
 function normalize(m) { return { ...empty(), ...(m || {}) }; }
 
+/** @param {unknown} t */
 function slug(t) { return String(t).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 4).join('-') || 'node'; }
+/** @param {string} kind @param {unknown} title */
 function newID(kind, title) { return `${kind.slice(0, 2)}-${slug(title)}-${crypto.randomUUID().slice(0, 4)}`; }
 function linkID() { return 'l-' + crypto.randomUUID().slice(0, 8); }
 
-/** Story time of a node: explicit order, else its chapter's position. */
+/** Story time of a node: explicit order, else its chapter's position. @param {RNode} n @param {Record<string, number>} idx @returns {number | null} */
 function time(n, idx) {
-  if (n.chapter == null || idx[n.chapter] == null) return n.order ?? null;
-  return idx[n.chapter] + (n.order != null ? (n.order % 1) : 0.5);
+  const at = n.chapter == null ? undefined : idx[n.chapter];
+  if (at == null) return n.order ?? null;
+  return at + (n.order != null ? (n.order % 1) : 0.5);
 }
 
 // ---------- layout ----------
 const W = 230, HEADER = 26, ROW = 18, COLUMN = 300, GAP = 30, SHELF_ROWS = 8, SHELF_GAP = 80;
-const INPUTS = { event: 5, thread: 1 }; const OUTPUTS = { event: 2, thread: 1, character: 1, place: 1, item: 1, lore: 1 };
+/** @type {Record<string, number>} */
+const INPUTS = { event: 5, thread: 1 };
+/** @type {Record<string, number>} */
+const OUTPUTS = { event: 2, thread: 1, character: 1, place: 1, item: 1, lore: 1 };
+/** @param {RNode} n */
 function height(n) {
   let h = HEADER + 6 + Math.max(INPUTS[n.kind] || 0, OUTPUTS[n.kind] || 0) * ROW;
   if (n.summary) h += 34;
@@ -35,9 +56,16 @@ function height(n) {
 }
 
 /** Places nodes without a position: one column per chapter; nodes tied to no chapter go on the shelf left of chapter 1. */
+/** @param {RMap} map @param {string[]} chapters */
 function autoPlace(map, chapters) {
+  /** @type {Record<string, number>} */
   const col = Object.fromEntries(chapters.map((c, i) => [c, i]));
-  const nextY = {}, nextEntityY = {}, stacked = {};
+  /** @type {Record<number, number>} */
+  const nextY = {};
+  /** @type {Record<number, number>} */
+  const nextEntityY = {};
+  /** @type {Record<number, number>} */
+  const stacked = {};
   let minX = 0;
   for (const n of map.nodes) {
     if (n.x == null || n.y == null) continue;
@@ -47,12 +75,14 @@ function autoPlace(map, chapters) {
     if (ENTITY.has(n.kind)) { nextEntityY[c] = Math.min(nextEntityY[c] ?? -GAP, n.y - GAP); stacked[c] = (stacked[c] || 0) + 1; }
     else nextY[c] = Math.max(nextY[c] || 0, n.y + height(n) + GAP);
   }
+  /** @type {RNode[]} */
   const shelf = [];
   for (const n of map.nodes) {
     if (n.x != null && n.y != null) continue;
     const linked = map.links.filter(l => l.from === n.id || l.to === n.id).map(l => (l.from === n.id ? l.to : l.from));
-    const cols = map.nodes.filter(x => linked.includes(x.id) && x.chapter != null && col[x.chapter] != null).map(x => col[x.chapter]);
-    const c = n.chapter != null && col[n.chapter] != null ? col[n.chapter] : (cols.length ? Math.min(...cols) : null);
+    const cols = map.nodes.map(x => (linked.includes(x.id) && x.chapter != null ? col[x.chapter] : undefined)).filter(/** @returns {x is number} */ x => x != null);
+    const own = n.chapter != null ? col[n.chapter] : undefined;
+    const c = own != null ? own : (cols.length ? Math.min(...cols) : null);
     if (c == null) { shelf.push(n); continue; }
     if (ENTITY.has(n.kind)) {
       if ((stacked[c] || 0) >= 5) { shelf.push(n); continue; }
@@ -65,6 +95,7 @@ function autoPlace(map, chapters) {
     }
   }
   if (!shelf.length) return map;
+  /** @type {RNode[][]} */
   const columns = [];
   for (const k of ['thread', 'event', 'character', 'place', 'item', 'lore']) {
     const ofKind = shelf.filter(n => n.kind === k).sort((a, b) => a.title.localeCompare(b.title));
@@ -80,14 +111,23 @@ function autoPlace(map, chapters) {
 }
 
 // ---------- continuity checks ----------
+/**
+ * @param {RMap} map @param {string[]} chapters @param {TextOf} textOf @param {Record<string, Record<number, number>>} [mentions]
+ * @param {{ threadWarnAfter?: number, absentWarnAfter?: number }} [settings] @returns {RIssue[]}
+ */
 function check(map, chapters, textOf, mentions = {}, settings = {}) {
   const threadWarnAfter = settings.threadWarnAfter ?? 30, absentWarnAfter = settings.absentWarnAfter ?? 15;
+  /** @type {RIssue[]} */
   const out = [];
+  /** @type {Record<string, number>} */
   const idx = Object.fromEntries(chapters.map((c, i) => [c, i]));
+  /** @type {Record<string, RNode | undefined>} */
   const byID = Object.fromEntries(map.nodes.map(n => [n.id, n]));
   const accepted = map.links.filter(l => !l.proposed);
+  /** @param {string} id */
   const name = id => byID[id]?.title || id;
-  const chName = n => (n.chapter ? n.chapter.split('/').pop().replace(/\.md$/i, '') : 'no chapter');
+  /** @param {RNode} n */
+  const chName = n => (n.chapter ? (n.chapter.split('/').pop() ?? '').replace(/\.md$/i, '') : 'no chapter');
 
   for (const l of accepted.filter(l => CAUSAL.has(l.kind))) {
     const a = byID[l.from], b = byID[l.to]; if (!a || !b) continue;
@@ -99,11 +139,12 @@ function check(map, chapters, textOf, mentions = {}, settings = {}) {
     const thread = byID[l.from], payoff = byID[l.to]; if (!thread || !payoff) continue;
     const tp = time(payoff, idx); if (tp == null) continue;
     for (const p of accepted.filter(p => p.kind === 'plants' && p.to === thread.id)) {
-      const setup = byID[p.from]; const ts = setup && time(setup, idx);
-      if (ts != null && ts > tp) out.push({ id: `payoff-${l.id}-${p.id}`, severity: 2, text: `“${thread.title}” is paid off in ${chName(payoff)} before it is set up in ${chName(setup)}.`, nodes: [thread.id, payoff.id, setup.id], link: l.id });
+      const setup = byID[p.from]; const ts = setup ? time(setup, idx) : null;
+      if (setup && ts != null && ts > tp) out.push({ id: `payoff-${l.id}-${p.id}`, severity: 2, text: `“${thread.title}” is paid off in ${chName(payoff)} before it is set up in ${chName(setup)}.`, nodes: [thread.id, payoff.id, setup.id], link: l.id });
     }
   }
-  const events = map.nodes.filter(n => n.kind === 'event' && !n.proposed).map(e => [e, time(e, idx)]).filter(x => x[1] != null).sort((a, b) => a[1] - b[1]);
+  const events = map.nodes.filter(n => n.kind === 'event' && !n.proposed).map(e => /** @type {[RNode, number | null]} */ ([e, time(e, idx)])).filter(x => x[1] != null).sort((a, b) => (a[1] ?? 0) - (b[1] ?? 0));
+  /** @type {Record<string, [string, RNode]>} */
   const status = {};
   for (const [e] of events) {
     for (const pl of accepted.filter(l => l.to === e.id && ['involves', 'uses', 'at'].includes(l.kind))) {
@@ -117,7 +158,7 @@ function check(map, chapters, textOf, mentions = {}, settings = {}) {
     const paid = accepted.some(l => l.kind === 'paysOff' && l.from === t.id);
     const st = (t.status || 'open').toLowerCase();
     if (!paid && st === 'open') {
-      const plantedIn = accepted.filter(l => l.kind === 'plants' && l.to === t.id).map(l => byID[l.from]).filter(n => n?.chapter != null && idx[n.chapter] != null).map(n => idx[n.chapter]);
+      const plantedIn = accepted.filter(l => l.kind === 'plants' && l.to === t.id).map(l => { const n = byID[l.from]; return n?.chapter != null ? idx[n.chapter] : undefined; }).filter(/** @returns {x is number} */ x => x != null);
       const p = plantedIn.length ? Math.min(...plantedIn) : (t.chapter != null ? idx[t.chapter] : undefined);
       if (p != null && last - p >= threadWarnAfter) out.push({ id: `thread-${t.id}`, severity: 1, text: `Setup “${t.title}” has been open for ${last - p} chapters. Pay it off, or mark it dropped on purpose.`, nodes: [t.id], forClaude: true });
     } else if (st === 'paid' && !paid) out.push({ id: `paidnolink-${t.id}`, severity: 0, text: `“${t.title}” is marked paid off, but no event is wired to its “paid off by” socket.`, nodes: [t.id] });
@@ -138,18 +179,19 @@ function check(map, chapters, textOf, mentions = {}, settings = {}) {
     if (!ls.length && !(e.states || []).length) out.push({ id: `isolated-${e.id}`, severity: 0, text: `“${e.title}” has no cause, effect or setup wired — is it plot-relevant?`, nodes: [e.id] });
   }
   for (const n of map.nodes.filter(n => n.anchor?.quote && n.chapter && idx[n.chapter] != null)) {
-    if (!textOf(n.chapter).includes(n.anchor.quote)) out.push({ id: `anchor-${n.id}`, severity: 1, text: `The passage behind “${n.title}” changed (${chName(n)}). Check the node is still true.`, nodes: [n.id], forClaude: true });
+    if (!textOf(n.chapter ?? '').includes(n.anchor?.quote ?? '')) out.push({ id: `anchor-${n.id}`, severity: 1, text: `The passage behind “${n.title}” changed (${chName(n)}). Check the node is still true.`, nodes: [n.id], forClaude: true });
   }
   const skip = new Set();
   for (const e of map.ignored || []) {
-    const [id, until] = String(e).split('@');
+    const [id = '', until] = String(e).split('@');
     if (until != null) { if (chapters.length <= +until) skip.add(id); } else skip.add(id);
   }
   return out.filter(i => !skip.has(i.id)).sort((a, b) => b.severity - a.severity);
 }
 
-/** Chapter → how often each entity is named, for "hasn't appeared for N chapters". */
+/** Chapter → how often each entity is named, for "hasn't appeared for N chapters". @param {RMap} map @param {string[]} chapters @param {TextOf} textOf */
 function mentions(map, chapters, textOf) {
+  /** @type {Record<string, Record<number, number>>} */
   const out = {};
   const ents = map.nodes.filter(n => ENTITY.has(n.kind));
   chapters.forEach((c, i) => {
@@ -162,25 +204,30 @@ function mentions(map, chapters, textOf) {
   return out;
 }
 
+/** @param {RMap} map @param {string[]} chapters @param {TextOf} textOf */
 function unmapped(map, chapters, textOf) { return chapters.filter(c => map.mapped?.[c] !== sha(textOf(c))); }
 
 /** Compact roadmap state for Claude: ids for wiring, current status, open setups, recent events. */
+/** @param {RMap} map @param {string[]} chapters @param {{ recent?: number, includeProposed?: boolean, issues?: RIssue[] }} [o] */
 function packet(map, chapters, { recent = 4, includeProposed = false, issues = [] } = {}) {
+  /** @type {Record<string, number>} */
   const idx = Object.fromEntries(chapters.map((c, i) => [c, i]));
+  /** @param {RNode} n */
   const usable = n => includeProposed || !n.proposed;
   const evs = map.nodes.filter(n => n.kind === 'event' && usable(n)).sort((a, b) => (time(a, idx) ?? 0) - (time(b, idx) ?? 0));
+  /** @type {Record<string, string>} */
   const current = {};
   for (const e of evs) for (const s of e.states || []) if (s.key === 'status') current[s.entity] = s.value;
   let md = '## Roadmap (ids for wiring)\n';
   for (const k of ['character', 'place', 'item', 'lore']) {
     const ns = map.nodes.filter(n => n.kind === k && usable(n)).sort((a, b) => a.title.localeCompare(b.title));
     if (!ns.length) continue;
-    md += `${k[0].toUpperCase() + k.slice(1)}s: ` + ns.map(n => { const st = current[n.id] ?? n.status; return `${n.title} \`${n.id}\`${st ? ` [${st}]` : ''}`; }).join('; ') + '\n';
+    md += `${k.charAt(0).toUpperCase() + k.slice(1)}s: ` + ns.map(n => { const st = current[n.id] ?? n.status; return `${n.title} \`${n.id}\`${st ? ` [${st}]` : ''}`; }).join('; ') + '\n';
   }
   const open = map.nodes.filter(n => n.kind === 'thread' && usable(n) && (n.status || 'open') === 'open');
   if (open.length) md += 'Open setups: ' + open.map(n => `${n.title} \`${n.id}\``).join('; ') + '\n';
   const recentCh = new Set(chapters.slice(-recent));
-  const recentEv = evs.filter(e => recentCh.has(e.chapter));
+  const recentEv = evs.filter(e => recentCh.has(e.chapter ?? ''));
   if (recentEv.length) md += 'Recent events:\n' + recentEv.map(e => `- \`${e.id}\` ${e.title}${e.summary ? ' — ' + e.summary.slice(0, 200) : ''}${(e.states || []).map(s => ` ⇒ ${s.entity}.${s.key}=${s.value}`).join('')}`).join('\n') + '\n';
   const warn = issues.filter(i => i.severity >= 1).slice(0, 8);
   if (warn.length) md += 'Continuity warnings: ' + warn.map(i => i.text).join(' | ') + '\n';
@@ -188,10 +235,12 @@ function packet(map, chapters, { recent = 4, includeProposed = false, issues = [
 }
 
 /** Merges additions (from Claude or the continuity pass) as proposals the author settles. Returns counts. */
+/** @param {RMap} map @param {any} raw @param {string[]} chapters @param {TextOf} textOf */
 function mergeAdditions(map, raw, chapters, textOf) {
   let newNodes = 0, newLinks = 0, comments = 0;
   const existing = new Set(map.nodes.map(n => n.id));
   const byTitle = new Map(map.nodes.map(n => [`${n.kind}|${n.title.toLowerCase()}`, n.id]));
+  /** @type {Record<string, string>} */
   const remap = {};
   for (const n of raw.nodes || []) {
     if (!n || !n.id) continue;
@@ -203,6 +252,8 @@ function mergeAdditions(map, raw, chapters, textOf) {
     if (!KINDS.includes(n.kind)) continue;
     const same = byTitle.get(`${n.kind}|${String(n.title || '').toLowerCase()}`);
     if (same && n.kind !== 'event') { remap[n.id] = same; continue; }   // an entity we already have under another id
+    // Claude's proposal: unset fields stay undefined and are dropped when the map is saved.
+    /** @type {any} */
     const m = { id: n.id, kind: n.kind, title: n.title || n.id, summary: n.summary || '', chapter: n.chapter || null, status: n.status, states: n.states, aliases: n.aliases,
       anchor: n.anchor?.quote ? { quote: n.anchor.quote, prefix: '', suffix: '', hint: 0 } : undefined, storyTime: n.storyTime, order: n.order,
       comment: n.comment, proposed: true, origin: 'claude', created: new Date().toISOString() };
@@ -218,11 +269,12 @@ function mergeAdditions(map, raw, chapters, textOf) {
     newLinks++;
   }
   for (const p of raw.mapped || []) if (chapters.includes(p)) map.mapped[p] = sha(textOf(p));
-  if (raw.cardsDone?.length) map.cards = (map.cards || []).filter(c => !raw.cardsDone.includes(c.id));
+  if (raw.cardsDone?.length) map.cards = (map.cards || []).filter((/** @type {any} */ c) => !raw.cardsDone.includes(c.id));
   autoPlace(map, chapters);
   return { newNodes, newLinks, comments };
 }
 
+/** @param {RMap} map @param {{ accept?: string[], reject?: string[] }} o */
 function settle(map, { accept = [], reject = [] }) {
   const acc = new Set(accept), rej = new Set(reject);
   map.nodes = map.nodes.filter(n => !rej.has(n.id));
@@ -237,14 +289,17 @@ function settle(map, { accept = [], reject = [] }) {
 }
 
 /** Readable digest (`.margin/ROADMAP.md`) so Claude doesn't have to read the JSON. */
+/** @param {RMap} map @param {string[]} chapters @param {string} title @param {RIssue[]} issues */
 function markdown(map, chapters, title, issues) {
+  /** @type {Record<string, number>} */
   const idx = Object.fromEntries(chapters.map((c, i) => [c, i]));
+  /** @param {string} id */
   const t = id => map.nodes.find(n => n.id === id)?.title || id;
   let md = `# ${title} — story roadmap\n\n_Generated by Inkwright. Edit the roadmap in the app; this file is rewritten._\n\n`;
   for (const c of chapters) {
     const evs = map.nodes.filter(n => n.chapter === c && !n.proposed && (n.kind === 'event' || n.kind === 'thread'));
     if (!evs.length) continue;
-    md += `## ${c.split('/').pop().replace(/\.md$/i, '')}\n`;
+    md += `## ${(c.split('/').pop() ?? '').replace(/\.md$/i, '')}\n`;
     for (const e of evs.sort((a, b) => (time(a, idx) ?? 0) - (time(b, idx) ?? 0))) {
       const ins = map.links.filter(l => l.to === e.id && !l.proposed).map(l => `${LINKS[l.kind]} ← ${t(l.from)}`);
       md += `- **${e.title}**${e.summary ? ': ' + e.summary : ''}${ins.length ? ` _(${ins.join('; ')})_` : ''}\n`;

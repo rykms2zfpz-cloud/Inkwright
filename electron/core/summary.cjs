@@ -61,13 +61,14 @@ async function summarizeChapter(novel, rel, { summarize }) {
   const log = novel.load('chapter-log.json', []) || [];
   const e = log.find((/** @type {any} */ x) => x.path === rel);
   if (e) Object.assign(e, { summary: s, summarySource: source, summaryDate: new Date().toISOString() });
-  else log.push({ number: novel.chapterPaths().indexOf(rel) + 1, path: rel, title: rel.split('/').pop().replace(/\.md$/i, ''), summary: s, summarySource: source, summaryDate: new Date().toISOString() });
+  else log.push({ number: novel.chapterPaths().indexOf(rel) + 1, path: rel, title: (rel.split('/').pop() ?? '').replace(/\.md$/i, ''), summary: s, summarySource: source, summaryDate: new Date().toISOString() });
   novel.store('chapter-log.json', log);
   return { summary: s, source };
 }
 
 /** The chapter log as Claude may see it: explicit chapters show only their local summary, or a neutral line. @param {any} novel @param {any[]} log */
 function forClaude(novel, log) {
+  /** @type {Record<string, string> | null} */
   let files = {};
   try { files = guard.load(novel).files; } catch { files = null; }   // damaged flags: treat every chapter as explicit
   return log.map(e => {

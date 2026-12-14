@@ -4,12 +4,17 @@ const fs = require('fs');
 const path = require('path');
 
 const dir = path.join(__dirname, '..', '..', 'resources', 'knowledge');
+/** @param {string} n */
 const read = n => { try { return fs.readFileSync(path.join(dir, n), 'utf8'); } catch { return ''; } };
-let workflow = null, reference = null;
+/** @type {string | null} */
+let workflow = null;
+/** @type {string | null} */
+let reference = null;
 const W = () => (workflow ??= read('workflow.md'));
 const R = () => (reference ??= read('reference.md'));
 
 /** Text from the line starting with `from` up to (not including) the line starting with `to`. */
+/** @param {string} doc @param {string} from @param {string} [to] */
 function cut(doc, from, to) {
   let a = doc.indexOf('\n' + from);
   if (a < 0) { if (doc.startsWith(from)) a = 0; else return ''; }
@@ -18,12 +23,13 @@ function cut(doc, from, to) {
   return rest.trim();
 }
 
+/** @param {string} from @param {string} [to] */
 const ref = (from, to) => cut(R(), from, to);
 
 function antiAISheet() {
   const s = ref('## 9. ANTI-AI', '## 10.');
   const m = s.match(/```\n([\s\S]*?)```/);
-  return (m ? m[1] : s).trim();
+  return (m?.[1] ?? s).trim();
 }
 
 function genreModules() { return cut(W(), '### Genre modules', '### Serial practices'); }

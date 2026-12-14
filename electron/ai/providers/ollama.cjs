@@ -62,7 +62,7 @@ async function tags(host) {
 }
 
 /** Models loaded in memory right now (GET /api/ps); gpu = share of the model in VRAM (1 = "100% GPU"). */
-/** @param {string} host */
+/** @param {string} host @returns {Promise<{ name: string, size: number, vram: number, gpu: number, context: number | null, expires: string | null }[]>} */
 async function ps(host) {
   const r = await request(host, '/api/ps', null, { timeout: 5000 });
   return (r.models || []).map((/** @type {any} */ m) => ({ name: m.name || m.model, size: Number(m.size) || 0, vram: Number(m.size_vram) || 0,

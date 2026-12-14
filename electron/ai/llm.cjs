@@ -10,11 +10,12 @@ const residency = require('./residency.cjs');
 const settings = require('../core/settings.cjs');
 const { appError } = require('../storage/atomic.cjs');
 
+/** @param {unknown} text @returns {any} */
 function parseJSON(text) {
   let t = String(text || '').trim();
   if (t.startsWith('```')) t = t.replace(/^```\w*\n?/, '').replace(/```\s*$/, '');
   try { return JSON.parse(t); } catch { /* try harder */ }
-  for (const [a, b] of [['{', '}'], ['[', ']']]) {
+  for (const [a, b] of /** @type {[string, string][]} */ ([['{', '}'], ['[', ']']])) {
     const i = t.indexOf(a), j = t.lastIndexOf(b);
     if (i >= 0 && j > i) {
       const s = t.slice(i, j + 1);
@@ -48,6 +49,10 @@ async function assertPrivate(host, model) {
  *        via?: 'claude'|'local' (this call goes there whatever the backend setting; the director choice, ADR 037),
  *        model?: the Ollama model for a local call (default: the writer model)}
  * Returns {value, session}: value is text, or the parsed object when a schema is given.
+ * @typedef {{ guard: { purpose: string, sceneIds?: string[] }, system?: string, prompt: string, history?: { role: string, content: string }[],
+ *   schema?: any, kind?: string, temperature?: number, maxTokens?: number, onToken?: (t: string) => void, onStage?: (m: string) => void,
+ *   signal?: AbortSignal, session?: { id?: string, resume?: boolean }, cwd?: string, readTools?: boolean, via?: 'claude' | 'local', model?: string }} CompleteOpts
+ * @param {CompleteOpts} opts @returns {Promise<{ value: any, session?: any }>}
  */
 async function complete(opts) {
   if (!opts.guard?.purpose) throw appError('CLAUDE_BLOCKED', 'Internal error: an AI call without a declared purpose was stopped (claudeGuard).');
@@ -60,7 +65,7 @@ async function complete(opts) {
   const fw = guard.current();
   const text = [opts.system || '', opts.prompt || '', ...(opts.history || []).map(h => h.content || '')].join('\n\n');
   if (fw.active && ((opts.guard.sceneIds || []).some(p => fw.paths.has(p)) || fw.match(text) != null)) await assertPrivate(s.ollamaHost, model);
-  await residency.ensureOnly(s.ollamaHost, model, { onStage: opts.onStage });
+  await residency.ensureOnly(s.ollamaHost, model, opts.onStage ? { onStage: opts.onStage } : {});
   const messages = [{ role: 'system', content: opts.system || '' }, ...(opts.history || []), { role: 'user', content: opts.prompt }];
   const options = {
     num_ctx: Number(s.numCtx) || 16384,
@@ -69,9 +74,10 @@ async function complete(opts) {
     repeat_penalty: Number(s.repeatPenalty), repeat_last_n: 512,
     ...(opts.maxTokens ? { num_predict: opts.maxTokens } : {}),
   };
+  /** @type {unknown} */
   let last;
   for (let attempt = 0; attempt < (opts.schema ? 2 : 1); attempt++) {
-    const out = await ollama.chat(s.ollamaHost, { model, messages, options, format: opts.schema, onToken: opts.onToken, signal: opts.signal });
+    const out = await ollama.chat(s.ollamaHost, { model, messages, options, format: opts.schema, ...(opts.onToken ? { onToken: opts.onToken } : {}), signal: opts.signal });
     if (!opts.schema) return { value: out };
     try { return { value: parseJSON(out) }; } catch (e) { last = e; }
   }

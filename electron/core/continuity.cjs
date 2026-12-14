@@ -17,6 +17,10 @@ const num = (/** @type {any} */ v) => typeof v === 'number' ? v : (typeof v === 
 const slug = (/** @type {string} */ s) => norm(s).slice(0, 40) || 'entity';
 const signed = (/** @type {number} */ n) => `${n < 0 ? '-' : '+'} ${Math.abs(n)}`;
 
+/** The continuity state (ADR on continuity v2): entities by id, rules, days, snapshots and the diff log. Values are
+ *  author/AI data, so entities stay loosely typed. */
+/** @typedef {{ version: number, main: string | null, entities: Record<string, any>, rules: { stats: Record<string, any> }, days: Record<string, any>, snapshots: Record<string, any>, diffs: any[] }} State */
+/** @returns {State} */
 function empty() { return { version: 2, main: null, entities: {}, rules: { stats: {} }, days: {}, snapshots: {}, diffs: [] }; }
 
 /** @param {any} novel */
@@ -103,7 +107,7 @@ function windowStats(text) {
   const out = [];
   for (const line of String(text).split('\n')) {
     const m = line.match(/^\s*[[|]?\s*([A-Z][A-Za-z' ]{0,24}?)\s*:\s*(-?\d+(?:\.\d+)?)\s*[\]|]?\s*$/);
-    if (m) out.push({ stat: m[1].trim(), value: Number(m[2]), line: line.trim() });
+    if (m) out.push({ stat: (m[1] ?? '').trim(), value: Number(m[2]), line: line.trim() });
   }
   return out;
 }
@@ -157,7 +161,9 @@ function validate(s, { chapter, text, flashback = false }) {
     const c = norm(canonical), n = canonical.trim().split(/\s+/).length;
     if (c.length < 5) continue;
     for (let len = Math.max(1, n - 1); len <= n + 1; len++) for (let i = 0; i + len <= tokens.length; i++) {
-      const start = tokens[i].index, last = tokens[i + len - 1];
+      const first = tokens[i], last = tokens[i + len - 1];
+      if (!first || !last) continue;
+      const start = first.index;
       const raw = t.slice(start, /** @type {number} */ (last.index) + last[0].length);
       if (/\n/.test(raw) || !/^\p{Lu}/u.test(raw) || raw.toLowerCase() === canonical.toLowerCase()) continue;
       const r = norm(raw);
