@@ -1,4 +1,4 @@
-# Next session: strict types and story memory in progress (updated 2026-12-14, late)
+# Next session: strict types and story memory done, 1.2.0 ready to release (updated 2026-12-14, night)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -41,7 +41,7 @@
 | Release | **1.0.1** on GitHub Releases (unsigned NSIS installer): downloads in their own job lane, the tour offered first, downloads ask first, dev copies use the taskbar id `app.inkwright.dev` (ADR 032, #43). 1.0.0 was Installed fresh on the author's PC; the old profile was renamed, not deleted |
 | After the 1.0.1 review | agent works on a copy + review of every changed file (ADR 033, #45); minisign check of `latest.yml` before installing an update, active once `resources/update-key.pub` exists (ADR 034, #46); strict types for guard, minorGate and the Ollama provider (#47); README for 1.0 + GitHub description/topics (#48); release build in CI on `v*` tags into a draft release, manual run = dry run (#49); 45 merged branches deleted |
 | **1.1.0 released** 2026-12-14 (GitHub Releases, unsigned, built by the release workflow from tag `v1.1.0`) | from the author's list `E:\Test Programs\Improvements for Inkwright.txt` (2026-12-14): steer a brainstorm ("8 more this way", ADR 035, #52); rename a novel from the Library ✎, folder too if it still has its default name (#53); KoboldCpp managed by Inkwright: download from GitHub with a SHA-256 check, uses Ollama's GGUF files, started and stopped like the other models (ADR 036, #54); "Who writes / who plans the scenes" for Write chapter and overnight, the local director (Ollama model or KoboldCpp), drafts follow the next plan card (ADR 037, #55); whole-book outline, Claude or a local model, turned into chapter cards (ADR 038, #56); local writer: no empty beats, short beats continued, long beats trimmed, chapter length in the director prompt (#57) |
-| Tests | about 480 unit tests, 52 E2E (+ `npm run perf`), `npm run check` green |
+| Tests | about 526 unit tests, 58 E2E (+ `npm run perf`), `npm run check` green |
 | This PC | Ollama 0.40 (mistral-nemo:12b, qwen3:14b, cydonia 24B); ComfyUI 0.44.0 at `E:/StableDiffusion/ComfyUI` (+ models from `E:/StableDiffusion/sd-webui-forge-neo/models` through `extra_model_paths.yaml`: Z-Image Turbo GGUF, Juggernaut XL, Nova Anime XL, Wan 2.2 i2v, upscalers); FLUX.2 klein 4B + flux2-vae in ComfyUI's own models folder (klein works with the `qwen3_4b_fp8_scaled` text encoder); Claude Code is the copy inside the Claude desktop app, and on its own it is **not signed in** (the wizard's "Sign in with Claude" does it) |
 
 Live checks: a temporary `test/e2e/zz-live.e2e.mjs` (temp profile, sample novel), or a node script in the scratchpad
@@ -49,18 +49,20 @@ that calls the electron/ modules (see ADR 029 for the reference-scene check). De
 E2E restart tests: kill the whole process tree (`taskkill /T /F`).
 Known ComfyUI quirk (ADR 019): upscaler + Z-Image in one workflow froze ComfyUI 0.44; upscale in a separate job after `/free`.
 
-## In progress (2026-12-14, late): the author chose "strict types, then story memory"
-The author confirmed every item of their list is in 1.1.0 (only "overnight feels weird" waits for them to say what).
-- **Strict types (leftover from the 1.0.1 review)**: #62 lint + catalog (CI green, merge was waiting for the author's
-  OK), #63 novel.cjs (built on #62). Next modules, smallest first: voice (43 own errors), checks (75), roadmap (141),
-  then pipeline.cjs itself. Count with a temp tsconfig that extends tsconfig.strict.json and includes one file.
-- **Story memory part 1 (ADR 039, #64, version 1.2.0)**: arc + book summaries by the local helper, the director reads
-  them instead of one line per chapter; Roadmap › *Story so far…*. Live check fixed two bugs: qwen3 thought away the
-  summary token budget (`think: false` for summaries now; this also fixes the 1.1.0 chapter summaries), and a big word
-  limit made the helper invent facts (the limit now follows the input).
-- **Story memory, still open**: LitRPG stat blocks (HANDOFF item 13), side-by-side diff between chapter versions,
-  three-way merge for files changed outside Inkwright; the outline (ADR 038) and cover concepts could read
-  `memory.view` too.
+## Done this round (2026-12-14): "strict types, then story memory" (version 1.2.0, not released yet)
+- **Strict types finished**: every electron/core module the pipeline pulls in is under `tsconfig.strict.json`
+  (#62 lint + catalog, #63 novel, #65 voice + llm + providers + settings, #66 checks, #67 roadmap, #68 pipeline +
+  continuity + knowledge; summary.cjs and memory.cjs fixed on the way).
+- **Story memory**, each with ADR, help, tour text and What's new 1.2.0:
+  - arc + book summaries by the local helper (ADR 039, #64); Roadmap › *Story so far…*;
+  - History compares two versions side by side (ADR 040, #69);
+  - three-way merge for chapters changed outside Inkwright, History › *Merge…* (ADR 041, #70);
+  - LitRPG stat blocks: ```stat-<kind> fences, toolbar ▤, per-platform rendering, Patreon in *Copy for*,
+    Book › *Narration script* (ADR 042, #71).
+- Still open from story memory: the outline (ADR 038) and cover concepts could read `memory.view`; stat arithmetic
+  checks (HANDOFF item 9) could read the parsed stat block rows.
+- Next: ask the author whether to release 1.2.0 (tag `v1.2.0`, the release workflow builds a draft) and which
+  post-1.0 group below comes next.
 
 ## Open from the 1.1.0 round
 - **KoboldCpp tried for real (#59)**: the author has KoboldCpp 1.126.2 in `E:\KoboldCpp` (Rocinante-X-12B Q5_K_M in
@@ -74,8 +76,6 @@ The author confirmed every item of their list is in 1.1.0 (only "overnight feels
   or the writer is asked to carry on (extra calls).
 
 ## Left over from the 1.0.1 review
-- `pipeline.cjs` is not under `tsconfig.strict.json` yet: 168 strict errors of its own, and it pulls in roadmap,
-  checks, novel, voice, catalog and lint (about 400 more). Convert those modules one PR at a time, then add it.
 - Accepted Claude agent text doesn't get the after-writing minor-protection check (the export check catches it).
 - The release workflow (`.github/workflows/release.yml`) builds into a draft; publishing needs the signature first.
 
@@ -85,8 +85,6 @@ None of these is started. Ask the author which matter before picking one.
   banners; an art brief for a human artist; hardcover covers; the EPUB cover taken straight from the Cover studio.
 - **Pictures in the editor:** character portraits on hover; reference sheets (front/side/back) and LoRA training;
   inpainting (fix one part of a picture); tagging story moments while writing.
-- **Story memory:** hierarchical summaries (book → arc → chapter) for long serials; stat blocks for LitRPG; a
-  side-by-side diff between chapter versions; a three-way merge when a file changed outside Inkwright.
 - **AI backends:** an Anthropic API key as an alternative to Claude Code; a `usage.jsonl` log of AI use; pause and
   resume automatically when Claude's usage limit is hit; editing in the prompt inspector.
 - **Safety and settings:** a mature-scene setting (HANDOFF Part 2); asking before installing ComfyUI custom nodes.
