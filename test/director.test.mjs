@@ -64,7 +64,7 @@ test('templates: Mistral/Nemo use [INST], others ChatML; a template per model wi
   assert.equal(pb.templateFor('qwen3:14b', { 'qwen3:14b': 'mistral' }), 'mistral');
   const c = pb.build({ rules: 'r', card: 'c', recent: 'Hello there.', template: 'chatml' });
   assert.match(c.prompt, /^<\|im_start\|>system\n/);
-  assert.ok(c.prompt.endsWith('<|im_start|>assistant\nHello there.'));
+  assert.ok(c.prompt.endsWith('<|im_start|>assistant\nHello there.\n\n'));   // a finished paragraph gets a break (live check 2026-12-14)
 });
 
 test('beats: 2–4 per scene, 400–700 words each, even when the card asks for something else', () => {
@@ -358,4 +358,54 @@ test('KoboldCpp can also plan the scenes: no swap when it writes too', async () 
   assert.equal(plan.title, 'The Lamp Room');
   await d.phase('writer');
   assert.deepEqual(calls, ['kobold.start', 'kobold.direct', 'kobold.start']);
+});
+
+test('a beat that stops well short of its length is continued from where it stopped (at most twice), each part gated', async () => {
+  const novel = novelFixture();
+  // the first answer of every beat is 100 words (of 500 wanted); continuations are 250 words
+  const { calls, deps } = stubs({ write: (req, n) => (calls.write.filter(w => w.beatGoal === req.beatGoal).length === 1 ? para(100, `Short${n}`) : para(250, `More${n}`)) });
+  const origWrite = deps.write;
+  deps.write = async req => { req.beatGoal = req.prompt.match(/This beat \(\d of \d\): ([^.]+)/)?.[1]; return origWrite(req); };
+  const r = await director.draftChapter(novel, {}, deps);
+  const beat = r.scenes[0].beats[0];
+  assert.ok(beat.words >= 340 && beat.words <= 620, String(beat.words));
+  assert.ok(calls.write[1].prompt.includes('Short1'), 'the continuation sees the short part');
+  assert.ok(calls.write.length <= 27);
+});
+
+test('a finished last paragraph is pre-filled with a paragraph break, so the model writes on instead of ending its turn at once', async () => {
+  // live check 2026-12-14: Nemo answered a finished pre-filled paragraph with an end token (1 token, empty beat),
+  // and every later beat got the same prompt and came back empty too
+  const done = pb.build({ rules: 'R', card: 'C', recent: 'Old.\n\nShe closed the ledger, her mind made up.', template: 'mistral' });
+  assert.ok(done.prompt.endsWith('her mind made up.\n\n'), JSON.stringify(done.prompt.slice(-40)));
+  assert.equal(done.lead, '\n\n');
+  const open = pb.build({ rules: 'R', card: 'C', recent: 'Old.\n\nShe opened the door and', template: 'mistral' });
+  assert.equal(open.lead, '');
+  const quoted = pb.build({ rules: 'R', card: 'C', recent: 'Old.\n\n"They are looking for something specific."', template: 'chatml' });
+  assert.equal(quoted.lead, '\n\n');
+  // the beat's text then starts its own paragraph
+  const novel = novelFixture();
+  const { deps } = stubs({ write: (_req, n) => `${para(500, `New${n}`)}.` });
+  const r = await director.draftChapter(novel, {}, deps);
+  assert.ok(r.scenes[0].beats[1].text.startsWith('\n\n'), JSON.stringify(r.scenes[0].beats[1].text.slice(0, 20)));
+});
+
+test('the director is told the chapter length the author set, so the scene cards add up to it', async () => {
+  const novel = novelFixture();
+  novel.saveSettings({ chapterMin: 2500, chapterMax: 3500 });
+  const { calls, deps } = stubs();
+  await director.draftChapter(novel, {}, deps);
+  assert.match(calls.direct[0].prompt, /about 3,000 words in total \(2,500–3,500\)/);
+  assert.match(calls.direct[0].prompt, /2–3 scenes/);
+});
+
+test('a beat that runs far past its length is cut at a paragraph break, so the chapter keeps its length', async () => {
+  const novel = novelFixture();
+  const long = n => Array.from({ length: 8 }, (_, k) => `${para(200, `P${n}x${k}`)}.`).join('\n\n');   // 1,600 words in 8 paragraphs
+  const { deps } = stubs({ write: (_req, n) => long(n) });
+  const r = await director.draftChapter(novel, {}, deps);
+  for (const s of r.scenes) for (const b of s.beats) {
+    assert.ok(b.words <= 500 * 1.35 + 5, String(b.words));
+    assert.ok(/\.$/.test(b.text.trim()), 'ends at the end of a paragraph');
+  }
 });

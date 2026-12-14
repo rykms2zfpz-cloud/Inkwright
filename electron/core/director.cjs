@@ -88,6 +88,22 @@ function context(novel, pending = []) {
   return { card, title: setup.title || novel.title(), brief, rules, codex: codexEntries, exemplars, summary, logText, prevText, nextNumber: chapters.length + pending.length + 1 };
 }
 
+/**
+ * Cuts a beat at the last paragraph break that keeps it at most `max` words (never below half of it; a beat without a
+ * break in reach stays whole). @param {string} text @param {number} max
+ */
+function trimBeat(text, max) {
+  if (countWords(text) <= max) return text;
+  const parts = text.split(/(\n\s*\n)/);
+  let keep = '';
+  for (let k = 0; k < parts.length; k += 2) {
+    const next = keep + (k ? parts[k - 1] : '') + parts[k];
+    if (countWords(next) > max) break;
+    keep = next;
+  }
+  return countWords(keep) >= max / 2 ? keep.replace(/\s+$/, '') : text;
+}
+
 /** @param {any} s @param {number} i @param {number} n */
 function cardText(s, i, n) {
   return [`Scene ${i + 1} of ${n}: ${s.summary}`, s.pov && `POV: ${s.pov}`, s.place && `Place: ${s.place}`, (s.cast || []).length && `Cast: ${s.cast.join(', ')}`,
@@ -119,10 +135,16 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   async function makePlan() {
   await deps.phase?.('director');
   onStage?.('Planning the scenes');
+  // the chapter length the author set (Settings of the novel), so the beats add up to it (live check 2026-12-14)
+  const ns = novel.settings || {};
+  const lo = Number(ns.chapterMin) || 2500, hi = Math.max(lo, Number(ns.chapterMax) || 3500), total = Math.round((lo + hi) / 2 / 100) * 100;
+  const sc = [Math.max(1, Math.round(total / 1800)), Math.max(2, Math.ceil(total / 1100))];
+  const en = (/** @type {number} */ x) => x.toLocaleString('en');
   const prompt = [`Plan chapter ${ctx.nextNumber} of "${ctx.title}".`, `WRITING BRIEF:\n${pb.head(ctx.brief, 6000)}`, `WHAT HAS HAPPENED SO FAR:\n${ctx.logText || '(nothing yet: this is the first chapter)'}`,
     ctx.card && `THIS CHAPTER'S PLAN CARD (follow it: the scenes must make these things happen, in this chapter): “${ctx.card.title}” — ${ctx.card.synopsis || ''}`,
     note.trim() && `AUTHOR'S NOTE FOR THIS CHAPTER: ${note.trim()}`,
-    'Return JSON: "title"; "scenes": 2–5 scene cards, each with "summary", "pov", "place", "goal", "conflict", "turn", "cast" (names as in the Story Bible), "mature" ("none", "violence" or "sexual"), "words" (target), and "beats": 2–4 beats, each {"goal": what happens in it, "words": 400–700}.'].filter(Boolean).join('\n\n');
+    `LENGTH: about ${en(total)} words in total (${en(lo)}–${en(hi)}), so ${sc[0]}–${sc[1]} scenes; the beats' words must add up to that.`,
+    'Return JSON: "title"; "scenes": the scene cards, each with "summary", "pov", "place", "goal", "conflict", "turn", "cast" (names as in the Story Bible), "mature" ("none", "violence" or "sexual"), "words" (target), and "beats": 2–4 beats, each {"goal": what happens in it, "words": 400–700}.'].filter(Boolean).join('\n\n');
   const plan = await direct({ guard: { purpose: 'scene-cards' }, system: DIRECTOR_SYSTEM, prompt, schema: CARD_SCHEMA, kind: 'plan', signal });
   if (!plan || !Array.isArray(plan.scenes) || !plan.scenes.length) throw new Error('The director returned no scene cards. Try again, or plan the chapter by hand.');
   return plan;
@@ -175,9 +197,28 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
       onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1} of ${sceneBeats[i].length}`);
       // Context Inspector (ADR 014): every block of this call, its tokens and why it is there
       deps.onContext?.({ call: `Scene ${i + 1}, beat ${j + 1}`, model, tokens: built.tokens, generate, numCtx: NUM_CTX, sections: built.sections, dropped: built.dropped, codex: picked.map(({ text: _t, ...r }) => r) });
-      const out = String(await write({ prompt: built.prompt, tokens: built.tokens, raw: true, private: isPrivate, signal,
+      let out = String(await write({ prompt: built.prompt, tokens: built.tokens, raw: true, private: isPrivate, signal,
         options: { num_ctx: NUM_CTX, num_predict: generate, ...SAMPLER, stop: STOP } }) || '');
+      if (out.trim()) out = built.lead + out.replace(/^\s+/, built.lead ? '' : out.match(/^\s+/)?.[0] || '');
       await gate('after', out, true);   // a blocked beat throws here: its text is never kept
+      // Local models often end a beat early (an end token after a paragraph or two), which made chapters come out at a
+      // third of their length (live check, ADR 037). A beat well short of its length is continued from where it
+      // stopped, at most twice; each part goes through the gate like a beat of its own.
+      for (let more = 0; more < 2 && countWords(out) < b.words * 0.6; more++) {
+        if (signal?.aborted) throw cancelled();
+        const want = b.words - countWords(out);
+        const again = pb.build({ rules: ctx.rules, card: `${card}\n\nThis beat (${j + 1} of ${sceneBeats[i].length}): ${b.goal}. About ${want} more words; carry on from where the text stops.`, nextBeat: next,
+          codex, summary: ctx.summary, exemplars: ctx.exemplars, recent: recent + out, template, numCtx: NUM_CTX, generate });
+        onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1}: carrying on (${countWords(out)} of about ${b.words} words)`);
+        const part = String(await write({ prompt: again.prompt, tokens: again.tokens, raw: true, private: isPrivate, signal,
+          options: { num_ctx: NUM_CTX, num_predict: generate, ...SAMPLER, stop: STOP } }) || '');
+        await gate('after', part, true, recent + out);
+        if (countWords(part) < 20) break;   // the writer has nothing more for this beat
+        out += again.lead ? again.lead + part.replace(/^\s+/, '') : /^\s/.test(part) || /\s$/.test(out) ? part : ` ${part}`;
+      }
+      // Local writers often run on past the beat (a 3,000-word chapter came out at 5,000; live check 2026-12-14): a beat
+      // far over its length ends at the last paragraph break before 1.35 × its words; the next beat carries on from there.
+      out = trimBeat(out, b.words * 1.35);
       if (level === 'sexual') guard.registerExplicit(novel, out);
       recent += out;
       beats.push({ goal: b.goal, text: out, words: countWords(out), model, provenance: 'ai-generated' });
