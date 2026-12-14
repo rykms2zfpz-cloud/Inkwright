@@ -1,4 +1,4 @@
-# Next session: after the 1.1.0 release (updated 2026-12-14)
+# Next session: strict types and story memory in progress (updated 2026-12-14, late)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -48,6 +48,19 @@ Live checks: a temporary `test/e2e/zz-live.e2e.mjs` (temp profile, sample novel)
 that calls the electron/ modules (see ADR 029 for the reference-scene check). Delete temporary specs before committing.
 E2E restart tests: kill the whole process tree (`taskkill /T /F`).
 Known ComfyUI quirk (ADR 019): upscaler + Z-Image in one workflow froze ComfyUI 0.44; upscale in a separate job after `/free`.
+
+## In progress (2026-12-14, late): the author chose "strict types, then story memory"
+The author confirmed every item of their list is in 1.1.0 (only "overnight feels weird" waits for them to say what).
+- **Strict types (leftover from the 1.0.1 review)**: #62 lint + catalog (CI green, merge was waiting for the author's
+  OK), #63 novel.cjs (built on #62). Next modules, smallest first: voice (43 own errors), checks (75), roadmap (141),
+  then pipeline.cjs itself. Count with a temp tsconfig that extends tsconfig.strict.json and includes one file.
+- **Story memory part 1 (ADR 039, #64, version 1.2.0)**: arc + book summaries by the local helper, the director reads
+  them instead of one line per chapter; Roadmap › *Story so far…*. Live check fixed two bugs: qwen3 thought away the
+  summary token budget (`think: false` for summaries now; this also fixes the 1.1.0 chapter summaries), and a big word
+  limit made the helper invent facts (the limit now follows the input).
+- **Story memory, still open**: LitRPG stat blocks (HANDOFF item 13), side-by-side diff between chapter versions,
+  three-way merge for files changed outside Inkwright; the outline (ADR 038) and cover concepts could read
+  `memory.view` too.
 
 ## Open from the 1.1.0 round
 - **KoboldCpp tried for real (#59)**: the author has KoboldCpp 1.126.2 in `E:\KoboldCpp` (Rocinante-X-12B Q5_K_M in

@@ -11,16 +11,19 @@ const SKIP_DIRS = new Set(['.margin', '.git', 'node_modules', '.obsidian', '.tra
 // Notes Inkwright writes for Obsidian (ADR 031): visible to the author, never chapters or reference material.
 const VAULT_DIR = 'Story Notes';
 
+/** @param {unknown} s */
 const words = s => (String(s).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
 const uuid = () => crypto.randomUUID().toUpperCase();
 
 const RESERVED = /^(con|prn|aux|nul|com[0-9\u00b9\u00b2\u00b3]|lpt[0-9\u00b9\u00b2\u00b3])(\.|$)/i;
 const ISO_FRACTION = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\.\d+Z$/;
 /** JSON.stringify replacer: ISO dates without fractional seconds (Dates arrive here already as strings). */
+/** @param {string} _key @param {unknown} v */
 const marginDates = (_key, v) => (typeof v === 'string' && ISO_FRACTION.test(v) ? v.replace(ISO_FRACTION, '$1Z') : v);
 
 /** A file name that is valid on Windows and macOS: no forbidden or control characters, no trailing dots/spaces,
  *  no reserved device names (CON, NUL, COM1…), NFC-normalised so Mac and Windows agree, at most 90 characters. */
+/** @param {unknown} s */
 function safeName(s) {
   let n = String(s || '').normalize('NFC')
     // eslint-disable-next-line no-control-regex -- control characters are invalid in Windows file names
@@ -36,6 +39,7 @@ function safeName(s) {
 }
 
 /** Natural sort so "Chapter 10" comes after "Chapter 9". */
+/** @param {string} a @param {string} b */
 function natural(a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }); }
 
 class Novel {
@@ -52,23 +56,33 @@ class Novel {
   get backupDir() { return path.join(this.dir, 'inkwright', 'backup'); }
 
   // ---------- paths & files ----------
+  /** @param {string} rel */
   abs(rel) {
     const p = path.resolve(this.root, rel);
     if (p !== this.root && !p.startsWith(this.root + path.sep)) throw new Error('Path outside the novel folder: ' + rel);
     return p;
   }
+  /** @param {string} abs */
   rel(abs) { return path.relative(this.root, abs).split(path.sep).join('/'); }
+  /** @param {string} rel */
   exists(rel) { try { return fs.existsSync(this.abs(rel)); } catch { return false; } }
   /** A missing file reads as ''. A file that exists but can't be read (cloud file offline, locked) throws
    *  FS_UNREADABLE instead: showing it as empty would let the next save overwrite the chapter. */
+  /** @param {string} rel */
   read(rel) { return readText(this.abs(rel)) ?? ''; }
+  /** @param {string} rel @param {string} text */
   writeRaw(rel, text) { atomicWrite(this.abs(rel), text); }
 
-  load(name, fallback, onCorrupt) { return readJSON(path.join(this.dir, name), fallback, { backupDir: this.backupDir, onCorrupt }); }
+  /** JSON from disk is untyped: callers check the shape they use.
+   * @param {string} name @param {unknown} fallback @param {() => unknown} [onCorrupt] @returns {any} */
+  load(name, fallback, onCorrupt) { return readJSON(path.join(this.dir, name), fallback, onCorrupt ? { backupDir: this.backupDir, onCorrupt } : { backupDir: this.backupDir }); }
   // Margin decodes .margin JSON with Swift's ISO-8601 strategy, which rejects fractional seconds: one
   // "2026-12-05T20:01:37.123Z" makes the whole file unreadable for Margin. Shared files get whole seconds.
+  /** @param {string} name @param {unknown} value */
   store(name, value) { storeJSON(path.join(this.dir, name), JSON.parse(JSON.stringify(value, marginDates)), this.backupDir); }
+  /** @param {string} name */
   readData(name) { return readText(path.join(this.dir, name)) ?? ''; }
+  /** @param {string} name @param {string} text */
   writeData(name, text) { atomicWrite(path.join(this.dir, name), text); }
 
   ensure() {
@@ -82,11 +96,14 @@ class Novel {
   get settings() {
     return { chapterMin: 2500, chapterMax: 3500, sentenceMin: 10, sentenceMax: 16, oneLinerMin: 30, oneLinerMax: 45, ...this.load('settings.json', {}) };
   }
+  /** @param {Record<string, unknown>} patch */
   saveSettings(patch) { this.store('settings.json', { ...this.load('settings.json', {}), ...patch }); }
 
   /** Every Markdown file, relative paths. */
   allMarkdown() {
+    /** @type {string[]} */
     const out = [];
+    /** @param {string} d */
     const walk = d => {
       let entries;
       try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
@@ -103,6 +120,7 @@ class Novel {
   chapterFolder() {
     const s = this.load('settings.json', {});
     if (s.chapterFolder) return s.chapterFolder;
+    /** @type {Record<string, number>} */
     const counts = {};
     for (const f of this.allMarkdown()) {
       const d = path.posix.dirname(f);
@@ -141,8 +159,9 @@ class Novel {
     return this.history.versions();
   }
 
+  /** @param {string} rel @param {string} text @param {string} kind @param {string} summary @param {number[]} [delta] @param {boolean} [force] */
   record(rel, text, kind, summary, delta, force = false) {
-    const [added, removed] = delta || [0, 0];
+    const added = delta?.[0] ?? 0, removed = delta?.[1] ?? 0;
     const last = [...this.versions()].reverse().find(v => v.path === rel);
     if (!force && last && last.hash === sha(text)) return;
     // Autosaves within ten minutes of the last autosave update that step instead of adding a new one.
@@ -153,6 +172,7 @@ class Novel {
     this.history.add({ path: rel, text, kind, summary, wordsAdded: added, wordsRemoved: removed });
   }
 
+  /** @param {import('../storage/history.cjs').Version} v */
   versionText(v) { return this.history.text(v); }
 
   /**
@@ -161,6 +181,7 @@ class Novel {
    * (Margin, sync, the agent): the other version is recorded, the author's text is kept in History as a "conflict"
    * step, and an FS_CONFLICT error tells the editor to show the file as it is now.
    */
+  /** @param {string} rel @param {string} text */
   write(rel, text, kind = 'edit', summary = 'Edited in Inkwright', /** @type {{ baseHash?: string, provenance?: { model?: string, kind?: any } }} */ { baseHash, provenance } = {}) {
     this.ensure();
     const before = this.exists(rel) ? this.read(rel) : null;
@@ -178,6 +199,7 @@ class Novel {
   }
 
   /** Files changed outside Inkwright (by Claude, by hand, by sync) get a history step too. */
+  /** @param {string} rel */
   adoptExternal(rel, summary = 'Changed outside Inkwright') {
     const text = this.read(rel);
     const last = [...this.versions()].reverse().find(v => v.path === rel);
@@ -191,19 +213,23 @@ class Novel {
 
   // ---------- chapters ----------
   /** "Chapter 002 - Title.md", following the existing pattern. */
+  /** @param {string} [title] */
   nextChapterPath(title) {
     const ch = this.chapters();
-    const folder = ch.length ? path.posix.dirname(ch[ch.length - 1].path) : this.chapterFolder();
-    const last = ch.length ? path.posix.basename(ch[ch.length - 1].path) : 'Chapter 000 - .md';
+    const lastCh = ch[ch.length - 1];
+    const folder = lastCh ? path.posix.dirname(lastCh.path) : this.chapterFolder();
+    const last = lastCh ? path.posix.basename(lastCh.path) : 'Chapter 000 - .md';
     const m = last.match(/^(\D*)(\d+)/);
-    const width = Math.max(3, m ? m[2].length : 3);
-    const n = (m ? parseInt(m[2], 10) : ch.length) + 1;
+    const digits = m?.[2];
+    const width = Math.max(3, digits ? digits.length : 3);
+    const n = (digits ? parseInt(digits, 10) : ch.length) + 1;
     const prefix = m && m[1] ? m[1] : 'Chapter ';
     let p = `${folder}/${prefix}${String(n).padStart(width, '0')} - ${safeName(title || 'Untitled')}.md`;
     if (this.exists(p)) p = p.replace(/\.md$/, ` (${stamp()}).md`);
     return p;
   }
 
+  /** @param {string} rel @param {string} newTitle */
   renameChapter(rel, newTitle) {
     const dir = path.posix.dirname(rel);
     const base = path.posix.basename(rel).replace(MD, '');
@@ -223,6 +249,7 @@ class Novel {
    *  timestamp instead of overwriting the first). Its history and notes move with it and end in a "delete" step, so
    *  the deleted copy's History panel shows everything and a new chapter with the old name starts clean. The original
    *  is removed last: a crash in between leaves two copies, never none. */
+  /** @param {string} rel */
   removeChapter(rel) {
     const base = path.posix.basename(rel).replace(MD, '');
     let dest = `Reference Material/Deleted/${base}.md`;
@@ -236,11 +263,13 @@ class Novel {
   }
 
   /** Every .margin store that is keyed by a chapter path follows a rename or delete. Add new path-keyed stores here. */
+  /** @param {string} from @param {string} to @param {{ deleted?: boolean }} [opts] */
   movePathEverywhere(from, to, { deleted = false } = {}) {
+    /** @type {(name: string, fn: (v: any) => unknown) => void} */
     const edit = (name, fn) => { const v = this.load(name, null); if (v != null && fn(v) !== false) this.store(name, v); };
     this.history.move(from, to);
-    edit('annotations.json', list => { for (const a of list) if (a.path === from) a.path = to; });
-    edit('chapter-log.json', list => { for (const e of list) if (e.path === from) e.path = to; });
+    edit('annotations.json', (/** @type {{ path: string }[]} */ list) => { for (const a of list) if (a.path === from) a.path = to; });
+    edit('chapter-log.json', (/** @type {{ path: string }[]} */ list) => { for (const e of list) if (e.path === from) e.path = to; });
     // The explicit-content flag must follow the file (a renamed explicit chapter must stay blocked for Claude).
     edit('inkwright/mature.json', m => { if (!m.files?.[from]) return false; m.files[to] = m.files[from]; delete m.files[from]; });
     // Who wrote what (provenance) follows the file too, also into Deleted, so a restored chapter keeps its record.
@@ -259,6 +288,7 @@ class Novel {
 
   // ---------- posting schedule & goals (same format as Margin) ----------
   schedule() { return { days: [2, 4, 6], perDay: 1, posted: {}, dailyGoal: 1500, ...this.load('schedule.json', {}) }; }
+  /** @param {unknown} s */
   saveSchedule(s) { this.store('schedule.json', s); }
 
   wordsToday() {
@@ -273,6 +303,7 @@ class Novel {
   }
 
   streak() {
+    /** @param {string | number} d */
     const day = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime(); };
     const days = new Set(this.versions().filter(v => ['edit', 'external', 'claude'].includes(v.kind) && v.wordsAdded > v.wordsRemoved).map(v => day(v.date)));
     let d = day(Date.now());
@@ -284,8 +315,10 @@ class Novel {
 }
 
 /** Words added / removed between two texts (multiset difference, cheap and good enough for goals). */
+/** @param {string} a @param {string} b @returns {[number, number]} */
 function wordDelta(a, b) {
-  const count = s => { const m = new Map(); for (const w of String(s).toLowerCase().split(/\s+/).filter(Boolean)) m.set(w, (m.get(w) || 0) + 1); return m; };
+  /** @param {string} s */
+  const count = s => { /** @type {Map<string, number>} */ const m = new Map(); for (const w of String(s).toLowerCase().split(/\s+/).filter(Boolean)) m.set(w, (m.get(w) || 0) + 1); return m; };
   const A = count(a), B = count(b);
   let added = 0, removed = 0;
   for (const [w, n] of B) added += Math.max(0, n - (A.get(w) || 0));
@@ -293,6 +326,7 @@ function wordDelta(a, b) {
   return [added, removed];
 }
 
+/** @param {string} parent @param {string} title */
 function createNovel(parent, title) {
   const root = path.join(parent, safeName(title));
   if (fs.existsSync(root) && fs.readdirSync(root).length) throw new Error('A folder with that name already exists and is not empty.');
