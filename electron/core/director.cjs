@@ -81,7 +81,11 @@ function context(novel, pending = []) {
   const summary = log.slice(-2).map((/** @type {any} */ e) => `Chapter ${e.number} (${e.title}): ${e.summary}`).join('\n');
   const drafted = pending.map((p, i) => `- Ch ${chapters.length + i + 1} – ${p.title} (drafted tonight, not reviewed yet): ${(p.scenes || []).map(x => x.summary).filter(Boolean).join(' ')}`);
   const logText = [...log.map((/** @type {any} */ e) => `- Ch ${e.number} – ${e.title}: ${e.summary}${e.openThreads ? ` Open: ${e.openThreads}` : ''}`), ...drafted].join('\n');
-  return { title: setup.title || novel.title(), brief, rules, codex: codexEntries, exemplars, summary, logText, prevText, nextNumber: chapters.length + pending.length + 1 };
+  // The chapter plan (roadmap cards, from planning or the whole-book outline): the next unused card for this chapter.
+  // Drafts waiting for review use up the cards before it (an overnight run's later chapters take the later cards).
+  const cards = (map.cards || []).slice().sort((/** @type {any} */ a, /** @type {any} */ b) => (a.order ?? 0) - (b.order ?? 0));
+  const card = cards[pending.length] || null;
+  return { card, title: setup.title || novel.title(), brief, rules, codex: codexEntries, exemplars, summary, logText, prevText, nextNumber: chapters.length + pending.length + 1 };
 }
 
 /** @param {any} s @param {number} i @param {number} n */
@@ -108,7 +112,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   /** @type {any} */
   let state = cp?.load() || null;
   const plan = state?.plan || await makePlan();
-  if (!state) { state = { version: 1, plan, scenes: [], beats: [], recent: ctx.prevText ? `${ctx.prevText}\n\n` : '', sceneStart: '' }; cp?.save(state); }
+  if (!state) { state = { version: 1, plan, cardId: ctx.card?.id || null, scenes: [], beats: [], recent: ctx.prevText ? `${ctx.prevText}\n\n` : '', sceneStart: '' }; cp?.save(state); }
   else onStage?.(`Resuming after ${state.scenes.length} scene(s) and ${state.beats.length} beat(s)`);
   return writeScenes(plan);
 
@@ -116,6 +120,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   await deps.phase?.('director');
   onStage?.('Planning the scenes');
   const prompt = [`Plan chapter ${ctx.nextNumber} of "${ctx.title}".`, `WRITING BRIEF:\n${pb.head(ctx.brief, 6000)}`, `WHAT HAS HAPPENED SO FAR:\n${ctx.logText || '(nothing yet: this is the first chapter)'}`,
+    ctx.card && `THIS CHAPTER'S PLAN CARD (follow it: the scenes must make these things happen, in this chapter): “${ctx.card.title}” — ${ctx.card.synopsis || ''}`,
     note.trim() && `AUTHOR'S NOTE FOR THIS CHAPTER: ${note.trim()}`,
     'Return JSON: "title"; "scenes": 2–5 scene cards, each with "summary", "pov", "place", "goal", "conflict", "turn", "cast" (names as in the Story Bible), "mature" ("none", "violence" or "sexual"), "words" (target), and "beats": 2–4 beats, each {"goal": what happens in it, "words": 400–700}.'].filter(Boolean).join('\n\n');
   const plan = await direct({ guard: { purpose: 'scene-cards' }, system: DIRECTOR_SYSTEM, prompt, schema: CARD_SCHEMA, kind: 'plan', signal });
@@ -187,7 +192,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
     cp?.save(state);
   }
   const text = scenes.map(s => s.text).join('\n\n* * *\n\n');
-  return { title: String(plan.title || `Chapter ${ctx.nextNumber}`), scenes, text, words: countWords(text), model, swaps };
+  return { title: String(plan.title || `Chapter ${ctx.nextNumber}`), scenes, text, words: countWords(text), model, swaps, cardId: state.cardId ?? ctx.card?.id ?? null };
   }
 }
 
@@ -222,6 +227,25 @@ function koboldWriter({ host, generate, onToken }) {
 }
 
 /**
+ * Who plans the scene cards (ADR 037): 'auto' follows the backend (Claude when signed in, else this PC's Ollama),
+ * 'claude', or 'local' with its own model ('' = the writer model, 'koboldcpp' = KoboldCpp's model).
+ * @param {any} s settings @returns {{ via: 'claude' | 'local', model?: string, kobold: boolean }}
+ */
+function directorOf(s) {
+  const want = s.director === 'claude' || s.director === 'local' ? s.director : s.backend === 'ollama' ? 'local' : 'claude';
+  if (want === 'claude') return { via: 'claude', kobold: false };
+  if (s.directorModel === 'koboldcpp' && s.writerBackend === 'koboldcpp') return { via: 'local', model: 'KoboldCpp', kobold: true };
+  return { via: 'local', model: (s.directorModel !== 'koboldcpp' && s.directorModel) || s.ollamaModel, kobold: false };
+}
+
+/** A chat prompt in the model's template, for KoboldCpp's raw completion. @param {string} template @param {string} system @param {string} prompt */
+function chatPrompt(template, system, prompt) {
+  return template === 'chatml'
+    ? `<|im_start|>system\n${system}<|im_end|>\n<|im_start|>user\n${prompt}<|im_end|>\n<|im_start|>assistant\n`
+    : `[INST] ${system}\n\n${prompt} [/INST]`;
+}
+
+/**
  * The real dependencies from the app settings: the director through llm.complete (Claude, or Ollama in local-only
  * mode, both behind claudeGuard), the writer and helper on this PC's Ollama, one model loaded at a time.
  * The inject object is for tests.
@@ -231,6 +255,10 @@ function koboldWriter({ host, generate, onToken }) {
  */
 function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStage, onSwap, onToken, onContext, signal, kobold, localDirector } = {}) {
   const host = s.ollamaHost;
+  const dir = directorOf(s);
+  const onLocal = localDirector ?? (dir.via === 'local' && !dir.kobold);
+  const ask = complete || require('../ai/llm.cjs').complete;
+  const directLLM = async (/** @type {any} */ o) => (await ask({ ...o, onStage, via: dir.via, ...(dir.via === 'local' ? { model: dir.model } : {}) })).value;
   if (s.writerBackend === 'koboldcpp') {
     // KoboldCpp holds the writer; Ollama only runs the helper, and is emptied while KoboldCpp writes (one model on the card)
     const helperModel = s.helperModel || s.ollamaModel;
@@ -249,9 +277,10 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
       phase: async (/** @type {'writer'|'helper'|'director'} */ role) => {
         const t = Date.now();
         if (role === 'director') {
-          // a director on this PC's Ollama needs the card; Claude doesn't
-          const stopped = localDirector ? await stopKobold() : false;
-          return { swapped: stopped, ms: Date.now() - t, role, model: localDirector ? (s.directorModel || s.ollamaModel) : 'Claude', gpu: null };
+          // KoboldCpp plans too: it is started (no swap later); a director on this PC's Ollama needs the card; Claude doesn't
+          if (dir.kobold) { await free(host); const k = kr ? await kr.ensure({ exe: s.koboldExe, model: s.koboldModel, host: kHost, contextsize: Number(s.koboldContext) || NUM_CTX, gpu: s.koboldGpu || 'cuda', onStage, signal }) : null; return { swapped: !!k?.started, ms: Date.now() - t, role, model: 'KoboldCpp', gpu: null }; }
+          const stopped = onLocal ? await stopKobold() : false;
+          return { swapped: stopped, ms: Date.now() - t, role, model: dir.via === 'local' ? String(dir.model) : 'Claude', gpu: null };
         }
         if (role === 'helper' && helperModel) {
           const stopped = await stopKobold();
@@ -263,20 +292,30 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
         const k = kr ? await kr.ensure({ exe: s.koboldExe, model: s.koboldModel, host: kHost, contextsize: Number(s.koboldContext) || NUM_CTX, gpu: s.koboldGpu || 'cuda', onStage, signal }) : null;
         return { swapped: gone.length > 0 || !!k?.started, ms: Date.now() - t, role, model: 'KoboldCpp', gpu: null };
       },
-      direct: async (/** @type {any} */ o) => (await (complete || require('../ai/llm.cjs').complete)({ ...o, onStage })).value,
+      direct: dir.kobold ? async (/** @type {any} */ o) => {
+        const k = require('../ai/providers/koboldcpp.cjs');
+        const tpl = s.koboldTemplate === 'chatml' ? 'chatml' : 'mistral';
+        const prompt = chatPrompt(tpl, o.system || '', `${o.prompt || ''}\n\nReply with the JSON object only.`);
+        let last;
+        for (let i = 0; i < 2; i++) {
+          const r = await (generate || k.generate)(kHost, { prompt, options: { num_ctx: Number(s.koboldContext) || NUM_CTX, num_predict: 3000, temperature: 0.7, min_p: 0.05, stop: STOP }, signal: o.signal || signal });
+          try { return require('../ai/llm.cjs').parseJSON(r.text); } catch (e) { last = e; }
+        }
+        throw last;
+      } : directLLM,
       write: koboldWriter({ host: s.koboldHost || 'http://127.0.0.1:5001', generate, onToken }),
       helper: minorGate.localHelper({ host, model: helperModel, chat, signal }),
     };
   }
   if (!s.ollamaModel) throw new Error('Pick a writer model in Settings › AI (Ollama) first: the local model writes the prose.');
-  const models = { writer: s.ollamaModel, helper: s.helperModel || s.ollamaModel };
+  const models = { writer: s.ollamaModel, helper: s.helperModel || s.ollamaModel, ...(dir.via === 'local' ? { director: dir.model } : {}) };
   return {
     model: models.writer, signal, onStage, onContext,
     phase: require('../ai/residency.cjs').phases(host, models, { ensure, onStage, onSwap }),
-    direct: async (/** @type {any} */ o) => (await (complete || require('../ai/llm.cjs').complete)({ ...o, onStage })).value,
+    direct: directLLM,
     write: localWriter({ host, model: models.writer, generate, tags, onToken }),
     helper: minorGate.localHelper({ host, model: models.helper, chat, signal }),
   };
 }
 
-module.exports = { draftChapter, localWriter, koboldWriter, realDeps, context, CARD_SCHEMA, SAMPLER };
+module.exports = { draftChapter, localWriter, koboldWriter, realDeps, directorOf, chatPrompt, context, CARD_SCHEMA, SAMPLER };

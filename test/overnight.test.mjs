@@ -165,3 +165,21 @@ test('the GPU temperature is read from nvidia-smi output; no NVIDIA card means n
   assert.equal(hardware.parseTemperature(''), null);
   assert.equal(hardware.parseTemperature('[N/A]'), null);
 });
+
+test('a draft of the night that was already put into the book no longer counts as waiting: no chapter is counted twice', async () => {
+  const novel = novelFixture();
+  overnight.start(novel, { chapters: 3 });
+  let n = 0;
+  const { calls, deps: d } = deps({ write: (_req, i) => { if (i === 5) { n++; throw Object.assign(new Error('app closing'), { fatal: true }); } return words(500, `W${i}`); } });
+  await assert.rejects(overnight.run(novel, d));
+  assert.equal(n, 1);
+  // the author lands chapter 1 of the night before resuming
+  const first = staging.list(novel)[0];
+  staging.decideAll(novel, first.id, 'accepted');
+  staging.land(novel, first.id);
+  const again = deps();
+  await overnight.run(novel, again.deps);
+  assert.match(again.calls.direct.at(-1).prompt, /Plan chapter 3/);
+  assert.doesNotMatch(again.calls.direct.at(-1).prompt, /Night 1 \(drafted tonight/);
+  assert.equal(calls.direct.length, 2);
+});

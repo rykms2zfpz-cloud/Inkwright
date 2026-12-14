@@ -309,3 +309,53 @@ test('drafts made earlier the same night count as the chapters before this one',
   assert.match(c.logText, /The Lamp Room/);
   assert.match(c.logText, /Mara questions Teo/);
 });
+
+// ---------- author's list 2026-12-14: the local writer follows the chapter plan; who plans the scenes ----------
+test('the director follows the next plan card, and a night\'s later chapters take the cards after it', async () => {
+  const novel = novelFixture();
+  novel.store('roadmap.json', { ...novel.load('roadmap.json'), cards: [
+    { id: 'card-b', title: 'The Cutter', synopsis: 'The revenue cutter searches the cove.', order: 2 },
+    { id: 'card-a', title: 'Lamp Room', synopsis: 'Mara finds the wound and keeps quiet.', order: 1 },
+  ] });
+  const { calls, deps } = stubs();
+  const r = await director.draftChapter(novel, {}, deps);
+  assert.match(calls.direct[0].prompt, /PLAN CARD[\s\S]*Lamp Room[\s\S]*finds the wound/);
+  assert.equal(r.cardId, 'card-a');
+  const s2 = stubs();
+  const r2 = await director.draftChapter(novel, { pending: [{ title: 'x', text: 'y', scenes: [] }] }, s2.deps);
+  assert.match(s2.calls.direct[0].prompt, /The Cutter/);
+  assert.equal(r2.cardId, 'card-b');
+});
+
+test('who plans the scenes: Claude, the writer model, or another local model (swapped on the card)', async () => {
+  const base = { ollamaHost: 'http://127.0.0.1:11434', ollamaModel: 'nemo:12b', helperModel: '' };
+  const seen = [];
+  const complete = async o => { seen.push([o.via, o.model]); return { value: PLAN }; };
+  const ensured = [];
+  const ensure = async (_h, m) => { ensured.push(m); return { unloaded: [], loadedMs: 1, gpu: 1 }; };
+  // 'auto' follows the backend: Claude signed in → Claude
+  await director.realDeps({ ...base, backend: 'claude' }, { complete, ensure }).direct({ guard: { purpose: 'scene-cards' } });
+  // local, with its own model
+  const d = director.realDeps({ ...base, backend: 'claude', director: 'local', directorModel: 'qwen3:14b' }, { complete, ensure });
+  await d.phase('director'); await d.direct({ guard: { purpose: 'scene-cards' } }); await d.phase('writer');
+  // Claude directs although the app is in local-only mode
+  await director.realDeps({ ...base, backend: 'ollama', director: 'claude' }, { complete, ensure }).direct({ guard: { purpose: 'scene-cards' } });
+  assert.deepEqual(seen, [['claude', undefined], ['local', 'qwen3:14b'], ['claude', undefined]]);
+  assert.deepEqual(ensured, ['qwen3:14b', 'nemo:12b'], 'the director model is loaded for the plan, then swapped for the writer');
+  assert.equal(director.directorOf({ ...base, backend: 'ollama' }).via, 'local');
+  assert.equal(director.directorOf({ ...base, backend: 'ollama' }).model, 'nemo:12b');
+});
+
+test('KoboldCpp can also plan the scenes: no swap when it writes too', async () => {
+  const calls = [];
+  const kobold = { ensure: async () => { calls.push('kobold.start'); return { started: calls.length === 1, ms: 1 }; }, stop: async () => { calls.push('kobold.stop'); return true; } };
+  const s = { ollamaHost: 'http://127.0.0.1:11434', ollamaModel: 'x', helperModel: '', writerBackend: 'koboldcpp', koboldHost: 'http://127.0.0.1:5001',
+    koboldExe: 'k.exe', koboldModel: 'C:\\m\\rocinante.gguf', director: 'local', directorModel: 'koboldcpp' };
+  const generate = async (_h, o) => { calls.push(o.prompt.includes('[INST]') ? 'kobold.direct' : 'kobold.write'); return { text: JSON.stringify(PLAN) }; };
+  const d = director.realDeps(s, { kobold, generate, unloadAll: async () => [] });
+  await d.phase('director');
+  const plan = await d.direct({ guard: { purpose: 'scene-cards' }, system: 'S', prompt: 'P', schema: director.CARD_SCHEMA });
+  assert.equal(plan.title, 'The Lamp Room');
+  await d.phase('writer');
+  assert.deepEqual(calls, ['kobold.start', 'kobold.direct', 'kobold.start']);
+});

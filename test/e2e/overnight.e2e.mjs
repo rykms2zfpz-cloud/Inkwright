@@ -36,7 +36,7 @@ test('an overnight run survives a forced restart and resumes at the last finishe
     const page = first.page;
     await page.locator('.nav').getByRole('button', { name: 'Write', exact: true }).click();
     const box = page.locator('[data-tour="overnight"]');
-    await box.getByText('Draft overnight', { exact: true }).click();
+    await box.getByText('Write several chapters (overnight)', { exact: true }).click();
     await box.getByLabel('Chapters to draft overnight').fill('2');
     await box.getByRole('button', { name: 'Start overnight run' }).click();
     // chapter 1 has 4 beats; wait until chapter 2 has 1 finished beat (beat 6 is being written), then kill the app hard

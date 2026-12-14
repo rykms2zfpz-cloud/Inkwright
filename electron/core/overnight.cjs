@@ -52,12 +52,13 @@ function needsResume(novel) { const r = load(novel); return !!r && (r.status ===
 /** Marks a run stopped without running it (the author said no to resuming). @param {any} novel */
 function stop(novel) { const r = load(novel); if (!r) return null; if (needsResume(novel)) { r.status = 'stopped'; say(r, 'Stopped by the author'); } return save(novel, r); }
 
-/** The night's staged drafts, as the chapters before the next one. @param {any} novel @param {any} run */
+/** The night's drafts still waiting for review, as the chapters before the next one (a landed draft is a real chapter now, a discarded one is gone). @param {any} novel @param {any} run */
 function pending(novel, run) {
   const out = [];
   for (const d of run.done) {
     try {
       const g = staging.get(novel, d.draftId);
+      if (g.status !== 'open') continue;
       out.push({ title: g.title, scenes: g.scenes, text: g.scenes.map((/** @type {any} */ s) => s.beats.map((/** @type {any} */ b) => b.text).join('').trim()).join('\n\n') });
     } catch { /* the author already discarded it: it no longer counts */ }
   }

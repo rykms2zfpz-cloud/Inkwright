@@ -24,7 +24,7 @@ function stage(novel, draft) {
   const id = `${new Date().toISOString().slice(0, 10)}-${crypto.randomUUID().slice(0, 8)}`;
   novel.store(file(id), {
     version: 1, id, status: 'open', created: new Date().toISOString(), title: String(draft.title || 'Untitled'), model: String(draft.model || ''),
-    swaps: draft.swaps || [], ...(draft.night ? { night: String(draft.night) } : {}),
+    swaps: draft.swaps || [], ...(draft.night ? { night: String(draft.night) } : {}), ...(draft.cardId ? { cardId: String(draft.cardId) } : {}),
     scenes: (draft.scenes || []).map((/** @type {any} */ s, i) => ({
       summary: String(s.summary || ''), mature: s.mature, cast: s.cast || [],
       beats: (s.beats || []).map((/** @type {any} */ b, j) => ({ id: `s${i + 1}b${j + 1}`, goal: String(b.goal || ''), text: String(b.text || ''), words: b.words || 0,
@@ -114,6 +114,8 @@ function land(novel, id) {
 
   // the deterministic continuity checks (ADR 013); the director's scene cards carry no ledger changes
   const cont = require('./continuity.cjs').afterChapter(novel, { number, text: body });
+  // the plan card this draft was written for is used up, as when Claude writes a chapter (pipeline.save)
+  if (d.cardId) { const map = novel.load('roadmap.json', null); if (map?.cards?.some((/** @type {any} */ c) => c.id === d.cardId)) novel.store('roadmap.json', { ...map, cards: map.cards.filter((/** @type {any} */ c) => c.id !== d.cardId) }); }
   d.status = 'landed'; d.closed = new Date().toISOString(); d.file = rel;
   novel.store(file(id), d);
   return { file: rel, words, issues: cont.issues, accepted: beats.filter((/** @type {any} */ b) => b.decision === 'accepted').length, rejected: beats.filter((/** @type {any} */ b) => b.decision === 'rejected').length };
