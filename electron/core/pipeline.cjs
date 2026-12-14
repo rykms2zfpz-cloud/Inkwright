@@ -162,7 +162,8 @@ function referenceBlocks(novel, info, focus) {
     blocks.push({ priority: 0, label: 'Story Bible', text: cleanMd(novel.read('Story Bible.md')) });
     blocks.push({ priority: 3, label: 'Series Planning', text: cleanMd(novel.read('Series Planning.md')) });
   }
-  blocks.push({ priority: 0, label: 'Chapter log (what has happened so far)', text: compressLog(chapterLog(novel)) });
+  // Story memory (ADR 039): closed arcs come as one summary each, so long serials still fit.
+  blocks.push({ priority: 0, label: 'Chapter log (what has happened so far)', text: require('./memory.cjs').logText(novel, chapterLog(novel)) });
   const ledger = novel.load('ledger.json', null);
   if (ledger) blocks.push({ priority: 0, label: 'Progression ledger (every current number)', text: ledgerText(ledger) || '(nothing tracked yet)' });
   const map = roadmap.normalize(novel.load('roadmap.json', null));
@@ -675,4 +676,4 @@ async function reviseChapter(novel, rel, job, note = '') {
   return { file: rel, before: countWords(body), after: countWords(next) };
 }
 
-module.exports = { mapChapter, rewritePassage, reviseChapter, chapterLog, writeChapter, writeLoop, nextInfo, trimBrief, arcFor, renderLedger, ledgerText, protect, restore, cleanScene, ENDINGS, compressLog, toAdditions };
+module.exports = { referenceBlocks, mapChapter, rewritePassage, reviseChapter, chapterLog, writeChapter, writeLoop, nextInfo, trimBrief, arcFor, renderLedger, ledgerText, protect, restore, cleanScene, ENDINGS, compressLog, toAdditions };

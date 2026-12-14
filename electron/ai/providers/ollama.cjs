@@ -106,11 +106,12 @@ async function generate(host, { model, prompt, options, onToken, signal, keepAli
 /**
  * messages: [{role, content}] → full reply text.
  * @param {string} host
- * @param {{ model: string, messages: { role: string, content: string }[], options?: Record<string, unknown>, format?: unknown, onToken?: (t: string) => void, signal?: AbortSignal | undefined }} o
+ * @param {{ model: string, messages: { role: string, content: string }[], options?: Record<string, unknown>, format?: unknown, think?: boolean, onToken?: (t: string) => void, signal?: AbortSignal | undefined }} o
+ *   think: false stops a thinking model (qwen3) from spending the token budget on thoughts before the answer.
  */
-async function chat(host, { model, messages, options, format, onToken, signal }) {
+async function chat(host, { model, messages, options, format, think, onToken, signal }) {
   let out = '';
-  await request(host, '/api/chat', { model, messages, stream: true, options, keep_alive: '30m', ...(format ? { format } : {}) }, {
+  await request(host, '/api/chat', { model, messages, stream: true, options, keep_alive: '30m', ...(format ? { format } : {}), ...(think === undefined ? {} : { think }) }, {
     signal,
     onLine: o => {
       if (o.error) throw Object.assign(new Error('Ollama: ' + o.error), { ollama: true });

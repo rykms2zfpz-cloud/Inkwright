@@ -1,5 +1,8 @@
 # What's new
 
+## 1.2.0
+- **Story so far**: once an arc is finished, your local model sums it up in one paragraph, and the whole book in a longer one (Roadmap › *Story so far…*). The director reads these instead of one line per chapter, so long serials stay small enough for it. They update by themselves after a chapter lands, and only what changed is redone.
+
 ## 1.1.0
 - **Outline the whole book**: Roadmap › *Outline the whole book…* plans every chapter to the end, each with the important things that must happen in it, without writing scenes. Claude or one of your local models makes it; you check and edit it, then use it as your chapter plan, which **Write chapter** follows one chapter at a time.
 - **Full-length chapters from the local writer**: the local model often stopped after one token when the text before it ended with a finished sentence, so many parts of a draft came back empty and chapters were a third of their length. Now it writes on, a part that stops early is continued, a part that runs far over is cut at a paragraph break, and the parts are scaled so the chapter adds up to your chapter length, even when the scene planner asks for more. In a test on a 12 GB card a chapter went from 1,159 to 2,622 words (target 2,500–3,500).

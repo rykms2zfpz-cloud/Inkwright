@@ -517,6 +517,26 @@ function summarizeJob(n, rel) {
     await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m) });
     job.result = await sum.summarizeChapter(n, rel, { summarize: sum.localSummarizer({ host: s.ollamaHost, model, signal: job.signal }) });
     job.setStage(job.result.source === 'local' ? 'Chapter summary saved (written on this PC).' : 'The summary quoted the explicit chapter, so it was withheld.');
+    // Story memory (ADR 039): a chapter that closes an arc, or changes one, updates the arc and book summaries too.
+    // Only what changed is redone; a failure here keeps the chapter summary.
+    try {
+      const mem = require('./core/memory.cjs');
+      const r = await mem.refresh(n, { summarize: mem.localSummarizer({ host: s.ollamaHost, model, signal: job.signal }), signal: job.signal, onStage: m => job.setStage(m) });
+      if (r.written) job.setStage(`Chapter summary saved; story memory updated (${r.written} summar${r.written === 1 ? 'y' : 'ies'}).`);
+    } catch (e) { console.warn('[inkwright] story memory not updated:', /** @type {any} */ (e)?.message || e); }
+  });
+}
+
+/** Brings the arc and book summaries up to date with the local helper (ADR 039). @param {any} n */
+function memoryJob(n) {
+  return jobs.start('memory', async job => {
+    const s = settings.get();
+    const model = s.helperModel || s.ollamaModel;
+    const mem = require('./core/memory.cjs');
+    job.setStage('Checking which story summaries are out of date');
+    await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m) });
+    job.result = await mem.refresh(n, { summarize: mem.localSummarizer({ host: s.ollamaHost, model, signal: job.signal }), signal: job.signal, onStage: m => job.setStage(m) });
+    job.setStage(job.result.written ? `Story memory updated: ${job.result.written} summar${job.result.written === 1 ? 'y' : 'ies'} written on this PC.` : 'Story memory is already up to date.');
   });
 }
 
@@ -1059,6 +1079,8 @@ const api = {
     return { file, kb: Math.round(bytes.length / 1024), warnings: r.warnings };
   },
   'chapter.summarize': (/** @type {string} */ rel) => summarizeJob(need(), rel).snapshot(),
+  'memory.view': () => require('./core/memory.cjs').view(need()),
+  'memory.refresh': () => memoryJob(need()).snapshot(),
   // Continuity v2 (M7, ADR 013): typed ledger, diffs to approve, deterministic checks
   'continuity.state': () => { const s = require('./core/continuity.cjs').load(need()); return { ...s, snapshots: undefined, pending: s.diffs.filter((/** @type {any} */ d) => d.status === 'pending') }; },
   'continuity.decide': (/** @type {string} */ id, /** @type {'approve'|'reject'} */ how, /** @type {any} */ to) => require('./core/continuity.cjs').decideAndSync(need(), id, how, to === undefined ? {} : { to }),

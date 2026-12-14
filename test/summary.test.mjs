@@ -86,3 +86,31 @@ test('the director shows Claude only the local summary of an explicit chapter, o
   ctx = director.context(novel);
   assert.ok(ctx.logText.includes('Teo admits he was the pilot.'));
 });
+
+test('live check 2026-12-14: thinking models (qwen3) spent the token budget thinking and cut the summary off', async () => {
+  let req;
+  await summary.localSummarizer({ host: 'http://127.0.0.1:11434', model: 'qwen3:14b', chat: async (h, o) => { req = o; return 'x.'; } })('CHAPTER');
+  assert.equal(req.think, false);
+});
+
+test('a summary cut off mid-sentence loses the broken end', () => {
+  assert.equal(summary.clean('Wren finds the lamp. She doubts her role. Then she discovers an inconsistency in the lamplighters'), 'Wren finds the lamp. She doubts her role.');
+  assert.equal(summary.clean('Wren discovers an inconsistency in the lamplighters'), 'Wren discovers an inconsistency in the lamplighters…', 'a lone fragment is kept, marked as cut');
+});
+
+test('ollama.chat passes think only when asked', async () => {
+  const http = require('http');
+  const bodies = [];
+  const srv = await new Promise(resolve => { const v = http.createServer((req, res) => {
+    let b = ''; req.on('data', d => (b += d));
+    req.on('end', () => { bodies.push(JSON.parse(b)); res.writeHead(200, { 'content-type': 'application/x-ndjson' }); res.end('{"message":{"content":"ok"},"done":true}\n'); });
+  }).listen(0, '127.0.0.1', () => resolve(v)); });
+  const host = `http://127.0.0.1:${srv.address().port}`;
+  const ollama = require('../electron/ai/providers/ollama.cjs');
+  try {
+    await ollama.chat(host, { model: 'm', messages: [], think: false });
+    await ollama.chat(host, { model: 'm', messages: [] });
+  } finally { srv.close(); }
+  assert.equal(bodies[0].think, false);
+  assert.ok(!('think' in bodies[1]));
+});
