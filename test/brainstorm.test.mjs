@@ -244,3 +244,16 @@ test('names are taken from the pitches, not from Title Case titles; plural sente
     return { field: '', value: 'The Tidewarden keeps a ledger.', rationale: '', keptFrom: {}, droppedDetails: [], contradictions: [] };
   }).then(m => { assert.deepEqual(m.droppedDetails, []); assert.equal(nouns.length, 1); });
 });
+
+test('"8 more in this direction": both models get the author\'s direction, and the round remembers it', async () => {
+  const f = fakes();
+  await bs.generate({ ...Q, direction: 'more political, court intrigue, less magic' }, f.deps);
+  for (const c of [...f.calls.claude.filter(x => x.purpose === 'brainstorm.cards'), ...f.calls.local]) assert.match(c.prompt, /DIRECTION[\s\S]*court intrigue/);
+  const novel = fresh();
+  const r = await bs.generate(Q, f.deps);
+  let d = bs.start(novel, { ...Q, cards: r.cards });
+  d = bs.addRound(novel, Q.topic, d.id, r.cards.map(c => ({ ...c, id: c.id + 'y' })), 'darker, more political');
+  assert.equal(d.round, 2);
+  assert.equal(d.directions['2'], 'darker, more political');
+  assert.ok(d.cards.filter(c => c.round === 2).every(c => c.direction === 'darker, more political'));
+});

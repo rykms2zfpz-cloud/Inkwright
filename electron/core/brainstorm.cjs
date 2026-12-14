@@ -46,6 +46,7 @@ function cardPrompt(q, task) {
   if (q.problem) parts.push(`WHY IT MATTERS: ${q.problem}`);
   if (q.premise) parts.push(`PREMISE (inspiration): ${q.premise}`);
   if (q.decisions?.length) parts.push(`DECIDED SO FAR (inspiration; you may break or twist any of it if the idea is better):\n- ${q.decisions.join('\n- ')}`);
+  if (q.direction) parts.push(`THE AUTHOR'S DIRECTION FOR THESE NEW IDEAS (follow it; it wins over the premise and the decisions): ${q.direction}`);
   if (q.rejected?.length) parts.push(`The author already rejected these; do not repeat these premises or close variants:\n- ${q.rejected.join('\n- ')}`);
   parts.push(task);
   return parts.join('\n\n');
@@ -104,7 +105,7 @@ function dedupe(cards) {
 }
 
 /**
- * ~8 cards for one question. q: { question, problem?, premise?, decisions?, rejected?, wildness? }.
+ * ~8 cards for one question. q: { question, problem?, premise?, decisions?, rejected?, wildness?, direction? }.
  * deps: { claude?, local?, localModel?, signal? }. A missing or failing source is replaced by the other one.
  * Returns { cards, warnings }.
  */
@@ -266,7 +267,7 @@ function save(novel, topic, d) {
 function start(novel, o) {
   return save(novel, o.topic, { id: crypto.randomUUID().slice(0, 8), topic: String(o.topic || ''), question: String(o.question || ''), problem: String(o.problem || ''),
     round: 1, cards: (o.cards || []).map((/** @type {any} */ c) => ({ ...c, round: 1 })), picked: [], starred: [], comment: '', merged: null, rejectedMemory: [],
-    blind: !!o.blind, wildness: o.wildness || 'bold', warnings: o.warnings || [], createdAt: new Date().toISOString() });
+    blind: !!o.blind, wildness: o.wildness || 'bold', warnings: o.warnings || [], ...(o.direction ? { directions: { 1: String(o.direction) } } : {}), createdAt: new Date().toISOString() });
 }
 
 /** Changes the selection, stars, comment, edited card texts or the merge. @param {any} novel @param {string} topic @param {string} id @param {any} patch */
@@ -290,12 +291,17 @@ function rejectedMemory(d) {
   return [...new Set([...(d.rejectedMemory || []), ...now])];
 }
 
-/** "8 more": remembers what was passed over, then adds the new cards as the next round. @param {any} novel @param {string} topic @param {string} id @param {any[]} cards */
-function addRound(novel, topic, id, cards) {
+/**
+ * "8 more" (optionally "in this direction"): remembers what was passed over, then adds the new cards as the next round.
+ * @param {any} novel @param {string} topic @param {string} id @param {any[]} cards @param {string} [direction]
+ */
+function addRound(novel, topic, id, cards, direction) {
   const d = get(novel, topic, id);
   d.rejectedMemory = rejectedMemory(d);
   d.round += 1;
-  d.cards = [...d.cards, ...cards.map(c => ({ ...c, round: d.round }))];
+  const dir = String(direction || '').trim();
+  if (dir) d.directions = { ...(d.directions || {}), [String(d.round)]: dir };
+  d.cards = [...d.cards, ...cards.map(c => ({ ...c, round: d.round, ...(dir ? { direction: dir } : {}) }))];
   return save(novel, topic, d);
 }
 
