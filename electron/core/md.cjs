@@ -18,9 +18,9 @@ function inline(s, smart = true) {
 const isBreak = l => /^\s*(\*\s*\*\s*\*|-{3,}|_{3,}|#{1}\s*#\s*#|~{3,}|◇+|⁂)\s*$/.test(l);
 const isBox = l => /^\s*[┌│└├╔║╚╠╭╰┃━─]/.test(l);
 
-/** opts: {smart, sceneBreak: html for a scene break, boxClass, dropFirstHeading} */
+/** opts: {smart, sceneBreak: html for a scene break, boxClass, dropFirstHeading, statBlocks: 'aside' | 'table' | 'plain' | 'pre' | 'narrated' (ADR 042)} */
 function toHTML(md, opts = {}) {
-  const { smart = true, sceneBreak = '<p class="scene-break">* * *</p>', boxClass = 'system', dropFirstHeading = false } = opts;
+  const { smart = true, sceneBreak = '<p class="scene-break">* * *</p>', boxClass = 'system', dropFirstHeading = false, statBlocks = 'aside' } = opts;
   const lines = String(md || '').replace(/\r\n?/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '').split('\n');
   const out = [];
   let para = [], list = null, quote = [], box = [], dropped = false;
@@ -30,9 +30,14 @@ function toHTML(md, opts = {}) {
   const flushBox = () => { if (box.length) { out.push(`<pre class="${boxClass}">${escHTML(box.join('\n'))}</pre>`); box = []; } };
   const flushAll = () => { flushPara(); flushList(); flushQuote(); flushBox(); };
   let fenced = false;   // inside ``` … ```: a System window, kept exactly as written
+  let stat = '';        // the fence's info when it is a LitRPG stat block (```stat-status, ADR 042)
   for (const raw of lines) {
     const l = raw.replace(/\s+$/, '');
-    if (/^\s*```/.test(l)) { if (fenced) { fenced = false; flushBox(); } else { flushAll(); fenced = true; } continue; }
+    if (/^\s*```/.test(l)) {
+      if (fenced) { fenced = false; if (stat) { out.push(require('./statblock.cjs').render(box.join('\n'), stat, statBlocks)); box = []; stat = ''; } else flushBox(); }
+      else { flushAll(); fenced = true; const info = l.replace(/^\s*```/, '').trim(); stat = require('./statblock.cjs').kindOf(info) ? info : ''; }
+      continue;
+    }
     if (fenced) { box.push(l); continue; }
     if (isBox(l)) { flushPara(); flushList(); flushQuote(); box.push(l); continue; } else flushBox();
     if (/^\s*>/.test(l)) { flushPara(); flushList(); quote.push(l.replace(/^\s*>\s?/, '')); continue; } else flushQuote();

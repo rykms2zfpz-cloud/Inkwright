@@ -691,3 +691,9 @@ blockquote.notice { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var
 .merge-conflict label { display: block; padding: 4px; border-radius: 4px; cursor: pointer; }
 .merge-conflict label.chosen { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .merge-text { display: block; white-space: pre-wrap; margin-top: 2px; }
+
+/* LitRPG stat blocks (ADR 042): the "blue box" in the editor and the e-book preview */
+pre:has(> code[class*="language-stat"]), aside.stat-block { border: 1px solid color-mix(in srgb, #3a7bd5 60%, var(--line)); background: color-mix(in srgb, #3a7bd5 9%, var(--panel)); border-radius: 6px; padding: 6px 10px; font-family: "Cascadia Mono", Consolas, monospace; font-size: .9em; white-space: pre-wrap; }
+aside.stat-block table { border-collapse: collapse; width: 100%; }
+aside.stat-block th, aside.stat-block td { text-align: left; font-weight: normal; padding: 0 6px; }
+aside.stat-block .divider td { border-top: 1px solid var(--line); }

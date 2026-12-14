@@ -46,6 +46,7 @@ export default function Book({ ctx }) {
             <button disabled={!!busy} onClick={() => call('book.previewHTML').then(setPreview)}>Preview</button>
             <button disabled={!!busy} onClick={() => run('md', () => call('book.manuscript', 'md'))}>Manuscript (.md)</button>
             <button disabled={!!busy} onClick={() => run('txt', () => call('book.manuscript', 'txt'))}>Plain text</button>
+            <button disabled={!!busy} title="Plain text for an audiobook narrator: stat blocks become sentences to read aloud" onClick={() => run('narration', () => call('book.manuscript', 'narration'))}>Narration script</button>
           </div>
           <p className="muted small">The PDF is laid out for the trim size (mirrored margins, chapters on new pages), ready for KDP / IngramSpark interiors. The EPUB works with Kindle (Send to Kindle), Apple Books, Kobo and Google Play.</p>
         </section>
