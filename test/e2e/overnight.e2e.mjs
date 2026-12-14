@@ -10,8 +10,8 @@ import { launch, tempNovel } from './app.mjs';
 import { fakeOllama } from '../fakes/ollama.mjs';
 
 const PLAN = n => ({ title: `Night ${n}`, scenes: [
-  { summary: `First scene of night ${n}.`, pov: 'Mara', place: 'lamp room', goal: 'g', conflict: 'c', turn: 't', cast: ['Mara Venn'], mature: 'none', words: 1000, beats: [{ goal: 'one', words: 500 }, { goal: 'two', words: 500 }] },
-  { summary: `Second scene of night ${n}.`, pov: 'Mara', place: 'cliff', goal: 'g', conflict: 'c', turn: 't', cast: ['Mara Venn'], mature: 'none', words: 1000, beats: [{ goal: 'three', words: 500 }, { goal: 'four', words: 500 }] },
+  { summary: `First scene of night ${n}.`, pov: 'Mara', place: 'lamp room', goal: 'g', conflict: 'c', turn: 't', cast: ['Mara Venn'], mature: 'none', words: 1400, beats: [{ goal: 'one', words: 700 }, { goal: 'two', words: 700 }] },
+  { summary: `Second scene of night ${n}.`, pov: 'Mara', place: 'cliff', goal: 'g', conflict: 'c', turn: 't', cast: ['Mara Venn'], mature: 'none', words: 1400, beats: [{ goal: 'three', words: 700 }, { goal: 'four', words: 700 }] },
 ] });
 
 // Kill the app like a power cut: the whole process tree, at once. On Windows a plain kill only ends the main
@@ -24,10 +24,11 @@ async function hardKill(proc) {
   await new Promise(r => setTimeout(r, 1500));
 }
 
-// Each fake beat is long enough (over 300 words) that the writer is not asked to carry on (ADR 037).
+// The plan adds up to the default chapter length (2,800 words), so its beats are not scaled, and each fake beat is long
+// enough (about 500 words) that the writer is not asked to carry on (ADR 037).
 test('an overnight run survives a forced restart and resumes at the last finished beat', async () => {
   test.setTimeout(120000);
-  const ollama = await fakeOllama({ plan: PLAN, beat: n => `Beat number ${n} of the night. ${'The lamp burned on over the water. '.repeat(45)}`.trim(), beatMs: 1500 });
+  const ollama = await fakeOllama({ plan: PLAN, beat: n => `Beat number ${n} of the night. ${'The lamp burned on over the water. '.repeat(70)}`.trim(), beatMs: 1500 });
   const novel = tempNovel();
   fs.writeFileSync(path.join(novel, 'Story Bible.md'), '# Story Bible\n\n## Mara Venn\nAge: 30. Keeper of the light.\n');
   const settings = { backend: 'ollama', ollamaHost: ollama.host, ollamaModel: 'fake-writer:12b', helperModel: '' };
