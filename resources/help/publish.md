@@ -3,7 +3,7 @@
 Plan releases for web serials (Royal Road, Patreon and others).
 
 - **Release schedule:** which days you publish and how many chapters.
-- **Chapters:** copy a chapter ready to paste into the platform, then mark it posted. System windows become a table on Royal Road and Scribble Hub, bold lines on Wattpad, and a fixed-width block on AO3.
+- **Chapters:** copy a chapter ready to paste into the platform, then mark it posted. System windows and stat blocks become a table on Royal Road and Scribble Hub, bold lines on Patreon and Wattpad, and a fixed-width block on AO3.
 - **Author's notes** are added before or after every chapter you copy.
 
 ## Patreon and your buffer

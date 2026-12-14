@@ -5,6 +5,7 @@ Make the finished files.
 - **E-book (EPUB)** works with Kindle (Send to Kindle), Apple Books, Kobo and Google Play.
 - **Print-ready PDF** uses the trim size and margins for KDP or IngramSpark.
 - **Manuscript** and **Plain text** for editors and beta readers.
+- **Narration script**: plain text for an audiobook narrator; stat blocks become sentences ("Status window. Level: 12 (plus 1). HP: 120 of 140.").
 
 Pick which chapters go in under Chapters.
 

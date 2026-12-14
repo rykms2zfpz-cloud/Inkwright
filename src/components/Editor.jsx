@@ -159,6 +159,8 @@ const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings,
       editor.chain().focus().insertContentAt({ from: a, to: b }, text).run();
       return true;
     },
+    // LitRPG stat block (ADR 042): a code block whose language is stat-<kind>; saved as ```stat-<kind> in the file
+    insertStatBlock(kind, body) { editor.chain().focus().insertContent({ type: 'codeBlock', attrs: { language: 'stat-' + kind }, content: [{ type: 'text', text: body }] }).run(); },
     replaceSelection(text) { editor.chain().focus().insertContent(text).run(); },
     selectionText() { const { from, to } = editor.state.selection; return editor.state.doc.textBetween(from, to, '\n\n'); },
     textBefore(n = 3000) { const { from } = editor.state.selection; return editor.state.doc.textBetween(Math.max(0, from - n), from, '\n\n'); },

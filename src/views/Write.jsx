@@ -221,6 +221,14 @@ export default function Write({ ctx }) {
             <button className="icon" title="Heading" onClick={() => editor.current?.command('toggleHeading', { level: 1 })}>H</button>
             <button className="icon" title="Scene break" onClick={() => editor.current?.command('setHorizontalRule')}>⁂</button>
             <button className="icon" title="Quote / System window" onClick={() => editor.current?.command('toggleBlockquote')}>❝</button>
+            <div className="dropdown" data-tour="stat-block">
+              <button className="icon" title="Insert a LitRPG stat block" aria-label="Insert a stat block">▤</button>
+              <div className="menu">
+                {[['status', 'Status window'], ['skill', 'Skill'], ['item', 'Item'], ['quest', 'Quest'], ['notice', 'Notice']].map(([k, l]) => (
+                  <button key={k} onClick={async () => { const t = await call('statblock.template', k); editor.current?.insertStatBlock(k, t.split('\n').slice(1, -1).join('\n')); }}>{l}</button>
+                ))}
+              </div>
+            </div>
           </>}
           {mode !== 'read' && <div className="dropdown">
             <button disabled={!rel}>Rewrite selection ▾</button>

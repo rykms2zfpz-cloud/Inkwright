@@ -29,7 +29,7 @@ function chapterList(novel, b) {
 }
 
 const EBOOK_CSS = `body{font-family:serif;line-height:1.5;margin:0 5%}h1{text-align:center;margin:2em 0 1.5em;font-weight:normal}p{text-indent:1.4em;margin:0}h1+p,.scene-break+p,pre+p,table+p{text-indent:0}
-.scene-break{text-align:center;text-indent:0;margin:1em 0}pre.system{font-family:monospace;font-size:.85em;white-space:pre-wrap;border:1px solid #999;padding:.5em;margin:1em 0}
+.scene-break{text-align:center;text-indent:0;margin:1em 0}aside.stat-block{border:1px solid #999;padding:.3em .6em;margin:1em 0;font-family:monospace;font-size:.85em}aside.stat-block table{border-collapse:collapse;width:100%}aside.stat-block caption{font-weight:bold}aside.stat-block th,aside.stat-block td{text-align:left;padding:0 .4em;font-weight:normal}aside.stat-block .divider td{border-top:1px solid #999}pre.system{font-family:monospace;font-size:.85em;white-space:pre-wrap;border:1px solid #999;padding:.5em;margin:1em 0}
 .title{text-align:center;margin-top:30%}.title h1{font-size:2em}.center{text-align:center;text-indent:0}blockquote{margin:1em 2em;font-style:italic}`;
 
 const xhtml = (title, body, lang) => `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}">\n<head><meta charset="utf-8"/><title>${md.escHTML(title)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body>\n${body}\n</body>\n</html>`;
@@ -102,6 +102,7 @@ p{margin:0;text-indent:1.5em;orphans:2;widows:2}h1+p,.scene-break+p,pre+p,.first
 .chapter h1{font-weight:normal;font-size:1.6em;text-align:center;margin:0 0 .3em}.chapter .num{text-align:center;text-transform:uppercase;letter-spacing:.2em;font-size:.8em;margin-bottom:.4em;text-indent:0}
 .chapter h1 + p::first-line{font-variant:small-caps}
 .scene-break{text-align:center;text-indent:0;margin:.8em 0}
+aside.stat-block{border:1px solid #444;padding:.3em .6em;margin:.8em 0;break-inside:avoid;font-family:Consolas,monospace;font-size:.8em}aside.stat-block table{border-collapse:collapse;width:100%}aside.stat-block caption{font-weight:bold;text-align:center}aside.stat-block th,aside.stat-block td{text-align:left;padding:0 .4em;text-indent:0;font-weight:normal}aside.stat-block .divider td{border-top:1px solid #888}
 pre.system{font-family:Consolas,monospace;font-size:.8em;white-space:pre-wrap;border:1px solid #444;padding:.4em .6em;margin:.8em 0;break-inside:avoid;text-align:left}
 .title{text-align:center;padding-top:2.2in}.title h1{font-size:2.4em;font-weight:normal;margin:0}.title .sub{font-style:italic;margin-top:.6em}.title .by{margin-top:2in;font-size:1.2em}
 .copy{padding-top:5in;font-size:.8em;text-align:center}.copy p,.ded p,.toc p{text-indent:0}.ded{text-align:center;padding-top:2.4in;font-style:italic}
@@ -123,6 +124,8 @@ function manuscript(novel, format = 'md') {
   const chapters = selected(novel, b);
   const body = chapters.map(c => novel.read(c.path).trim()).join('\n\n\n');
   const head = `# ${b.title}\n\n${b.author ? `by ${b.author}\n\n` : ''}`;
+  // 'narration': an audiobook script, stat blocks read aloud as sentences (ADR 042)
+  if (format === 'narration') return md.toText(require('./statblock.cjs').narrateMarkdown(head + body));
   return format === 'txt' ? md.toText(head + body) : head + body;
 }
 

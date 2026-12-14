@@ -10,6 +10,8 @@ const PLATFORMS = {
     tip: 'Paste into the chapter editor. Scribble Hub keeps tables, bold and italics.' },
   wattpad: { name: 'Wattpad', url: 'https://www.wattpad.com/', sceneBreak: '<p style="text-align:center">* * *</p>', box: 'plain',
     tip: 'Wattpad drops tables and fonts: System windows are pasted as bold lines. Paste into the part editor.' },
+  patreon: { name: 'Patreon', url: 'https://www.patreon.com/', sceneBreak: '<p style="text-align:center">* * *</p>', box: 'plain',
+    tip: 'Paste into a new Patreon post. Patreon drops tables: stat blocks are pasted as bold lines.' },
   ao3: { name: 'AO3', url: 'https://archiveofourown.org/', sceneBreak: '<hr />', box: 'pre', html: true,
     tip: 'Use the HTML tab of AO3\'s chapter form and paste there (the clipboard holds HTML source as plain text too).' },
 };
@@ -31,7 +33,7 @@ function format(novel, rel, platform = 'royalroad', { includeNotes = true, inclu
   const p = PLATFORMS[platform] || PLATFORMS.royalroad;
   const src = novel.read(rel);
   const title = md.titleOf(src, rel.split('/').pop().replace(/\.md$/i, ''));
-  let html = md.toHTML(src, { sceneBreak: p.sceneBreak, dropFirstHeading: !includeTitle });
+  let html = md.toHTML(src, { sceneBreak: p.sceneBreak, dropFirstHeading: !includeTitle, statBlocks: p.box });
   html = boxAs(html, p.box);
   const notes = authorNotes(novel);
   const n = notes.chapters[rel] || {};
