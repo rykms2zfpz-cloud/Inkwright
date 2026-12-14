@@ -104,6 +104,25 @@ function trimBeat(text, max) {
   return countWords(keep) >= max / 2 ? keep.replace(/\s+$/, '') : text;
 }
 
+/** The chapter length the author set in the novel's settings (default 2,500–3,500) and its middle. @param {any} novel */
+function lengthOf(novel) {
+  const ns = novel.settings || {};
+  const lo = Number(ns.chapterMin) || 2500, hi = Math.max(lo, Number(ns.chapterMax) || 3500);
+  return { lo, hi, total: Math.round((lo + hi) / 2 / 100) * 100 };
+}
+
+/**
+ * Scales the beats so the chapter adds up to its length when the plan is outside it (live check 2026-12-14: the
+ * director asked for 8 × 600 words for a 3,000-word chapter, and the writer followed). Each beat stays 250–1,500 words.
+ * @param {{ goal: string, words: number }[][]} sceneBeats @param {{ lo: number, hi: number, total: number }} len
+ */
+function fitLength(sceneBeats, { lo, hi, total }) {
+  const sum = sceneBeats.flat().reduce((a, b) => a + b.words, 0);
+  if (!sum || (sum >= lo && sum <= hi)) return sceneBeats;
+  const k = total / sum;
+  return sceneBeats.map(bs => bs.map(b => ({ ...b, words: Math.max(250, Math.min(1500, Math.round(b.words * k / 10) * 10)) })));
+}
+
 /** @param {any} s @param {number} i @param {number} n */
 function cardText(s, i, n) {
   return [`Scene ${i + 1} of ${n}: ${s.summary}`, s.pov && `POV: ${s.pov}`, s.place && `Place: ${s.place}`, (s.cast || []).length && `Cast: ${s.cast.join(', ')}`,
@@ -136,8 +155,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   await deps.phase?.('director');
   onStage?.('Planning the scenes');
   // the chapter length the author set (Settings of the novel), so the beats add up to it (live check 2026-12-14)
-  const ns = novel.settings || {};
-  const lo = Number(ns.chapterMin) || 2500, hi = Math.max(lo, Number(ns.chapterMax) || 3500), total = Math.round((lo + hi) / 2 / 100) * 100;
+  const { lo, hi, total } = lengthOf(novel);
   const sc = [Math.max(1, Math.round(total / 1800)), Math.max(2, Math.ceil(total / 1100))];
   const en = (/** @type {number} */ x) => x.toLocaleString('en');
   const prompt = [`Plan chapter ${ctx.nextNumber} of "${ctx.title}".`, `WRITING BRIEF:\n${pb.head(ctx.brief, 6000)}`, `WHAT HAS HAPPENED SO FAR:\n${ctx.logText || '(nothing yet: this is the first chapter)'}`,
@@ -153,7 +171,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   /** @param {any} plan */
   async function writeScenes(plan) {
   const bible = minorGate.bibleFrom(novel);
-  const sceneBeats = plan.scenes.map((/** @type {any} */ s) => pb.beats(s));
+  const sceneBeats = fitLength(plan.scenes.map((/** @type {any} */ s) => pb.beats(s)), lengthOf(novel));
   /** @type {{ role: string, model: string, ms: number }[]} */
   const swaps = [];
   // One model at a time (HANDOFF Part 4 P0 item 4): only switch when the role changes.

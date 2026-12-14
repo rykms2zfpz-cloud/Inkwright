@@ -81,6 +81,16 @@ function keepAwake(on) {
 
 function need() { if (!novel) throw new Error('Open a novel first.'); return novel; }
 
+// KoboldCpp run by Inkwright (ADR 036): the exe picked in Settings, else one already on this PC (E2E runs never look,
+// so tests don't depend on the PC), else where Inkwright's own download goes.
+/** @param {any} s */
+function koboldExe(s) {
+  const kr = require('./ai/koboldRun.cjs'); const userData = app.getPath('userData');
+  return s.koboldExe || (process.env.INKWRIGHT_E2E ? null : kr.find({ userData })) || kr.defaultExe(userData);
+}
+/** Settings with the KoboldCpp exe filled in, for the writing pipelines. @param {any} s */
+function withKoboldExe(s) { return s.writerBackend === 'koboldcpp' ? { ...s, koboldExe: koboldExe(s) } : s; }
+
 // Crash reports (M11, ADR 025): redacted, kept on this PC only; the author can look at them, copy them or delete them.
 const crash = require('./core/crash.cjs');
 const crashDir = () => path.join(app.getPath('userData'), 'crash-reports');
@@ -477,7 +487,7 @@ async function renderEbookCover(n, forExport) {
 function nightJob(n) {
   return jobs.start('overnight', async job => {
     settings.set({ overnightNovel: n.root });   // a crash or restart before the end: the next start resumes it
-    const deps = require('./core/director.cjs').realDeps(settings.get(), {
+    const deps = require('./core/director.cjs').realDeps(withKoboldExe(settings.get()), {
       signal: job.signal, onToken: t => job.token(t),
       onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
     });
@@ -564,13 +574,13 @@ const api = {
   }).snapshot(),
   'claude.login': () => { claude.login(); return true; },
   'ollama.start': () => ollama.ensureRunning(),
-  // KoboldCpp run by Inkwright (ADR 036): its own copy in the data folder, the models Ollama already has, start/stop
   'kobold.status': async () => {
     const k = require('./ai/providers/koboldcpp.cjs'); const kr = require('./ai/koboldRun.cjs');
     const s = settings.get(); const host = s.koboldHost;
     const st = await kr.shared().state(host);
-    const exe = s.koboldExe || kr.defaultExe(app.getPath('userData'));
-    return { host, version: st.version, state: st.state, model: st.version ? await k.model(host) : null, exe, installed: fs.existsSync(exe), models: kr.ollamaModels() };
+    const exe = koboldExe(s);
+    // the models next to the author's own koboldcpp.exe first, then the ones Ollama has
+    return { host, version: st.version, state: st.state, model: st.version ? await k.model(host) : null, exe, installed: fs.existsSync(exe), models: [...kr.ggufNear(exe), ...kr.ollamaModels()] };
   },
   'kobold.release': () => require('./ai/koboldRun.cjs').latest(),
   'kobold.install': (/** @type {'cuda' | 'vulkan'} */ variant) => jobs.start('download', async job => {
@@ -585,7 +595,7 @@ const api = {
   'kobold.start': () => jobs.start('kobold', async job => {
     const s = settings.get(); const kr = require('./ai/koboldRun.cjs');
     if (s.ollamaHost) { const gone = await require('./ai/residency.cjs').unloadAll(s.ollamaHost).catch(() => []); if (gone.length) job.say(`Unloaded ${gone.join(', ')} from Ollama to make room`); }
-    const r = await kr.shared().ensure({ exe: s.koboldExe || kr.defaultExe(app.getPath('userData')), model: s.koboldModel, host: s.koboldHost, contextsize: Number(s.koboldContext) || 16384, gpu: s.koboldGpu || 'cuda', onStage: m => job.setStage(m), signal: job.signal });
+    const r = await kr.shared().ensure({ exe: koboldExe(s), model: s.koboldModel, host: s.koboldHost, contextsize: Number(s.koboldContext) || 16384, gpu: s.koboldGpu || 'cuda', onStage: m => job.setStage(m), signal: job.signal });
     job.result = r;
     job.setStage(r.external ? 'A KoboldCpp you started yourself is already running.' : `KoboldCpp is running (loaded in ${(r.ms / 1000).toFixed(0)} s).`);
   }).snapshot(),
@@ -796,7 +806,7 @@ const api = {
   // Claude directs, local writes (M4): the draft is staged, the author accepts or rejects each beat, then it lands.
   'draft.start': (/** @type {{ note?: string }} */ o = {}) => jobs.start('draft', async job => {
     const n = need();
-    const deps = require('./core/director.cjs').realDeps(settings.get(), {
+    const deps = require('./core/director.cjs').realDeps(withKoboldExe(settings.get()), {
       signal: job.signal, onStage: m => job.setStage(m), onToken: t => job.token(t),
       // Context Inspector: the last 60 calls are kept with the novel (block names, tokens, reasons; no prose)
       onContext: c => { const log = [...n.load('inkwright/context-log.json', []), { ...c, at: new Date().toISOString() }].slice(-60); n.store('inkwright/context-log.json', log); },
