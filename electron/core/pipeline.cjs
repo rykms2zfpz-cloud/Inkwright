@@ -10,6 +10,12 @@ const llm = require('../ai/llm.cjs');
 const settings = require('./settings.cjs');
 const { uuid } = require('./novel.cjs');
 
+/** @typedef {InstanceType<typeof import('./novel.cjs').Novel>} Novel */
+// setup.json, chapter-log entries, the ledger, a job and the model's JSON answers are untyped data: read defensively.
+/** @typedef {any} Data */
+/** @typedef {{ priority: number, label: string, text: string, order?: number }} Block */
+
+/** @type {Record<string, string>} */
 const ENDINGS = {
   cliffhanger: 'stop at a moment of unresolved danger or action, mid-crisis',
   question: 'end on an open question (spoken, or posed by events) the reader needs answered',
@@ -17,25 +23,30 @@ const ENDINGS = {
   'emotional button': "end on a small, quiet, concrete beat (an action, a line of dialogue or an image) that lands the chapter's feeling without explaining it",
 };
 
+/** @param {unknown} t */
 const estTokens = t => Math.ceil(String(t || '').length / 3.6);
 const countWords = lint.countWords;
 
 // ---------- reading the novel ----------
+/** @param {number} n @param {string[]} spans */
 function arcFor(n, spans) {
+  /** @type {[number, number, number][]} */
   const known = [];
-  spans.forEach((s, i) => { const m = String(s).match(/(?:Chapters?|Ch\.?)\s*(\d+)\s*[–-]\s*~?(\d+)/i); if (m && +m[2] >= +m[1]) known.push([i + 1, +m[1], +m[2]]); });
+  spans.forEach((s, i) => { const m = String(s).match(/(?:Chapters?|Ch\.?)\s*(\d+)\s*[–-]\s*~?(\d+)/i); if (m && Number(m[2]) >= Number(m[1])) known.push([i + 1, Number(m[1]), Number(m[2])]); });
   const k = known.find(x => n >= x[1] && n <= x[2]);
   if (k) return k[0];
   if (!known.length) return 1;
-  const last = known[known.length - 1];
+  const last = known[known.length - 1] ?? [1, 1, 1];
   const len = Math.max(1, last[2] - last[1] + 1);
   return Math.min(Math.max(1, spans.length), last[0] + Math.max(0, Math.floor((n - last[2] - 1) / len) + 1));
 }
 
 /** The brief, cut to what this chapter needs: the current and next arc in full, others by name. */
+/** @param {string} brief @param {number} arc */
 function trimBrief(brief, arc) {
   const near = new Set([arc, arc + 1]);
   let section = '';
+  /** @param {string} l @param {number} n */
   const short = (l, n) => (l.length > n ? l.slice(0, n) + '…' : l);
   return brief.split('\n').map(line => {
     if (line.startsWith('## ')) { section = line; return line; }
@@ -53,38 +64,45 @@ function trimBrief(brief, arc) {
   }).join('\n');
 }
 
+/** @param {unknown} t */
 function cleanMd(t) { return String(t || '').replace(/^---\n[\s\S]*?\n---\n/, '').replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2').replace(/\[\[([^\]]+)\]\]/g, '$1').trim(); }
 
+/** @param {Novel} novel @returns {Data[]} */
 function chapterLog(novel) { return novel.load('chapter-log.json', []); }
 
+/** @param {Data[]} log */
 function compressLog(log, keepFull = 5) {
   if (!log.length) return '(empty: nothing has happened yet)';
   const head = log.slice(0, -keepFull).map(e => `- Ch ${e.number} – ${e.title} (${e.pov || ''}, ${e.ending || ''}): ${(e.summary || '').split(/(?<=[.!?])\s/)[0]}`);
-  const tail = log.slice(-keepFull).map(e => `- **Ch ${e.number} – ${e.title}** · ${e.words} words · ${e.pov || ''} · ${e.ending || ''}\n  Summary: ${e.summary}\n  New names: ${(e.newNames || []).map(n => `${n.name} (${n.what})`).join('; ') || 'none'}\n  Plants/payoffs: ${(e.plantsPayoffs || []).join('; ') || 'none'}\n  Open threads: ${e.openThreads || 'none'}`);
+  const tail = log.slice(-keepFull).map(e => `- **Ch ${e.number} – ${e.title}** · ${e.words} words · ${e.pov || ''} · ${e.ending || ''}\n  Summary: ${e.summary}\n  New names: ${(e.newNames || []).map((/** @type {Data} */ n) => `${n.name} (${n.what})`).join('; ') || 'none'}\n  Plants/payoffs: ${(e.plantsPayoffs || []).join('; ') || 'none'}\n  Open threads: ${e.openThreads || 'none'}`);
   return [...head, ...tail].join('\n');
 }
 
+/** @param {Data} ledger */
 function ledgerText(ledger) {
   const cur = ledger?.current || {};
   if (!Object.keys(cur).length) return '';
-  return Object.entries(cur).map(([who, stats]) => `- ${who}: ` + Object.entries(stats).map(([k, v]) => `${k} ${v}`).join(', ')).join('\n') +
-    (ledger.items?.length ? '\nItems & abilities: ' + ledger.items.map(i => `${i.who}: ${i.item}${i.note ? ` (${i.note})` : ''}`).join('; ') : '');
+  return Object.entries(cur).map(([who, stats]) => `- ${who}: ` + Object.entries(/** @type {Record<string, unknown>} */ (stats)).map(([k, v]) => `${k} ${v}`).join(', ')).join('\n') +
+    (ledger.items?.length ? '\nItems & abilities: ' + ledger.items.map((/** @type {Data} */ i) => `${i.who}: ${i.item}${i.note ? ` (${i.note})` : ''}`).join('; ') : '');
 }
 
+/** @param {Data} ledger @param {string} title */
 function renderLedger(ledger, title) {
   let md = `# ${title} — progression ledger\n\n_Kept by Inkwright's continuity pass after every chapter. Fix a number in Inkwright (Ledger) rather than here; this file is rewritten._\n\n## Current\n\n`;
+  /** @type {Record<string, Record<string, unknown>>} */
   const cur = ledger.current || {};
   const stats = [...new Set(Object.values(cur).flatMap(s => Object.keys(s)))];
   if (stats.length) {
     md += `| Who | ${stats.join(' | ')} |\n|---|${stats.map(() => '---').join('|')}|\n`;
     for (const [who, s] of Object.entries(cur)) md += `| ${who} | ${stats.map(k => s[k] ?? '').join(' | ')} |\n`;
   } else md += '(nothing tracked yet)\n';
-  if (ledger.items?.length) md += '\n## Items & abilities\n\n' + ledger.items.map(i => `- ${i.who}: **${i.item}**${i.note ? ` — ${i.note}` : ''} (${i.chapter || ''})`).join('\n') + '\n';
-  if (ledger.perChapter?.length) md += '\n## Per chapter\n\n| Chapter | Changes | Note |\n|---|---|---|\n' + ledger.perChapter.map(r => `| ${r.chapter} | ${r.changes || 'none'} | ${r.note || ''} |`).join('\n') + '\n';
+  if (ledger.items?.length) md += '\n## Items & abilities\n\n' + ledger.items.map((/** @type {Data} */ i) => `- ${i.who}: **${i.item}**${i.note ? ` — ${i.note}` : ''} (${i.chapter || ''})`).join('\n') + '\n';
+  if (ledger.perChapter?.length) md += '\n## Per chapter\n\n| Chapter | Changes | Note |\n|---|---|---|\n' + ledger.perChapter.map((/** @type {Data} */ r) => `| ${r.chapter} | ${r.changes || 'none'} | ${r.note || ''} |`).join('\n') + '\n';
   return md;
 }
 
 /** What comes next: number, POV hint, interlude or not, which endings are allowed, which plan card. */
+/** @param {Novel} novel @param {string} kind */
 function nextInfo(novel, kind) {
   const ns = novel.settings;
   const setup = novel.load('setup.json', null);
@@ -104,32 +122,40 @@ function nextInfo(novel, kind) {
   }
   const pov = interlude ? (ns.interludePov || interludes[0]?.fields?.pov || 'a side character') : (setup?.values?.['style.pov'] || '');
   const allowed = Object.keys(ENDINGS).filter(e => !prev || e !== prev.ending);
-  const cards = (novel.load('roadmap.json', null)?.cards || []).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const cards = (novel.load('roadmap.json', null)?.cards || []).slice().sort((/** @type {Data} */ a, /** @type {Data} */ b) => (a.order ?? 0) - (b.order ?? 0));
   const card = interlude ? null : cards[0] || null;
-  const plan = card && setup ? (setup.lists?.chapters || []).find(e => e.name.toLowerCase() === card.title.toLowerCase()) : null;
-  const spans = (setup?.lists?.arcs || []).map(a => a.fields?.span || '');
+  const plan = card && setup ? (setup.lists?.chapters || []).find((/** @type {Data} */ e) => e.name.toLowerCase() === card.title.toLowerCase()) : null;
+  const spans = (setup?.lists?.arcs || []).map((/** @type {Data} */ a) => a.fields?.span || '');
   return { number, label: interlude ? `Interlude (after chapter ${number - 1})` : `Chapter ${number}`, interlude, reason: reason || (card ? `Next plan card: ${card.title}.` : 'No plan card left: Claude picks what happens next, inside canon.'), pov, prev, allowed, card, plan, arc: arcFor(number, spans) };
 }
 
-function names(setup) { return ['characters', 'cast'].flatMap(l => (setup?.lists?.[l] || []).map(e => e.name)); }
-function bannedFor(setup) { return (setup?.lists?.banned || []).map(e => e.name); }
+/** @param {Data} setup @returns {string[]} */
+function names(setup) { return ['characters', 'cast'].flatMap(l => (setup?.lists?.[l] || []).map((/** @type {Data} */ e) => e.name)); }
+/** @param {Data} setup @returns {string[]} */
+function bannedFor(setup) { return (setup?.lists?.banned || []).map((/** @type {Data} */ e) => e.name); }
 
 /** Packs the reference material by priority into the budget. Returns {text, included, dropped}. */
+/** @param {Block[]} blocks @param {number} budget */
 function packReference(blocks, budget) {
-  const chosen = [], dropped = [];
+  /** @type {Block[]} */
+  const chosen = [];
+  /** @type {string[]} */
+  const dropped = [];
   let used = 0;
   blocks.forEach((b, i) => (b.order = i));
-  for (const b of blocks.filter(b => b.text && b.text.trim()).sort((a, b) => a.priority - b.priority || a.order - b.order)) {
+  for (const b of blocks.filter(b => b.text && b.text.trim()).sort((a, b) => a.priority - b.priority || (a.order ?? 0) - (b.order ?? 0))) {
     const t = estTokens(b.text) + 10;
     if (used + t <= budget || b.priority === 0) { chosen.push(b); used += t; } else dropped.push(b.label);
   }
-  chosen.sort((a, b) => a.order - b.order);
+  chosen.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   return { text: chosen.map(b => `===== ${b.label} =====\n${b.text.trim()}`).join('\n\n'), included: chosen.map(b => b.label), dropped };
 }
 
+/** @param {Novel} novel @param {Data} info @param {string} focus */
 function referenceBlocks(novel, info, focus) {
   const setup = novel.load('setup.json', null);
   const brief = novel.readData('brief.md');
+  /** @type {Block[]} */
   const blocks = [];
   if (brief) blocks.push({ priority: 0, label: 'Writing brief (canon)', text: trimBrief(brief, info.arc) });
   else {
@@ -149,11 +175,12 @@ function referenceBlocks(novel, info, focus) {
     if (hits) blocks.push({ priority: hits >= 3 ? 4 : 6, label: r.path, text: cleanMd(novel.read(r.path)).slice(0, 20000) });
   }
   if (setup) {
-    for (const c of setup.lists?.characters || []) if (f.includes(c.name.split(' ')[0].toLowerCase())) blocks.push({ priority: 2, label: `Character › ${c.name}`, text: Object.entries(c.fields).map(([k, v]) => `${k}: ${v}`).join('\n') });
+    for (const c of setup.lists?.characters || []) if (f.includes(String(c.name.split(' ')[0]).toLowerCase())) blocks.push({ priority: 2, label: `Character › ${c.name}`, text: Object.entries(c.fields).map(([k, v]) => `${k}: ${v}`).join('\n') });
   }
   return blocks;
 }
 
+/** @param {Novel} novel */
 function writerRules(novel) {
   const setup = novel.load('setup.json', null);
   const title = setup?.title || novel.title();
@@ -178,12 +205,13 @@ ${voice.description}
 ${K.antiAISheet()}`;
 }
 
+/** @param {Data} info @param {[number, number]} words @param {string} extra @param {string} prevTail */
 function chapterBrief(info, words, extra, prevTail) {
   const lines = [`You are writing ${info.label} of the novel.`];
   if (info.interlude) lines.push(`This is an interlude from the point of view of ${info.pov}. Show what the main POV cannot see, and how this character (mis)reads the protagonist.`);
   else if (info.pov) lines.push(`POV, tense, spelling: ${info.pov}.`);
   lines.push(`Length: ${words[0].toLocaleString('en')}–${words[1].toLocaleString('en')} words.`);
-  lines.push('Allowed ending types (never the same as the previous chapter): ' + info.allowed.map(e => `${e} (${ENDINGS[e]})`).join('; ') + '.');
+  lines.push('Allowed ending types (never the same as the previous chapter): ' + info.allowed.map((/** @type {string} */ e) => `${e} (${ENDINGS[e]})`).join('; ') + '.');
   if (info.card) {
     lines.push(`This chapter's plan card: “${info.card.title}” — ${info.card.synopsis || ''}`);
     if (info.plan) lines.push('Planned details:\n' + Object.entries(info.plan.fields || {}).map(([k, v]) => `- ${k}: ${v}`).join('\n'));
@@ -194,6 +222,7 @@ function chapterBrief(info, words, extra, prevTail) {
   return lines.join('\n\n');
 }
 
+/** @param {number} target */
 const PLAN_TASK = target => `Before writing, make your private working plan for this chapter (the author won't see it). Pick what happens: surprising, but inside canon.
 Return JSON only:
 - "title": short chapter title, without the number
@@ -209,6 +238,7 @@ const PLAN_SCHEMA = { type: 'object', properties: {
   system_windows: { type: 'array', items: { type: 'string' } }, canon_risks: { type: 'array', items: { type: 'string' } } },
 required: ['title', 'ending_type', 'scenes', 'system_windows', 'canon_risks'] };
 
+/** @param {number} i @param {number} n @param {string} title @param {{ summary: string, words: number }} s @param {string} ending @param {string} windows @param {string} start */
 function sceneTask(i, n, title, s, ending, windows, start) {
   return `Write scene ${i} of ${n} of "${title}".\n\nPlan for this scene: ${s.summary}\n${ending}\n${windows}\nTarget length: about ${s.words} words. Write only the prose of this scene: no chapter heading, no scene-break markers, no notes or commentary. ${start}`;
 }
@@ -239,6 +269,7 @@ const BOOK_SCHEMA = { type: 'object', properties: {
   canon_additions: { type: 'array', items: { type: 'string' } }, interlude_next: { type: 'boolean' } },
 required: ['summary', 'ending_type', 'new_names', 'plants_payoffs', 'open_threads', 'ledger', 'events', 'flags', 'canon_additions', 'interlude_next'] };
 
+/** @param {Data} info @param {string} title @param {Data} ledger @param {string} packet @param {string} chapter @param {string} endings */
 function bookTask(info, title, ledger, packet, chapter, endings) {
   return `Chapter just written: ${info.label} "${title}" (POV ${info.pov || 'see brief'}).
 
@@ -270,11 +301,14 @@ Return JSON with:
 
 // System windows ("┌…└" boxes or "> " blocks) are locked during revision so their numbers can't change.
 const BOX_RE = /(?:^[ \t]*┌.*\n)(?:^[ \t]*[│├].*\n)*^[ \t]*└.*$|(?:^[ \t]*>.*(?:\n|$))+/gm;
+/** @param {string} text @returns {[string, string[]]} */
 function protect(text) {
+  /** @type {string[]} */
   const boxes = [];
-  const t = text.replace(BOX_RE, m => { boxes.push(m.replace(/\n$/, '')); return `[[SYSTEM WINDOW ${boxes.length}]]\n`; });
+  const t = text.replace(BOX_RE, (/** @type {string} */ m) => { boxes.push(m.replace(/\n$/, '')); return `[[SYSTEM WINDOW ${boxes.length}]]\n`; });
   return [t, boxes];
 }
+/** @param {string} text @param {string[]} boxes */
 function restore(text, boxes) {
   boxes.forEach((b, i) => {
     const ph = `[[SYSTEM WINDOW ${i + 1}]]`;
@@ -283,19 +317,23 @@ function restore(text, boxes) {
   return text;
 }
 
+/** @param {unknown} text */
 function cleanScene(text) {
-  let t = String(text || '').trim().replace(/^```\w*\n|\n```$/g, '').trim().replace(/^"|"$/g, '').trim();
+  const t = String(text || '').trim().replace(/^```\w*\n|\n```$/g, '').trim().replace(/^"|"$/g, '').trim();
   const lines = t.split('\n');
-  while (lines.length && (lines[0].trim().startsWith('#') || /^\**\s*(scene|chapter|prologue|interlude)\b[^.]{0,60}$/i.test(lines[0].trim()) || ['* * *', '***', '---'].includes(lines[0].trim()))) lines.shift();
-  while (lines.length && ['* * *', '***', '---', '"""'].includes(lines[lines.length - 1].trim())) lines.pop();
+  const head = () => (lines[0] ?? '').trim(), tail = () => (lines[lines.length - 1] ?? '').trim();
+  while (lines.length && (head().startsWith('#') || /^\**\s*(scene|chapter|prologue|interlude)\b[^.]{0,60}$/i.test(head()) || ['* * *', '***', '---'].includes(head()))) lines.shift();
+  while (lines.length && ['* * *', '***', '---', '"""'].includes(tail())) lines.pop();
   return lines.join('\n').trim().replace(/\n{3,}/g, '\n\n');
 }
 
+/** @param {string[]} written @param {{ break_before?: boolean }[]} scenes */
 function join(written, scenes) {
-  return written.map((t, i) => (i === 0 ? t : (scenes[i].break_before !== false ? '\n\n* * *\n\n' : '\n\n') + t)).join('');
+  return written.map((t, i) => (i === 0 ? t : (scenes[i]?.break_before !== false ? '\n\n* * *\n\n' : '\n\n') + t)).join('');
 }
 
 // ---------- the pipeline ----------
+/** @param {Novel} novel @param {Data} job @param {{ kind?: string, extra?: string }} [o] */
 async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
   if (!novel.exists('Story Bible.md') && !novel.readData('brief.md')) throw new Error('This novel has no Story Bible or writing brief yet. Plan it first (Plan tab), or add a Story Bible.md.');
   const s = settings.get();
@@ -304,14 +342,17 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
   const info = { ...nextInfo(novel, kind), extra };   // the author's note ("flashback" there skips the day-order check)
   job.result = { info };
   job.say(`About to write ${info.label}. ${info.reason}`, 'headline');
+  /** @type {[number, number]} */
   const words = info.interlude ? [Number(ns.interludeMin || 1000), Number(ns.interludeMax || 2000)] : [Number(ns.chapterMin || 2500), Number(ns.chapterMax || 3500)];
   const target = Math.round((words[0] + words[1]) / 2);
+  /** @type {(system: string, prompt: string, o?: Partial<import('../ai/llm.cjs').CompleteOpts>) => Promise<any>} */
   const call = (system, prompt, o = {}) => llm.complete({ guard: { purpose: 'write.next', sceneIds: chapters.slice(-1).map(c => c.path) }, system, prompt, kind: 'write', signal: job.signal, onToken: t => job.token(t), ...o }).then(r => r.value);
 
   // 1. context
   job.setStage('Reading the brief, chapter log, ledger and roadmap');
   const chapters = novel.chapters();
-  const prevText = chapters.length ? cleanMd(novel.read(chapters[chapters.length - 1].path)) : '';
+  const lastChapter = chapters[chapters.length - 1];
+  const prevText = lastChapter ? cleanMd(novel.read(lastChapter.path)) : '';
   const prevTail = prevText.split(/\s+/).slice(-450).join(' ');
   const brief = chapterBrief(info, words, extra, prevTail);
   const rules = writerRules(novel);
@@ -328,30 +369,34 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
   job.setStage('Planning the chapter (a private plan, not an outline)');
   const plan = await call(system, `${brief}\n\n${PLAN_TASK(target)}`, { schema: PLAN_SCHEMA, temperature: 0.9, maxTokens: 1500 });
   let ending = String(plan.ending_type || '').trim().toLowerCase();
-  if (!info.allowed.includes(ending)) { ending = info.allowed[0]; job.say(`The plan picked a disallowed ending; using “${ending}” instead.`, 'warn'); }
+  if (!info.allowed.includes(ending)) { ending = String(info.allowed[0] ?? 'question'); job.say(`The plan picked a disallowed ending; using “${ending}” instead.`, 'warn'); }
+  /** @type {{ summary: string, words: number, break_before?: boolean }[]} */
   const scenes = (plan.scenes?.length ? plan.scenes : [{ summary: 'The chapter.', words: target, break_before: false }]);
   const total = scenes.reduce((a, x) => a + Math.max(150, +x.words || 0), 0) || target;
   for (const x of scenes) x.words = Math.max(300, Math.round(Math.max(150, +x.words || 0) * target / total));
   let title = String(plan.title || '').trim().replace(/^"|"$/g, '') || 'Untitled';
   title = title.replace(/^(chapter\s+\w+|prologue|interlude)\s*[:\-–]\s*/i, '').trim() || title;
   if (info.interlude && !/interlude/i.test(title)) title = `Interlude: ${title}`;
+  /** @type {string[]} */
   const windows = plan.system_windows || [];
   job.say(`Title: ${title} · ending: ${ending} · ${scenes.length} scenes.`);
   const planText = `Your private plan. Title: ${title}. Ending type: ${ending} (${ENDINGS[ending]}).\n` + scenes.map((x, i) => `Scene ${i + 1}: ${x.summary} (~${x.words} words)`).join('\n') + (windows.length ? '\nSystem windows: ' + windows.join('; ') : '\nSystem windows: none planned.');
 
   // 3. draft scene by scene
+  /** @type {string[]} */
   const written = [];
   for (let i = 0; i < scenes.length; i++) {
+    const scene = scenes[i] ?? { summary: '', words: 0 };
     job.setStage(`Writing scene ${i + 1} of ${scenes.length}`);
     const soFar = written.length ? `\n\nThe chapter so far:\n"""\n${join(written, scenes)}\n"""` : '';
     const last = i === scenes.length - 1;
-    const task = sceneTask(i + 1, scenes.length, title, scenes[i],
+    const task = sceneTask(i + 1, scenes.length, title, scene,
       last ? `This is the last scene: end the chapter with a ${ending} (${ENDINGS[ending]}). Don't end on reflection, a vow or a summary.` : "Don't end this scene on a character reflecting; end on an action, a line of dialogue or an image.",
       windows.length ? `System windows planned for the chapter (use only those that belong in this scene; never more than two in the whole chapter, never repeat one already shown): ${windows.join('; ')}` : 'No System windows in this scene.',
-      written.length && scenes[i].break_before === false ? 'Pick up exactly where the previous scene stopped.' : '');
-    const txt = await call(system, `${brief}\n\n${planText}${soFar}\n\n${task}`, { maxTokens: Math.round(scenes[i].words * 1.7) + 400 });
+      written.length && scene.break_before === false ? 'Pick up exactly where the previous scene stopped.' : '');
+    const txt = await call(system, `${brief}\n\n${planText}${soFar}\n\n${task}`, { maxTokens: Math.round(scene.words * 1.7) + 400 });
     written.push(cleanScene(txt));
-    job.say(`Scene ${i + 1}: ${countWords(written[i]).toLocaleString('en')} words.`);
+    job.say(`Scene ${i + 1}: ${countWords(written[i] ?? '').toLocaleString('en')} words.`);
   }
   const draft = join(written, scenes);
   novel.writeData(`drafts/${info.label} first draft ${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.md`, `# ${title}\n\n${draft}`);
@@ -360,6 +405,7 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
   // 4. revise
   const extraLint = { banned: bannedFor(setup), names: names(setup) };
   const reviseSystem = REVISE_SYSTEM + K.antiAISheet();
+  /** @type {(scene: string, toWords: number, note: string) => Promise<[string, string[]]>} */
   const revise = async (scene, toWords, note) => {
     const [guarded, boxes] = protect(scene);
     const issues = lint.check(scene, countWords(scene), extraLint);
@@ -369,9 +415,10 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
   };
   if (ns.revise !== false) {
     for (let i = 0; i < written.length; i++) {
-      const wc = countWords(written[i]);
-      job.setStage(`Revising scene ${i + 1} of ${written.length} (${lint.check(written[i], wc, extraLint).length} flagged problems)`);
-      const [out, boxes] = await revise(written[i], wc, '');
+      const sc = written[i] ?? '';
+      const wc = countWords(sc);
+      job.setStage(`Revising scene ${i + 1} of ${written.length} (${lint.check(sc, wc, extraLint).length} flagged problems)`);
+      const [out, boxes] = await revise(sc, wc, '');
       if (countWords(out) < wc * 0.7) job.say(`Revision cut scene ${i + 1} from ${wc} to ${countWords(out)} words; kept the unrevised scene.`, 'warn');
       else written[i] = restore(out, boxes);
     }
@@ -384,15 +431,17 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
     if (wc < words[0]) {
       const need = words[0] - wc + 150;
       let idx = 0, best = Infinity;
-      written.forEach((w, k) => { const r = countWords(w) / Math.max(1, scenes[k].words); if (r < best) { best = r; idx = k; } });
+      written.forEach((w, k) => { const r = countWords(w) / Math.max(1, scenes[k]?.words ?? 0); if (r < best) { best = r; idx = k; } });
       job.setStage(`Too short (${wc.toLocaleString('en')} words): expanding scene ${idx + 1} by ~${need} words`);
-      const [out, boxes] = await revise(written[idx], countWords(written[idx]) + need, ' (expand it: add concrete sensory detail, small actions and dialogue inside the existing events; add no new plot events and no new numbers)');
+      const at = written[idx] ?? '';
+      const [out, boxes] = await revise(at, countWords(at) + need, ' (expand it: add concrete sensory detail, small actions and dialogue inside the existing events; add no new plot events and no new numbers)');
       if (countWords(out) >= 100) written[idx] = restore(out, boxes);
     } else {
       const cut = wc - words[1] + 150;
-      let idx = 0; written.forEach((w, k) => { if (countWords(w) > countWords(written[idx])) idx = k; });
+      let idx = 0; written.forEach((w, k) => { if (countWords(w) > countWords(written[idx] ?? '')) idx = k; });
       job.setStage(`Too long (${wc.toLocaleString('en')} words): trimming scene ${idx + 1} by ~${cut} words`);
-      const [out, boxes] = await revise(written[idx], Math.max(200, countWords(written[idx]) - cut), ' (trim it: cut repetition and filler; keep every event and every line that matters)');
+      const at = written[idx] ?? '';
+      const [out, boxes] = await revise(at, Math.max(200, countWords(at) - cut), ' (trim it: cut repetition and filler; keep every event and every line that matters)');
       if (countWords(out) >= 100) written[idx] = restore(out, boxes);
     }
   }
@@ -410,6 +459,7 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
 
   // 7. save
   job.setStage('Saving');
+  /** @type {Data} */
   const result = save(novel, info, title, ending, body, wc, book, ledger, map);
   result.styleLeft = remaining.length;
   result.styleIssues = remaining.slice(0, 40);
@@ -420,21 +470,27 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
   return result;
 }
 
+/** @param {{ nodes: Data[] }} map @param {unknown} ref @param {string[]} [kinds] @returns {string | null} */
 function findId(map, ref, kinds) {
   if (!ref) return null;
   const r = String(ref).trim();
   const byId = map.nodes.find(n => n.id === r);
   if (byId) return byId.id;
   const low = r.toLowerCase();
-  const n = map.nodes.find(x => (!kinds || kinds.includes(x.kind)) && [x.title, ...(x.aliases || [])].some(a => a && a.toLowerCase() === low))
-    || map.nodes.find(x => (!kinds || kinds.includes(x.kind)) && x.title.toLowerCase().split(' ')[0] === low.split(' ')[0] && low.length > 2);
+  const n = map.nodes.find(x => (!kinds || kinds.includes(x.kind)) && [x.title, ...(x.aliases || [])].some((/** @type {string} */ a) => a && a.toLowerCase() === low))
+    || map.nodes.find(x => (!kinds || kinds.includes(x.kind)) && String(x.title).toLowerCase().split(' ')[0] === low.split(' ')[0] && low.length > 2);
   return n ? n.id : null;
 }
 
 /** Turns the continuity pass into roadmap additions (proposals), so the author settles them like Margin's. */
+/** @param {{ nodes: Data[] }} map @param {Data} book @param {string} chapterPath */
 function toAdditions(map, book, chapterPath) {
-  const nodes = [], links = [];
+  /** @type {Data[]} */
+  const nodes = [];
+  /** @type {{ from: string, to: string, kind: string }[]} */
+  const links = [];
   const tmp = { nodes: [...map.nodes], links: [] };
+  /** @type {(kind: string, name: string, summary?: string) => string} */
   const ensure = (kind, name, summary) => {
     const id = findId(tmp, name, [kind]) || findId(tmp, name, ['character', 'place', 'item', 'lore']);
     if (id) return id;
@@ -443,16 +499,17 @@ function toAdditions(map, book, chapterPath) {
     return n.id;
   };
   for (const e of book.new_entities || []) ensure(e.kind, e.name, e.summary);
+  /** @type {string | null} */
   let prevEvent = null;
   for (const ev of book.events || []) {
     const id = roadmap.newID('event', ev.title);
-    const states = (ev.states || []).map(st => ({ entity: findId(tmp, st.entity) || ensure('character', st.entity), key: st.key, value: st.value }));
+    const states = (ev.states || []).map((/** @type {Data} */ st) => ({ entity: findId(tmp, st.entity) || ensure('character', st.entity), key: st.key, value: st.value }));
     const n = { id, kind: 'event', title: ev.title, summary: ev.summary || '', chapter: chapterPath, anchor: ev.quote ? { quote: ev.quote } : undefined, states: states.length ? states : undefined };
     nodes.push(n); tmp.nodes.push(n);
     for (const w of ev.who || []) links.push({ from: ensure('character', w), to: id, kind: 'involves' });
     if (ev.where) links.push({ from: ensure('place', ev.where), to: id, kind: 'at' });
     for (const u of ev.uses || []) links.push({ from: ensure('item', u), to: id, kind: 'uses' });
-    const causes = (ev.because_of || []).map(c => findId(tmp, c, ['event'])).filter(Boolean);
+    const causes = (ev.because_of || []).map((/** @type {string} */ c) => findId(tmp, c, ['event'])).filter((/** @type {string | null} */ c) => !!c);
     for (const c of causes) if (c !== id) links.push({ from: c, to: id, kind: 'causes' });
     if (!causes.length && prevEvent) links.push({ from: prevEvent, to: id, kind: 'causes' });
     for (const t of ev.sets_up || []) {
@@ -462,13 +519,17 @@ function toAdditions(map, book, chapterPath) {
     for (const t of ev.pays_off || []) { const tid = findId(tmp, t, ['thread']); if (tid) links.push({ from: tid, to: id, kind: 'paysOff' }); }
     prevEvent = id;
   }
-  return { nodes, links, mapped: [chapterPath] };
+  /** @type {{ nodes: Data[], links: { from: string, to: string, kind: string }[], mapped: string[], cardsDone?: string[] }} */
+  const out = { nodes, links, mapped: [chapterPath] };
+  return out;
 }
 
+/** @param {Novel} novel @param {Data} info @param {string} title @param {string} ending @param {string} body @param {number} wc @param {Data} book @param {Data} ledger @param {import('./roadmap.cjs').RMap} map */
 function save(novel, info, title, ending, body, wc, book, ledger, map) {
   const rel = novel.nextChapterPath(title);
   const backend = llm.backend();
   novel.write(rel, `# ${title}\n\n${body.trim()}\n`, 'claude', `Written by ${backend === 'claude' ? 'Claude' : 'Ollama'} (Write next chapter)`, { provenance: { model: backend === 'claude' ? 'claude' : require('./settings.cjs').get().ollamaModel, kind: 'ai-generated' } });
+  /** @type {string[]} */
   const warnings = [];
 
   // Chapter log
@@ -481,6 +542,7 @@ function save(novel, info, title, ending, body, wc, book, ledger, map) {
   novel.store('chapter-log.json', log);
 
   // Ledger: numbers computed here, not by the model.
+  /** @type {string[]} */
   const changes = [];
   for (const c of book.ledger || []) {
     const who = String(c.who || '').trim(), stat = String(c.stat || '').trim();
@@ -523,6 +585,7 @@ function save(novel, info, title, ending, body, wc, book, ledger, map) {
 }
 
 /** Auto-write: the same pipeline again and again until stopped. Each chapter re-reads what the previous one just saved. */
+/** @param {Novel} novel @param {Data} job */
 async function writeLoop(novel, job, /** @type {{ kind?: string, extra?: string, keepAwake?: (on: boolean) => void }} */ { kind = 'auto', extra = '', keepAwake } = {}) {
   job.loop = true;
   let failures = 0, n = 0;
@@ -533,14 +596,15 @@ async function writeLoop(novel, job, /** @type {{ kind?: string, extra?: string,
       job.say(`Auto-write: starting chapter ${n} of this run.`, 'headline');
       try {
         const res = await writeChapter(novel, job, { kind: n === 1 ? kind : 'auto', extra: n === 1 ? extra : '' });
-        const { styleIssues, ...keep } = res;
+        const { styleIssues: _issues, ...keep } = res;
         job.chapters.push(keep);
         failures = 0;
-      } catch (e) {
+      } catch (err) {
+        const e = /** @type {any} */ (err);
         if (e.cancelled || job.cancelled) throw e;
         failures++;
         job.say(`Error: ${e.message}`, 'error');
-        if (failures >= 3) throw new Error(`Stopped after ${failures} failed chapters in a row. Last error: ${e.message}`, { cause: e });
+        if (failures >= 3) throw new Error(`Stopped after ${failures} failed chapters in a row. Last error: ${e.message}`, { cause: err });
         job.setStage(`Chapter failed (${failures} of 3 allowed in a row). Retrying in 60 s`);
         for (let i = 0; i < 60 && !job.stopAfter && !job.cancelled; i++) await new Promise(r => setTimeout(r, 1000));
       }
@@ -554,41 +618,45 @@ async function writeLoop(novel, job, /** @type {{ kind?: string, extra?: string,
 
 
 /** Maps an existing chapter into the roadmap (events, entities, setups) as proposals, without touching the text. */
+/** @param {Novel} novel @param {string} rel @param {Data} job */
 async function mapChapter(novel, rel, job) {
   const text = cleanMd(novel.read(rel));
   if (!text) throw new Error(`Chapter not found: ${rel}`);
   const map = roadmap.normalize(novel.load('roadmap.json', null));
   const packet = roadmap.packet(map, novel.chapterPaths(), { includeProposed: true });
-  const info = { label: rel.split('/').pop().replace(/\.md$/i, ''), pov: '' };
+  const info = { label: (rel.split('/').pop() ?? '').replace(/\.md$/i, ''), pov: '' };
   const ledger = novel.load('ledger.json', null) || { current: {}, perChapter: [], items: [] };
-  const r = await llm.complete({ guard: { purpose: 'roadmap.map', sceneIds: [rel] }, system: BOOK_SYSTEM, prompt: bookTask(info, info.label, ledger, packet, text, Object.keys(ENDINGS).join(', ')), schema: BOOK_SCHEMA, kind: 'write', temperature: 0.2, maxTokens: 4000, signal: job?.signal });
+  const r = await llm.complete({ guard: { purpose: 'roadmap.map', sceneIds: [rel] }, system: BOOK_SYSTEM, prompt: bookTask(info, info.label, ledger, packet, text, Object.keys(ENDINGS).join(', ')), schema: BOOK_SCHEMA, kind: 'write', temperature: 0.2, maxTokens: 4000, ...(job?.signal ? { signal: job.signal } : {}) });
   const book = r.value;
   const add = toAdditions(map, book, rel);
   const counts = roadmap.mergeAdditions(map, add, novel.chapterPaths(), p => novel.read(p));
   novel.store('roadmap.json', map);
   const log = chapterLog(novel);
-  if (!log.some(e => e.path === rel)) {
+  if (!log.some((/** @type {Data} */ e) => e.path === rel)) {
     const n = novel.chapterPaths().indexOf(rel) + 1;
     log.push({ number: n, path: rel, title: md_title(novel.read(rel), info.label), words: countWords(text), pov: 'main', ending: ENDINGS[book.ending_type] ? book.ending_type : '', interlude: false, summary: book.summary || '',
       newNames: book.new_names || [], plantsPayoffs: book.plants_payoffs || [], openThreads: book.open_threads || '', canonAdditions: book.canon_additions || [], interludeNext: false, date: new Date().toISOString() });
-    log.sort((a, b) => a.number - b.number);
+    log.sort((/** @type {Data} */ a, /** @type {Data} */ b) => a.number - b.number);
     novel.store('chapter-log.json', log);
   }
   return counts;
 }
+/** @param {unknown} src @param {string} fb @returns {string} */
 const md_title = (src, fb) => (String(src).match(/^#\s+(.+)$/m) || [])[1]?.trim() || fb;
 
 /** Rewrites a passage by an instruction ("tighten", "more tension", or the author's words). Returns the new text only. */
+/** @param {Novel} novel @param {string} passage @param {string} instruction */
 async function rewritePassage(novel, passage, instruction, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, context?: string, rel?: string }} */ { signal, onToken, context = '', rel } = {}) {
   const [guarded, boxes] = protect(passage);
   const system = REVISE_SYSTEM.replace('Fix the style problems listed, and apply', 'Do what the author asks, and apply') + K.antiAISheet() + (novel.readData('lessons.md').trim() ? `\n\nThe author's standing lessons:\n${novel.readData('lessons.md')}` : '');
   const issues = lint.check(passage, countWords(passage), { banned: bannedFor(novel.load('setup.json', null)) });
-  const out = await llm.complete({ guard: { purpose: 'write.rewrite', sceneIds: rel ? [rel] : [] }, system, kind: 'write', signal, onToken, temperature: 0.7,
+  const out = await llm.complete({ guard: { purpose: 'write.rewrite', sceneIds: rel ? [rel] : [] }, system, kind: 'write', ...(signal ? { signal } : {}), ...(onToken ? { onToken } : {}), temperature: 0.7,
     prompt: `${context ? `Context (the text just before, don't repeat it):\n"""\n${context.slice(-3000)}\n"""\n\n` : ''}The author's instruction: ${instruction || 'Revise this passage: fix the style problems, keep everything that happens.'}\n\n${issues.length ? 'Style problems the checker found:\n' + lint.summarize(issues) + '\n\n' : ''}PASSAGE:\n"""\n${guarded}\n"""` });
   return restore(cleanScene(out.value), boxes);
 }
 
 /** Revises a whole saved chapter (lint-driven, scene by scene) and saves it as a new version. */
+/** @param {Novel} novel @param {string} rel @param {Data} job */
 async function reviseChapter(novel, rel, job, note = '') {
   const src = novel.read(rel);
   const head = (src.match(/^#\s+.*\n+/) || [''])[0];
@@ -597,9 +665,10 @@ async function reviseChapter(novel, rel, job, note = '') {
   const out = [];
   for (let i = 0; i < scenes.length; i++) {
     job.setStage(`Revising part ${i + 1} of ${scenes.length}`);
-    const wc = countWords(scenes[i]);
-    const r = await rewritePassage(novel, scenes[i].trim(), `${note ? note + ' ' : ''}Revise this scene: fix the style problems, keep every event, fact and number, keep it about ${wc} words.`, { signal: job.signal, onToken: t => job.token(t), rel });
-    out.push(countWords(r) < wc * 0.7 ? scenes[i].trim() : r);
+    const sc = scenes[i] ?? '';
+    const wc = countWords(sc);
+    const r = await rewritePassage(novel, sc.trim(), `${note ? note + ' ' : ''}Revise this scene: fix the style problems, keep every event, fact and number, keep it about ${wc} words.`, { signal: job.signal, onToken: (/** @type {string} */ t) => job.token(t), rel });
+    out.push(countWords(r) < wc * 0.7 ? sc.trim() : r);
   }
   const next = head + out.join('\n\n* * *\n\n') + '\n';
   novel.write(rel, next, 'claude', `Revised by ${llm.backend() === 'claude' ? 'Claude' : 'Ollama'}${note ? ': ' + note.slice(0, 60) : ''}`);
