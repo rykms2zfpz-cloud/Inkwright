@@ -11,7 +11,9 @@ const settings = require('../../core/settings.cjs');
 const isWin = process.platform === 'win32';
 const exeName = isWin ? 'claude.exe' : 'claude';
 
+/** @param {string[]} list */
 function newest(list) {
+  /** @type {{ p: string, t: number } | null} */
   let best = null;
   for (const p of list) {
     try {
@@ -22,6 +24,7 @@ function newest(list) {
   return best ? best.p : null;
 }
 
+/** @param {string} d */
 function subdirs(d) {
   try { return fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => path.join(d, e.name)); } catch { return []; }
 }
@@ -76,6 +79,7 @@ const deps = { spawn, execFile, find };
 
 const live = new Set();   // every child we started, so none is left running when Inkwright quits
 
+/** @param {string} exe @param {string[]} args @param {{ cwd?: string | undefined, env?: Record<string, string> }} [opts] */
 function run(exe, args, opts = {}) {
   // .cmd shims need a shell on Windows; real executables don't. Arguments never contain user text
   // (prompts go over stdin, the system prompt goes in a temp file), so the shell path can't be injected.
@@ -87,6 +91,7 @@ function run(exe, args, opts = {}) {
 }
 
 /** Stops a child and everything it started. On Windows, killing the parent alone leaves its children running. */
+/** @param {import('child_process').ChildProcess | null | undefined} p */
 function killTree(p) {
   if (!p || p.exitCode != null) return;
   try {
@@ -131,6 +136,7 @@ function login() {
 // Lean runs: Inkwright's own short system prompt, no MCP servers, no user settings, no slash commands.
 const LEAN = ['--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands'];
 
+/** @param {string} text */
 function tmpFile(text, ext = '.txt') {
   const dir = path.join(os.tmpdir(), 'inkwright');
   fs.mkdirSync(dir, { recursive: true });
@@ -139,11 +145,13 @@ function tmpFile(text, ext = '.txt') {
   return f;
 }
 
+/** @param {string | undefined} kind */
 function model(kind) {
   const s = settings.get();
   return (kind === 'plan' ? s.claudePlanModel : kind === 'write' ? s.claudeWriteModel : s.claudeChatModel) || 'sonnet';
 }
 
+/** @param {unknown} msg */
 function friendly(msg) {
   const m = String(msg || '');
   if (/not logged in|\/login|no_credential/i.test(m)) return 'Claude is not signed in. Use “Sign in with Claude” on the start screen (or in Settings).';
@@ -151,7 +159,7 @@ function friendly(msg) {
   return m.slice(0, 600);
 }
 
-/** Everything a call would send to Claude, for the firewall. */
+/** Everything a call would send to Claude, for the firewall. @param {{ system?: string, prompt?: string, history?: { content?: string }[] }} opts */
 function payloadText(opts) {
   return [opts.system || '', opts.prompt || '', ...(opts.history || []).map(h => h.content || '')].join('\n\n');
 }
@@ -188,6 +196,7 @@ function agentArgs(o) {
  * One tool-less call. Returns the reply text, or (with `schema`) the parsed structured object.
  * opts: {guard: {purpose, sceneIds?}, system, prompt, history?, schema, kind, session: {id, resume}, signal, cwd,
  *        onToken, readTools (read-only file tools in cwd; switched off while the novel has explicit chapters)}
+ * @param {import('../llm.cjs').CompleteOpts} opts @returns {Promise<{ value: any, session?: any }>}
  */
 function once(opts) {
   return new Promise((resolve, reject) => {
@@ -195,16 +204,18 @@ function once(opts) {
     let fw;
     try {
       fw = guard.current();
-      fw.check({ purpose: opts.guard?.purpose, sceneIds: opts.guard?.sceneIds, text: payloadText(opts) });
+      fw.check({ text: payloadText(opts), ...(opts.guard?.purpose ? { purpose: opts.guard.purpose } : {}), ...(opts.guard?.sceneIds ? { sceneIds: opts.guard.sceneIds } : {}) });
     } catch (e) { return reject(e); }
     const exe = deps.find();
     if (!exe) return reject(new Error('Claude Code was not found. Install the Claude desktop app, or set its path in Settings.'));
     const sysFile = tmpFile(opts.system || 'You are a helpful writing assistant.');
     const stream = !!opts.onToken && !opts.schema;
     const args = onceArgs({ model: opts.model || model(opts.kind), sysFile, stream, schema: opts.schema, readTools: !!opts.readTools && !fw.active,
-      session: opts.session, effort: settings.get().claudeEffort });
+      ...(opts.session?.id ? { session: { id: opts.session.id, resume: !!opts.session.resume } } : {}), effort: settings.get().claudeEffort });
     const p = run(exe, args, { cwd: opts.cwd });
-    let out = '', err = '', buf = '', final = null;
+    let out = '', err = '', buf = '';
+    /** @type {any} */
+    let final = null;
     const cleanup = () => { try { fs.unlinkSync(sysFile); } catch { /* gone */ } };
     if (opts.signal) {
       if (opts.signal.aborted) { killTree(p); }
@@ -218,7 +229,7 @@ function once(opts) {
         const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
         if (!line) continue;
         let o; try { o = JSON.parse(line); } catch { continue; }
-        if (o.type === 'stream_event' && o.event?.type === 'content_block_delta' && o.event.delta?.type === 'text_delta') opts.onToken(o.event.delta.text);
+        if (o.type === 'stream_event' && o.event?.type === 'content_block_delta' && o.event.delta?.type === 'text_delta') opts.onToken?.(o.event.delta.text);
         else if (o.type === 'result') final = o;
       }
     });
@@ -230,7 +241,7 @@ function once(opts) {
       cleanup();
       if (opts.signal?.aborted) return reject(Object.assign(new Error('Cancelled'), { cancelled: true }));
       let o = final;
-      if (!stream) { try { o = JSON.parse(out.trim().split('\n').filter(Boolean).pop()); } catch { o = null; } }
+      if (!stream) { try { o = JSON.parse(out.trim().split('\n').filter(Boolean).pop() ?? ''); } catch { o = null; } }
       if (!o) return reject(new Error(friendly(err || out || `Claude stopped (exit ${code}).`)));
       if (o.is_error) return reject(new Error(friendly(o.result || o.api_error || err)));
       if (opts.schema) {
@@ -242,8 +253,9 @@ function once(opts) {
   });
 }
 
-/** Text a tool returned to Claude (a stream-json "user" message), for the firewall's watchdog. */
+/** Text a tool returned to Claude (a stream-json "user" message), for the firewall's watchdog. @param {any} o */
 function toolResultText(o) {
+  /** @type {string[]} */
   const parts = [];
   for (const c of o.message?.content || []) {
     if (c.type !== 'tool_result') continue;
@@ -258,20 +270,25 @@ function toolResultText(o) {
  * While the novel has explicit chapters, a watchdog stops the run the moment a tool touches one of them or a tool
  * result carries explicit text (the deny rules should already prevent both; this is the second layer).
  * opts: {guard: {purpose}, prompt, system, cwd, onLine({kind,text}), signal, maxTurns}
+ * @param {{ guard?: { purpose?: string, sceneIds?: string[] }, prompt: string, system: string, cwd?: string, model?: string, maxTurns?: number,
+ *   onLine?: (l: { kind: string, text: string }) => void, signal?: AbortSignal }} opts
+ * @returns {Promise<{ text: string, seconds: number }>}
  */
 function agent(opts) {
   return new Promise((resolve, reject) => {
     let fw;
     try {
       fw = guard.current();
-      fw.check({ purpose: opts.guard?.purpose, sceneIds: opts.guard?.sceneIds, text: payloadText(opts) });
+      fw.check({ text: payloadText(opts), ...(opts.guard?.purpose ? { purpose: opts.guard.purpose } : {}), ...(opts.guard?.sceneIds ? { sceneIds: opts.guard.sceneIds } : {}) });
     } catch (e) { return reject(e); }
     const exe = deps.find();
     if (!exe) return reject(new Error('Claude Code was not found.'));
     const sysFile = tmpFile(opts.system);
-    const args = agentArgs({ model: opts.model || model('write'), sysFile, maxTurns: opts.maxTurns, deny: fw.denyRules() });
+    const args = agentArgs({ model: opts.model || model('write'), sysFile, deny: fw.denyRules(), ...(opts.maxTurns ? { maxTurns: opts.maxTurns } : {}) });
     const p = run(exe, args, { cwd: opts.cwd });
-    let buf = '', err = '', result = null;
+    let buf = '', err = '';
+    /** @type {any} */
+    let result = null;
     /** @type {Error | null} */
     let blocked = null;
     const stop = (/** @type {string} */ why) => {
@@ -280,6 +297,7 @@ function agent(opts) {
       killTree(p);
     };
     if (opts.signal) opts.signal.addEventListener('abort', () => { killTree(p); }, { once: true });
+    /** @type {Record<string, string>} */
     const verbs = { Edit: 'Edited', MultiEdit: 'Edited', Write: 'Wrote', Read: 'Read', Glob: 'Looked for', Grep: 'Searched for' };
     p.stdout.on('data', d => {
       buf += d;
