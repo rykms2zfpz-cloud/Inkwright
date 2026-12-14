@@ -20,7 +20,7 @@ function active() { return recordings !== null; }
  */
 async function once(opts) {
   const text = [opts.system || '', opts.prompt || '', ...(opts.history || []).map(h => h.content || '')].join('\n\n');
-  guard.current().check({ purpose: opts.guard?.purpose, sceneIds: opts.guard?.sceneIds, text });
+  guard.current().check({ text, ...(opts.guard?.purpose ? { purpose: opts.guard.purpose } : {}), ...(opts.guard?.sceneIds ? { sceneIds: opts.guard.sceneIds } : {}) });
   const rec = recordings && opts.guard?.purpose && !opts.guard.purpose.startsWith('_') ? recordings[opts.guard.purpose] : undefined;
   if (rec === undefined) {
     if (opts.schema) throw appError('TOUR_NO_RECORDING', NONE);

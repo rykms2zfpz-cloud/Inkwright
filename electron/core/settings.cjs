@@ -22,7 +22,7 @@ const DEFAULTS = {
   koboldExe: '',                  // KoboldCpp run by Inkwright (ADR 036): '' = Inkwright's own copy in the data folder
   koboldModel: '',                // the GGUF Inkwright starts KoboldCpp with; '' = a KoboldCpp the author starts by hand
   koboldContext: 16384,
-  koboldGpu: 'cuda',              // 'cuda' (NVIDIA) | 'vulkan' (any card) | 'cpu'
+  koboldGpu: /** @type {'cuda' | 'vulkan' | 'cpu'} */ ('cuda'),   // 'cuda' (NVIDIA) | 'vulkan' (any card) | 'cpu'
   overnightNovel: '',             // the novel of an overnight run that was going: the next start resumes it (M10)
   crashSeen: '',                  // the newest crash report the author was told about (M11, ADR 025)
   nightTempLimit: 83,             // °C: the overnight run pauses above this (HANDOFF Part 4 item 15)
@@ -53,23 +53,31 @@ const DEFAULTS = {
   windowState: {},               // window position per monitor (core/windowState.cjs)
 };
 
+/** @typedef {typeof DEFAULTS & Record<string, any>} Settings */
+/** @type {string | null} */
 let file = null;
+/** @type {Settings | null} */
 let cache = null;
 
+/** @param {string} userDataDir */
 function init(userDataDir) {
   file = path.join(userDataDir, 'settings.json');
   cache = null;
 }
 
+/** @returns {Settings} */
 function get() {
   if (cache) return cache;
+  /** @type {Record<string, unknown>} */
   let saved = {};
   try { if (file && fs.existsSync(file)) saved = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { saved = {}; }
   cache = { ...DEFAULTS, ...saved };
   return cache;
 }
 
+/** @param {Record<string, unknown>} patch @returns {Settings} */
 function set(patch) {
+  /** @type {Settings} */
   const next = { ...get() };
   for (const [k, v] of Object.entries(patch || {})) if (k in DEFAULTS) next[k] = v;
   cache = next;
@@ -80,8 +88,9 @@ function set(patch) {
   return next;
 }
 
+/** @param {string} folder */
 function addRecent(folder) {
-  const r = [folder, ...get().recent.filter(x => x !== folder)].slice(0, 12);
+  const r = [folder, ...get().recent.filter((/** @type {string} */ x) => x !== folder)].slice(0, 12);
   return set({ recent: r });
 }
 

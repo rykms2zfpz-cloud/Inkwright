@@ -66,7 +66,7 @@ function phases(host, models, { ensure = ensureOnly, onStage, onSwap } = {}) {
     if (role === 'director' && !models.director) return { swapped: false, ms: 0, role, model: 'Claude', gpu: null };
     const model = (role === 'director' && models.director) || (role === 'helper' && models.helper) || models.writer;
     const t = Date.now();
-    const r = await ensure(host, model, { onStage });
+    const r = await ensure(host, model, onStage ? { onStage } : {});
     const ms = Date.now() - t;
     const swapped = r.unloaded.length > 0 || r.loadedMs > 0;
     if (swapped) {
