@@ -1,5 +1,8 @@
 # What's new
 
+## 1.1.0
+- **Steer the brainstorm**: when the ideas are not what you want, type where they should go (for example "more political, less magic") and press **8 more this way**. Both AIs get your direction for the next eight ideas, and the cards remember which direction they came from. You can also give a direction before the first eight.
+
 ## 1.0.1
 - **Downloads no longer block your work**: while a model downloads you can plan, write and paint. Before, the planner's **Answer** button stayed grey until the download finished. When the planner does have to wait for another task, it now says which one.
 - **Downloads ask first**: the model **Download** and **Get** buttons in the AI setup ask before a big download starts, like the first setup step already did.

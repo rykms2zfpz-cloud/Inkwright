@@ -660,3 +660,5 @@ blockquote.notice { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var
 .diff ins, .diff .diff-add { background: color-mix(in srgb, var(--ok) 18%, transparent); text-decoration: none; }
 .diff del, .diff .diff-del { background: color-mix(in srgb, var(--bad) 16%, transparent); text-decoration: line-through; }
 .diff .diff-same { color: var(--muted); }
+.bs-steer { margin: 8px 0; gap: 8px; }
+.bs-steer input { min-width: 0; }
