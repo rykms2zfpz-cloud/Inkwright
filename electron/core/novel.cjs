@@ -126,7 +126,8 @@ class Novel {
 
   title() {
     const setup = this.load('setup.json', null);
-    return setup?.title || path.basename(this.root);
+    // a novel without a plan (an opened folder) keeps a title the author gave it in Inkwright's own file
+    return setup?.title || this.load('inkwright/novel.json', null)?.title || path.basename(this.root);
   }
 
   // ---------- history (v2, shared with Margin; see electron/storage/history.cjs and ADR 003) ----------
@@ -302,7 +303,32 @@ function createNovel(parent, title) {
   return n;
 }
 
+/**
+ * Gives a novel a new title (author's list: "Untitled novel" could not be renamed). The title lives in setup.json (or,
+ * without a plan, in .margin/inkwright/novel.json). The folder follows only when its name was made from the old title
+ * (e.g. "Untitled novel 2"), so a folder the author named themself is never moved, and never onto an existing folder.
+ * The caller must close the novel first (lock, watcher). Returns { root, title, folderRenamed }.
+ * @param {string} root @param {string} title
+ */
+function renameNovel(root, title) {
+  const t = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!t) throw appError('BAD_TITLE', 'Give the novel a title first.');
+  const n = new Novel(root);
+  const old = n.title();
+  const setup = n.load('setup.json', null);
+  if (setup) n.store('setup.json', { ...setup, title: t });
+  else n.store('inkwright/novel.json', { ...n.load('inkwright/novel.json', {}), title: t });
+  const base = path.basename(root);
+  const auto = base === safeName(old) || /^Untitled novel( \d+)?$/.test(base);
+  const want = path.join(path.dirname(root), safeName(t) || 'Untitled');
+  const same = want.toLowerCase() === path.resolve(root).toLowerCase();
+  if (!auto || (same && want === path.resolve(root))) return { root, title: t, folderRenamed: false };
+  if (!same && fs.existsSync(want)) return { root, title: t, folderRenamed: false };
+  try { renameWithRetry(root, want); } catch { return { root, title: t, folderRenamed: false }; }   // locked (OneDrive, antivirus): the title alone is enough
+  return { root: want, title: t, folderRenamed: true };
+}
+
 /** This app on this computer, for history logs and locks (see electron/storage/history.cjs). */
 Novel.device = deviceId('inkwright');
 
-module.exports = { Novel, createNovel, sha, words, safeName, wordDelta, natural, uuid, atomicWrite, readJSON, renameWithRetry, stamp, VAULT_DIR };
+module.exports = { Novel, createNovel, renameNovel, sha, words, safeName, wordDelta, natural, uuid, atomicWrite, readJSON, renameWithRetry, stamp, VAULT_DIR };
