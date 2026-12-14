@@ -95,3 +95,24 @@ test('the slop list: phrases are lower-case, unique, and found in text', () => {
   const hits = slop.find('Her voice was barely above a whisper. It was a testament to the years.');
   assert.deepEqual(hits.map(h => h.phrase).sort(), ['a testament to', 'barely above a whisper']);
 });
+
+test('with a KoboldCpp model picked, Inkwright starts KoboldCpp for the writer and stops it before Ollama loads a model', async () => {
+  const calls = [];
+  const kobold = {
+    ensure: async o => { calls.push(['kobold.start', o.model, o.contextsize, o.gpu]); return { started: true, ms: 9, external: false }; },
+    stop: async () => { calls.push(['kobold.stop']); return true; },
+  };
+  const s = { ollamaHost: 'http://127.0.0.1:11434', ollamaModel: 'x', helperModel: 'h', writerBackend: 'koboldcpp', koboldHost: 'http://127.0.0.1:5001',
+    koboldExe: 'C:\\k\\koboldcpp.exe', koboldModel: 'C:\\m\\nemo.gguf', koboldContext: 16384, koboldGpu: 'cuda' };
+  const deps = director.realDeps(s, { kobold, localDirector: true, ensure: async (_h, m) => { calls.push(['ollama', m]); return { unloaded: [], loadedMs: 5, gpu: 1 }; }, unloadAll: async () => { calls.push(['unloadAll']); return []; } });
+  const w = await deps.phase('writer');
+  assert.equal(w.swapped, true);
+  await deps.phase('helper');
+  await deps.phase('director');
+  assert.deepEqual(calls, [['unloadAll'], ['kobold.start', 'C:\\m\\nemo.gguf', 16384, 'cuda'], ['kobold.stop'], ['ollama', 'h'], ['kobold.stop']]);
+  // without a picked model, KoboldCpp is the author's own (started by hand): never started or stopped
+  calls.length = 0;
+  const own = director.realDeps({ ...s, koboldModel: '' }, { kobold, ensure: async () => ({ unloaded: [], loadedMs: 0, gpu: 1 }), unloadAll: async () => [] });
+  await own.phase('writer'); await own.phase('helper');
+  assert.deepEqual(calls, []);
+});

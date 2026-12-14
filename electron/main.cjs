@@ -478,6 +478,7 @@ function nightJob(n) {
   return jobs.start('overnight', async job => {
     settings.set({ overnightNovel: n.root });   // a crash or restart before the end: the next start resumes it
     const deps = require('./core/director.cjs').realDeps(settings.get(), {
+      localDirector: llm.backend() === 'ollama',
       signal: job.signal, onToken: t => job.token(t),
       onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
     });
@@ -564,7 +565,33 @@ const api = {
   }).snapshot(),
   'claude.login': () => { claude.login(); return true; },
   'ollama.start': () => ollama.ensureRunning(),
-  'kobold.status': async () => { const k = require('./ai/providers/koboldcpp.cjs'); const host = settings.get().koboldHost; const version = await k.version(host); return { host, version, model: version ? await k.model(host) : null }; },
+  // KoboldCpp run by Inkwright (ADR 036): its own copy in the data folder, the models Ollama already has, start/stop
+  'kobold.status': async () => {
+    const k = require('./ai/providers/koboldcpp.cjs'); const kr = require('./ai/koboldRun.cjs');
+    const s = settings.get(); const host = s.koboldHost;
+    const st = await kr.shared().state(host);
+    const exe = s.koboldExe || kr.defaultExe(app.getPath('userData'));
+    return { host, version: st.version, state: st.state, model: st.version ? await k.model(host) : null, exe, installed: fs.existsSync(exe), models: kr.ollamaModels() };
+  },
+  'kobold.release': () => require('./ai/koboldRun.cjs').latest(),
+  'kobold.install': (/** @type {'cuda' | 'vulkan'} */ variant) => jobs.start('download', async job => {
+    const kr = require('./ai/koboldRun.cjs');
+    job.setStage('Finding the newest KoboldCpp on GitHub');
+    const r = await kr.install(app.getPath('userData'), { variant: variant === 'vulkan' ? 'vulkan' : 'cuda', signal: job.signal,
+      onProgress: (d, t) => { job.progress = t ? d / t : 0; job.stage = `Downloading KoboldCpp: ${(d / 1e6).toFixed(0)} of ${(t / 1e6).toFixed(0)} MB`; job.changed(); } });
+    settings.set({ koboldExe: r.exe, koboldGpu: variant === 'vulkan' ? 'vulkan' : 'cuda' });
+    job.result = r;
+    job.setStage(`KoboldCpp ${r.version} is installed.`);
+  }).snapshot(),
+  'kobold.start': () => jobs.start('kobold', async job => {
+    const s = settings.get(); const kr = require('./ai/koboldRun.cjs');
+    if (s.ollamaHost) { const gone = await require('./ai/residency.cjs').unloadAll(s.ollamaHost).catch(() => []); if (gone.length) job.say(`Unloaded ${gone.join(', ')} from Ollama to make room`); }
+    const r = await kr.shared().ensure({ exe: s.koboldExe || kr.defaultExe(app.getPath('userData')), model: s.koboldModel, host: s.koboldHost, contextsize: Number(s.koboldContext) || 16384, gpu: s.koboldGpu || 'cuda', onStage: m => job.setStage(m), signal: job.signal });
+    job.result = r;
+    job.setStage(r.external ? 'A KoboldCpp you started yourself is already running.' : `KoboldCpp is running (loaded in ${(r.ms / 1000).toFixed(0)} s).`);
+  }).snapshot(),
+  'kobold.stop': () => require('./ai/koboldRun.cjs').shared().stop(settings.get().koboldHost),
+  'dialog.file': async (/** @type {string} */ title, /** @type {string[]} */ exts) => { const r = await dialog.showOpenDialog(win, { title, properties: ['openFile'], filters: exts?.length ? [{ name: 'Files', extensions: exts }] : [] }); return r.canceled ? null : r.filePaths[0]; },
   // Frees the graphics card: unloads every model Ollama has in memory (keep_alive 0).
   'ollama.unloadAll': () => require('./ai/residency.cjs').unloadAll(settings.get().ollamaHost),
   'models.recommend': async () => {
@@ -755,6 +782,7 @@ const api = {
   'draft.start': (/** @type {{ note?: string }} */ o = {}) => jobs.start('draft', async job => {
     const n = need();
     const deps = require('./core/director.cjs').realDeps(settings.get(), {
+      localDirector: llm.backend() === 'ollama',
       signal: job.signal, onStage: m => job.setStage(m), onToken: t => job.token(t),
       // Context Inspector: the last 60 calls are kept with the novel (block names, tokens, reasons; no prose)
       onContext: c => { const log = [...n.load('inkwright/context-log.json', []), { ...c, at: new Date().toISOString() }].slice(-60); n.store('inkwright/context-log.json', log); },
@@ -1306,4 +1334,4 @@ app.on('child-process-gone', (_e, d) => {
 app.on('window-all-closed', () => { jobs.cancelAll(); keepAwake(false); app.quit(); });
 // Never leave Claude Code (or anything else we started) running after Inkwright closes.
 app.on('before-quit', () => { if (jobs.current?.kind === 'overnight' && jobs.current.status === 'running') jobs.current.cancel('quit'); });
-app.on('will-quit', () => { claude.killAll(); require('./comfy/client.cjs').stopAll(); releaseLock(); });
+app.on('will-quit', () => { claude.killAll(); require('./ai/koboldRun.cjs').shared().stopNow(); require('./comfy/client.cjs').stopAll(); releaseLock(); });

@@ -85,10 +85,10 @@ function deps(o = {}) {
   };
 }
 
-test('helper work is batched: one helper check before and one after an explicit scene, writer beats in between', async () => {
+test('helper work is batched: the director turn first (ADR 036), then one helper check before and one after an explicit scene, writer beats in between', async () => {
   const { log, deps: d } = deps();
   const r = await director.draftChapter(novelFixture(), {}, d);
-  assert.deepEqual(log, ['writer', 'w', 'w', 'helper', 'h', 'writer', 'w', 'w', 'w', 'helper', 'h', 'writer', 'w', 'w']);
+  assert.deepEqual(log, ['director', 'writer', 'w', 'w', 'helper', 'h', 'writer', 'w', 'w', 'w', 'helper', 'h', 'writer', 'w', 'w']);
   assert.equal(r.swaps.length, 5);
   assert.ok(r.swaps.every(s => s.ms === 1500 && ['writer', 'helper'].includes(s.role)));
 });

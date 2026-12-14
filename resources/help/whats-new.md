@@ -1,6 +1,7 @@
 # What's new
 
 ## 1.1.0
+- **KoboldCpp without the fiddling**: Settings › AI › *Write with KoboldCpp instead* now explains every step, downloads KoboldCpp for you (after asking), lets you pick one of the models you already have in Ollama, and starts and stops KoboldCpp by itself, so it and Ollama never fight over the graphics card.
 - **Steer the brainstorm**: when the ideas are not what you want, type where they should go (for example "more political, less magic") and press **8 more this way**. Both AIs get your direction for the next eight ideas, and the cards remember which direction they came from. You can also give a direction before the first eight.
 
 ## 1.0.1
