@@ -3,7 +3,7 @@ import { asButton } from '../keyboard.js';
 import { call, streamCall, fmt, ago } from '../api.js';
 import DraftReview from './DraftReview.jsx';
 import { ContinuityBox } from './ContinuityPanels.jsx';
-import { diffBlocks, diffCount } from '../diff.js';
+import { diffBlocks, diffCount, sideBySide, foldRows } from '../diff.js';
 
 // ---------- Write next chapter (pipeline) ----------
 /**
@@ -262,20 +262,57 @@ export function HistoryPanel({ ctx, rel, onRestored }) {
   const [list, setList] = useState([]);
   const [preview, setPreview] = useState(null);
   useEffect(() => { if (rel) call('novel.history', rel).then(setList); }, [rel, ctx.job?.status]);
+  // Side by side (ADR 040): the older text on the left, the newer on the right.
+  const olderThan = v => list[list.findIndex(x => x.id === v.id) + 1] || null;   // the list is newest first
+  const compare = async (p, mode) => {
+    try {
+      if (mode === 'text') return setPreview({ ...p, mode });
+      if (mode === 'now') { const now = await call('novel.read', p.v.path); return setPreview({ ...p, mode, left: { label: new Date(p.v.date).toLocaleString(), text: p.t }, right: { label: 'Now', text: now } }); }
+      const o = olderThan(p.v); if (!o) return;
+      const t = await call('novel.version', o.id);
+      setPreview({ ...p, mode, left: { label: new Date(o.date).toLocaleString(), text: t || '' }, right: { label: new Date(p.v.date).toLocaleString(), text: p.t } });
+    } catch (e) { ctx.notify(e.message, 'error'); }
+  };
   const KIND = { edit: 'You', claude: 'AI', external: 'Outside', baseline: 'First version', restore: 'Restored', rename: 'Renamed', delete: 'Deleted', planning: 'Planning', conflict: 'Conflict' };
   return (
     <div className="panel">
       <h3>History</h3>
       {list.map(v => (
-        <div key={v.id} className="hist-item" {...asButton} onClick={() => call('novel.version', v.id).then(t => setPreview({ v, t }))}>
+        <div key={v.id} className="hist-item" {...asButton} onClick={() => call('novel.version', v.id).then(t => setPreview({ v, t, mode: 'text' }))}>
           <span className={`tag k-${v.kind}`}>{KIND[v.kind] || v.kind}</span> <span className="small">{new Date(v.date).toLocaleString()}</span>
           <div className="small muted">{v.summary}{v.wordsAdded || v.wordsRemoved ? ` · +${v.wordsAdded} / −${v.wordsRemoved}` : ''}</div>
         </div>
       ))}
       {!list.length && <p className="muted small">No history yet.</p>}
-      {preview && <div className="modal" onClick={() => setPreview(null)}><div className="modal-body doc" onClick={e => e.stopPropagation()}>
+      {preview && <div className="modal" onClick={() => setPreview(null)}><div className={`modal-body doc${preview.mode !== 'text' ? ' wide' : ''}`} onClick={e => e.stopPropagation()} data-tour="history-compare">
         <header><h2>{new Date(preview.v.date).toLocaleString()} · {preview.v.summary}</h2><button className="primary" onClick={() => call('novel.restore', preview.v.id).then(() => { setPreview(null); onRestored(); })}>Restore this version</button><button className="icon" onClick={() => setPreview(null)}>×</button></header>
-        <pre>{preview.t}</pre></div></div>}
+        <div className="row small compare-pick" role="group" aria-label="Show">
+          {[['text', 'Just this version'], ['now', 'Compare with the text now'], ['before', 'Compare with the version before']].map(([m, label]) => (
+            <button key={m} className={preview.mode === m ? 'primary small' : 'small'} aria-pressed={preview.mode === m} disabled={m === 'before' && !olderThan(preview.v)}
+              onClick={() => compare(preview, m)}>{label}</button>
+          ))}
+        </div>
+        {preview.mode === 'text' ? <pre>{preview.t}</pre> : <VersionCompare left={preview.left} right={preview.right} />}
+      </div></div>}
+    </div>
+  );
+}
+
+/** Two versions side by side, unchanged paragraphs folded (ADR 040). */
+function VersionCompare({ left, right }) {
+  const rows = foldRows(sideBySide(left.text, right.text));
+  const count = diffCount(diffBlocks(left.text, right.text));
+  const part = (p, k) => p.op === '=' ? <span key={k}>{p.t}</span> : p.op === '+' ? <ins key={k}>{p.t}</ins> : <del key={k}>{p.t}</del>;
+  if (rows.length === 1 && rows[0].kind === 'fold') return <p className="muted">The two versions are the same.</p>;
+  return (
+    <div className="version-compare">
+      <p className="muted small">{left.label} → {right.label}: +{count.added} / −{count.removed} words. Unchanged paragraphs are folded.</p>
+      <div className="vc-grid diff prose small" role="table" aria-label="Two versions side by side">
+        <div className="vc-head" role="row"><b role="columnheader">{left.label}</b><b role="columnheader">{right.label}</b></div>
+        {rows.map((r, i) => r.kind === 'fold'
+          ? <div key={i} className="vc-fold muted" role="row"><span role="cell">… {r.count} unchanged paragraph{r.count === 1 ? '' : 's'} …</span></div>
+          : <div key={i} className={`vc-row vc-${r.kind}`} role="row"><p role="cell">{r.left.map(part)}</p><p role="cell">{r.right.map(part)}</p></div>)}
+      </div>
     </div>
   );
 }

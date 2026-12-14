@@ -671,3 +671,14 @@ blockquote.notice { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var
 .outline-list > li ul { margin: 4px 0; padding-left: 18px; }
 .outline-list > li.written { opacity: .5; }
 .outline-edit { display: grid; gap: 6px; }
+
+/* History: two versions side by side (ADR 040) */
+.version-compare .vc-grid { max-height: 70vh; }
+.vc-head, .vc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.vc-head { position: sticky; top: 0; background: var(--panel, var(--bg)); padding-bottom: 4px; border-bottom: 1px solid var(--line, var(--border)); }
+.vc-row { border-bottom: 1px dashed color-mix(in srgb, var(--muted) 25%, transparent); padding: 4px 0; }
+.vc-row.vc-same p { color: var(--muted); }
+.vc-row.vc-removed p:first-child { background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.vc-row.vc-added p:last-child { background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.vc-fold { text-align: center; padding: 4px 0; }
+.compare-pick { margin: 4px 0 8px; gap: 6px; }

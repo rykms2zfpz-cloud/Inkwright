@@ -2,6 +2,7 @@
 
 ## 1.2.0
 - **Story so far**: once an arc is finished, your local model sums it up in one paragraph, and the whole book in a longer one (Roadmap › *Story so far…*). The director reads these instead of one line per chapter, so long serials stay small enough for it. They update by themselves after a chapter lands, and only what changed is redone.
+- **Compare versions side by side**: in History, click a saved step and press **Compare with the version before** or **Compare with the text now**. The older text is on the left, the newer on the right, with the changed words marked and unchanged paragraphs folded.
 
 ## 1.1.0
 - **Outline the whole book**: Roadmap › *Outline the whole book…* plans every chapter to the end, each with the important things that must happen in it, without writing scenes. Claude or one of your local models makes it; you check and edit it, then use it as your chapter plan, which **Write chapter** follows one chapter at a time.
