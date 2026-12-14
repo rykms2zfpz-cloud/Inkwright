@@ -1,7 +1,7 @@
 {
   "name": "inkwright",
   "productName": "Inkwright",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Plan, write, revise and publish web novels with Claude (your own Claude sign-in) or a local Ollama model.",
   "main": "electron/main.cjs",
   "author": "Inkwright",
@@ -85,6 +85,7 @@
   },
   "dependencies": {
     "@tiptap/extension-placeholder": "^3.35.1",
+    "@tiptap/extension-table": "^3.35.1",
     "@tiptap/pm": "^3.35.1",
     "@tiptap/react": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",

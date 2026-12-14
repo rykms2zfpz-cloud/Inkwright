@@ -697,3 +697,20 @@ pre:has(> code[class*="language-stat"]), aside.stat-block { border: 1px solid co
 aside.stat-block table { border-collapse: collapse; width: 100%; }
 aside.stat-block th, aside.stat-block td { text-align: left; font-weight: normal; padding: 0 6px; }
 aside.stat-block .divider td { border-top: 1px solid var(--line); }
+
+/* ADR 043: a file the Write view can't keep opens as Markdown */
+.md-kept { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); background: var(--panel2); border-radius: 6px; padding: 6px 10px; margin: 8px 12px 0; }
+.md-kept p { margin: 0; flex: 1; }
+
+/* Headings, lists and tables in the editor and the e-book view (the Story Bible and other notes are full of them) */
+.prose h2, .ebook h2 { font-size: 1.3em; font-weight: 600; margin: 1.6em 0 .5em; padding-bottom: .15em; border-bottom: 1px solid var(--line); }
+.prose h3, .ebook h3 { font-size: 1.1em; font-weight: 600; margin: 1.2em 0 .4em; }
+.prose h4, .ebook h4 { font-size: 1em; font-weight: 600; margin: 1em 0 .3em; }
+.prose ul, .prose ol, .ebook ul, .ebook ol { margin: 0 0 .9em; padding-left: 1.4em; }
+.prose li p, .ebook li p { margin: 0 0 .25em; }
+.prose table, .ebook table { border-collapse: collapse; margin: .6em 0 1.2em; font-size: .85em; width: 100%; table-layout: auto; }
+.prose th, .prose td, .ebook th, .ebook td { border: 1px solid var(--line); padding: 4px 8px; vertical-align: top; text-align: left; }
+.prose th, .ebook th { background: var(--panel2); font-weight: 600; }
+.prose td p, .prose th p { margin: 0; }
+/* In notes (not chapters) a quote is a quote, not a System window */
+.ref-doc .prose blockquote, .ebook.ref-doc blockquote { font-family: inherit; font-size: .95em; font-style: italic; background: none; border-left: 3px solid var(--line); color: var(--muted); padding: 2px 12px; }

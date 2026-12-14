@@ -5,8 +5,10 @@ import StarterKit from '@tiptap/starter-kit';
 import HorizontalRule from '@tiptap/extension-horizontal-rule';
 import HardBreak from '@tiptap/extension-hard-break';
 import Placeholder from '@tiptap/extension-placeholder';
+import { TableKit } from '@tiptap/extension-table';
 import { Markdown } from 'tiptap-markdown';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { sameMarkdown, firstDifference } from '../mdSafe.js';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 const flagKey = new PluginKey('inkwright-flags');
@@ -59,7 +61,12 @@ const SceneBreak = HorizontalRule.extend({
 const LineBreak = HardBreak.extend({
   addStorage() {
     return { markdown: { serialize(state, node, parent, index) {
-      for (let i = index + 1; i < parent.childCount; i++) if (parent.child(i).type !== node.type) { state.write('\n'); return; }
+      for (let i = index + 1; i < parent.childCount; i++) if (parent.child(i).type !== node.type) {
+        // Inside a paragraph the text is collected first and the block's prefix ("> " in a quote) is added to every
+        // line at the end. write() would add the prefix here too, so quotes grew a ">" on every save.
+        if (state.inlineContext) state.inlineContext.text += '\n'; else state.write('\n');
+        return;
+      }
     }, parse: {} } };
   },
 });
@@ -98,11 +105,14 @@ const SmartQuotes = Extension.create({
   },
 });
 
-const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings, onSelection, placeholder }, ref) {
+const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings, onSelection, placeholder, onFidelity }, ref) {
   const lastSet = useRef(null);
+  // ADR 043: would the editor write this file back as it is? Reported once per text it is given.
+  const check = (ed, src) => { if (!onFidelity) return; const md = fromEditorMarkdown(ed.storage.markdown.getMarkdown()); onFidelity(sameMarkdown(src, md) ? null : firstDifference(src, md)); };
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ link: false, horizontalRule: false, hardBreak: false }),
+      TableKit.configure({ table: { resizable: false } }),   // Story Bible tables (cast, glossary, threads) stay tables
       LineBreak,
       SceneBreak,
       Placeholder.configure({ placeholder: placeholder || 'Start writing…' }),
@@ -111,6 +121,7 @@ const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings,
       Flags,
     ],
     content: toEditorMarkdown(markdown),
+    onCreate: ({ editor }) => check(editor, markdown),
     editorProps: { attributes: { spellcheck: 'true', class: 'prose', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Chapter text' } },
     onUpdate: ({ editor }) => {
       let md = fromEditorMarkdown(editor.storage.markdown.getMarkdown());
@@ -128,6 +139,7 @@ const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings,
     if (!editor || markdown === lastSet.current) return;
     lastSet.current = markdown;
     editor.commands.setContent(toEditorMarkdown(markdown), { emitUpdate: false });
+    check(editor, markdown);
   }, [markdown, editor]);
 
   useEffect(() => {
