@@ -14,24 +14,35 @@ const BANNED_NAMES = ['Elara', 'Elena', 'Clara', 'Lyra', 'Kael', 'Kaelen', 'Ther
 const HEDGES = ['seemed to', 'almost as if', 'somehow'];
 const THERAPY = ['trauma', 'boundaries', 'validate', 'validated'];
 
+/** @param {string} s */
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** @param {unknown} t */
 const countWords = t => (String(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
 
+/** @param {string} text @param {number} i @param {number} [w] */
 function snip(text, i, w = 70) {
   const a = Math.max(0, i - w), b = Math.min(text.length, i + w);
   return (a ? '…' : '') + text.slice(a, b).replace(/\n/g, ' ').trim() + (b < text.length ? '…' : '');
 }
 
 /** Lines that are system windows (boxes or "> " blocks) or headings aren't prose. */
+/** @param {string} text */
 function proseOnly(text) { return text.split('\n').filter(l => !/^\s*[┌│└├#>]/.test(l)).join('\n'); }
 
 /**
  * Returns [{rule, detail, excerpt, index}]. `extra` = {banned: [words/phrases from the novel's Style Guide], names: [pov names]}
+ * @typedef {{ rule: string, detail: string, excerpt: string, index: number }} Issue
+ * @param {string} text
+ * @param {number} [wordCount]
+ * @param {{ banned?: string[], names?: string[] }} [extra]
+ * @returns {Issue[]}
  */
 function check(text, wordCount, extra = {}) {
+  /** @type {Issue[]} */
   const issues = [];
   const low = text.toLowerCase();
   const prose = proseOnly(text);
+  /** @type {(rule: string, detail: string, idx?: number) => void} */
   const add = (rule, detail, idx) => issues.push({ rule, detail, excerpt: idx != null && idx >= 0 ? snip(text, idx) : '', index: idx ?? -1 });
 
   for (const w of BANNED_WORDS) for (const m of low.matchAll(new RegExp(`\\b${w}\\b`, 'g'))) add('banned word', w, m.index);
@@ -53,7 +64,7 @@ function check(text, wordCount, extra = {}) {
   const notbut = [...low.matchAll(/\bnot\b[^.!?\n]{1,60}?,\s*but\b/g), ...low.matchAll(/\b(it|that|this|he|she|i|they)\s+(wasn't|was not|isn't|is not|didn't|did not)\b[^.!?\n]{0,60}[.!?]\s+(it|that|this|he|she|i|they)\s+(was|is|did)\b/g)];
   for (const m of notbut) add('"not X, but Y" / "It wasn\'t X. It was Y."', 'state Y directly', m.index);
 
-  const who = ['i', 'she', 'he', 'they', ...(extra.names || []).map(n => n.toLowerCase().split(' ')[0])].map(esc).join('|');
+  const who = ['i', 'she', 'he', 'they', ...(extra.names || []).map(n => n.toLowerCase().split(' ')[0] ?? n)].map(esc).join('|');
   for (const m of low.matchAll(new RegExp(`\\b(${who}) felt (a |an )?(sad|happy|angry|afraid|scared|relieved|guilty|anxious|nervous|grateful|lonely|ashamed|proud|warm|cold|hollow|empty)\\w*`, 'g'))) add('named emotion', "show it instead of 'felt X'", m.index);
   for (const h of HEDGES) {
     const hits = [...low.matchAll(new RegExp(`\\b${h}\\b`, 'g'))];
@@ -62,21 +73,22 @@ function check(text, wordCount, extra = {}) {
   }
   const endings = /(y|ed|ing|ful|less|ous|ent|ant|ish|al|ic)$/;
   for (const m of prose.matchAll(/\b(\w+), (\w+),? and (\w+)\b/g)) {
-    const xs = [m[1], m[2], m[3]];
-    if (xs.every(x => endings.test(x.toLowerCase()) || x.length <= 6) && /^\p{Ll}/u.test(m[1])) add('possible reflexive triplet', m[0], text.indexOf(m[0]));
+    const xs = [m[1] ?? '', m[2] ?? '', m[3] ?? ''];
+    if (xs.every(x => endings.test(x.toLowerCase()) || x.length <= 6) && /^\p{Ll}/u.test(xs[0] ?? '')) add('possible reflexive triplet', m[0], text.indexOf(m[0]));
   }
   for (const m of low.matchAll(/\b(what did (it|that|this) mean|could (she|i|he|they) trust)\b[^?]*\?/g)) add('rhetorical question in narration', m[0].slice(0, 40), m.index);
 
   const sents = prose.split(/(?<=[.!?…])["”’)]*\s+/).map(s => s.trim()).filter(Boolean);
   for (let i = 0; i + 2 < sents.length; i++) {
     const w = sents.slice(i, i + 3).map(s => (s.split(/\s+/)[0] || '').toLowerCase().replace(/^["“‘']+/, ''));
-    if (w[0] && w[0] === w[1] && w[1] === w[2]) add('three sentences in a row start the same', w[0], text.indexOf(sents[i].slice(0, 40)));
+    if (w[0] && w[0] === w[1] && w[1] === w[2]) add('three sentences in a row start the same', w[0], text.indexOf((sents[i] ?? '').slice(0, 40)));
   }
   const paras = prose.split(/\n\s*\n/).map(p => p.trim()).filter(p => p && p !== '* * *');
-  const pron = new Set(['she', 'he', 'i', 'they', ...(extra.names || []).map(n => n.toLowerCase().split(' ')[0])]);
+  const pron = new Set(['she', 'he', 'i', 'they', ...(extra.names || []).map(n => n.toLowerCase().split(' ')[0] ?? n)]);
   for (let i = 0; i + 1 < paras.length; i++) {
-    const a = paras[i].split(/\s+/)[0] || '', b = paras[i + 1].split(/\s+/)[0] || '';
-    if (a && a === b && pron.has(a.toLowerCase())) add('consecutive paragraphs start with the same name/pronoun', a, text.indexOf(paras[i + 1].slice(0, 40)));
+    const pa = paras[i] ?? '', pb = paras[i + 1] ?? '';
+    const a = pa.split(/\s+/)[0] || '', b = pb.split(/\s+/)[0] || '';
+    if (a && a === b && pron.has(a.toLowerCase())) add('consecutive paragraphs start with the same name/pronoun', a, text.indexOf(pb.slice(0, 40)));
   }
   const boxes = (text.match(/^\s*┌/gm) || []).length + countSystemBlocks(text);
   if (boxes > 2) add('too many System windows', `${boxes} windows, max 2`);
@@ -85,12 +97,14 @@ function check(text, wordCount, extra = {}) {
   return issues.filter(i => { const k = `${i.rule}|${i.detail}|${i.excerpt}`; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
+/** @param {string} text */
 function countSystemBlocks(text) {
   let n = 0, inBlock = false;
   for (const l of text.split('\n')) { const b = /^\s*>/.test(l); if (b && !inBlock) n++; inBlock = b; }
   return n;
 }
 
+/** @param {Issue[]} issues */
 function summarize(issues) {
   if (!issues.length) return 'No mechanical style issues found.';
   return issues.map(i => `- ${i.rule}: ${i.detail}${i.excerpt ? ` — “${i.excerpt}”` : ''}`).join('\n');
