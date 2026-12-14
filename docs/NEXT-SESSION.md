@@ -50,8 +50,9 @@ E2E restart tests: kill the whole process tree (`taskkill /T /F`).
 Known ComfyUI quirk (ADR 019): upscaler + Z-Image in one workflow froze ComfyUI 0.44; upscale in a separate job after `/free`.
 
 ## Open from the 1.1.0 round
-- **KoboldCpp has not been tried for real**: it needs the author's OK to download `koboldcpp.exe` (about 660 MB,
-  NVIDIA build). Unit tests use a fake. Ask first, then test start, writing, swap with Ollama and stop.
+- **KoboldCpp tried for real (#59)**: the author has KoboldCpp 1.126.2 in `E:\KoboldCpp` (Rocinante-X-12B Q5_K_M in
+  its `models` folder, plus a start script). Inkwright now finds it; qwen3:14b in Ollama directed, Rocinante in
+  KoboldCpp wrote, swap and stop worked; a chapter came out at about 3,540 words (target 2,500–3,500) in about 5 min.
 - **Overnight "works weirdly"**: fixed what was found (ignored plan cards, landed drafts counted again, unclear
   labels). Ask the author what exactly felt weird if it still does.
 - Live check on this PC (2026-12-14, temp copy of the sample novel): qwen3:14b outlined 12 chapters in 160 s;
