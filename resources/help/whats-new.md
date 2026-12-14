@@ -1,6 +1,7 @@
 # What's new
 
 ## 1.1.0
+- **Full-length chapters from the local writer**: the local model often stopped after one token when the text before it ended with a finished sentence, so many parts of a draft came back empty and chapters were a third of their length. Now it writes on, a part that stops early is continued, a part that runs far over is cut at a paragraph break, and the scene planner is told your chapter length. In a test on a 12 GB card a chapter went from 1,159 to 2,622 words (target 2,500–3,500).
 - **Pick who writes, once**: at the top of **Write next**, choose Claude or your local writer; **Write chapter** does the rest, and a local draft opens for review as soon as it is ready. KoboldCpp now writes everything the local writer writes, not just the overnight run.
 - **A local model can plan the scenes too**: with the local writer, the scene cards can come from Claude, the same local model, another Ollama model or KoboldCpp's model. Different models are swapped on the graphics card by themselves.
 - **The local writer follows your chapter plan**: its drafts (and the overnight run) now take the next card of your chapter plan, one card per chapter. Before, they ignored the plan.

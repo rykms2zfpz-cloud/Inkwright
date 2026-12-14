@@ -79,7 +79,7 @@ function deps(o = {}) {
       model: 'nemo:12b',
       direct: async () => o.plan || PLAN,
       phase: async role => { if (role !== current) log.push(role); current = role; return { swapped: true, ms: 1500, role, model: role === 'writer' ? 'nemo:12b' : 'qwen3:8b' }; },
-      write: async () => { assert.equal(current, 'writer', 'the writer runs only in the writer phase'); log.push('w'); return 'They talked until dawn. '.repeat(60); },
+      write: async () => { assert.equal(current, 'writer', 'the writer runs only in the writer phase'); log.push('w'); return 'They talked until dawn. '.repeat(125); },
       helper: async () => { assert.equal(current, 'helper', 'the helper runs only in the helper phase'); log.push('h'); return o.risk ? { minorRisk: o.risk } : { minorRisk: 'none' }; },
     },
   };

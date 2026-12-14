@@ -57,7 +57,7 @@ function wrap(template, system, user, prefill) {
  * Builds one beat's prompt.
  * @param {{ rules?: string, card?: string, nextBeat?: string, codex?: { name: string, text: string }[], summary?: string,
  *   exemplars?: string[], recent?: string, template?: string, numCtx?: number, generate?: number }} o
- * @returns {{ prompt: string, tokens: number, prefill: string, sections: Record<string, number>, dropped: string[] }}
+ * @returns {{ prompt: string, tokens: number, prefill: string, lead: string, sections: Record<string, number>, dropped: string[] }}
  */
 function build(o) {
   const numCtx = o.numCtx || 16384;
@@ -97,7 +97,12 @@ function build(o) {
 
   // The last paragraph of the recent prose is pre-filled; an empty one (a new scene) leaves the turn open.
   const paras = parts.recent.split(/\n\s*\n/);
-  const prefill = (o.recent && /\n\s*\n\s*$/.test(o.recent)) ? '' : (paras.pop() || '');
+  const last = (o.recent && /\n\s*\n\s*$/.test(o.recent)) ? '' : (paras.pop() || '');
+  // A finished paragraph gets a paragraph break after it: pre-filled as it is, local models take the finished
+  // sentence as the end of their turn and stop at once (an empty beat; live check 2026-12-14). `lead` is that break,
+  // which the caller puts in front of the model's text.
+  const lead = last.trim() && /[.!?…]["'’”)\]*]*\s*$/.test(last) ? '\n\n' : '';
+  const prefill = last.replace(/\s+$/, lead ? '' : last.match(/\s+$/)?.[0] || '') + lead;
   const before = (o.recent && /\n\s*\n\s*$/.test(o.recent)) ? parts.recent : paras.join('\n\n');
   const sec = (/** @type {string} */ title, /** @type {string} */ body) => body.trim() ? `## ${title}\n${body.trim()}\n\n` : '';
   const user = sec("The author's own writing (match this voice and rhythm, not the content)", parts.exemplars)
@@ -110,7 +115,7 @@ function build(o) {
   /** @type {Record<string, number>} */
   const sections = {};
   for (const k of ORDER) sections[k] = estTokens(parts[k]);
-  return { prompt, tokens: estTokens(prompt), prefill, sections, dropped };
+  return { prompt, tokens: estTokens(prompt), prefill, lead, sections, dropped };
 }
 
 const clamp = (/** @type {number} */ n, /** @type {number} */ a, /** @type {number} */ b) => Math.max(a, Math.min(b, n));
