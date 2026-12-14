@@ -34,12 +34,15 @@ function matches(a, b) {
 const same = (x, y) => x.length === y.length && x.every((l, i) => l === y[i]);
 
 /**
- * diff3 on lines. Returns the chunks, the merged text when there is no conflict, and the number of conflicts.
- * @param {string} base @param {string} mine @param {string} theirs
+ * diff3 on paragraphs (or on lines with `lines`: the planning documents, ADR 043, where a list is one paragraph).
+ * Returns the chunks, the merged text when there is no conflict, and the number of conflicts.
+ * @param {string} base @param {string} mine @param {string} theirs @param {{ lines?: boolean }} [opts]
  * @returns {{ chunks: Chunk[], conflicts: number, text: string | null }}
  */
-function merge3(base, mine, theirs) {
-  const B = paras(base), A = paras(mine), T = paras(theirs);
+function merge3(base, mine, theirs, { lines = false } = {}) {
+  const sep = lines ? '\n' : SEP;
+  const split = (/** @type {string} */ t) => (lines ? String(t).replace(/\r\n/g, '\n').split('\n') : paras(t));
+  const B = split(base), A = split(mine), T = split(theirs);
   const ma = matches(B, A), mt = matches(B, T);
   /** @type {Chunk[]} */
   const chunks = [];
@@ -57,21 +60,21 @@ function merge3(base, mine, theirs) {
     else if (same(t, b) || same(a, t)) keep(a);
     else if (b.length === a.length && b.length === t.length) {
       // the same number of paragraphs on all sides: decide paragraph by paragraph, so neighbouring edits don't clash
-      b.forEach((x, n) => { const y = a[n] ?? '', z = t[n] ?? ''; if (y === x) keep([z]); else if (z === x || y === z) keep([y]); else chunks.push(conflict([x], [y], [z])); });
-    } else chunks.push(conflict(b, a, t));
+      b.forEach((x, n) => { const y = a[n] ?? '', z = t[n] ?? ''; if (y === x) keep([z]); else if (z === x || y === z) keep([y]); else chunks.push(conflict([x], [y], [z], sep)); });
+    } else chunks.push(conflict(b, a, t, sep));
     i = s; j = ja; k = kt;
   }
   const conflicts = chunks.filter(c => c.kind === 'conflict').length;
-  return { chunks, conflicts, text: conflicts ? null : resolve(chunks, []) };
+  return { chunks, conflicts, text: conflicts ? null : resolve(chunks, [], sep) };
 }
 
-/** @param {string[]} b @param {string[]} a @param {string[]} t @returns {Chunk} */
-function conflict(b, a, t) {
-  return { kind: 'conflict', base: b.join(SEP), mine: a.join(SEP), theirs: t.join(SEP), baseParas: b, mineParas: a, theirsParas: t };
+/** @param {string[]} b @param {string[]} a @param {string[]} t @param {string} sep @returns {Chunk} */
+function conflict(b, a, t, sep) {
+  return { kind: 'conflict', base: b.join(sep), mine: a.join(sep), theirs: t.join(sep), baseParas: b, mineParas: a, theirsParas: t };
 }
 
-/** The text with one choice per conflict, in order ('both' = mine, a blank line, theirs). @param {Chunk[]} chunks @param {Choice[]} choices */
-function resolve(chunks, choices) {
+/** The text with one choice per conflict, in order ('both' = mine, then theirs). @param {Chunk[]} chunks @param {Choice[]} choices @param {string} [sep] */
+function resolve(chunks, choices, sep = SEP) {
   /** @type {string[]} */
   const out = [];
   let n = 0;
@@ -82,7 +85,7 @@ function resolve(chunks, choices) {
     else if (pick === 'theirs') out.push(...c.theirsParas);
     else out.push(...c.mineParas, ...c.theirsParas);
   }
-  return out.join(SEP);
+  return out.join(sep);
 }
 
 /** @typedef {{ rel: string, baseId: string, mineId: string, theirsHash: string, date: string }} Pending */

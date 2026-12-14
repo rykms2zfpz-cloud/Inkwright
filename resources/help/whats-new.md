@@ -1,5 +1,9 @@
 # What's new
 
+## 1.2.1
+- **Fixed: editing the Story Bible**: typing in the Write view could break its tables into one line and add `>` marks to quotes; what you saw no longer matched the file. Tables now stay tables, quotes stay quotes, and a file the Write view can't keep exactly opens in the Markdown view. Headings in the editor are real headings again.
+- **Fixed: your Story Bible edits stay**: the planning session used to rewrite the Story Bible, Style Guide and Series Planning from its own notes. It now merges its changes into your file and keeps your lines; the Planner shows the real file.
+
 ## 1.2.0
 - **Story so far**: once an arc is finished, your local model sums it up in one paragraph, and the whole book in a longer one (Roadmap › *Story so far…*). The director reads these instead of one line per chapter, so long serials stay small enough for it. They update by themselves after a chapter lands, and only what changed is redone.
 - **Compare versions side by side**: in History, click a saved step and press **Compare with the version before** or **Compare with the text now**. The older text is on the left, the newer on the right, with the changed words marked and unchanged paragraphs folded.

@@ -350,8 +350,11 @@ function inject(text, n, content, /** @type {{ placeholder?: string, table?: boo
     let sep = -1; local.forEach((l, i) => { if (l.startsWith('|--') || l.startsWith('|---')) sep = i; });
     if (sep >= 0) { lines.splice(a + sep + 1, 0, ...content); return lines.join('\n'); }
   }
-  let at = b; while (at > a && !lines[at - 1].trim()) at--;
-  lines.splice(at, 0, '', ...content);
+  let at = b; while (at > a && !(lines[at - 1] ?? '').trim()) at--;
+  // a list item after a list item joins that list (a blank line would split it, and editors show the gap)
+  const item = (/** @type {string | undefined} */ l) => /^\s*([-*]|\d+[.)])\s/.test(l || '');
+  if (item(lines[at - 1]) && item(content[0])) lines.splice(at, 0, ...content);
+  else lines.splice(at, 0, '', ...content);
   return lines.join('\n');
 }
 
@@ -513,7 +516,7 @@ function writeDocs(novel, s, { final = false, summary = 'Updated by the planning
     // An adopted novel's own documents stay untouched until planning finishes; then they move to Reference Material.
     if (s.adopted && !final) { novel.writeData(`planning-preview/${rel}`, text); continue; }
     if (s.adopted && final && novel.exists(rel) && !novel.exists(`Reference Material/Before Inkwright/${rel}`)) novel.writeRaw(`Reference Material/Before Inkwright/${rel}`, novel.read(rel));
-    novel.write(rel, text, 'planning', summary);
+    novel.write(rel, keepAuthorEdits(novel, rel, text, s.adopted && final), 'planning', summary);
   }
   novel.writeData('brief.md', brief(s));
   novel.write('Negative Prompt Sheet.md', negativeSheet(s), 'planning', 'Updated by the planning session');
@@ -523,6 +526,36 @@ function writeDocs(novel, s, { final = false, summary = 'Updated by the planning
   const se = range('targets.sentence'); if (se) Object.assign(patch, { sentenceMin: se[0], sentenceMax: se[1] });
   const ol = range('targets.oneliners'); if (ol) Object.assign(patch, { oneLinerMin: ol[0], oneLinerMax: ol[1] });
   if (Object.keys(patch).length) novel.saveSettings(patch);
+}
+
+/**
+ * The author may edit Story Bible.md, Style Guide.md and Series Planning.md by hand (ADR 043). The planning session
+ * then merges its update into their file: base = its own last rendering (`.margin/inkwright/planning-base/`, else its
+ * newest 'planning' step in History), mine = the file now, theirs = the new rendering. Where both changed the same paragraph the author's text wins; the plan's
+ * version is still recorded in History. Returns the text to write.
+ * @param {any} novel @param {string} rel @param {string} text @param {boolean} adoptedFinal
+ */
+function keepAuthorEdits(novel, rel, text, adoptedFinal) {
+  const saved = novel.readData(`planning-base/${rel}`);
+  novel.writeData(`planning-base/${rel}`, text);   // the next update merges against this pure rendering
+  if (adoptedFinal || !novel.exists(rel)) return text;
+  const now = novel.read(rel);
+  const last = saved ? null : [...novel.versions()].reverse().find((/** @type {any} */ v) => v.path === rel && v.kind === 'planning');
+  const base = saved || (last ? novel.versionText(last) : null);
+  if (base == null || base === now || now === text) return text;
+  const m3 = require('./merge3.cjs');
+  const r = m3.merge3(base, now, text, { lines: true });
+  if (r.text != null) return r.text;
+  novel.record(rel, text, 'planning', 'The planning session’s version (your edits to the same lines were kept)', [0, 0]);
+  return m3.resolve(r.chunks, r.chunks.filter(c => c.kind === 'conflict').map(() => /** @type {'mine'} */ ('mine')), '\n');
+}
+
+/** What the Planner shows for a document: the file as it is (with the author's edits), or the preview while an adopted novel is still being planned. @param {any} novel @param {string} doc */
+function preview(novel, doc) {
+  const s = novel.load('setup.json', null);
+  const rel = `${doc}.md`;
+  if (s?.adopted && !s.done) return novel.readData(`planning-preview/${rel}`) || render(doc, s);
+  return novel.exists(rel) ? novel.read(rel) : render(doc, s);
 }
 
 function finish(novel) {
@@ -557,4 +590,4 @@ function adoptMessage(novel) {
   return m + `${ch.length} chapters exist in total.`;
 }
 
-module.exports = { system, schema, fresh, message, apply, turn, answerAction, referenceCheck, render, brief, negativeSheet, writeDocs, finish, syncRoadmap, summary, digest, adoptMessage, openIn, upsert, set };
+module.exports = { preview, keepAuthorEdits, system, schema, fresh, message, apply, turn, answerAction, referenceCheck, render, brief, negativeSheet, writeDocs, finish, syncRoadmap, summary, digest, adoptMessage, openIn, upsert, set };
