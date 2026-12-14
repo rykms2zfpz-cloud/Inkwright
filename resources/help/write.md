@@ -11,7 +11,7 @@ The editor, with your chapters on the left and tools on the right.
 - **Write next:** the AI writes the next chapter from your plan.
 - **Style:** checks like "show, don't tell", repetition and typos, highlighted in the text.
 - **Notes:** notes on a passage.
-- **History:** every saved step; restore any of them.
+- **History:** every saved step; restore any of them. Click a step, then **Compare with the version before** or **Compare with the text now** to see the two versions side by side: removed words are struck out on the left, added words are marked on the right, and unchanged paragraphs fold away.
 - **Muse:** brainstorm with the AI.
 - **Agent:** let Claude make changes across many files. It works on a copy; you accept or reject each changed file before anything is saved.
 

@@ -70,3 +70,41 @@ export function diffCount(blocks) {
   }
   return { added, removed };
 }
+
+/**
+ * @typedef {{ op: '=' | '-' | '+', t: string }} Part
+ * @typedef {{ kind: 'same' | 'changed' | 'removed' | 'added' | 'fold', left: Part[], right: Part[], count?: number }} Row
+ */
+
+/**
+ * Two versions side by side (ADR 040): one row per paragraph, the older version on the left, the newer on the right.
+ * A changed paragraph shows its removed words on the left and its added words on the right. Empty lines are skipped.
+ * @param {string} before @param {string} after @returns {Row[]}
+ */
+export function sideBySide(before, after) {
+  /** @type {Row[]} */
+  const rows = [];
+  for (const b of diffBlocks(before, after)) {
+    if (b.kind === 'same') { if (b.text?.trim()) rows.push({ kind: 'same', left: [{ op: '=', t: b.text }], right: [{ op: '=', t: b.text }] }); }
+    else if (b.kind === 'removed') { if (b.text?.trim()) rows.push({ kind: 'removed', left: [{ op: '-', t: b.text }], right: [] }); }
+    else if (b.kind === 'added') { if (b.text?.trim()) rows.push({ kind: 'added', left: [], right: [{ op: '+', t: b.text }] }); }
+    else {
+      const parts = b.parts || [];
+      rows.push({ kind: 'changed', left: parts.filter(p => p.op !== '+'), right: parts.filter(p => p.op !== '-') });
+    }
+  }
+  return rows;
+}
+
+/** Folds runs of unchanged rows into one "fold" row, keeping one row of context next to each change. @param {Row[]} rows */
+export function foldRows(rows) {
+  const keep = rows.map((r, i) => r.kind !== 'same' || [i - 1, i + 1].some(k => rows[k] && rows[k].kind !== 'same'));
+  /** @type {Row[]} */
+  const out = [];
+  rows.forEach((r, i) => {
+    if (keep[i]) { out.push(r); return; }
+    const last = out.at(-1);
+    if (last?.kind === 'fold') last.count = (last.count || 0) + 1; else out.push({ kind: 'fold', count: 1, left: [], right: [] });
+  });
+  return out;
+}
