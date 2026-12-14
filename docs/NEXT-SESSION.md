@@ -1,4 +1,4 @@
-# Next session: after 1.0.1 and its review (updated 2026-12-07)
+# Next session: 1.1.0 work merged, not released (updated 2026-12-14)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -40,13 +40,25 @@
 | 1.0 work | reference-picture scenes with FLUX.2 [klein] 4B (ADR 029, #35), first-start check of the programs on this PC with one-click winget installs (ADR 030, #36), Story graph + Obsidian notes in `Story Notes/` (ADR 031, #37), dead-code cleanup (#38), design touch-up (#39), setup check reads `extra_model_paths.yaml` (#40) |
 | Release | **1.0.1** on GitHub Releases (unsigned NSIS installer): downloads in their own job lane, the tour offered first, downloads ask first, dev copies use the taskbar id `app.inkwright.dev` (ADR 032, #43). 1.0.0 was Installed fresh on the author's PC; the old profile was renamed, not deleted |
 | After the 1.0.1 review | agent works on a copy + review of every changed file (ADR 033, #45); minisign check of `latest.yml` before installing an update, active once `resources/update-key.pub` exists (ADR 034, #46); strict types for guard, minorGate and the Ollama provider (#47); README for 1.0 + GitHub description/topics (#48); release build in CI on `v*` tags into a draft release, manual run = dry run (#49); 45 merged branches deleted |
-| Tests | about 460 unit tests, 50 E2E (+ `npm run perf`), `npm run check` green |
+| 1.1.0 (merged, **not released**; `package.json` 1.1.0) | from the author's list `E:\Test Programs\Improvements for Inkwright.txt` (2026-12-14): steer a brainstorm ("8 more this way", ADR 035, #52); rename a novel from the Library ✎, folder too if it still has its default name (#53); KoboldCpp managed by Inkwright: download from GitHub with a SHA-256 check, uses Ollama's GGUF files, started and stopped like the other models (ADR 036, #54); "Who writes / who plans the scenes" for Write chapter and overnight, the local director (Ollama model or KoboldCpp), drafts follow the next plan card (ADR 037, #55); whole-book outline, Claude or a local model, turned into chapter cards (ADR 038, #56); local writer: no empty beats, short beats continued, long beats trimmed, chapter length in the director prompt (#57) |
+| Tests | about 480 unit tests, 52 E2E (+ `npm run perf`), `npm run check` green |
 | This PC | Ollama 0.40 (mistral-nemo:12b, qwen3:14b, cydonia 24B); ComfyUI 0.44.0 at `E:/StableDiffusion/ComfyUI` (+ models from `E:/StableDiffusion/sd-webui-forge-neo/models` through `extra_model_paths.yaml`: Z-Image Turbo GGUF, Juggernaut XL, Nova Anime XL, Wan 2.2 i2v, upscalers); FLUX.2 klein 4B + flux2-vae in ComfyUI's own models folder (klein works with the `qwen3_4b_fp8_scaled` text encoder); Claude Code is the copy inside the Claude desktop app, and on its own it is **not signed in** (the wizard's "Sign in with Claude" does it) |
 
 Live checks: a temporary `test/e2e/zz-live.e2e.mjs` (temp profile, sample novel), or a node script in the scratchpad
 that calls the electron/ modules (see ADR 029 for the reference-scene check). Delete temporary specs before committing.
 E2E restart tests: kill the whole process tree (`taskkill /T /F`).
 Known ComfyUI quirk (ADR 019): upscaler + Z-Image in one workflow froze ComfyUI 0.44; upscale in a separate job after `/free`.
+
+## Open from the 1.1.0 round
+- **KoboldCpp has not been tried for real**: it needs the author's OK to download `koboldcpp.exe` (about 660 MB,
+  NVIDIA build). Unit tests use a fake. Ask first, then test start, writing, swap with Ollama and stop.
+- **Overnight "works weirdly"**: fixed what was found (ignored plan cards, landed drafts counted again, unclear
+  labels). Ask the author what exactly felt weird if it still does.
+- Live check on this PC (2026-12-14, temp copy of the sample novel): qwen3:14b outlined 12 chapters in 160 s;
+  qwen3:14b directing + mistral-nemo:12b writing gave 2,622 words for a 2,500–3,500 target in 123 s, model swaps 3–16 s.
+- Releasing 1.1.0 (tag `v1.1.0`, CI builds a draft) is the author's decision.
+- The beat helper `pb.beats` keeps every beat between 400 and 700 words; fakes in tests must write over 60 % of that
+  or the writer is asked to carry on (extra calls).
 
 ## Left over from the 1.0.1 review
 - `pipeline.cjs` is not under `tsconfig.strict.json` yet: 168 strict errors of its own, and it pulls in roadmap,
