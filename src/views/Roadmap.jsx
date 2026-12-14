@@ -5,6 +5,7 @@ import { ReactFlow, Background, Controls, MiniMap, Handle, Position, useNodesSta
 import '@xyflow/react/dist/style.css';
 import { call } from '../api.js';
 const BookOutline = lazy(() => import('../components/BookOutline.jsx'));
+const StoryMemory = lazy(() => import('../components/StoryMemory.jsx'));
 
 const COLORS = { event: '#c0603a', thread: '#7a5bb5', character: '#2f7d6d', place: '#5a7d2f', item: '#b08a2a', lore: '#4a6fa5' };
 const LABEL = { event: 'Event', thread: 'Setup / mystery', character: 'Character', place: 'Place', item: 'Item', lore: 'Lore' };
@@ -40,6 +41,7 @@ export default function Roadmap({ ctx }) {
   const { notify, job, novel } = ctx;
   const [st, setSt] = useState(null);
   const [outlining, setOutlining] = useState(false);
+  const [memory, setMemory] = useState(false);
   const [sel, setSel] = useState(null);
   const [view, setView] = useState('graph');
   const [filter, setFilter] = useState('');
@@ -197,6 +199,10 @@ export default function Roadmap({ ctx }) {
               <p className="muted small">The chapter cards “Write chapter” follows, one per chapter.</p>
               <button data-tour="outline-open" onClick={() => setOutlining(true)}>Outline the whole book…</button>
               {outlining && <Suspense fallback={null}><BookOutline ctx={ctx} onClose={() => { setOutlining(false); load(); }} /></Suspense>}
+              <h3>Story so far</h3>
+              <p className="muted small">Arc and book summaries the director reads instead of every chapter.</p>
+              <button data-tour="memory-open" onClick={() => setMemory(true)}>Story so far…</button>
+              {memory && <Suspense fallback={null}><StoryMemory ctx={ctx} onClose={() => setMemory(false)} /></Suspense>}
               {(map.cards || []).length > 0 && <><h3>Chapter cards</h3>{map.cards.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map(c => <div key={c.id} className="small card-item"><b>{c.title}</b> {c.synopsis}</div>)}</>}
             </div>
           )}

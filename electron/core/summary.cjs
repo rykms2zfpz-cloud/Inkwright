@@ -17,7 +17,14 @@ const WITHHELD = 'Explicit chapter: its summary stays on this PC.';
 /** Keeps 1–6 sentences without sexual detail. @param {string} text */
 function clean(text) {
   const sentences = String(text || '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/).filter(s => s && !EXPLICIT.test(s));
-  return sentences.slice(0, 6).join(' ').trim();
+  return dropCutEnd(sentences).slice(0, 6).join(' ').trim();
+}
+
+/** A reply cut off by the token limit ends mid-sentence: drop that end, or mark a lone fragment as cut. @param {string[]} s */
+function dropCutEnd(s) {
+  const last = s[s.length - 1];
+  if (!last || /[.!?…"”’)]$/.test(last)) return s;
+  return s.length > 1 ? s.slice(0, -1) : [`${last}…`];
 }
 
 /**
@@ -28,7 +35,7 @@ function localSummarizer({ host, model, chat = require('../ai/providers/ollama.c
   return async (/** @type {string} */ text) => {
     if (!require('../ai/providers/ollama.cjs').isLocalHost(host)) throw appError('MATURE_REMOTE', 'Chapter summaries are written only on this PC (Ollama at http://127.0.0.1:11434).');
     if (!model || /(^|[:-])cloud$/i.test(model)) throw appError('MATURE_REMOTE', 'Pick a helper model downloaded to this PC for chapter summaries (Settings › AI).');
-    const out = await chat(host, { model, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: text }], options: { temperature: 0.2, num_ctx: 16384, num_predict: 400 }, signal });
+    const out = await chat(host, { model, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: text }], options: { temperature: 0.2, num_ctx: 16384, num_predict: 400 }, think: false, signal });
     return String(out || '').trim();
   };
 }
@@ -69,4 +76,4 @@ function forClaude(novel, log) {
   });
 }
 
-module.exports = { summarizeChapter, localSummarizer, forClaude, clean, SYSTEM, WITHHELD };
+module.exports = { summarizeChapter, localSummarizer, forClaude, clean, dropCutEnd, SYSTEM, WITHHELD };

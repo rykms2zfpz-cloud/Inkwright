@@ -16,3 +16,10 @@ Your story as a map: chapters, events and how they connect.
 - The chapter cards it replaces are kept: **Bring back the old cards** restores them.
 
 See also: [Write](write.md).
+
+## Story so far
+**Story so far…** (under *Chapter plan* on the right) shows a short summary of every finished arc and one of the whole book. Your helper model writes them on this PC from the chapter summaries (Settings › AI › helper model); nothing is sent anywhere.
+- An arc counts as finished once you have written a chapter after it. Arcs come from your plan (spans like “Chapters 1–25”); without arcs in the plan, every ten chapters count as one.
+- When the director plans the next chapter it reads the book summary and one paragraph per finished arc instead of one line per chapter, plus the last five chapters in full. That keeps a long serial small enough for it.
+- They update by themselves after a chapter lands, and only what changed is redone. If you change an older chapter, its arc is marked out of date until **Update the summaries** runs (or the next chapter lands).
+- Explicit chapters reach the helper only through their own local summary, and a summary that quotes an explicit chapter is kept on this PC only.
