@@ -90,9 +90,10 @@ export default function Write({ ctx }) {
       base.current = { rel: p.rel, hash };
       setSaveState('saved');
     } catch (e) {
-      if (e.code === 'FS_CONFLICT') {
-        // Changed elsewhere while the author typed: show that version; theirs is safe in History ("Conflict").
-        notify(e.message, 'error');
+      if (e.code === 'FS_CONFLICT' || e.code === 'FS_MERGED') {
+        // Changed elsewhere while the author typed: show that version (or the merged one, ADR 041); theirs is safe in
+        // History ("Conflict"), and a merge that needs the author waits in History › Merge.
+        notify(e.message, e.code === 'FS_MERGED' ? 'info' : 'error');
         const now = await call('novel.load', p.rel).catch(() => null);
         if (now) { base.current = { rel: p.rel, hash: now.hash }; if (relRef.current === p.rel && !pending.current) { setText(now.text); setLoaded(p.rel + ':' + Date.now()); } }
         setSaveState('saved');
@@ -252,7 +253,7 @@ export default function Write({ ctx }) {
               {cur === 'next' && <WriteNextPanel ctx={ctx} rel={isChapter ? rel : null} />}
               {cur === 'style' && <StylePanel flags={flags} lintIssues={lintIssues} stats={stats} prose={prose} onPick={pick} onFix={fix} onIgnore={ignore} enabled={highlight} setEnabled={setHighlight} />}
               {cur === 'notes' && <NotesPanel ctx={ctx} rel={rel} onPick={pickQuote} getSelection={selection} />}
-              {cur === 'history' && <HistoryPanel ctx={ctx} rel={rel} onRestored={() => open(rel)} />}
+              {cur === 'history' && <HistoryPanel ctx={ctx} rel={rel} stamp={loaded} onRestored={() => open(rel)} />}
               {cur === 'muse' && <MusePanel ctx={ctx} getSelection={selection} />}
               {cur === 'agent' && <AgentPanel ctx={ctx} />}
               {cur === 'codex' && <CodexPanel ctx={ctx} />}

@@ -33,3 +33,31 @@ test('History: compare a version with the one before and with the text now, side
     await expect(dlg.locator('pre')).toContainText('Tomas walked');
   } finally { await app.close(); }
 });
+
+test('History › Merge: a paragraph changed on both sides is settled in the Merge window (ADR 041)', async () => {
+  const dir = tempNovel();
+  const n = new Novel(dir);
+  const rel = 'Chapters/01 Arrival.md';
+  const base = '# Arrival\n\nOne.\n\nTwo.\n\nThree.\n';
+  n.write(rel, base, 'edit', 'Edited in Inkwright');
+  const { sha } = require('../../electron/core/novel.cjs');
+  const fs = require('fs');
+  fs.writeFileSync(n.abs(rel), base.replace('Two.', 'Two, changed in Margin.').replace('Three.', 'Three!'));
+  try { n.write(rel, base.replace('Two.', 'Two, my edit.').replace('One.', 'One!'), 'edit', 'x', { baseHash: sha(base) }); } catch { /* FS_CONFLICT expected */ }
+  const { app, page } = await launch({ novel: dir, width: 1600, height: 1000 });
+  try {
+    await page.locator('.files .file', { hasText: 'Arrival' }).first().click();
+    await page.getByRole('tab', { name: 'History' }).or(page.getByRole('button', { name: 'History' })).first().click();
+    await expect(page.locator('[data-tour="merge-open"]')).toContainText('one paragraph was changed on both sides');
+    await page.locator('[data-tour="merge-open"]').getByRole('button', { name: 'Merge…' }).click();
+    const dlg = page.getByRole('dialog', { name: 'Merge this chapter' });
+    await expect(dlg.locator('.merge-conflict')).toHaveCount(1);
+    await expect(dlg.locator('.merge-base')).toContainText('Two.');
+    await dlg.getByLabel('Keep both (yours first)').check();
+    await dlg.getByRole('button', { name: 'Save the merged chapter' }).click();
+    await expect(dlg).toHaveCount(0);
+    await expect(page.locator('[data-tour="merge-open"]')).toHaveCount(0);
+    await expect.poll(() => fs.readFileSync(n.abs(rel), 'utf8')).toBe('# Arrival\n\nOne!\n\nTwo, my edit.\n\nTwo, changed in Margin.\n\nThree!\n');
+    await expect(page.locator('.hist-item', { hasText: 'Merged by the author' })).toHaveCount(1);
+  } finally { await app.close(); }
+});
