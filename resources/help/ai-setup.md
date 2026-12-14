@@ -38,7 +38,19 @@ Settings › AI › **Recommend models for my PC** reads your graphics card and 
 **Voice bake-off** compares 2–4 models on this PC. Each writes the same scene twice with the same settings. You read the samples in pairs without knowing which model wrote which (keys **A**, **B**, **T** for a tie). At the end the names show, with a rating that builds up over all your bake-offs and the prose-check numbers. **Use … as the writer** switches to the winner. Everything stays on your PC.
 
 ## KoboldCpp (optional)
-If you run KoboldCpp, tick **KoboldCpp writes the prose** under *Write with KoboldCpp instead*. Start KoboldCpp with your model file first (address `http://127.0.0.1:5001`) and pick the chat template that matches the model. KoboldCpp stops repeated phrases (DRY), makes the wording less predictable (XTC) and bans typical AI phrases while it writes. Ollama still runs the helper and is emptied while KoboldCpp writes. Explicit scenes only go to a KoboldCpp on this PC.
+KoboldCpp is a second program that runs a model on your graphics card, like Ollama. With the same model it writes better prose, because it can stop repeated phrases (DRY), make the wording less predictable (XTC) and ban typical AI phrases while it writes. Ollama still runs the helper that checks scenes.
+
+How to use it (Settings › AI, *Write with KoboldCpp instead*):
+1. Tick **KoboldCpp writes the prose**.
+2. **Get KoboldCpp**: press **Download for NVIDIA** (about 660 MB; for GeForce/RTX cards) or **Other graphics card** (about 90 MB). Inkwright asks first, downloads it from KoboldCpp's own GitHub page into its own folder and checks the file. If you already have koboldcpp.exe, pick it with **I already have koboldcpp.exe…**.
+3. **Pick its model**: the list shows the models you already downloaded in Ollama; KoboldCpp can run the same files, so there is nothing more to download. Or pick any other `.gguf` file. The chat template is set from the model's name (change it under *More settings* if the prose looks wrong).
+4. That's all. When the local writer starts (a draft, or the overnight run), Inkwright starts KoboldCpp with that model, waits until it has loaded (a minute or two the first time), and stops it again whenever Ollama needs the graphics card (the helper's checks, or a director on this PC). **Start it now to test** tries it once.
+
+*More settings*: the address (`http://127.0.0.1:5001`), context size (16,384 tokens suits 12B models on a 12 GB card), and the graphics card type.
+
+Prefer to start KoboldCpp yourself? Pick **I start KoboldCpp myself** as the model, start koboldcpp.exe, pick your .gguf in its window and press **Launch**. Inkwright then uses it and never stops it.
+
+Explicit scenes only go to a KoboldCpp on this PC.
 
 ## Which one?
 - Planning, checks and notes: Claude is best.

@@ -98,7 +98,7 @@ function cardText(s, i, n) {
  * @param {{ note?: string, pending?: any[] }} opts
  * @param {{ direct: (o: any) => Promise<any>, write: (req: any) => Promise<string>, helper?: (t: string) => Promise<any>, model: string,
  *   template?: string, signal?: AbortSignal, onStage?: (msg: string) => void, onContext?: (c: any) => void, checkpoint?: { load: () => any, save: (s: any) => void },
- *   phase?: (role: 'writer' | 'helper') => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
+ *   phase?: (role: 'writer' | 'helper' | 'director') => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
  */
 async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   const { direct, write, helper, model, signal, onStage } = deps;
@@ -113,6 +113,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   return writeScenes(plan);
 
   async function makePlan() {
+  await deps.phase?.('director');
   onStage?.('Planning the scenes');
   const prompt = [`Plan chapter ${ctx.nextNumber} of "${ctx.title}".`, `WRITING BRIEF:\n${pb.head(ctx.brief, 6000)}`, `WHAT HAS HAPPENED SO FAR:\n${ctx.logText || '(nothing yet: this is the first chapter)'}`,
     note.trim() && `AUTHOR'S NOTE FOR THIS CHAPTER: ${note.trim()}`,
@@ -225,9 +226,10 @@ function koboldWriter({ host, generate, onToken }) {
  * mode, both behind claudeGuard), the writer and helper on this PC's Ollama, one model loaded at a time.
  * The inject object is for tests.
  * @param {any} s settings
- * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, unloadAll?: (host: string) => Promise<string[]>, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: (t: string) => void, onContext?: (c: any) => void, signal?: AbortSignal }} [inject]
+ * `kobold` is the KoboldCpp runner (ADR 036); `localDirector` says the director runs on this PC's Ollama (not Claude).
+ * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, unloadAll?: (host: string) => Promise<string[]>, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: (t: string) => void, onContext?: (c: any) => void, signal?: AbortSignal, kobold?: any, localDirector?: boolean }} [inject]
  */
-function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStage, onSwap, onToken, onContext, signal } = {}) {
+function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStage, onSwap, onToken, onContext, signal, kobold, localDirector } = {}) {
   const host = s.ollamaHost;
   if (s.writerBackend === 'koboldcpp') {
     // KoboldCpp holds the writer; Ollama only runs the helper, and is emptied while KoboldCpp writes (one model on the card)
@@ -235,14 +237,31 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
     const residency = require('../ai/residency.cjs');
     const ensureH = ensure || residency.ensureOnly;
     const free = unloadAll || residency.unloadAll;
+    // A KoboldCpp model picked in Settings means Inkwright runs KoboldCpp itself: started for the writer, stopped
+    // whenever Ollama needs the card. Without one, KoboldCpp is the author's own and is left alone.
+    const managed = !!s.koboldModel;
+    const kr = managed ? (kobold || require('../ai/koboldRun.cjs').shared()) : null;
+    const kHost = s.koboldHost || 'http://127.0.0.1:5001';
+    const name = managed ? require('path').basename(String(s.koboldModel)) : 'KoboldCpp';
+    const stopKobold = async () => { if (kr && await kr.stop(kHost)) { onStage?.('Stopped KoboldCpp to free the graphics card'); return true; } return false; };
     return {
-      model: 'KoboldCpp', template: s.koboldTemplate === 'chatml' ? 'chatml' : 'mistral', signal, onStage, onContext,
-      phase: async (/** @type {'writer'|'helper'} */ role) => {
+      model: managed ? `KoboldCpp (${name})` : 'KoboldCpp', template: s.koboldTemplate === 'chatml' ? 'chatml' : 'mistral', signal, onStage, onContext,
+      phase: async (/** @type {'writer'|'helper'|'director'} */ role) => {
         const t = Date.now();
-        if (role === 'helper' && helperModel) { const r = await ensureH(host, helperModel, { onStage }); return { swapped: r.loadedMs > 0 || r.unloaded.length > 0, ms: Date.now() - t, role, model: helperModel, gpu: r.gpu }; }
+        if (role === 'director') {
+          // a director on this PC's Ollama needs the card; Claude doesn't
+          const stopped = localDirector ? await stopKobold() : false;
+          return { swapped: stopped, ms: Date.now() - t, role, model: localDirector ? (s.directorModel || s.ollamaModel) : 'Claude', gpu: null };
+        }
+        if (role === 'helper' && helperModel) {
+          const stopped = await stopKobold();
+          const r = await ensureH(host, helperModel, { onStage });
+          return { swapped: stopped || r.loadedMs > 0 || r.unloaded.length > 0, ms: Date.now() - t, role, model: helperModel, gpu: r.gpu };
+        }
         const gone = await free(host);
         if (gone.length) onStage?.(`Freed the card for KoboldCpp (unloaded ${gone.join(', ')})`);
-        return { swapped: gone.length > 0, ms: Date.now() - t, role, model: 'KoboldCpp', gpu: null };
+        const k = kr ? await kr.ensure({ exe: s.koboldExe, model: s.koboldModel, host: kHost, contextsize: Number(s.koboldContext) || NUM_CTX, gpu: s.koboldGpu || 'cuda', onStage, signal }) : null;
+        return { swapped: gone.length > 0 || !!k?.started, ms: Date.now() - t, role, model: 'KoboldCpp', gpu: null };
       },
       direct: async (/** @type {any} */ o) => (await (complete || require('../ai/llm.cjs').complete)({ ...o, onStage })).value,
       write: koboldWriter({ host: s.koboldHost || 'http://127.0.0.1:5001', generate, onToken }),

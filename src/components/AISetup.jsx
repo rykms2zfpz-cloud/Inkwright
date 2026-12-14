@@ -145,19 +145,60 @@ function LocalModels({ ctx }) {
   );
 }
 
-/** Optional: KoboldCpp writes the prose (DRY, XTC and the slop-phrase ban); Ollama keeps the helper. */
+/**
+ * Optional: KoboldCpp writes the prose (DRY, XTC and the slop-phrase ban); Ollama keeps the helper. Inkwright can get
+ * KoboldCpp, run it with a model Ollama already has, and start and stop it by itself (ADR 036).
+ */
 function KoboldBox({ ctx }) {
-  const { settings, saveSettings, notify } = ctx;
+  const { settings, saveSettings, notify, job, bgJob } = ctx;
   const [st, setSt] = useState(null);
+  const [own, setOwn] = useState(false);
   const on = settings.writerBackend === 'koboldcpp';
   const check = () => call('kobold.status').then(setSt).catch(e => notify(e.message, 'error'));
-  useEffect(() => { if (on) check(); }, [on, settings.koboldHost]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (on) check(); }, [on, settings.koboldHost, settings.koboldExe, job?.status, bgJob?.status]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const busy = job?.status === 'running';
+  const downloading = bgJob?.status === 'running';
+  const install = async variant => {
+    try {
+      const rel = await call('kobold.release');
+      const a = rel.assets.find(x => x.name === (variant === 'vulkan' ? 'koboldcpp-nocuda.exe' : 'koboldcpp.exe'));
+      if (!a) return notify('That KoboldCpp file is not in the newest release. Download it by hand from github.com/LostRuins/koboldcpp/releases.', 'error');
+      if (!window.confirm(`Download KoboldCpp ${rel.version} (${a.name}, ${(a.size / 1e6).toFixed(0)} MB) from KoboldCpp's GitHub page?\n\nIt goes into Inkwright's own folder and is checked before it is used.`)) return;
+      await call('kobold.install', variant);
+    } catch (e) { notify(e.message, 'error'); }
+  };
+  const pickExe = async () => { const p = await call('dialog.file', 'Pick koboldcpp.exe', ['exe']); if (p) saveSettings({ koboldExe: p }); };
+  const pickGguf = async () => { const p = await call('dialog.file', 'Pick a model file (.gguf)', ['gguf']); if (p) saveSettings({ koboldModel: p, koboldTemplate: guessTemplate(p) }); };
+  const models = st?.models || [];
+  const picked = models.find(m => m.file === settings.koboldModel);
   return (
     <details className="status-box" open={on} data-tour="kobold">
       <summary>Write with KoboldCpp instead (advanced)</summary>
-      <p className="small">KoboldCpp runs one model file you start it with. Its samplers stop repeated phrases (DRY), make the wording less predictable (XTC) and ban typical AI phrases while it writes. Ollama still runs the helper.</p>
+      <p className="small">KoboldCpp is another program that runs a model on your graphics card, like Ollama. It writes better prose than Ollama with the same model: it stops repeated phrases (DRY), makes the wording less predictable (XTC) and bans typical AI phrases while it writes. Ollama still runs the helper for checks. Inkwright starts and stops KoboldCpp for you, so only one model is on the card at a time.</p>
       <label className="check"><input type="checkbox" checked={on} onChange={e => saveSettings({ writerBackend: e.target.checked ? 'koboldcpp' : 'ollama' })} /> KoboldCpp writes the prose</label>
-      {on && <>
+      {on && <ol className="kobold-steps small">
+        <li><b>Get KoboldCpp.</b>{' '}
+          {st?.installed ? <span className="ok">✓ Installed ({st.exe}).</span> : <>
+            <button className="small" disabled={downloading} onClick={() => install('cuda')}>Download for NVIDIA (about 660 MB)</button>{' '}
+            <button className="small" disabled={downloading} onClick={() => install('vulkan')}>Other graphics card (about 90 MB)</button>
+          </>}
+          {' '}<button className="link small" onClick={pickExe}>I already have koboldcpp.exe…</button>
+        </li>
+        <li><b>Pick its model.</b> The models you have in Ollama work here too, nothing more to download.
+          <select value={settings.koboldModel || ''} onChange={e => { const m = models.find(x => x.file === e.target.value); saveSettings({ koboldModel: e.target.value, ...(m ? { koboldTemplate: guessTemplate(m.name) } : {}) }); }} aria-label="KoboldCpp model">
+            <option value="">— I start KoboldCpp myself —</option>
+            {models.map(m => <option key={m.file} value={m.file}>{m.name} ({(m.size / 1e9).toFixed(1)} GB)</option>)}
+            {settings.koboldModel && !picked && <option value={settings.koboldModel}>{settings.koboldModel.split(/[\\/]/).pop()}</option>}
+          </select>
+          {' '}<button className="link small" onClick={pickGguf}>Another .gguf file…</button>
+        </li>
+        <li><b>That’s it.</b> When the local writer starts, Inkwright starts KoboldCpp with that model (the first start takes a minute) and stops it again when Ollama needs the card.
+          {' '}<button className="small" disabled={busy || !settings.koboldModel} onClick={() => call('kobold.start').catch(e => notify(e.message, 'error'))}>Start it now to test</button>
+          {st?.state === 'inkwright' && <> <button className="small" onClick={() => call('kobold.stop').then(check)}>Stop it</button></>}
+        </li>
+      </ol>}
+      {on && <details className="small">
+        <summary>More settings</summary>
         <label className="row">Address<input value={settings.koboldHost || ''} onChange={e => saveSettings({ koboldHost: e.target.value })} /></label>
         <label className="row">Chat template
           <select value={settings.koboldTemplate || 'mistral'} onChange={e => saveSettings({ koboldTemplate: e.target.value })}>
@@ -165,10 +206,17 @@ function KoboldBox({ ctx }) {
             <option value="chatml">ChatML (Mag-Mell, Qwen)</option>
           </select>
         </label>
-        {st && (st.version ? <p className="ok small">✓ KoboldCpp {st.version} is running{st.model ? ` with ${st.model}` : ''}.</p>
-          : <p className="bad small">KoboldCpp isn’t running at {settings.koboldHost}. Start it with your model file, then check again.</p>)}
-        <button className="small" onClick={check}>Check KoboldCpp</button>
-      </>}
+        <label className="row">Context size<select value={settings.koboldContext || 16384} onChange={e => saveSettings({ koboldContext: Number(e.target.value) })}>{[8192, 12288, 16384, 24576, 32768].map(n => <option key={n} value={n}>{n.toLocaleString('en')} tokens</option>)}</select></label>
+        <label className="row">Graphics card<select value={settings.koboldGpu || 'cuda'} onChange={e => saveSettings({ koboldGpu: e.target.value })}><option value="cuda">NVIDIA (CUDA)</option><option value="vulkan">Any card (Vulkan)</option><option value="cpu">No graphics card (slow)</option></select></label>
+        {!own && <button className="link small" onClick={() => setOwn(true)}>Start KoboldCpp yourself instead?</button>}
+        {own && <p className="muted">Pick “I start KoboldCpp myself” above, start koboldcpp.exe, choose your .gguf in its window and press Launch. Inkwright then uses it at the address above and never stops it.</p>}
+      </details>}
+      {on && st && (st.version ? <p className="ok small">✓ KoboldCpp {st.version} is running{st.model ? ` with ${st.model}` : ''}{st.state === 'external' ? ' (started by you)' : ''}.</p>
+        : <p className="muted small">KoboldCpp isn’t running right now{settings.koboldModel ? ': Inkwright starts it when it is needed.' : `. Start it yourself at ${settings.koboldHost}, or pick a model above so Inkwright does it.`}</p>)}
+      {on && <button className="small" onClick={check}>Check KoboldCpp</button>}
     </details>
   );
 }
+
+/** ChatML for Qwen-family models, Mistral for the rest (matches koboldRun.templateFor). @param {string} name */
+function guessTemplate(name) { return /qwen|chatml|hermes|dolphin|yi-/i.test(String(name)) ? 'chatml' : 'mistral'; }

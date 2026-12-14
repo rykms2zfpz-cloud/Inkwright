@@ -16,6 +16,10 @@ const DEFAULTS = {
   writerBackend: 'ollama',        // 'ollama' or 'koboldcpp' (optional: DRY, XTC and the slop-phrase ban)
   koboldHost: 'http://127.0.0.1:5001',
   koboldTemplate: 'mistral',      // the chat template of the GGUF KoboldCpp runs
+  koboldExe: '',                  // KoboldCpp run by Inkwright (ADR 036): '' = Inkwright's own copy in the data folder
+  koboldModel: '',                // the GGUF Inkwright starts KoboldCpp with; '' = a KoboldCpp the author starts by hand
+  koboldContext: 16384,
+  koboldGpu: 'cuda',              // 'cuda' (NVIDIA) | 'vulkan' (any card) | 'cpu'
   overnightNovel: '',             // the novel of an overnight run that was going: the next start resumes it (M10)
   crashSeen: '',                  // the newest crash report the author was told about (M11, ADR 025)
   nightTempLimit: 83,             // °C: the overnight run pauses above this (HANDOFF Part 4 item 15)
