@@ -113,7 +113,7 @@ function track(novel, rel, before, after, writeKind, meta) {
   }
 }
 
-/** The spans of a chapter now (baseline when there is no record that fits). @param {any} novel @param {string} rel */
+/** The spans of a chapter now (baseline when there is no record that fits). @param {any} novel @param {string} rel @returns {Span[]} */
 function spans(novel, rel) {
   const text = novel.read(rel);
   const rec = load(novel).chapters[rel];
