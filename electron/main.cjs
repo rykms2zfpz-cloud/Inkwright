@@ -478,7 +478,6 @@ function nightJob(n) {
   return jobs.start('overnight', async job => {
     settings.set({ overnightNovel: n.root });   // a crash or restart before the end: the next start resumes it
     const deps = require('./core/director.cjs').realDeps(settings.get(), {
-      localDirector: llm.backend() === 'ollama',
       signal: job.signal, onToken: t => job.token(t),
       onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
     });
@@ -798,7 +797,6 @@ const api = {
   'draft.start': (/** @type {{ note?: string }} */ o = {}) => jobs.start('draft', async job => {
     const n = need();
     const deps = require('./core/director.cjs').realDeps(settings.get(), {
-      localDirector: llm.backend() === 'ollama',
       signal: job.signal, onStage: m => job.setStage(m), onToken: t => job.token(t),
       // Context Inspector: the last 60 calls are kept with the novel (block names, tokens, reasons; no prose)
       onContext: c => { const log = [...n.load('inkwright/context-log.json', []), { ...c, at: new Date().toISOString() }].slice(-60); n.store('inkwright/context-log.json', log); },

@@ -133,3 +133,14 @@ test('done when: a full chapter is drafted offline with stubs, reviewed and land
   assert.equal(novel.read(r.file), `# Night Watch\n\n${draft.text}\n`);
   assert.ok(r.words > 1500);
 });
+
+test('a landed draft uses up the plan card it was written for; a discarded one leaves it for the next chapter', () => {
+  const novel = novelFixture();
+  novel.store('roadmap.json', { nodes: [], cards: [{ id: 'card-a', title: 'A', synopsis: 'x', order: 1 }, { id: 'card-b', title: 'B', synopsis: 'y', order: 2 }] });
+  const keep = staging.stage(novel, { ...DRAFT, cardId: 'card-a' });
+  const drop = staging.stage(novel, { ...DRAFT, cardId: 'card-b' });
+  staging.discard(novel, drop);
+  staging.decideAll(novel, keep, 'accepted');
+  staging.land(novel, keep);
+  assert.deepEqual(novel.load('roadmap.json').cards.map(c => c.id), ['card-b']);
+});

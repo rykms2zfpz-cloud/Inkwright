@@ -44,19 +44,23 @@ async function assertPrivate(host, model) {
 /**
  * opts: {guard: {purpose, sceneIds?}, system, prompt, history?: [{role, content}] (Ollama only), schema?,
  *        kind: 'plan'|'write'|'chat', temperature?, maxTokens?, onToken?, onStage?, signal?,
- *        session?: {id, resume} (Claude only), cwd?, readTools?}
+ *        session?: {id, resume} (Claude only), cwd?, readTools?,
+ *        via?: 'claude'|'local' (this call goes there whatever the backend setting; the director choice, ADR 037),
+ *        model?: the Ollama model for a local call (default: the writer model)}
  * Returns {value, session}: value is text, or the parsed object when a schema is given.
  */
 async function complete(opts) {
   if (!opts.guard?.purpose) throw appError('CLAUDE_BLOCKED', 'Internal error: an AI call without a declared purpose was stopped (claudeGuard).');
   if (replay.active()) return replay.once(opts);   // the tour's sample novel: recorded answers only
-  if (backend() === 'claude') return claude.once(opts);
+  const via = opts.via === 'claude' || opts.via === 'local' ? opts.via : backend() === 'claude' ? 'claude' : 'local';
+  if (via === 'claude') return claude.once(opts);
   const s = settings.get();
-  if (!s.ollamaModel) throw new Error('Pick an Ollama model in Settings first.');
+  const model = opts.model || s.ollamaModel;
+  if (!model) throw new Error('Pick an Ollama model in Settings first.');
   const fw = guard.current();
   const text = [opts.system || '', opts.prompt || '', ...(opts.history || []).map(h => h.content || '')].join('\n\n');
-  if (fw.active && ((opts.guard.sceneIds || []).some(p => fw.paths.has(p)) || fw.match(text) != null)) await assertPrivate(s.ollamaHost, s.ollamaModel);
-  await residency.ensureOnly(s.ollamaHost, s.ollamaModel, { onStage: opts.onStage });
+  if (fw.active && ((opts.guard.sceneIds || []).some(p => fw.paths.has(p)) || fw.match(text) != null)) await assertPrivate(s.ollamaHost, model);
+  await residency.ensureOnly(s.ollamaHost, model, { onStage: opts.onStage });
   const messages = [{ role: 'system', content: opts.system || '' }, ...(opts.history || []), { role: 'user', content: opts.prompt }];
   const options = {
     num_ctx: Number(s.numCtx) || 16384,
@@ -67,7 +71,7 @@ async function complete(opts) {
   };
   let last;
   for (let attempt = 0; attempt < (opts.schema ? 2 : 1); attempt++) {
-    const out = await ollama.chat(s.ollamaHost, { model: s.ollamaModel, messages, options, format: opts.schema, onToken: opts.onToken, signal: opts.signal });
+    const out = await ollama.chat(s.ollamaHost, { model, messages, options, format: opts.schema, onToken: opts.onToken, signal: opts.signal });
     if (!opts.schema) return { value: out };
     try { return { value: parseJSON(out) }; } catch (e) { last = e; }
   }

@@ -6,8 +6,51 @@ import { ContinuityBox } from './ContinuityPanels.jsx';
 import { diffBlocks, diffCount } from '../diff.js';
 
 // ---------- Write next chapter (pipeline) ----------
+/**
+ * Who writes and who plans the scenes (author's list 2026-12-14, ADR 037): picked once here, used by "Write chapter",
+ * "Write several" and the overnight run. Claude writes whole chapters itself; a local writer (Ollama or KoboldCpp)
+ * writes beat by beat from scene cards that Claude or a local model plans, and every draft waits for review.
+ */
+function WhoWrites({ ctx }) {
+  const { settings, saveSettings, ai } = ctx;
+  const claudeOk = !!ai?.claude?.loggedIn;
+  const mode = writeMode(settings, ai);
+  const models = ai?.ollama?.models || [];
+  const kobold = settings.writerBackend === 'koboldcpp';
+  const writer = kobold ? `KoboldCpp${settings.koboldModel ? ` (${settings.koboldModel.split(/[\\/]/).pop().replace(/^sha256-.*/, 'an Ollama model')})` : ''}` : (settings.ollamaModel || 'no model picked yet');
+  const dirValue = settings.director === 'claude' ? 'claude' : settings.director === 'local' ? (settings.directorModel || '') : (settings.backend === 'ollama' ? '' : 'claude');
+  const setDirector = v => saveSettings(v === 'claude' ? { director: 'claude' } : { director: 'local', directorModel: v });
+  return (
+    <div className="who-writes" data-tour="who-writes">
+      <label>Who writes
+        <select value={mode} onChange={e => saveSettings({ writeWith: e.target.value })} aria-label="Who writes the chapter">
+          <option value="claude" disabled={!claudeOk}>Claude writes the whole chapter{claudeOk ? '' : ' (sign in first)'}</option>
+          <option value="local">Your local writer: {writer}</option>
+        </select>
+      </label>
+      {mode === 'local' && <label>Who plans the scenes
+        <select value={dirValue} onChange={e => setDirector(e.target.value)} aria-label="Who plans the scenes">
+          <option value="claude" disabled={!claudeOk}>Claude{claudeOk ? '' : ' (sign in first)'}</option>
+          <option value="">The same local model{kobold ? ' as Ollama’s writer' : ''} ({settings.ollamaModel || 'none'})</option>
+          {kobold && <option value="koboldcpp">KoboldCpp’s model (no switching)</option>}
+          {models.filter(m => m !== settings.ollamaModel).map(m => <option key={m} value={m}>{m}</option>)}
+        </select>
+      </label>}
+      {mode === 'local' && <p className="muted small">{dirValue === 'claude' ? 'Claude plans the scene cards; it never sees the prose.' : 'Everything stays on this PC.'} {(dirValue && dirValue !== 'claude' && dirValue !== 'koboldcpp') || (kobold && dirValue !== 'koboldcpp' && dirValue !== 'claude') ? 'The planner and the writer are different models: Inkwright swaps them on the graphics card (a few seconds each time).' : ''} You review every draft before it becomes a chapter.</p>}
+    </div>
+  );
+}
+
+/** 'claude' or 'local': the author's pick, or Claude when signed in and the backend is Claude. */
+function writeMode(settings, ai) {
+  if (settings.writeWith === 'local') return 'local';
+  if (settings.writeWith === 'claude' && ai?.claude?.loggedIn !== false) return 'claude';
+  return settings.backend === 'ollama' || ai?.claude?.loggedIn === false ? 'local' : 'claude';
+}
+
 export function WriteNextPanel({ ctx, rel }) {
-  const { job, notify, novel } = ctx;
+  const { job, notify, novel, settings, ai } = ctx;
+  const mode = writeMode(settings, ai);
   const [kind, setKind] = useState('auto');
   const [extra, setExtra] = useState('');
   const [next, setNext] = useState(null);
@@ -20,6 +63,11 @@ export function WriteNextPanel({ ctx, rel }) {
   const loadDrafts = () => call('draft.list').then(setDrafts).catch(() => setDrafts([]));
   useEffect(() => { if (!running) loadDrafts(); }, [running, novel.chapters.length]);
   const draft = () => call('draft.start', { note: extra }).then(() => setExtra('')).catch(e => notify(e.message, 'error'));
+  // a finished local draft opens its review right away
+  const lastDraftJob = useRef(null);
+  useEffect(() => {
+    if (job?.kind === 'draft' && job.status === 'done' && job.result?.draft && lastDraftJob.current !== job.id) { lastDraftJob.current = job.id; setReview(job.result.draft); }
+  }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   // brainstorm entries not yet checked against the rules (HANDOFF 2.2c: before "Write next chapter" uses them)
   const [unchecked, setUnchecked] = useState(0);
   useEffect(() => { call('reconcile.state').then(r => setUnchecked(r?.pending || 0)).catch(() => setUnchecked(0)); }, [novel.root]);
@@ -35,28 +83,32 @@ export function WriteNextPanel({ ctx, rel }) {
         {next.card && <p><span className="tag">plan card</span> {next.card.title}{next.card.synopsis ? ` — ${next.card.synopsis}` : ''}</p>}
         <p className="muted small">Allowed endings: {next.allowed.join(', ')}</p>
       </div>}
-      <label>Kind
+      <WhoWrites ctx={ctx} />
+      {mode === 'claude' && <label>Kind
         <select value={kind} onChange={e => setKind(e.target.value)}>
           <option value="auto">Automatic (main chapter, or an interlude when due)</option>
           <option value="main">Main chapter</option>
           <option value="interlude">Interlude (another POV)</option>
         </select>
-      </label>
+      </label>}
       <label>Note for this chapter (optional)<textarea rows={4} value={extra} onChange={e => setExtra(e.target.value)} placeholder="e.g. She finally confronts her brother; keep the fight short and ugly." /></label>
       <div className="row wrap">
-        <button className="primary" disabled={running || !novel.hasBible} onClick={() => start(false)}>Write chapter</button>
-        <button disabled={running || !novel.hasBible} onClick={() => start(true)} title="Keeps writing chapters until you stop it. Keeps the PC awake.">Auto-write…</button>
+        <button className="primary" disabled={running || !novel.hasBible} onClick={() => (mode === 'local' ? draft() : start(false))}>Write chapter</button>
+        {mode === 'claude' && <button disabled={running || !novel.hasBible} onClick={() => start(true)} title="Keeps writing chapters until you stop it. Keeps the PC awake.">Auto-write…</button>}
         {rel && <button disabled={running} onClick={() => call('write.revise', rel, extra).catch(e => notify(e.message, 'error'))} title="Revises the open chapter scene by scene against the style rules, as a new version">Revise open chapter</button>}
       </div>
       <div className="local-draft" data-tour="local-draft">
-        <h4>Claude directs, your local model writes</h4>
-        <p className="muted small">Claude plans the scene cards; the writer model on this PC writes the prose beat by beat. You review every part before it becomes a chapter.</p>
-        <button disabled={running || !novel.hasBible} onClick={draft}>Draft with the local writer</button>
+        {mode === 'local' ? <h4>Drafts waiting for you</h4> : <>
+          <h4>Or let your local model write</h4>
+          <p className="muted small">The local writer writes the prose beat by beat from scene cards; you review every part before it becomes a chapter.</p>
+          <button disabled={running || !novel.hasBible} onClick={draft}>Draft with the local writer</button>
+        </>}
+        {mode === 'local' && !drafts.length && <p className="muted small">None. “Write chapter” makes one; it opens for review when it is ready.</p>}
         {drafts.map(dr => <div key={dr.id} className="row small"><span className="grow">Draft: <b>{dr.title}</b> · {fmt(dr.words)} words{dr.pending ? ` · ${dr.pending} to decide` : ''}</span><button onClick={() => setReview(dr.id)}>Review</button></div>)}
         <OvernightBox ctx={ctx} disabled={!novel.hasBible} />
       </div>
       {review && <DraftReview id={review} ctx={ctx} onClose={() => { setReview(null); loadDrafts(); }} />}
-      <p className="muted small">Plan → write scene by scene → anti-AI style revision → length fix → continuity pass (chapter log, ledger, roadmap proposals, flags). Every step is saved in History.</p>
+      <p className="muted small">{mode === 'claude' ? 'Plan → write scene by scene → anti-AI style revision → length fix → continuity pass (chapter log, ledger, roadmap proposals, flags). Every step is saved in History.' : 'Scene cards (following the next card of your chapter plan) → the local writer writes each scene in short beats → you accept or reject each part → it becomes a chapter.'}</p>
       {log.length > 0 && <details><summary>Chapter log ({log.length})</summary>{log.slice().reverse().map(e => <div key={e.path + e.number} className="log-entry"><b>Ch {e.number} – {e.title}</b> <span className="muted small">{fmt(e.words)} w · {e.ending}</span><p className="small">{e.summary}</p>{e.openThreads && <p className="small muted">Open: {e.openThreads}</p>}</div>)}</details>}
       <ContinuityBox ctx={ctx} rel={rel} />
       <LedgerBox ctx={ctx} />
@@ -79,8 +131,8 @@ function OvernightBox({ ctx, disabled }) {
   const r = st?.run;
   return (
     <details className="overnight" data-tour="overnight" open={running || st?.resumable || undefined}>
-      <summary>Draft overnight</summary>
-      <p className="muted small">Drafts several chapters in a row while you sleep, each waiting for your review in the morning. It keeps the PC awake, pauses when the graphics card gets too hot, and carries on after a crash or a Windows restart once Inkwright is open again.</p>
+      <summary>Write several chapters (overnight)</summary>
+      <p className="muted small">The local writer drafts several chapters in a row, one plan card after another, each waiting for your review. It starts right away; leave the PC on overnight. It keeps the PC awake, pauses when the graphics card gets too hot, and carries on after a crash or a Windows restart once Inkwright is open again.</p>
       {running ? <>
         <p><b>Running:</b> {r ? `${r.done.length} of ${r.chapters} chapters drafted` : 'starting'}{r?.status === 'paused' ? ' · paused (graphics card too hot)' : ''}</p>
         <button onClick={() => call('night.stop').then(load).catch(e => notify(e.message, 'error'))}>Stop the overnight run</button>
@@ -91,7 +143,7 @@ function OvernightBox({ ctx, disabled }) {
           <label>Chapters<input type="number" min={1} max={20} value={chapters} onChange={e => setChapters(Number(e.target.value) || 1)} aria-label="Chapters to draft overnight" /></label>
           <label>Pause above (°C)<input type="number" min={60} max={95} value={limit} onChange={e => setLimit(Number(e.target.value) || 83)} aria-label="GPU temperature limit" /></label>
         </div>
-        <label>Note for these chapters (optional)<textarea rows={2} value={note} onChange={e => setNote(e.target.value)} aria-label="Overnight note" /></label>
+        <label>Note for every chapter of this run (optional; for one chapter use “Write chapter”)<textarea rows={2} value={note} onChange={e => setNote(e.target.value)} aria-label="Overnight note" /></label>
         <label className="row small"><input type="checkbox" checked={clips} onChange={e => setClips(e.target.checked)} />Then make the queued clips (Images › Clips)</label>
         <button disabled={disabled || busy} onClick={() => call('night.start', { chapters, note, tempLimit: limit, clips }).then(load).catch(e => notify(e.message, 'error'))}>Start overnight run</button>
       </>}

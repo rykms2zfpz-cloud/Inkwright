@@ -1,6 +1,10 @@
 # What's new
 
 ## 1.1.0
+- **Pick who writes, once**: at the top of **Write next**, choose Claude or your local writer; **Write chapter** does the rest, and a local draft opens for review as soon as it is ready. KoboldCpp now writes everything the local writer writes, not just the overnight run.
+- **A local model can plan the scenes too**: with the local writer, the scene cards can come from Claude, the same local model, another Ollama model or KoboldCpp's model. Different models are swapped on the graphics card by themselves.
+- **The local writer follows your chapter plan**: its drafts (and the overnight run) now take the next card of your chapter plan, one card per chapter. Before, they ignored the plan.
+- **Overnight fix**: a chapter of the night you already put into the book was counted twice when the run went on.
 - **KoboldCpp without the fiddling**: Settings › AI › *Write with KoboldCpp instead* now explains every step, downloads KoboldCpp for you (after asking), lets you pick one of the models you already have in Ollama, and starts and stops KoboldCpp by itself, so it and Ollama never fight over the graphics card.
 - **Rename a novel any time**: the ✎ button on a novel in the Library gives it a new title, also when you started without one ("Untitled novel"). A folder named after the old title gets the new name too.
 - **Steer the brainstorm**: when the ideas are not what you want, type where they should go (for example "more political, less magic") and press **8 more this way**. Both AIs get your direction for the next eight ideas, and the cards remember which direction they came from. You can also give a direction before the first eight.

@@ -13,6 +13,9 @@ const DEFAULTS = {
   ollamaHost: 'http://127.0.0.1:11434',
   ollamaModel: '',                // the writer model (prose)
   helperModel: '',                // checks and summaries; '' = the writer model does both (no swaps)
+  writeWith: '',                  // 'claude' (Claude writes whole chapters) | 'local' (the local writer drafts) | '' = from the backend (ADR 037)
+  director: 'auto',               // who plans the scene cards: 'auto' (follows the backend) | 'claude' | 'local'
+  directorModel: '',              // the local director's Ollama model ('' = the writer model) or 'koboldcpp'
   writerBackend: 'ollama',        // 'ollama' or 'koboldcpp' (optional: DRY, XTC and the slop-phrase ban)
   koboldHost: 'http://127.0.0.1:5001',
   koboldTemplate: 'mistral',      // the chat template of the GGUF KoboldCpp runs

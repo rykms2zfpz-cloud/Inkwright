@@ -56,12 +56,15 @@ async function discover(host) {
  * Phase switching for one job (HANDOFF Part 4 P0 item 4): each role (writer, helper) has its model; switching
  * unloads the other model and pre-warms this one. Returns `swapped` and the time it took, so the author sees why
  * a step paused. An empty helper model means the writer model does both jobs: no swaps.
- * @param {string} host @param {{ writer: string, helper?: string }} models
+ * The 'director' role (ADR 037) loads the director model when the scene cards are planned on this PC; with Claude
+ * directing (no director model) it changes nothing.
+ * @param {string} host @param {{ writer: string, helper?: string, director?: string }} models
  * @param {{ ensure?: typeof ensureOnly, onStage?: (msg: string) => void, onSwap?: (s: { role: string, model: string, ms: number, unloaded: string[] }) => void }} [o]
  */
 function phases(host, models, { ensure = ensureOnly, onStage, onSwap } = {}) {
-  return async (/** @type {'writer' | 'helper'} */ role) => {
-    const model = (role === 'helper' && models.helper) || models.writer;
+  return async (/** @type {'writer' | 'helper' | 'director'} */ role) => {
+    if (role === 'director' && !models.director) return { swapped: false, ms: 0, role, model: 'Claude', gpu: null };
+    const model = (role === 'director' && models.director) || (role === 'helper' && models.helper) || models.writer;
     const t = Date.now();
     const r = await ensure(host, model, { onStage });
     const ms = Date.now() - t;

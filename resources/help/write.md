@@ -17,20 +17,25 @@ The editor, with your chapters on the left and tools on the right.
 
 Drag the panel's edge to resize it. **Ctrl+Shift+B** hides the chapter list, **Ctrl+Alt+B** the side panel. In a narrow window the chapter list opens from ☰.
 
-## Draft with the local writer
-In **Write next**, **Draft with the local writer** lets Claude plan the scene cards while the model on your PC (Ollama) writes the prose, a few hundred words at a time. Claude never sees that prose.
+## Who writes, who plans
+At the top of **Write next** you pick once who writes your chapters; **Write chapter** then does the rest.
 
-- Pick the writer model first in Settings › AI (see [Setting up the AI](ai-setup.md)).
-- The job shows each step, and how long switching between the writer and helper model took.
-- The result is a **draft**, not a chapter. Click **Review** to read it part by part: **Accept** or **Reject** each one (or Accept all / Reject all). **Put into a new chapter** adds only the accepted parts, as a new chapter with a History step.
-- Close the review at any time; the draft waits. **Discard** throws it away.
+- **Claude writes the whole chapter**: Claude plans, writes, revises and checks the chapter and saves it (needs Claude signed in). **Auto-write** keeps going until you stop it.
+- **Your local writer** (Ollama, or KoboldCpp if you turned it on in Settings › AI): the writer on your PC writes the prose, a few hundred words at a time, from scene cards. Pick **who plans the scenes**:
+  - **Claude**: Claude plans the scene cards but never sees the prose.
+  - **The same local model**: everything stays on your PC, no switching.
+  - **Another local model** (any model you have in Ollama), or **KoboldCpp's model**: Inkwright swaps the planner and the writer on the graphics card, so only one model is loaded at a time (a few seconds each switch).
+- With Claude writing, **Draft with the local writer** (below the buttons) lets the local writer try one chapter anyway.
+- The scene cards follow the **next card of your chapter plan** (Roadmap, or the whole-book outline), so the chapter does what you planned. Accepting the draft uses that card up.
+- The result is a **draft**, not a chapter. It opens for review as soon as it is ready: **Accept** or **Reject** each part (or Accept all / Reject all), then **Put into a new chapter**. Close the review at any time; the draft waits. **Discard** throws it away.
+- The job shows each step and how long each model switch took.
 - Scenes marked explicit are only written by the local model and are checked for any hint of a minor before and after writing. See [Privacy](privacy.md).
 
-## Draft overnight
-**Draft overnight** in the side panel drafts several chapters one after another while you sleep.
+## Write several chapters (overnight)
+**Write several chapters (overnight)** in the side panel lets the local writer draft several chapters one after another, for example while you sleep. It starts right away.
 
-- Say how many chapters, add a note for the whole night if you like ("keep it tense"), and click **Start overnight run**.
-- Each chapter is planned with the chapters drafted earlier that night, so the story goes on from one to the next.
+- Say how many chapters, add a note that counts for every chapter of the run if you like ("keep it tense"), and click **Start overnight run**. For a note about one chapter, use **Write chapter** instead.
+- Each chapter takes the next card of your chapter plan and is planned with the chapters drafted earlier in the run, so the story goes on from one to the next. A draft you already put into the book counts as a normal chapter.
 - Every finished beat is saved. If the PC crashes or restarts, start Inkwright again: it opens the novel and carries on where it stopped. At most one beat is written again.
 - **GPU temperature limit** (default 83 °C): when the graphics card is that hot, the run pauses and checks every 30 seconds. It goes on when the card is 5 °C cooler. This needs an NVIDIA card.
 - If a step fails 3 times in a row (for example Ollama stopped), the run stops and says why. Chapters finished before that are kept.
