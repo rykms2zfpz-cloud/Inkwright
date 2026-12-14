@@ -162,6 +162,7 @@ const SEXUAL = { title: 'Night', scenes: [{ summary: 'Mara and Teo, finally.', c
 
 test('sexual scene: the gate runs before and after each beat, explicit output is registered for claudeGuard', async () => {
   const novel = novelFixture();
+  novel.saveSettings({ chapterMin: 1000, chapterMax: 1000 });   // the plan's length, so its beats are not scaled
   const asked = [];
   const { calls, deps } = stubs({ plan: SEXUAL, deps: { helper: async t => { asked.push(t); return { minorRisk: 'none' }; } } });
   const r = await director.draftChapter(novel, {}, deps);
@@ -408,4 +409,20 @@ test('a beat that runs far past its length is cut at a paragraph break, so the c
     assert.ok(b.words <= 500 * 1.35 + 5, String(b.words));
     assert.ok(/\.$/.test(b.text.trim()), 'ends at the end of a paragraph');
   }
+});
+
+// Live check 2026-12-14 (KoboldCpp + Rocinante): the director asked for 8 beats of 600 words for a 3,000-word chapter
+// and the chapter came out at 4,650 words. The beats are now scaled so they add up to the length the author set.
+test('beats that add up to far more (or less) than the chapter length are scaled to it', async () => {
+  const novel = novelFixture();
+  novel.saveSettings({ chapterMin: 2500, chapterMax: 3500 });
+  const { calls, deps } = stubs({ write: (req) => para(Number(/About (\d+) words/.exec(req.prompt)?.[1] || 500), 'B') });
+  const r = await director.draftChapter(novel, {}, deps);   // PLAN: 9 beats of 500 = 4,500 words
+  const asked = calls.write.map(c => Number(/About (\d+) words/.exec(c.prompt)?.[1]));
+  assert.equal(asked.length, 9);
+  assert.ok(asked.every(n => n >= 320 && n <= 350), asked.join(','));
+  assert.ok(r.words >= 2800 && r.words <= 3200, String(r.words));
+  const short = stubs({ plan: { title: 'Short', scenes: [{ summary: 's', cast: [], mature: 'none', words: 800, beats: [{ goal: 'a', words: 400 }, { goal: 'b', words: 400 }] }] } });
+  await director.draftChapter(novelFixture(), {}, short.deps);
+  assert.deepEqual(short.calls.write.filter(c => !/more words/.test(c.prompt)).map(c => /About (\d+) words/.exec(c.prompt)?.[1]), ['1500', '1500'], 'a short plan is stretched');
 });

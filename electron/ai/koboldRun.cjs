@@ -24,6 +24,50 @@ const START_TIMEOUT = 5 * 60 * 1000;   // a 14 GB model from a hard disk can tak
 /** Where Inkwright keeps its own copy. @param {string} userData */
 function defaultExe(userData) { return path.join(userData, 'koboldcpp', 'koboldcpp.exe'); }
 
+const EXE_NAMES = ['koboldcpp.exe', 'koboldcpp-nocuda.exe', 'koboldcpp-oldpc.exe', 'koboldcpp_cu12.exe'];
+
+/** Drive roots that exist (C:\ to Z:\), for the "X:\KoboldCpp" folders people make. */
+function driveRoots() {
+  if (process.platform !== 'win32') return [];
+  const out = [];
+  for (let c = 67; c <= 90; c++) { const r = `${String.fromCharCode(c)}:\\`; try { if (fs.existsSync(r)) out.push(r); } catch { /* no drive */ } }
+  return out;
+}
+
+/**
+ * A KoboldCpp already on this PC (author, 2026-12-14: "it should already be somewhere on my machine"): Inkwright's own
+ * copy first, then `KoboldCpp` folders at a drive root, in the home folder, Downloads, Desktop and Programs. Only
+ * looks at these places (no disk search), so it is quick. Null when there is none.
+ * @param {{ userData: string, roots?: string[], home?: string }} o
+ */
+function find({ userData, roots = driveRoots(), home = os.homedir() }) {
+  const dirs = [path.join(userData, 'koboldcpp')];
+  for (const r of roots) dirs.push(path.join(r, 'KoboldCpp'), path.join(r, 'koboldcpp'));
+  for (const d of ['', 'Downloads', 'Desktop', 'Documents', path.join('AppData', 'Local', 'Programs')]) dirs.push(path.join(home, d, 'KoboldCpp'), path.join(home, d));
+  for (const d of dirs) for (const n of EXE_NAMES) { const p = path.join(d, n); try { if (fs.statSync(p).isFile()) return p; } catch { /* not here */ } }
+  return null;
+}
+
+/**
+ * The .gguf model files next to koboldcpp.exe and in its `models` folder: { name, file, size }. Read only.
+ * @param {string} exe
+ */
+function ggufNear(exe) {
+  const dir = path.dirname(exe);
+  /** @type {{ name: string, file: string, size: number }[]} */
+  const out = [];
+  for (const d of [dir, path.join(dir, 'models')]) {
+    let names;
+    try { names = fs.readdirSync(d); } catch { continue; }
+    for (const n of names) {
+      if (!/\.gguf$/i.test(n)) continue;
+      const file = path.join(d, n);
+      try { out.push({ name: n.replace(/\.gguf$/i, ''), file, size: fs.statSync(file).size }); } catch { /* gone */ }
+    }
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /**
  * The newest release and its Windows builds, with the SHA-256 GitHub publishes for each file.
  * @param {typeof fetch} [fetchFn]
@@ -182,4 +226,4 @@ let one = null;
 /** The app's one runner (there is one graphics card). */
 function shared() { return (one ||= runner()); }
 
-module.exports = { shared, latest, install, defaultExe, ollamaModels, ollamaModelsDir, templateFor, args, portOf, runner, VARIANTS, RELEASE_API };
+module.exports = { shared, latest, install, defaultExe, find, ggufNear, ollamaModels, ollamaModelsDir, templateFor, args, portOf, runner, VARIANTS, RELEASE_API };

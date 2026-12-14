@@ -1,5 +1,5 @@
 // Author's list (2026-12-14): KoboldCpp installed, started and stopped by Inkwright (ADR 036).
-import { test } from 'vitest';
+import { test, afterAll } from 'vitest';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const assert = require('node:assert/strict');
@@ -10,7 +10,9 @@ const { EventEmitter } = require('events');
 
 const kr = require('../electron/ai/koboldRun.cjs');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-kr-'));
+const made = [];
+const tmp = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-kr-')); made.push(d); return d; };
+afterAll(() => { for (const d of made) fs.rmSync(d, { recursive: true, force: true }); });
 const HASH = 'a'.repeat(64);
 const release = (assets) => async () => ({ ok: true, json: async () => ({ tag_name: 'v1.126.2', assets }) });
 const ASSETS = [
@@ -116,4 +118,32 @@ test('a KoboldCpp that dies while loading says why; a missing exe or model is a 
   const r2 = kr.runner(fakes().deps);
   await assert.rejects(r2.ensure({ exe: path.join(dir, 'none.exe'), model: m, host: 'http://127.0.0.1:5001' }), /isn’t installed/);
   await assert.rejects(r2.ensure({ exe, model: path.join(dir, 'none.gguf'), host: 'http://127.0.0.1:5001' }), /Pick the model/);
+});
+
+// Author, 2026-12-14: "it should already be somewhere on my machine" (E:\KoboldCpp, with its models next to it).
+test('a KoboldCpp the author already has is found: Inkwright\'s own copy first, then the usual folders', () => {
+  const ud = tmp(); const drive = tmp(); const home = tmp();
+  assert.equal(kr.find({ userData: ud, roots: [drive], home }), null);
+  fs.mkdirSync(path.join(drive, 'KoboldCpp'));
+  fs.writeFileSync(path.join(drive, 'KoboldCpp', 'koboldcpp.exe'), 'x');
+  assert.equal(kr.find({ userData: ud, roots: [drive], home }), path.join(drive, 'KoboldCpp', 'koboldcpp.exe'));
+  fs.mkdirSync(path.join(home, 'Downloads'));
+  fs.writeFileSync(path.join(home, 'Downloads', 'koboldcpp-nocuda.exe'), 'x');
+  assert.equal(kr.find({ userData: ud, roots: [], home }), path.join(home, 'Downloads', 'koboldcpp-nocuda.exe'));
+  fs.mkdirSync(path.join(ud, 'koboldcpp'));
+  fs.writeFileSync(path.join(ud, 'koboldcpp', 'koboldcpp.exe'), 'x');
+  assert.equal(kr.find({ userData: ud, roots: [drive], home }), path.join(ud, 'koboldcpp', 'koboldcpp.exe'));
+});
+
+test('GGUF files next to koboldcpp.exe and in its models folder are offered too', () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'koboldcpp.exe'), 'x');
+  fs.writeFileSync(path.join(dir, 'Side-7B.Q4_K_M.gguf'), 'abc');
+  fs.mkdirSync(path.join(dir, 'models'));
+  fs.writeFileSync(path.join(dir, 'models', 'Rocinante-X-12B-v1-Q5_K_M.gguf'), 'abcd');
+  fs.writeFileSync(path.join(dir, 'models', 'notes.txt'), 'no');
+  const got = kr.ggufNear(path.join(dir, 'koboldcpp.exe'));
+  assert.deepEqual(got.map(m => [m.name, m.size]), [['Rocinante-X-12B-v1-Q5_K_M', 4], ['Side-7B.Q4_K_M', 3]]);
+  assert.equal(got[0].file, path.join(dir, 'models', 'Rocinante-X-12B-v1-Q5_K_M.gguf'));
+  assert.deepEqual(kr.ggufNear(path.join(tmp(), 'nothing', 'koboldcpp.exe')), []);
 });

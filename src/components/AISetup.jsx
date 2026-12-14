@@ -178,13 +178,13 @@ function KoboldBox({ ctx }) {
       <label className="check"><input type="checkbox" checked={on} onChange={e => saveSettings({ writerBackend: e.target.checked ? 'koboldcpp' : 'ollama' })} /> KoboldCpp writes the prose</label>
       {on && <ol className="kobold-steps small">
         <li><b>Get KoboldCpp.</b>{' '}
-          {st?.installed ? <span className="ok">✓ Installed ({st.exe}).</span> : <>
+          {st?.installed ? <span className="ok">✓ Found ({st.exe}).</span> : <>
             <button className="small" disabled={downloading} onClick={() => install('cuda')}>Download for NVIDIA (about 660 MB)</button>{' '}
             <button className="small" disabled={downloading} onClick={() => install('vulkan')}>Other graphics card (about 90 MB)</button>
           </>}
           {' '}<button className="link small" onClick={pickExe}>I already have koboldcpp.exe…</button>
         </li>
-        <li><b>Pick its model.</b> The models you have in Ollama work here too, nothing more to download.
+        <li><b>Pick its model.</b> The list shows the .gguf files next to koboldcpp.exe (and in its models folder) and the models you have in Ollama, so nothing more to download.
           <select value={settings.koboldModel || ''} onChange={e => { const m = models.find(x => x.file === e.target.value); saveSettings({ koboldModel: e.target.value, ...(m ? { koboldTemplate: guessTemplate(m.name) } : {}) }); }} aria-label="KoboldCpp model">
             <option value="">— I start KoboldCpp myself —</option>
             {models.map(m => <option key={m.file} value={m.file}>{m.name} ({(m.size / 1e9).toFixed(1)} GB)</option>)}

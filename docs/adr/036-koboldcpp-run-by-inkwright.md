@@ -30,3 +30,11 @@ running; meanwhile Ollama's helper could be loaded on the same card (KoboldCpp k
   sharing the card. The helper only runs around explicit scenes, so most chapters load KoboldCpp once.
 - "Write chapter" (one AI writes everything) still doesn't use KoboldCpp; the writing-flow change (next PR) routes
   local writing through the director path.
+
+## Addendum (2026-12-14): a KoboldCpp the author already has
+The author already had KoboldCpp 1.126.2 in `E:\KoboldCpp` with a model in `E:\KoboldCpp\models`, and Inkwright only
+looked in its own folder. `koboldRun.find` now checks a few usual places (Inkwright's own copy first, then `KoboldCpp`
+folders at drive roots, the home folder, Downloads, Desktop, Documents and Programs; no disk-wide search), and
+`koboldRun.ggufNear` offers the `.gguf` files next to the exe and in its `models` folder ahead of Ollama's. E2E runs
+skip the search so they don't depend on the PC. Live check on this PC (temp sample novel, qwen3:14b in Ollama
+directing, Rocinante-X-12B Q5_K_M in that KoboldCpp writing): found, swapped, wrote a full chapter, stopped again.
