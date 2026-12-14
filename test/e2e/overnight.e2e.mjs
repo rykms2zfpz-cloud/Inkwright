@@ -24,9 +24,10 @@ async function hardKill(proc) {
   await new Promise(r => setTimeout(r, 1500));
 }
 
+// Each fake beat is long enough (over 300 words) that the writer is not asked to carry on (ADR 037).
 test('an overnight run survives a forced restart and resumes at the last finished beat', async () => {
   test.setTimeout(120000);
-  const ollama = await fakeOllama({ plan: PLAN, beat: n => `Beat number ${n} of the night. The lamp burned on over the water.`, beatMs: 1500 });
+  const ollama = await fakeOllama({ plan: PLAN, beat: n => `Beat number ${n} of the night. ${'The lamp burned on over the water. '.repeat(45)}`.trim(), beatMs: 1500 });
   const novel = tempNovel();
   fs.writeFileSync(path.join(novel, 'Story Bible.md'), '# Story Bible\n\n## Mara Venn\nAge: 30. Keeper of the light.\n');
   const settings = { backend: 'ollama', ollamaHost: ollama.host, ollamaModel: 'fake-writer:12b', helperModel: '' };
