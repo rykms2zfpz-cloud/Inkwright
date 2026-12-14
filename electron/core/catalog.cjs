@@ -3,6 +3,8 @@
 // genre-contract and premise questions added.
 
 const B = 'Story Bible', S = 'Style Guide', P = 'Series Planning';
+/** @typedef {{ key: string, title: string, hint: string, targets: string[][] }} Field */
+/** @type {(key: string, title: string, hint: string, targets?: string[][]) => Field} */
 const f = (key, title, hint, targets = []) => ({ key, title, hint, targets });
 
 const fields = [
@@ -69,6 +71,8 @@ const fields = [
   f('plan.flex', 'What may change', 'what is allowed to shift while writing without breaking the plan'),
 ];
 
+/** @typedef {{ id: string, title: string, singular: string, min: number, fields: { key: string, label: string }[], required: string[], hint: string }} List */
+/** @type {(id: string, title: string, singular: string, min: number, flds: [string, string][], required: string[], hint: string) => List} */
 const L = (id, title, singular, min, flds, required, hint) => ({ id, title, singular, min, fields: flds.map(([key, label]) => ({ key, label })), required, hint });
 
 const lists = [
@@ -100,6 +104,8 @@ const lists = [
   L('tracked', 'Tracked numbers', 'tracked stat', 0, [['who', 'Whose'], ['start', 'Starting value'], ['meaning', 'What it measures']], ['who'], "numbers the continuity ledger tracks per chapter (XP, level, gold, rank…); name like 'Level' — or none"),
 ];
 
+/** @typedef {{ id: string, title: string, blurb: string, keys: string[], lists: string[], deep: boolean }} Topic */
+/** @type {(id: string, title: string, blurb: string, keys: string[], lsts?: string[], deep?: boolean) => Topic} */
 const T = (id, title, blurb, keys, lsts = [], deep = false) => ({ id, title, blurb, keys, lists: lsts, deep });
 const topics = [
   T('spark', 'The spark', "What it is, who it's for, what it promises", ['core.premise', 'core.genre', 'core.payout', 'core.mode', 'core.reader', 'plan.platform']),
@@ -123,11 +129,16 @@ const topics = [
   T('format', 'Format & release', 'Style sheet, targets, schedule', ['style.format', 'sheet.numbers', 'sheet.caps', 'sheet.punct', 'sheet.italics', 'targets.sentence', 'targets.oneliners', 'targets.chapter', 'targets.dialogue', 'plan.schedule', 'plan.notes', 'plan.advance'], ['terms']),
 ];
 
+/** @param {string} k */
 const field = k => fields.find(x => x.key === k);
+/** @param {string} id */
 const list = id => lists.find(x => x.id === id);
+/** @param {string} id */
 const topic = id => topics.find(x => x.id === id);
+/** @param {boolean} [deep] */
 const topicsFor = deep => topics.filter(t => deep || !t.deep);
 
+/** @param {boolean} [deep] */
 function compact(deep) {
   return topicsFor(deep).map(t => {
     let s = `• ${t.id} — ${t.title}`;
