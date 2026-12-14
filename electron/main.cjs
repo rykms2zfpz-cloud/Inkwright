@@ -821,6 +821,27 @@ const api = {
     const r = o.load(n);
     return { root, title: n.title(), done: r.done.length, chapters: r.chapters };
   },
+  // Whole-book outline (ADR 038): every chapter to the end with what must happen, by Claude or a local model
+  'outline.state': () => {
+    const n = need(); const o = require('./core/outline.cjs');
+    const setup = n.load('setup.json', null);
+    return { outline: o.load(n), next: n.chapters().length + 1, planned: o.plannedChapters(setup), cards: (n.load('roadmap.json', null)?.cards || []).length, hasPlan: !!setup || n.exists('Story Bible.md') };
+  },
+  'outline.generate': (/** @type {{ total: number, note?: string, by: string }} */ o) => jobs.start('outline', async job => {
+    const n = need(); const ol = require('./core/outline.cjs');
+    const setup = n.load('setup.json', null);
+    const plan = setup ? planner.digest(setup) : (n.readData('brief.md') || (n.exists('Story Bible.md') ? n.read('Story Bible.md') : ''));
+    if (!plan.trim()) throw new Error('Plan the novel first (or add a Story Bible.md): the outline grows from the plan.');
+    const written = require('./core/summary.cjs').forClaude(n, n.load('chapter-log.json', []) || []);
+    const via = o.by === 'claude' ? 'claude' : 'local';
+    const ask = async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: 'outline' }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.8, maxTokens: 6000,
+      signal: q.signal, onStage: m => job.setStage(m), via, ...(via === 'local' ? { model: o.by } : {}) })).value;
+    job.result = await ol.generate(n, { plan, setup, written, from: n.chapters().length + 1, total: o.total, note: o.note }, { ask, by: o.by, signal: job.signal, onStage: m => { job.setStage(m); } });
+    job.setStage(`Outline ready: ${job.result.chapters.length} chapters. Check it, then use it as your chapter plan.`);
+  }).snapshot(),
+  'outline.edit': (/** @type {number} */ number, /** @type {any} */ patch) => require('./core/outline.cjs').edit(need(), number, patch),
+  'outline.apply': () => require('./core/outline.cjs').apply(need()),
+  'outline.restore': () => require('./core/outline.cjs').restore(need()),
   'draft.list': () => require('./core/staging.cjs').list(need()),
   'draft.get': id => require('./core/staging.cjs').get(need(), id),
   'draft.decide': (id, beatId, decision) => require('./core/staging.cjs').decide(need(), id, beatId, decision),

@@ -665,3 +665,9 @@ blockquote.notice { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var
 .bs-steer input { min-width: 0; }
 .kobold-steps { padding-left: 20px; display: grid; gap: 8px; }
 .kobold-steps select { max-width: 100%; margin-top: 4px; }
+.outline-form { align-items: flex-end; gap: 12px; margin: 8px 0; }
+.outline-list { overflow: auto; flex: 1; padding-left: 36px; }
+.outline-list > li { margin: 0 0 10px; padding: 6px 8px; border-radius: 6px; background: var(--bg); }
+.outline-list > li ul { margin: 4px 0; padding-left: 18px; }
+.outline-list > li.written { opacity: .5; }
+.outline-edit { display: grid; gap: 6px; }

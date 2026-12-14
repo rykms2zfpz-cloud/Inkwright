@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { ReactFlow, Background, Controls, MiniMap, Handle, Position, useNodesState } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { call } from '../api.js';
+const BookOutline = lazy(() => import('../components/BookOutline.jsx'));
 
 const COLORS = { event: '#c0603a', thread: '#7a5bb5', character: '#2f7d6d', place: '#5a7d2f', item: '#b08a2a', lore: '#4a6fa5' };
 const LABEL = { event: 'Event', thread: 'Setup / mystery', character: 'Character', place: 'Place', item: 'Item', lore: 'Lore' };
@@ -38,6 +39,7 @@ export default function Roadmap({ ctx }) {
   const panel = usePanelWidth('roadmap', !ctx.ultrawide);
   const { notify, job, novel } = ctx;
   const [st, setSt] = useState(null);
+  const [outlining, setOutlining] = useState(false);
   const [sel, setSel] = useState(null);
   const [view, setView] = useState('graph');
   const [filter, setFilter] = useState('');
@@ -191,6 +193,10 @@ export default function Roadmap({ ctx }) {
                   <div className="row small"><button className="link" onClick={e => { e.stopPropagation(); call('roadmap.ignore', i.id).then(setSt); }}>Ignore</button><button className="link" onClick={e => { e.stopPropagation(); call('roadmap.ignore', i.id, st.chapters.length + 5).then(setSt); }}>Snooze 5 chapters</button></div>
                 </div>
               ))}
+              <h3>Chapter plan</h3>
+              <p className="muted small">The chapter cards “Write chapter” follows, one per chapter.</p>
+              <button data-tour="outline-open" onClick={() => setOutlining(true)}>Outline the whole book…</button>
+              {outlining && <Suspense fallback={null}><BookOutline ctx={ctx} onClose={() => { setOutlining(false); load(); }} /></Suspense>}
               {(map.cards || []).length > 0 && <><h3>Chapter cards</h3>{map.cards.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map(c => <div key={c.id} className="small card-item"><b>{c.title}</b> {c.synopsis}</div>)}</>}
             </div>
           )}

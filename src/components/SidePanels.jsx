@@ -81,6 +81,7 @@ export function WriteNextPanel({ ctx, rel }) {
         <b>{next.label}</b>
         <p className="muted">{next.reason}</p>
         {next.card && <p><span className="tag">plan card</span> {next.card.title}{next.card.synopsis ? ` — ${next.card.synopsis}` : ''}</p>}
+        {!next.card && !next.interlude && <p className="small">No chapter card left. <button className="link" onClick={() => ctx.setView('roadmap')}>Outline the whole book</button> (Roadmap) to plan every chapter to the end.</p>}
         <p className="muted small">Allowed endings: {next.allowed.join(', ')}</p>
       </div>}
       <WhoWrites ctx={ctx} />
