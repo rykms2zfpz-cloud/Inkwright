@@ -13,7 +13,7 @@ On any question, **Brainstorm 8 ideas** asks Claude and your local model for fou
 - **Blind:** hides who wrote which card until after the merge, so you pick by the idea alone. Inkwright counts which model's ideas you pick.
 - Pick one or more cards: click them, or press **1–8**. ☆ keeps a card for the next round; ✎ edits it. Add a comment like "combine them, but darker".
 - **Enter** (or **Merge**) combines your picks into one entry. It keeps every name from them; anything left out is listed with **Restore**. Contradictions are listed, not quietly fixed.
-- **8 more** brings new ideas and skips the ones you passed over. **You decide** lets the AI pick and say why.
+- **8 more** brings new ideas and skips the ones you passed over. Not the right kind of ideas? Type a direction in the box above the buttons ("more political", "smaller and personal", "like a heist") and press **8 more this way** (or Enter): both AIs follow it for the next eight. **You decide** lets the AI pick and say why.
 - **Use this** saves the entry into the plan word for word. Every brainstorm is kept, so you can look back at the cards later.
 - If Claude can't be used, the local model makes all eight (and the other way round).
 

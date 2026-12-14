@@ -248,13 +248,13 @@ function brainstormJob(mode, o) {
     const c = brainstormContext(n);
     const d0 = mode === 'more' ? brainstorm.get(n, o.topic, o.id) : null;
     const q = { topic: o.topic, question: d0?.question || o.question, problem: d0?.problem || o.problem || '', premise: c.premise, decisions: c.decisions,
-      wildness: o.wildness || d0?.wildness || 'bold', rejected: d0 ? brainstorm.rejectedMemory(d0) : [] };
+      wildness: o.wildness || d0?.wildness || 'bold', rejected: d0 ? brainstorm.rejectedMemory(d0) : [], direction: String(o.direction || '').trim().slice(0, 600) };
     const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
     job.setStage(deps.claude && deps.local ? 'Claude and your local model are brainstorming…' : deps.claude ? 'Claude is brainstorming…' : 'Your local model is brainstorming…');
     const r = await brainstorm.generate(q, deps);
     job.setStage('Marking ideas that break your canon…');
     const cards = await brainstorm.label(r.cards, c.rules, deps.merger);
-    job.result = mode === 'more' ? brainstorm.addRound(n, o.topic, o.id, cards)
+    job.result = mode === 'more' ? brainstorm.addRound(n, o.topic, o.id, cards, q.direction)
       : brainstorm.start(n, { ...q, cards, blind: !!o.blind, warnings: r.warnings });
     if (r.warnings.length) job.say(r.warnings.join(' '), 'warn');
   });
@@ -723,7 +723,7 @@ const api = {
   'plan.finish': () => { planner.finish(need()); return plannerState(); },
   'plan.preview': doc => planner.render(doc, need().load('setup.json')),
   'brainstorm.start': (/** @type {any} */ o) => brainstormJob('start', o).snapshot(),
-  'brainstorm.more': (/** @type {string} */ topic, /** @type {string} */ id) => brainstormJob('more', { topic, id }).snapshot(),
+  'brainstorm.more': (/** @type {string} */ topic, /** @type {string} */ id, /** @type {string | undefined} */ direction) => brainstormJob('more', { topic, id, direction }).snapshot(),
   'brainstorm.current': (/** @type {string} */ topic, /** @type {string} */ question) => brainstorm.list(need(), topic).find((/** @type {any} */ d) => d.question === question && !d.applied) || null,
   'brainstorm.update': (/** @type {string} */ topic, /** @type {string} */ id, /** @type {any} */ patch) => brainstorm.update(need(), topic, id, patch),
   'brainstorm.merge': (/** @type {string} */ topic, /** @type {string} */ id) => brainstormMergeJob(topic, id).snapshot(),

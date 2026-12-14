@@ -16,6 +16,7 @@ export default function Brainstorm({ ctx, card, onActive }) {
   const [comment, setComment] = useState('');
   const [value, setValue] = useState('');
   const [edit, setEdit] = useState(null);
+  const [direction, setDirection] = useState('');
   const [stats, setStats] = useState(null);
   // shown at once, saved in the background (a controlled checkbox that waits for the save feels stuck)
   const [blind, setBlind] = useState(!!settings.brainstormBlind);
@@ -50,6 +51,7 @@ export default function Brainstorm({ ctx, card, onActive }) {
   };
   const saveComment = () => d && comment !== d.comment ? call('brainstorm.update', card.topic, d.id, { comment }).then(setD) : Promise.resolve(d);
   const merge = () => run(saveComment().then(() => call('brainstorm.merge', card.topic, dRef.current.id)));
+  const more = dir => run(saveComment().then(() => call('brainstorm.more', card.topic, dRef.current.id, dir)).then(() => setDirection('')));
 
   // number keys 1–8 pick, Enter merges (not while typing)
   useEffect(() => {
@@ -73,7 +75,8 @@ export default function Brainstorm({ ctx, card, onActive }) {
 
   if (!d) return (
     <div className="bs start" data-tour="brainstorm">
-      <button disabled={busy} onClick={() => run(call('brainstorm.start', { topic: card.topic, question: card.question, problem: card.problem, wildness: wild, blind }))}>Brainstorm 8 ideas</button>
+      <button disabled={busy} onClick={() => run(call('brainstorm.start', { topic: card.topic, question: card.question, problem: card.problem, wildness: wild, blind, direction: direction.trim() }).then(() => setDirection('')))}>Brainstorm 8 ideas</button>
+      <input className="grow" value={direction} onChange={e => setDirection(e.target.value)} maxLength={600} placeholder="Optional: a direction, e.g. “dark and political”" aria-label="Direction for the ideas" />
       <label className="row small">Wildness<select value={wild} onChange={e => setWild(e.target.value)}>{WILD.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
       <label className="check small" title="Hide which model wrote each card, so you pick by the idea alone"><input type="checkbox" checked={blind} onChange={e => { setBlind(e.target.checked); saveSettings({ brainstormBlind: e.target.checked }); }} /> Blind</label>
     </div>
@@ -115,9 +118,17 @@ export default function Brainstorm({ ctx, card, onActive }) {
         </div>
         {d.reason && <p className="small"><b>Picked for you:</b> {d.reason}</p>}
         <textarea rows={2} placeholder="A comment for the merge, e.g. “combine 2 and 5, but darker” (optional)" value={comment} onChange={e => setComment(e.target.value)} onBlur={() => run(saveComment().then(setD))} />
+        {d.directions?.[d.round] && <p className="muted small">These ideas went in your direction: “{d.directions[d.round]}”</p>}
+        <div className="row bs-steer" data-tour="brainstorm-steer">
+          <input className="grow" value={direction} onChange={e => setDirection(e.target.value)} maxLength={600}
+            placeholder="Not quite it? Say where to go, e.g. “more political, less magic”, “smaller and personal”, “like a heist”"
+            aria-label="Direction for the next ideas"
+            onKeyDown={e => { if (e.key === 'Enter' && direction.trim() && !busy) { e.preventDefault(); e.stopPropagation(); more(direction.trim()); } }} />
+          <button disabled={busy || !direction.trim()} title="8 new ideas that go the way you described; the ones you passed over are not repeated" onClick={() => more(direction.trim())}>8 more this way</button>
+        </div>
         <div className="row wrap">
           <button className="primary" disabled={busy || !d.picked.length} onClick={merge}>Merge {d.picked.length ? `${d.picked.length} picked` : 'picked'}</button>
-          <button disabled={busy} title="New ideas; the ones you passed over are not repeated" onClick={() => run(saveComment().then(() => call('brainstorm.more', card.topic, d.id)))}>8 more</button>
+          <button disabled={busy} title="New ideas; the ones you passed over are not repeated" onClick={() => more('')}>8 more</button>
           <button disabled={busy} title="Claude picks the strongest card(s) and says why" onClick={() => run(saveComment().then(() => call('brainstorm.decide', card.topic, d.id)))}>You decide</button>
           <span className="grow" />
           <span className="muted small">Keys 1–8 pick · Enter merges</span>
