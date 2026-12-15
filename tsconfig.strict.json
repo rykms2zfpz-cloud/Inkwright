@@ -9,5 +9,6 @@
   "include": ["electron/core/clip.cjs", "electron/storage/**/*.cjs", "electron/ai/guard.cjs", "electron/ai/minorGate.cjs",
     "electron/core/lint.cjs", "electron/core/catalog.cjs", "electron/core/novel.cjs",
     "electron/core/voice.cjs", "electron/core/checks.cjs",
-    "electron/core/roadmap.cjs", "electron/core/pipeline.cjs"]
+    "electron/core/roadmap.cjs", "electron/core/pipeline.cjs",
+    "electron/builders/schemas.cjs", "electron/builders/stats.cjs"]
 }
