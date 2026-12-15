@@ -1,32 +1,49 @@
-// Whole-book outline (ADR 038): a made outline is shown chapter by chapter, can be edited, and becomes the chapter plan.
+// Story outline (ADR 038, 046): its own view between Plan and Write, from big to small (the whole story, the arcs,
+// the chapters), every part editable; with "Writers follow this outline" on, Write next takes chapter N from it.
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 import { launch, tempNovel } from './app.mjs';
 
-test('the outline shows every chapter with what must happen; "Use as my chapter plan" turns it into chapter cards', async () => {
-  const dir = tempNovel();
+test('the story outline: story, arcs and chapters shown and edited; the writers follow it once it is turned on', async () => {
+  const dir = tempNovel();   // three chapters written, so the next one is chapter 4
   fs.mkdirSync(path.join(dir, '.margin', 'inkwright'), { recursive: true });
   fs.writeFileSync(path.join(dir, '.margin', 'setup.json'), JSON.stringify({ title: 'Harbour', done: true, values: {}, lists: {} }));
   fs.writeFileSync(path.join(dir, '.margin', 'roadmap.json'), JSON.stringify({ nodes: [], links: [], cards: [{ id: 'card-old', title: 'Old card', synopsis: 'x', order: 4 }] }));
-  const chapters = [4, 5, 6].map(n => ({ number: n, title: `Tide ${n}`, happens: [`Mara does ${n}`, `Teo hides ${n}`], purpose: `Why ${n}` }));
-  fs.writeFileSync(path.join(dir, '.margin', 'inkwright', 'outline.json'), JSON.stringify({ version: 1, status: 'draft', by: 'claude', created: new Date().toISOString(), from: 4, total: 6, chapters, warnings: [] }));
+  const chapters = [4, 5, 6].map(n => ({ number: n, title: `Tide ${n}`, summary: `What happens in ${n}.`, happens: [`Mara does ${n}`, `Teo hides ${n}`], purpose: `Why ${n}`, basedOn: 1 }));
+  fs.writeFileSync(path.join(dir, '.margin', 'inkwright', 'outline.json'), JSON.stringify({ version: 2, follow: false, total: 6, story: { text: 'Mara keeps the light and hides a smuggler.', rev: 1 },
+    arcs: [{ name: 'The Wreck', from: 1, to: 6, summary: 'Teo washes ashore and Mara hides him.', rev: 1, basedOn: 1 }], chapters, warnings: [] }));
   const { app, page } = await launch({ novel: dir, width: 1500, height: 950 });
   try {
-    await page.locator('.nav').getByRole('button', { name: 'Roadmap', exact: true }).click();
-    await page.getByRole('button', { name: 'Outline the whole book…' }).click();
-    const dlg = page.getByRole('dialog', { name: 'Outline the whole book' });
-    await expect(dlg.locator('.outline-list > li')).toHaveCount(3);
-    await expect(dlg).toContainText('Mara does 5');
-    await dlg.getByRole('button', { name: 'Edit chapter 5' }).click();
-    await dlg.getByLabel('Chapter title').fill('The Lie');
-    await dlg.getByRole('button', { name: 'Save' }).click();
-    await expect(dlg).toContainText('The Lie');
-    page.once('dialog', d => d.accept());
-    await dlg.getByRole('button', { name: 'Use as my chapter plan' }).click();
-    await expect(dlg).toContainText('in use as your chapter plan');
+    const nav = page.locator('.nav');
+    const labels = await nav.getByRole('button').allTextContents();
+    expect(labels.findIndex(t => /Story outline/.test(t))).toBe(labels.findIndex(t => /^\W*Plan$/.test(t.trim())) + 1);
+    await nav.getByRole('button', { name: 'Story outline', exact: true }).click();
+    const view = page.locator('.story-outline');
+    await expect(view).toContainText('Mara keeps the light and hides a smuggler.');
+    await expect(view.locator('.outline-arc')).toContainText('The Wreck · chapters 1–6');
+    await expect(view.locator('.outline-list > li')).toHaveCount(3);
+    await expect(view).toContainText('Mara does 5');
+
+    // edit the arc: its chapters are marked as possibly out of date
+    await view.getByRole('button', { name: 'Edit arc The Wreck' }).click();
+    await view.getByLabel('What happens in the arc').fill('Teo washes ashore; Mara lies to the revenue men.');
+    await view.getByRole('button', { name: 'Save' }).click();
+    await expect(view.locator('.outline-list .tag.warn')).toHaveCount(3);
+    // edit a chapter by hand: it is the author's now
+    await view.getByRole('button', { name: 'Edit chapter 5' }).click();
+    await view.getByLabel('Chapter title').fill('The Lie');
+    await view.getByRole('button', { name: 'Save' }).click();
+    await expect(view).toContainText('The Lie');
+    await expect(view.locator('.outline-list .tag.warn')).toHaveCount(2);
+
+    // turn it on: Write next takes chapter 4 from the outline
+    await view.getByLabel('Writers follow this outline').check();
+    await expect.poll(() => JSON.parse(fs.readFileSync(path.join(dir, '.margin', 'inkwright', 'outline.json'), 'utf8')).follow).toBe(true);
+    await nav.getByRole('button', { name: 'Write', exact: true }).click();
+    await page.getByRole('button', { name: 'Write next' }).click();
+    await expect(page.locator('.next-info')).toContainText('Story outline, chapter 4: Tide 4.');
     const map = JSON.parse(fs.readFileSync(path.join(dir, '.margin', 'roadmap.json'), 'utf8'));
-    expect(map.cards.map(c => c.title)).toEqual(['Tide 4', 'The Lie', 'Tide 6']);
-    expect(map.cards[1].synopsis).toContain('Must happen: Mara does 5; Teo hides 5.');
+    expect(map.cards.map(c => c.id)).toEqual(['card-old']);
   } finally { await app.close(); }
 });

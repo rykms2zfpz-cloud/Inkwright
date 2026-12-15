@@ -1,146 +1,306 @@
-// Whole-book outline (author's list 2026-12-14; ADR 038): every chapter from the next one to the last, each with a
-// title and the things that must happen in it, without writing scenes. Claude or a local model makes it, a batch of
-// chapters at a time (one arc, or ten chapters), each batch seeing the plan, what is written so far and the outline
-// before it. The result is a draft in `.margin/inkwright/outline.json`; nothing changes until the author uses it.
-// "Use this outline" turns it into the roadmap's chapter cards, which "Write chapter" and the local writer follow one
-// card per chapter. The cards it replaces are kept in the outline file, so they can be brought back.
+// The story outline (ADR 038, top-down since ADR 046). Optional. The author (or Claude, or a local model) works the
+// story out from big to small before anything is written: first the whole story in one summary, then each arc
+// (its chapters and a summary), then each chapter (title, a short summary, what must happen in it). Every level grows
+// from the one above it and can be edited by hand; when a level changes, the ones below are marked as possibly out of
+// date, never overwritten. With "Writers follow this outline" on, the chapter writers look up chapter N here, with
+// the chapters around it, the arc and the story (see `guide`), so the book doesn't drift.
 //
-// The AI call comes in as `ask(o)` → parsed JSON, so everything here runs offline in tests.
+// Kept in `.margin/inkwright/outline.json`. Version 1 (chapters only, ADR 038) is read as version 2 without a story
+// or arcs. The AI call comes in as `ask(o)` → parsed JSON, so everything here runs offline in tests.
 const FILE = 'inkwright/outline.json';
 const BATCH = 10;
 const MAX_CHAPTERS = 400;
 
+const STORY_SCHEMA = { type: 'object', properties: { summary: { type: 'string' } }, required: ['summary'] };
+const ARCS_SCHEMA = { type: 'object', properties: { arcs: { type: 'array', items: { type: 'object', properties: {
+  name: { type: 'string' }, from: { type: 'integer' }, to: { type: 'integer' }, summary: { type: 'string' },
+}, required: ['name', 'from', 'to', 'summary'] } } }, required: ['arcs'] };
 const SCHEMA = { type: 'object', properties: { chapters: { type: 'array', items: { type: 'object', properties: {
-  number: { type: 'integer' }, title: { type: 'string' }, happens: { type: 'array', items: { type: 'string' } }, purpose: { type: 'string' },
-}, required: ['number', 'title', 'happens'] } } }, required: ['chapters'] };
+  number: { type: 'integer' }, title: { type: 'string' }, summary: { type: 'string' }, happens: { type: 'array', items: { type: 'string' } }, purpose: { type: 'string' },
+}, required: ['number', 'title', 'summary', 'happens'] } } }, required: ['chapters'] };
 
-const SYSTEM = `You outline a web novel chapter by chapter for its author. For each chapter give a short working title and the 2–5 important things that must happen in it (events, decisions, reveals, turns in a relationship, a thread planted or paid off), plus one sentence on why the chapter matters. Do not write scenes, prose or dialogue. Keep canon, keep cause and effect from chapter to chapter, pace the arc (rising stakes, a midpoint turn, a climax near the arc's end), and give every chapter a real change. Use the names from the plan. Reply only with JSON.`;
+const RULES = 'Keep the plan exactly (it is canon): names, ages, relationships, powers and their costs, places, what is already written. Where the plan leaves room, invent boldly: prefer the surprising choice that still follows from the characters over the obvious one. Keep cause and effect. Do not write scenes, prose or dialogue. Reply only with JSON.';
+const STORY_SYSTEM = `You work out the whole story of a web novel for its author, from the first chapter to the last, before it is written. ${RULES}`;
+const ARCS_SYSTEM = `You split a web novel's story into its arcs for its author: each arc a stretch of chapters with its own goal, rising stakes and a climax near its end, each ending on a real change. ${RULES}`;
+const SYSTEM = `You outline a web novel chapter by chapter for its author. For each chapter give a short working title, a summary of what happens in 2–4 sentences, the 2–5 important things that must happen in it (events, decisions, reveals, turns in a relationship, a thread planted or paid off), and one sentence on why the chapter matters. Follow the story and arc summaries you are given: together the chapters must make the arc happen. Pace the arc (rising stakes, a midpoint turn, a climax near the arc's end) and give every chapter a real change. Use the names from the plan. ${RULES}`;
+
+const err = (/** @type {string} */ m, code = 'OUTLINE') => Object.assign(new Error(m), { code });
+const cancelled = () => Object.assign(new Error('Cancelled'), { cancelled: true });
+const clean = (/** @type {any} */ s, n = 4000) => String(s ?? '').trim().slice(0, n);
 
 /** Arc spans like "Chapters 1–20", "Ch. 21-45". @param {string} span @returns {[number, number] | null} */
 function parseSpan(span) {
   const m = String(span || '').match(/(\d+)\s*(?:[–—-]|to)\s*~?(\d+)/i);
-  return m && +m[2] >= +m[1] ? [+m[1], +m[2]] : null;
+  const a = Number(m?.[1]), b = Number(m?.[2]);
+  return m && b >= a ? [a, b] : null;
 }
 
 /** The planned number of chapters: from "Total length" ("~120 chapters"), else the last arc's end. @param {any} setup */
 function plannedChapters(setup) {
   const len = String(setup?.values?.['plan.length']?.value ?? setup?.values?.['plan.length'] ?? '');
   const m = len.replace(/,/g, '').match(/(\d+)\s*(?:chapters?|ch\b|kapitel)/i);
-  if (m) return Math.min(MAX_CHAPTERS, +m[1]);
+  if (m) return Math.min(MAX_CHAPTERS, Number(m[1]));
   const ends = (setup?.lists?.arcs || []).map((/** @type {any} */ a) => parseSpan(a.fields?.span)?.[1] || 0);
   return ends.length && Math.max(...ends) > 0 ? Math.min(MAX_CHAPTERS, Math.max(...ends)) : null;
 }
 
+/** The plan's own arcs (Planner), with their chapter spans. @param {any} setup */
+function planArcs(setup) {
+  return (setup?.lists?.arcs || []).map((/** @type {any} */ a) => ({ name: String(a.name), text: [a.name, ...Object.values(a.fields || {})].filter(Boolean).join(' — '), span: parseSpan(a.fields?.span) }));
+}
+
 /**
  * The batches to ask for, from chapter `from` to `total`: one per arc (split into tens), or tens without arcs.
- * @param {any} setup @param {number} from @param {number} total
- * @returns {{ from: number, to: number, arc: string }[]}
+ * `arcs` (the outline's own arcs) win over the plan's arcs.
+ * @param {any} setup @param {number} from @param {number} total @param {any[]} [arcs]
+ * @returns {{ from: number, to: number, arc: string, index: number }[]}
  */
-function batches(setup, from, total) {
-  /** @type {{ from: number, to: number, arc: string }[]} */
+function batches(setup, from, total, arcs) {
+  /** @type {{ from: number, to: number, arc: string, index: number }[]} */
   const out = [];
-  const arcs = (setup?.lists?.arcs || []).map((/** @type {any} */ a) => ({ name: a.name, text: [a.name, ...Object.values(a.fields || {})].filter(Boolean).join(' — '), span: parseSpan(a.fields?.span) }));
+  const list = arcs?.length ? arcs.map(a => ({ name: a.name, text: a.name, span: [a.from, a.to] })) : planArcs(setup);
   for (let n = from; n <= total;) {
-    const arc = arcs.find((/** @type {any} */ a) => a.span && n >= a.span[0] && n <= a.span[1]);
+    const index = list.findIndex((/** @type {any} */ a) => a.span && n >= a.span[0] && n <= a.span[1]);
+    const arc = list[index];
     const end = Math.min(total, arc ? arc.span[1] : total, n + BATCH - 1);
-    out.push({ from: n, to: end, arc: arc ? arc.text : '' });
+    out.push({ from: n, to: end, arc: arc ? arc.text : '', index });
     n = end + 1;
   }
   return out;
 }
 
 /** @param {any} c */
-const line = c => `${c.number}. ${c.title}: ${(c.happens || []).join('; ')}`;
+const line = c => `${c.number}. ${c.title}: ${c.summary ? `${c.summary} ` : ''}${(c.happens || []).length ? `Must happen: ${(c.happens || []).join('; ')}.` : ''}`.trim();
+
+/** The saved outline as version 2, or null. @param {any} novel */
+function load(novel) {
+  const o = novel.load(FILE, null);
+  if (!o || !Array.isArray(o.chapters) || (o.version !== 1 && o.version !== 2)) return null;
+  return { story: null, arcs: [], follow: o.status === 'used', total: o.total || 0, ...o, version: 2 };
+}
+
+/** An empty outline. @param {number} total */
+const empty = total => ({ version: 2, story: null, arcs: [], chapters: [], follow: false, total, warnings: [], created: new Date().toISOString() });
+
+/** @param {any} novel @param {any} o */
+function save(novel, o) { const { status: _s, ...rest } = o; novel.store(FILE, { ...rest, version: 2 }); return load(novel); }
+
+/** What is already written, as outline lines. @param {any[]} written */
+const writtenLines = written => (written || []).map((/** @type {any} */ e) => `${e.number}. ${e.title}: ${e.summary || ''}`);
 
 /**
- * Makes the outline. input: { plan (the planner digest or brief), written ([{ number, title, summary }]), setup,
- * from (the next chapter number), total }. deps: { ask, onStage?, signal?, by }.
- * Returns the draft (also saved): { version, by, created, from, total, chapters, warnings }.
- * @param {any} novel @param {any} input @param {{ ask: (o: any) => Promise<any>, onStage?: (m: string) => void, signal?: AbortSignal, by: string }} deps
+ * Level 1: the whole story. input: { plan, written, total, note }. The arcs and chapters below are kept, marked as
+ * possibly out of date.
+ * @param {any} novel @param {any} input @param {{ ask: (o: any) => Promise<any>, signal?: AbortSignal, by: string, onStage?: (m: string) => void }} deps
+ */
+async function makeStory(novel, input, deps) {
+  const total = Math.min(MAX_CHAPTERS, Math.round(Number(input.total) || 0));
+  if (!total) throw err('Say how many chapters the whole book has.', 'OUTLINE_LENGTH');
+  deps.onStage?.('Working out the whole story');
+  const written = writtenLines(input.written);
+  const prompt = [`THE PLAN:\n${String(input.plan || '').slice(0, 24000)}`,
+    written.length ? `ALREADY WRITTEN (canon; the story goes on from here):\n${written.slice(-40).join('\n')}` : '',
+    input.note ? `THE AUTHOR'S WISHES: ${input.note}` : '',
+    `The book has ${total} chapters. Write the summary of the whole story, from the first chapter to the last, in 400–900 words: the setup, every major turning point in order, the climax and the ending. Say who does what and why. Return JSON: {"summary": "..."}.`].filter(Boolean).join('\n\n');
+  const r = await deps.ask({ purpose: 'outline', system: STORY_SYSTEM, prompt, schema: STORY_SCHEMA, signal: deps.signal });
+  const text = clean(r?.summary, 12000);
+  if (!text) throw err('The AI returned no story summary. Try again, or write it yourself.');
+  return setStory(novel, text, { by: deps.by, total });
+}
+
+/** Saves the story summary (the author's or the AI's); bumps its revision. @param {any} novel @param {string} text @param {{ by?: string, total?: number }} [o] */
+function setStory(novel, text, o = {}) {
+  const cur = load(novel) || empty(o.total || 0);
+  const rev = (cur.story?.rev || 0) + 1;
+  return save(novel, { ...cur, total: o.total || cur.total, story: { text: clean(text, 12000), rev, by: o.by || 'you', at: new Date().toISOString() } });
+}
+
+/** The arcs fitted to chapters 1..total, in order, without gaps or overlaps. @param {any[]} arcs @param {number} total */
+function fitArcs(arcs, total) {
+  const list = arcs.filter(a => a && String(a.name || '').trim()).map(a => ({ name: clean(a.name, 120), from: Math.round(+a.from) || 0, to: Math.round(+a.to) || 0, summary: clean(a.summary, 6000) }))
+    .sort((a, b) => a.from - b.from);
+  /** @type {any[]} */
+  const out = [];
+  let next = 1;
+  for (const a of list) {
+    if (next > total) break;
+    const to = Math.min(total, Math.max(next, a.to));
+    out.push({ ...a, from: next, to });
+    next = to + 1;
+  }
+  if (out.length && next <= total) out[out.length - 1].to = total;
+  return out;
+}
+
+/**
+ * Level 2: the arcs, from the story summary. The plan's arcs (names and chapter spans) are kept when it has them.
+ * @param {any} novel @param {any} input { plan, setup, written, total, note }
+ * @param {{ ask: (o: any) => Promise<any>, signal?: AbortSignal, by: string, onStage?: (m: string) => void }} deps
+ */
+async function makeArcs(novel, input, deps) {
+  const o = load(novel);
+  if (!o?.story?.text) throw err('Work out the whole story first: the arcs grow from it.', 'OUTLINE_ORDER');
+  const total = Math.min(MAX_CHAPTERS, Math.round(Number(input.total) || o.total || 0));
+  if (!total) throw err('Say how many chapters the whole book has.', 'OUTLINE_LENGTH');
+  deps.onStage?.('Working out the arcs');
+  const own = planArcs(input.setup).filter((/** @type {any} */ a) => a.span);
+  const written = writtenLines(input.written);
+  const prompt = [`THE PLAN:\n${String(input.plan || '').slice(0, 20000)}`, `THE WHOLE STORY:\n${o.story.text}`,
+    written.length ? `ALREADY WRITTEN (canon):\n${written.slice(-40).join('\n')}` : '',
+    own.length ? `THE PLAN'S ARCS (keep these names and chapter spans):\n${own.map((/** @type {any} */ a) => `- ${a.text}`).join('\n')}` : `Split the ${total} chapters into 3–8 arcs.`,
+    input.note ? `THE AUTHOR'S WISHES: ${input.note}` : '',
+    `The arcs cover chapters 1 to ${total} in order, without gaps. For each arc give its name, its first and last chapter, and a summary of 150–400 words: where it starts, what drives it, its turns, its climax and how it ends. Together the arcs tell the whole story above. Return JSON: {"arcs": [{"name", "from", "to", "summary"}]}.`].filter(Boolean).join('\n\n');
+  const r = await deps.ask({ purpose: 'outline', system: ARCS_SYSTEM, prompt, schema: ARCS_SCHEMA, signal: deps.signal });
+  const arcs = fitArcs(Array.isArray(r?.arcs) ? r.arcs : [], total);
+  if (!arcs.length) throw err('The AI returned no arcs. Try again, or add them yourself.');
+  const cur = /** @type {any} */ (load(novel));
+  return save(novel, { ...cur, total, arcs: arcs.map(a => ({ ...a, rev: 1, basedOn: cur.story.rev, by: deps.by })) });
+}
+
+/** The author's edit of one arc (or a new one at the end). @param {any} novel @param {number} index @param {{ name?: string, from?: number, to?: number, summary?: string }} patch */
+function editArc(novel, index, patch) {
+  const o = load(novel);
+  if (!o) throw err('There is no outline yet.', 'OUTLINE_NONE');
+  const arcs = [...o.arcs];
+  const a = arcs[index] || { name: 'New arc', from: (arcs.at(-1)?.to || 0) + 1, to: o.total || (arcs.at(-1)?.to || 0) + 1, summary: '', rev: 0, basedOn: o.story?.rev || 0 };
+  arcs[index < arcs.length ? index : arcs.length] = { ...a, ...(patch.name != null ? { name: clean(patch.name, 120) } : {}), ...(patch.summary != null ? { summary: clean(patch.summary, 6000) } : {}),
+    ...(patch.from != null ? { from: Math.round(+patch.from) } : {}), ...(patch.to != null ? { to: Math.round(+patch.to) } : {}), rev: (a.rev || 0) + 1, edited: true };
+  return save(novel, { ...o, arcs });
+}
+
+/** Removes one arc. @param {any} novel @param {number} index */
+function removeArc(novel, index) {
+  const o = load(novel);
+  if (!o) throw err('There is no outline yet.', 'OUTLINE_NONE');
+  return save(novel, { ...o, arcs: o.arcs.filter((/** @type {any} */ _a, /** @type {number} */ i) => i !== index) });
+}
+
+/** The arc a chapter number belongs to. @param {any} o @param {number} n */
+const arcOf = (o, n) => (o?.arcs || []).find((/** @type {any} */ a) => n >= a.from && n <= a.to) || null;
+
+/**
+ * Level 3: the chapters, a batch at a time (one arc, or ten chapters), each batch seeing the story, its arc and the
+ * outline before it. input: { plan, setup, written, from (the next chapter), total, note, arc? (only this arc's
+ * chapters) }. Chapters already written are filled in from the chapter log. Other chapters are kept.
+ * @param {any} novel @param {any} input
+ * @param {{ ask: (o: any) => Promise<any>, onStage?: (m: string) => void, signal?: AbortSignal, by: string }} deps
  */
 async function generate(novel, input, deps) {
-  const from = Math.max(1, Math.round(Number(input.from) || 1));
+  const cur = load(novel);
+  const next = Math.max(1, Math.round(Number(input.from) || 1));
   const total = Math.min(MAX_CHAPTERS, Math.round(Number(input.total) || 0));
-  if (!total || total < from) throw Object.assign(new Error(`Say how many chapters the book has (at least ${from}).`), { code: 'OUTLINE_LENGTH' });
+  if (!total || total < next) throw err(`Say how many chapters the book has (at least ${next}).`, 'OUTLINE_LENGTH');
+  const only = input.arc != null && cur?.arcs?.[input.arc] ? cur.arcs[input.arc] : null;
+  const from = only ? Math.max(next, only.from) : next;
+  const to = only ? Math.min(total, only.to) : total;
+  if (to < from) throw err('Every chapter of this arc is already written.', 'OUTLINE_WRITTEN');
+  /** @type {Map<number, any>} */
+  const keep = new Map((cur?.chapters || []).filter((/** @type {any} */ c) => c.number < from || c.number > to).map((/** @type {any} */ c) => [c.number, c]));
+  for (const e of input.written || []) if (e.number < next) keep.set(e.number, { number: e.number, title: clean(e.title, 120), summary: clean(e.summary, 2000), happens: [], purpose: '', written: true });
   /** @type {any[]} */
-  const chapters = [];
+  const made = [];
   /** @type {string[]} */
   const warnings = [];
-  const parts = batches(input.setup, from, total);
-  const written = (input.written || []).map((/** @type {any} */ e) => `${e.number}. ${e.title}: ${e.summary || ''}`);
+  const parts = batches(input.setup, from, to, cur?.arcs);
+  const written = writtenLines(input.written);
   for (const [i, b] of parts.entries()) {
-    if (deps.signal?.aborted) throw Object.assign(new Error('Cancelled'), { cancelled: true });
+    if (deps.signal?.aborted) throw cancelled();
     deps.onStage?.(`Outlining chapters ${b.from}–${b.to} of ${total} (part ${i + 1} of ${parts.length})`);
-    // earlier outline: the last 15 chapters in full, the rest by title
-    const before = chapters.slice(0, -15).map(c => `${c.number}. ${c.title}`).concat(chapters.slice(-15).map(line));
+    const arc = cur?.arcs?.[b.index] || null;
+    const prior = [...keep.values()].filter(c => c.number < b.from).concat(made).sort((x, y) => x.number - y.number);
+    const before = prior.slice(0, -15).map(c => `${c.number}. ${c.title}`).concat(prior.slice(-15).map(line));
+    const after = [...keep.values()].filter(c => c.number > b.to && !c.written).sort((x, y) => x.number - y.number).slice(0, 3).map(line);
     const prompt = [
-      `THE PLAN:\n${String(input.plan || '').slice(0, 24000)}`,
+      `THE PLAN:\n${String(input.plan || '').slice(0, 20000)}`,
+      cur?.story?.text ? `THE WHOLE STORY (follow it):\n${cur.story.text}` : '',
       written.length ? `ALREADY WRITTEN (canon; continue from here):\n${written.slice(-40).join('\n')}` : '',
-      before.length ? `THE OUTLINE SO FAR (continue it; do not repeat it):\n${before.join('\n')}` : '',
-      b.arc ? `THIS PART BELONGS TO THE ARC: ${b.arc}` : '',
+      before.length ? `THE OUTLINE BEFORE THIS PART (continue it; do not repeat it):\n${before.join('\n')}` : '',
+      arc ? `THIS PART BELONGS TO THE ARC "${arc.name}" (chapters ${arc.from}–${arc.to}). Its summary (these chapters must make it happen):\n${arc.summary}` : b.arc ? `THIS PART BELONGS TO THE ARC: ${b.arc}` : '',
+      after.length ? `THE OUTLINE AFTER THIS PART (lead into it):\n${after.join('\n')}` : '',
       input.note ? `THE AUTHOR'S WISHES FOR THE OUTLINE: ${input.note}` : '',
-      `Outline chapters ${b.from} to ${b.to} of ${total}${b.to === total ? ' (the last chapter ends the book: pay off the main threads)' : ''}. Return JSON: "chapters": one entry per chapter number from ${b.from} to ${b.to}, each { "number", "title", "happens": [2–5 short items], "purpose": one sentence }.`,
+      `Outline chapters ${b.from} to ${b.to} of ${total}${b.to === total ? ' (the last chapter ends the book: pay off the main threads)' : ''}. Return JSON: "chapters": one entry per chapter number from ${b.from} to ${b.to}, each { "number", "title", "summary" (2–4 sentences), "happens" (2–5 short items), "purpose" (one sentence) }.`,
     ].filter(Boolean).join('\n\n');
     const r = await deps.ask({ purpose: 'outline', system: SYSTEM, prompt, schema: SCHEMA, signal: deps.signal });
     const got = new Map((r?.chapters || []).filter((/** @type {any} */ c) => c && Number.isInteger(+c.number)).map((/** @type {any} */ c) => [+c.number, c]));
     for (let n = b.from; n <= b.to; n++) {
       const c = got.get(n);
-      if (!c) { warnings.push(`Chapter ${n} came back empty; fill it in or outline again.`); }
-      chapters.push({ number: n, title: String(c?.title || `Chapter ${n}`).trim().slice(0, 120),
-        happens: (Array.isArray(c?.happens) ? c.happens : []).map(String).map(x => x.trim()).filter(Boolean).slice(0, 6),
-        purpose: String(c?.purpose || '').trim().slice(0, 400), ...(b.arc ? { arc: b.arc.split(' — ')[0] } : {}) });
+      if (!c) warnings.push(`Chapter ${n} came back empty; fill it in or outline again.`);
+      made.push({ number: n, title: clean(c?.title || `Chapter ${n}`, 120), summary: clean(c?.summary, 2000),
+        happens: (Array.isArray(c?.happens) ? c.happens : []).map(String).map((/** @type {string} */ x) => x.trim()).filter(Boolean).slice(0, 6),
+        purpose: clean(c?.purpose, 400), ...(arc ? { arc: arc.name, basedOn: arc.rev } : b.arc ? { arc: b.arc.split(' — ')[0] } : {}) });
     }
   }
-  const draft = { version: 1, status: 'draft', by: deps.by, created: new Date().toISOString(), from, total, chapters, warnings, note: String(input.note || ''),
-    replaced: novel.load(FILE, null)?.replaced || null };
-  novel.store(FILE, draft);
-  return draft;
+  const base = load(novel) || empty(total);
+  const chapters = [...keep.values(), ...made].sort((x, y) => x.number - y.number);
+  return save(novel, { ...base, total, chapters, warnings, note: String(input.note || ''), by: deps.by, created: base.created || new Date().toISOString() });
 }
 
-/** The saved outline (draft or used), or null. @param {any} novel */
-function load(novel) { const o = novel.load(FILE, null); return o && o.version === 1 && Array.isArray(o.chapters) ? o : null; }
-
-/** The author's edits to one chapter of the draft. @param {any} novel @param {number} number @param {{ title?: string, happens?: string[], purpose?: string }} patch */
+/** The author's edits to one chapter. @param {any} novel @param {number} number @param {{ title?: string, summary?: string, happens?: string[], purpose?: string }} patch */
 function edit(novel, number, patch) {
   const o = load(novel);
-  if (!o) throw Object.assign(new Error('There is no outline yet.'), { code: 'OUTLINE_NONE' });
-  o.chapters = o.chapters.map((/** @type {any} */ c) => c.number !== number ? c : {
-    ...c, ...(patch.title != null ? { title: String(patch.title).slice(0, 120) } : {}),
+  if (!o) throw err('There is no outline yet.', 'OUTLINE_NONE');
+  const has = o.chapters.some((/** @type {any} */ c) => c.number === number);
+  const base = has ? o.chapters : [...o.chapters, { number, title: `Chapter ${number}`, summary: '', happens: [], purpose: '' }].sort((x, y) => x.number - y.number);
+  o.chapters = base.map((/** @type {any} */ c) => c.number !== number ? c : {
+    ...c, ...(patch.title != null ? { title: clean(patch.title, 120) } : {}), ...(patch.summary != null ? { summary: clean(patch.summary, 2000) } : {}),
     ...(patch.happens ? { happens: patch.happens.map(String).map(x => x.trim()).filter(Boolean).slice(0, 8) } : {}),
-    ...(patch.purpose != null ? { purpose: String(patch.purpose).slice(0, 400) } : {}), edited: true });
-  novel.store(FILE, o);
-  return o;
+    ...(patch.purpose != null ? { purpose: clean(patch.purpose, 400) } : {}), edited: true, basedOn: arcOf(o, number)?.rev ?? c.basedOn });
+  return save(novel, o);
 }
 
-/** A chapter card's text: what must happen, then why. @param {any} c */
-function synopsis(c) { return [c.happens?.length ? `Must happen: ${c.happens.join('; ')}.` : '', c.purpose].filter(Boolean).join(' '); }
+/** "Writers follow this outline" on or off. @param {any} novel @param {boolean} on */
+function setFollow(novel, on) {
+  const o = load(novel);
+  if (!o) throw err('There is no outline yet.', 'OUTLINE_NONE');
+  return save(novel, { ...o, follow: !!on });
+}
+
+/** Which parts may be out of date because a level above changed since they were made. @param {any} o */
+function stale(o) {
+  if (!o) return { arcs: [], chapters: [] };
+  const arcs = (o.arcs || []).map((/** @type {any} */ a, /** @type {number} */ i) => (o.story && a.basedOn != null && a.basedOn !== o.story.rev && !a.edited ? i : -1)).filter((/** @type {number} */ i) => i >= 0);
+  const chapters = (o.chapters || []).filter((/** @type {any} */ c) => { const a = arcOf(o, c.number); return !c.written && !c.edited && a && c.basedOn != null && c.basedOn !== a.rev; }).map((/** @type {any} */ c) => c.number);
+  return { arcs, chapters };
+}
+
+/** A chapter's text for a plan card: what happens, then what must happen, then why. @param {any} c */
+function synopsis(c) { return [c.summary, c.happens?.length ? `Must happen: ${c.happens.join('; ')}.` : '', c.purpose].filter(Boolean).join(' '); }
 
 /**
- * Turns the outline into the roadmap's chapter cards (one per chapter, in order). The cards it replaces are kept in
- * the outline file. Chapters already written by now are skipped.
- * @param {any} novel
+ * What a writer needs for chapter `number` when the author has the outline on: the story, the arc, this chapter,
+ * the one before (planned) and the one after. null when the outline is off or has no entry for this chapter.
+ * @param {any} novel @param {number} number
  */
-function apply(novel) {
+function guide(novel, number) {
   const o = load(novel);
-  if (!o) throw Object.assign(new Error('There is no outline yet.'), { code: 'OUTLINE_NONE' });
-  const next = novel.chapters().length + 1;
-  const map = novel.load('roadmap.json', null) || { version: 1, nodes: [], links: [], cards: [] };
-  const replaced = map.cards || [];
-  map.cards = o.chapters.filter((/** @type {any} */ c) => c.number >= next).map((/** @type {any} */ c) => ({ id: `card-outline-${c.number}`, title: c.title, synopsis: synopsis(c), order: c.number, origin: 'outline' }));
-  novel.store('roadmap.json', map);
-  novel.store(FILE, { ...o, status: 'used', used: new Date().toISOString(), replaced: o.replaced || replaced });
-  return { cards: map.cards.length, replaced: replaced.length };
+  if (!o?.follow) return null;
+  const at = (/** @type {number} */ n) => o.chapters.find((/** @type {any} */ c) => c.number === n) || null;
+  const self = at(number);
+  if (!self) return null;
+  const arc = arcOf(o, number);
+  return { story: o.story?.text || '', arc: arc ? { name: arc.name, from: arc.from, to: arc.to, summary: arc.summary } : null, chapter: self, prev: at(number - 1), next: at(number + 1), total: o.total };
 }
 
-/** Brings back the chapter cards from before the outline was used. @param {any} novel */
+/** The guide as prompt text for a chapter writer. @param {any} g @param {{ storyChars?: number }} [o] */
+function guideText(g, { storyChars = 3000 } = {}) {
+  if (!g) return '';
+  const c = g.chapter;
+  return [g.story ? `THE WHOLE STORY (where the book is going):\n${g.story.slice(0, storyChars)}` : '',
+    g.arc ? `THIS ARC: "${g.arc.name}" (chapters ${g.arc.from}–${g.arc.to})\n${g.arc.summary}` : '',
+    g.prev ? `THE PREVIOUS CHAPTER AS PLANNED (${g.prev.number}. ${g.prev.title}): ${synopsis(g.prev)}` : '',
+    `THIS CHAPTER AS PLANNED (${c.number}. ${c.title}): ${synopsis(c)}`,
+    g.next ? `THE NEXT CHAPTER AS PLANNED (${g.next.number}. ${g.next.title}; set it up, but don't make it happen now): ${synopsis(g.next)}` : ''].filter(Boolean).join('\n\n');
+}
+
+/** Brings back the chapter cards an outline replaced in version 1 ("Use as my chapter plan"). @param {any} novel */
 function restore(novel) {
   const o = load(novel);
-  if (!o?.replaced) throw Object.assign(new Error('There are no earlier chapter cards to bring back.'), { code: 'OUTLINE_NONE' });
+  if (!o?.replaced) throw err('There are no earlier chapter cards to bring back.', 'OUTLINE_NONE');
   const map = novel.load('roadmap.json', null) || { version: 1, nodes: [], links: [], cards: [] };
   map.cards = o.replaced;
   novel.store('roadmap.json', map);
-  novel.store(FILE, { ...o, status: 'draft', replaced: null });
-  return { cards: map.cards.length };
+  return save(novel, { ...o, replaced: null });
 }
 
-module.exports = { generate, load, edit, apply, restore, batches, plannedChapters, parseSpan, synopsis, SCHEMA, FILE };
+module.exports = { generate, makeStory, setStory, makeArcs, editArc, removeArc, load, edit, setFollow, stale, guide, guideText, restore,
+  batches, plannedChapters, parseSpan, synopsis, fitArcs, SCHEMA, FILE };

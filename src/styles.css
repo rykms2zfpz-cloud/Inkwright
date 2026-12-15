@@ -714,3 +714,22 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .prose td p, .prose th p { margin: 0; }
 /* In notes (not chapters) a quote is a quote, not a System window */
 .ref-doc .prose blockquote, .ebook.ref-doc blockquote { font-family: inherit; font-size: .95em; font-style: italic; background: none; border-left: 3px solid var(--line); color: var(--muted); padding: 2px 12px; }
+
+/* Story outline (ADR 046): the whole story, the arcs, the chapters */
+.story-outline { overflow: auto; height: 100%; }
+.story-outline .follow { gap: 6px; font-weight: 600; }
+.outline-level { margin: 18px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; }
+.outline-level h3 { margin: 0; font-size: 16px; }
+.outline-level h4 { margin: 10px 0 6px; font-size: 14px; }
+.outline-level > .row:first-child { gap: 8px; margin-bottom: 8px; }
+.outline-text p { margin: 0 0 8px; line-height: 1.55; }
+.outline-arc { margin: 8px 0; padding: 8px 10px; border-radius: 6px; background: var(--bg); }
+.outline-arc p { margin: 4px 0 0; line-height: 1.5; }
+.outline-arc .row, .outline-list .row { gap: 6px; }
+.story-outline .outline-list { flex: none; overflow: visible; }
+.story-outline .outline-list > li p { margin: 4px 0; }
+.tag.warn { color: var(--warn, #c98a1b); border-color: currentColor; }
+.roadmap-gone { margin: 6px 12px; }
+.story-outline .outline-form select { width: auto; max-width: 260px; }
+.story-outline .outline-form label.grow { flex: 1; min-width: 260px; }
+.story-outline .outline-form label.grow input { width: 100%; }
