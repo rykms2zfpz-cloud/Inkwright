@@ -25,6 +25,11 @@ test('the story outline: story, arcs and chapters shown and edited; the writers 
     await expect(view.locator('.outline-list > li')).toHaveCount(3);
     await expect(view).toContainText('Mara does 5');
 
+    // a longer book than the outline covers is pointed out, not cut
+    await expect(view.locator('.warn', { hasText: 'The outline covers' })).toHaveCount(0);
+    await view.getByLabel('Chapters in the whole book').fill('1500');
+    await expect(view).toContainText('The outline covers chapters 1–6, but the book has 1,500. They were made for 6: work the whole story and the arcs out again, or Add an arc for chapters 7–1500.');
+    await view.getByLabel('Chapters in the whole book').fill('6');
     // edit the arc: its chapters are marked as possibly out of date
     await view.getByRole('button', { name: 'Edit arc The Wreck' }).click();
     await view.getByLabel('What happens in the arc').fill('Teo washes ashore; Mara lies to the revenue men.');

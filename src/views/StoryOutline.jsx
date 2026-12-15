@@ -30,6 +30,7 @@ export default function StoryOutline({ ctx }) {
   const make = (level, extra = {}, ask = '') => {
     const n = Number(total);
     if (!n || n < next) return notify(`Say how many chapters the whole book has (at least ${next}).`, 'error');
+    if (n > 5000) return notify('The outline goes up to 5,000 chapters.', 'error');
     if (!by) return notify('Pick who works it out.', 'error');
     if (ask && !window.confirm(ask)) return;
     call('outline.generate', { level, total: n, note, by, ...extra }).catch(e => notify(e.message, 'error'));
@@ -66,7 +67,7 @@ export default function StoryOutline({ ctx }) {
       </header>
       <p className="muted small">Optional. Work your story out from big to small before it is written: first the whole story, then each arc, then each chapter. Nothing is written as prose. Every part can be changed by hand; when a part above changes, the parts below are marked, never overwritten. With <b>Writers follow this outline</b> on, every chapter is written to its outline, so the book doesn't drift.</p>
       <div className="row wrap outline-form">
-        <label>Chapters in the whole book<input type="number" min={next} max={400} value={total} onChange={e => setTotal(e.target.value)} aria-label="Chapters in the whole book" style={{ width: 90 }} /></label>
+        <label>Chapters in the whole book<input type="number" min={next} max={5000} value={total} onChange={e => setTotal(e.target.value)} aria-label="Chapters in the whole book" style={{ width: 90 }} /></label>
         <label>Who works it out
           <select value={by} onChange={e => setBy(e.target.value)} aria-label="Who works out the outline">
             <option value="claude" disabled={!ai?.claude?.loggedIn}>Claude{ai?.claude?.loggedIn ? '' : ' (sign in first)'}</option>
@@ -78,6 +79,10 @@ export default function StoryOutline({ ctx }) {
       </div>
       {!st?.hasPlan && st && <p className="warn small">Plan the novel first (Plan tab), so the outline has something to grow from.</p>}
       {running && <p className="muted small"><span className="spinner" /> {job.stage}</p>}
+      {o && Number(total) > 0 && (() => {
+        const end = Math.max(o.arcs?.at(-1)?.to || 0, o.chapters?.at(-1)?.number || 0, o.total || 0);
+        return end && Number(total) !== end ? <p className="warn small">The outline covers {o.arcs?.length ? `chapters 1–${end}` : `${end} chapters`}, but the book has {Number(total).toLocaleString('en')}. They were made for {end.toLocaleString('en')}: work the whole story and the arcs out again{Number(total) > end ? <>, or <b>Add an arc</b> for chapters {end + 1}–{total}</> : ', or edit the last arc'}.</p> : null;
+      })()}
       {o?.replaced && <p className="small">An earlier outline replaced your chapter cards. <button className="link" onClick={() => call('outline.restore').then(() => { notify('The old chapter cards are back.'); load(); }).catch(e => notify(e.message, 'error'))}>Bring back the old cards</button></p>}
 
       <section className="outline-level" aria-label="1. The whole story">

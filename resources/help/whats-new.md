@@ -1,5 +1,8 @@
 # What's new
 
+## 1.4.1
+- **Fixed: long books in the Story outline**: the outline stopped at 400 chapters without saying so; a book of 1,500 chapters got arcs for 400. It now goes up to 5,000 chapters, the story summary and the number of arcs grow with the book, and the outline says when it covers fewer chapters than the book has.
+
 ## 1.4.0
 - **Story outline**: a new step between Plan and Write. Work the story out from big to small: first the whole story, then each arc, then each chapter with what must happen in it, by Claude or a local model, and everything editable. When a part above changes, the parts below are marked, never overwritten. Turn on **Writers follow this outline**, and every chapter is written to its outline, with the previous and next chapter, its arc and the whole story in view, so the book doesn't drift. It replaces *Outline the whole book* in Roadmap.
 - **Fixed: Write next after deleting chapters**: it could say "Chapter 1" next to the card for chapter 3. It now says when the chapter log or the plan cards don't match the book, and **Forget the deleted chapters…** (in Write next and Roadmap) removes what Inkwright still kept from deleted chapters: their log entries, the roadmap entries made from them, ledger lines, continuity changes and story summaries. The plan cards they used up come back.
