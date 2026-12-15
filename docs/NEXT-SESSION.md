@@ -1,4 +1,4 @@
-# Next session: 1.3.0 ready to release (updated 2026-12-15)
+# Next session: 1.3.0 released (updated 2026-12-15)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -49,7 +49,7 @@ that calls the electron/ modules (see ADR 029 for the reference-scene check). De
 E2E restart tests: kill the whole process tree (`taskkill /T /F`).
 Known ComfyUI quirk (ADR 019): upscaler + Z-Image in one workflow froze ComfyUI 0.44; upscale in a separate job after `/free`.
 
-## Done this round (2026-12-15): Story Bible editing, less AI prose, canon guard (version **1.3.0**, not released yet)
+## Done this round (2026-12-15): Story Bible editing, less AI prose, canon guard (**1.3.0 released** 2026-12-15, unsigned, GitHub Releases, built by the release workflow from tag `v1.3.0`)
 The author asked (2026-12-15): fix the Story Bible (Write view showed something other than the file; odd headings);
 research with the browser how to remove "AI prose" and use it through KoboldCpp; make chapter writing and the scene
 plans follow the Story Bible without inventing conflicting facts, but without less creative writing.
@@ -65,7 +65,7 @@ plans follow the Story Bible without inventing conflicting facts, but without le
   the brief to the director, the local writer and the Claude pipeline; the director sees later plan cards; binding
   canon vs free invention spelled out; a canon-check call on the scene cards with one fix round; the draft review
   lists what was fixed and invented.
-- Next: ask the author whether to release 1.3.0, and whether to try Fresh vs Classic live on this PC.
+- Next: offer the live Fresh vs Classic comparison (temp copy of the sample novel), then ask which post-1.0 group comes next.
 
  (**1.2.0 released** 2026-12-15, unsigned, GitHub Releases, built by the release workflow from tag `v1.2.0`)
 - **Strict types finished**: every electron/core module the pipeline pulls in is under `tsconfig.strict.json`
