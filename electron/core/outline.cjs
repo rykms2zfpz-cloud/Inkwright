@@ -9,7 +9,7 @@
 // or arcs. The AI call comes in as `ask(o)` → parsed JSON, so everything here runs offline in tests.
 const FILE = 'inkwright/outline.json';
 const BATCH = 10;
-const MAX_CHAPTERS = 400;
+const MAX_CHAPTERS = 5000;   // long web serials run to thousands of chapters (author, 2026-12-15: 1,500)
 
 const STORY_SCHEMA = { type: 'object', properties: { summary: { type: 'string' } }, required: ['summary'] };
 const ARCS_SCHEMA = { type: 'object', properties: { arcs: { type: 'array', items: { type: 'object', properties: {
@@ -25,6 +25,12 @@ const ARCS_SYSTEM = `You split a web novel's story into its arcs for its author:
 const SYSTEM = `You outline a web novel chapter by chapter for its author. For each chapter give a short working title, a summary of what happens in 2–4 sentences, the 2–5 important things that must happen in it (events, decisions, reveals, turns in a relationship, a thread planted or paid off), and one sentence on why the chapter matters. Follow the story and arc summaries you are given: together the chapters must make the arc happen. Pace the arc (rising stakes, a midpoint turn, a climax near the arc's end) and give every chapter a real change. Use the names from the plan. ${RULES}`;
 
 const err = (/** @type {string} */ m, code = 'OUTLINE') => Object.assign(new Error(m), { code });
+/** The chapter count asked for; a count over the limit is refused. @param {any} n */
+function count(n) {
+  const t = Math.round(Number(n) || 0);
+  if (t > MAX_CHAPTERS) throw err(`The outline goes up to ${MAX_CHAPTERS.toLocaleString('en')} chapters.`, 'OUTLINE_LENGTH');
+  return t;
+}
 const cancelled = () => Object.assign(new Error('Cancelled'), { cancelled: true });
 const clean = (/** @type {any} */ s, n = 4000) => String(s ?? '').trim().slice(0, n);
 
@@ -94,14 +100,14 @@ const writtenLines = written => (written || []).map((/** @type {any} */ e) => `$
  * @param {any} novel @param {any} input @param {{ ask: (o: any) => Promise<any>, signal?: AbortSignal, by: string, onStage?: (m: string) => void }} deps
  */
 async function makeStory(novel, input, deps) {
-  const total = Math.min(MAX_CHAPTERS, Math.round(Number(input.total) || 0));
+  const total = count(input.total);
   if (!total) throw err('Say how many chapters the whole book has.', 'OUTLINE_LENGTH');
   deps.onStage?.('Working out the whole story');
   const written = writtenLines(input.written);
   const prompt = [`THE PLAN:\n${String(input.plan || '').slice(0, 24000)}`,
     written.length ? `ALREADY WRITTEN (canon; the story goes on from here):\n${written.slice(-40).join('\n')}` : '',
     input.note ? `THE AUTHOR'S WISHES: ${input.note}` : '',
-    `The book has ${total} chapters. Write the summary of the whole story, from the first chapter to the last, in 400–900 words: the setup, every major turning point in order, the climax and the ending. Say who does what and why. Return JSON: {"summary": "..."}.`].filter(Boolean).join('\n\n');
+    `The book has ${total} chapters. Write the summary of the whole story, from the first chapter to the last, in ${Math.min(1500, 300 + Math.round(total / 2))}–${Math.min(3000, 900 + total)} words (a long book needs more): the setup, every major turning point in order, the climax and the ending. Say who does what and why. Return JSON: {"summary": "..."}.`].filter(Boolean).join('\n\n');
   const r = await deps.ask({ purpose: 'outline', system: STORY_SYSTEM, prompt, schema: STORY_SCHEMA, signal: deps.signal });
   const text = clean(r?.summary, 12000);
   if (!text) throw err('The AI returned no story summary. Try again, or write it yourself.');
@@ -140,16 +146,16 @@ function fitArcs(arcs, total) {
 async function makeArcs(novel, input, deps) {
   const o = load(novel);
   if (!o?.story?.text) throw err('Work out the whole story first: the arcs grow from it.', 'OUTLINE_ORDER');
-  const total = Math.min(MAX_CHAPTERS, Math.round(Number(input.total) || o.total || 0));
+  const total = count(input.total || o.total);
   if (!total) throw err('Say how many chapters the whole book has.', 'OUTLINE_LENGTH');
   deps.onStage?.('Working out the arcs');
   const own = planArcs(input.setup).filter((/** @type {any} */ a) => a.span);
   const written = writtenLines(input.written);
   const prompt = [`THE PLAN:\n${String(input.plan || '').slice(0, 20000)}`, `THE WHOLE STORY:\n${o.story.text}`,
     written.length ? `ALREADY WRITTEN (canon):\n${written.slice(-40).join('\n')}` : '',
-    own.length ? `THE PLAN'S ARCS (keep these names and chapter spans):\n${own.map((/** @type {any} */ a) => `- ${a.text}`).join('\n')}` : `Split the ${total} chapters into 3–8 arcs.`,
+    own.length ? `THE PLAN'S ARCS (keep these names and chapter spans):\n${own.map((/** @type {any} */ a) => `- ${a.text}`).join('\n')}` : `Split the ${total} chapters into ${Math.max(3, Math.ceil(total / 150))}–${Math.max(8, Math.ceil(total / 50))} arcs.`,
     input.note ? `THE AUTHOR'S WISHES: ${input.note}` : '',
-    `The arcs cover chapters 1 to ${total} in order, without gaps. For each arc give its name, its first and last chapter, and a summary of 150–400 words: where it starts, what drives it, its turns, its climax and how it ends. Together the arcs tell the whole story above. Return JSON: {"arcs": [{"name", "from", "to", "summary"}]}.`].filter(Boolean).join('\n\n');
+    `The arcs cover chapters 1 to ${total} in order, without gaps. For each arc give its name, its first and last chapter, and a summary of 150–600 words (a longer arc needs more; name its main events in order): where it starts, what drives it, its turns, its climax and how it ends. Together the arcs tell the whole story above. Return JSON: {"arcs": [{"name", "from", "to", "summary"}]}.`].filter(Boolean).join('\n\n');
   const r = await deps.ask({ purpose: 'outline', system: ARCS_SYSTEM, prompt, schema: ARCS_SCHEMA, signal: deps.signal });
   const arcs = fitArcs(Array.isArray(r?.arcs) ? r.arcs : [], total);
   if (!arcs.length) throw err('The AI returned no arcs. Try again, or add them yourself.');
@@ -188,7 +194,7 @@ const arcOf = (o, n) => (o?.arcs || []).find((/** @type {any} */ a) => n >= a.fr
 async function generate(novel, input, deps) {
   const cur = load(novel);
   const next = Math.max(1, Math.round(Number(input.from) || 1));
-  const total = Math.min(MAX_CHAPTERS, Math.round(Number(input.total) || 0));
+  const total = count(input.total);
   if (!total || total < next) throw err(`Say how many chapters the book has (at least ${next}).`, 'OUTLINE_LENGTH');
   const only = input.arc != null && cur?.arcs?.[input.arc] ? cur.arcs[input.arc] : null;
   const from = only ? Math.max(next, only.from) : next;
@@ -302,5 +308,5 @@ function restore(novel) {
   return save(novel, { ...o, replaced: null });
 }
 
-module.exports = { generate, makeStory, setStory, makeArcs, editArc, removeArc, load, edit, setFollow, stale, guide, guideText, restore,
+module.exports = { MAX_CHAPTERS, generate, makeStory, setStory, makeArcs, editArc, removeArc, load, edit, setFollow, stale, guide, guideText, restore,
   batches, plannedChapters, parseSpan, synopsis, fitArcs, SCHEMA, FILE };

@@ -121,3 +121,21 @@ test('an outline from version 1 (chapters only) still loads; "used" means the wr
   assert.equal(outline.guide(novel, 2).chapter.title, 'Two');
   assert.equal(outline.guide(novel, 3), null);
 });
+
+test('a long serial: 1,500 chapters are kept, not cut to 400; arcs and lengths scale with the book; over the limit is refused', async () => {
+  const novel = novelFixture();
+  const prompts = [];
+  const ask = async o => {
+    prompts.push(o);
+    if (/"arcs"/.test(o.prompt)) return { arcs: [{ name: 'A', from: 1, to: 100, summary: 'a' }, { name: 'B', from: 101, to: 400, summary: 'b' }] };
+    return { summary: 'The story.' };
+  };
+  let o = await outline.makeStory(novel, { plan: 'PLAN', total: 1500 }, { ask, by: 'claude' });
+  assert.equal(o.total, 1500);
+  assert.match(prompts[0].prompt, /The book has 1500 chapters[\s\S]*in 1050–2400 words/);
+  o = await outline.makeArcs(novel, { plan: 'PLAN', setup: {}, total: 1500 }, { ask, by: 'claude' });
+  assert.match(prompts[1].prompt, /Split the 1500 chapters into 10–30 arcs/);
+  assert.deepEqual(o.arcs.map(a => [a.from, a.to]), [[1, 100], [101, 1500]], 'the last arc reaches the last chapter');
+  assert.equal(outline.plannedChapters({ values: { 'plan.length': '~1,500 chapters' } }), 1500);
+  await assert.rejects(outline.makeStory(novel, { total: 6000 }, { ask, by: 'claude' }), /up to 5,000 chapters/);
+});
