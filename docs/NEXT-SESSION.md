@@ -1,4 +1,4 @@
-# Next session: Builders M12 under way, 1.4.2 not released yet (updated 2026-12-15)
+# Next session: Builders M12 done, M13 next, 1.4.2 not released yet (updated 2026-12-15)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -32,7 +32,7 @@
 - React compiler lint: don't read or write refs during render and don't mutate memoized values (see Graph.jsx: d3
   works on its own copies, React gets a position snapshot each tick).
 
-## Done on 2026-12-15 (afternoon): outline drift, outline chat, Builders M12 PRs 1–2
+## Done on 2026-12-15 (afternoon): outline drift, outline chat, Builders M12 PRs 1–3
 - **Builders plan (M12–M18)**: the author's plan folder moved from iCloud to `E:\Test Programs\Inkwright Builders` (PLAN.md,
   TEMPLATE-CATALOG.md, `repo/` with the files to copy, `tools/gen/` Python generators, `studio/` Unreal drafts).
   The build plan is now in the repo: `docs/HANDOFF-BUILDERS.md` (section 0 = the author's binding decisions; section 4 =
@@ -44,8 +44,12 @@
     reads only `.json`), `templates.cjs` (strict), `scripts/validate-templates.mjs`, ADR 049. The JSON in the repo is the
     source of truth (the Python generators stay in the plan folder). Checked: the packaged app loads 55 races and
     453 skills from inside `app.asar`.
-  - **Next: PR 3, sheets store and bridges** (`electron/builders/sheets.cjs`, `.margin/inkwright/cast/<id>.json`, codex
-    bridge, ledger stats, IPC `cast.*`). It adds a new folder to the novel format: **ask the author first**.
+  - **PR 3 (#88, ADR 055)**: `electron/builders/sheets.cjs` (strict): sheets in `.margin/inkwright/cast/<id>.json` (the
+    author said to start PR 3, which adds this folder); two-way codex bridge (`age`, `appearance`, `fromSheet`; the
+    author's codex edits win, clashes returned; deleting a sheet keeps the entry); stats per chapter from the ledger's
+    change lines; `stat-status` block; IPC `cast.list/get/save/delete/resolve`. M12 is complete.
+  - **Next: M13 item 4, the Cast view** (`src/views/Cast.jsx`, lazy; tabs; chapter slider; stat breakdown on hover;
+    e2e creates a character). Ask the author before starting it.
   - ADR numbers 047–053 belong to the Builders plan (049 used; 050–053 are drafts in the plan folder). New ADRs
     outside it start at 055 (054 is the outline chat).
 - **Outline drift fixed (#84, ADR 046 update)**: the Story Bible never reached the outline when a Planner setup
