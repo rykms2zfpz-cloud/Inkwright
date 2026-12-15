@@ -89,6 +89,8 @@ function koboldExe(s) {
   return s.koboldExe || (process.env.INKWRIGHT_E2E ? null : kr.find({ userData })) || kr.defaultExe(userData);
 }
 /** Settings with the KoboldCpp exe filled in, for the writing pipelines. @param {any} s */
+/** The plan the outline grows from: the Planner digest, else the brief, else the Story Bible. @param {any} n @param {any} setup */
+function outlinePlan(n, setup) { return setup ? planner.digest(setup) : (n.readData('brief.md') || (n.exists('Story Bible.md') ? n.read('Story Bible.md') : '')); }
 /**
  * What the outline treats as canon besides the plan: the Story Bible and Series Planning as the author last saved them
  * (the plan digest alone missed their edits), and how many characters a prompt may use so a local model's context
@@ -878,7 +880,7 @@ const api = {
   'outline.generate': (/** @type {{ level?: string, arc?: number, total: number, note?: string, by: string }} */ o) => jobs.start('outline', async job => {
     const n = need(); const ol = require('./core/outline.cjs');
     const setup = n.load('setup.json', null);
-    const plan = setup ? planner.digest(setup) : (n.readData('brief.md') || (n.exists('Story Bible.md') ? n.read('Story Bible.md') : ''));
+    const plan = outlinePlan(n, setup);
     if (!plan.trim()) throw new Error('Plan the novel first (or add a Story Bible.md): the outline grows from the plan.');
     const written = require('./core/summary.cjs').forClaude(n, n.load('chapter-log.json', []) || []);
     const via = o.by === 'claude' ? 'claude' : 'local';
@@ -890,6 +892,21 @@ const api = {
     else if (o.level === 'arcs') { job.result = await ol.makeArcs(n, input, deps); job.setStage(`${job.result.arcs.length} arcs worked out. Check them, then work out the chapters.`); }
     else { job.result = await ol.generate(n, input, deps); job.setStage(`Chapters outlined: ${job.result.chapters.length}. Check them; turn on “Writers follow this outline” to use them.`); }
   }).snapshot(),
+  // Talk the outline through (ADR 054): the author directs the story, an arc or an arc's chapters in a conversation
+  'outlineChat.thread': (/** @type {string} */ target) => require('./core/outlineChat.cjs').thread(need(), target),
+  'outlineChat.send': (/** @type {{ target: string, message: string, by: string }} */ o) => jobs.start('outline-chat', async job => {
+    const n = need();
+    const plan = outlinePlan(n, n.load('setup.json', null));
+    const via = o.by === 'claude' ? 'claude' : 'local';
+    job.setStage(via === 'claude' ? 'Claude is thinking it over' : `${o.by} is thinking it over`);
+    const ask = async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: 'outline' }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.7, maxTokens: 6000,
+      signal: q.signal, onStage: m => job.setStage(m), via, ...(via === 'local' ? { model: o.by } : {}) })).value;
+    const thread = await require('./core/outlineChat.cjs').send(n, { target: o.target, message: o.message, plan, ...outlineCanon(n, plan, via) }, { ask, by: o.by, signal: job.signal });
+    job.result = { target: o.target, thread };
+    job.setStage('Answered.');
+  }).snapshot(),
+  'outlineChat.apply': (/** @type {string} */ target, /** @type {string} */ id) => require('./core/outlineChat.cjs').apply(need(), target, id),
+  'outlineChat.clear': (/** @type {string} */ target) => require('./core/outlineChat.cjs').clear(need(), target),
   'outline.edit': (/** @type {number} */ number, /** @type {any} */ patch) => require('./core/outline.cjs').edit(need(), number, patch),
   'outline.story': (/** @type {string} */ text) => require('./core/outline.cjs').setStory(need(), text),
   'outline.arc': (/** @type {number} */ i, /** @type {any} */ patch) => require('./core/outline.cjs').editArc(need(), i, patch),

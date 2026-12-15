@@ -3,6 +3,7 @@
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
+import http from 'http';
 import { launch, tempNovel } from './app.mjs';
 
 test('the story outline: story, arcs and chapters shown and edited; the writers follow it once it is turned on', async () => {
@@ -51,4 +52,67 @@ test('the story outline: story, arcs and chapters shown and edited; the writers 
     const map = JSON.parse(fs.readFileSync(path.join(dir, '.margin', 'roadmap.json'), 'utf8'));
     expect(map.cards.map(c => c.id)).toEqual(['card-old']);
   } finally { await app.close(); }
+});
+
+/** A fake Ollama whose /api/chat answers the outline chat: first a question, then a proposal for the arc. */
+function fakeOllama(prompts) {
+  const answers = [
+    { reply: 'Should Teo betray her at the midpoint, or stay loyal?' },
+    { reply: 'Here is the arc with the betrayal.', proposal: { arc: { name: 'The Wreck', from: 1, to: 6, summary: 'Teo sells Mara to the revenue men; she escapes.' } } },
+  ];
+  const server = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', d => { body += d; });
+    req.on('end', () => {
+      const b = body ? JSON.parse(body) : {};
+      if (req.url === '/api/version') return res.end(JSON.stringify({ version: '0.9.9' }));
+      if (req.url === '/api/tags') return res.end(JSON.stringify({ models: [{ name: 'fake:12b', size: 8e9, details: { family: 'llama', parameter_size: '12B', quantization_level: 'Q5_K_M', format: 'gguf' } }] }));
+      if (req.url === '/api/ps') return res.end(JSON.stringify({ models: [] }));
+      if (req.url === '/api/generate') return res.end(`${JSON.stringify({ response: '', done: true })}\n`);
+      if (req.url === '/api/chat') {
+        prompts.push(b.messages.at(-1).content);
+        res.write(`${JSON.stringify({ message: { content: JSON.stringify(answers.shift() || { reply: 'ok' }) }, done: false })}\n`);
+        return res.end(`${JSON.stringify({ message: { content: '' }, done: true })}\n`);
+      }
+      res.statusCode = 404; res.end('{}');
+    });
+  });
+  return new Promise(r => server.listen(0, '127.0.0.1', () => r({ host: `http://127.0.0.1:${server.address().port}`, close: () => server.close() })));
+}
+
+test('talk the outline through: the author directs an arc in a chat with the local model and applies its proposal (ADR 054)', async () => {
+  const dir = tempNovel();
+  fs.mkdirSync(path.join(dir, '.margin', 'inkwright'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.margin', 'setup.json'), JSON.stringify({ title: 'Harbour', done: true, values: {}, lists: {} }));
+  fs.writeFileSync(path.join(dir, 'Story Bible.md'), '# Story Bible\n\nMara is 34. Teo has a scar on his left hand.\n');
+  fs.writeFileSync(path.join(dir, '.margin', 'inkwright', 'outline.json'), JSON.stringify({ version: 2, follow: false, total: 6, story: { text: 'Mara keeps the light and hides a smuggler.', rev: 1 },
+    arcs: [{ name: 'The Wreck', from: 1, to: 6, summary: 'Teo washes ashore and Mara hides him.', rev: 1, basedOn: 1 }],
+    chapters: [4, 5, 6].map(n => ({ number: n, title: `Tide ${n}`, summary: `S${n}`, happens: ['x'], basedOn: 1 })), warnings: [] }));
+  const prompts = [];
+  const o = await fakeOllama(prompts);
+  const { app, page } = await launch({ novel: dir, width: 1500, height: 950, settings: { ollamaHost: o.host, ollamaModel: 'fake:12b' } });
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Story outline', exact: true }).click();
+    const view = page.locator('.story-outline');
+    await view.getByLabel('Who works out the outline').selectOption('fake:12b');
+    await view.getByRole('button', { name: 'Talk through the arc “The Wreck”' }).click();
+    const chat = page.getByRole('dialog', { name: 'Talk through: the arc “The Wreck”' });
+    await chat.getByLabel('Your message').fill('This arc is too slow. More betrayal.');
+    await chat.getByLabel('Your message').press('Enter');
+    await expect(chat).toContainText('Should Teo betray her at the midpoint', { timeout: 20000 });
+    expect(prompts[0]).toContain('Teo has a scar on his left hand');
+    await chat.getByLabel('Your message').fill('Betrayal, at the midpoint.');
+    await chat.getByRole('button', { name: 'Send' }).click();
+    await expect(chat).toContainText('Teo sells Mara to the revenue men', { timeout: 20000 });
+    expect(prompts[1]).toMatch(/Author: This arc is too slow/);
+    await expect(view.locator('.outline-arc')).toContainText('Teo washes ashore and Mara hides him.');
+    await chat.getByRole('button', { name: 'Apply this change' }).click();
+    await expect(view.locator('.outline-arc')).toContainText('Teo sells Mara to the revenue men; she escapes.');
+    await expect(view.locator('.outline-list .tag.warn')).toHaveCount(3);
+    await expect(chat.locator('.tag', { hasText: 'applied' })).toBeVisible();
+    // closed and opened again, the conversation is still there
+    await chat.getByRole('button', { name: 'Close the conversation' }).click();
+    await view.getByRole('button', { name: 'Talk through the arc “The Wreck”' }).click();
+    await expect(page.getByRole('dialog')).toContainText('Betrayal, at the midpoint.');
+  } finally { await app.close(); o.close(); }
 });
