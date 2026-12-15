@@ -33,3 +33,14 @@ progression ledger (the numbers the story set, kept by the continuity pass).
 - The minor gate still reads ages from the Story Bible (ADR 005); sheet ages reach the codex now and the gate's
   sources can include them when the Cast view lands.
 - No view yet: the Cast view is M13 item 4.
+
+## Update (M13 item 4): the Cast view
+- `src/views/Cast.jsx`, lazy-loaded, in the sidebar after Story outline: a character list and the sheet in ten tabs
+  (Identity, Ancestry, Body, Look, Anatomy, Stats, Traits & handicaps, Skills, Relations, Notes). Tabs that later
+  milestones fill (chimera regions, organs and channels, skills) say so.
+- Edits stay in the view until **Save**; the stats are worked out live from the unsaved sheet (`cast.preview`, which
+  writes nothing). Each stat's tooltip is its breakdown; **Stats at chapter** (a number and a slider, empty = now)
+  feeds the ledger bridge.
+- `cast.library` sends the pickers only names and the few fields they show, not the whole library.
+- New ids come from the name (`cast.newId`: accents folded, unique in the novel).
+- Under 18 the Identity tab states the picture rule (no pictures, posed renders or turntables).

@@ -1145,6 +1145,21 @@ const api = {
   'cast.get': (/** @type {string} */ id) => require('./builders/sheets.cjs').get(need(), id),
   'cast.save': (/** @type {any} */ sheet) => require('./builders/sheets.cjs').save(need(), sheet, templateLibrary()),
   'cast.delete': (/** @type {string} */ id) => require('./builders/sheets.cjs').remove(need(), id),
+  'cast.preview': (/** @type {any} */ sheet, /** @type {number | null} */ chapter) => require('./builders/sheets.cjs').preview(need(), sheet, chapter == null ? null : Number(chapter), templateLibrary()),
+  'cast.newId': (/** @type {string} */ name) => require('./builders/sheets.cjs').newId(need(), name),
+  // What the Cast view's pickers offer: names and the few fields they show, not the whole library
+  'cast.library': () => {
+    const l = templateLibrary();
+    const pick = (/** @type {Map<string, any>} */ m, /** @type {(x: any) => any} */ f) => [...m.values()].map(f).sort((a, b) => a.name.localeCompare(b.name));
+    return {
+      races: pick(l.races, r => ({ id: r.id, name: r.name, family: r.family, statMods: r.statMods, heights: { male: r.presets.male.heightCm, female: r.presets.female.heightCm } })),
+      overlays: pick(l.overlays, o => ({ id: o.id, name: o.name })),
+      traits: pick(l.traits, t => ({ id: t.id, name: t.name, kind: t.kind, category: t.category, description: t.description })),
+      outfits: pick(l.outfits, o => ({ id: o.id, name: o.name, removable: o.removable })),
+      skeletons: pick(l.skeletons, s => ({ id: s.id, name: s.name })),
+      relations: pick(l.relations, r => ({ id: r.id, name: r.name })),
+    };
+  },
   'cast.resolve': (/** @type {string} */ id, /** @type {number | null} */ chapter) => require('./builders/sheets.cjs').resolve(need(), id, chapter == null ? null : Number(chapter), templateLibrary()),
   'codex.list': () => require('./core/director.cjs').context(need()).codex,
   'codex.save': (/** @type {any} */ entry) => {

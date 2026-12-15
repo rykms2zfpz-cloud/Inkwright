@@ -31,7 +31,7 @@ test('the Library is usable with the keyboard alone: Tab to the novel, Enter ope
 test('every view: nothing clickable is out of reach of the Tab key', async () => {
   const { app, page } = await launch({ novel: tempNovel(), width: 1600, height: 1000 });
   try {
-    for (const name of ['Plan', 'Write', 'Roadmap', 'Style & voice', 'Notes desk', 'Publish', 'Book', 'Settings']) {
+    for (const name of ['Plan', 'Cast', 'Write', 'Roadmap', 'Style & voice', 'Notes desk', 'Publish', 'Book', 'Settings']) {
       await page.locator('.nav').getByRole('button', { name, exact: true }).click();
       await page.waitForTimeout(300);
       expect({ view: name, bad: await page.evaluate(unreachable) }).toEqual({ view: name, bad: [] });

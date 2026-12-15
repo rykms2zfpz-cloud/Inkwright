@@ -117,3 +117,24 @@ test('the sheet becomes a stat-status block in the ADR 042 format', () => {
 test('the sheets module writes to the same codex file the codex reads', () => {
   assert.equal(sheets.CODEX, require('../electron/core/codex.cjs').STORE);
 });
+
+test('preview: an unsaved sheet resolves with the ledger, without saving anything; a broken one gives a plain sentence', () => {
+  const novel = temp();
+  novel.store('ledger.json', { current: { Mara: { Strength: 20 } }, items: [], perChapter: [{ chapter: 'Ch 2', changes: 'Mara Strength +10', note: '' }] });
+  const r = sheets.preview(novel, { ...MARA, ancestry: [{ race: 'dragonkin', share: 1 }] }, 1, lib);
+  assert.equal(r.stats.STR, 10, 'the ledger at chapter 1');
+  assert.equal(r.stats.VIT, 13, 'dragonkin +3');
+  assert.match(r.block, /Race: Dragonkin/);
+  assert.equal(sheets.preview(novel, { ...MARA, ancestry: [{ race: 'dragonkin', share: 1 }] }, null, lib).stats.STR, 20);
+  assert.deepEqual(sheets.list(novel), [], 'nothing saved');
+  assert.throws(() => sheets.preview(novel, { ...MARA, ancestry: [{ race: 'no-such', share: 1 }] }, null, lib), /Unknown race "no-such"/);
+});
+
+test('a new sheet: an id from the name that no other character has', () => {
+  const novel = temp();
+  assert.equal(sheets.newId(novel, 'Mara Vell'), 'mara-vell');
+  sheets.save(novel, { ...MARA, id: 'mara-vell' }, lib);
+  assert.equal(sheets.newId(novel, 'Mara  Vell!'), 'mara-vell-2');
+  assert.equal(sheets.newId(novel, 'Ærin Ölund'), 'aerin-olund');
+  assert.equal(sheets.newId(novel, '???'), 'character');
+});

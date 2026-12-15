@@ -235,4 +235,26 @@ function resolve(novel, id, chapter, lib) {
   return { ...r, chapter, block: statusBlock(sheet, r.stats, lib) };
 }
 
-module.exports = { DIR, CODEX, list, get, save, remove, ledgerAt, resolve, statusBlock, appearance, syncCodex };
+/**
+ * The stats of a sheet that is not saved yet (the Cast view while the author edits it). Nothing is written.
+ * @param {any} novel @param {any} input @param {number | null} chapter @param {any} lib
+ */
+function preview(novel, input, chapter, lib) {
+  const r = CharacterSheet.safeParse({ schemaVersion: 1, ...input });
+  if (!r.success) throw err(`This character can't be shown yet: ${problem(r.error)}.`, 'CAST_INVALID');
+  const sheet = /** @type {any} */ (r.data);
+  const out = stats.resolve(sheet, lib, ledgerAt(novel, sheet, chapter));
+  return { ...out, chapter, block: statusBlock(sheet, out.stats, lib) };
+}
+
+/** An id for a new character, from its name, that no other sheet has. @param {any} novel @param {string} name */
+function newId(novel, name) {
+  const base = String(name || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/æ/gi, 'ae').replace(/ø/gi, 'o').replace(/ß/g, 'ss')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'character';
+  const taken = new Set(list(novel).map(x => x.id));
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  return id;
+}
+
+module.exports = { DIR, CODEX, list, get, save, remove, ledgerAt, resolve, preview, newId, statusBlock, appearance, syncCodex };

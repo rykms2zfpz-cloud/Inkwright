@@ -1,0 +1,21 @@
+# Cast
+
+Every character as a **sheet**: race, body, look, stats, traits and relations, in one place. Open it with **Cast** in the sidebar.
+
+## Make a character
+Press **New character**, type the name and press Enter. Fill in the tabs, then **Save**. Nothing is written until you save; a sheet you changed shows **not saved**.
+
+- **Identity**: name, other names (aliases), age, sex and role. A character under 18 never gets pictures, posed renders or turntables.
+- **Ancestry**: one race, or a mix with a share for each (a half-elf is Human 0.5 and High elf 0.5). Overlays add something on top, such as Vampire or Reincarnated.
+- **Body**: height, weight, build, muscle and body fat. Empty fields come from the race.
+- **Look**: a description of what others see, and the outfit. The base layer is always worn and can't be taken off.
+- **Anatomy**: the skeleton. Organs and mana channels come with the chimera editor.
+- **Stats**, **Traits & handicaps**, **Skills**, **Relations** (to other saved characters, −5 to 5) and **Notes**.
+
+## Stats
+Every stat starts at **10** (a human). The race adds or takes away; a mix is averaged by share; your own adjustment comes on top. **Hover a stat** to see where its value comes from.
+
+**Stats at chapter** shows the numbers at that chapter. When the story set a number (the progression ledger, kept after each chapter), that number wins and the stat says *(story)*. **Now** shows the latest numbers. *Status window* shows the stats as a stat block for a chapter.
+
+## The codex
+Saving a sheet links it to the character's codex entry, or makes one. The entry gets the age and the appearance from the sheet. If you change the age or appearance in the codex, your codex change wins and comes back into the sheet; if you changed both, Inkwright keeps the codex's and tells you. The codex entry's own text stays yours. Deleting a sheet keeps the codex entry (and a copy of the sheet in the novel's backups).
