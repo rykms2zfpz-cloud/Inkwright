@@ -1152,7 +1152,7 @@ const api = {
     const l = templateLibrary();
     const pick = (/** @type {Map<string, any>} */ m, /** @type {(x: any) => any} */ f) => [...m.values()].map(f).sort((a, b) => a.name.localeCompare(b.name));
     return {
-      races: pick(l.races, r => ({ id: r.id, name: r.name, family: r.family, statMods: r.statMods, heights: { male: r.presets.male.heightCm, female: r.presets.female.heightCm } })),
+      races: pick(l.races, r => ({ id: r.id, name: r.name, family: r.family, statMods: r.statMods, presets: Object.fromEntries(['male', 'female'].map(x => [x, (({ heightCm, weightKg, build, muscle, bodyFat }) => ({ heightCm, weightKg, build, muscle, bodyFat }))(r.presets[x])])) })),
       overlays: pick(l.overlays, o => ({ id: o.id, name: o.name })),
       traits: pick(l.traits, t => ({ id: t.id, name: t.name, kind: t.kind, category: t.category, description: t.description })),
       outfits: pick(l.outfits, o => ({ id: o.id, name: o.name, removable: o.removable })),

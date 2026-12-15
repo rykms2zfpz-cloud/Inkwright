@@ -6,11 +6,20 @@ Every character as a **sheet**: race, body, look, stats, traits and relations, i
 Press **New character**, type the name and press Enter. Fill in the tabs, then **Save**. Nothing is written until you save; a sheet you changed shows **not saved**.
 
 - **Identity**: name, other names (aliases), age, sex and role. A character under 18 never gets pictures, posed renders or turntables.
-- **Ancestry**: one race, or a mix with a share for each (a half-elf is Human 0.5 and High elf 0.5). Overlays add something on top, such as Vampire or Reincarnated.
-- **Body**: height, weight, build, muscle and body fat. Empty fields come from the race.
+- **Ancestry**: one race, or a mix with a share for each (a half-elf is Human 0.5 and High elf 0.5). Overlays add something on top, such as Vampire or Reincarnated. See *Chimeras* below.
+- **Body**: height, weight, build, muscle and body fat. Empty fields come from the race; **Use the … preset** fills them with the race's typical values for the character's sex.
 - **Look**: a description of what others see, and the outfit. The base layer is always worn and can't be taken off.
 - **Anatomy**: the skeleton. Organs and mana channels come with the chimera editor.
 - **Stats**, **Traits & handicaps**, **Skills**, **Relations** (to other saved characters, −5 to 5) and **Notes**.
+
+## Chimeras
+With two or more races, tick **Chimera: body parts from different races**. Pick a race under **Paint body parts with**, then click parts on the body outline (or the parts inside the body, such as organs and mana channels). A faded, dashed part comes from the base body: the race with the largest share.
+
+- Strength, agility, vitality, perception and mana come from the races of the parts that drive them (arms and legs for strength, eyes and ears for perception, and so on).
+- Intelligence, wisdom and charisma come from the **soul**. Pick the soul's race; none means human.
+- **Integration** is how far the body has accepted the soul. A fresh body of several races loses up to 30% of its body stats; at 100% nothing. The story can set it per chapter in the ledger, for example "Mara Integration → 0.4".
+
+Turning Chimera off makes the character a hybrid again (mixed by share).
 
 ## Stats
 Every stat starts at **10** (a human). The race adds or takes away; a mix is averaged by share; your own adjustment comes on top. **Hover a stat** to see where its value comes from.
