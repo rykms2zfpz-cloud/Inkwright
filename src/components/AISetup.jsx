@@ -208,6 +208,12 @@ function KoboldBox({ ctx }) {
         </label>
         <label className="row">Context size<select value={settings.koboldContext || 16384} onChange={e => saveSettings({ koboldContext: Number(e.target.value) })}>{[8192, 12288, 16384, 24576, 32768].map(n => <option key={n} value={n}>{n.toLocaleString('en')} tokens</option>)}</select></label>
         <label className="row">Graphics card<select value={settings.koboldGpu || 'cuda'} onChange={e => saveSettings({ koboldGpu: e.target.value })}><option value="cuda">NVIDIA (CUDA)</option><option value="vulkan">Any card (Vulkan)</option><option value="cpu">No graphics card (slow)</option></select></label>
+        <label className="row" title="How KoboldCpp picks words. Adaptive-P breaks the stock phrases that make prose sound machine-written; it needs KoboldCpp 1.105.2 or later and is used only there.">Word choice
+          <select value={settings.koboldSampler || 'auto'} onChange={e => saveSettings({ koboldSampler: e.target.value })}>
+            <option value="auto">Fresh (Adaptive-P when KoboldCpp has it)</option>
+            <option value="classic">Classic (DRY + XTC)</option>
+          </select>
+        </label>
         {!own && <button className="link small" onClick={() => setOwn(true)}>Start KoboldCpp yourself instead?</button>}
         {own && <p className="muted">Pick “I start KoboldCpp myself” above, start koboldcpp.exe, choose your .gguf in its window and press Launch. Inkwright then uses it at the address above and never stops it.</p>}
       </details>}

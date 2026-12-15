@@ -10,6 +10,31 @@ const slop = require('../slop.cjs');
 
 /** Defaults for prose (DRY and XTC values from the KoboldCpp and SillyTavern docs' recommended starting points). */
 const PROSE = { dry_multiplier: 0.8, dry_base: 1.75, dry_allowed_length: 2, dry_penalty_last_n: 0, dry_sequence_breakers: ['\n', ':', '"', '*'], xtc_threshold: 0.1, xtc_probability: 0.5, rep_pen_range: 1024 };
+/**
+ * Adaptive-P (KoboldCpp 1.105.2 and later; ADR 044): it aims for words of middling probability, which breaks the chains
+ * of near-certain words that make stock phrases. KoboldCpp always runs it last (gpttype_adapter.cpp: "adaptive p must
+ * be last"). Its docs: min-p 0.03 in front of it, neutral temperature, target 0.5, decay 0.9; XTC is not needed.
+ */
+const ADAPTIVE = { adaptive_target: 0.5, adaptive_decay: 0.9, min_p: 0.03, temperature: 1, xtc_probability: 0 };
+const ADAPTIVE_SINCE = [1, 105, 2];
+
+/** "1.105.2" → true when it is at least `min`. @param {string | null} v @param {number[]} min */
+function atLeast(v, min) {
+  const p = String(v || '').split('.').map(x => parseInt(x, 10) || 0);
+  for (let i = 0; i < min.length; i++) { if ((p[i] || 0) !== min[i]) return (p[i] || 0) > min[i]; }
+  return true;
+}
+
+/** KoboldCpp's version per host, asked at most once a minute. @type {Map<string, { at: number, v: Promise<string | null> }>} */
+const known = new Map();
+/** @param {string} host */
+function versionOf(host) {
+  const k = known.get(host);
+  if (k && Date.now() - k.at < 60000) return k.v;
+  const v = version(host);
+  known.set(host, { at: Date.now(), v });
+  return v;
+}
 
 /** @param {string} host @param {string} p @param {any} body @param {{ signal?: AbortSignal, timeout?: number, onEvent?: (o: any) => void }} [o] */
 function request(host, p, body, { signal, timeout = 3600000, onEvent } = {}) {
@@ -55,12 +80,20 @@ async function model(host) {
   try { return String((await request(host, '/api/v1/model', null, { timeout: 3000 })).result || '').replace(/^koboldcpp\//, '') || null; } catch { return null; }
 }
 
-/** Ollama-style options (what the director builds) → KoboldCpp genparams. @param {Record<string, any>} o */
-function genparams(o = {}) {
+/**
+ * Ollama-style options (what the director builds) → KoboldCpp genparams. Extra options: `extra_bans` (learned
+ * phrases), `names` (the novel's names, never banned), `sampler` ('auto' or 'classic'). `ver` is KoboldCpp's version:
+ * Adaptive-P and the long ban list need 1.105.2 or later; older or unknown versions get DRY + XTC and 48 phrases.
+ * @param {Record<string, any>} o @param {string | null} [ver]
+ */
+function genparams(o = {}, ver = null) {
+  const modern = atLeast(ver, ADAPTIVE_SINCE);
+  const bans = slop.banList({ names: o.names || [], extra: o.extra_bans || [], max: modern ? slop.MAX_BANS : slop.OLD_MAX_BANS });
   /** @type {Record<string, any>} */
-  const g = { ...PROSE, banned_strings: slop.PHRASES };
+  const g = { ...PROSE, banned_strings: bans };
   const map = { num_ctx: 'max_context_length', num_predict: 'max_length', temperature: 'temperature', min_p: 'min_p', top_p: 'top_p', top_k: 'top_k', repeat_penalty: 'rep_pen', stop: 'stop_sequence', seed: 'sampler_seed' };
   for (const [k, v] of Object.entries(map)) if (o[k] != null) g[v] = o[k];
+  if (modern && o.sampler !== 'classic') Object.assign(g, ADAPTIVE);
   return g;
 }
 
@@ -76,7 +109,8 @@ async function generate(host, { prompt, options, onToken, signal }) {
   if (signal?.aborted) abort();
   signal?.addEventListener('abort', abort, { once: true });
   try {
-    await request(host, '/api/extra/generate/stream', { prompt, genkey, ...genparams(options) }, {
+    const ver = await versionOf(host);
+    await request(host, '/api/extra/generate/stream', { prompt, genkey, ...genparams(options, ver) }, {
       signal,
       onEvent: e => {
         if (e.token) { text += e.token; onToken?.(e.token); }
@@ -89,4 +123,4 @@ async function generate(host, { prompt, options, onToken, signal }) {
 
 const capabilities = Object.freeze({ jsonSchema: true, sessions: false, fileTools: false, rawCompletion: true, minP: true, dry: true, xtc: true, phraseBan: true, logitBias: true, local: true });
 
-module.exports = { id: 'koboldcpp', capabilities, request, version, model, generate, genparams, PROSE };
+module.exports = { id: 'koboldcpp', capabilities, request, version, model, generate, genparams, atLeast, PROSE, ADAPTIVE };

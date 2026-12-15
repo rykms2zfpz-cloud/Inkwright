@@ -50,6 +50,8 @@ How to use it (Settings › AI, *Write with KoboldCpp instead*):
 
 Prefer to start KoboldCpp yourself? Pick **I start KoboldCpp myself** as the model, start koboldcpp.exe, pick your .gguf in its window and press **Launch**. Inkwright then uses it and never stops it.
 
+**Less AI-sounding prose.** KoboldCpp bans about 450 phrases that models overuse ("her voice barely above a whisper", "dust motes danced") and backs up to try other words when one starts. It also learns: a four-word phrase your writer model uses in two or more drafts, and that you never write yourself, is banned for that model from then on. Names in your novel are never banned. With KoboldCpp 1.105.2 or later it also uses **Adaptive-P**, a way of picking words that avoids the most predictable ones. Under *More settings › Word choice* you can switch back to **Classic** if your model writes worse with it, or if it is too slow on a Vulkan card.
+
 Explicit scenes only go to a KoboldCpp on this PC.
 
 ## Which one?

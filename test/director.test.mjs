@@ -426,3 +426,25 @@ test('beats that add up to far more (or less) than the chapter length are scaled
   await director.draftChapter(novelFixture(), {}, short.deps);
   assert.deepEqual(short.calls.write.filter(c => !/more words/.test(c.prompt)).map(c => /About (\d+) words/.exec(c.prompt)?.[1]), ['1500', '1500'], 'a short plan is stretched');
 });
+
+test('ADR 044: each draft is learned from; the next one sends the repeated phrase as a ban, and the novel’s names', async () => {
+  const novel = novelFixture();
+  const slopLine = 'A cold knot of worry settled. Later the cold knot of worry came back.';
+  const first = stubs({ write: (_r, n) => `${slopLine} ${para(500, `B${n}`)}` });
+  await director.draftChapter(novel, {}, first.deps);
+  assert.deepEqual(first.calls.write[0].bans, [], 'nothing learned before the first draft');
+  assert.ok(first.calls.write[0].names.includes('Mara Venn') && first.calls.write[0].names.includes('Teo'));
+  const second = stubs({ write: (_r, n) => `${slopLine} ${para(500, `C${n}`)}` });
+  await director.draftChapter(novel, {}, second.deps);   // one draft only: still not banned
+  assert.ok(!second.calls.write[0].bans.includes('cold knot of worry'));
+  const third = stubs();
+  await director.draftChapter(novel, {}, third.deps);
+  assert.ok(third.calls.write[0].bans.includes('cold knot of worry'), 'two drafts repeated it');
+});
+
+test('ADR 044: the KoboldCpp writer sends the bans, names and the author’s sampler choice', async () => {
+  const seen = [];
+  const w = director.koboldWriter({ host: 'http://127.0.0.1:5001', sampler: 'classic', generate: async (_h, o) => { seen.push(o.options); return { text: 'ok' }; } });
+  await w({ prompt: 'p', options: { temperature: 0.9 }, bans: ['cold knot of worry'], names: ['Elara'] });
+  assert.deepEqual(seen[0], { temperature: 0.9, extra_bans: ['cold knot of worry'], names: ['Elara'], sampler: 'classic' });
+});

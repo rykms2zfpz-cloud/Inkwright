@@ -24,4 +24,30 @@ function find(text) {
   return hits;
 }
 
-module.exports = { PHRASES, find };
+// The curated antislop list (ADR 044): the most over-represented phrases of the antislop project (Apache-2.0, see
+// resources/LICENSE-antislop.txt), ordinary sentences taken out. Names that models give everyone ("Elara") are
+// banned too, unless the novel has a character of that name.
+const CURATED = require('../../resources/slop-phrases.json');
+/** KoboldCpp's limit on banned phrases (ban_token_max in koboldcpp.py; 48 before 1.105, the conservative reading). */
+const MAX_BANS = 768;
+const OLD_MAX_BANS = 48;
+
+/**
+ * Every phrase KoboldCpp should ban: Inkwright's own first, then what this writer model was learned to repeat, then the
+ * curated list; lower-case, no duplicates, at most `max`. A phrase that holds one of the novel's names is left out.
+ * @param {{ names?: string[], extra?: string[], max?: number }} [o]
+ */
+function banList({ names = [], extra = [], max = MAX_BANS } = {}) {
+  const own = new Set(names.flatMap(n => String(n).toLowerCase().split(/[^\p{L}'’-]+/u)).filter(w => w.length > 1));
+  const hasName = (/** @type {string} */ p) => p.split(/[^\p{L}'’-]+/u).some(w => own.has(w));
+  const out = [], seen = new Set();
+  for (const p of [...PHRASES, ...extra, ...CURATED.phrases, ...CURATED.names]) {
+    const l = String(p).toLowerCase().trim();
+    if (!l || seen.has(l) || hasName(l)) continue;
+    seen.add(l); out.push(l);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+module.exports = { PHRASES, find, banList, MAX_BANS, OLD_MAX_BANS };
