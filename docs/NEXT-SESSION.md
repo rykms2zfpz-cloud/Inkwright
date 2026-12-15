@@ -1,4 +1,4 @@
-# Next session: 1.4.0 released (updated 2026-12-15)
+# Next session: 1.4.1 released (updated 2026-12-15)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -56,6 +56,7 @@ Known ComfyUI quirk (ADR 019): upscaler + Z-Image in one workflow froze ComfyUI 
 - **ADR 046, #77**: Story outline view (`outline.cjs` v2: makeStory / makeArcs / generate per arc, out-of-date marks,
   `guide()` for chapter N with the previous and next chapter); "Writers follow this outline" for Claude and the local
   writer; mismatch notes in Write next; **Forget the deleted chapters…** (`forget.cjs`) in Write next and Roadmap.
+- **1.4.1** (#80, released 2026-12-15, tag `v1.4.1`): the outline silently cut every chapter count to 400 (the author set 1,500); now up to 5,000, story length and arc count scale with the book, and the view says when the outline covers fewer chapters than set. The author's outline was made for 400 and needs the story and arcs worked out again.
 - The author's own novel still has the leftovers: they need to press **Forget the deleted chapters…** themselves
   (don't touch their novel folder).
 - Next: the Fresh vs Classic KoboldCpp comparison is still open (the author said not now); then ask which post-1.0 group comes next.
