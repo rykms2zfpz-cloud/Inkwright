@@ -1,6 +1,7 @@
 # What's new
 
 ## 1.4.2
+- **Cast** (new, in the sidebar): every character as a sheet with race (or a mix of races), body, look, stats, traits and handicaps, relations and notes. Stats start at 10 for a human and follow the race; hover one to see where it comes from, and pick a chapter to see the numbers your story set by then. Saving fills the character's codex entry with age and appearance; your own codex edits win. The first part of the character builder: pictures and 3D come later.
 - **Talk the outline through**: a 💬 button on the whole story, on every arc and on every arc's chapters opens a chat with the AI you picked under *Who works it out* (Claude or a local model). Tell it where you want that part to go ("the arc is too slow", "Teo should betray her at the midpoint"); it answers, asks when it is unsure, keeps your Story Bible, and proposes a change. Press **Apply this change** to use it; the parts below are marked as possibly out of date, as with your own edits. Each part keeps its own conversation.
 - **Fixed: chapter outlines that drift from the Story Bible and the arcs**: the chapter outlines now get your Story Bible (and Series Planning) as canon, not only the plan. With a local model, the prompt is fitted to the model's memory, so the plan and story at its start are no longer cut off in long books, and the arc summary comes right before the request. After each batch a check compares the chapters with the Story Bible, the story and the arc and redoes the ones that contradict them; what it can't fix gets a **check** mark with the reason.
 
