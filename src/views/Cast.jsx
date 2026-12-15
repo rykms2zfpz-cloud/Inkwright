@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { call } from '../api.js';
+import { assignRegion, baseIndex, isChimera, setChimera, sourceOf, STAT_REGIONS } from '../castRegions.js';
 
 /**
  * The Cast (Builders M13 item 4, ADR 055): every character as a sheet. A list on the left, the sheet in tabs on the
@@ -86,6 +87,57 @@ export default function Cast({ ctx }) {
 const TABS = [['identity', 'Identity'], ['ancestry', 'Ancestry'], ['body', 'Body'], ['look', 'Look'], ['anatomy', 'Anatomy'], ['stats', 'Stats'], ['traits', 'Traits & handicaps'], ['skills', 'Skills'], ['relations', 'Relations'], ['notes', 'Notes']];
 const STAT_NAMES = { STR: 'Strength', AGI: 'Agility', VIT: 'Vitality', INT: 'Intelligence', WIS: 'Wisdom', PER: 'Perception', CHA: 'Charisma', MAN: 'Mana' };
 const BUILDS = ['frail', 'slender', 'lean', 'average', 'athletic', 'stocky', 'heavy', 'massive'];
+const SWATCH = ['#b5651d', '#3f7cac', '#5a9a4a', '#9b59b6', '#c0392b', '#d4a017'];
+const LABEL = { head: 'Head', face: 'Face', eyes: 'Eyes', ears: 'Ears', horns: 'Horns', torso: 'Torso', arms: 'Arms', hands: 'Hands', legs: 'Legs', feet: 'Feet', tail: 'Tail', wings: 'Wings', skin: 'Skin', bones: 'Bones', organs: 'Organs', blood: 'Blood', channels: 'Mana channels' };
+// The outline: each region one group of shapes (drawn back to front)
+const SHAPES = {
+  wings: <><path d="M78 92 C30 60 12 110 40 150 C52 130 66 118 78 112Z" /><path d="M122 92 C170 60 188 110 160 150 C148 130 134 118 122 112Z" /></>,
+  tail: <path d="M110 170 L162 228 L150 242 L104 182Z" />,
+  legs: <><rect x="78" y="176" width="19" height="84" rx="8" /><rect x="103" y="176" width="19" height="84" rx="8" /></>,
+  feet: <><ellipse cx="84" cy="268" rx="13" ry="7" /><ellipse cx="116" cy="268" rx="13" ry="7" /></>,
+  arms: <><rect x="54" y="78" width="16" height="86" rx="8" /><rect x="130" y="78" width="16" height="86" rx="8" /></>,
+  hands: <><circle cx="62" cy="172" r="9" /><circle cx="138" cy="172" r="9" /></>,
+  torso: <rect x="74" y="72" width="52" height="108" rx="14" />,
+  ears: <><ellipse cx="74" cy="40" rx="7" ry="11" /><ellipse cx="126" cy="40" rx="7" ry="11" /></>,
+  head: <circle cx="100" cy="40" r="24" />,
+  horns: <><path d="M86 20 L80 2 L94 16Z" /><path d="M114 20 L120 2 L106 16Z" /></>,
+  eyes: <><circle cx="91" cy="38" r="4.5" /><circle cx="109" cy="38" r="4.5" /></>,
+};
+const INSIDE = ['face', 'skin', 'bones', 'organs', 'blood', 'channels'];
+
+/**
+ * The chimera region editor: pick a race to paint with, then click body parts on the outline (or the parts inside
+ * the body below it). A part nobody painted comes from the base body (largest share) and is drawn faded.
+ * @param {{ ancestry: any[], raceName: Record<string, string>, onAssign: (i: number, region: string) => void }} props
+ */
+function BodyMap({ ancestry, raceName, onAssign }) {
+  const [brush, setBrush] = useState(0);
+  const pen = Math.min(brush, ancestry.length - 1);
+  const label = r => { const i = sourceOf(ancestry, r); const own = (ancestry[i].regions || []).includes(r); return `${LABEL[r]}: ${raceName[ancestry[i].race] || ancestry[i].race}${own ? '' : ' (base body)'}${STAT_REGIONS.has(r) ? '' : ', looks only'}`; };
+  const region = r => {
+    const i = sourceOf(ancestry, r);
+    return { 'data-region': r, role: 'button', tabIndex: 0, 'aria-label': label(r), 'data-own': (ancestry[i].regions || []).includes(r) ? 'yes' : 'no', style: { '--c': SWATCH[i % SWATCH.length] },
+      onClick: () => onAssign(pen, r), onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAssign(pen, r); } } };
+  };
+  return (
+    <div className="cast-map">
+      <fieldset className="cast-brush"><legend>Paint body parts with</legend>
+        {ancestry.map((a, i) => <label key={i}><input type="radio" name="cast-brush" checked={pen === i} onChange={() => setBrush(i)} /><span className="cast-swatch" style={{ background: SWATCH[i % SWATCH.length] }} aria-hidden="true" /> <span className="sr-only">Paint with </span>{raceName[a.race] || a.race}</label>)}
+      </fieldset>
+      <div className="cast-map-body">
+        <svg viewBox="0 0 200 280" role="group" aria-label="Body outline: click a part to give it to the race picked">
+          {Object.entries(SHAPES).map(([r, shapes]) => <g key={r} {...region(r)}><title>{label(r)}</title>{shapes}</g>)}
+        </svg>
+        <div className="cast-inside">
+          <span className="muted small">Inside the body</span>
+          {INSIDE.map(r => <button key={r} className="chip" {...region(r)} role={undefined} tabIndex={undefined} onKeyDown={undefined} title={label(r)}><span className="cast-swatch" aria-hidden="true" /> {LABEL[r]}</button>)}
+        </div>
+      </div>
+      <p className="muted small">Faded parts come from the base body (the race with the largest share). Parts marked “looks only” don't change stats.</p>
+    </div>
+  );
+}
+
 const num = v => (v === '' || v == null ? undefined : Number(v));
 
 /** One tab of the sheet. @param {{ tab: string, d: any, edit: (p: any) => void, lib: any, res: any, list: any[], chapter: string, setChapter: (c: string) => void, chapters: number }} props */
@@ -103,32 +155,58 @@ function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters }) 
   );
   if (tab === 'ancestry') {
     const set = (i, patch) => edit({ ancestry: d.ancestry.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
+    const total = Math.round(d.ancestry.reduce((t, a) => t + (Number(a.share) || 0), 0) * 100) / 100;
+    const chimera = isChimera(d.ancestry);
     return (
       <div className="cast-form">
-        <p className="muted small">One race, or a mix: the race modifiers are averaged by share. Body regions for chimeras come next.</p>
+        <p className="muted small">One race, or a mix. A <b>hybrid</b> mixes the races by share (a half-elf is Human 0.5 and High elf 0.5). A <b>chimera</b> takes each body part from one race.</p>
         {d.ancestry.map((a, i) => <div key={i} className="row">
+          <span className="cast-swatch" style={{ background: SWATCH[i % SWATCH.length] }} aria-hidden="true" />
           <label className="grow">Race {i + 1}<select value={a.race} onChange={e => set(i, { race: e.target.value })} aria-label={`Race ${i + 1}`}>{lib.races.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
           <label>Share<input type="number" min={0} max={1} step={0.05} value={a.share} onChange={e => set(i, { share: Number(e.target.value) })} aria-label={`Share of race ${i + 1}`} style={{ width: 80 }} /></label>
           {d.ancestry.length > 1 && <button className="icon small" aria-label={`Remove race ${i + 1}`} onClick={() => edit({ ancestry: d.ancestry.filter((_, j) => j !== i) })}>×</button>}
         </div>)}
-        <div className="row"><button className="small" onClick={() => edit({ ancestry: [...d.ancestry, { race: 'human', share: 0.5 }] })}>Add a race</button></div>
+        <div className="row">
+          <button className="small" onClick={() => edit({ ancestry: [...d.ancestry, { race: 'human', share: 0.5, regions: [] }] })}>Add a race</button>
+          {d.ancestry.length > 1 && total !== 1 && <span className="muted small">The shares add up to {total}; they count as parts of the whole.</span>}
+        </div>
+        {d.ancestry.length > 1 && <label className="check"><input type="checkbox" checked={chimera} onChange={e => edit({ ancestry: setChimera(d.ancestry, e.target.checked) })} /> Chimera: body parts from different races</label>}
+        {chimera && <>
+          <BodyMap ancestry={d.ancestry} raceName={raceName} onAssign={(i, r) => edit({ ancestry: assignRegion(d.ancestry, i, r) })} />
+          <div className="row">
+            <label className="grow">Soul&apos;s race<select value={d.soul?.race || ''} onChange={e => edit({ soul: { ...(d.soul || {}), race: e.target.value || null } })}><option value="">Human (or no race)</option>{lib.races.filter(r => r.id !== 'human').map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+            <label className="grow">About the soul<input value={d.soul?.note || ''} onChange={e => edit({ soul: { ...(d.soul || {}), note: e.target.value } })} placeholder="e.g. a reincarnated human soul" /></label>
+          </div>
+          <p className="muted small">Intelligence, wisdom and charisma come from the soul; the body parts give the rest.</p>
+          <div className="row">
+            <label className="grow">Integration<input type="range" min={0} max={1} step={0.05} value={d.integration ?? 0} onChange={e => edit({ integration: Number(e.target.value) })} /></label>
+            <b>{Math.round((d.integration ?? 0) * 100)}%</b>
+          </div>
+          <p className="muted small">How far the body has accepted the soul. A fresh body of several races loses up to 30% of its body stats; at 100% nothing. The story can set it per chapter in the ledger (“Name Integration → 0.4”).</p>
+        </>}
         <label>Overlays<select multiple value={d.overlays || []} onChange={e => edit({ overlays: [...e.target.selectedOptions].map(o => o.value) })} size={5}>{lib.overlays.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
+        <p className="muted small">Overlays add something on top of the race, such as Vampire or Reincarnated. Hold Ctrl to pick more than one.</p>
       </div>
     );
   }
   if (tab === 'body') {
     const b = d.body || {};
     const set = patch => edit({ body: Object.fromEntries(Object.entries({ ...b, ...patch }).filter(([, v]) => v !== undefined)) });
-    const main = [...d.ancestry].sort((x, y) => y.share - x.share)[0];
-    const typical = lib.races.find(r => r.id === main?.race)?.heights?.[d.sex === 'male' ? 'male' : 'female'];
+    const race = lib.races.find(r => r.id === d.ancestry[baseIndex(d.ancestry)]?.race);
+    const sex = d.sex === 'male' ? 'male' : 'female';
+    const preset = race?.presets?.[sex];
     return (
       <div className="cast-form">
-        <label>Height (cm)<input type="number" min={1} value={b.heightCm ?? ''} placeholder={typical ? String(typical) : ''} onChange={e => set({ heightCm: num(e.target.value) })} style={{ width: 100 }} /></label>
-        <label>Weight (kg)<input type="number" min={1} value={b.weightKg ?? ''} onChange={e => set({ weightKg: num(e.target.value) })} style={{ width: 100 }} /></label>
+        {preset && <div className="row">
+          <button className="small" onClick={() => set({ heightCm: preset.heightCm, weightKg: preset.weightKg, build: preset.build, muscle: preset.muscle, bodyFat: preset.bodyFat })}>Use the {race.name} preset ({sex})</button>
+          <span className="muted small">{preset.heightCm} cm · {preset.weightKg} kg · {preset.build}</span>
+        </div>}
+        <label>Height (cm)<input type="number" min={1} value={b.heightCm ?? ''} placeholder={preset ? String(preset.heightCm) : ''} onChange={e => set({ heightCm: num(e.target.value) })} style={{ width: 100 }} /></label>
+        <label>Weight (kg)<input type="number" min={1} value={b.weightKg ?? ''} placeholder={preset ? String(preset.weightKg) : ''} onChange={e => set({ weightKg: num(e.target.value) })} style={{ width: 100 }} /></label>
         <label>Build<select value={b.build || ''} onChange={e => set({ build: e.target.value || undefined })}><option value="">From the race</option>{BUILDS.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
-        <label>Muscle<input type="range" min={0} max={1} step={0.05} value={b.muscle ?? 0.5} onChange={e => set({ muscle: Number(e.target.value) })} /></label>
-        <label>Body fat<input type="range" min={0} max={1} step={0.05} value={b.bodyFat ?? 0.25} onChange={e => set({ bodyFat: Number(e.target.value) })} /></label>
-        <p className="muted small">Empty fields come from the race{typical ? ` (typical height ${typical} cm)` : ''}. The 3D views read these values later.</p>
+        <label>Muscle<input type="range" min={0} max={1} step={0.05} value={b.muscle ?? preset?.muscle ?? 0.5} onChange={e => set({ muscle: Number(e.target.value) })} /></label>
+        <label>Body fat<input type="range" min={0} max={1} step={0.05} value={b.bodyFat ?? preset?.bodyFat ?? 0.25} onChange={e => set({ bodyFat: Number(e.target.value) })} /></label>
+        <p className="muted small">Empty fields come from the race{race ? ` (${race.name}, ${sex})` : ''}; for a chimera, from the base body. The 3D views read these values later.</p>
       </div>
     );
   }
