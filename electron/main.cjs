@@ -102,6 +102,9 @@ function outlineCanon(n, plan, via) {
   const ctx = Number(settings.get().numCtx) || 16384;
   return { bible: docs.join('\n\n'), budget: via === 'claude' ? 400000 : Math.max(12000, (ctx - 6000 - 400) * 3) };
 }
+/** The shipped builder templates (ADR 049), read once on first use: they never change while the app runs. */
+let templateLib = /** @type {any} */ (null);
+function templateLibrary() { return (templateLib ??= require('./builders/templates.cjs').loadAll()); }
 function withKoboldExe(s) { return s.writerBackend === 'koboldcpp' ? { ...s, koboldExe: koboldExe(s) } : s; }
 
 // Crash reports (M11, ADR 025): redacted, kept on this PC only; the author can look at them, copy them or delete them.
@@ -1137,6 +1140,12 @@ const api = {
     return { number, ...require('./core/continuity.cjs').afterChapter(n, { number, text: n.read(rel), flashback: !!flashback }) };
   },
   // Codex v2 and the Context Inspector (M7, ADR 014)
+  // Character sheets (Builders M12 PR 3, ADR 055): one file per character, bridged to the codex and the ledger
+  'cast.list': () => require('./builders/sheets.cjs').list(need()),
+  'cast.get': (/** @type {string} */ id) => require('./builders/sheets.cjs').get(need(), id),
+  'cast.save': (/** @type {any} */ sheet) => require('./builders/sheets.cjs').save(need(), sheet, templateLibrary()),
+  'cast.delete': (/** @type {string} */ id) => require('./builders/sheets.cjs').remove(need(), id),
+  'cast.resolve': (/** @type {string} */ id, /** @type {number | null} */ chapter) => require('./builders/sheets.cjs').resolve(need(), id, chapter == null ? null : Number(chapter), templateLibrary()),
   'codex.list': () => require('./core/director.cjs').context(need()).codex,
   'codex.save': (/** @type {any} */ entry) => {
     const n = need();
