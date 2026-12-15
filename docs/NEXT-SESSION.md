@@ -57,6 +57,17 @@ Known ComfyUI quirk (ADR 019): upscaler + Z-Image in one workflow froze ComfyUI 
   `guide()` for chapter N with the previous and next chapter); "Writers follow this outline" for Claude and the local
   writer; mismatch notes in Write next; **Forget the deleted chapters…** (`forget.cjs`) in Write next and Roadmap.
 - **1.4.1** (#80, released 2026-12-15, tag `v1.4.1`): the outline silently cut every chapter count to 400 (the author set 1,500); now up to 5,000, story length and arc count scale with the book, and the view says when the outline covers fewer chapters than set. The author's outline was made for 400 and needs the story and arcs worked out again.
+- **Open, first thing next session (the author, 2026-12-15): the chapter outlines don't match the Story Bible or the
+  arc outline made before them.** Level 3 drifts from levels 1–2 and from canon, which is exactly what the outline is
+  meant to prevent. Nothing investigated yet. Places to look:
+  - `outline.cjs generate`: how much of the Story Bible and the arc summary actually reaches each batch prompt
+    (plan text may be cut at 24,000 characters; is the Story Bible itself sent, or only the plan?), and whether the
+    batch size (10 chapters) leaves the model room to follow the arc.
+  - Whether the arc summary is the right arc for the batch (arcs fitted by `fitArcs`, chapters 1–1500 vs 1–400).
+  - Add a check after each batch, like the canon check (ADR 045): compare the chapters against the arc summary and the
+    Story Bible, and redo or flag the ones that contradict them. Show the flags in the view.
+  - Test with a fake model in a temp novel; never open or change the author's novel folder.
+  - The author's outline was also made while the 400-chapter limit was still in place (fixed in 1.4.1).
 - The author's own novel still has the leftovers: they need to press **Forget the deleted chapters…** themselves
   (don't touch their novel folder).
 - Next: the Fresh vs Classic KoboldCpp comparison is still open (the author said not now); then ask which post-1.0 group comes next.
