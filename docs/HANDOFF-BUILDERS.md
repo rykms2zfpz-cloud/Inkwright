@@ -13,6 +13,7 @@ HANDOFF.md > section 0 of this file > the rest of this file.
 | Order | **Data first, 3D second.** Character sheets, races, power systems, skills and the world tree are validated JSON; every view (2D, three.js, Unreal) is computed from that data. |
 | Realism | The realistic 3D view looks like a modern RPG character creator (Cyberpunk 2077 level), **not** ComfyUI pictures. It is built with **Unreal Engine 5.8+ and MetaHuman**. |
 | Studio window | The realistic creator is a separate app window, **Inkwright Studio** (the Unreal Editor running a small Inkwright project), where the author designs and views a character. Studio and Inkwright share the character sheet over a local bridge. No Pixel Streaming. |
+| Where choices are made | **In Inkwright Studio** (author, 15 Dec 2026, ADR 056): race, presets, overlays, parts, chimera body regions, soul race, integration and sliders are picked in Studio, where the model changes at once. The sheet stays the data underneath: Inkwright checks and saves every change. The Cast view stays as the data editor and fallback. |
 | Fallback | A light three.js viewer (MakeHuman CC0 body) inside Inkwright works without Unreal, while the GPU is busy writing, and for universe views. Lazy-loaded. |
 | Description to model | Claude (or the local helper in `local-only` mode) turns a description into a JSON patch of sheet values (race, sliders, parts, colours, traits). zod checks it, values are clamped, the author accepts or rejects each change. **No AI mesh generation.** |
 | Stats | Eight stats (STR AGI VIT INT WIS PER CHA MAN). **Human baseline 10 in every stat.** Races add modifiers. |
@@ -132,6 +133,10 @@ tour chapter + help page at the end of each milestone.
 
 ### M13 — Cast Builder without 3D
 
+> Status (15 Dec 2026, ADR 056): items 4 and 5 are done (#89, #90) and form the data layer. The author makes the
+> choices in Studio, so M15 comes next. Items 6 and 7 stay and wait until the Studio choices (item 14b) work; the
+> per-novel stat-rule setting from item 5 is dropped for now.
+
 4. **Cast view.** `src/views/Cast.jsx` (lazy): character list, sheet tabs (Identity, Ancestry, Body, Look, Anatomy,
    Stats, Traits & handicaps, Skills, Relations, Notes), chapter slider for stats. The stat panel shows the
    breakdown (`resolve().breakdown`) on hover. Text sizes per HANDOFF 0.3. *Done when:* e2e test creates a
@@ -179,7 +184,8 @@ tour chapter + help page at the end of each milestone.
     constraints and face/skin values from a JSON sheet; (b) Inkwright reaches the editor over the Remote Control API
     and gets a status back; (c) VRAM fits with the writer model unloaded; (d) a `.glb` export opens in Blender.
     Write the result as ADR 050. If (a) or (b) fails, the three.js viewer becomes the main 3D view and the plan
-    for M15 shrinks to PRs 17–18.
+    for M15 shrinks to PRs 17–18. Also prove (e, ADR 056): a change in a Studio panel reaches Inkwright, which saves
+    the sheet, and the model shows it.
 13. **Studio project + bridge.** The `studio/` scaffold becomes its own repo. `electron/studio/`: detect UE (Setup
     Check, like ComfyUI), launch Studio with the novel's sheet folder, Remote Control client (HTTP 30010 /
     WebSocket 30020), GPU-queue phase "3D studio" (unload writer and ComfyUI models first). Studio watches the sheet
@@ -187,6 +193,11 @@ tour chapter + help page at the end of each milestone.
 14. **Sheet → MetaHuman.** Map body presets (`metahuman` constraint targets), face values, skin, eyes, hair,
     outfit; race presets; coverage outfit always on. Verify constraint names against the live API and update
     `races.json` presets if they differ.
+14b. **Choices in Studio (ADR 056).** A Studio panel (Editor Utility Widget) for race and male/female preset,
+    overlays, parts, the soul's race and integration; chimera body regions painted on the 3D body (click a part with
+    a race picked, like the Cast view's outline). Each change goes over the bridge to Inkwright, which checks it with
+    `CharacterSheet`, saves it and returns the stats (`cast.preview`) for the panel. *Done when:* the chimera example
+    built in Studio saves the same sheet as the Cast view test and the panel shows the same numbers.
 15. **Fantasy parts in Unreal.** Ears (morph or skinned mesh), horns, tails, wings, scales, fur grooms, glow
     materials. Use `parts.json` `unreal.method` and `difficulty`; ship easy parts first. Non-humanoid bodies last.
 16. **Inner layers and alive.** X-ray skeleton, organs, mana channels drawn from `anatomy.json` layouts (glowing
@@ -241,7 +252,9 @@ tour chapter + help page at the end of each milestone.
 
 ## 6. Open questions to ask the author (when the related PR starts)
 
-1. Studio: is installing Unreal Engine 5.8+ with MetaHuman Core Data (tens of GB) on the desktop fine? (PR 12)
+1. ~~Studio: is installing Unreal Engine 5.8+ with MetaHuman Core Data (tens of GB) on the desktop fine? (PR 12)~~
+   The author wants the choices made in Unreal (ADR 056). The install needs the author's Epic account and licence:
+   the author installs it; the spike starts when Unreal opens.
 2. Which races must look right first? Proposed order: human, elves, dwarf, orc, beast-kin, dragonkin, fiend,
    homunculus/chimera parts. (PR 15)
 3. Integration speed for the chimera MC: by chapters, by events (anchor binding), or both? (PR 10)

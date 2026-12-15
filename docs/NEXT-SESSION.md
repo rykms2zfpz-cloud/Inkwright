@@ -1,4 +1,4 @@
-# Next session: Builders M12 done, M13 next, 1.4.2 not released yet (updated 2026-12-15)
+# Next session: the author installs Unreal; then the Studio spike (PR 12). 1.4.2 not released yet (updated 2026-12-15)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -32,6 +32,23 @@
 - React compiler lint: don't read or write refs during render and don't mutate memoized values (see Graph.jsx: d3
   works on its own copies, React gets a position snapshot each tick).
 
+## Done on 2026-12-15 (evening): Cast view, chimeras, and a change of direction (ADR 056)
+- **Cast view (#89, M13 item 4)**: `src/views/Cast.jsx` (lazy, sidebar after Story outline), ten tabs, live stats from
+  the unsaved sheet (`cast.preview`) with the breakdown on hover, Stats at chapter through the ledger, Save/Delete,
+  under-18 picture rule. IPC `cast.preview/newId/library`.
+- **Races, hybrids, chimeras (#90, M13 item 5)**: hybrid shares, a Chimera switch and a body outline to paint parts
+  with a race (`src/castRegions.js`), soul race, integration slider, race preset on the Body tab. The E2E test builds
+  the DATA-MODEL chimera example in the UI; all eight stats match at integration 0 and 1.
+- **Change of direction (ADR 056)**: the author wants to make the character choices **in Unreal (Inkwright Studio)**,
+  where the model changes at once; the sheet and the Cast view stay as the data layer and fallback. Don't grow the
+  Cast view further. M13 items 6–7 wait until the Studio choices work (new M15 item 14b). The per-novel stat-rule
+  setting is dropped (it would have added a folder-format file).
+- **Next:** the author installs the Epic Games Launcher, Unreal Engine 5.8+ and MetaHuman (needs their Epic account
+  and licence; nothing was installed as of 2026-12-15; E: has about 700 GB free; GPU RTX 3080 Ti, 12 GB). When
+  Unreal opens, run the spike (HANDOFF-BUILDERS PR 12, `docs/UNREAL-STUDIO.md` §2 plus check (e)): one week, no
+  merge, result as ADR 050. Ask before every install or download in that week (plugins from Fab, MetaHuman data).
+- ADR numbers: the next free one outside the Builders plan is 057.
+
 ## Done on 2026-12-15 (afternoon): outline drift, outline chat, Builders M12 PRs 1–3
 - **Builders plan (M12–M18)**: the author's plan folder moved from iCloud to `E:\Test Programs\Inkwright Builders` (PLAN.md,
   TEMPLATE-CATALOG.md, `repo/` with the files to copy, `tools/gen/` Python generators, `studio/` Unreal drafts).
@@ -48,8 +65,7 @@
     author said to start PR 3, which adds this folder); two-way codex bridge (`age`, `appearance`, `fromSheet`; the
     author's codex edits win, clashes returned; deleting a sheet keeps the entry); stats per chapter from the ledger's
     change lines; `stat-status` block; IPC `cast.list/get/save/delete/resolve`. M12 is complete.
-  - **Next: M13 item 4, the Cast view** (`src/views/Cast.jsx`, lazy; tabs; chapter slider; stat breakdown on hover;
-    e2e creates a character). Ask the author before starting it.
+  - M13 items 4 and 5 were done in the evening (see above).
   - ADR numbers 047–053 belong to the Builders plan (049 used; 050–053 are drafts in the plan folder). New ADRs
     outside it start at 055 (054 is the outline chat).
 - **Outline drift fixed (#84, ADR 046 update)**: the Story Bible never reached the outline when a Planner setup

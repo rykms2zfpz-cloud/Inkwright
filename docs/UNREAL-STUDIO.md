@@ -3,6 +3,10 @@
 Inkwright Studio is a small Unreal Engine project that opens as its own window. The author designs and views a
 character there in MetaHuman quality. Inkwright and Studio share the character sheet over a local bridge.
 
+Since ADR 056 Studio is also where the author **makes the choices** (race, presets, overlays, parts, chimera body
+regions, soul race, integration), because the model shows each change at once. The sheet stays the data: Studio
+sends a change, Inkwright checks and saves it, and the model and stats follow (see §3b).
+
 ## 1. Architecture
 
 ```
@@ -51,6 +55,21 @@ except export files into Art/Characters/<name>/3D/ that Inkwright asked for (by 
 | `parts[]` | Studio-side part library (`/Game/Inkwright/Parts/<id>`) attached to sockets | Method per part in `parts.json` |
 | `anatomy` | X-ray layer: skeleton mesh, organ meshes, mana splines from `anatomy.json` node positions | Positions are on a unit body (0 feet … 1 crown); scale by height |
 | face | `set_face_model_coefficients` from a saved face preset, or landmarks | The description patch picks a preset; the author fine-tunes in Studio |
+
+## 3b. Choices in Studio (ADR 056, PR 14b)
+
+```
+Studio panel (Editor Utility Widget)          Inkwright
+  pick race / preset / part / region  ── push_change({field, value}) ──►  CharacterSheet check, cast.save
+  model updates                       ◄── apply_sheet(json) ────────────  (the saved sheet)
+  stats shown in the panel            ◄── stats(json) ──────────────────  cast.preview
+```
+
+- One change at a time, as a small JSON patch; Inkwright answers with the whole saved sheet, so both sides agree.
+- A change Inkwright refuses (unknown race, a share above 1) comes back as a plain sentence for the panel.
+- Chimera regions: the author picks a race in the panel and clicks a part of the body; parts nobody picked come
+  from the base body (largest share), as in `src/castRegions.js`.
+- Spike check (e): one panel change makes the round trip.
 
 ## 4. Exports
 
