@@ -1,0 +1,677 @@
+{
+  "schemaVersion": 1,
+  "kind": "skills",
+  "system": "soul-essence",
+  "skills": [
+    {
+      "id": "soul-sensing",
+      "name": "Soul Sensing",
+      "type": "technique",
+      "rank": "awakened-soul",
+      "affinities": [
+        "soul"
+      ],
+      "effect": "Sense souls and their state nearby.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "awakening",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "soul-reading"
+      ],
+      "tags": []
+    },
+    {
+      "id": "soul-reading",
+      "name": "Soul Reading",
+      "type": "technique",
+      "rank": "refined-soul",
+      "affinities": [
+        "soul",
+        "memory"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "medium"
+      },
+      "effect": "Read emotions and surface memories from a soul.",
+      "limits": [
+        "consent makes it easier"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "soul-sensing"
+        ]
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [
+        "memory-diving"
+      ],
+      "tags": []
+    },
+    {
+      "id": "memory-diving",
+      "name": "Memory Diving",
+      "type": "technique",
+      "rank": "soul-sovereign",
+      "affinities": [
+        "memory"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "high"
+      },
+      "effect": "Enter another's memories.",
+      "limits": [
+        "risk of getting lost"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "soul-reading"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "anchor-binding",
+      "name": "Anchor Binding",
+      "type": "technique",
+      "rank": "awakened-soul",
+      "affinities": [
+        "vessel"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "low per day"
+      },
+      "effect": "Strengthen one soul anchor to the body; raises integration over time.",
+      "limits": [
+        "one anchor at a time",
+        "weeks per anchor"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "full-integration"
+      ],
+      "tags": [
+        "chimera",
+        "integration"
+      ]
+    },
+    {
+      "id": "full-integration",
+      "name": "Full Integration",
+      "type": "passive",
+      "rank": "soul-sovereign",
+      "affinities": [
+        "vessel"
+      ],
+      "effect": "All anchors bound: body and soul act as one; integration penalty gone.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "anchor-binding"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "chimera",
+        "integration"
+      ]
+    },
+    {
+      "id": "donor-echo-listening",
+      "name": "Donor Echo Listening",
+      "type": "technique",
+      "rank": "refined-soul",
+      "affinities": [
+        "memory",
+        "vessel"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "medium"
+      },
+      "effect": "Hear traces left in donor body parts: instincts, skills, memories.",
+      "limits": [
+        "echoes can be hostile"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [
+        "echo-assimilation"
+      ],
+      "tags": [
+        "chimera"
+      ]
+    },
+    {
+      "id": "echo-assimilation",
+      "name": "Echo Assimilation",
+      "type": "technique",
+      "rank": "soul-sovereign",
+      "affinities": [
+        "memory",
+        "vessel"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "high"
+      },
+      "effect": "Absorb a donor echo to gain a skill or instinct from the body part's origin.",
+      "limits": [
+        "identity drift"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "donor-echo-listening"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "chimera"
+      ]
+    },
+    {
+      "id": "soul-strike",
+      "name": "Soul Strike",
+      "type": "technique",
+      "rank": "refined-soul",
+      "affinities": [
+        "soul"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "medium"
+      },
+      "effect": "Attack the soul directly; bypasses armour.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [
+        "soul-shatter"
+      ],
+      "tags": []
+    },
+    {
+      "id": "soul-shatter",
+      "name": "Soul Shatter",
+      "type": "technique",
+      "rank": "immortal-soul",
+      "affinities": [
+        "soul"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "very high"
+      },
+      "effect": "Break a soul apart.",
+      "limits": [
+        "forbidden in most lands"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "soul-strike"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "forbidden"
+      ]
+    },
+    {
+      "id": "soul-armour",
+      "name": "Soul Armour",
+      "type": "technique",
+      "rank": "refined-soul",
+      "affinities": [
+        "soul"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "low/min"
+      },
+      "effect": "Protect the soul from attacks.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "projection",
+      "name": "Projection",
+      "type": "technique",
+      "rank": "soul-sovereign",
+      "affinities": [
+        "soul"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "medium/min"
+      },
+      "effect": "Leave the body as a spirit.",
+      "limits": [
+        "body is defenceless"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [
+        "possession"
+      ],
+      "tags": []
+    },
+    {
+      "id": "possession",
+      "name": "Possession",
+      "type": "technique",
+      "rank": "soul-sovereign",
+      "affinities": [
+        "soul",
+        "vessel"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "high"
+      },
+      "effect": "Take over another body.",
+      "limits": [
+        "the owner fights back"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "projection"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "forbidden"
+      ]
+    },
+    {
+      "id": "vessel-crafting",
+      "name": "Vessel Crafting",
+      "type": "ritual",
+      "rank": "soul-sovereign",
+      "affinities": [
+        "vessel"
+      ],
+      "cost": {
+        "resource": "materials and soul force",
+        "amount": "very high"
+      },
+      "effect": "Build a soulless body to house a soul.",
+      "limits": [
+        "takes months"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "chimera"
+      ]
+    },
+    {
+      "id": "soul-transfer-ritual",
+      "name": "Soul Transfer Ritual",
+      "type": "ritual",
+      "rank": "soul-sovereign",
+      "affinities": [
+        "vessel"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "immense"
+      },
+      "effect": "Move a soul into a prepared vessel.",
+      "limits": [
+        "needs a vessel",
+        "soul rejection follows"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "chimera"
+      ]
+    },
+    {
+      "id": "fragment-absorption",
+      "name": "Fragment Absorption",
+      "type": "technique",
+      "rank": "refined-soul",
+      "affinities": [
+        "soul"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "medium"
+      },
+      "effect": "Absorb soul fragments for power.",
+      "limits": [
+        "foreign fragments rebel"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "soul-healing",
+      "name": "Soul Healing",
+      "type": "technique",
+      "rank": "refined-soul",
+      "affinities": [
+        "soul"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "high"
+      },
+      "effect": "Mend soul wounds slowly.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "death-sight",
+      "name": "Death Sight",
+      "type": "technique",
+      "rank": "awakened-soul",
+      "affinities": [
+        "death"
+      ],
+      "effect": "See how close to death someone is.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "awakening"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "speak-with-souls",
+      "name": "Speak with Souls",
+      "type": "technique",
+      "rank": "awakened-soul",
+      "affinities": [
+        "death"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "low"
+      },
+      "effect": "Talk to lingering souls.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "awakening"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "soul-bond",
+      "name": "Soul Bond",
+      "type": "ritual",
+      "rank": "refined-soul",
+      "affinities": [
+        "soul"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "high"
+      },
+      "effect": "Link two souls: shared senses and fates.",
+      "limits": [
+        "hard to undo"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "identity-anchor",
+      "name": "Identity Anchor",
+      "type": "passive",
+      "rank": "refined-soul",
+      "affinities": [
+        "memory"
+      ],
+      "effect": "Keep one's self despite echoes and fragments.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "chimera"
+      ]
+    },
+    {
+      "id": "reincarnation-seal",
+      "name": "Reincarnation Seal",
+      "type": "ritual",
+      "rank": "immortal-soul",
+      "affinities": [
+        "soul"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "all"
+      },
+      "effect": "Prepare the soul to reincarnate with memories.",
+      "limits": [
+        "works once"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "soul-weight-pressure",
+      "name": "Soul Weight Pressure",
+      "type": "technique",
+      "rank": "soul-sovereign",
+      "affinities": [
+        "soul"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "medium"
+      },
+      "effect": "Press others with the weight of one's soul.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mask-soul",
+      "name": "Mask Soul",
+      "type": "technique",
+      "rank": "refined-soul",
+      "affinities": [
+        "soul"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "low"
+      },
+      "effect": "Hide one's soul from soul sight.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "graft-harmonisation",
+      "name": "Graft Harmonisation",
+      "type": "technique",
+      "rank": "refined-soul",
+      "affinities": [
+        "vessel"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "medium per graft"
+      },
+      "effect": "Make a graft accept the soul: turns a raw junction into a harmonised one.",
+      "limits": [
+        "one graft per month"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "anchor-binding"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "chimera",
+        "integration"
+      ]
+    }
+  ]
+}

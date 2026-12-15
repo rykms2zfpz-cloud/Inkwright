@@ -1,0 +1,3241 @@
+{
+  "schemaVersion": 1,
+  "kind": "power-systems",
+  "systems": [
+    {
+      "id": "classic-mana",
+      "name": "Classic mana and spells",
+      "summary": "Ambient mana is drawn into a mana core and shaped into spells through incantation, gesture or will. Spells are sorted into tiers (circles); mages study at academies and specialise in elements.",
+      "feel": [
+        "scholarly",
+        "elemental",
+        "structured",
+        "flashy"
+      ],
+      "energy": [
+        {
+          "id": "mana",
+          "name": "Mana",
+          "sources": [
+            "ambient mana in the air and land",
+            "mana crystals and potions",
+            "ley lines"
+          ],
+          "storage": "Mana core near the heart, linked to the body by mana veins",
+          "regeneration": "Refills over about 8 hours of rest; faster in rich areas",
+          "description": "Neutral energy that takes on an element when shaped."
+        }
+      ],
+      "conduits": [
+        {
+          "id": "mana-veins",
+          "name": "Mana veins",
+          "description": "Channels running alongside blood vessels; wider veins push more mana per second."
+        },
+        {
+          "id": "focus",
+          "name": "Focus",
+          "description": "Staff, wand, ring or tome that steadies and amplifies casting."
+        }
+      ],
+      "manaLayout": "mana-core-veins",
+      "ranks": [
+        {
+          "id": "apprentice",
+          "name": "Apprentice (1st circle)",
+          "order": 0,
+          "description": "Can feel mana and cast cantrips.",
+          "threshold": "Awaken mana sense; cast one spell reliably",
+          "powerScale": "Light a candle, push a door, a fist-sized fire bolt",
+          "lifespanFactor": 1,
+          "population": "1 in 20 people have the talent"
+        },
+        {
+          "id": "adept",
+          "name": "Adept (2nd circle)",
+          "order": 1,
+          "description": "Graduate of an academy or long apprenticeship.",
+          "threshold": "Core forms a stable shape; 3 elements of practice",
+          "powerScale": "Fire bolts that kill a man, small shields",
+          "lifespanFactor": 1,
+          "population": "a few per town"
+        },
+        {
+          "id": "mage",
+          "name": "Mage (3rd circle)",
+          "order": 2,
+          "description": "A professional battle or court mage.",
+          "threshold": "Can cast two spells at once (dual weaving)",
+          "powerScale": "Fireballs that clear a room, walls of stone",
+          "lifespanFactor": 1,
+          "population": "a few per city"
+        },
+        {
+          "id": "high-mage",
+          "name": "High mage (4th–5th circle)",
+          "order": 3,
+          "description": "Master of an element; teaches at an academy.",
+          "threshold": "Mana core condenses to liquid state",
+          "powerScale": "Area spells covering a battlefield section",
+          "lifespanFactor": 1.5,
+          "population": "dozens per kingdom"
+        },
+        {
+          "id": "archmage",
+          "name": "Archmage (6th–7th circle)",
+          "order": 4,
+          "description": "Can change the course of wars.",
+          "threshold": "Core solidifies; personal domain spell",
+          "powerScale": "Meteor rain, city-wide wards",
+          "lifespanFactor": 3,
+          "population": "a handful per continent"
+        },
+        {
+          "id": "sage",
+          "name": "Sage (8th circle)",
+          "order": 5,
+          "description": "Legendary; one is known per generation.",
+          "threshold": "Comprehends a law of magic",
+          "powerScale": "Alters weather for a region, raises islands",
+          "lifespanFactor": 10,
+          "population": "one or two alive"
+        },
+        {
+          "id": "transcendent",
+          "name": "Transcendent (9th circle)",
+          "order": 6,
+          "description": "Beyond mortal magic: becomes part of the world's mana.",
+          "threshold": "Merges with a law",
+          "powerScale": "Rewrites local laws of the world",
+          "lifespanFactor": 100,
+          "population": "myth"
+        }
+      ],
+      "affinities": [
+        {
+          "id": "fire",
+          "name": "Fire",
+          "description": "Heat, combustion, passion, destruction and purification.",
+          "opposes": [
+            "water",
+            "ice"
+          ],
+          "combines": [
+            {
+              "with": "air",
+              "result": "Firestorm and explosions"
+            },
+            {
+              "with": "earth",
+              "result": "Magma"
+            },
+            {
+              "with": "lightning",
+              "result": "Plasma"
+            }
+          ]
+        },
+        {
+          "id": "water",
+          "name": "Water",
+          "description": "Flow, adaptation, healing and pressure.",
+          "opposes": [
+            "fire"
+          ],
+          "combines": [
+            {
+              "with": "air",
+              "result": "Storms and mist"
+            },
+            {
+              "with": "earth",
+              "result": "Mud and quicksand"
+            },
+            {
+              "with": "ice",
+              "result": "Frost tides"
+            }
+          ]
+        },
+        {
+          "id": "earth",
+          "name": "Earth",
+          "description": "Stone, endurance, defence and gravity.",
+          "opposes": [
+            "air"
+          ],
+          "combines": [
+            {
+              "with": "fire",
+              "result": "Magma"
+            },
+            {
+              "with": "water",
+              "result": "Mud"
+            },
+            {
+              "with": "metal",
+              "result": "Ore shaping"
+            }
+          ]
+        },
+        {
+          "id": "air",
+          "name": "Air",
+          "description": "Wind, speed, sound and freedom.",
+          "opposes": [
+            "earth"
+          ],
+          "combines": [
+            {
+              "with": "fire",
+              "result": "Firestorm"
+            },
+            {
+              "with": "water",
+              "result": "Storm"
+            },
+            {
+              "with": "lightning",
+              "result": "Thunderstorm"
+            }
+          ]
+        },
+        {
+          "id": "lightning",
+          "name": "Lightning",
+          "description": "Speed, sudden force, nerves and energy.",
+          "opposes": [],
+          "combines": [
+            {
+              "with": "air",
+              "result": "Thunderstorm"
+            },
+            {
+              "with": "metal",
+              "result": "Magnetism"
+            }
+          ]
+        },
+        {
+          "id": "ice",
+          "name": "Ice",
+          "description": "Cold, stillness, preservation.",
+          "opposes": [
+            "fire"
+          ],
+          "combines": [
+            {
+              "with": "water",
+              "result": "Frost tides"
+            },
+            {
+              "with": "air",
+              "result": "Blizzard"
+            }
+          ]
+        },
+        {
+          "id": "light",
+          "name": "Light",
+          "description": "Revelation, holiness, healing and purification.",
+          "opposes": [
+            "dark"
+          ],
+          "combines": [
+            {
+              "with": "fire",
+              "result": "Solar flame"
+            },
+            {
+              "with": "life",
+              "result": "Radiant healing"
+            }
+          ]
+        },
+        {
+          "id": "dark",
+          "name": "Darkness",
+          "description": "Concealment, fear, entropy and the void.",
+          "opposes": [
+            "light"
+          ],
+          "combines": [
+            {
+              "with": "death",
+              "result": "Necrotic shadow"
+            },
+            {
+              "with": "mind",
+              "result": "Nightmares"
+            }
+          ]
+        },
+        {
+          "id": "nature",
+          "name": "Nature",
+          "description": "Plants, beasts, growth and decay cycles.",
+          "opposes": [
+            "metal"
+          ],
+          "combines": [
+            {
+              "with": "water",
+              "result": "Overgrowth"
+            },
+            {
+              "with": "earth",
+              "result": "Living stone"
+            }
+          ]
+        },
+        {
+          "id": "metal",
+          "name": "Metal",
+          "description": "Edges, armour, rigidity and craft.",
+          "opposes": [
+            "nature"
+          ],
+          "combines": [
+            {
+              "with": "earth",
+              "result": "Ore shaping"
+            },
+            {
+              "with": "lightning",
+              "result": "Magnetism"
+            }
+          ]
+        },
+        {
+          "id": "space",
+          "name": "Space",
+          "description": "Distance, teleportation, storage and barriers.",
+          "opposes": [],
+          "combines": [
+            {
+              "with": "time",
+              "result": "Spacetime"
+            },
+            {
+              "with": "dark",
+              "result": "Void"
+            }
+          ]
+        },
+        {
+          "id": "time",
+          "name": "Time",
+          "description": "Speed, slowing, foresight and ageing.",
+          "opposes": [],
+          "combines": [
+            {
+              "with": "space",
+              "result": "Spacetime"
+            },
+            {
+              "with": "life",
+              "result": "Rejuvenation"
+            }
+          ]
+        },
+        {
+          "id": "life",
+          "name": "Life",
+          "description": "Healing, vitality, growth of flesh.",
+          "opposes": [
+            "death"
+          ],
+          "combines": [
+            {
+              "with": "light",
+              "result": "Radiant healing"
+            },
+            {
+              "with": "nature",
+              "result": "Regeneration"
+            }
+          ]
+        },
+        {
+          "id": "death",
+          "name": "Death",
+          "description": "Decay, undeath, ending and souls of the dead.",
+          "opposes": [
+            "life"
+          ],
+          "combines": [
+            {
+              "with": "dark",
+              "result": "Necrotic shadow"
+            },
+            {
+              "with": "blood",
+              "result": "Blood rot"
+            }
+          ]
+        },
+        {
+          "id": "mind",
+          "name": "Mind",
+          "description": "Thought, illusion, charm and memory.",
+          "opposes": [],
+          "combines": [
+            {
+              "with": "dark",
+              "result": "Nightmares"
+            },
+            {
+              "with": "light",
+              "result": "Clarity"
+            }
+          ]
+        },
+        {
+          "id": "blood",
+          "name": "Blood",
+          "description": "Bloodlines, life force taken from blood, curses of kin.",
+          "opposes": [],
+          "combines": [
+            {
+              "with": "death",
+              "result": "Blood rot"
+            },
+            {
+              "with": "life",
+              "result": "Transfusion"
+            }
+          ]
+        },
+        {
+          "id": "soul",
+          "name": "Soul",
+          "description": "The self beneath body and mind: binding, reading and wounding souls.",
+          "opposes": [],
+          "combines": [
+            {
+              "with": "death",
+              "result": "Soul reaping"
+            },
+            {
+              "with": "mind",
+              "result": "Possession"
+            }
+          ]
+        },
+        {
+          "id": "sound",
+          "name": "Sound",
+          "description": "Vibration, song, resonance and shattering.",
+          "opposes": [],
+          "combines": [
+            {
+              "with": "air",
+              "result": "Sonic blades"
+            },
+            {
+              "with": "mind",
+              "result": "Enthralling song"
+            }
+          ]
+        },
+        {
+          "id": "poison",
+          "name": "Poison",
+          "description": "Toxins, corrosion and disease.",
+          "opposes": [
+            "life"
+          ],
+          "combines": [
+            {
+              "with": "nature",
+              "result": "Venomous growth"
+            },
+            {
+              "with": "water",
+              "result": "Acid rain"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "id": "mana-conservation",
+          "kind": "hard",
+          "text": "Mana spent is gone until it regenerates; no spell is free.",
+          "checkHint": "A character casting after their pool is empty is a contradiction unless they use a stated source."
+        },
+        {
+          "id": "mana-burn",
+          "kind": "hard",
+          "text": "Drawing more mana than the veins can carry burns them: pain, then lasting damage."
+        },
+        {
+          "id": "affinity-cost",
+          "kind": "soft",
+          "text": "Spells of a non-affinity element cost double and are weaker."
+        },
+        {
+          "id": "opposed-elements",
+          "kind": "soft",
+          "text": "Opposed elements cancel; combining them needs an exceptional talent."
+        },
+        {
+          "id": "incantation",
+          "kind": "soft",
+          "text": "Low-rank mages need words or gestures; silence and binding hinder them."
+        },
+        {
+          "id": "circle-limit",
+          "kind": "hard",
+          "text": "A mage cannot cast spells more than one circle above their own."
+        }
+      ],
+      "statLinks": [
+        {
+          "stat": "MAN",
+          "effect": "Pool size and how long a mage can fight"
+        },
+        {
+          "stat": "INT",
+          "effect": "How complex a spell can be and how fast new spells are learned"
+        },
+        {
+          "stat": "WIS",
+          "effect": "Control and resisting backlash"
+        },
+        {
+          "stat": "PER",
+          "effect": "Sensing mana and aiming spells"
+        }
+      ],
+      "growth": {
+        "method": "Study, practice and core refinement through meditation; each circle needs a breakthrough.",
+        "bottlenecks": [
+          "core shape stuck at a circle",
+          "affinity limits",
+          "lack of grimoires",
+          "damaged veins"
+        ],
+        "accelerators": [
+          "mana-rich locations",
+          "master tutors",
+          "monster cores",
+          "ancient grimoires",
+          "near-death breakthroughs"
+        ]
+      },
+      "costs": [
+        "mana",
+        "time to learn",
+        "focus items",
+        "risk of mana burn"
+      ],
+      "skillTypes": [
+        "spell",
+        "passive",
+        "ritual",
+        "skill"
+      ],
+      "combinesWellWith": [
+        "runes-inscription",
+        "alchemy-ingestion",
+        "litrpg-system"
+      ],
+      "storyHooks": [
+        "A student with an element no academy teaches",
+        "An archmage hiding as a village teacher",
+        "Mana is slowly fading from the world",
+        "A forbidden circle above the ninth"
+      ],
+      "pitfalls": [
+        "Power creep: set hard circle limits",
+        "Keep the cost of mana visible in scenes",
+        "Avoid every problem being solved by a new spell"
+      ]
+    },
+    {
+      "id": "cultivation",
+      "name": "Cultivation",
+      "summary": "Cultivators refine qi from heaven and earth through meridians into the dantian, climbing named realms. Each breakthrough extends life; tribulations test the worthy. Sects, inheritances and treasures drive the world.",
+      "feel": [
+        "eastern fantasy",
+        "hierarchical",
+        "ruthless",
+        "transcendent"
+      ],
+      "energy": [
+        {
+          "id": "qi",
+          "name": "Qi",
+          "sources": [
+            "heaven and earth",
+            "spirit stones",
+            "pills",
+            "spirit herbs",
+            "beast cores"
+          ],
+          "storage": "Lower dantian (below the navel); later middle and upper dantian",
+          "regeneration": "Absorbed through breathing techniques; faster on spirit veins",
+          "description": "Life energy of the world, refined through the body."
+        },
+        {
+          "id": "spiritual-sense",
+          "name": "Spiritual sense",
+          "sources": [
+            "soul cultivation"
+          ],
+          "storage": "Sea of consciousness",
+          "regeneration": "Meditation",
+          "description": "A sense that extends around the cultivator; grows with realm."
+        }
+      ],
+      "conduits": [
+        {
+          "id": "meridians",
+          "name": "Meridians",
+          "description": "12 regular and 8 extraordinary meridians carry qi; blocked meridians limit talent."
+        },
+        {
+          "id": "acupoints",
+          "name": "Acupoints",
+          "description": "Nodes along meridians; opening them unlocks techniques."
+        }
+      ],
+      "manaLayout": "meridians",
+      "ranks": [
+        {
+          "id": "mortal",
+          "name": "Mortal",
+          "order": 0,
+          "description": "Has not begun.",
+          "threshold": "—",
+          "powerScale": "Ordinary person",
+          "lifespanFactor": 1,
+          "population": "most people"
+        },
+        {
+          "id": "body-tempering",
+          "name": "Body Tempering",
+          "order": 1,
+          "description": "Strengthens flesh, bones and tendons with qi.",
+          "threshold": "Sense qi; temper the body in 9 layers",
+          "powerScale": "Breaks stones, outruns horses at the top layers",
+          "lifespanFactor": 1,
+          "population": "disciples of minor clans"
+        },
+        {
+          "id": "qi-condensation",
+          "name": "Qi Condensation",
+          "order": 2,
+          "description": "Gathers qi into the dantian.",
+          "threshold": "Open the dantian and the first meridians",
+          "powerScale": "Releases qi blades, leaps over walls",
+          "lifespanFactor": 1.2,
+          "population": "outer sect disciples"
+        },
+        {
+          "id": "foundation-establishment",
+          "name": "Foundation Establishment",
+          "order": 3,
+          "description": "Qi turns liquid; the foundation decides future potential.",
+          "threshold": "Compress qi into a foundation; pills help",
+          "powerScale": "Flies on a sword, flattens a house",
+          "lifespanFactor": 2,
+          "population": "inner disciples, elders of small sects"
+        },
+        {
+          "id": "core-formation",
+          "name": "Core Formation",
+          "order": 4,
+          "description": "Liquid qi forms a golden core.",
+          "threshold": "Survive the core heart tribulation",
+          "powerScale": "Destroys a small army",
+          "lifespanFactor": 4,
+          "population": "elders and sect pillars"
+        },
+        {
+          "id": "nascent-soul",
+          "name": "Nascent Soul",
+          "order": 5,
+          "description": "A second self forms from the core; the soul can leave the body.",
+          "threshold": "Shatter the core to birth the nascent soul",
+          "powerScale": "Levels mountains; survives losing the body",
+          "lifespanFactor": 10,
+          "population": "patriarchs of great sects"
+        },
+        {
+          "id": "soul-transformation",
+          "name": "Soul Transformation",
+          "order": 6,
+          "description": "Soul and world begin to resonate.",
+          "threshold": "Comprehend a dao",
+          "powerScale": "Shapes regions; feared across a continent",
+          "lifespanFactor": 20,
+          "population": "a few per continent"
+        },
+        {
+          "id": "void-refinement",
+          "name": "Void Refinement",
+          "order": 7,
+          "description": "Touches space itself.",
+          "threshold": "Pass the void tribulation",
+          "powerScale": "Tears space, travels between continents",
+          "lifespanFactor": 50,
+          "population": "living legends"
+        },
+        {
+          "id": "immortal-ascension",
+          "name": "Immortal Ascension",
+          "order": 8,
+          "description": "Leaves the mortal realm for the upper realm.",
+          "threshold": "Heavenly tribulation of nine lightning waves",
+          "powerScale": "Beyond the lower realm",
+          "lifespanFactor": 1000,
+          "population": "myth in the lower realm"
+        }
+      ],
+      "affinities": [
+        {
+          "id": "metal",
+          "name": "Metal (phase)",
+          "description": "Sharpness and sword intent.",
+          "opposes": [
+            "nature"
+          ],
+          "combines": [
+            {
+              "with": "earth",
+              "result": "Treasure refinement"
+            }
+          ]
+        },
+        {
+          "id": "nature",
+          "name": "Wood (phase)",
+          "description": "Growth, healing, poison of plants.",
+          "opposes": [
+            "metal"
+          ],
+          "combines": [
+            {
+              "with": "water",
+              "result": "Spirit herb cultivation"
+            }
+          ]
+        },
+        {
+          "id": "water",
+          "name": "Water (phase)",
+          "description": "Softness overcoming hardness.",
+          "opposes": [
+            "fire"
+          ],
+          "combines": [
+            {
+              "with": "nature",
+              "result": "Spirit herb cultivation"
+            }
+          ]
+        },
+        {
+          "id": "fire",
+          "name": "Fire (phase)",
+          "description": "Alchemy flame, explosive force.",
+          "opposes": [
+            "water"
+          ],
+          "combines": [
+            {
+              "with": "nature",
+              "result": "Pill refining"
+            }
+          ]
+        },
+        {
+          "id": "earth",
+          "name": "Earth (phase)",
+          "description": "Endurance, formations, mountains.",
+          "opposes": [
+            "water"
+          ],
+          "combines": [
+            {
+              "with": "metal",
+              "result": "Treasure refinement"
+            }
+          ]
+        },
+        {
+          "id": "yin",
+          "name": "Yin",
+          "description": "Cold, feminine, moon, death and shadow.",
+          "opposes": [
+            "yang"
+          ],
+          "combines": [
+            {
+              "with": "yang",
+              "result": "Taiji balance (very rare)"
+            }
+          ]
+        },
+        {
+          "id": "yang",
+          "name": "Yang",
+          "description": "Heat, masculine, sun, life and force.",
+          "opposes": [
+            "yin"
+          ],
+          "combines": [
+            {
+              "with": "yin",
+              "result": "Taiji balance (very rare)"
+            }
+          ]
+        },
+        {
+          "id": "lightning",
+          "name": "Lightning",
+          "description": "Tribulation lightning, speed and destruction.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "space",
+          "name": "Space",
+          "description": "Spatial rings, teleportation, void.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "soul",
+          "name": "Soul",
+          "description": "Spiritual sense attacks, possession.",
+          "opposes": [],
+          "combines": []
+        }
+      ],
+      "rules": [
+        {
+          "id": "lifespan-by-realm",
+          "kind": "hard",
+          "text": "Each major realm extends lifespan; failing to break through before death is the great fear.",
+          "checkHint": "Track age against realm lifespan."
+        },
+        {
+          "id": "tribulation",
+          "kind": "hard",
+          "text": "Major breakthroughs call down heavenly tribulation; failure means injury or death."
+        },
+        {
+          "id": "heart-demons",
+          "kind": "soft",
+          "text": "Doubt and guilt become heart demons at breakthroughs."
+        },
+        {
+          "id": "realm-gap",
+          "kind": "soft",
+          "text": "A full realm gap is nearly impossible to overcome without treasures or a special constitution."
+        },
+        {
+          "id": "resources",
+          "kind": "hard",
+          "text": "Cultivation needs resources (stones, pills, herbs); sects ration them."
+        },
+        {
+          "id": "qi-deviation",
+          "kind": "hard",
+          "text": "Wrong techniques or hurried breakthroughs cause qi deviation: crippling or madness."
+        }
+      ],
+      "statLinks": [
+        {
+          "stat": "VIT",
+          "effect": "Body tempering and lifespan"
+        },
+        {
+          "stat": "MAN",
+          "effect": "Dantian capacity"
+        },
+        {
+          "stat": "WIS",
+          "effect": "Comprehension of dao and resisting heart demons"
+        },
+        {
+          "stat": "PER",
+          "effect": "Spiritual sense range"
+        },
+        {
+          "stat": "STR",
+          "effect": "Body cultivators"
+        }
+      ],
+      "growth": {
+        "method": "Breathing techniques, closed-door cultivation, pills, insights in battle, comprehending dao.",
+        "bottlenecks": [
+          "blocked meridians",
+          "poor spirit root",
+          "resource starvation",
+          "heart demons",
+          "missing technique for the next realm"
+        ],
+        "accelerators": [
+          "special constitution",
+          "inheritance from an ancient master",
+          "spirit veins",
+          "heaven-defying treasures",
+          "dual cultivation (off-page)"
+        ]
+      },
+      "costs": [
+        "qi",
+        "spirit stones",
+        "years of seclusion",
+        "lifespan when using forbidden arts",
+        "risk of qi deviation"
+      ],
+      "skillTypes": [
+        "technique",
+        "manual",
+        "art",
+        "passive",
+        "recipe",
+        "ritual"
+      ],
+      "combinesWellWith": [
+        "bloodline",
+        "alchemy-ingestion",
+        "runes-inscription",
+        "soul-essence"
+      ],
+      "storyHooks": [
+        "Crippled genius with a ring holding an old master",
+        "Waste-talent from a fallen clan",
+        "Sect tournament with an inner-disciple spot",
+        "Secret realm opening once per century"
+      ],
+      "pitfalls": [
+        "Realm inflation: name only as many realms as the story reaches",
+        "Face-slapping repetition",
+        "Keep sect politics varied"
+      ]
+    },
+    {
+      "id": "litrpg-system",
+      "name": "LitRPG system",
+      "summary": "A System grants levels, classes, skills and stat points, shown in status windows. XP comes from kills, quests and achievements. Rules are explicit and numbers matter.",
+      "feel": [
+        "gamelike",
+        "transparent",
+        "progression-heavy",
+        "tactical"
+      ],
+      "energy": [
+        {
+          "id": "mp",
+          "name": "Mana points (MP)",
+          "sources": [
+            "level-based pool",
+            "potions",
+            "regeneration stat"
+          ],
+          "storage": "Abstract pool shown in the status window",
+          "regeneration": "Per second, scaled by stats",
+          "description": "A number the System tracks."
+        },
+        {
+          "id": "sp",
+          "name": "Stamina points (SP)",
+          "sources": [
+            "level-based pool"
+          ],
+          "storage": "Status window",
+          "regeneration": "Per second when not exerting",
+          "description": "Used by physical skills."
+        }
+      ],
+      "conduits": [
+        {
+          "id": "interface",
+          "name": "System interface",
+          "description": "Blue boxes, notifications and menus visible to the user."
+        }
+      ],
+      "ranks": [
+        {
+          "id": "f-grade",
+          "name": "F-grade (levels 1–24)",
+          "order": 0,
+          "description": "Newly integrated; basic class.",
+          "threshold": "Integration",
+          "powerScale": "Slightly stronger than a pre-System human",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "e-grade",
+          "name": "E-grade (25–99)",
+          "order": 1,
+          "description": "First evolution; class upgrade.",
+          "threshold": "Level 25 and an evolution choice",
+          "powerScale": "Fights wild beasts alone",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "d-grade",
+          "name": "D-grade (100–199)",
+          "order": 2,
+          "description": "Second evolution, race evolution.",
+          "threshold": "Level 100",
+          "powerScale": "Clears dungeons, protects a town",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "c-grade",
+          "name": "C-grade (200–499)",
+          "order": 3,
+          "description": "Regional power.",
+          "threshold": "Level 200 and a title",
+          "powerScale": "Defeats a small army",
+          "lifespanFactor": 2
+        },
+        {
+          "id": "b-grade",
+          "name": "B-grade (500–999)",
+          "order": 4,
+          "description": "Continental power.",
+          "threshold": "Level 500",
+          "powerScale": "Destroys cities",
+          "lifespanFactor": 5
+        },
+        {
+          "id": "a-grade",
+          "name": "A-grade (1000+)",
+          "order": 5,
+          "description": "Planetary power.",
+          "threshold": "Level 1000",
+          "powerScale": "Threatens planets",
+          "lifespanFactor": 20
+        },
+        {
+          "id": "s-grade",
+          "name": "S-grade",
+          "order": 6,
+          "description": "Godlike; few exist in the multiverse.",
+          "threshold": "Unknown System requirements",
+          "powerScale": "Multiversal force",
+          "lifespanFactor": 1000
+        }
+      ],
+      "affinities": [
+        {
+          "id": "fire",
+          "name": "Fire",
+          "description": "Heat, combustion, passion, destruction and purification.",
+          "opposes": [
+            "water",
+            "ice"
+          ],
+          "combines": [
+            {
+              "with": "air",
+              "result": "Firestorm and explosions"
+            },
+            {
+              "with": "earth",
+              "result": "Magma"
+            },
+            {
+              "with": "lightning",
+              "result": "Plasma"
+            }
+          ]
+        },
+        {
+          "id": "water",
+          "name": "Water",
+          "description": "Flow, adaptation, healing and pressure.",
+          "opposes": [
+            "fire"
+          ],
+          "combines": [
+            {
+              "with": "air",
+              "result": "Storms and mist"
+            },
+            {
+              "with": "earth",
+              "result": "Mud and quicksand"
+            },
+            {
+              "with": "ice",
+              "result": "Frost tides"
+            }
+          ]
+        },
+        {
+          "id": "earth",
+          "name": "Earth",
+          "description": "Stone, endurance, defence and gravity.",
+          "opposes": [
+            "air"
+          ],
+          "combines": [
+            {
+              "with": "fire",
+              "result": "Magma"
+            },
+            {
+              "with": "water",
+              "result": "Mud"
+            },
+            {
+              "with": "metal",
+              "result": "Ore shaping"
+            }
+          ]
+        },
+        {
+          "id": "air",
+          "name": "Air",
+          "description": "Wind, speed, sound and freedom.",
+          "opposes": [
+            "earth"
+          ],
+          "combines": [
+            {
+              "with": "fire",
+              "result": "Firestorm"
+            },
+            {
+              "with": "water",
+              "result": "Storm"
+            },
+            {
+              "with": "lightning",
+              "result": "Thunderstorm"
+            }
+          ]
+        },
+        {
+          "id": "lightning",
+          "name": "Lightning",
+          "description": "Speed, sudden force, nerves and energy.",
+          "opposes": [],
+          "combines": [
+            {
+              "with": "air",
+              "result": "Thunderstorm"
+            },
+            {
+              "with": "metal",
+              "result": "Magnetism"
+            }
+          ]
+        },
+        {
+          "id": "ice",
+          "name": "Ice",
+          "description": "Cold, stillness, preservation.",
+          "opposes": [
+            "fire"
+          ],
+          "combines": [
+            {
+              "with": "water",
+              "result": "Frost tides"
+            },
+            {
+              "with": "air",
+              "result": "Blizzard"
+            }
+          ]
+        },
+        {
+          "id": "light",
+          "name": "Light",
+          "description": "Revelation, holiness, healing and purification.",
+          "opposes": [
+            "dark"
+          ],
+          "combines": [
+            {
+              "with": "fire",
+              "result": "Solar flame"
+            },
+            {
+              "with": "life",
+              "result": "Radiant healing"
+            }
+          ]
+        },
+        {
+          "id": "dark",
+          "name": "Darkness",
+          "description": "Concealment, fear, entropy and the void.",
+          "opposes": [
+            "light"
+          ],
+          "combines": [
+            {
+              "with": "death",
+              "result": "Necrotic shadow"
+            },
+            {
+              "with": "mind",
+              "result": "Nightmares"
+            }
+          ]
+        },
+        {
+          "id": "nature",
+          "name": "Nature",
+          "description": "Plants, beasts, growth and decay cycles.",
+          "opposes": [
+            "metal"
+          ],
+          "combines": [
+            {
+              "with": "water",
+              "result": "Overgrowth"
+            },
+            {
+              "with": "earth",
+              "result": "Living stone"
+            }
+          ]
+        },
+        {
+          "id": "metal",
+          "name": "Metal",
+          "description": "Edges, armour, rigidity and craft.",
+          "opposes": [
+            "nature"
+          ],
+          "combines": [
+            {
+              "with": "earth",
+              "result": "Ore shaping"
+            },
+            {
+              "with": "lightning",
+              "result": "Magnetism"
+            }
+          ]
+        },
+        {
+          "id": "space",
+          "name": "Space",
+          "description": "Distance, teleportation, storage and barriers.",
+          "opposes": [],
+          "combines": [
+            {
+              "with": "time",
+              "result": "Spacetime"
+            },
+            {
+              "with": "dark",
+              "result": "Void"
+            }
+          ]
+        },
+        {
+          "id": "time",
+          "name": "Time",
+          "description": "Speed, slowing, foresight and ageing.",
+          "opposes": [],
+          "combines": [
+            {
+              "with": "space",
+              "result": "Spacetime"
+            },
+            {
+              "with": "life",
+              "result": "Rejuvenation"
+            }
+          ]
+        },
+        {
+          "id": "life",
+          "name": "Life",
+          "description": "Healing, vitality, growth of flesh.",
+          "opposes": [
+            "death"
+          ],
+          "combines": [
+            {
+              "with": "light",
+              "result": "Radiant healing"
+            },
+            {
+              "with": "nature",
+              "result": "Regeneration"
+            }
+          ]
+        },
+        {
+          "id": "death",
+          "name": "Death",
+          "description": "Decay, undeath, ending and souls of the dead.",
+          "opposes": [
+            "life"
+          ],
+          "combines": [
+            {
+              "with": "dark",
+              "result": "Necrotic shadow"
+            },
+            {
+              "with": "blood",
+              "result": "Blood rot"
+            }
+          ]
+        },
+        {
+          "id": "mind",
+          "name": "Mind",
+          "description": "Thought, illusion, charm and memory.",
+          "opposes": [],
+          "combines": [
+            {
+              "with": "dark",
+              "result": "Nightmares"
+            },
+            {
+              "with": "light",
+              "result": "Clarity"
+            }
+          ]
+        },
+        {
+          "id": "blood",
+          "name": "Blood",
+          "description": "Bloodlines, life force taken from blood, curses of kin.",
+          "opposes": [],
+          "combines": [
+            {
+              "with": "death",
+              "result": "Blood rot"
+            },
+            {
+              "with": "life",
+              "result": "Transfusion"
+            }
+          ]
+        },
+        {
+          "id": "soul",
+          "name": "Soul",
+          "description": "The self beneath body and mind: binding, reading and wounding souls.",
+          "opposes": [],
+          "combines": [
+            {
+              "with": "death",
+              "result": "Soul reaping"
+            },
+            {
+              "with": "mind",
+              "result": "Possession"
+            }
+          ]
+        },
+        {
+          "id": "sound",
+          "name": "Sound",
+          "description": "Vibration, song, resonance and shattering.",
+          "opposes": [],
+          "combines": [
+            {
+              "with": "air",
+              "result": "Sonic blades"
+            },
+            {
+              "with": "mind",
+              "result": "Enthralling song"
+            }
+          ]
+        },
+        {
+          "id": "poison",
+          "name": "Poison",
+          "description": "Toxins, corrosion and disease.",
+          "opposes": [
+            "life"
+          ],
+          "combines": [
+            {
+              "with": "nature",
+              "result": "Venomous growth"
+            },
+            {
+              "with": "water",
+              "result": "Acid rain"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "id": "levels-from-xp",
+          "kind": "hard",
+          "text": "Levels come only from XP; XP sources are stated.",
+          "checkHint": "Check level jumps against XP events."
+        },
+        {
+          "id": "stat-points",
+          "kind": "hard",
+          "text": "Each level gives fixed free stat points plus class stats.",
+          "checkHint": "Stat blocks must add up."
+        },
+        {
+          "id": "skill-levels",
+          "kind": "soft",
+          "text": "Skills level by use; rarity (common to legendary) caps power."
+        },
+        {
+          "id": "evolution-choice",
+          "kind": "hard",
+          "text": "At each grade the user chooses a class evolution; choices are permanent."
+        },
+        {
+          "id": "system-fairness",
+          "kind": "soft",
+          "text": "The System is impartial but has hidden rules and achievements."
+        },
+        {
+          "id": "level-gap-xp",
+          "kind": "soft",
+          "text": "Killing higher-level enemies gives bonus XP; lower-level ones give little."
+        }
+      ],
+      "statLinks": [
+        {
+          "stat": "STR",
+          "effect": "Physical damage"
+        },
+        {
+          "stat": "AGI",
+          "effect": "Speed and crit"
+        },
+        {
+          "stat": "VIT",
+          "effect": "HP and regeneration"
+        },
+        {
+          "stat": "INT",
+          "effect": "Spell power and MP"
+        },
+        {
+          "stat": "WIS",
+          "effect": "MP regeneration, mental resistance"
+        },
+        {
+          "stat": "PER",
+          "effect": "Accuracy, detection"
+        },
+        {
+          "stat": "MAN",
+          "effect": "MP pool"
+        }
+      ],
+      "growth": {
+        "method": "XP from kills, quests, crafting and achievements; skills level by use.",
+        "bottlenecks": [
+          "level cap per grade",
+          "class quests",
+          "skill rarity caps"
+        ],
+        "accelerators": [
+          "titles",
+          "hidden classes",
+          "first-clear bonuses",
+          "dungeon cores"
+        ]
+      },
+      "costs": [
+        "MP",
+        "SP",
+        "cooldowns",
+        "gold for items"
+      ],
+      "skillTypes": [
+        "skill",
+        "spell",
+        "passive",
+        "technique"
+      ],
+      "combinesWellWith": [
+        "classic-mana",
+        "cultivation",
+        "aura"
+      ],
+      "storyHooks": [
+        "System integration of Earth with a tutorial",
+        "Hidden class nobody else has",
+        "Dungeon break in the home town",
+        "The System is not what it seems"
+      ],
+      "pitfalls": [
+        "Status-window bloat: show only what changed",
+        "Keep numbers consistent (use the ledger)",
+        "Avoid every chapter being a fight"
+      ]
+    },
+    {
+      "id": "aura",
+      "name": "Aura and battle spirit",
+      "summary": "Warriors awaken the energy of their own body and will, wrapping it around flesh and weapons. Aura makes knights cut steel and shrug off arrows; it does not throw fireballs.",
+      "feel": [
+        "martial",
+        "knightly",
+        "gritty",
+        "disciplined"
+      ],
+      "energy": [
+        {
+          "id": "aura",
+          "name": "Aura",
+          "sources": [
+            "the body's own life force",
+            "will and fighting spirit"
+          ],
+          "storage": "Aura heart below the sternum",
+          "regeneration": "Rest and food; fighting spirit surges in danger",
+          "description": "Coloured energy that hardens flesh and weapons."
+        }
+      ],
+      "conduits": [
+        {
+          "id": "aura-gates",
+          "name": "Aura gates",
+          "description": "Seven gates from base of spine to crown; each opened gate raises the ceiling."
+        }
+      ],
+      "manaLayout": "seven-gates",
+      "ranks": [
+        {
+          "id": "trainee",
+          "name": "Trainee",
+          "order": 0,
+          "description": "Trains the body; no aura yet.",
+          "threshold": "Years of drills",
+          "powerScale": "Strong soldier",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "aura-user",
+          "name": "Aura user (bronze)",
+          "order": 1,
+          "description": "Can light aura on a blade briefly.",
+          "threshold": "Open the first gate",
+          "powerScale": "Cuts through chain mail",
+          "lifespanFactor": 1,
+          "population": "1 in 100 soldiers"
+        },
+        {
+          "id": "aura-knight",
+          "name": "Aura knight (silver)",
+          "order": 2,
+          "description": "Sustains aura in battle.",
+          "threshold": "Three gates open",
+          "powerScale": "Fights ten soldiers",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "aura-master",
+          "name": "Aura master (gold)",
+          "order": 3,
+          "description": "Aura extends beyond the blade.",
+          "threshold": "Five gates",
+          "powerScale": "Cuts a castle door; arrows bounce off",
+          "lifespanFactor": 1.3
+        },
+        {
+          "id": "sword-saint",
+          "name": "Sword saint (platinum)",
+          "order": 4,
+          "description": "Aura takes form: blades of light, aura armour.",
+          "threshold": "Seven gates",
+          "powerScale": "Splits a hill",
+          "lifespanFactor": 2
+        },
+        {
+          "id": "legendary",
+          "name": "Legendary",
+          "order": 5,
+          "description": "The will itself is a weapon.",
+          "threshold": "Will-aura unity",
+          "powerScale": "One-man army",
+          "lifespanFactor": 3
+        }
+      ],
+      "affinities": [
+        {
+          "id": "body",
+          "name": "Body aura",
+          "description": "Hardening and strengthening flesh.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "weapon",
+          "name": "Weapon aura",
+          "description": "Sharpening and extending weapons.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "will",
+          "name": "Will aura",
+          "description": "Pressure that breaks enemies' spirit.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "fire",
+          "name": "Burning aura",
+          "description": "Hot, aggressive style.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "ice",
+          "name": "Frost aura",
+          "description": "Cold, defensive style.",
+          "opposes": [],
+          "combines": []
+        }
+      ],
+      "rules": [
+        {
+          "id": "no-ranged-spells",
+          "kind": "hard",
+          "text": "Aura cannot be thrown far from the body (except at legendary rank, as short sword waves)."
+        },
+        {
+          "id": "aura-exhaustion",
+          "kind": "hard",
+          "text": "Running out of aura leaves the body exhausted for days."
+        },
+        {
+          "id": "will-matters",
+          "kind": "soft",
+          "text": "Despair weakens aura; resolve strengthens it."
+        }
+      ],
+      "statLinks": [
+        {
+          "stat": "STR",
+          "effect": "Aura force"
+        },
+        {
+          "stat": "VIT",
+          "effect": "Aura capacity and duration"
+        },
+        {
+          "stat": "WIS",
+          "effect": "Will aura and control"
+        },
+        {
+          "stat": "AGI",
+          "effect": "Aura footwork"
+        }
+      ],
+      "growth": {
+        "method": "Training, duels, life-or-death battles, opening gates.",
+        "bottlenecks": [
+          "gate opening",
+          "injury",
+          "broken will"
+        ],
+        "accelerators": [
+          "masters",
+          "beast cores",
+          "near-death fights"
+        ]
+      },
+      "costs": [
+        "aura",
+        "stamina",
+        "pain",
+        "long recovery after overuse"
+      ],
+      "skillTypes": [
+        "technique",
+        "passive",
+        "skill"
+      ],
+      "combinesWellWith": [
+        "litrpg-system",
+        "bloodline",
+        "divine"
+      ],
+      "storyHooks": [
+        "A knight with no aura who must win anyway",
+        "A noble family's secret aura art",
+        "Aura versus magic rivalry between orders"
+      ],
+      "pitfalls": [
+        "Keep aura close to the body",
+        "Use exhaustion to create stakes"
+      ]
+    },
+    {
+      "id": "runes-inscription",
+      "name": "Runes and inscription",
+      "summary": "Power is written. Runes and arrays store and shape energy in objects, skin or ground. Inscribers are engineers of magic: slow to prepare, devastating when ready.",
+      "feel": [
+        "craft",
+        "clever",
+        "preparation",
+        "scholarly"
+      ],
+      "energy": [
+        {
+          "id": "charge",
+          "name": "Charge",
+          "sources": [
+            "mana crystals",
+            "the inscriber's own energy",
+            "ley lines",
+            "sunlight on solar runes"
+          ],
+          "storage": "Inside the inscribed object or array",
+          "regeneration": "Recharged by hand or by a source",
+          "description": "Energy fed into a rune; runes do nothing without it."
+        }
+      ],
+      "conduits": [
+        {
+          "id": "rune-lines",
+          "name": "Rune lines",
+          "description": "Lines linking runes into circuits; a broken line breaks the array."
+        }
+      ],
+      "manaLayout": "rune-lines",
+      "ranks": [
+        {
+          "id": "scribe",
+          "name": "Scribe",
+          "order": 0,
+          "description": "Copies simple runes.",
+          "threshold": "Learn the base script",
+          "powerScale": "Light, heat, lock runes",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "inscriber",
+          "name": "Inscriber",
+          "order": 1,
+          "description": "Designs small arrays.",
+          "threshold": "First original array",
+          "powerScale": "Trap circles, enchanted blades",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "array-master",
+          "name": "Array master",
+          "order": 2,
+          "description": "Builds defensive and siege arrays.",
+          "threshold": "A working 3-layer array",
+          "powerScale": "City wards, teleport circles",
+          "lifespanFactor": 1.2
+        },
+        {
+          "id": "rune-sage",
+          "name": "Rune sage",
+          "order": 3,
+          "description": "Writes runes in the air and on souls.",
+          "threshold": "Free-hand runes without a surface",
+          "powerScale": "Re-writes battlefields",
+          "lifespanFactor": 2
+        },
+        {
+          "id": "world-scribe",
+          "name": "World scribe",
+          "order": 4,
+          "description": "Inscribes laws into reality.",
+          "threshold": "Inscribe a law rune",
+          "powerScale": "Local laws change",
+          "lifespanFactor": 10
+        }
+      ],
+      "affinities": [
+        {
+          "id": "binding",
+          "name": "Binding",
+          "description": "Seals, contracts, prisons.",
+          "opposes": [
+            "release"
+          ],
+          "combines": []
+        },
+        {
+          "id": "release",
+          "name": "Release",
+          "description": "Explosions, unsealing.",
+          "opposes": [
+            "binding"
+          ],
+          "combines": []
+        },
+        {
+          "id": "warding",
+          "name": "Warding",
+          "description": "Barriers and protection.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "enhancement",
+          "name": "Enhancement",
+          "description": "Strengthening objects and bodies.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "space",
+          "name": "Space",
+          "description": "Teleportation circles, storage.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "fire",
+          "name": "Fire",
+          "description": "Heat and explosive runes.",
+          "opposes": [],
+          "combines": []
+        }
+      ],
+      "rules": [
+        {
+          "id": "needs-surface",
+          "kind": "hard",
+          "text": "Runes need a surface until the rune-sage rank."
+        },
+        {
+          "id": "needs-charge",
+          "kind": "hard",
+          "text": "An uncharged rune is just ink."
+        },
+        {
+          "id": "one-error",
+          "kind": "soft",
+          "text": "A single wrong stroke can cause a backlash."
+        },
+        {
+          "id": "prep-time",
+          "kind": "soft",
+          "text": "Complex arrays take hours or days to prepare."
+        }
+      ],
+      "statLinks": [
+        {
+          "stat": "INT",
+          "effect": "Array complexity"
+        },
+        {
+          "stat": "AGI",
+          "effect": "Fast and precise drawing"
+        },
+        {
+          "stat": "PER",
+          "effect": "Reading and breaking enemy runes"
+        },
+        {
+          "stat": "MAN",
+          "effect": "Self-charging"
+        }
+      ],
+      "growth": {
+        "method": "Study of rune languages, experiments, decoding ancient arrays.",
+        "bottlenecks": [
+          "lost scripts",
+          "materials (special inks, metals)",
+          "experimental backlash"
+        ],
+        "accelerators": [
+          "ruins with old arrays",
+          "rare inks",
+          "a mentor's notes"
+        ]
+      },
+      "costs": [
+        "materials",
+        "preparation time",
+        "charge"
+      ],
+      "skillTypes": [
+        "inscription",
+        "ritual",
+        "passive",
+        "skill"
+      ],
+      "combinesWellWith": [
+        "classic-mana",
+        "cultivation",
+        "arcane-technology"
+      ],
+      "storyHooks": [
+        "A scribe who finds runes carved inside her own bones",
+        "Ancient array under the capital",
+        "Rune tattoos as class markers"
+      ],
+      "pitfalls": [
+        "Show preparation; avoid instant solutions",
+        "Make failures visible"
+      ]
+    },
+    {
+      "id": "bloodline",
+      "name": "Bloodlines and innate gifts",
+      "summary": "Power is inherited. Bloodlines from dragons, gods or ancient beasts awaken in descendants; purity decides strength, and hybrids carry diluted or clashing blood.",
+      "feel": [
+        "aristocratic",
+        "fateful",
+        "primal",
+        "dramatic"
+      ],
+      "energy": [
+        {
+          "id": "blood-power",
+          "name": "Blood power",
+          "sources": [
+            "the bloodline itself",
+            "blood of the ancestral species"
+          ],
+          "storage": "Blood and a bloodline heart",
+          "regeneration": "Slow; faster when eating ancestral-type flesh or cores",
+          "description": "Ancestral energy that reshapes the body when awakened."
+        }
+      ],
+      "conduits": [
+        {
+          "id": "blood-vessels",
+          "name": "Bloodline vessels",
+          "description": "Blood itself carries the power; heavy blood loss weakens it."
+        }
+      ],
+      "manaLayout": "blood-heart",
+      "ranks": [
+        {
+          "id": "dormant",
+          "name": "Dormant",
+          "order": 0,
+          "description": "Blood present, asleep.",
+          "threshold": "—",
+          "powerScale": "Hints only: eye colour, dreams",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "awakened",
+          "name": "Awakened",
+          "order": 1,
+          "description": "First power manifests.",
+          "threshold": "Trigger: danger, ritual or age",
+          "powerScale": "One innate ability",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "partial-transformation",
+          "name": "Partial transformation",
+          "order": 2,
+          "description": "Ancestral features appear: scales, claws.",
+          "threshold": "Bloodline purity 25%",
+          "powerScale": "Ancestral abilities in part",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "full-transformation",
+          "name": "Full transformation",
+          "order": 3,
+          "description": "Can take the ancestor's form.",
+          "threshold": "Purity 50%",
+          "powerScale": "Becomes a lesser version of the ancestor",
+          "lifespanFactor": 2
+        },
+        {
+          "id": "ancestral-return",
+          "name": "Ancestral return",
+          "order": 4,
+          "description": "Blood purified to the ancestor's level.",
+          "threshold": "Purity 90%+",
+          "powerScale": "Equal to the ancestral being",
+          "lifespanFactor": 10
+        }
+      ],
+      "affinities": [
+        {
+          "id": "dragon-blood",
+          "name": "Dragon",
+          "description": "Scales, breath, greed and pride.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "phoenix-blood",
+          "name": "Phoenix",
+          "description": "Fire and rebirth.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "demon-blood",
+          "name": "Demon",
+          "description": "Corruption, contracts, hunger.",
+          "opposes": [
+            "divine-blood"
+          ],
+          "combines": []
+        },
+        {
+          "id": "divine-blood",
+          "name": "Divine",
+          "description": "Holy light and command.",
+          "opposes": [
+            "demon-blood"
+          ],
+          "combines": []
+        },
+        {
+          "id": "beast-blood",
+          "name": "Primal beast",
+          "description": "Senses, ferocity, shapeshifting.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "fey-blood",
+          "name": "Fey",
+          "description": "Glamour, nature, bargains.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "giant-blood",
+          "name": "Giant",
+          "description": "Size and strength.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "vampire-blood",
+          "name": "Vampiric",
+          "description": "Blood drain and night.",
+          "opposes": [],
+          "combines": []
+        }
+      ],
+      "rules": [
+        {
+          "id": "purity",
+          "kind": "hard",
+          "text": "Power scales with bloodline purity; purity rises only through specific means."
+        },
+        {
+          "id": "clashing-blood",
+          "kind": "soft",
+          "text": "Two strong bloodlines in one body fight each other unless harmonised."
+        },
+        {
+          "id": "ancestral-instinct",
+          "kind": "soft",
+          "text": "Awakened blood brings the ancestor's instincts and flaws."
+        }
+      ],
+      "statLinks": [
+        {
+          "stat": "VIT",
+          "effect": "Holding powerful blood"
+        },
+        {
+          "stat": "STR",
+          "effect": "Physical bloodlines"
+        },
+        {
+          "stat": "MAN",
+          "effect": "Magical bloodlines"
+        },
+        {
+          "stat": "WIS",
+          "effect": "Resisting ancestral instinct"
+        }
+      ],
+      "growth": {
+        "method": "Purifying the blood with rituals, ancestral relics or consuming related beings.",
+        "bottlenecks": [
+          "purity caps",
+          "blood clash",
+          "lack of ancestral material"
+        ],
+        "accelerators": [
+          "ancestral relics",
+          "ancestor's remains",
+          "ritual baths"
+        ]
+      },
+      "costs": [
+        "blood",
+        "instinct taking over",
+        "rejection by others"
+      ],
+      "skillTypes": [
+        "bloodline-power",
+        "passive",
+        "technique"
+      ],
+      "combinesWellWith": [
+        "cultivation",
+        "aura",
+        "classic-mana"
+      ],
+      "storyHooks": [
+        "A chimera body with many clashing bloodlines",
+        "A noble house hiding a demon bloodline",
+        "The last purebred of an extinct ancestor"
+      ],
+      "pitfalls": [
+        "Avoid destiny replacing effort",
+        "Give hybrids real costs"
+      ]
+    },
+    {
+      "id": "divine",
+      "name": "Divine favour and faith",
+      "summary": "Gods grant power to followers through vows and faith. Priests heal, paladins smite, oracles see. Power can be taken away; gods have agendas.",
+      "feel": [
+        "religious",
+        "moral",
+        "political",
+        "mysterious"
+      ],
+      "energy": [
+        {
+          "id": "divinity",
+          "name": "Divinity",
+          "sources": [
+            "a god's grace",
+            "prayer",
+            "faith of followers",
+            "holy sites"
+          ],
+          "storage": "Divine seal on the soul",
+          "regeneration": "Prayer and devotion; restored at holy days",
+          "description": "Borrowed power of a god."
+        }
+      ],
+      "conduits": [
+        {
+          "id": "divine-seal",
+          "name": "Divine seal",
+          "description": "A mark on the soul (sometimes visible) linking the follower to their god."
+        }
+      ],
+      "ranks": [
+        {
+          "id": "acolyte",
+          "name": "Acolyte",
+          "order": 0,
+          "description": "Novice who serves a temple.",
+          "threshold": "Take initial vows",
+          "powerScale": "Minor blessings",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "priest",
+          "name": "Priest",
+          "order": 1,
+          "description": "Ordained, grants rites.",
+          "threshold": "Ordination",
+          "powerScale": "Heals wounds, purifies water",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "high-priest",
+          "name": "High priest",
+          "order": 2,
+          "description": "Leads a temple.",
+          "threshold": "A miracle witnessed",
+          "powerScale": "Cures disease, holy barriers",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "saint",
+          "name": "Saint",
+          "order": 3,
+          "description": "Chosen; the god speaks through them.",
+          "threshold": "Direct sign of favour",
+          "powerScale": "Revives the newly dead, smites armies",
+          "lifespanFactor": 3
+        },
+        {
+          "id": "demigod",
+          "name": "Demigod",
+          "order": 4,
+          "description": "Half-divine.",
+          "threshold": "Apotheosis",
+          "powerScale": "Creates miracles across a region",
+          "lifespanFactor": 100
+        }
+      ],
+      "affinities": [
+        {
+          "id": "light",
+          "name": "Light",
+          "description": "Healing and purifying.",
+          "opposes": [
+            "dark"
+          ],
+          "combines": []
+        },
+        {
+          "id": "dark",
+          "name": "Shadow gods",
+          "description": "Secrets and death rites.",
+          "opposes": [
+            "light"
+          ],
+          "combines": []
+        },
+        {
+          "id": "war",
+          "name": "War",
+          "description": "Courage, victory, smiting.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "harvest",
+          "name": "Harvest",
+          "description": "Fertility and plenty.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "knowledge",
+          "name": "Knowledge",
+          "description": "Visions, truth, languages.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "death",
+          "name": "Death",
+          "description": "Passage of souls.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "trickery",
+          "name": "Trickery",
+          "description": "Luck, disguise, chaos.",
+          "opposes": [],
+          "combines": []
+        }
+      ],
+      "rules": [
+        {
+          "id": "vows",
+          "kind": "hard",
+          "text": "Breaking a vow weakens or removes power."
+        },
+        {
+          "id": "god-limits",
+          "kind": "hard",
+          "text": "A god cannot grant what lies outside its domain."
+        },
+        {
+          "id": "faith-economy",
+          "kind": "soft",
+          "text": "Gods grow stronger with more followers; churches compete."
+        }
+      ],
+      "statLinks": [
+        {
+          "stat": "WIS",
+          "effect": "Strength of faith and channelling"
+        },
+        {
+          "stat": "CHA",
+          "effect": "Leading congregations, converting"
+        },
+        {
+          "stat": "MAN",
+          "effect": "How much divinity can be held"
+        }
+      ],
+      "growth": {
+        "method": "Devotion, deeds in the god's name, pilgrimages, miracles.",
+        "bottlenecks": [
+          "church politics",
+          "crisis of faith",
+          "god's disfavour"
+        ],
+        "accelerators": [
+          "holy relics",
+          "pilgrimage sites",
+          "direct revelation"
+        ]
+      },
+      "costs": [
+        "vows and restrictions",
+        "tithes",
+        "service",
+        "risk of losing favour"
+      ],
+      "skillTypes": [
+        "blessing",
+        "ritual",
+        "passive",
+        "spell"
+      ],
+      "combinesWellWith": [
+        "aura",
+        "classic-mana",
+        "contracts-summoning"
+      ],
+      "storyHooks": [
+        "A dead god whose priests still have power",
+        "A heretic with a new god",
+        "Saints as political weapons"
+      ],
+      "pitfalls": [
+        "Keep gods' motives readable",
+        "Faith needs costs, not just perks"
+      ]
+    },
+    {
+      "id": "contracts-summoning",
+      "name": "Contracts and summoning",
+      "summary": "Power comes from partners: spirits, beasts, demons or devils bound by contract. The summoner commands; the partner demands a price.",
+      "feel": [
+        "bargaining",
+        "companion-driven",
+        "dangerous",
+        "mysterious"
+      ],
+      "energy": [
+        {
+          "id": "bond",
+          "name": "Bond energy",
+          "sources": [
+            "the contracted being",
+            "the summoner's mana or life"
+          ],
+          "storage": "Contract seal on the body",
+          "regeneration": "Depends on the partner",
+          "description": "Energy that flows along the contract link."
+        }
+      ],
+      "conduits": [
+        {
+          "id": "contract-seal",
+          "name": "Contract seal",
+          "description": "A brand or tattoo; its complexity shows the contract's depth."
+        }
+      ],
+      "ranks": [
+        {
+          "id": "novice-summoner",
+          "name": "Novice summoner",
+          "order": 0,
+          "description": "Can call minor spirits.",
+          "threshold": "First contract",
+          "powerScale": "A familiar that scouts",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "contractor",
+          "name": "Contractor",
+          "order": 1,
+          "description": "Holds two or three contracts.",
+          "threshold": "A combat-capable partner",
+          "powerScale": "Beast fights alongside",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "master-summoner",
+          "name": "Master summoner",
+          "order": 2,
+          "description": "Commands greater beings.",
+          "threshold": "A named spirit or lesser demon",
+          "powerScale": "Small army of summons",
+          "lifespanFactor": 1.2
+        },
+        {
+          "id": "lord-summoner",
+          "name": "Lord summoner",
+          "order": 3,
+          "description": "Holds a great contract.",
+          "threshold": "Contract with a lord-class being",
+          "powerScale": "Calls dragons or archdevils",
+          "lifespanFactor": 2
+        },
+        {
+          "id": "sovereign",
+          "name": "Sovereign",
+          "order": 4,
+          "description": "Beings seek them out.",
+          "threshold": "Contract with a primordial",
+          "powerScale": "World-level threat",
+          "lifespanFactor": 10
+        }
+      ],
+      "affinities": [
+        {
+          "id": "spirit",
+          "name": "Spirits",
+          "description": "Elemental and nature spirits.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "beast",
+          "name": "Beasts",
+          "description": "Monsters and mythic animals.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "fiend",
+          "name": "Fiends",
+          "description": "Demons and devils; power at a terrible price.",
+          "opposes": [
+            "celestial"
+          ],
+          "combines": []
+        },
+        {
+          "id": "celestial",
+          "name": "Celestials",
+          "description": "Angels; strict terms.",
+          "opposes": [
+            "fiend"
+          ],
+          "combines": []
+        },
+        {
+          "id": "undead",
+          "name": "Undead",
+          "description": "Bound ghosts and revenants.",
+          "opposes": [],
+          "combines": []
+        }
+      ],
+      "rules": [
+        {
+          "id": "price",
+          "kind": "hard",
+          "text": "Every contract has a price stated in its terms."
+        },
+        {
+          "id": "loopholes",
+          "kind": "soft",
+          "text": "Fiends exploit loopholes; wording matters."
+        },
+        {
+          "id": "slot-limit",
+          "kind": "hard",
+          "text": "A summoner can hold only as many contracts as their soul supports."
+        }
+      ],
+      "statLinks": [
+        {
+          "stat": "CHA",
+          "effect": "Negotiating terms"
+        },
+        {
+          "stat": "WIS",
+          "effect": "Resisting domination by partners"
+        },
+        {
+          "stat": "MAN",
+          "effect": "Sustaining summons"
+        }
+      ],
+      "growth": {
+        "method": "More and better contracts, deeper bonds.",
+        "bottlenecks": [
+          "soul capacity",
+          "partners refusing",
+          "debts"
+        ],
+        "accelerators": [
+          "true names",
+          "summoning circles",
+          "shared victories"
+        ]
+      },
+      "costs": [
+        "mana",
+        "memories",
+        "years of life",
+        "service",
+        "first-born style prices"
+      ],
+      "skillTypes": [
+        "contract",
+        "ritual",
+        "passive",
+        "technique",
+        "skill"
+      ],
+      "combinesWellWith": [
+        "divine",
+        "runes-inscription",
+        "soul-essence"
+      ],
+      "storyHooks": [
+        "A contract signed by a parent that passes to the child",
+        "A summon smarter than its master",
+        "Debt collectors from another plane"
+      ],
+      "pitfalls": [
+        "Keep partners as characters",
+        "Make prices bite"
+      ]
+    },
+    {
+      "id": "alchemy-ingestion",
+      "name": "Alchemy and ingestion",
+      "summary": "Power is consumed. Potions, pills, monster cores and strange materials grant abilities or growth. Supply chains are power; toxicity is the limit.",
+      "feel": [
+        "crafting",
+        "economic",
+        "experimental",
+        "risky"
+      ],
+      "energy": [
+        {
+          "id": "essence",
+          "name": "Essence",
+          "sources": [
+            "herbs",
+            "monster cores",
+            "minerals",
+            "refined potions"
+          ],
+          "storage": "Absorbed into the body; temporary effects fade",
+          "regeneration": "Only by consuming more",
+          "description": "Power locked in materials."
+        }
+      ],
+      "conduits": [
+        {
+          "id": "metabolism",
+          "name": "Metabolism",
+          "description": "The body breaks materials down; resistant bodies absorb more."
+        }
+      ],
+      "ranks": [
+        {
+          "id": "herbalist",
+          "name": "Herbalist",
+          "order": 0,
+          "description": "Brews basic remedies.",
+          "threshold": "Learn 20 herbs",
+          "powerScale": "Healing salves",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "alchemist",
+          "name": "Alchemist",
+          "order": 1,
+          "description": "Brews potions with real effects.",
+          "threshold": "First stable potion",
+          "powerScale": "Strength potions, antidotes",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "master-alchemist",
+          "name": "Master alchemist",
+          "order": 2,
+          "description": "Refines pills and elixirs.",
+          "threshold": "A grade-3 elixir",
+          "powerScale": "Breakthrough pills, transformation draughts",
+          "lifespanFactor": 1.5
+        },
+        {
+          "id": "grandmaster",
+          "name": "Grandmaster alchemist",
+          "order": 3,
+          "description": "Creates legendary elixirs.",
+          "threshold": "An elixir of life",
+          "powerScale": "Extends life, rebuilds bodies",
+          "lifespanFactor": 3
+        },
+        {
+          "id": "alchemy-sage",
+          "name": "Alchemy sage",
+          "order": 4,
+          "description": "Transmutes matter and souls.",
+          "threshold": "The great work",
+          "powerScale": "Philosopher's stone level feats",
+          "lifespanFactor": 20
+        }
+      ],
+      "affinities": [
+        {
+          "id": "fire",
+          "name": "Fire (refining)",
+          "description": "Control of refining flame.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "poison",
+          "name": "Poison",
+          "description": "Toxins and their cures.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "life",
+          "name": "Life",
+          "description": "Healing and growth elixirs.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "transmutation",
+          "name": "Transmutation",
+          "description": "Changing matter.",
+          "opposes": [],
+          "combines": []
+        }
+      ],
+      "rules": [
+        {
+          "id": "toxicity",
+          "kind": "hard",
+          "text": "Every potion leaves toxicity; too much causes sickness or death."
+        },
+        {
+          "id": "tolerance",
+          "kind": "soft",
+          "text": "Repeated use of the same potion weakens its effect."
+        },
+        {
+          "id": "ingredients",
+          "kind": "hard",
+          "text": "Recipes need specific ingredients; substitutes change results."
+        }
+      ],
+      "statLinks": [
+        {
+          "stat": "INT",
+          "effect": "Recipe design"
+        },
+        {
+          "stat": "PER",
+          "effect": "Judging ingredient quality"
+        },
+        {
+          "stat": "VIT",
+          "effect": "Toxicity tolerance"
+        }
+      ],
+      "growth": {
+        "method": "Experiments, rare ingredients, refining practice.",
+        "bottlenecks": [
+          "rare ingredients",
+          "failed batches",
+          "toxicity"
+        ],
+        "accelerators": [
+          "legendary furnaces",
+          "secret recipes",
+          "beast cores"
+        ]
+      },
+      "costs": [
+        "ingredients",
+        "money",
+        "toxicity",
+        "time"
+      ],
+      "skillTypes": [
+        "recipe",
+        "skill",
+        "passive"
+      ],
+      "combinesWellWith": [
+        "cultivation",
+        "classic-mana",
+        "litrpg-system"
+      ],
+      "storyHooks": [
+        "A poor alchemist who can see ingredient quality",
+        "Monster core economy",
+        "Addictive power potions"
+      ],
+      "pitfalls": [
+        "Track supplies",
+        "Show side effects"
+      ]
+    },
+    {
+      "id": "psionics",
+      "name": "Psionics",
+      "summary": "The mind itself is the source. Telepathy, telekinesis, precognition and mind blades come from mental discipline and strain the brain.",
+      "feel": [
+        "cerebral",
+        "eerie",
+        "modern or sci-fi friendly",
+        "intense"
+      ],
+      "energy": [
+        {
+          "id": "focus",
+          "name": "Psionic focus",
+          "sources": [
+            "the mind",
+            "meditation",
+            "psi-crystals"
+          ],
+          "storage": "Neural lattice",
+          "regeneration": "Sleep and meditation",
+          "description": "Mental energy."
+        }
+      ],
+      "conduits": [
+        {
+          "id": "neural-lattice",
+          "name": "Neural lattice",
+          "description": "Patterns in the brain and spine; overloading causes nosebleeds and seizures."
+        }
+      ],
+      "manaLayout": "neural-lattice",
+      "ranks": [
+        {
+          "id": "latent",
+          "name": "Latent",
+          "order": 0,
+          "description": "Occasional flashes.",
+          "threshold": "—",
+          "powerScale": "Hunches, flickers",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "sensitive",
+          "name": "Sensitive",
+          "order": 1,
+          "description": "Can use one discipline.",
+          "threshold": "Training",
+          "powerScale": "Reads surface thoughts, moves a cup",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "adept-psion",
+          "name": "Adept",
+          "order": 2,
+          "description": "Two disciplines.",
+          "threshold": "Discipline mastery",
+          "powerScale": "Lifts a person, mind shields",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "master-psion",
+          "name": "Master",
+          "order": 3,
+          "description": "Combines disciplines.",
+          "threshold": "Mental breakthrough",
+          "powerScale": "Crushes a vehicle, dominates minds",
+          "lifespanFactor": 1.2
+        },
+        {
+          "id": "psion-overmind",
+          "name": "Overmind",
+          "order": 4,
+          "description": "Mind touches many minds.",
+          "threshold": "Unknown",
+          "powerScale": "City-wide telepathy",
+          "lifespanFactor": 2
+        }
+      ],
+      "affinities": [
+        {
+          "id": "telepathy",
+          "name": "Telepathy",
+          "description": "Reading and sending thoughts.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "telekinesis",
+          "name": "Telekinesis",
+          "description": "Moving matter.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "precognition",
+          "name": "Precognition",
+          "description": "Seeing possible futures.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "mind",
+          "name": "Domination",
+          "description": "Controlling others.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "pyrokinesis",
+          "name": "Pyrokinesis",
+          "description": "Heating matter with the mind.",
+          "opposes": [],
+          "combines": []
+        }
+      ],
+      "rules": [
+        {
+          "id": "strain",
+          "kind": "hard",
+          "text": "Overuse causes headaches, nosebleeds, then brain damage."
+        },
+        {
+          "id": "line-of-sight",
+          "kind": "soft",
+          "text": "Most effects need sight or touch."
+        },
+        {
+          "id": "mental-defence",
+          "kind": "soft",
+          "text": "Strong-willed people resist."
+        }
+      ],
+      "statLinks": [
+        {
+          "stat": "WIS",
+          "effect": "Power and defence"
+        },
+        {
+          "stat": "INT",
+          "effect": "Precision"
+        },
+        {
+          "stat": "PER",
+          "effect": "Range"
+        }
+      ],
+      "growth": {
+        "method": "Mental training, meditation, controlled overload.",
+        "bottlenecks": [
+          "strain",
+          "trauma",
+          "drugs dampening powers"
+        ],
+        "accelerators": [
+          "psi-crystals",
+          "mentors",
+          "traumatic awakenings"
+        ]
+      },
+      "costs": [
+        "strain",
+        "migraines",
+        "sleep",
+        "sanity"
+      ],
+      "skillTypes": [
+        "discipline",
+        "passive",
+        "skill"
+      ],
+      "combinesWellWith": [
+        "arcane-technology",
+        "soul-essence"
+      ],
+      "storyHooks": [
+        "A telepath who cannot turn it off",
+        "Government programme for psions",
+        "Precognition of one's own death"
+      ],
+      "pitfalls": [
+        "Telepathy kills mysteries: limit it",
+        "Make strain visible"
+      ]
+    },
+    {
+      "id": "soul-essence",
+      "name": "Soul and essence",
+      "summary": "The soul is both the source and the battlefield. Souls can be refined, split, grafted, read and moved into new bodies. Body and soul are separate, so possession and reincarnation follow real rules.",
+      "feel": [
+        "metaphysical",
+        "existential",
+        "eerie",
+        "body-horror friendly"
+      ],
+      "energy": [
+        {
+          "id": "soul-force",
+          "name": "Soul force",
+          "sources": [
+            "the soul itself",
+            "absorbed soul fragments",
+            "soul crystals"
+          ],
+          "storage": "Soul core anchored to the body at key points",
+          "regeneration": "Slow; sleep and meditation; absorbing fragments (dangerous)",
+          "description": "The weight and brightness of a soul."
+        }
+      ],
+      "conduits": [
+        {
+          "id": "soul-anchors",
+          "name": "Soul anchors",
+          "description": "Points where the soul is fixed to the body; a body without anchors cannot hold a soul long."
+        }
+      ],
+      "manaLayout": "soul-anchors",
+      "ranks": [
+        {
+          "id": "dim-soul",
+          "name": "Dim soul",
+          "order": 0,
+          "description": "Ordinary soul.",
+          "threshold": "—",
+          "powerScale": "No soul abilities",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "awakened-soul",
+          "name": "Awakened soul",
+          "order": 1,
+          "description": "Can sense souls.",
+          "threshold": "Soul awakening",
+          "powerScale": "Sees soul colours, senses lies",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "refined-soul",
+          "name": "Refined soul",
+          "order": 2,
+          "description": "Soul force condenses.",
+          "threshold": "Soul refinement",
+          "powerScale": "Soul strikes, resists possession",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "soul-sovereign",
+          "name": "Soul sovereign",
+          "order": 3,
+          "description": "Can leave the body and return.",
+          "threshold": "Projection",
+          "powerScale": "Possesses beasts, reads memories",
+          "lifespanFactor": 2
+        },
+        {
+          "id": "immortal-soul",
+          "name": "Immortal soul",
+          "order": 4,
+          "description": "Survives body death.",
+          "threshold": "Soul solidification",
+          "powerScale": "Reincarnates with memories",
+          "lifespanFactor": 100
+        }
+      ],
+      "affinities": [
+        {
+          "id": "soul",
+          "name": "Soul",
+          "description": "Direct soul manipulation.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "memory",
+          "name": "Memory",
+          "description": "Reading and writing memories.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "vessel",
+          "name": "Vessel",
+          "description": "Making and taking bodies.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "death",
+          "name": "Death",
+          "description": "Souls of the dead.",
+          "opposes": [],
+          "combines": []
+        }
+      ],
+      "rules": [
+        {
+          "id": "one-body-one-soul",
+          "kind": "soft",
+          "text": "Two souls in one body fight; one usually wins."
+        },
+        {
+          "id": "body-rejection",
+          "kind": "hard",
+          "text": "A soul in a foreign body is rejected until anchors adapt.",
+          "checkHint": "Relevant for chimera and reincarnation stories."
+        },
+        {
+          "id": "soul-damage",
+          "kind": "hard",
+          "text": "Soul wounds do not heal with normal medicine."
+        },
+        {
+          "id": "soulless-vessels",
+          "kind": "soft",
+          "text": "A body built without a soul can host one, but is a blank slate with no instincts."
+        }
+      ],
+      "statLinks": [
+        {
+          "stat": "WIS",
+          "effect": "Soul strength"
+        },
+        {
+          "stat": "INT",
+          "effect": "Memory techniques"
+        },
+        {
+          "stat": "CHA",
+          "effect": "Soul presence"
+        },
+        {
+          "stat": "MAN",
+          "effect": "Soul force capacity"
+        }
+      ],
+      "growth": {
+        "method": "Soul refinement, meditation, absorbing fragments, near-death experiences.",
+        "bottlenecks": [
+          "soul damage",
+          "foreign fragments rebelling",
+          "anchor limits"
+        ],
+        "accelerators": [
+          "soul crystals",
+          "death and return",
+          "ancient soul relics"
+        ]
+      },
+      "costs": [
+        "soul force",
+        "memories",
+        "identity drift"
+      ],
+      "skillTypes": [
+        "technique",
+        "ritual",
+        "passive",
+        "discipline"
+      ],
+      "combinesWellWith": [
+        "cultivation",
+        "contracts-summoning",
+        "psionics",
+        "bloodline"
+      ],
+      "storyHooks": [
+        "A reincarnated soul in a body built to be a vessel",
+        "Memory fragments of the body's makers",
+        "A soul thief guild",
+        "Body anchors that reject the new owner at full moon"
+      ],
+      "pitfalls": [
+        "Define what the soul carries (memory? personality?)",
+        "Keep identity questions central, not decorative"
+      ]
+    },
+    {
+      "id": "arcane-technology",
+      "name": "Arcane technology",
+      "summary": "Magic as engineering: mana engines, enchanted firearms, golems, airships and implants. Anyone can use a device; creating them is the skill.",
+      "feel": [
+        "industrial",
+        "inventive",
+        "social change",
+        "steampunk to sci-fi"
+      ],
+      "energy": [
+        {
+          "id": "mana-fuel",
+          "name": "Mana fuel",
+          "sources": [
+            "mana crystals",
+            "refined ley energy",
+            "reactors"
+          ],
+          "storage": "Batteries and crystal cells",
+          "regeneration": "Recharging stations; mined crystals",
+          "description": "Mana as a commodity."
+        }
+      ],
+      "conduits": [
+        {
+          "id": "circuits",
+          "name": "Mana circuits",
+          "description": "Etched paths in devices and implants."
+        }
+      ],
+      "manaLayout": "implant-circuits",
+      "ranks": [
+        {
+          "id": "tinkerer",
+          "name": "Tinkerer",
+          "order": 0,
+          "description": "Repairs devices.",
+          "threshold": "Apprenticeship",
+          "powerScale": "Fixes lamps and locks",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "artificer",
+          "name": "Artificer",
+          "order": 1,
+          "description": "Builds devices.",
+          "threshold": "First invention",
+          "powerScale": "Enchanted rifles, mana lamps",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "engineer",
+          "name": "Arcane engineer",
+          "order": 2,
+          "description": "Designs systems.",
+          "threshold": "A working engine",
+          "powerScale": "Airships, golems",
+          "lifespanFactor": 1
+        },
+        {
+          "id": "master-artificer",
+          "name": "Master artificer",
+          "order": 3,
+          "description": "Revolutionary designs.",
+          "threshold": "A new principle",
+          "powerScale": "War golems, city reactors",
+          "lifespanFactor": 1.2
+        },
+        {
+          "id": "architect",
+          "name": "Arcane architect",
+          "order": 4,
+          "description": "Builds what reshapes society.",
+          "threshold": "A world-changing invention",
+          "powerScale": "Orbital stations, world gates",
+          "lifespanFactor": 1.5
+        }
+      ],
+      "affinities": [
+        {
+          "id": "engines",
+          "name": "Engines",
+          "description": "Motion and power.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "weapons",
+          "name": "Weapons",
+          "description": "Firearms and cannons.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "constructs",
+          "name": "Constructs",
+          "description": "Golems and automatons.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "implants",
+          "name": "Implants",
+          "description": "Body augmentation.",
+          "opposes": [],
+          "combines": []
+        },
+        {
+          "id": "lightning",
+          "name": "Lightning",
+          "description": "Electric-mana hybrids.",
+          "opposes": [],
+          "combines": []
+        }
+      ],
+      "rules": [
+        {
+          "id": "fuel",
+          "kind": "hard",
+          "text": "Devices stop without fuel."
+        },
+        {
+          "id": "overload",
+          "kind": "soft",
+          "text": "Overloaded devices explode."
+        },
+        {
+          "id": "implant-rejection",
+          "kind": "soft",
+          "text": "Too many implants cause mana sickness."
+        }
+      ],
+      "statLinks": [
+        {
+          "stat": "INT",
+          "effect": "Design"
+        },
+        {
+          "stat": "AGI",
+          "effect": "Fine assembly"
+        },
+        {
+          "stat": "PER",
+          "effect": "Diagnostics"
+        }
+      ],
+      "growth": {
+        "method": "Inventing, reverse-engineering, funding.",
+        "bottlenecks": [
+          "money",
+          "materials",
+          "patents and guilds"
+        ],
+        "accelerators": [
+          "ancient tech",
+          "rich patrons",
+          "war demand"
+        ]
+      },
+      "costs": [
+        "money",
+        "materials",
+        "fuel"
+      ],
+      "skillTypes": [
+        "device",
+        "skill",
+        "passive",
+        "recipe"
+      ],
+      "combinesWellWith": [
+        "runes-inscription",
+        "psionics",
+        "classic-mana"
+      ],
+      "storyHooks": [
+        "Industrial revolution in a feudal magic world",
+        "A golem that gains a soul",
+        "Mana crystal mines and labour unrest"
+      ],
+      "pitfalls": [
+        "Think through social effects",
+        "Keep the tech level consistent"
+      ]
+    }
+  ]
+}

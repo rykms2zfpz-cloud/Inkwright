@@ -1,0 +1,1026 @@
+{
+  "schemaVersion": 1,
+  "kind": "skills",
+  "system": "cultivation",
+  "skills": [
+    {
+      "id": "basic-breathing-technique",
+      "name": "Basic Breathing Technique",
+      "type": "manual",
+      "rank": "body-tempering",
+      "affinities": [],
+      "effect": "Draw qi from heaven and earth with each breath; foundation of all cultivation.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "sect",
+        "manual"
+      ],
+      "evolvesInto": [
+        "nine-revolutions-breathing"
+      ],
+      "tags": []
+    },
+    {
+      "id": "nine-revolutions-breathing",
+      "name": "Nine Revolutions Breathing",
+      "type": "manual",
+      "rank": "qi-condensation",
+      "affinities": [],
+      "effect": "Circulate qi nine times per breath; triples absorption.",
+      "limits": [
+        "needs open meridians"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "basic-breathing-technique"
+        ]
+      },
+      "sources": [
+        "sect",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "iron-skin-art",
+      "name": "Iron Skin Art",
+      "type": "technique",
+      "rank": "body-tempering",
+      "affinities": [
+        "earth"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "low"
+      },
+      "effect": "Temper skin until blades leave only scratches.",
+      "limits": [
+        "painful training with blows"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "sect",
+        "manual"
+      ],
+      "evolvesInto": [
+        "golden-bell-shield"
+      ],
+      "tags": [
+        "body"
+      ]
+    },
+    {
+      "id": "golden-bell-shield",
+      "name": "Golden Bell Shield",
+      "type": "technique",
+      "rank": "foundation-establishment",
+      "affinities": [
+        "metal",
+        "earth"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "medium per hit"
+      },
+      "effect": "A golden bell of qi surrounds the body.",
+      "limits": [
+        "one weak point (choose)"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "iron-skin-art"
+        ]
+      },
+      "sources": [
+        "sect",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "body",
+        "defence"
+      ]
+    },
+    {
+      "id": "qi-blade",
+      "name": "Qi Blade",
+      "type": "technique",
+      "rank": "qi-condensation",
+      "affinities": [
+        "metal"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "low"
+      },
+      "effect": "Extend qi along a weapon edge.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "sect"
+      ],
+      "evolvesInto": [
+        "sword-intent"
+      ],
+      "tags": [
+        "sword"
+      ]
+    },
+    {
+      "id": "sword-intent",
+      "name": "Sword Intent",
+      "type": "art",
+      "rank": "foundation-establishment",
+      "affinities": [
+        "metal"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "medium"
+      },
+      "effect": "Comprehended will of the sword; cuts beyond the blade.",
+      "limits": [
+        "needs insight, not just practice"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "qi-blade"
+        ]
+      },
+      "sources": [
+        "discovery",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "sword-domain"
+      ],
+      "tags": [
+        "sword",
+        "dao"
+      ]
+    },
+    {
+      "id": "sword-domain",
+      "name": "Sword Domain",
+      "type": "art",
+      "rank": "nascent-soul",
+      "affinities": [
+        "metal"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "high"
+      },
+      "effect": "A field where every point is the edge of a sword.",
+      "limits": [
+        "nascent soul realm"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "sword-intent"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "sword",
+        "dao"
+      ]
+    },
+    {
+      "id": "flying-sword-control",
+      "name": "Flying Sword Control",
+      "type": "technique",
+      "rank": "foundation-establishment",
+      "affinities": [
+        "metal"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "medium"
+      },
+      "effect": "Ride or command a flying sword.",
+      "limits": [
+        "needs a bonded sword"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "qi-blade"
+        ]
+      },
+      "sources": [
+        "sect"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "movement"
+      ]
+    },
+    {
+      "id": "lightness-skill",
+      "name": "Lightness Skill",
+      "type": "technique",
+      "rank": "body-tempering",
+      "affinities": [
+        "air"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "low"
+      },
+      "effect": "Run on walls, leap over rooftops.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "sect",
+        "manual"
+      ],
+      "evolvesInto": [
+        "cloud-step"
+      ],
+      "tags": [
+        "movement"
+      ]
+    },
+    {
+      "id": "cloud-step",
+      "name": "Cloud Step",
+      "type": "technique",
+      "rank": "foundation-establishment",
+      "affinities": [
+        "air"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "medium"
+      },
+      "effect": "Walk on air for short stretches.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "lightness-skill"
+        ]
+      },
+      "sources": [
+        "manual"
+      ],
+      "evolvesInto": [
+        "void-walk"
+      ],
+      "tags": [
+        "movement"
+      ]
+    },
+    {
+      "id": "void-walk",
+      "name": "Void Walk",
+      "type": "technique",
+      "rank": "void-refinement",
+      "affinities": [
+        "space"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "high"
+      },
+      "effect": "Step through space to another place in sight.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "cloud-step"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "movement"
+      ]
+    },
+    {
+      "id": "spiritual-sense-expansion",
+      "name": "Spiritual Sense Expansion",
+      "type": "technique",
+      "rank": "qi-condensation",
+      "affinities": [
+        "soul"
+      ],
+      "effect": "Extend spiritual sense in a sphere around the body.",
+      "limits": [
+        "others with spiritual sense feel it"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "sect"
+      ],
+      "evolvesInto": [
+        "spiritual-sense-attack"
+      ],
+      "tags": []
+    },
+    {
+      "id": "spiritual-sense-attack",
+      "name": "Spiritual Sense Attack",
+      "type": "technique",
+      "rank": "core-formation",
+      "affinities": [
+        "soul"
+      ],
+      "cost": {
+        "resource": "spiritual-sense",
+        "amount": "medium"
+      },
+      "effect": "Strike the enemy's mind directly.",
+      "limits": [
+        "stronger souls resist"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "spiritual-sense-expansion"
+        ]
+      },
+      "sources": [
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "pill-refining",
+      "name": "Pill Refining",
+      "type": "recipe",
+      "rank": "qi-condensation",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "medium"
+      },
+      "effect": "Refine herbs into pills in a cauldron with qi flame.",
+      "limits": [
+        "failures explode"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "sect",
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "alchemy"
+      ]
+    },
+    {
+      "id": "foundation-pill",
+      "name": "Foundation Pill",
+      "type": "recipe",
+      "rank": "foundation-establishment",
+      "affinities": [
+        "nature"
+      ],
+      "cost": {
+        "resource": "herbs",
+        "amount": "rare"
+      },
+      "effect": "Pill that greatly raises the chance of foundation establishment.",
+      "limits": [
+        "needs rare herbs"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "pill-refining"
+        ]
+      },
+      "sources": [
+        "sect"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "alchemy"
+      ]
+    },
+    {
+      "id": "formation-arts",
+      "name": "Formation Arts",
+      "type": "art",
+      "rank": "foundation-establishment",
+      "affinities": [
+        "earth"
+      ],
+      "cost": {
+        "resource": "spirit stones",
+        "amount": "varies"
+      },
+      "effect": "Lay arrays for defence, illusion, killing or gathering qi.",
+      "limits": [
+        "needs preparation"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "sect",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "formation"
+      ]
+    },
+    {
+      "id": "spirit-gathering-array",
+      "name": "Spirit-Gathering Array",
+      "type": "art",
+      "rank": "qi-condensation",
+      "affinities": [
+        "earth"
+      ],
+      "cost": {
+        "resource": "spirit stones",
+        "amount": "some"
+      },
+      "effect": "Concentrate qi in a room for faster cultivation.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "sect"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "formation"
+      ]
+    },
+    {
+      "id": "thunder-palm",
+      "name": "Thunder Palm",
+      "type": "technique",
+      "rank": "foundation-establishment",
+      "affinities": [
+        "lightning",
+        "yang"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "medium"
+      },
+      "effect": "A palm strike charged with lightning qi.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "manual"
+      ],
+      "evolvesInto": [
+        "heavenly-thunder-fist"
+      ],
+      "tags": []
+    },
+    {
+      "id": "heavenly-thunder-fist",
+      "name": "Heavenly Thunder Fist",
+      "type": "technique",
+      "rank": "nascent-soul",
+      "affinities": [
+        "lightning"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "high"
+      },
+      "effect": "Calls tribulation-like lightning into a punch.",
+      "limits": [
+        "heaven may notice"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "thunder-palm"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "yin-frost-palm",
+      "name": "Yin Frost Palm",
+      "type": "technique",
+      "rank": "qi-condensation",
+      "affinities": [
+        "yin",
+        "water"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "medium"
+      },
+      "effect": "Freezing palm that chills the meridians of the target.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "blazing-sun-art",
+      "name": "Blazing Sun Art",
+      "type": "manual",
+      "rank": "qi-condensation",
+      "affinities": [
+        "yang",
+        "fire"
+      ],
+      "effect": "Yang-fire cultivation manual for male or yang-bodied cultivators.",
+      "limits": [
+        "yin-bodied users suffer"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "manual",
+        "sect"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "moon-shadow-scripture",
+      "name": "Moon Shadow Scripture",
+      "type": "manual",
+      "rank": "qi-condensation",
+      "affinities": [
+        "yin"
+      ],
+      "effect": "Yin cultivation manual; strongest under the moon.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "body-refining-scripture",
+      "name": "Body Refining Scripture",
+      "type": "manual",
+      "rank": "body-tempering",
+      "affinities": [
+        "earth"
+      ],
+      "effect": "Body cultivation: temper flesh, bones and blood in stages.",
+      "limits": [
+        "very painful"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "manual",
+        "sect"
+      ],
+      "evolvesInto": [
+        "dragon-elephant-body"
+      ],
+      "tags": [
+        "body"
+      ]
+    },
+    {
+      "id": "dragon-elephant-body",
+      "name": "Dragon Elephant Body",
+      "type": "manual",
+      "rank": "core-formation",
+      "affinities": [
+        "earth"
+      ],
+      "effect": "Body strong as a dragon and an elephant; legendary body art.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "body-refining-scripture"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "body"
+      ]
+    },
+    {
+      "id": "spatial-ring-refining",
+      "name": "Spatial Ring Refining",
+      "type": "recipe",
+      "rank": "core-formation",
+      "affinities": [
+        "space"
+      ],
+      "cost": {
+        "resource": "materials",
+        "amount": "rare"
+      },
+      "effect": "Craft storage rings.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "sect"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "blood-escape-art",
+      "name": "Blood Escape Art",
+      "type": "technique",
+      "rank": "qi-condensation",
+      "affinities": [],
+      "cost": {
+        "resource": "lifespan",
+        "amount": "years"
+      },
+      "effect": "Burn blood essence to flee at great speed.",
+      "limits": [
+        "costs lifespan"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "desperate"
+      ]
+    },
+    {
+      "id": "heart-demon-suppression",
+      "name": "Heart Demon Suppression",
+      "type": "technique",
+      "rank": "foundation-establishment",
+      "affinities": [
+        "soul"
+      ],
+      "effect": "Meditation to calm doubts before a breakthrough.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "tribulation-endurance-art",
+      "name": "Tribulation Endurance Art",
+      "type": "art",
+      "rank": "core-formation",
+      "affinities": [
+        "lightning"
+      ],
+      "effect": "Absorb tribulation lightning to temper the body.",
+      "limits": [
+        "failure means death"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "nascent-soul-escape",
+      "name": "Nascent Soul Escape",
+      "type": "technique",
+      "rank": "nascent-soul",
+      "affinities": [
+        "soul"
+      ],
+      "cost": {
+        "resource": "nascent soul",
+        "amount": "all"
+      },
+      "effect": "The nascent soul flees the dying body.",
+      "limits": [
+        "body lost; needs a new one"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "body-possession-art",
+      "name": "Body Possession Art",
+      "type": "technique",
+      "rank": "nascent-soul",
+      "affinities": [
+        "soul"
+      ],
+      "cost": {
+        "resource": "soul force",
+        "amount": "all"
+      },
+      "effect": "Take over another body with the nascent soul.",
+      "limits": [
+        "forbidden; the old soul fights back"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "nascent-soul-escape"
+        ]
+      },
+      "sources": [
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "forbidden"
+      ]
+    },
+    {
+      "id": "five-elements-cycle",
+      "name": "Five Elements Cycle",
+      "type": "art",
+      "rank": "core-formation",
+      "affinities": [
+        "metal",
+        "nature",
+        "water",
+        "fire",
+        "earth"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "high"
+      },
+      "effect": "Combine all five phases in a cycle of creation.",
+      "limits": [
+        "needs all five roots"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "taiji-harmony",
+      "name": "Taiji Harmony",
+      "type": "art",
+      "rank": "nascent-soul",
+      "affinities": [
+        "yin",
+        "yang"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "high"
+      },
+      "effect": "Balance yin and yang; neutralises opposing attacks.",
+      "limits": [
+        "very rare"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "beast-taming-art",
+      "name": "Beast Taming Art",
+      "type": "technique",
+      "rank": "qi-condensation",
+      "affinities": [
+        "nature"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "low"
+      },
+      "effect": "Bond with a spirit beast.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "sect"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "divine-eye-technique",
+      "name": "Divine Eye Technique",
+      "type": "technique",
+      "rank": "foundation-establishment",
+      "affinities": [
+        "soul"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "low"
+      },
+      "effect": "See through illusions and read cultivation levels.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "concealment-art",
+      "name": "Concealment Art",
+      "type": "technique",
+      "rank": "qi-condensation",
+      "affinities": [
+        "yin"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "low"
+      },
+      "effect": "Hide true cultivation level.",
+      "limits": [
+        "higher realms see through"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mountain-moving-palm",
+      "name": "Mountain-Moving Palm",
+      "type": "technique",
+      "rank": "nascent-soul",
+      "affinities": [
+        "earth"
+      ],
+      "cost": {
+        "resource": "qi",
+        "amount": "very high"
+      },
+      "effect": "A palm that can move a hill.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "qi-deviation-recovery",
+      "name": "Qi Deviation Recovery",
+      "type": "technique",
+      "rank": "qi-condensation",
+      "affinities": [],
+      "effect": "Repair meridians after deviation (slowly).",
+      "limits": [
+        "months of rest"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    }
+  ]
+}

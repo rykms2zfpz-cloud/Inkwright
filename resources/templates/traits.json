@@ -1,0 +1,4093 @@
+{
+  "schemaVersion": 1,
+  "kind": "traits",
+  "traits": [
+    {
+      "id": "good-mana-control",
+      "name": "Good mana control",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Shapes energy precisely; spells waste little and rarely backfire.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "energy-cost",
+          "mode": "mul",
+          "value": 0.8,
+          "text": "Energy cost of spells and techniques -20%"
+        },
+        {
+          "type": "resist",
+          "target": "backlash",
+          "text": "Backlash chance halved"
+        }
+      ],
+      "sources": [
+        "innate",
+        "training"
+      ],
+      "tags": [
+        "control"
+      ],
+      "conflictsWith": [
+        "poor-mana-control"
+      ],
+      "storyUse": "Lets a weak caster outperform stronger rivals."
+    },
+    {
+      "id": "perfect-mana-control",
+      "name": "Perfect mana control",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Control so fine that energy obeys like a limb.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "energy-cost",
+          "mode": "mul",
+          "value": 0.6,
+          "text": "Energy cost -40%; can cast two techniques at once"
+        }
+      ],
+      "sources": [
+        "innate",
+        "training",
+        "soul"
+      ],
+      "tags": [
+        "control",
+        "rare"
+      ],
+      "conflictsWith": [
+        "poor-mana-control"
+      ],
+      "storyUse": "A prodigy marker; makes rivals jealous."
+    },
+    {
+      "id": "mana-sense",
+      "name": "Mana sense",
+      "kind": "trait",
+      "category": "sensory",
+      "description": "Sees or feels energy flows, spells and magical creatures nearby.",
+      "effects": [
+        {
+          "type": "sense",
+          "target": "mana",
+          "value": 30,
+          "text": "Senses energy within 30 m"
+        }
+      ],
+      "sources": [
+        "race",
+        "innate",
+        "training"
+      ],
+      "tags": [
+        "sense"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "large-mana-pool",
+      "name": "Large mana pool",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Holds far more energy than usual.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "MAN",
+          "mode": "add",
+          "value": 4,
+          "text": "MAN +4"
+        }
+      ],
+      "sources": [
+        "innate",
+        "bloodline",
+        "race"
+      ],
+      "tags": [
+        "capacity"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "fast-mana-regeneration",
+      "name": "Fast mana regeneration",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Energy refills twice as fast.",
+      "effects": [
+        {
+          "type": "growth",
+          "target": "energy-regen",
+          "mode": "mul",
+          "value": 2,
+          "text": "Energy regeneration ×2"
+        }
+      ],
+      "sources": [
+        "innate",
+        "race",
+        "item"
+      ],
+      "tags": [
+        "regen"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "elemental-affinity",
+      "name": "Elemental affinity",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Natural bond with one element; its spells are cheaper and stronger.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "affinity",
+          "condition": "for the chosen element",
+          "text": "Chosen element: cost -25%, power +25%"
+        }
+      ],
+      "sources": [
+        "innate",
+        "bloodline",
+        "race"
+      ],
+      "tags": [
+        "affinity"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "dual-affinity",
+      "name": "Dual affinity",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Bonds with two elements, even opposed ones.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "affinity",
+          "text": "Two elements count as affinities"
+        }
+      ],
+      "sources": [
+        "innate",
+        "bloodline"
+      ],
+      "tags": [
+        "affinity",
+        "rare"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "chaos-affinity",
+      "name": "Chaos affinity",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Can use any element but none perfectly.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "affinity",
+          "text": "All elements usable at normal cost; no element gets an affinity bonus"
+        }
+      ],
+      "sources": [
+        "innate",
+        "experiment"
+      ],
+      "tags": [
+        "affinity"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "spell-memory",
+      "name": "Spell memory",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Remembers spell formulas after one reading.",
+      "effects": [
+        {
+          "type": "growth",
+          "target": "learning",
+          "mode": "mul",
+          "value": 3,
+          "text": "Learns spells and techniques three times faster"
+        }
+      ],
+      "sources": [
+        "innate"
+      ],
+      "tags": [
+        "learning"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "innate-spell",
+      "name": "Innate spell",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Was born knowing one spell or technique.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "spell",
+          "text": "One chosen spell usable without study"
+        }
+      ],
+      "sources": [
+        "bloodline",
+        "race"
+      ],
+      "tags": [
+        "innate"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "ley-line-attunement",
+      "name": "Ley-line attunement",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Draws strength from ley lines and energy-rich places.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "MAN",
+          "mode": "add",
+          "value": 5,
+          "condition": "near ley lines or rich zones",
+          "text": "MAN +5 near ley lines"
+        }
+      ],
+      "sources": [
+        "race",
+        "innate"
+      ],
+      "tags": [
+        "location"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "arcane-resistance",
+      "name": "Arcane resistance",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Hostile magic struggles to take hold.",
+      "effects": [
+        {
+          "type": "resist",
+          "target": "magic",
+          "mode": "mul",
+          "value": 0.7,
+          "text": "Hostile spells deal 30% less effect"
+        }
+      ],
+      "sources": [
+        "race",
+        "bloodline",
+        "innate"
+      ],
+      "tags": [
+        "defence"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "spell-absorption",
+      "name": "Spell absorption",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Can absorb part of a spell that hits them as energy.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "magic",
+          "text": "Absorbs 10% of incoming spell energy"
+        }
+      ],
+      "sources": [
+        "bloodline",
+        "experiment"
+      ],
+      "tags": [
+        "rare"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "rune-sight",
+      "name": "Rune sight",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Reads unknown runes and arrays intuitively.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "runes",
+          "text": "Understands any rune's purpose at a glance"
+        }
+      ],
+      "sources": [
+        "innate",
+        "soul"
+      ],
+      "tags": [
+        "runes"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "natural-channeler",
+      "name": "Natural channeler",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Wide channels: pushes large amounts of energy at once.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "throughput",
+          "mode": "mul",
+          "value": 1.5,
+          "text": "Burst power +50%, sustained casting unchanged"
+        }
+      ],
+      "sources": [
+        "innate",
+        "race"
+      ],
+      "tags": [
+        "throughput"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "grafted-channels",
+      "name": "Grafted channels",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Channels taken from other bodies and joined; strange but powerful.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "energy",
+          "text": "Can use energy types of each donor race"
+        },
+        {
+          "type": "rule",
+          "target": "channels",
+          "text": "Channel junctions are weak points"
+        }
+      ],
+      "sources": [
+        "experiment"
+      ],
+      "tags": [
+        "chimera"
+      ],
+      "conflictsWith": [],
+      "storyUse": "Fits constructed or chimera bodies."
+    },
+    {
+      "id": "soul-sight",
+      "name": "Soul sight",
+      "kind": "trait",
+      "category": "spiritual",
+      "description": "Sees souls as lights: their colour, strength and wounds.",
+      "effects": [
+        {
+          "type": "sense",
+          "target": "soul",
+          "value": 20,
+          "text": "Sees souls within 20 m"
+        }
+      ],
+      "sources": [
+        "soul",
+        "innate",
+        "race"
+      ],
+      "tags": [
+        "soul"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "spirit-speaker",
+      "name": "Spirit speaker",
+      "kind": "trait",
+      "category": "spiritual",
+      "description": "Hears and talks to spirits and the dead.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "spirits",
+          "text": "Can converse with spirits"
+        }
+      ],
+      "sources": [
+        "innate",
+        "bloodline",
+        "race"
+      ],
+      "tags": [
+        "spirits"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "strong-soul",
+      "name": "Strong soul",
+      "kind": "trait",
+      "category": "spiritual",
+      "description": "A soul hard to shake, possess or wound.",
+      "effects": [
+        {
+          "type": "resist",
+          "target": "soul",
+          "mode": "mul",
+          "value": 0.5,
+          "text": "Possession and soul attacks halved"
+        },
+        {
+          "type": "stat",
+          "target": "WIS",
+          "mode": "add",
+          "value": 2,
+          "text": "WIS +2"
+        }
+      ],
+      "sources": [
+        "soul",
+        "innate"
+      ],
+      "tags": [
+        "soul"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "old-soul",
+      "name": "Old soul",
+      "kind": "trait",
+      "category": "spiritual",
+      "description": "Carries memories or instincts from earlier lives.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "WIS",
+          "mode": "add",
+          "value": 3,
+          "text": "WIS +3"
+        },
+        {
+          "type": "ability",
+          "target": "memory",
+          "text": "Flashes of knowledge from past lives"
+        }
+      ],
+      "sources": [
+        "soul"
+      ],
+      "tags": [
+        "reincarnation"
+      ],
+      "conflictsWith": [],
+      "storyUse": "Reincarnated characters."
+    },
+    {
+      "id": "blessed",
+      "name": "Blessed",
+      "kind": "trait",
+      "category": "spiritual",
+      "description": "A god or great spirit favours them.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "luck",
+          "text": "Once per arc, a small miracle when in need"
+        }
+      ],
+      "sources": [
+        "blessing"
+      ],
+      "tags": [
+        "divine"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "divine-favour",
+      "name": "Divine favour",
+      "kind": "trait",
+      "category": "spiritual",
+      "description": "Holds a god's mark; divine power comes easily.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "divinity",
+          "mode": "mul",
+          "value": 0.7,
+          "text": "Divine power cost -30%"
+        }
+      ],
+      "sources": [
+        "blessing"
+      ],
+      "tags": [
+        "divine"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "fate-touched",
+      "name": "Fate-touched",
+      "kind": "trait",
+      "category": "spiritual",
+      "description": "Events bend around them; luck in great moments.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "luck",
+          "text": "Improbable luck at turning points"
+        }
+      ],
+      "sources": [
+        "soul",
+        "blessing"
+      ],
+      "tags": [
+        "luck"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "lucky",
+      "name": "Lucky",
+      "kind": "trait",
+      "category": "social",
+      "description": "Things tend to go their way in small matters.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "luck",
+          "text": "Small rolls of fate favour them"
+        }
+      ],
+      "sources": [
+        "innate"
+      ],
+      "tags": [
+        "luck"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "dao-insight",
+      "name": "Dao insight",
+      "kind": "trait",
+      "category": "spiritual",
+      "description": "Understands deep principles quickly; breakthroughs come with insight.",
+      "effects": [
+        {
+          "type": "growth",
+          "target": "breakthrough",
+          "text": "Breakthrough chance up"
+        }
+      ],
+      "sources": [
+        "innate",
+        "soul"
+      ],
+      "tags": [
+        "cultivation"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "spirit-root-heavenly",
+      "name": "Spirit root (heavenly)",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Top cultivation talent with a single pure root.",
+      "effects": [
+        {
+          "type": "growth",
+          "target": "cultivation",
+          "mode": "mul",
+          "value": 3,
+          "text": "Cultivation speed ×3"
+        }
+      ],
+      "sources": [
+        "innate"
+      ],
+      "tags": [
+        "cultivation",
+        "rare"
+      ],
+      "conflictsWith": [
+        "crippled-meridians"
+      ]
+    },
+    {
+      "id": "special-constitution",
+      "name": "Special constitution",
+      "kind": "trait",
+      "category": "physical",
+      "description": "A body type of legend (e.g. Ninefold Yang Body).",
+      "effects": [
+        {
+          "type": "growth",
+          "target": "constitution",
+          "text": "Unique cultivation path and one innate power"
+        }
+      ],
+      "sources": [
+        "innate",
+        "bloodline"
+      ],
+      "tags": [
+        "cultivation",
+        "rare"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "darkvision",
+      "name": "Darkvision",
+      "kind": "trait",
+      "category": "sensory",
+      "description": "Sees in the dark in shades of grey.",
+      "effects": [
+        {
+          "type": "sense",
+          "target": "darkvision",
+          "value": 30,
+          "text": "Sees in darkness up to 30 m"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "vision"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "low-light-vision",
+      "name": "Low-light vision",
+      "kind": "trait",
+      "category": "sensory",
+      "description": "Sees well by moon or starlight.",
+      "effects": [
+        {
+          "type": "sense",
+          "target": "low-light",
+          "text": "Dim light counts as bright"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "vision"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "keen-hearing",
+      "name": "Keen hearing",
+      "kind": "trait",
+      "category": "sensory",
+      "description": "Hears faint and distant sounds.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "PER",
+          "mode": "add",
+          "value": 2,
+          "text": "PER +2 for hearing"
+        }
+      ],
+      "sources": [
+        "race",
+        "innate"
+      ],
+      "tags": [
+        "hearing"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "keen-smell",
+      "name": "Keen smell",
+      "kind": "trait",
+      "category": "sensory",
+      "description": "Tracks by scent; smells fear and lies.",
+      "effects": [
+        {
+          "type": "sense",
+          "target": "smell",
+          "text": "Tracks by scent; smells strong emotions"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "smell"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "eagle-eyes",
+      "name": "Eagle eyes",
+      "kind": "trait",
+      "category": "sensory",
+      "description": "Sees fine detail at great distance.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "PER",
+          "mode": "add",
+          "value": 3,
+          "text": "PER +3 for sight"
+        }
+      ],
+      "sources": [
+        "race",
+        "innate"
+      ],
+      "tags": [
+        "vision"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "heat-sense",
+      "name": "Heat sense",
+      "kind": "trait",
+      "category": "sensory",
+      "description": "Senses body heat like snakes do.",
+      "effects": [
+        {
+          "type": "sense",
+          "target": "heat",
+          "value": 10,
+          "text": "Senses warm bodies within 10 m, even in darkness"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "sense"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "tremorsense",
+      "name": "Tremorsense",
+      "kind": "trait",
+      "category": "sensory",
+      "description": "Feels movement through the ground.",
+      "effects": [
+        {
+          "type": "sense",
+          "target": "tremor",
+          "value": 20,
+          "text": "Feels footsteps within 20 m through the ground"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "sense"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "echolocation",
+      "name": "Echolocation",
+      "kind": "trait",
+      "category": "sensory",
+      "description": "Navigates by sound echoes.",
+      "effects": [
+        {
+          "type": "sense",
+          "target": "echolocation",
+          "text": "Sees shapes by sound in total darkness"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "sense"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "night-eyes",
+      "name": "Night eyes",
+      "kind": "trait",
+      "category": "sensory",
+      "description": "Eyes reflect light like a cat's.",
+      "effects": [
+        {
+          "type": "sense",
+          "target": "darkvision",
+          "value": 60,
+          "text": "Darkvision 60 m"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "vision"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "natural-armour",
+      "name": "Natural armour",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Scales, hide or plates turn blades.",
+      "effects": [
+        {
+          "type": "resist",
+          "target": "physical",
+          "mode": "mul",
+          "value": 0.75,
+          "text": "Physical damage -25%"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "defence"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "thick-hide",
+      "name": "Thick hide",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Tough skin; ignores scratches and cold.",
+      "effects": [
+        {
+          "type": "resist",
+          "target": "physical",
+          "mode": "mul",
+          "value": 0.85,
+          "text": "Cold and cuts reduced"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "defence"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "claws",
+      "name": "Claws",
+      "kind": "trait",
+      "category": "combat",
+      "description": "Natural blades on hands or feet.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "claws",
+          "text": "Unarmed attacks cut like daggers"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "natural-weapon"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "fangs",
+      "name": "Fangs",
+      "kind": "trait",
+      "category": "combat",
+      "description": "Sharp teeth for a dangerous bite.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "bite",
+          "text": "Bite attack"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "natural-weapon"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "horns",
+      "name": "Horns",
+      "kind": "trait",
+      "category": "combat",
+      "description": "Horns that can gore or ram.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "horns",
+          "text": "Charge or gore attack"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "natural-weapon"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "tail-balance",
+      "name": "Tail balance",
+      "kind": "trait",
+      "category": "physical",
+      "description": "A tail gives superb balance.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "AGI",
+          "mode": "add",
+          "value": 1,
+          "text": "AGI +1"
+        },
+        {
+          "type": "ability",
+          "target": "balance",
+          "text": "Never falls from narrow ledges"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "tail"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "prehensile-tail",
+      "name": "Prehensile tail",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Tail can grip and hold light objects.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "tail",
+          "text": "Tail acts as a weak third hand"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "tail"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "flight",
+      "name": "Flight",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Wings carry the body through the air.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "flight",
+          "text": "Flies at running speed; tires in long flights"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "movement"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "gliding",
+      "name": "Gliding",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Membranes or feathers allow gliding, not true flight.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "glide",
+          "text": "Glides 3 m forward per 1 m dropped"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "movement"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "water-breathing",
+      "name": "Water breathing",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Breathes underwater.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "water-breathing",
+          "text": "Breathes water indefinitely"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "aquatic"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "hold-breath",
+      "name": "Hold breath",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Can stay under water for a long time.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "breath",
+          "text": "Holds breath 15 minutes"
+        }
+      ],
+      "sources": [
+        "race",
+        "training"
+      ],
+      "tags": [
+        "aquatic"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "swift-swimmer",
+      "name": "Swift swimmer",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Moves through water like a fish.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "AGI",
+          "mode": "add",
+          "value": 6,
+          "condition": "in water",
+          "text": "AGI +6 in water"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "aquatic"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "climber",
+      "name": "Climber",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Climbs walls and trees with ease.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "climb",
+          "text": "Climbs at walking speed"
+        }
+      ],
+      "sources": [
+        "race",
+        "training"
+      ],
+      "tags": [
+        "movement"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "great-leaper",
+      "name": "Great leaper",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Jumps several times their height.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "jump",
+          "text": "Jumps 3× normal distance"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "movement"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "swift-runner",
+      "name": "Swift runner",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Runs much faster than others of their size.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "speed",
+          "mode": "mul",
+          "value": 1.4,
+          "text": "Sprint speed +40%"
+        }
+      ],
+      "sources": [
+        "race",
+        "training"
+      ],
+      "tags": [
+        "movement"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "tireless",
+      "name": "Tireless",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Hardly needs rest; marches for days.",
+      "effects": [
+        {
+          "type": "growth",
+          "target": "stamina",
+          "mode": "mul",
+          "value": 2,
+          "text": "Stamina regeneration ×2"
+        }
+      ],
+      "sources": [
+        "race",
+        "training"
+      ],
+      "tags": [
+        "endurance"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "iron-stomach",
+      "name": "Iron stomach",
+      "kind": "trait",
+      "category": "survival",
+      "description": "Eats almost anything without harm.",
+      "effects": [
+        {
+          "type": "resist",
+          "target": "ingested-poison",
+          "text": "Ignores spoiled food and most ingested poison"
+        }
+      ],
+      "sources": [
+        "race",
+        "training"
+      ],
+      "tags": [
+        "survival"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "poison-resistance",
+      "name": "Poison resistance",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Poisons weaken quickly in the body.",
+      "effects": [
+        {
+          "type": "resist",
+          "target": "poison",
+          "mode": "mul",
+          "value": 0.5,
+          "text": "Poison effects halved"
+        }
+      ],
+      "sources": [
+        "race",
+        "training",
+        "bloodline"
+      ],
+      "tags": [
+        "resistance"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "disease-resistance",
+      "name": "Disease resistance",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Rarely falls ill.",
+      "effects": [
+        {
+          "type": "resist",
+          "target": "disease",
+          "mode": "mul",
+          "value": 0.5,
+          "text": "Disease effects halved"
+        }
+      ],
+      "sources": [
+        "race",
+        "innate"
+      ],
+      "tags": [
+        "resistance"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "cold-resistance",
+      "name": "Cold resistance",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Comfortable in freezing weather.",
+      "effects": [
+        {
+          "type": "resist",
+          "target": "cold",
+          "mode": "mul",
+          "value": 0.5,
+          "text": "Cold damage halved"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "resistance"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "heat-resistance",
+      "name": "Heat resistance",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Comfortable in desert heat and near fire.",
+      "effects": [
+        {
+          "type": "resist",
+          "target": "heat",
+          "mode": "mul",
+          "value": 0.5,
+          "text": "Heat damage halved"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "resistance"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "fire-immunity",
+      "name": "Fire immunity",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Fire does not burn them.",
+      "effects": [
+        {
+          "type": "immunity",
+          "target": "fire",
+          "text": "Immune to normal and magical fire"
+        }
+      ],
+      "sources": [
+        "race",
+        "bloodline"
+      ],
+      "tags": [
+        "resistance",
+        "rare"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "regeneration",
+      "name": "Regeneration",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Wounds close in minutes; limbs regrow in weeks.",
+      "effects": [
+        {
+          "type": "growth",
+          "target": "healing",
+          "mode": "mul",
+          "value": 10,
+          "text": "Heals 10× faster; regrows lost limbs"
+        }
+      ],
+      "sources": [
+        "race",
+        "bloodline"
+      ],
+      "tags": [
+        "healing"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "fast-healing",
+      "name": "Fast healing",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Recovers from wounds in days, not weeks.",
+      "effects": [
+        {
+          "type": "growth",
+          "target": "healing",
+          "mode": "mul",
+          "value": 3,
+          "text": "Healing ×3"
+        }
+      ],
+      "sources": [
+        "race",
+        "innate"
+      ],
+      "tags": [
+        "healing"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "long-lived",
+      "name": "Long-lived",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Lives several human lifetimes.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "lifespan",
+          "text": "Lifespan several centuries"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "lifespan"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "ageless",
+      "name": "Ageless",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Does not age after adulthood.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "lifespan",
+          "text": "No ageing after maturity"
+        }
+      ],
+      "sources": [
+        "race",
+        "curse",
+        "blessing"
+      ],
+      "tags": [
+        "lifespan"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "mighty-build",
+      "name": "Mighty build",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Counts as one size larger for carrying and grappling.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "size",
+          "text": "Carry and grapple as one size larger"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "size"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "small-and-nimble",
+      "name": "Small and nimble",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Hard to hit; slips through gaps.",
+      "effects": [
+        {
+          "type": "resist",
+          "target": "size",
+          "text": "Large attackers have trouble hitting"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "size"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "stone-body",
+      "name": "Stone body",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Body partly of stone; heavy and hard.",
+      "effects": [
+        {
+          "type": "resist",
+          "target": "physical",
+          "mode": "mul",
+          "value": 0.6,
+          "text": "Physical damage -40%"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "construct"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "no-need-to-breathe",
+      "name": "No need to breathe",
+      "kind": "trait",
+      "category": "survival",
+      "description": "Does not need air.",
+      "effects": [
+        {
+          "type": "immunity",
+          "target": "suffocation",
+          "text": "Immune to drowning, gas and suffocation"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "construct",
+        "undead"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "no-need-to-eat",
+      "name": "No need to eat",
+      "kind": "trait",
+      "category": "survival",
+      "description": "Sustained by energy, not food.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "food",
+          "text": "Needs no food or water"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "construct",
+        "undead"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "no-need-to-sleep",
+      "name": "No need to sleep",
+      "kind": "trait",
+      "category": "survival",
+      "description": "Rests in trance or not at all.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "sleep",
+          "text": "No sleep needed; short trance replaces it"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "construct"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "trance",
+      "name": "Trance",
+      "kind": "trait",
+      "category": "survival",
+      "description": "Four hours of meditative trance replace sleep.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "sleep",
+          "text": "4 hours of trance = a full night"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "elven"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "pain-tolerance",
+      "name": "Pain tolerance",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Fights on through pain that fells others.",
+      "effects": [
+        {
+          "type": "resist",
+          "target": "pain",
+          "mode": "mul",
+          "value": 0.5,
+          "text": "Pain penalties halved"
+        }
+      ],
+      "sources": [
+        "training",
+        "race",
+        "experiment"
+      ],
+      "tags": [
+        "grit"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "shapeshifter",
+      "name": "Shapeshifter",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Can change between two or more forms.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "shapeshift",
+          "text": "Takes an alternate form at will"
+        }
+      ],
+      "sources": [
+        "race",
+        "bloodline",
+        "curse"
+      ],
+      "tags": [
+        "transformation"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "camouflage",
+      "name": "Camouflage",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Skin or fur changes colour to match surroundings.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "camouflage",
+          "text": "Nearly invisible when still"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "stealth"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "venom",
+      "name": "Venom",
+      "kind": "trait",
+      "category": "combat",
+      "description": "Bite or sting delivers poison.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "venom",
+          "text": "Venomous attack (weakness, paralysis or death by dose)"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "natural-weapon"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "breath-weapon",
+      "name": "Breath weapon",
+      "kind": "trait",
+      "category": "combat",
+      "description": "Exhales an element: fire, frost, acid or lightning.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "breath",
+          "text": "Cone of element; needs rest between uses"
+        }
+      ],
+      "sources": [
+        "race",
+        "bloodline"
+      ],
+      "tags": [
+        "natural-weapon"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "photosynthesis",
+      "name": "Photosynthesis",
+      "kind": "trait",
+      "category": "survival",
+      "description": "Feeds on sunlight and water.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "food",
+          "text": "Half food need in sunlight"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "plant"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "many-arms",
+      "name": "Many arms",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Has more than two arms.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "arms",
+          "text": "Extra arms for weapons or tools"
+        }
+      ],
+      "sources": [
+        "race",
+        "experiment"
+      ],
+      "tags": [
+        "anatomy"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "extra-heart",
+      "name": "Extra heart",
+      "kind": "trait",
+      "category": "physical",
+      "description": "A second heart keeps the body going.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "organs",
+          "text": "Survives a pierced heart; VIT +2"
+        },
+        {
+          "type": "stat",
+          "target": "VIT",
+          "mode": "add",
+          "value": 2,
+          "text": "VIT +2"
+        }
+      ],
+      "sources": [
+        "race",
+        "experiment"
+      ],
+      "tags": [
+        "anatomy"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "amphibious",
+      "name": "Amphibious",
+      "kind": "trait",
+      "category": "physical",
+      "description": "At home in water and on land.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "amphibious",
+          "text": "Breathes air and water"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "aquatic"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "photographic-memory",
+      "name": "Photographic memory",
+      "kind": "trait",
+      "category": "mental",
+      "description": "Remembers everything seen once.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "INT",
+          "mode": "add",
+          "value": 2,
+          "text": "INT +2"
+        },
+        {
+          "type": "ability",
+          "target": "memory",
+          "text": "Perfect recall of seen text and images"
+        }
+      ],
+      "sources": [
+        "innate"
+      ],
+      "tags": [
+        "memory"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "quick-learner",
+      "name": "Quick learner",
+      "kind": "trait",
+      "category": "mental",
+      "description": "Picks up skills twice as fast.",
+      "effects": [
+        {
+          "type": "growth",
+          "target": "learning",
+          "mode": "mul",
+          "value": 2,
+          "text": "Skill growth ×2"
+        }
+      ],
+      "sources": [
+        "innate"
+      ],
+      "tags": [
+        "learning"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "tactical-genius",
+      "name": "Tactical genius",
+      "kind": "trait",
+      "category": "mental",
+      "description": "Reads battles like a board game.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "tactics",
+          "text": "Sees enemy plans one step ahead"
+        }
+      ],
+      "sources": [
+        "innate",
+        "training"
+      ],
+      "tags": [
+        "war"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "iron-will",
+      "name": "Iron will",
+      "kind": "trait",
+      "category": "mental",
+      "description": "Unbreakable resolve.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "WIS",
+          "mode": "add",
+          "value": 3,
+          "text": "WIS +3"
+        },
+        {
+          "type": "resist",
+          "target": "mind",
+          "mode": "mul",
+          "value": 0.5,
+          "text": "Fear and charm halved"
+        }
+      ],
+      "sources": [
+        "innate",
+        "training"
+      ],
+      "tags": [
+        "will"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "calm-mind",
+      "name": "Calm mind",
+      "kind": "trait",
+      "category": "mental",
+      "description": "Rarely panics; thinks clearly under pressure.",
+      "effects": [
+        {
+          "type": "resist",
+          "target": "fear",
+          "text": "Fear effects reduced"
+        }
+      ],
+      "sources": [
+        "training",
+        "innate"
+      ],
+      "tags": [
+        "will"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "empath",
+      "name": "Empath",
+      "kind": "trait",
+      "category": "mental",
+      "description": "Feels other people's emotions.",
+      "effects": [
+        {
+          "type": "sense",
+          "target": "emotion",
+          "text": "Senses emotions of people nearby"
+        }
+      ],
+      "sources": [
+        "innate",
+        "race"
+      ],
+      "tags": [
+        "social"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "silver-tongue",
+      "name": "Silver tongue",
+      "kind": "trait",
+      "category": "social",
+      "description": "Talks their way into and out of anything.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "CHA",
+          "mode": "add",
+          "value": 3,
+          "text": "CHA +3 when persuading"
+        }
+      ],
+      "sources": [
+        "innate",
+        "training"
+      ],
+      "tags": [
+        "social"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "intimidating-presence",
+      "name": "Intimidating presence",
+      "kind": "trait",
+      "category": "social",
+      "description": "Others hesitate to cross them.",
+      "effects": [
+        {
+          "type": "social",
+          "target": "intimidation",
+          "text": "Intimidation succeeds easily"
+        }
+      ],
+      "sources": [
+        "race",
+        "innate"
+      ],
+      "tags": [
+        "social"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "natural-leader",
+      "name": "Natural leader",
+      "kind": "trait",
+      "category": "social",
+      "description": "People follow them in a crisis.",
+      "effects": [
+        {
+          "type": "social",
+          "target": "leadership",
+          "text": "Allies gain morale; followers stay loyal"
+        }
+      ],
+      "sources": [
+        "innate"
+      ],
+      "tags": [
+        "social"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "beast-friend",
+      "name": "Beast friend",
+      "kind": "trait",
+      "category": "social",
+      "description": "Animals trust them.",
+      "effects": [
+        {
+          "type": "social",
+          "target": "animals",
+          "text": "Wild animals rarely attack; tame quickly"
+        }
+      ],
+      "sources": [
+        "innate",
+        "race"
+      ],
+      "tags": [
+        "animals"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "polyglot",
+      "name": "Polyglot",
+      "kind": "trait",
+      "category": "mental",
+      "description": "Learns languages very quickly.",
+      "effects": [
+        {
+          "type": "growth",
+          "target": "languages",
+          "text": "Learns a language in weeks"
+        }
+      ],
+      "sources": [
+        "innate",
+        "soul"
+      ],
+      "tags": [
+        "languages"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "craftsmans-hands",
+      "name": "Craftsman's hands",
+      "kind": "trait",
+      "category": "mental",
+      "description": "Gifted maker.",
+      "effects": [
+        {
+          "type": "growth",
+          "target": "crafting",
+          "text": "Crafting quality up a grade"
+        }
+      ],
+      "sources": [
+        "innate",
+        "race",
+        "training"
+      ],
+      "tags": [
+        "crafting"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "stone-sense",
+      "name": "Stone sense",
+      "kind": "trait",
+      "category": "sensory",
+      "description": "Feels flaws, ores and hidden passages in stone.",
+      "effects": [
+        {
+          "type": "sense",
+          "target": "stone",
+          "text": "Detects ores and hollow walls by touch"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "dwarven"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "forest-stealth",
+      "name": "Forest stealth",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Moves unseen in woods.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "AGI",
+          "mode": "add",
+          "value": 4,
+          "condition": "in forests",
+          "text": "AGI +4 for stealth in forests"
+        }
+      ],
+      "sources": [
+        "race",
+        "training"
+      ],
+      "tags": [
+        "stealth"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "pack-bond",
+      "name": "Pack bond",
+      "kind": "trait",
+      "category": "social",
+      "description": "Stronger near their pack or close allies.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "physical",
+          "mode": "add",
+          "value": 1,
+          "condition": "with allies close",
+          "text": "+1 to all physical stats with 2+ allies near"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "social"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "battle-rage",
+      "name": "Battle rage",
+      "kind": "trait",
+      "category": "combat",
+      "description": "Enters a fury: stronger, careless.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "STR",
+          "mode": "add",
+          "value": 4,
+          "condition": "while raging",
+          "text": "STR +4 in rage"
+        },
+        {
+          "type": "rule",
+          "target": "rage",
+          "text": "Cannot cast or plan while raging"
+        }
+      ],
+      "sources": [
+        "race",
+        "bloodline"
+      ],
+      "tags": [
+        "combat"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "weapon-talent",
+      "name": "Weapon talent",
+      "kind": "trait",
+      "category": "combat",
+      "description": "Picks up weapons naturally.",
+      "effects": [
+        {
+          "type": "growth",
+          "target": "weapons",
+          "mode": "mul",
+          "value": 2,
+          "text": "Weapon skills grow ×2"
+        }
+      ],
+      "sources": [
+        "innate"
+      ],
+      "tags": [
+        "combat"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "combat-instinct",
+      "name": "Combat instinct",
+      "kind": "trait",
+      "category": "combat",
+      "description": "Senses attacks just before they come.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "danger-sense",
+          "text": "Rarely surprised"
+        }
+      ],
+      "sources": [
+        "innate",
+        "training"
+      ],
+      "tags": [
+        "combat"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "glamour",
+      "name": "Glamour",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Innate illusion that makes them seem more beautiful or different.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "CHA",
+          "mode": "add",
+          "value": 3,
+          "text": "CHA +3"
+        },
+        {
+          "type": "ability",
+          "target": "illusion",
+          "text": "Can change apparent looks slightly"
+        }
+      ],
+      "sources": [
+        "race",
+        "bloodline"
+      ],
+      "tags": [
+        "fey"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "charm-gaze",
+      "name": "Charm gaze",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Eye contact can enthral the weak-willed.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "charm",
+          "text": "Charm someone with lower WIS through eye contact"
+        }
+      ],
+      "sources": [
+        "race",
+        "bloodline"
+      ],
+      "tags": [
+        "mind"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "siren-voice",
+      "name": "Siren voice",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Singing voice that lures and commands.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "song",
+          "text": "Song enthrals listeners"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "sound"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "mimicry",
+      "name": "Mimicry",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Imitates voices and sounds perfectly.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "mimicry",
+          "text": "Copies any voice"
+        }
+      ],
+      "sources": [
+        "race",
+        "innate"
+      ],
+      "tags": [
+        "sound"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "rapid-breeding",
+      "name": "Rapid breeding",
+      "kind": "trait",
+      "category": "social",
+      "description": "Reaches adulthood fast and has large families.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "reproduction",
+          "text": "Adult in 6–8 years; large broods"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "population"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "hive-mind",
+      "name": "Hive mind",
+      "kind": "trait",
+      "category": "mental",
+      "description": "Shares thoughts with others of their colony.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "telepathy",
+          "text": "Telepathic link with colony members"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "insectoid"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "adaptable",
+      "name": "Adaptable",
+      "kind": "trait",
+      "category": "mental",
+      "description": "Adjusts quickly to new lands, tools and customs.",
+      "effects": [
+        {
+          "type": "growth",
+          "target": "learning",
+          "mode": "mul",
+          "value": 1.25,
+          "text": "Skill growth +25%"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "human"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "ambitious",
+      "name": "Ambitious",
+      "kind": "trait",
+      "category": "social",
+      "description": "Drive to rise; pushes harder than others.",
+      "effects": [
+        {
+          "type": "growth",
+          "target": "resilience",
+          "text": "Recovers from setbacks faster"
+        }
+      ],
+      "sources": [
+        "race",
+        "innate"
+      ],
+      "tags": [
+        "human"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "soulless-vessel",
+      "name": "Soulless vessel",
+      "kind": "trait",
+      "category": "spiritual",
+      "description": "A body built without a soul: no instincts, no memories, perfectly receptive to a new soul.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "soul",
+          "text": "Accepts a transplanted soul; no native personality"
+        },
+        {
+          "type": "rule",
+          "target": "integration",
+          "text": "Body anchors must adapt before full power (integration)"
+        }
+      ],
+      "sources": [
+        "experiment"
+      ],
+      "tags": [
+        "chimera",
+        "vessel"
+      ],
+      "conflictsWith": [],
+      "storyUse": "Core of the chimera reincarnation premise."
+    },
+    {
+      "id": "chimeric-adaptability",
+      "name": "Chimeric adaptability",
+      "kind": "trait",
+      "category": "physical",
+      "description": "The body tolerates foreign parts and grafts.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "grafts",
+          "text": "Grafts and transplants are rarely rejected"
+        }
+      ],
+      "sources": [
+        "experiment",
+        "innate"
+      ],
+      "tags": [
+        "chimera"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "undying",
+      "name": "Undying",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Death does not stick: returns after a time unless a condition is met.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "death",
+          "text": "Revives after death unless the condition is met"
+        }
+      ],
+      "sources": [
+        "curse",
+        "race",
+        "soul"
+      ],
+      "tags": [
+        "undead"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "sun-blessed",
+      "name": "Sun-blessed",
+      "kind": "trait",
+      "category": "spiritual",
+      "description": "Stronger in daylight.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "all",
+          "mode": "add",
+          "value": 2,
+          "condition": "in daylight",
+          "text": "+2 to all stats in daylight"
+        }
+      ],
+      "sources": [
+        "race",
+        "blessing"
+      ],
+      "tags": [
+        "light"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "moon-touched",
+      "name": "Moon-touched",
+      "kind": "trait",
+      "category": "spiritual",
+      "description": "Stronger at night and under the moon.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "all",
+          "mode": "add",
+          "value": 2,
+          "condition": "at night",
+          "text": "+2 to all stats at night"
+        }
+      ],
+      "sources": [
+        "race",
+        "blessing",
+        "curse"
+      ],
+      "tags": [
+        "dark"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "elemental-body",
+      "name": "Elemental body",
+      "kind": "trait",
+      "category": "physical",
+      "description": "Body made of an element.",
+      "effects": [
+        {
+          "type": "immunity",
+          "target": "element",
+          "text": "Immune to own element"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "tags": [
+        "elemental"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "telepathic",
+      "name": "Telepathic",
+      "kind": "trait",
+      "category": "mental",
+      "description": "Speaks mind to mind.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "telepathy",
+          "value": 30,
+          "text": "Sends thoughts within 30 m"
+        }
+      ],
+      "sources": [
+        "race",
+        "innate"
+      ],
+      "tags": [
+        "mind"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "treasure-sense",
+      "name": "Treasure sense",
+      "kind": "trait",
+      "category": "sensory",
+      "description": "Can smell gold and gems.",
+      "effects": [
+        {
+          "type": "sense",
+          "target": "treasure",
+          "text": "Senses precious metal nearby"
+        }
+      ],
+      "sources": [
+        "race",
+        "bloodline"
+      ],
+      "tags": [
+        "draconic"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "ancestral-memory",
+      "name": "Ancestral memory",
+      "kind": "trait",
+      "category": "mental",
+      "description": "Inherits memories of ancestors.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "memory",
+          "text": "Flashes of ancestral knowledge"
+        }
+      ],
+      "sources": [
+        "race",
+        "bloodline"
+      ],
+      "tags": [
+        "memory"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "mana-digestion",
+      "name": "Mana digestion",
+      "kind": "trait",
+      "category": "magical",
+      "description": "Can eat magical materials to restore energy.",
+      "effects": [
+        {
+          "type": "ability",
+          "target": "energy",
+          "text": "Eating cores or crystals restores energy"
+        }
+      ],
+      "sources": [
+        "race",
+        "experiment"
+      ],
+      "tags": [
+        "energy"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "poor-mana-control",
+      "name": "Poor mana control",
+      "kind": "handicap",
+      "category": "magical",
+      "description": "Energy leaks and surges; spells often misfire.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "energy-cost",
+          "mode": "mul",
+          "value": 1.3,
+          "text": "Energy cost +30%; misfire on stress"
+        }
+      ],
+      "sources": [
+        "innate",
+        "injury"
+      ],
+      "severity": 2,
+      "tags": [
+        "control"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "no-mana",
+      "name": "No mana",
+      "kind": "handicap",
+      "category": "magical",
+      "description": "Cannot use energy at all in a world that does.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "MAN",
+          "mode": "set",
+          "value": 0,
+          "text": "MAN set to 0"
+        }
+      ],
+      "sources": [
+        "innate",
+        "curse"
+      ],
+      "severity": 5,
+      "tags": [
+        "magicless"
+      ],
+      "conflictsWith": [
+        "large-mana-pool"
+      ],
+      "storyUse": "Classic underdog start."
+    },
+    {
+      "id": "crippled-meridians",
+      "name": "Crippled meridians",
+      "kind": "handicap",
+      "category": "magical",
+      "description": "Channels are blocked or shattered.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "growth",
+          "text": "Cannot advance in rank until healed"
+        }
+      ],
+      "sources": [
+        "injury",
+        "curse"
+      ],
+      "severity": 4,
+      "tags": [
+        "cultivation"
+      ],
+      "conflictsWith": [
+        "spirit-root-heavenly"
+      ]
+    },
+    {
+      "id": "mana-burn-scars",
+      "name": "Mana burn scars",
+      "kind": "handicap",
+      "category": "magical",
+      "description": "Old overuse damaged the channels.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "throughput",
+          "mode": "mul",
+          "value": 0.7,
+          "text": "Burst casting hurts; sustained casting limited"
+        }
+      ],
+      "sources": [
+        "injury"
+      ],
+      "severity": 3,
+      "tags": [
+        "channels"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "unstable-core",
+      "name": "Unstable core",
+      "kind": "handicap",
+      "category": "magical",
+      "description": "Energy core fluctuates; may explode under stress.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "core",
+          "text": "Overcharge risks a core explosion"
+        }
+      ],
+      "sources": [
+        "experiment",
+        "injury"
+      ],
+      "severity": 4,
+      "tags": [
+        "core"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "wild-magic",
+      "name": "Wild magic",
+      "kind": "handicap",
+      "category": "magical",
+      "description": "Strong emotions trigger random magic.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "wild-magic",
+          "text": "Random effects when emotional"
+        }
+      ],
+      "sources": [
+        "innate",
+        "curse"
+      ],
+      "severity": 3,
+      "tags": [
+        "chaos"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "magic-sensitivity",
+      "name": "Magic sensitivity",
+      "kind": "handicap",
+      "category": "magical",
+      "description": "Hostile magic hits harder.",
+      "effects": [
+        {
+          "type": "weakness",
+          "target": "magic",
+          "mode": "mul",
+          "value": 1.3,
+          "text": "Hostile spells deal +30%"
+        }
+      ],
+      "sources": [
+        "innate",
+        "race"
+      ],
+      "severity": 2,
+      "tags": [
+        "defence"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "energy-dependence",
+      "name": "Energy dependence",
+      "kind": "handicap",
+      "category": "magical",
+      "description": "Needs ambient energy to survive; dead zones are deadly.",
+      "effects": [
+        {
+          "type": "need",
+          "target": "energy",
+          "text": "Loses health in dead zones"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 4,
+      "tags": [
+        "energy"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "cannot-walk-in-the-sun",
+      "name": "Cannot walk in the sun",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Sunlight burns: blisters in minutes, death in an hour.",
+      "effects": [
+        {
+          "type": "weakness",
+          "target": "sunlight",
+          "condition": "in direct sunlight",
+          "text": "Takes burn damage in direct sunlight; -50% all stats"
+        }
+      ],
+      "sources": [
+        "race",
+        "curse"
+      ],
+      "severity": 5,
+      "tags": [
+        "sun",
+        "undead"
+      ],
+      "conflictsWith": [
+        "sun-blessed"
+      ],
+      "storyUse": "Forces night travel and hidden lives."
+    },
+    {
+      "id": "sunlight-sensitivity",
+      "name": "Sunlight sensitivity",
+      "kind": "handicap",
+      "category": "sensory",
+      "description": "Bright light dazzles; works poorly by day.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "PER",
+          "mode": "add",
+          "value": -4,
+          "condition": "in bright light",
+          "text": "PER -4 in bright light"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 2,
+      "tags": [
+        "sun"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "holy-weakness",
+      "name": "Holy weakness",
+      "kind": "handicap",
+      "category": "spiritual",
+      "description": "Holy power and blessed items burn.",
+      "effects": [
+        {
+          "type": "weakness",
+          "target": "holy",
+          "mode": "mul",
+          "value": 2,
+          "text": "Holy damage ×2"
+        }
+      ],
+      "sources": [
+        "race",
+        "curse"
+      ],
+      "severity": 3,
+      "tags": [
+        "holy"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "silver-weakness",
+      "name": "Silver weakness",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Silver wounds do not heal well.",
+      "effects": [
+        {
+          "type": "weakness",
+          "target": "silver",
+          "mode": "mul",
+          "value": 2,
+          "text": "Silver weapons deal ×2 and stop regeneration"
+        }
+      ],
+      "sources": [
+        "race",
+        "curse"
+      ],
+      "severity": 3,
+      "tags": [
+        "metal"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "iron-weakness",
+      "name": "Iron weakness",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Cold iron burns and weakens.",
+      "effects": [
+        {
+          "type": "weakness",
+          "target": "iron",
+          "mode": "mul",
+          "value": 2,
+          "text": "Iron touch burns; iron weapons ×2"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 3,
+      "tags": [
+        "fey"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "fire-weakness",
+      "name": "Fire weakness",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Fire damages them severely.",
+      "effects": [
+        {
+          "type": "weakness",
+          "target": "fire",
+          "mode": "mul",
+          "value": 2,
+          "text": "Fire damage ×2; stops regeneration"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 3,
+      "tags": [
+        "element"
+      ],
+      "conflictsWith": [
+        "fire-immunity"
+      ]
+    },
+    {
+      "id": "cold-blooded",
+      "name": "Cold-blooded",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Slow and sluggish in cold.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "AGI",
+          "mode": "add",
+          "value": -4,
+          "condition": "in cold",
+          "text": "AGI -4 and slow reactions in cold"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 2,
+      "tags": [
+        "reptilian"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "water-dependency",
+      "name": "Water dependency",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Must stay wet or dries out.",
+      "effects": [
+        {
+          "type": "need",
+          "target": "water",
+          "text": "Loses health after 1 day away from water"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 3,
+      "tags": [
+        "aquatic"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "light-bones",
+      "name": "Light bones",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Hollow bones break easily.",
+      "effects": [
+        {
+          "type": "weakness",
+          "target": "bludgeoning",
+          "mode": "mul",
+          "value": 1.5,
+          "text": "Bludgeoning damage +50%"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 2,
+      "tags": [
+        "avian"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "short-lived",
+      "name": "Short-lived",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Lifespan far shorter than humans.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "lifespan",
+          "text": "Lifespan about 40 years"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 2,
+      "tags": [
+        "lifespan"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "frail-body",
+      "name": "Frail body",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Weak constitution; sickly.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "VIT",
+          "mode": "add",
+          "value": -3,
+          "text": "VIT -3"
+        }
+      ],
+      "sources": [
+        "innate",
+        "injury"
+      ],
+      "severity": 3,
+      "tags": [
+        "health"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "bad-eyesight",
+      "name": "Bad eyesight",
+      "kind": "handicap",
+      "category": "sensory",
+      "description": "Short-sighted.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "PER",
+          "mode": "add",
+          "value": -3,
+          "text": "PER -3 for sight at range"
+        }
+      ],
+      "sources": [
+        "innate"
+      ],
+      "severity": 1,
+      "tags": [
+        "vision"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "blind",
+      "name": "Blind",
+      "kind": "handicap",
+      "category": "sensory",
+      "description": "Cannot see.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "sight",
+          "text": "No sight; relies on other senses"
+        }
+      ],
+      "sources": [
+        "innate",
+        "injury",
+        "curse"
+      ],
+      "severity": 4,
+      "tags": [
+        "vision"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "deaf",
+      "name": "Deaf",
+      "kind": "handicap",
+      "category": "sensory",
+      "description": "Cannot hear.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "hearing",
+          "text": "No hearing"
+        }
+      ],
+      "sources": [
+        "innate",
+        "injury"
+      ],
+      "severity": 3,
+      "tags": [
+        "hearing"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "mute",
+      "name": "Mute",
+      "kind": "handicap",
+      "category": "social",
+      "description": "Cannot speak.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "speech",
+          "text": "Cannot speak or use spoken incantations"
+        }
+      ],
+      "sources": [
+        "innate",
+        "injury",
+        "curse"
+      ],
+      "severity": 3,
+      "tags": [
+        "speech"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "missing-limb",
+      "name": "Missing limb",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Lost an arm or leg.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "limb",
+          "text": "One limb missing; prosthetic possible"
+        }
+      ],
+      "sources": [
+        "injury"
+      ],
+      "severity": 3,
+      "tags": [
+        "body"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "chronic-pain",
+      "name": "Chronic pain",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Constant pain from an old wound or condition.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "pain",
+          "text": "Concentration harder; sleep poor"
+        }
+      ],
+      "sources": [
+        "injury",
+        "curse"
+      ],
+      "severity": 3,
+      "tags": [
+        "health"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "slow",
+      "name": "Slow",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Moves slowly.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "AGI",
+          "mode": "add",
+          "value": -3,
+          "text": "AGI -3"
+        }
+      ],
+      "sources": [
+        "race",
+        "injury"
+      ],
+      "severity": 2,
+      "tags": [
+        "movement"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "heavy-body",
+      "name": "Heavy body",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Sinks in water and breaks weak floors.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "weight",
+          "text": "Cannot swim; too heavy for boats and rope bridges"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 2,
+      "tags": [
+        "construct"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "poor-swimmer",
+      "name": "Poor swimmer",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Sinks like a stone.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "swim",
+          "text": "Swimming checks very hard"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 1,
+      "tags": [
+        "movement"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "huge-appetite",
+      "name": "Huge appetite",
+      "kind": "handicap",
+      "category": "survival",
+      "description": "Eats three times as much as a human.",
+      "effects": [
+        {
+          "type": "need",
+          "target": "food",
+          "mode": "mul",
+          "value": 3,
+          "text": "Food need ×3"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 2,
+      "tags": [
+        "survival"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "blood-thirst",
+      "name": "Blood thirst",
+      "kind": "handicap",
+      "category": "survival",
+      "description": "Needs blood to survive.",
+      "effects": [
+        {
+          "type": "need",
+          "target": "blood",
+          "text": "Needs blood every few days or weakens"
+        }
+      ],
+      "sources": [
+        "race",
+        "curse"
+      ],
+      "severity": 4,
+      "tags": [
+        "vampire"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "flesh-hunger",
+      "name": "Flesh hunger",
+      "kind": "handicap",
+      "category": "survival",
+      "description": "Craves flesh of thinking beings.",
+      "effects": [
+        {
+          "type": "need",
+          "target": "flesh",
+          "text": "Hunger grows until fed"
+        }
+      ],
+      "sources": [
+        "race",
+        "curse"
+      ],
+      "severity": 5,
+      "tags": [
+        "undead"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "soul-hunger",
+      "name": "Soul hunger",
+      "kind": "handicap",
+      "category": "spiritual",
+      "description": "Must consume soul energy.",
+      "effects": [
+        {
+          "type": "need",
+          "target": "soul",
+          "text": "Loses strength without soul energy"
+        }
+      ],
+      "sources": [
+        "race",
+        "curse"
+      ],
+      "severity": 5,
+      "tags": [
+        "soul"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "bound-to-a-place",
+      "name": "Bound to a place",
+      "kind": "handicap",
+      "category": "spiritual",
+      "description": "Cannot go far from a tree, site or object.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "anchor",
+          "text": "Weakens and dies far from the anchor"
+        }
+      ],
+      "sources": [
+        "race",
+        "curse",
+        "contract"
+      ],
+      "severity": 4,
+      "tags": [
+        "anchor"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "distrusted",
+      "name": "Distrusted",
+      "kind": "handicap",
+      "category": "social",
+      "description": "Most societies fear or hate their kind.",
+      "effects": [
+        {
+          "type": "social",
+          "target": "reputation",
+          "text": "Harder to trade, find lodging or allies"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 2,
+      "tags": [
+        "social"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "outcast",
+      "name": "Outcast",
+      "kind": "handicap",
+      "category": "social",
+      "description": "Exiled from family or homeland.",
+      "effects": [
+        {
+          "type": "social",
+          "target": "reputation",
+          "text": "No support from home; hunted by some"
+        }
+      ],
+      "sources": [
+        "curse",
+        "environment"
+      ],
+      "severity": 3,
+      "tags": [
+        "social"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "slow-birth-rate",
+      "name": "Slow birth rate",
+      "kind": "handicap",
+      "category": "social",
+      "description": "Few children; population slow to recover.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "reproduction",
+          "text": "Few births; each death matters"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 1,
+      "tags": [
+        "population"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "arrogant",
+      "name": "Arrogant",
+      "kind": "handicap",
+      "category": "mental",
+      "description": "Looks down on others; easy to provoke.",
+      "effects": [
+        {
+          "type": "social",
+          "target": "pride",
+          "text": "Provocation works on them"
+        }
+      ],
+      "sources": [
+        "race",
+        "innate"
+      ],
+      "severity": 2,
+      "tags": [
+        "personality"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "greedy",
+      "name": "Greedy",
+      "kind": "handicap",
+      "category": "mental",
+      "description": "Cannot resist treasure.",
+      "effects": [
+        {
+          "type": "social",
+          "target": "greed",
+          "text": "Temptation by treasure works"
+        }
+      ],
+      "sources": [
+        "race",
+        "innate",
+        "bloodline"
+      ],
+      "severity": 2,
+      "tags": [
+        "personality"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "short-temper",
+      "name": "Short temper",
+      "kind": "handicap",
+      "category": "mental",
+      "description": "Explodes in anger easily.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "temper",
+          "text": "Rage when insulted"
+        }
+      ],
+      "sources": [
+        "race",
+        "innate"
+      ],
+      "severity": 2,
+      "tags": [
+        "personality"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "easily-distracted",
+      "name": "Easily distracted",
+      "kind": "handicap",
+      "category": "mental",
+      "description": "Shiny things and movement draw attention.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "WIS",
+          "mode": "add",
+          "value": -2,
+          "text": "WIS -2 for focus"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 1,
+      "tags": [
+        "personality"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "skittish",
+      "name": "Skittish",
+      "kind": "handicap",
+      "category": "mental",
+      "description": "Startles easily; flees first.",
+      "effects": [
+        {
+          "type": "weakness",
+          "target": "fear",
+          "mode": "mul",
+          "value": 1.5,
+          "text": "Fear effects ×1.5"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 2,
+      "tags": [
+        "fear"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "full-moon-urges",
+      "name": "Full-moon urges",
+      "kind": "handicap",
+      "category": "mental",
+      "description": "At full moon the beast pushes to the surface.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "moon",
+          "text": "Loses some control at full moon"
+        }
+      ],
+      "sources": [
+        "race",
+        "curse"
+      ],
+      "severity": 3,
+      "tags": [
+        "moon"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "bloodlust",
+      "name": "Bloodlust",
+      "kind": "handicap",
+      "category": "mental",
+      "description": "Hard to stop once fighting.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "rage",
+          "text": "Must pass WIS check to stop fighting"
+        }
+      ],
+      "sources": [
+        "race",
+        "bloodline",
+        "curse"
+      ],
+      "severity": 3,
+      "tags": [
+        "rage"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "nightmares",
+      "name": "Nightmares",
+      "kind": "handicap",
+      "category": "mental",
+      "description": "Haunted sleep; rarely rested.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "sleep",
+          "text": "Rest restores half"
+        }
+      ],
+      "sources": [
+        "injury",
+        "curse",
+        "soul"
+      ],
+      "severity": 2,
+      "tags": [
+        "sleep"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "soul-rejection",
+      "name": "Soul rejection",
+      "kind": "handicap",
+      "category": "spiritual",
+      "description": "The body rejects its soul: pain, numb limbs, sudden loss of control.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "integration",
+          "text": "Episodes of numbness or seizure under stress until integration rises"
+        }
+      ],
+      "sources": [
+        "soul",
+        "experiment"
+      ],
+      "severity": 4,
+      "tags": [
+        "chimera",
+        "vessel"
+      ],
+      "conflictsWith": [],
+      "storyUse": "For reincarnation into a foreign body."
+    },
+    {
+      "id": "instinct-clash",
+      "name": "Instinct clash",
+      "kind": "handicap",
+      "category": "mental",
+      "description": "Instincts of different body parts conflict (a predator's jaw, a prey animal's legs).",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "instinct",
+          "text": "Hesitation or wrong reflex in danger"
+        }
+      ],
+      "sources": [
+        "experiment",
+        "bloodline"
+      ],
+      "severity": 3,
+      "tags": [
+        "chimera"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "unnatural-look",
+      "name": "Unnatural look",
+      "kind": "handicap",
+      "category": "social",
+      "description": "Body visibly mixed or made; people stare or fear.",
+      "effects": [
+        {
+          "type": "social",
+          "target": "appearance",
+          "text": "Reactions skewed; hard to blend in"
+        }
+      ],
+      "sources": [
+        "experiment",
+        "curse"
+      ],
+      "severity": 2,
+      "tags": [
+        "chimera"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "maintenance-needed",
+      "name": "Maintenance needed",
+      "kind": "handicap",
+      "category": "survival",
+      "description": "Body needs regular care: oil, recharging, rituals.",
+      "effects": [
+        {
+          "type": "need",
+          "target": "maintenance",
+          "text": "Weakens without maintenance every few days"
+        }
+      ],
+      "sources": [
+        "race",
+        "experiment"
+      ],
+      "severity": 2,
+      "tags": [
+        "construct"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "core-dependent",
+      "name": "Core dependent",
+      "kind": "handicap",
+      "category": "survival",
+      "description": "Destroying the core kills them.",
+      "effects": [
+        {
+          "type": "weakness",
+          "target": "core",
+          "text": "Core is a single point of death"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 4,
+      "tags": [
+        "construct"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "dries-out",
+      "name": "Dries out",
+      "kind": "handicap",
+      "category": "survival",
+      "description": "Body loses moisture quickly.",
+      "effects": [
+        {
+          "type": "need",
+          "target": "water",
+          "text": "Needs water baths daily"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 2,
+      "tags": [
+        "ooze"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "oath-bound",
+      "name": "Oath-bound",
+      "kind": "handicap",
+      "category": "spiritual",
+      "description": "Breaking a sworn oath brings real harm.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "oath",
+          "text": "Oath-breaking costs power or life"
+        }
+      ],
+      "sources": [
+        "race",
+        "blessing",
+        "contract"
+      ],
+      "severity": 3,
+      "tags": [
+        "divine"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "cursed-bloodline",
+      "name": "Cursed bloodline",
+      "kind": "handicap",
+      "category": "spiritual",
+      "description": "The family carries a curse.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "curse",
+          "text": "Curse triggers at a stated condition"
+        }
+      ],
+      "sources": [
+        "bloodline",
+        "curse"
+      ],
+      "severity": 4,
+      "tags": [
+        "curse"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "elemental-opposite",
+      "name": "Elemental opposite",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "The opposite element is deadly.",
+      "effects": [
+        {
+          "type": "weakness",
+          "target": "element",
+          "mode": "mul",
+          "value": 3,
+          "text": "Opposite element damage ×3"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 3,
+      "tags": [
+        "elemental"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "sterile",
+      "name": "Sterile",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Cannot have children.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "reproduction",
+          "text": "No offspring"
+        }
+      ],
+      "sources": [
+        "race",
+        "experiment",
+        "curse"
+      ],
+      "severity": 2,
+      "tags": [
+        "reproduction"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "rigid-body",
+      "name": "Rigid body",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Cannot bend well: poor at acrobatics.",
+      "effects": [
+        {
+          "type": "stat",
+          "target": "AGI",
+          "mode": "add",
+          "value": -2,
+          "text": "AGI -2"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 1,
+      "tags": [
+        "construct"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "lightless-dependence",
+      "name": "Lightless dependence",
+      "kind": "handicap",
+      "category": "sensory",
+      "description": "Eyes adapted only to the dark; blind in daylight.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "sight",
+          "text": "Nearly blind in daylight"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 3,
+      "tags": [
+        "underground"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "overwhelming-senses",
+      "name": "Overwhelming senses",
+      "kind": "handicap",
+      "category": "sensory",
+      "description": "Sharp senses that crowds and noise overload.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "senses",
+          "text": "Penalties in loud, crowded places"
+        }
+      ],
+      "sources": [
+        "race"
+      ],
+      "severity": 2,
+      "tags": [
+        "senses"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "rank-stagnation",
+      "name": "Rank stagnation",
+      "kind": "handicap",
+      "category": "magical",
+      "description": "Stuck at a bottleneck for years.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "growth",
+          "text": "Cannot rank up without a special key"
+        }
+      ],
+      "sources": [
+        "injury",
+        "innate"
+      ],
+      "severity": 3,
+      "tags": [
+        "growth"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "lifespan-cost",
+      "name": "Lifespan cost",
+      "kind": "handicap",
+      "category": "physical",
+      "description": "Using power burns years of life.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "lifespan",
+          "text": "Each great feat costs lifespan"
+        }
+      ],
+      "sources": [
+        "contract",
+        "curse"
+      ],
+      "severity": 4,
+      "tags": [
+        "cost"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "memory-gaps",
+      "name": "Memory gaps",
+      "kind": "handicap",
+      "category": "mental",
+      "description": "Large parts of the past are missing.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "memory",
+          "text": "Missing memories return slowly"
+        }
+      ],
+      "sources": [
+        "soul",
+        "injury"
+      ],
+      "severity": 2,
+      "tags": [
+        "memory"
+      ],
+      "conflictsWith": []
+    },
+    {
+      "id": "two-souls",
+      "name": "Two souls",
+      "kind": "handicap",
+      "category": "spiritual",
+      "description": "Shares the body with another soul.",
+      "effects": [
+        {
+          "type": "rule",
+          "target": "soul",
+          "text": "The other soul may take over"
+        }
+      ],
+      "sources": [
+        "soul",
+        "experiment"
+      ],
+      "severity": 4,
+      "tags": [
+        "soul"
+      ],
+      "conflictsWith": []
+    }
+  ]
+}

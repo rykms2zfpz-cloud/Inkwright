@@ -1,0 +1,597 @@
+{
+  "schemaVersion": 1,
+  "kind": "outfits",
+  "outfits": [
+    {
+      "id": "base-layer",
+      "name": "Base layer",
+      "style": "base-layer",
+      "coverage": "base",
+      "pieces": [
+        "fitted underlayer covering chest and hips"
+      ],
+      "materials": [
+        "cloth"
+      ],
+      "description": "Always-on coverage under every outfit (author rule: explicit parts are always covered). Restyle colour and cut; never removable.",
+      "removable": false,
+      "fitsParts": [
+        "tail opening",
+        "wing slits"
+      ]
+    },
+    {
+      "id": "peasant-clothes",
+      "name": "Peasant clothes",
+      "style": "commoner",
+      "coverage": "full",
+      "pieces": [
+        "tunic",
+        "trousers or skirt",
+        "belt",
+        "boots"
+      ],
+      "materials": [
+        "linen",
+        "wool",
+        "leather"
+      ],
+      "description": "Everyday rural clothing.",
+      "removable": true,
+      "fitsParts": [
+        "tail opening"
+      ]
+    },
+    {
+      "id": "townsfolk-clothes",
+      "name": "Townsfolk clothes",
+      "style": "urban",
+      "coverage": "full",
+      "pieces": [
+        "shirt",
+        "vest",
+        "trousers",
+        "shoes"
+      ],
+      "materials": [
+        "linen",
+        "wool"
+      ],
+      "description": "City wear.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "noble-attire",
+      "name": "Noble attire",
+      "style": "noble",
+      "coverage": "full",
+      "pieces": [
+        "doublet or gown",
+        "cloak",
+        "jewellery",
+        "fine boots"
+      ],
+      "materials": [
+        "silk",
+        "velvet",
+        "gold"
+      ],
+      "description": "Rich clothing showing rank.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "royal-regalia",
+      "name": "Royal regalia",
+      "style": "royal",
+      "coverage": "full",
+      "pieces": [
+        "robes",
+        "crown",
+        "sceptre"
+      ],
+      "materials": [
+        "ermine",
+        "gold",
+        "gems"
+      ],
+      "description": "For rulers.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "adventurer-leathers",
+      "name": "Adventurer leathers",
+      "style": "adventurer",
+      "coverage": "armoured",
+      "pieces": [
+        "leather armour",
+        "cloak",
+        "belt pouches",
+        "boots"
+      ],
+      "materials": [
+        "leather",
+        "wool"
+      ],
+      "description": "Practical travel armour.",
+      "removable": true,
+      "fitsParts": [
+        "tail opening",
+        "ear holes in hood"
+      ]
+    },
+    {
+      "id": "ranger-gear",
+      "name": "Ranger gear",
+      "style": "adventurer",
+      "coverage": "armoured",
+      "pieces": [
+        "hooded cloak",
+        "leather jerkin",
+        "bracers",
+        "quiver"
+      ],
+      "materials": [
+        "leather",
+        "green wool"
+      ],
+      "description": "For hunters and scouts.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "mage-robes",
+      "name": "Mage robes",
+      "style": "scholarly",
+      "coverage": "full",
+      "pieces": [
+        "robe",
+        "mantle",
+        "belt with focus"
+      ],
+      "materials": [
+        "wool",
+        "silk",
+        "embroidery"
+      ],
+      "description": "Academy robes; colour shows rank.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "battle-mage-coat",
+      "name": "Battle mage coat",
+      "style": "military",
+      "coverage": "armoured",
+      "pieces": [
+        "long coat",
+        "light armour",
+        "gloves"
+      ],
+      "materials": [
+        "leather",
+        "steel"
+      ],
+      "description": "For mages on the battlefield.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "knights-plate",
+      "name": "Knight's plate",
+      "style": "military",
+      "coverage": "armoured",
+      "pieces": [
+        "full plate",
+        "surcoat",
+        "helmet"
+      ],
+      "materials": [
+        "steel",
+        "cloth"
+      ],
+      "description": "Heavy armour.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "soldiers-kit",
+      "name": "Soldier's kit",
+      "style": "military",
+      "coverage": "armoured",
+      "pieces": [
+        "chain mail",
+        "helmet",
+        "tabard"
+      ],
+      "materials": [
+        "steel",
+        "wool"
+      ],
+      "description": "Standard infantry.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "priest-vestments",
+      "name": "Priest vestments",
+      "style": "clerical",
+      "coverage": "full",
+      "pieces": [
+        "robe",
+        "stole",
+        "holy symbol"
+      ],
+      "materials": [
+        "linen",
+        "silk"
+      ],
+      "description": "Religious robes.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "paladin-armour",
+      "name": "Paladin armour",
+      "style": "clerical",
+      "coverage": "armoured",
+      "pieces": [
+        "plate",
+        "holy tabard"
+      ],
+      "materials": [
+        "steel",
+        "gold"
+      ],
+      "description": "Holy warrior.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "monk-garb",
+      "name": "Monk garb",
+      "style": "clerical",
+      "coverage": "light",
+      "pieces": [
+        "wrap",
+        "sash",
+        "sandals"
+      ],
+      "materials": [
+        "cotton"
+      ],
+      "description": "Simple and light for movement.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "cultivator-robes",
+      "name": "Cultivator robes",
+      "style": "scholarly",
+      "coverage": "full",
+      "pieces": [
+        "layered robes",
+        "wide sleeves",
+        "sash",
+        "jade pendant"
+      ],
+      "materials": [
+        "silk",
+        "cotton"
+      ],
+      "description": "Sect robes; colour shows sect and rank.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "thiefs-dark-clothes",
+      "name": "Thief's dark clothes",
+      "style": "criminal",
+      "coverage": "full",
+      "pieces": [
+        "dark hood",
+        "soft boots",
+        "tool belt"
+      ],
+      "materials": [
+        "dark wool",
+        "leather"
+      ],
+      "description": "For stealth.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "assassins-wraps",
+      "name": "Assassin's wraps",
+      "style": "criminal",
+      "coverage": "full",
+      "pieces": [
+        "face mask",
+        "wraps",
+        "hidden blades"
+      ],
+      "materials": [
+        "black silk"
+      ],
+      "description": "Silent and covered.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "nomad-wear",
+      "name": "Nomad wear",
+      "style": "nomadic",
+      "coverage": "full",
+      "pieces": [
+        "layered robes",
+        "head wrap",
+        "boots"
+      ],
+      "materials": [
+        "wool",
+        "felt"
+      ],
+      "description": "For steppe or desert.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "tribal-wear",
+      "name": "Tribal wear",
+      "style": "tribal",
+      "coverage": "light",
+      "pieces": [
+        "wraps",
+        "fur",
+        "bone ornaments",
+        "paint"
+      ],
+      "materials": [
+        "hide",
+        "fur",
+        "bone"
+      ],
+      "description": "Simple tribal clothing (covering).",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "winter-furs",
+      "name": "Winter furs",
+      "style": "nomadic",
+      "coverage": "full",
+      "pieces": [
+        "fur coat",
+        "hat",
+        "mittens"
+      ],
+      "materials": [
+        "fur"
+      ],
+      "description": "Arctic wear.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "sailor-clothes",
+      "name": "Sailor clothes",
+      "style": "commoner",
+      "coverage": "full",
+      "pieces": [
+        "shirt",
+        "trousers",
+        "bandana"
+      ],
+      "materials": [
+        "canvas",
+        "cotton"
+      ],
+      "description": "For ships.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "elven-finery",
+      "name": "Elven finery",
+      "style": "noble",
+      "coverage": "full",
+      "pieces": [
+        "flowing robes",
+        "circlet"
+      ],
+      "materials": [
+        "elven silk"
+      ],
+      "description": "Light, elegant elven style.",
+      "removable": true,
+      "fitsParts": [
+        "ear clearance"
+      ]
+    },
+    {
+      "id": "dwarven-work-clothes",
+      "name": "Dwarven work clothes",
+      "style": "commoner",
+      "coverage": "full",
+      "pieces": [
+        "heavy apron",
+        "leather",
+        "boots"
+      ],
+      "materials": [
+        "leather",
+        "iron"
+      ],
+      "description": "For forge and mine.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "beast-kin-traveller",
+      "name": "Beast-kin traveller",
+      "style": "adventurer",
+      "coverage": "full",
+      "pieces": [
+        "short cloak",
+        "tunic with tail opening",
+        "hood with ear slits"
+      ],
+      "materials": [
+        "wool",
+        "leather"
+      ],
+      "description": "Made for ears and tails.",
+      "removable": true,
+      "fitsParts": [
+        "tail opening",
+        "ear slits"
+      ]
+    },
+    {
+      "id": "winged-harness",
+      "name": "Winged harness",
+      "style": "adventurer",
+      "coverage": "full",
+      "pieces": [
+        "open-back top",
+        "harness",
+        "light trousers"
+      ],
+      "materials": [
+        "leather",
+        "silk"
+      ],
+      "description": "Leaves room for wings.",
+      "removable": true,
+      "fitsParts": [
+        "wing slits"
+      ]
+    },
+    {
+      "id": "merfolk-wraps",
+      "name": "Merfolk wraps",
+      "style": "tribal",
+      "coverage": "light",
+      "pieces": [
+        "chest wrap",
+        "shell jewellery"
+      ],
+      "materials": [
+        "seaweed silk",
+        "shell"
+      ],
+      "description": "Covering wear for the sea.",
+      "removable": true,
+      "fitsParts": [
+        "fish tail"
+      ]
+    },
+    {
+      "id": "ceremonial-robes",
+      "name": "Ceremonial robes",
+      "style": "ceremonial",
+      "coverage": "full",
+      "pieces": [
+        "long robes",
+        "mask or headdress"
+      ],
+      "materials": [
+        "silk",
+        "gold"
+      ],
+      "description": "For rites.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "lab-coat-and-goggles",
+      "name": "Lab coat and goggles",
+      "style": "scholarly",
+      "coverage": "full",
+      "pieces": [
+        "coat",
+        "goggles",
+        "gloves"
+      ],
+      "materials": [
+        "canvas",
+        "glass"
+      ],
+      "description": "For artificers and alchemists.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "arcane-tech-jumpsuit",
+      "name": "Arcane-tech jumpsuit",
+      "style": "sci-fi",
+      "coverage": "full",
+      "pieces": [
+        "jumpsuit",
+        "tool harness",
+        "crystal battery pack"
+      ],
+      "materials": [
+        "synthetic",
+        "metal"
+      ],
+      "description": "Engineer or pilot.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "space-armour",
+      "name": "Space armour",
+      "style": "sci-fi",
+      "coverage": "armoured",
+      "pieces": [
+        "sealed suit",
+        "helmet"
+      ],
+      "materials": [
+        "alloy",
+        "crystal"
+      ],
+      "description": "For void travel.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "prisoner-rags",
+      "name": "Prisoner rags",
+      "style": "commoner",
+      "coverage": "full",
+      "pieces": [
+        "shift",
+        "rope belt"
+      ],
+      "materials": [
+        "sackcloth"
+      ],
+      "description": "Worn but covering.",
+      "removable": true,
+      "fitsParts": []
+    },
+    {
+      "id": "lab-vessel-wrap",
+      "name": "Lab vessel wrap",
+      "style": "base-layer",
+      "coverage": "light",
+      "pieces": [
+        "plain wrap"
+      ],
+      "materials": [
+        "linen"
+      ],
+      "description": "What a newly awakened vessel body might wear: a simple covering wrap.",
+      "removable": true,
+      "fitsParts": [
+        "tail opening",
+        "wing slits"
+      ]
+    }
+  ]
+}

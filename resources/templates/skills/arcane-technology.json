@@ -1,0 +1,620 @@
+{
+  "schemaVersion": 1,
+  "kind": "skills",
+  "system": "arcane-technology",
+  "skills": [
+    {
+      "id": "device-repair",
+      "name": "Device Repair",
+      "type": "skill",
+      "rank": "tinkerer",
+      "affinities": [],
+      "effect": "Repair mana devices.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training",
+        "guild"
+      ],
+      "evolvesInto": [
+        "device-design"
+      ],
+      "tags": []
+    },
+    {
+      "id": "device-design",
+      "name": "Device Design",
+      "type": "skill",
+      "rank": "artificer",
+      "affinities": [],
+      "effect": "Design new devices.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "device-repair"
+        ]
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [
+        "systems-engineering"
+      ],
+      "tags": []
+    },
+    {
+      "id": "systems-engineering",
+      "name": "Systems Engineering",
+      "type": "skill",
+      "rank": "engineer",
+      "affinities": [],
+      "effect": "Design large systems: engines, reactors, ships.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "device-design"
+        ]
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mana-lamp",
+      "name": "Mana Lamp",
+      "type": "device",
+      "rank": "tinkerer",
+      "affinities": [],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "tiny"
+      },
+      "effect": "Steady light from a crystal.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mana-rifle",
+      "name": "Mana Rifle",
+      "type": "device",
+      "rank": "artificer",
+      "affinities": [
+        "weapons"
+      ],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "per shot"
+      },
+      "effect": "Rifle firing mana bolts.",
+      "limits": [
+        "overheats"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [
+        "rail-lance"
+      ],
+      "tags": []
+    },
+    {
+      "id": "rail-lance",
+      "name": "Rail Lance",
+      "type": "device",
+      "rank": "master-artificer",
+      "affinities": [
+        "weapons",
+        "lightning"
+      ],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "high"
+      },
+      "effect": "Heavy weapon that pierces walls.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "mana-rifle"
+        ]
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "crystal-battery",
+      "name": "Crystal Battery",
+      "type": "device",
+      "rank": "tinkerer",
+      "affinities": [],
+      "effect": "Stores mana fuel.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mana-engine",
+      "name": "Mana Engine",
+      "type": "device",
+      "rank": "engineer",
+      "affinities": [
+        "engines"
+      ],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "continuous"
+      },
+      "effect": "Drives carts, mills and ships.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [
+        "airship-drive"
+      ],
+      "tags": []
+    },
+    {
+      "id": "airship-drive",
+      "name": "Airship Drive",
+      "type": "device",
+      "rank": "master-artificer",
+      "affinities": [
+        "engines"
+      ],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "high"
+      },
+      "effect": "Lifts and moves an airship.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "mana-engine"
+        ]
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "worker-golem",
+      "name": "Worker Golem",
+      "type": "device",
+      "rank": "engineer",
+      "affinities": [
+        "constructs"
+      ],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "daily"
+      },
+      "effect": "Simple labour construct.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [
+        "war-golem"
+      ],
+      "tags": []
+    },
+    {
+      "id": "war-golem",
+      "name": "War Golem",
+      "type": "device",
+      "rank": "master-artificer",
+      "affinities": [
+        "constructs"
+      ],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "high"
+      },
+      "effect": "Armoured combat construct.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "worker-golem"
+        ]
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "prosthetic-arm",
+      "name": "Prosthetic Arm",
+      "type": "device",
+      "rank": "artificer",
+      "affinities": [
+        "implants"
+      ],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "daily"
+      },
+      "effect": "Mana-driven replacement arm.",
+      "limits": [
+        "maintenance"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [
+        "augmented-arm"
+      ],
+      "tags": []
+    },
+    {
+      "id": "augmented-arm",
+      "name": "Augmented Arm",
+      "type": "device",
+      "rank": "engineer",
+      "affinities": [
+        "implants"
+      ],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "daily"
+      },
+      "effect": "Arm stronger than flesh, with a built-in tool.",
+      "limits": [
+        "implant rejection"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "prosthetic-arm"
+        ]
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "augmented-eye",
+      "name": "Augmented Eye",
+      "type": "device",
+      "rank": "engineer",
+      "affinities": [
+        "implants"
+      ],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "daily"
+      },
+      "effect": "Zoom, night vision, mana sight.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "communication-crystal",
+      "name": "Communication Crystal",
+      "type": "device",
+      "rank": "artificer",
+      "affinities": [],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "per call"
+      },
+      "effect": "Talk across distance.",
+      "limits": [
+        "range limits"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "shield-generator",
+      "name": "Shield Generator",
+      "type": "device",
+      "rank": "engineer",
+      "affinities": [],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "high"
+      },
+      "effect": "Projects a barrier.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mana-scanner",
+      "name": "Mana Scanner",
+      "type": "device",
+      "rank": "artificer",
+      "affinities": [],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "low"
+      },
+      "effect": "Detects mana signatures.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "teleport-gate-technical",
+      "name": "Teleport Gate (Technical)",
+      "type": "device",
+      "rank": "architect",
+      "affinities": [],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "immense"
+      },
+      "effect": "Fixed gate linking cities.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "reverse-engineering",
+      "name": "Reverse Engineering",
+      "type": "skill",
+      "rank": "artificer",
+      "affinities": [],
+      "effect": "Learn how ancient devices work.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "field-repair",
+      "name": "Field Repair",
+      "type": "skill",
+      "rank": "tinkerer",
+      "affinities": [],
+      "effect": "Quick fixes in battle.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "overclock",
+      "name": "Overclock",
+      "type": "skill",
+      "rank": "artificer",
+      "affinities": [],
+      "cost": {
+        "resource": "device health",
+        "amount": "damage"
+      },
+      "effect": "Push a device beyond its rating.",
+      "limits": [
+        "may explode"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mana-refining",
+      "name": "Mana Refining",
+      "type": "recipe",
+      "rank": "artificer",
+      "affinities": [],
+      "cost": {
+        "resource": "raw crystal",
+        "amount": "some"
+      },
+      "effect": "Refine raw crystals into fuel.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "automaton-mind-core",
+      "name": "Automaton Mind Core",
+      "type": "device",
+      "rank": "architect",
+      "affinities": [
+        "constructs"
+      ],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "high"
+      },
+      "effect": "Core that lets an automaton think.",
+      "limits": [
+        "may develop a self"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "flight-harness",
+      "name": "Flight Harness",
+      "type": "device",
+      "rank": "engineer",
+      "affinities": [
+        "engines"
+      ],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "high"
+      },
+      "effect": "Personal flight.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mana-grenade",
+      "name": "Mana Grenade",
+      "type": "device",
+      "rank": "tinkerer",
+      "affinities": [
+        "weapons"
+      ],
+      "cost": {
+        "resource": "mana fuel",
+        "amount": "one"
+      },
+      "effect": "Thrown explosive.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    }
+  ]
+}

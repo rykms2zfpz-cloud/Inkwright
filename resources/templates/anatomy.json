@@ -1,0 +1,2416 @@
+{
+  "schemaVersion": 1,
+  "kind": "anatomy",
+  "organs": [
+    {
+      "id": "heart",
+      "name": "Heart",
+      "system": "circulatory",
+      "description": "Pumps blood.",
+      "defaultCount": 1,
+      "location": "chest, left of centre",
+      "fantastical": false,
+      "effectsWhenPresent": [],
+      "effectsWhenDamaged": [
+        {
+          "type": "rule",
+          "target": "death",
+          "text": "Lethal without magic"
+        }
+      ],
+      "typicalFor": []
+    },
+    {
+      "id": "lungs",
+      "name": "Lungs",
+      "system": "respiratory",
+      "description": "Breathe air.",
+      "defaultCount": 2,
+      "location": "chest",
+      "fantastical": false,
+      "effectsWhenPresent": [],
+      "effectsWhenDamaged": [],
+      "typicalFor": []
+    },
+    {
+      "id": "gills",
+      "name": "Gills",
+      "system": "respiratory",
+      "description": "Extract oxygen from water.",
+      "defaultCount": 2,
+      "location": "neck sides",
+      "fantastical": false,
+      "effectsWhenPresent": [
+        {
+          "type": "ability",
+          "target": "water-breathing",
+          "text": "Breathes water"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": [
+        "merfolk",
+        "shark-kin"
+      ]
+    },
+    {
+      "id": "brain",
+      "name": "Brain",
+      "system": "nervous",
+      "description": "Seat of thought (and in most systems, of the mind but not the soul).",
+      "defaultCount": 1,
+      "location": "skull",
+      "fantastical": false,
+      "effectsWhenPresent": [],
+      "effectsWhenDamaged": [],
+      "typicalFor": []
+    },
+    {
+      "id": "stomach",
+      "name": "Stomach",
+      "system": "digestive",
+      "description": "Digests food.",
+      "defaultCount": 1,
+      "location": "upper abdomen",
+      "fantastical": false,
+      "effectsWhenPresent": [],
+      "effectsWhenDamaged": [],
+      "typicalFor": []
+    },
+    {
+      "id": "liver",
+      "name": "Liver",
+      "system": "digestive",
+      "description": "Filters poisons.",
+      "defaultCount": 1,
+      "location": "right upper abdomen",
+      "fantastical": false,
+      "effectsWhenPresent": [],
+      "effectsWhenDamaged": [],
+      "typicalFor": []
+    },
+    {
+      "id": "kidneys",
+      "name": "Kidneys",
+      "system": "digestive",
+      "description": "Filter blood.",
+      "defaultCount": 2,
+      "location": "lower back",
+      "fantastical": false,
+      "effectsWhenPresent": [],
+      "effectsWhenDamaged": [],
+      "typicalFor": []
+    },
+    {
+      "id": "intestines",
+      "name": "Intestines",
+      "system": "digestive",
+      "description": "Absorb food.",
+      "defaultCount": 1,
+      "location": "abdomen",
+      "fantastical": false,
+      "effectsWhenPresent": [],
+      "effectsWhenDamaged": [],
+      "typicalFor": []
+    },
+    {
+      "id": "eyes",
+      "name": "Eyes",
+      "system": "sensory",
+      "description": "Sight.",
+      "defaultCount": 2,
+      "location": "face",
+      "fantastical": false,
+      "effectsWhenPresent": [],
+      "effectsWhenDamaged": [],
+      "typicalFor": []
+    },
+    {
+      "id": "skin",
+      "name": "Skin",
+      "system": "integumentary",
+      "description": "Barrier and touch.",
+      "defaultCount": 1,
+      "location": "whole body",
+      "fantastical": false,
+      "effectsWhenPresent": [],
+      "effectsWhenDamaged": [],
+      "typicalFor": []
+    },
+    {
+      "id": "second-heart",
+      "name": "Second heart",
+      "system": "circulatory",
+      "description": "A backup heart; keeps blood moving if the first stops.",
+      "defaultCount": 1,
+      "location": "right chest or abdomen",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "stat",
+          "target": "VIT",
+          "mode": "add",
+          "value": 2,
+          "text": "VIT +2"
+        },
+        {
+          "type": "rule",
+          "target": "death",
+          "text": "Survives a pierced heart"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": [
+        "troll",
+        "dragonkin",
+        "giant"
+      ]
+    },
+    {
+      "id": "mana-core",
+      "name": "Mana core",
+      "system": "magical",
+      "description": "Stores and condenses mana; size and density set the energy pool.",
+      "defaultCount": 1,
+      "location": "centre of the chest, behind the sternum",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "rule",
+          "target": "mana",
+          "text": "Enables classic mana casting"
+        }
+      ],
+      "effectsWhenDamaged": [
+        {
+          "type": "rule",
+          "target": "mana",
+          "text": "Casting impossible; pool drains"
+        }
+      ],
+      "typicalFor": [
+        "high-elf",
+        "dark-elf",
+        "human"
+      ]
+    },
+    {
+      "id": "dantian",
+      "name": "Dantian",
+      "system": "magical",
+      "description": "Energy sea for cultivation (lower, middle, upper).",
+      "defaultCount": 3,
+      "location": "below the navel, chest, between the brows",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "rule",
+          "target": "qi",
+          "text": "Enables cultivation"
+        }
+      ],
+      "effectsWhenDamaged": [
+        {
+          "type": "rule",
+          "target": "qi",
+          "text": "Cultivation crippled"
+        }
+      ],
+      "typicalFor": []
+    },
+    {
+      "id": "aura-heart",
+      "name": "Aura heart",
+      "system": "magical",
+      "description": "Knot of life force that fuels aura.",
+      "defaultCount": 1,
+      "location": "below the sternum",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "rule",
+          "target": "aura",
+          "text": "Enables aura"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": []
+    },
+    {
+      "id": "beast-core",
+      "name": "Beast core",
+      "system": "magical",
+      "description": "Crystallised energy organ of monsters and beast-blooded races.",
+      "defaultCount": 1,
+      "location": "chest or skull",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "stat",
+          "target": "MAN",
+          "mode": "add",
+          "value": 2,
+          "text": "MAN +2"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": [
+        "beastkin-wolf",
+        "beastkin-tiger",
+        "dragonkin"
+      ]
+    },
+    {
+      "id": "dragon-heart",
+      "name": "Dragon heart",
+      "system": "magical",
+      "description": "A furnace-like heart that turns energy into breath.",
+      "defaultCount": 1,
+      "location": "chest",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "ability",
+          "target": "breath",
+          "text": "Breath weapon possible"
+        },
+        {
+          "type": "stat",
+          "target": "VIT",
+          "mode": "add",
+          "value": 3,
+          "text": "VIT +3"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": [
+        "dragonkin"
+      ]
+    },
+    {
+      "id": "flame-gland",
+      "name": "Flame gland",
+      "system": "elemental",
+      "description": "Stores combustible fluid or elemental fire for breath.",
+      "defaultCount": 1,
+      "location": "throat",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "ability",
+          "target": "breath",
+          "text": "Fire breath"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": [
+        "dragonkin"
+      ]
+    },
+    {
+      "id": "venom-gland",
+      "name": "Venom gland",
+      "system": "digestive",
+      "description": "Produces venom for fangs or stingers.",
+      "defaultCount": 2,
+      "location": "jaw or tail",
+      "fantastical": false,
+      "effectsWhenPresent": [
+        {
+          "type": "ability",
+          "target": "venom",
+          "text": "Venom"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": [
+        "lamia",
+        "arachne",
+        "lizardfolk"
+      ]
+    },
+    {
+      "id": "silk-gland",
+      "name": "Silk gland",
+      "system": "digestive",
+      "description": "Produces silk.",
+      "defaultCount": 1,
+      "location": "abdomen",
+      "fantastical": false,
+      "effectsWhenPresent": [
+        {
+          "type": "ability",
+          "target": "silk",
+          "text": "Spins silk"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": [
+        "arachne"
+      ]
+    },
+    {
+      "id": "swim-bladder",
+      "name": "Swim bladder",
+      "system": "respiratory",
+      "description": "Controls buoyancy.",
+      "defaultCount": 1,
+      "location": "abdomen",
+      "fantastical": false,
+      "effectsWhenPresent": [],
+      "effectsWhenDamaged": [],
+      "typicalFor": [
+        "merfolk"
+      ]
+    },
+    {
+      "id": "air-sacs",
+      "name": "Air sacs",
+      "system": "respiratory",
+      "description": "Light, efficient breathing for flight.",
+      "defaultCount": 4,
+      "location": "chest and bones",
+      "fantastical": false,
+      "effectsWhenPresent": [
+        {
+          "type": "rule",
+          "target": "flight",
+          "text": "Flight endurance doubled"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": [
+        "harpy",
+        "avian-folk"
+      ]
+    },
+    {
+      "id": "echo-organ",
+      "name": "Echo organ",
+      "system": "sensory",
+      "description": "Produces and reads sound echoes.",
+      "defaultCount": 1,
+      "location": "forehead",
+      "fantastical": false,
+      "effectsWhenPresent": [
+        {
+          "type": "sense",
+          "target": "echolocation",
+          "text": "Echolocation"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": [
+        "beastkin-bat"
+      ]
+    },
+    {
+      "id": "third-eye",
+      "name": "Third eye",
+      "system": "sensory",
+      "description": "Sees energy, spirits or truth.",
+      "defaultCount": 1,
+      "location": "forehead",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "sense",
+          "target": "mana",
+          "text": "Sees magic and spirits"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": []
+    },
+    {
+      "id": "soul-anchor",
+      "name": "Soul anchor",
+      "system": "spiritual",
+      "description": "Point where the soul is fixed to the body.",
+      "defaultCount": 7,
+      "location": "crown, brow, throat, heart, solar plexus, navel, base of spine",
+      "fantastical": true,
+      "effectsWhenPresent": [],
+      "effectsWhenDamaged": [
+        {
+          "type": "rule",
+          "target": "soul",
+          "text": "Soul loosens; possession and soul loss easier"
+        }
+      ],
+      "typicalFor": []
+    },
+    {
+      "id": "soul-vessel",
+      "name": "Soul vessel",
+      "system": "spiritual",
+      "description": "An empty chamber built to receive a soul (constructed bodies).",
+      "defaultCount": 1,
+      "location": "centre of the chest",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "rule",
+          "target": "soul",
+          "text": "Body can host a transplanted soul"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": [
+        "homunculus"
+      ]
+    },
+    {
+      "id": "bloodline-heart",
+      "name": "Bloodline heart",
+      "system": "magical",
+      "description": "The chamber of the heart where ancestral blood concentrates.",
+      "defaultCount": 1,
+      "location": "heart",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "rule",
+          "target": "bloodline",
+          "text": "Bloodline powers"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": []
+    },
+    {
+      "id": "rune-core",
+      "name": "Rune core",
+      "system": "magical",
+      "description": "Inscribed core that animates a construct.",
+      "defaultCount": 1,
+      "location": "chest",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "rule",
+          "target": "core",
+          "text": "Animates the construct"
+        }
+      ],
+      "effectsWhenDamaged": [
+        {
+          "type": "rule",
+          "target": "core",
+          "text": "Construct shuts down"
+        }
+      ],
+      "typicalFor": [
+        "golem",
+        "automaton"
+      ]
+    },
+    {
+      "id": "elemental-heart",
+      "name": "Elemental heart",
+      "system": "elemental",
+      "description": "A burning, flowing or crystalline heart of pure element.",
+      "defaultCount": 1,
+      "location": "chest",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "immunity",
+          "target": "element",
+          "text": "Immune to own element"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": [
+        "ember-kin",
+        "tide-kin",
+        "stone-kin",
+        "wind-kin"
+      ]
+    },
+    {
+      "id": "chlorophyll-skin",
+      "name": "Chlorophyll skin",
+      "system": "integumentary",
+      "description": "Skin that feeds on light.",
+      "defaultCount": 1,
+      "location": "skin",
+      "fantastical": false,
+      "effectsWhenPresent": [
+        {
+          "type": "rule",
+          "target": "food",
+          "text": "Half food need in sunlight"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": [
+        "dryad",
+        "treefolk"
+      ]
+    },
+    {
+      "id": "blood-sac",
+      "name": "Blood sac",
+      "system": "circulatory",
+      "description": "Stores drunk blood for later.",
+      "defaultCount": 1,
+      "location": "abdomen",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "rule",
+          "target": "blood",
+          "text": "Can go weeks between feedings"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": []
+    },
+    {
+      "id": "spirit-stone",
+      "name": "Spirit stone",
+      "system": "spiritual",
+      "description": "A stone that forms around a soul fragment.",
+      "defaultCount": 1,
+      "location": "anywhere",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "ability",
+          "target": "soul",
+          "text": "Holds a soul fragment"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": []
+    },
+    {
+      "id": "hive-node",
+      "name": "Hive node",
+      "system": "nervous",
+      "description": "Organ linking minds in a colony.",
+      "defaultCount": 1,
+      "location": "head",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "ability",
+          "target": "telepathy",
+          "text": "Hive telepathy"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": [
+        "insectkin"
+      ]
+    },
+    {
+      "id": "luminous-organ",
+      "name": "Luminous organ",
+      "system": "integumentary",
+      "description": "Produces light.",
+      "defaultCount": 1,
+      "location": "skin or lure",
+      "fantastical": false,
+      "effectsWhenPresent": [
+        {
+          "type": "ability",
+          "target": "light",
+          "text": "Glows at will"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": []
+    },
+    {
+      "id": "toxin-filter",
+      "name": "Toxin filter",
+      "system": "immune",
+      "description": "Neutralises poisons.",
+      "defaultCount": 1,
+      "location": "liver",
+      "fantastical": false,
+      "effectsWhenPresent": [
+        {
+          "type": "resist",
+          "target": "poison",
+          "mode": "mul",
+          "value": 0.5,
+          "text": "Poison halved"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": [
+        "dwarf",
+        "goblin"
+      ]
+    },
+    {
+      "id": "grafted-organ",
+      "name": "Grafted organ",
+      "system": "magical",
+      "description": "An organ taken from another race and fitted into the body.",
+      "defaultCount": 1,
+      "location": "varies",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "rule",
+          "target": "graft",
+          "text": "Brings the donor organ's effect; may be rejected"
+        }
+      ],
+      "effectsWhenDamaged": [
+        {
+          "type": "rule",
+          "target": "graft",
+          "text": "Rejection: pain, fever, loss of the effect"
+        }
+      ],
+      "typicalFor": []
+    },
+    {
+      "id": "core-stone-slime",
+      "name": "Core stone (slime)",
+      "system": "magical",
+      "description": "The nucleus of a slime.",
+      "defaultCount": 1,
+      "location": "centre of the body",
+      "fantastical": true,
+      "effectsWhenPresent": [
+        {
+          "type": "rule",
+          "target": "core",
+          "text": "Destroy the core to kill the slime"
+        }
+      ],
+      "effectsWhenDamaged": [],
+      "typicalFor": [
+        "slime"
+      ]
+    }
+  ],
+  "skeletons": [
+    {
+      "id": "standard",
+      "name": "Standard human skeleton",
+      "description": "206 bones.",
+      "changes": [
+        "none"
+      ],
+      "effects": [],
+      "typicalFor": []
+    },
+    {
+      "id": "light-hollow",
+      "name": "Light, hollow bones",
+      "description": "Bird-like hollow bones.",
+      "changes": [
+        "hollow long bones",
+        "fused collarbone (furcula)",
+        "keeled sternum for flight muscles"
+      ],
+      "effects": [
+        {
+          "type": "weakness",
+          "target": "bludgeoning",
+          "mode": "mul",
+          "value": 1.5,
+          "text": "Breaks more easily"
+        }
+      ],
+      "typicalFor": [
+        "harpy",
+        "avian-folk",
+        "fairy"
+      ]
+    },
+    {
+      "id": "dense",
+      "name": "Dense bones",
+      "description": "Thick, heavy bones.",
+      "changes": [
+        "thicker cortical bone",
+        "heavier skull"
+      ],
+      "effects": [
+        {
+          "type": "resist",
+          "target": "bludgeoning",
+          "mode": "mul",
+          "value": 0.7,
+          "text": "Fractures rare"
+        }
+      ],
+      "typicalFor": [
+        "dwarf",
+        "orc",
+        "ogre",
+        "giant",
+        "troll",
+        "minotaur"
+      ]
+    },
+    {
+      "id": "slender-elven",
+      "name": "Slender elven frame",
+      "description": "Long, fine bones; light and flexible.",
+      "changes": [
+        "longer limbs",
+        "narrower ribcage"
+      ],
+      "effects": [],
+      "typicalFor": [
+        "high-elf",
+        "wood-elf",
+        "dark-elf"
+      ]
+    },
+    {
+      "id": "tailed",
+      "name": "Tailed spine",
+      "description": "Spine continues into a tail.",
+      "changes": [
+        "10–30 caudal vertebrae"
+      ],
+      "effects": [],
+      "typicalFor": [
+        "beastkin-cat",
+        "beastkin-wolf",
+        "beastkin-fox",
+        "dragonkin",
+        "lizardfolk",
+        "fiend"
+      ]
+    },
+    {
+      "id": "winged",
+      "name": "Winged frame",
+      "description": "Extra wing bones anchored to the shoulder blades.",
+      "changes": [
+        "wing humerus, radius, ulna and digits",
+        "strong pectoral anchor"
+      ],
+      "effects": [],
+      "typicalFor": [
+        "celestial"
+      ]
+    },
+    {
+      "id": "digitigrade",
+      "name": "Digitigrade legs",
+      "description": "Walks on the toes with a raised heel.",
+      "changes": [
+        "elongated metatarsals",
+        "reverse-looking ankle"
+      ],
+      "effects": [
+        {
+          "type": "stat",
+          "target": "speed",
+          "mode": "mul",
+          "value": 1.15,
+          "text": "Sprint and leap better"
+        }
+      ],
+      "typicalFor": [
+        "satyr"
+      ]
+    },
+    {
+      "id": "serpentine",
+      "name": "Serpentine lower body",
+      "description": "Hundreds of vertebrae in a snake body.",
+      "changes": [
+        "pelvis replaced by a long vertebral column",
+        "200+ ribs"
+      ],
+      "effects": [],
+      "typicalFor": [
+        "lamia"
+      ]
+    },
+    {
+      "id": "tauric",
+      "name": "Tauric (centaur) frame",
+      "description": "Human torso on a quadruped body: two ribcages.",
+      "changes": [
+        "second ribcage",
+        "four legs",
+        "two pelvises"
+      ],
+      "effects": [],
+      "typicalFor": [
+        "centaur"
+      ]
+    },
+    {
+      "id": "arachnid",
+      "name": "Arachnid lower body",
+      "description": "Exoskeleton for the spider half, endoskeleton for the human half.",
+      "changes": [
+        "exoskeleton below the waist",
+        "eight jointed legs"
+      ],
+      "effects": [],
+      "typicalFor": [
+        "arachne"
+      ]
+    },
+    {
+      "id": "exoskeleton",
+      "name": "Exoskeleton",
+      "description": "Hard outer shell.",
+      "changes": [
+        "chitin plates",
+        "no inner bones in limbs"
+      ],
+      "effects": [
+        {
+          "type": "resist",
+          "target": "physical",
+          "mode": "mul",
+          "value": 0.75,
+          "text": "Natural armour"
+        }
+      ],
+      "typicalFor": [
+        "insectkin"
+      ]
+    },
+    {
+      "id": "none-boneless",
+      "name": "No skeleton",
+      "description": "Body held by pressure or magic.",
+      "changes": [
+        "no bones"
+      ],
+      "effects": [
+        {
+          "type": "immunity",
+          "target": "fracture",
+          "text": "Immune to fractures"
+        }
+      ],
+      "typicalFor": [
+        "slime"
+      ]
+    },
+    {
+      "id": "construct-frame",
+      "name": "Construct frame",
+      "description": "Stone, metal or wood frame with joints.",
+      "changes": [
+        "ball joints",
+        "core housing"
+      ],
+      "effects": [],
+      "typicalFor": [
+        "golem",
+        "automaton"
+      ]
+    },
+    {
+      "id": "chimeric-composite",
+      "name": "Chimeric composite skeleton",
+      "description": "Bones of several races fused at the joints: elf arms, dragon spine, beast legs, joined by grafts or growth.",
+      "changes": [
+        "mixed bone densities",
+        "fusion seams at shoulders and hips",
+        "extra anchors for foreign parts"
+      ],
+      "effects": [
+        {
+          "type": "rule",
+          "target": "integration",
+          "text": "Joints are weak points until integration rises"
+        }
+      ],
+      "typicalFor": [
+        "homunculus"
+      ]
+    },
+    {
+      "id": "giant-frame",
+      "name": "Giant frame",
+      "description": "Scaled-up skeleton with thick joints to carry the weight.",
+      "changes": [
+        "thick femurs",
+        "reinforced spine"
+      ],
+      "effects": [],
+      "typicalFor": [
+        "giant",
+        "ogre"
+      ]
+    },
+    {
+      "id": "fluid",
+      "name": "Fluid body",
+      "description": "Elemental body with no fixed bones.",
+      "changes": [
+        "no bones; elemental core"
+      ],
+      "effects": [],
+      "typicalFor": [
+        "tide-kin",
+        "ember-kin",
+        "wind-kin"
+      ]
+    }
+  ],
+  "manaLayouts": [
+    {
+      "id": "mana-core-veins",
+      "name": "Mana core and veins",
+      "powerSystem": "classic-mana",
+      "description": "A core behind the sternum sends mana veins along the arms to the palms, down the legs and up to the brow.",
+      "nodes": [
+        {
+          "id": "core",
+          "name": "Mana core",
+          "region": "core",
+          "at": {
+            "x": 0,
+            "y": 0.72,
+            "z": 0.05
+          },
+          "role": "core",
+          "description": "Stores mana."
+        },
+        {
+          "id": "brow",
+          "name": "Brow node",
+          "region": "head",
+          "at": {
+            "x": 0,
+            "y": 0.95,
+            "z": 0.08
+          },
+          "role": "junction",
+          "description": "Focus for mental spells."
+        },
+        {
+          "id": "l-shoulder",
+          "name": "Left shoulder node",
+          "region": "left-arm",
+          "at": {
+            "x": -0.2,
+            "y": 0.8,
+            "z": 0
+          },
+          "role": "junction",
+          "description": "Splits flow to the arm."
+        },
+        {
+          "id": "r-shoulder",
+          "name": "Right shoulder node",
+          "region": "right-arm",
+          "at": {
+            "x": 0.2,
+            "y": 0.8,
+            "z": 0
+          },
+          "role": "junction",
+          "description": "Splits flow to the arm."
+        },
+        {
+          "id": "l-palm",
+          "name": "Left palm",
+          "region": "left-hand",
+          "at": {
+            "x": -0.45,
+            "y": 0.5,
+            "z": 0.05
+          },
+          "role": "outlet",
+          "description": "Main casting outlet."
+        },
+        {
+          "id": "r-palm",
+          "name": "Right palm",
+          "region": "right-hand",
+          "at": {
+            "x": 0.45,
+            "y": 0.5,
+            "z": 0.05
+          },
+          "role": "outlet",
+          "description": "Main casting outlet."
+        },
+        {
+          "id": "navel",
+          "name": "Navel node",
+          "region": "abdomen",
+          "at": {
+            "x": 0,
+            "y": 0.58,
+            "z": 0.06
+          },
+          "role": "junction",
+          "description": "Links core to the legs."
+        },
+        {
+          "id": "l-sole",
+          "name": "Left sole",
+          "region": "left-foot",
+          "at": {
+            "x": -0.1,
+            "y": 0.02,
+            "z": 0.05
+          },
+          "role": "anchor",
+          "description": "Grounds mana; earth casting."
+        },
+        {
+          "id": "r-sole",
+          "name": "Right sole",
+          "region": "right-foot",
+          "at": {
+            "x": 0.1,
+            "y": 0.02,
+            "z": 0.05
+          },
+          "role": "anchor",
+          "description": "Grounds mana; earth casting."
+        }
+      ],
+      "channels": [
+        {
+          "id": "core-to-brow",
+          "from": "core",
+          "to": "brow",
+          "width": 0.4
+        },
+        {
+          "id": "core-to-l-shoulder",
+          "from": "core",
+          "to": "l-shoulder",
+          "width": 0.6
+        },
+        {
+          "id": "core-to-r-shoulder",
+          "from": "core",
+          "to": "r-shoulder",
+          "width": 0.6
+        },
+        {
+          "id": "l-shoulder-to-l-palm",
+          "from": "l-shoulder",
+          "to": "l-palm",
+          "width": 0.55
+        },
+        {
+          "id": "r-shoulder-to-r-palm",
+          "from": "r-shoulder",
+          "to": "r-palm",
+          "width": 0.55
+        },
+        {
+          "id": "core-to-navel",
+          "from": "core",
+          "to": "navel",
+          "width": 0.5
+        },
+        {
+          "id": "navel-to-l-sole",
+          "from": "navel",
+          "to": "l-sole",
+          "width": 0.35
+        },
+        {
+          "id": "navel-to-r-sole",
+          "from": "navel",
+          "to": "r-sole",
+          "width": 0.35
+        }
+      ],
+      "conditions": [
+        {
+          "id": "blocked-vein",
+          "name": "Blocked vein",
+          "description": "A vein is blocked; mana cannot reach that limb.",
+          "effects": [
+            {
+              "type": "rule",
+              "target": "channel",
+              "text": "No casting through the blocked outlet"
+            }
+          ]
+        },
+        {
+          "id": "burned-vein",
+          "name": "Burned vein",
+          "description": "Scarred by overuse.",
+          "effects": [
+            {
+              "type": "rule",
+              "target": "channel",
+              "text": "Throughput -50% on that vein"
+            }
+          ]
+        },
+        {
+          "id": "widened-vein",
+          "name": "Widened vein",
+          "description": "Trained or grafted to carry more.",
+          "effects": [
+            {
+              "type": "rule",
+              "target": "channel",
+              "text": "Throughput +50% on that vein"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meridians",
+      "name": "Meridians and dantians",
+      "powerSystem": "cultivation",
+      "description": "Simplified cultivation map: three dantians, the conception and governing vessels, and the main limb meridians with their key acupoints.",
+      "nodes": [
+        {
+          "id": "lower-dantian",
+          "name": "Lower dantian",
+          "region": "abdomen",
+          "at": {
+            "x": 0,
+            "y": 0.55,
+            "z": 0.05
+          },
+          "role": "reservoir",
+          "description": "Main qi sea."
+        },
+        {
+          "id": "middle-dantian",
+          "name": "Middle dantian",
+          "region": "chest",
+          "at": {
+            "x": 0,
+            "y": 0.73,
+            "z": 0.06
+          },
+          "role": "reservoir",
+          "description": "Qi and emotion."
+        },
+        {
+          "id": "upper-dantian",
+          "name": "Upper dantian",
+          "region": "head",
+          "at": {
+            "x": 0,
+            "y": 0.95,
+            "z": 0.08
+          },
+          "role": "reservoir",
+          "description": "Spirit and insight."
+        },
+        {
+          "id": "baihui",
+          "name": "Crown point",
+          "region": "head",
+          "at": {
+            "x": 0,
+            "y": 1.0,
+            "z": 0
+          },
+          "role": "gate",
+          "description": "Link to heaven."
+        },
+        {
+          "id": "huiyin",
+          "name": "Perineum point",
+          "region": "pelvis",
+          "at": {
+            "x": 0,
+            "y": 0.47,
+            "z": 0
+          },
+          "role": "gate",
+          "description": "Link to earth."
+        },
+        {
+          "id": "laogong-l",
+          "name": "Left palm point",
+          "region": "left-hand",
+          "at": {
+            "x": -0.45,
+            "y": 0.5,
+            "z": 0.05
+          },
+          "role": "outlet",
+          "description": "Releases qi."
+        },
+        {
+          "id": "laogong-r",
+          "name": "Right palm point",
+          "region": "right-hand",
+          "at": {
+            "x": 0.45,
+            "y": 0.5,
+            "z": 0.05
+          },
+          "role": "outlet",
+          "description": "Releases qi."
+        },
+        {
+          "id": "yongquan-l",
+          "name": "Left bubbling spring",
+          "region": "left-foot",
+          "at": {
+            "x": -0.1,
+            "y": 0.02,
+            "z": 0.05
+          },
+          "role": "gate",
+          "description": "Draws earth qi."
+        },
+        {
+          "id": "yongquan-r",
+          "name": "Right bubbling spring",
+          "region": "right-foot",
+          "at": {
+            "x": 0.1,
+            "y": 0.02,
+            "z": 0.05
+          },
+          "role": "gate",
+          "description": "Draws earth qi."
+        },
+        {
+          "id": "dazhui",
+          "name": "Great vertebra",
+          "region": "back",
+          "at": {
+            "x": 0,
+            "y": 0.84,
+            "z": -0.08
+          },
+          "role": "junction",
+          "description": "Yang meeting point."
+        },
+        {
+          "id": "mingmen",
+          "name": "Life gate",
+          "region": "back",
+          "at": {
+            "x": 0,
+            "y": 0.58,
+            "z": -0.08
+          },
+          "role": "junction",
+          "description": "Source of yang qi."
+        },
+        {
+          "id": "shanzhong",
+          "name": "Chest centre",
+          "region": "chest",
+          "at": {
+            "x": 0,
+            "y": 0.74,
+            "z": 0.08
+          },
+          "role": "junction",
+          "description": "Gathers qi of the chest."
+        }
+      ],
+      "channels": [
+        {
+          "id": "lower-dantian-to-middle-dantian",
+          "from": "lower-dantian",
+          "to": "middle-dantian",
+          "width": 0.6,
+          "name": "Conception vessel (lower)"
+        },
+        {
+          "id": "middle-dantian-to-upper-dantian",
+          "from": "middle-dantian",
+          "to": "upper-dantian",
+          "width": 0.5,
+          "name": "Conception vessel (upper)"
+        },
+        {
+          "id": "upper-dantian-to-baihui",
+          "from": "upper-dantian",
+          "to": "baihui",
+          "width": 0.4,
+          "name": "Governing vessel (crown)"
+        },
+        {
+          "id": "huiyin-to-mingmen",
+          "from": "huiyin",
+          "to": "mingmen",
+          "width": 0.5,
+          "name": "Governing vessel (lower back)"
+        },
+        {
+          "id": "mingmen-to-dazhui",
+          "from": "mingmen",
+          "to": "dazhui",
+          "width": 0.5,
+          "name": "Governing vessel (upper back)"
+        },
+        {
+          "id": "dazhui-to-baihui",
+          "from": "dazhui",
+          "to": "baihui",
+          "width": 0.45,
+          "name": "Governing vessel (neck)"
+        },
+        {
+          "id": "lower-dantian-to-huiyin",
+          "from": "lower-dantian",
+          "to": "huiyin",
+          "width": 0.5,
+          "name": "Penetrating vessel"
+        },
+        {
+          "id": "shanzhong-to-laogong-l",
+          "from": "shanzhong",
+          "to": "laogong-l",
+          "width": 0.45,
+          "name": "Lung and heart meridians (left arm)"
+        },
+        {
+          "id": "shanzhong-to-laogong-r",
+          "from": "shanzhong",
+          "to": "laogong-r",
+          "width": 0.45,
+          "name": "Lung and heart meridians (right arm)"
+        },
+        {
+          "id": "middle-dantian-to-shanzhong",
+          "from": "middle-dantian",
+          "to": "shanzhong",
+          "width": 0.5
+        },
+        {
+          "id": "lower-dantian-to-yongquan-l",
+          "from": "lower-dantian",
+          "to": "yongquan-l",
+          "width": 0.45,
+          "name": "Kidney and spleen meridians (left leg)"
+        },
+        {
+          "id": "lower-dantian-to-yongquan-r",
+          "from": "lower-dantian",
+          "to": "yongquan-r",
+          "width": 0.45,
+          "name": "Kidney and spleen meridians (right leg)"
+        }
+      ],
+      "conditions": [
+        {
+          "id": "blocked-meridian",
+          "name": "Blocked meridian",
+          "description": "Impurities block the path.",
+          "effects": [
+            {
+              "type": "rule",
+              "target": "channel",
+              "text": "Techniques using that meridian fail"
+            }
+          ]
+        },
+        {
+          "id": "shattered-meridian",
+          "name": "Shattered meridian",
+          "description": "Destroyed in battle or deviation.",
+          "effects": [
+            {
+              "type": "rule",
+              "target": "channel",
+              "text": "Cultivation crippled until healed"
+            }
+          ]
+        },
+        {
+          "id": "opened-extraordinary",
+          "name": "Opened extraordinary vessel",
+          "description": "A rare vessel opened.",
+          "effects": [
+            {
+              "type": "growth",
+              "target": "cultivation",
+              "mode": "mul",
+              "value": 1.3,
+              "text": "Cultivation speed +30%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seven-gates",
+      "name": "Seven aura gates",
+      "powerSystem": "aura",
+      "description": "Seven gates along the spine; aura rises from the root gate. Each opened gate raises the ceiling.",
+      "nodes": [
+        {
+          "id": "root-gate",
+          "name": "Root gate",
+          "region": "pelvis",
+          "at": {
+            "x": 0,
+            "y": 0.47,
+            "z": -0.02
+          },
+          "role": "gate",
+          "description": "Root gate; opened in order."
+        },
+        {
+          "id": "sacral-gate",
+          "name": "Sacral gate",
+          "region": "abdomen",
+          "at": {
+            "x": 0,
+            "y": 0.55,
+            "z": -0.02
+          },
+          "role": "gate",
+          "description": "Sacral gate; opened in order."
+        },
+        {
+          "id": "solar-gate",
+          "name": "Solar gate",
+          "region": "abdomen",
+          "at": {
+            "x": 0,
+            "y": 0.63,
+            "z": -0.02
+          },
+          "role": "gate",
+          "description": "Solar gate; opened in order."
+        },
+        {
+          "id": "heart-gate",
+          "name": "Heart gate",
+          "region": "chest",
+          "at": {
+            "x": 0,
+            "y": 0.73,
+            "z": -0.02
+          },
+          "role": "gate",
+          "description": "Heart gate; opened in order."
+        },
+        {
+          "id": "throat-gate",
+          "name": "Throat gate",
+          "region": "neck",
+          "at": {
+            "x": 0,
+            "y": 0.86,
+            "z": -0.02
+          },
+          "role": "gate",
+          "description": "Throat gate; opened in order."
+        },
+        {
+          "id": "brow-gate",
+          "name": "Brow gate",
+          "region": "head",
+          "at": {
+            "x": 0,
+            "y": 0.95,
+            "z": -0.02
+          },
+          "role": "gate",
+          "description": "Brow gate; opened in order."
+        },
+        {
+          "id": "crown-gate",
+          "name": "Crown gate",
+          "region": "head",
+          "at": {
+            "x": 0,
+            "y": 1.0,
+            "z": -0.02
+          },
+          "role": "gate",
+          "description": "Crown gate; opened in order."
+        },
+        {
+          "id": "blade-hand",
+          "name": "Sword hand",
+          "region": "right-hand",
+          "at": {
+            "x": 0.45,
+            "y": 0.5,
+            "z": 0.05
+          },
+          "role": "outlet",
+          "description": "Aura flows into the weapon."
+        }
+      ],
+      "channels": [
+        {
+          "id": "root-gate-to-sacral-gate",
+          "from": "root-gate",
+          "to": "sacral-gate",
+          "width": 0.6
+        },
+        {
+          "id": "sacral-gate-to-solar-gate",
+          "from": "sacral-gate",
+          "to": "solar-gate",
+          "width": 0.6
+        },
+        {
+          "id": "solar-gate-to-heart-gate",
+          "from": "solar-gate",
+          "to": "heart-gate",
+          "width": 0.6
+        },
+        {
+          "id": "heart-gate-to-throat-gate",
+          "from": "heart-gate",
+          "to": "throat-gate",
+          "width": 0.6
+        },
+        {
+          "id": "throat-gate-to-brow-gate",
+          "from": "throat-gate",
+          "to": "brow-gate",
+          "width": 0.6
+        },
+        {
+          "id": "brow-gate-to-crown-gate",
+          "from": "brow-gate",
+          "to": "crown-gate",
+          "width": 0.6
+        },
+        {
+          "id": "heart-gate-to-blade-hand",
+          "from": "heart-gate",
+          "to": "blade-hand",
+          "width": 0.55
+        }
+      ],
+      "conditions": [
+        {
+          "id": "closed-gate",
+          "name": "Closed gate",
+          "description": "Not yet opened.",
+          "effects": [
+            {
+              "type": "rule",
+              "target": "gate",
+              "text": "Aura cannot rise past this gate"
+            }
+          ]
+        },
+        {
+          "id": "forced-gate",
+          "name": "Forced gate",
+          "description": "Forced open early.",
+          "effects": [
+            {
+              "type": "rule",
+              "target": "gate",
+              "text": "Power now, damage later"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rune-lines",
+      "name": "Body runes",
+      "powerSystem": "runes-inscription",
+      "description": "Runes inscribed on skin or bone linked into a circuit; a broken line breaks the circuit.",
+      "nodes": [
+        {
+          "id": "sternum-rune",
+          "name": "Sternum rune",
+          "region": "chest",
+          "at": {
+            "x": 0,
+            "y": 0.73,
+            "z": 0.08
+          },
+          "role": "core",
+          "description": "Power rune."
+        },
+        {
+          "id": "l-forearm-rune",
+          "name": "Left forearm rune",
+          "region": "left-arm",
+          "at": {
+            "x": -0.35,
+            "y": 0.6,
+            "z": 0.03
+          },
+          "role": "outlet",
+          "description": "Casting rune."
+        },
+        {
+          "id": "r-forearm-rune",
+          "name": "Right forearm rune",
+          "region": "right-arm",
+          "at": {
+            "x": 0.35,
+            "y": 0.6,
+            "z": 0.03
+          },
+          "role": "outlet",
+          "description": "Casting rune."
+        },
+        {
+          "id": "spine-rune",
+          "name": "Spine rune",
+          "region": "back",
+          "at": {
+            "x": 0,
+            "y": 0.7,
+            "z": -0.08
+          },
+          "role": "junction",
+          "description": "Warding rune."
+        }
+      ],
+      "channels": [
+        {
+          "id": "sternum-rune-to-l-forearm-rune",
+          "from": "sternum-rune",
+          "to": "l-forearm-rune",
+          "width": 0.5
+        },
+        {
+          "id": "sternum-rune-to-r-forearm-rune",
+          "from": "sternum-rune",
+          "to": "r-forearm-rune",
+          "width": 0.5
+        },
+        {
+          "id": "sternum-rune-to-spine-rune",
+          "from": "sternum-rune",
+          "to": "spine-rune",
+          "width": 0.4
+        }
+      ],
+      "conditions": [
+        {
+          "id": "broken-line",
+          "name": "Broken line",
+          "description": "A cut through the line.",
+          "effects": [
+            {
+              "type": "rule",
+              "target": "channel",
+              "text": "Circuit off until repaired"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blood-heart",
+      "name": "Bloodline heart",
+      "powerSystem": "bloodline",
+      "description": "Ancestral blood concentrates in the heart and flows out with the blood; purity shows as glowing vessels.",
+      "nodes": [
+        {
+          "id": "bloodline-heart",
+          "name": "Bloodline heart",
+          "region": "chest",
+          "at": {
+            "x": -0.05,
+            "y": 0.73,
+            "z": 0.04
+          },
+          "role": "core",
+          "description": "Ancestral blood."
+        },
+        {
+          "id": "l-wrist",
+          "name": "Left wrist",
+          "region": "left-hand",
+          "at": {
+            "x": -0.4,
+            "y": 0.52,
+            "z": 0.03
+          },
+          "role": "outlet",
+          "description": "Blood release."
+        },
+        {
+          "id": "r-wrist",
+          "name": "Right wrist",
+          "region": "right-hand",
+          "at": {
+            "x": 0.4,
+            "y": 0.52,
+            "z": 0.03
+          },
+          "role": "outlet",
+          "description": "Blood release."
+        },
+        {
+          "id": "throat",
+          "name": "Throat",
+          "region": "neck",
+          "at": {
+            "x": 0,
+            "y": 0.86,
+            "z": 0.05
+          },
+          "role": "outlet",
+          "description": "Breath and roar."
+        }
+      ],
+      "channels": [
+        {
+          "id": "bloodline-heart-to-l-wrist",
+          "from": "bloodline-heart",
+          "to": "l-wrist",
+          "width": 0.5
+        },
+        {
+          "id": "bloodline-heart-to-r-wrist",
+          "from": "bloodline-heart",
+          "to": "r-wrist",
+          "width": 0.5
+        },
+        {
+          "id": "bloodline-heart-to-throat",
+          "from": "bloodline-heart",
+          "to": "throat",
+          "width": 0.6
+        }
+      ],
+      "conditions": []
+    },
+    {
+      "id": "soul-anchors",
+      "name": "Soul anchors",
+      "powerSystem": "soul-essence",
+      "description": "Seven points where the soul is tied to the body, plus the soul core. A foreign soul must grow into each anchor (integration).",
+      "nodes": [
+        {
+          "id": "soul-core",
+          "name": "Soul core",
+          "region": "soul",
+          "at": {
+            "x": 0,
+            "y": 0.73,
+            "z": 0
+          },
+          "role": "core",
+          "description": "The soul itself."
+        },
+        {
+          "id": "crown-anchor",
+          "name": "Crown anchor",
+          "region": "head",
+          "at": {
+            "x": 0,
+            "y": 1.0,
+            "z": 0.02
+          },
+          "role": "anchor",
+          "description": "Crown anchor: ties soul to body."
+        },
+        {
+          "id": "brow-anchor",
+          "name": "Brow anchor",
+          "region": "head",
+          "at": {
+            "x": 0,
+            "y": 0.95,
+            "z": 0.02
+          },
+          "role": "anchor",
+          "description": "Brow anchor: ties soul to body."
+        },
+        {
+          "id": "throat-anchor",
+          "name": "Throat anchor",
+          "region": "neck",
+          "at": {
+            "x": 0,
+            "y": 0.86,
+            "z": 0.02
+          },
+          "role": "anchor",
+          "description": "Throat anchor: ties soul to body."
+        },
+        {
+          "id": "heart-anchor",
+          "name": "Heart anchor",
+          "region": "chest",
+          "at": {
+            "x": 0,
+            "y": 0.73,
+            "z": 0.02
+          },
+          "role": "anchor",
+          "description": "Heart anchor: ties soul to body."
+        },
+        {
+          "id": "solar-anchor",
+          "name": "Solar anchor",
+          "region": "abdomen",
+          "at": {
+            "x": 0,
+            "y": 0.63,
+            "z": 0.02
+          },
+          "role": "anchor",
+          "description": "Solar anchor: ties soul to body."
+        },
+        {
+          "id": "navel-anchor",
+          "name": "Navel anchor",
+          "region": "abdomen",
+          "at": {
+            "x": 0,
+            "y": 0.56,
+            "z": 0.02
+          },
+          "role": "anchor",
+          "description": "Navel anchor: ties soul to body."
+        },
+        {
+          "id": "root-anchor",
+          "name": "Root anchor",
+          "region": "pelvis",
+          "at": {
+            "x": 0,
+            "y": 0.47,
+            "z": 0.02
+          },
+          "role": "anchor",
+          "description": "Root anchor: ties soul to body."
+        }
+      ],
+      "channels": [
+        {
+          "id": "soul-core-to-crown-anchor",
+          "from": "soul-core",
+          "to": "crown-anchor",
+          "width": 0.5
+        },
+        {
+          "id": "soul-core-to-brow-anchor",
+          "from": "soul-core",
+          "to": "brow-anchor",
+          "width": 0.5
+        },
+        {
+          "id": "soul-core-to-throat-anchor",
+          "from": "soul-core",
+          "to": "throat-anchor",
+          "width": 0.5
+        },
+        {
+          "id": "soul-core-to-heart-anchor",
+          "from": "soul-core",
+          "to": "heart-anchor",
+          "width": 0.5
+        },
+        {
+          "id": "soul-core-to-solar-anchor",
+          "from": "soul-core",
+          "to": "solar-anchor",
+          "width": 0.5
+        },
+        {
+          "id": "soul-core-to-navel-anchor",
+          "from": "soul-core",
+          "to": "navel-anchor",
+          "width": 0.5
+        },
+        {
+          "id": "soul-core-to-root-anchor",
+          "from": "soul-core",
+          "to": "root-anchor",
+          "width": 0.5
+        }
+      ],
+      "conditions": [
+        {
+          "id": "loose-anchor",
+          "name": "Loose anchor",
+          "description": "Soul not yet bound here.",
+          "effects": [
+            {
+              "type": "rule",
+              "target": "integration",
+              "text": "Numbness or loss of control in that region under stress"
+            }
+          ]
+        },
+        {
+          "id": "bound-anchor",
+          "name": "Bound anchor",
+          "description": "Soul fully integrated here.",
+          "effects": [
+            {
+              "type": "rule",
+              "target": "integration",
+              "text": "Full control of that region"
+            }
+          ]
+        },
+        {
+          "id": "foreign-echo",
+          "name": "Foreign echo",
+          "description": "Traces of the body's makers or donors linger.",
+          "effects": [
+            {
+              "type": "rule",
+              "target": "memory",
+              "text": "Flashes of foreign memory or instinct"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "neural-lattice",
+      "name": "Neural lattice",
+      "powerSystem": "psionics",
+      "description": "Psionic patterns in the brain and spine.",
+      "nodes": [
+        {
+          "id": "frontal",
+          "name": "Frontal node",
+          "region": "head",
+          "at": {
+            "x": 0,
+            "y": 0.97,
+            "z": 0.06
+          },
+          "role": "core",
+          "description": "Intent."
+        },
+        {
+          "id": "occipital",
+          "name": "Occipital node",
+          "region": "head",
+          "at": {
+            "x": 0,
+            "y": 0.95,
+            "z": -0.06
+          },
+          "role": "junction",
+          "description": "Perception."
+        },
+        {
+          "id": "brainstem",
+          "name": "Brainstem node",
+          "region": "neck",
+          "at": {
+            "x": 0,
+            "y": 0.88,
+            "z": -0.03
+          },
+          "role": "gate",
+          "description": "Connects to the body."
+        },
+        {
+          "id": "spinal",
+          "name": "Spinal node",
+          "region": "back",
+          "at": {
+            "x": 0,
+            "y": 0.65,
+            "z": -0.07
+          },
+          "role": "junction",
+          "description": "Telekinetic force."
+        }
+      ],
+      "channels": [
+        {
+          "id": "frontal-to-occipital",
+          "from": "frontal",
+          "to": "occipital",
+          "width": 0.5
+        },
+        {
+          "id": "occipital-to-brainstem",
+          "from": "occipital",
+          "to": "brainstem",
+          "width": 0.5
+        },
+        {
+          "id": "brainstem-to-spinal",
+          "from": "brainstem",
+          "to": "spinal",
+          "width": 0.45
+        }
+      ],
+      "conditions": [
+        {
+          "id": "overload",
+          "name": "Overload",
+          "description": "Strain damage.",
+          "effects": [
+            {
+              "type": "rule",
+              "target": "strain",
+              "text": "Nosebleeds, then seizures"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "implant-circuits",
+      "name": "Implant circuits",
+      "powerSystem": "arcane-technology",
+      "description": "Mana circuits in implants: a battery cell in the chest and lines to augmented limbs.",
+      "nodes": [
+        {
+          "id": "cell",
+          "name": "Battery cell",
+          "region": "chest",
+          "at": {
+            "x": 0.05,
+            "y": 0.7,
+            "z": 0.05
+          },
+          "role": "reservoir",
+          "description": "Crystal battery."
+        },
+        {
+          "id": "arm-port",
+          "name": "Arm port",
+          "region": "right-arm",
+          "at": {
+            "x": 0.3,
+            "y": 0.68,
+            "z": 0
+          },
+          "role": "outlet",
+          "description": "Augmented arm."
+        },
+        {
+          "id": "eye-port",
+          "name": "Eye port",
+          "region": "head",
+          "at": {
+            "x": 0.03,
+            "y": 0.95,
+            "z": 0.08
+          },
+          "role": "outlet",
+          "description": "Augmented eye."
+        }
+      ],
+      "channels": [
+        {
+          "id": "cell-to-arm-port",
+          "from": "cell",
+          "to": "arm-port",
+          "width": 0.5
+        },
+        {
+          "id": "cell-to-eye-port",
+          "from": "cell",
+          "to": "eye-port",
+          "width": 0.3
+        }
+      ],
+      "conditions": [
+        {
+          "id": "drained",
+          "name": "Drained cell",
+          "description": "Empty battery.",
+          "effects": [
+            {
+              "type": "rule",
+              "target": "power",
+              "text": "Implants offline"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chimera-grafted",
+      "name": "Chimera grafted network",
+      "powerSystem": "classic-mana",
+      "description": "A constructed body whose channels come from several donor races, joined at graft junctions. Each region carries its donor's kind of energy; junctions are strong but fragile until integrated.",
+      "nodes": [
+        {
+          "id": "vessel-core",
+          "name": "Vessel core",
+          "region": "core",
+          "at": {
+            "x": 0,
+            "y": 0.73,
+            "z": 0.04
+          },
+          "role": "core",
+          "description": "Built core that must be awakened by the soul."
+        },
+        {
+          "id": "head-junction",
+          "name": "Head junction",
+          "region": "neck",
+          "at": {
+            "x": 0,
+            "y": 0.87,
+            "z": 0
+          },
+          "role": "junction",
+          "description": "Joins the head donor's channels."
+        },
+        {
+          "id": "l-arm-junction",
+          "name": "Left arm junction",
+          "region": "left-arm",
+          "at": {
+            "x": -0.2,
+            "y": 0.8,
+            "z": 0
+          },
+          "role": "junction",
+          "description": "Joins the left arm donor."
+        },
+        {
+          "id": "r-arm-junction",
+          "name": "Right arm junction",
+          "region": "right-arm",
+          "at": {
+            "x": 0.2,
+            "y": 0.8,
+            "z": 0
+          },
+          "role": "junction",
+          "description": "Joins the right arm donor."
+        },
+        {
+          "id": "spine-junction",
+          "name": "Spine junction",
+          "region": "back",
+          "at": {
+            "x": 0,
+            "y": 0.62,
+            "z": -0.07
+          },
+          "role": "junction",
+          "description": "Joins the back and tail donors."
+        },
+        {
+          "id": "hip-junction",
+          "name": "Hip junction",
+          "region": "pelvis",
+          "at": {
+            "x": 0,
+            "y": 0.5,
+            "z": 0
+          },
+          "role": "junction",
+          "description": "Joins the leg donor."
+        },
+        {
+          "id": "l-palm-out",
+          "name": "Left palm",
+          "region": "left-hand",
+          "at": {
+            "x": -0.45,
+            "y": 0.5,
+            "z": 0.05
+          },
+          "role": "outlet",
+          "description": "Outlet of the left arm donor's energy."
+        },
+        {
+          "id": "r-palm-out",
+          "name": "Right palm",
+          "region": "right-hand",
+          "at": {
+            "x": 0.45,
+            "y": 0.5,
+            "z": 0.05
+          },
+          "role": "outlet",
+          "description": "Outlet of the right arm donor's energy."
+        },
+        {
+          "id": "tail-out",
+          "name": "Tail tip",
+          "region": "tail",
+          "at": {
+            "x": 0,
+            "y": 0.35,
+            "z": -0.3
+          },
+          "role": "outlet",
+          "description": "If the body has a tail."
+        },
+        {
+          "id": "wing-root",
+          "name": "Wing roots",
+          "region": "wings",
+          "at": {
+            "x": 0,
+            "y": 0.78,
+            "z": -0.1
+          },
+          "role": "outlet",
+          "description": "If the body has wings."
+        }
+      ],
+      "channels": [
+        {
+          "id": "vessel-core-to-head-junction",
+          "from": "vessel-core",
+          "to": "head-junction",
+          "width": 0.4
+        },
+        {
+          "id": "vessel-core-to-l-arm-junction",
+          "from": "vessel-core",
+          "to": "l-arm-junction",
+          "width": 0.6
+        },
+        {
+          "id": "vessel-core-to-r-arm-junction",
+          "from": "vessel-core",
+          "to": "r-arm-junction",
+          "width": 0.6
+        },
+        {
+          "id": "vessel-core-to-spine-junction",
+          "from": "vessel-core",
+          "to": "spine-junction",
+          "width": 0.5
+        },
+        {
+          "id": "spine-junction-to-hip-junction",
+          "from": "spine-junction",
+          "to": "hip-junction",
+          "width": 0.5
+        },
+        {
+          "id": "l-arm-junction-to-l-palm-out",
+          "from": "l-arm-junction",
+          "to": "l-palm-out",
+          "width": 0.55
+        },
+        {
+          "id": "r-arm-junction-to-r-palm-out",
+          "from": "r-arm-junction",
+          "to": "r-palm-out",
+          "width": 0.55
+        },
+        {
+          "id": "spine-junction-to-tail-out",
+          "from": "spine-junction",
+          "to": "tail-out",
+          "width": 0.4
+        },
+        {
+          "id": "spine-junction-to-wing-root",
+          "from": "spine-junction",
+          "to": "wing-root",
+          "width": 0.45
+        }
+      ],
+      "conditions": [
+        {
+          "id": "raw-junction",
+          "name": "Raw junction",
+          "description": "Graft not yet integrated.",
+          "effects": [
+            {
+              "type": "rule",
+              "target": "integration",
+              "text": "Energy leaks and pain when pushing more than half power through"
+            }
+          ]
+        },
+        {
+          "id": "harmonised-junction",
+          "name": "Harmonised junction",
+          "description": "Donor energies now flow together.",
+          "effects": [
+            {
+              "type": "ability",
+              "target": "mixing",
+              "text": "Can mix the donors' energy types in one technique"
+            }
+          ]
+        },
+        {
+          "id": "dormant-core",
+          "name": "Dormant core",
+          "description": "The vessel core has not been awakened.",
+          "effects": [
+            {
+              "type": "rule",
+              "target": "core",
+              "text": "Only donor regions' innate abilities work"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dragon-heart-network",
+      "name": "Dragon heart network",
+      "powerSystem": "bloodline",
+      "description": "A dragon heart feeding a flame gland and the scales.",
+      "nodes": [
+        {
+          "id": "dragon-heart",
+          "name": "Dragon heart",
+          "region": "chest",
+          "at": {
+            "x": -0.03,
+            "y": 0.73,
+            "z": 0.03
+          },
+          "role": "core",
+          "description": "Furnace."
+        },
+        {
+          "id": "flame-gland",
+          "name": "Flame gland",
+          "region": "neck",
+          "at": {
+            "x": 0,
+            "y": 0.86,
+            "z": 0.04
+          },
+          "role": "outlet",
+          "description": "Breath."
+        },
+        {
+          "id": "scale-field",
+          "name": "Scale field",
+          "region": "back",
+          "at": {
+            "x": 0,
+            "y": 0.7,
+            "z": -0.08
+          },
+          "role": "reservoir",
+          "description": "Hardens scales."
+        }
+      ],
+      "channels": [
+        {
+          "id": "dragon-heart-to-flame-gland",
+          "from": "dragon-heart",
+          "to": "flame-gland",
+          "width": 0.7
+        },
+        {
+          "id": "dragon-heart-to-scale-field",
+          "from": "dragon-heart",
+          "to": "scale-field",
+          "width": 0.5
+        }
+      ],
+      "conditions": []
+    }
+  ]
+}

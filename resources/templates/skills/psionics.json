@@ -1,0 +1,675 @@
+{
+  "schemaVersion": 1,
+  "kind": "skills",
+  "system": "psionics",
+  "skills": [
+    {
+      "id": "surface-thought-reading",
+      "name": "Surface Thought Reading",
+      "type": "discipline",
+      "rank": "sensitive",
+      "affinities": [
+        "telepathy"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "low"
+      },
+      "effect": "Hear what someone is thinking right now.",
+      "limits": [
+        "touch or close range"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "deep-probe"
+      ],
+      "tags": []
+    },
+    {
+      "id": "deep-probe",
+      "name": "Deep Probe",
+      "type": "discipline",
+      "rank": "adept-psion",
+      "affinities": [
+        "telepathy"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "high"
+      },
+      "effect": "Read memories.",
+      "limits": [
+        "target feels it"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "surface-thought-reading"
+        ]
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [
+        "memory-editing"
+      ],
+      "tags": []
+    },
+    {
+      "id": "memory-editing",
+      "name": "Memory Editing",
+      "type": "discipline",
+      "rank": "master-psion",
+      "affinities": [
+        "telepathy",
+        "mind"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "very high"
+      },
+      "effect": "Change or remove memories.",
+      "limits": [
+        "leaves gaps"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "deep-probe"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mental-link",
+      "name": "Mental Link",
+      "type": "discipline",
+      "rank": "sensitive",
+      "affinities": [
+        "telepathy"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "low/min"
+      },
+      "effect": "Silent conversation.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [
+        "hive-link"
+      ],
+      "tags": []
+    },
+    {
+      "id": "hive-link",
+      "name": "Hive Link",
+      "type": "discipline",
+      "rank": "psion-overmind",
+      "affinities": [
+        "telepathy"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "high"
+      },
+      "effect": "Link many minds.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "mental-link"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mind-shield",
+      "name": "Mind Shield",
+      "type": "discipline",
+      "rank": "sensitive",
+      "affinities": [
+        "telepathy"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "low"
+      },
+      "effect": "Block mental intrusion.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "lift",
+      "name": "Lift",
+      "type": "discipline",
+      "rank": "sensitive",
+      "affinities": [
+        "telekinesis"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "low"
+      },
+      "effect": "Move small objects.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "force-push"
+      ],
+      "tags": []
+    },
+    {
+      "id": "force-push",
+      "name": "Force Push",
+      "type": "discipline",
+      "rank": "adept-psion",
+      "affinities": [
+        "telekinesis"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "medium"
+      },
+      "effect": "Hurl people and objects.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "lift"
+        ]
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [
+        "crush"
+      ],
+      "tags": []
+    },
+    {
+      "id": "crush",
+      "name": "Crush",
+      "type": "discipline",
+      "rank": "master-psion",
+      "affinities": [
+        "telekinesis"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "high"
+      },
+      "effect": "Crush a vehicle or armour.",
+      "limits": [
+        "strain"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "force-push"
+        ]
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "levitate",
+      "name": "Levitate",
+      "type": "discipline",
+      "rank": "adept-psion",
+      "affinities": [
+        "telekinesis"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "medium/min"
+      },
+      "effect": "Float oneself.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "lift"
+        ]
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "kinetic-barrier",
+      "name": "Kinetic Barrier",
+      "type": "discipline",
+      "rank": "adept-psion",
+      "affinities": [
+        "telekinesis"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "medium"
+      },
+      "effect": "Stop bullets or arrows.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "danger-sense",
+      "name": "Danger Sense",
+      "type": "discipline",
+      "rank": "sensitive",
+      "affinities": [
+        "precognition"
+      ],
+      "effect": "Know a split second before danger.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "awakening"
+      ],
+      "evolvesInto": [
+        "precognitive-dodge"
+      ],
+      "tags": []
+    },
+    {
+      "id": "precognitive-dodge",
+      "name": "Precognitive Dodge",
+      "type": "discipline",
+      "rank": "adept-psion",
+      "affinities": [
+        "precognition"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "low"
+      },
+      "effect": "Dodge attacks you foresee.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "danger-sense"
+        ]
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [
+        "future-sight"
+      ],
+      "tags": []
+    },
+    {
+      "id": "future-sight",
+      "name": "Future Sight",
+      "type": "discipline",
+      "rank": "master-psion",
+      "affinities": [
+        "precognition"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "very high"
+      },
+      "effect": "See possible futures hours or days ahead.",
+      "limits": [
+        "many branches; unreliable"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "precognitive-dodge"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "psychometry",
+      "name": "Psychometry",
+      "type": "discipline",
+      "rank": "sensitive",
+      "affinities": [
+        "precognition"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "low"
+      },
+      "effect": "Read an object's past by touch.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "awakening"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "suggestion",
+      "name": "Suggestion",
+      "type": "discipline",
+      "rank": "sensitive",
+      "affinities": [
+        "mind"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "low"
+      },
+      "effect": "Plant a small idea.",
+      "limits": [
+        "strong wills resist"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [
+        "domination"
+      ],
+      "tags": []
+    },
+    {
+      "id": "domination",
+      "name": "Domination",
+      "type": "discipline",
+      "rank": "master-psion",
+      "affinities": [
+        "mind"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "high"
+      },
+      "effect": "Control a person's actions.",
+      "limits": [
+        "victim remembers"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "suggestion"
+        ]
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "fear-pulse",
+      "name": "Fear Pulse",
+      "type": "discipline",
+      "rank": "adept-psion",
+      "affinities": [
+        "mind"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "medium"
+      },
+      "effect": "Wave of terror.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mind-blade",
+      "name": "Mind Blade",
+      "type": "discipline",
+      "rank": "adept-psion",
+      "affinities": [
+        "mind"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "medium"
+      },
+      "effect": "Psychic weapon that wounds the mind.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "ignite",
+      "name": "Ignite",
+      "type": "discipline",
+      "rank": "sensitive",
+      "affinities": [
+        "pyrokinesis"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "low"
+      },
+      "effect": "Set something on fire.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "awakening"
+      ],
+      "evolvesInto": [
+        "flame-storm-psionic"
+      ],
+      "tags": []
+    },
+    {
+      "id": "flame-storm-psionic",
+      "name": "Flame Storm (Psionic)",
+      "type": "discipline",
+      "rank": "master-psion",
+      "affinities": [
+        "pyrokinesis"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "high"
+      },
+      "effect": "Large fire controlled by thought.",
+      "limits": [
+        "strain"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "ignite"
+        ]
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "meditation-psionic",
+      "name": "Meditation (Psionic)",
+      "type": "skill",
+      "rank": "latent",
+      "affinities": [],
+      "effect": "Restore focus and reduce strain.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "strain-tolerance",
+      "name": "Strain Tolerance",
+      "type": "passive",
+      "rank": "adept-psion",
+      "affinities": [],
+      "effect": "Push further before damage.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "remote-viewing",
+      "name": "Remote Viewing",
+      "type": "discipline",
+      "rank": "master-psion",
+      "affinities": [
+        "precognition"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "high"
+      },
+      "effect": "See a distant place.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "psionic-scream",
+      "name": "Psionic Scream",
+      "type": "discipline",
+      "rank": "adept-psion",
+      "affinities": [
+        "telepathy"
+      ],
+      "cost": {
+        "resource": "focus",
+        "amount": "high"
+      },
+      "effect": "Stun everyone nearby.",
+      "limits": [
+        "hurts allies too"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    }
+  ]
+}

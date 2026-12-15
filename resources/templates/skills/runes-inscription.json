@@ -1,0 +1,738 @@
+{
+  "schemaVersion": 1,
+  "kind": "skills",
+  "system": "runes-inscription",
+  "skills": [
+    {
+      "id": "light-rune",
+      "name": "Light Rune",
+      "type": "inscription",
+      "rank": "scribe",
+      "affinities": [],
+      "cost": {
+        "resource": "charge",
+        "amount": "tiny"
+      },
+      "effect": "A rune that glows for days.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "heat-rune",
+      "name": "Heat Rune",
+      "type": "inscription",
+      "rank": "scribe",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "small"
+      },
+      "effect": "Warms an object.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [
+        "explosive-rune"
+      ],
+      "tags": []
+    },
+    {
+      "id": "explosive-rune",
+      "name": "Explosive Rune",
+      "type": "inscription",
+      "rank": "inscriber",
+      "affinities": [
+        "fire",
+        "release"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "medium"
+      },
+      "effect": "Detonates when triggered.",
+      "limits": [
+        "one use"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "heat-rune"
+        ]
+      },
+      "sources": [
+        "academy",
+        "guild"
+      ],
+      "evolvesInto": [
+        "chain-detonation-array"
+      ],
+      "tags": []
+    },
+    {
+      "id": "chain-detonation-array",
+      "name": "Chain Detonation Array",
+      "type": "inscription",
+      "rank": "array-master",
+      "affinities": [
+        "release"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "high"
+      },
+      "effect": "Linked explosive runes over an area.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "explosive-rune"
+        ]
+      },
+      "sources": [
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "lock-rune",
+      "name": "Lock Rune",
+      "type": "inscription",
+      "rank": "scribe",
+      "affinities": [
+        "binding"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "small"
+      },
+      "effect": "Seals a door or box.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [
+        "sealing-array"
+      ],
+      "tags": []
+    },
+    {
+      "id": "sealing-array",
+      "name": "Sealing Array",
+      "type": "inscription",
+      "rank": "array-master",
+      "affinities": [
+        "binding"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "high"
+      },
+      "effect": "Seals a creature, power or place.",
+      "limits": [
+        "needs a ritual"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "lock-rune"
+        ]
+      },
+      "sources": [
+        "manual"
+      ],
+      "evolvesInto": [
+        "soul-seal"
+      ],
+      "tags": []
+    },
+    {
+      "id": "soul-seal",
+      "name": "Soul Seal",
+      "type": "inscription",
+      "rank": "rune-sage",
+      "affinities": [
+        "binding"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "very high"
+      },
+      "effect": "Seals part of a soul or power inside a person.",
+      "limits": [
+        "ethically fraught"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "sealing-array"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "ward-rune",
+      "name": "Ward Rune",
+      "type": "inscription",
+      "rank": "scribe",
+      "affinities": [
+        "warding"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "small"
+      },
+      "effect": "Small protective field.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [
+        "barrier-array"
+      ],
+      "tags": []
+    },
+    {
+      "id": "barrier-array",
+      "name": "Barrier Array",
+      "type": "inscription",
+      "rank": "array-master",
+      "affinities": [
+        "warding"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "high"
+      },
+      "effect": "Dome barrier over a house or camp.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "ward-rune"
+        ]
+      },
+      "sources": [
+        "academy",
+        "guild"
+      ],
+      "evolvesInto": [
+        "city-ward"
+      ],
+      "tags": []
+    },
+    {
+      "id": "city-ward",
+      "name": "City Ward",
+      "type": "inscription",
+      "rank": "rune-sage",
+      "affinities": [
+        "warding"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "enormous"
+      },
+      "effect": "Protects a city; needs a crystal reactor.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "barrier-array"
+        ]
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "sharpness-rune",
+      "name": "Sharpness Rune",
+      "type": "inscription",
+      "rank": "scribe",
+      "affinities": [
+        "enhancement"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "small"
+      },
+      "effect": "Keeps a blade sharp.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [
+        "weapon-enchantment"
+      ],
+      "tags": []
+    },
+    {
+      "id": "weapon-enchantment",
+      "name": "Weapon Enchantment",
+      "type": "inscription",
+      "rank": "inscriber",
+      "affinities": [
+        "enhancement"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "medium"
+      },
+      "effect": "Permanent weapon effect (flame, frost, speed).",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "sharpness-rune"
+        ]
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "strength-tattoo",
+      "name": "Strength Tattoo",
+      "type": "inscription",
+      "rank": "inscriber",
+      "affinities": [
+        "enhancement"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "self"
+      },
+      "effect": "Rune tattoo that boosts STR when charged.",
+      "limits": [
+        "painful to apply"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "mentor"
+      ],
+      "evolvesInto": [
+        "full-body-rune-circuit"
+      ],
+      "tags": []
+    },
+    {
+      "id": "full-body-rune-circuit",
+      "name": "Full Body Rune Circuit",
+      "type": "inscription",
+      "rank": "rune-sage",
+      "affinities": [
+        "enhancement"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "self"
+      },
+      "effect": "Linked tattoos across the body.",
+      "limits": [
+        "one broken line breaks it"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "strength-tattoo"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "teleport-circle-runic",
+      "name": "Teleport Circle (Runic)",
+      "type": "inscription",
+      "rank": "array-master",
+      "affinities": [
+        "space"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "high"
+      },
+      "effect": "Paired circles for travel.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "storage-rune",
+      "name": "Storage Rune",
+      "type": "inscription",
+      "rank": "array-master",
+      "affinities": [
+        "space"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "medium"
+      },
+      "effect": "Bag larger inside than outside.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "detection-rune",
+      "name": "Detection Rune",
+      "type": "inscription",
+      "rank": "scribe",
+      "affinities": [
+        "warding"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "small"
+      },
+      "effect": "Alarm when crossed.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "illusion-array",
+      "name": "Illusion Array",
+      "type": "inscription",
+      "rank": "array-master",
+      "affinities": [
+        "warding"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "medium"
+      },
+      "effect": "Hides a place behind an illusion.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "gravity-rune",
+      "name": "Gravity Rune",
+      "type": "inscription",
+      "rank": "array-master",
+      "affinities": [
+        "enhancement"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "medium"
+      },
+      "effect": "Changes weight of an object.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "golem-animation-rune",
+      "name": "Golem Animation Rune",
+      "type": "inscription",
+      "rank": "rune-sage",
+      "affinities": [
+        "enhancement"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "very high"
+      },
+      "effect": "Animates a body of stone or metal.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "rune-reading",
+      "name": "Rune Reading",
+      "type": "skill",
+      "rank": "scribe",
+      "affinities": [],
+      "effect": "Read and analyse runes and arrays.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [
+        "array-breaking"
+      ],
+      "tags": []
+    },
+    {
+      "id": "array-breaking",
+      "name": "Array Breaking",
+      "type": "skill",
+      "rank": "inscriber",
+      "affinities": [],
+      "effect": "Disarm or break enemy arrays.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "rune-reading"
+        ]
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "air-writing",
+      "name": "Air Writing",
+      "type": "skill",
+      "rank": "rune-sage",
+      "affinities": [],
+      "cost": {
+        "resource": "charge",
+        "amount": "self"
+      },
+      "effect": "Write runes in the air without a surface.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [
+        "law-rune"
+      ],
+      "tags": []
+    },
+    {
+      "id": "law-rune",
+      "name": "Law Rune",
+      "type": "inscription",
+      "rank": "world-scribe",
+      "affinities": [],
+      "cost": {
+        "resource": "charge",
+        "amount": "immense"
+      },
+      "effect": "Inscribe a law of reality into an area.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "air-writing"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mana-ink-recipe",
+      "name": "Mana Ink Recipe",
+      "type": "skill",
+      "rank": "scribe",
+      "affinities": [],
+      "cost": {
+        "resource": "materials",
+        "amount": "common"
+      },
+      "effect": "Make basic rune ink.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "rune-ritual-binding-contract",
+      "name": "Rune Ritual: Binding Contract",
+      "type": "ritual",
+      "rank": "array-master",
+      "affinities": [
+        "binding"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "medium"
+      },
+      "effect": "Magical contract that punishes breakers.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "self-charging-rune",
+      "name": "Self-Charging Rune",
+      "type": "passive",
+      "rank": "array-master",
+      "affinities": [],
+      "effect": "Runes draw ambient energy slowly.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "rune-bomb-arrows",
+      "name": "Rune Bomb Arrows",
+      "type": "inscription",
+      "rank": "inscriber",
+      "affinities": [
+        "release"
+      ],
+      "cost": {
+        "resource": "charge",
+        "amount": "small each"
+      },
+      "effect": "Arrows with explosive runes.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "explosive-rune"
+        ]
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    }
+  ]
+}

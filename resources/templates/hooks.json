@@ -1,0 +1,589 @@
+{
+  "schemaVersion": 1,
+  "kind": "hooks",
+  "hooks": [
+    {
+      "id": "hidden-inheritance",
+      "name": "Hidden inheritance",
+      "scale": "personal",
+      "premise": "An ancient master's legacy waits in a cave, ruin or ring.",
+      "needs": [
+        "ruins or wilds nearby"
+      ],
+      "growth": "A technique or treasure far above the MC's rank",
+      "risk": "Others hunt the same legacy",
+      "fitsPowerSystems": [
+        "cultivation",
+        "classic-mana",
+        "runes-inscription"
+      ],
+      "tags": [
+        "treasure"
+      ]
+    },
+    {
+      "id": "academy-entrance",
+      "name": "Academy entrance",
+      "scale": "local",
+      "premise": "An academy or sect holds entrance exams.",
+      "needs": [
+        "academy or sect in reach"
+      ],
+      "growth": "Training, resources, rivals",
+      "risk": "Humiliation, enemies among nobles",
+      "fitsPowerSystems": [
+        "classic-mana",
+        "cultivation"
+      ],
+      "tags": [
+        "institution"
+      ]
+    },
+    {
+      "id": "tournament",
+      "name": "Tournament",
+      "scale": "regional",
+      "premise": "A tournament offers prizes and fame.",
+      "needs": [
+        "city or sect"
+      ],
+      "growth": "Fame, prize, sponsors",
+      "risk": "Injury, revealing secrets",
+      "fitsPowerSystems": [],
+      "tags": [
+        "competition"
+      ]
+    },
+    {
+      "id": "dungeon-break",
+      "name": "Dungeon break",
+      "scale": "local",
+      "premise": "A dungeon overflows into a town.",
+      "needs": [
+        "dungeon near a settlement"
+      ],
+      "growth": "Levels, loot, reputation",
+      "risk": "Death, blame",
+      "fitsPowerSystems": [
+        "litrpg-system"
+      ],
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "secret-realm-opening",
+      "name": "Secret realm opening",
+      "scale": "regional",
+      "premise": "A pocket world opens for a short time.",
+      "needs": [
+        "cosmology with pocket realms"
+      ],
+      "growth": "Treasures, insights",
+      "risk": "Time limit, rivals",
+      "fitsPowerSystems": [
+        "cultivation"
+      ],
+      "tags": [
+        "exploration"
+      ]
+    },
+    {
+      "id": "monster-tide",
+      "name": "Monster tide",
+      "scale": "regional",
+      "premise": "Monsters surge from a rich-mana zone.",
+      "needs": [
+        "high energy density zone"
+      ],
+      "growth": "Mass XP or cores, heroism",
+      "risk": "Overwhelming numbers",
+      "fitsPowerSystems": [],
+      "tags": [
+        "war"
+      ]
+    },
+    {
+      "id": "noble-patron",
+      "name": "Noble patron",
+      "scale": "local",
+      "premise": "A noble offers sponsorship.",
+      "needs": [
+        "noble house nearby"
+      ],
+      "growth": "Money, status, protection",
+      "risk": "Becoming a pawn",
+      "fitsPowerSystems": [],
+      "tags": [
+        "politics"
+      ]
+    },
+    {
+      "id": "succession-crisis",
+      "name": "Succession crisis",
+      "scale": "regional",
+      "premise": "A ruler dies without a clear heir.",
+      "needs": [
+        "monarchy"
+      ],
+      "growth": "Influence, rewards from the winner",
+      "risk": "Backing the loser",
+      "fitsPowerSystems": [],
+      "tags": [
+        "politics"
+      ]
+    },
+    {
+      "id": "war-on-the-border",
+      "name": "War on the border",
+      "scale": "regional",
+      "premise": "Two polities go to war.",
+      "needs": [
+        "two hostile polities"
+      ],
+      "growth": "Military rank, battle experience",
+      "risk": "Death, moral damage",
+      "fitsPowerSystems": [
+        "aura"
+      ],
+      "tags": [
+        "war"
+      ]
+    },
+    {
+      "id": "contract-offer",
+      "name": "Contract offer",
+      "scale": "personal",
+      "premise": "A spirit or demon offers a contract.",
+      "needs": [
+        "spirits or fiends exist"
+      ],
+      "growth": "A powerful partner",
+      "risk": "The price",
+      "fitsPowerSystems": [
+        "contracts-summoning"
+      ],
+      "tags": [
+        "bargain"
+      ]
+    },
+    {
+      "id": "bloodline-awakening-trigger",
+      "name": "Bloodline awakening trigger",
+      "scale": "personal",
+      "premise": "A place or relic resonates with the MC's blood.",
+      "needs": [
+        "ancestral site"
+      ],
+      "growth": "Bloodline power",
+      "risk": "Losing control, being hunted",
+      "fitsPowerSystems": [
+        "bloodline"
+      ],
+      "tags": [
+        "transformation"
+      ]
+    },
+    {
+      "id": "forbidden-library",
+      "name": "Forbidden library",
+      "scale": "local",
+      "premise": "Forbidden knowledge in an academy or ruin.",
+      "needs": [
+        "academy or ruins"
+      ],
+      "growth": "Unique spells or techniques",
+      "risk": "Expulsion, corruption",
+      "fitsPowerSystems": [
+        "classic-mana",
+        "runes-inscription"
+      ],
+      "tags": [
+        "knowledge"
+      ]
+    },
+    {
+      "id": "rare-ingredient",
+      "name": "Rare ingredient",
+      "scale": "regional",
+      "premise": "A once-a-century herb or beast appears.",
+      "needs": [
+        "rich biome"
+      ],
+      "growth": "Breakthrough materials",
+      "risk": "Competition",
+      "fitsPowerSystems": [
+        "alchemy-ingestion",
+        "cultivation"
+      ],
+      "tags": [
+        "treasure"
+      ]
+    },
+    {
+      "id": "guild-rank-exam",
+      "name": "Guild rank exam",
+      "scale": "local",
+      "premise": "The MC can rank up in a guild.",
+      "needs": [
+        "guild"
+      ],
+      "growth": "Access to better quests",
+      "risk": "Failure, rivals",
+      "fitsPowerSystems": [],
+      "tags": [
+        "institution"
+      ]
+    },
+    {
+      "id": "rescue-mission",
+      "name": "Rescue mission",
+      "scale": "local",
+      "premise": "Someone important is kidnapped.",
+      "needs": [
+        "enemies with motive"
+      ],
+      "growth": "Allies, gratitude",
+      "risk": "Trap",
+      "fitsPowerSystems": [],
+      "tags": [
+        "quest"
+      ]
+    },
+    {
+      "id": "lost-city",
+      "name": "Lost city",
+      "scale": "regional",
+      "premise": "Map to a lost city surfaces.",
+      "needs": [
+        "ancient civilisation"
+      ],
+      "growth": "Ancient tech or magic",
+      "risk": "Guardians, curses",
+      "fitsPowerSystems": [
+        "arcane-technology",
+        "runes-inscription"
+      ],
+      "tags": [
+        "exploration"
+      ]
+    },
+    {
+      "id": "plague",
+      "name": "Plague",
+      "scale": "regional",
+      "premise": "A disease spreads.",
+      "needs": [
+        "towns"
+      ],
+      "growth": "Healing fame, alchemy breakthroughs",
+      "risk": "Infection",
+      "fitsPowerSystems": [
+        "alchemy-ingestion",
+        "divine"
+      ],
+      "tags": [
+        "crisis"
+      ]
+    },
+    {
+      "id": "heretic-hunt",
+      "name": "Heretic hunt",
+      "scale": "regional",
+      "premise": "The church hunts people like the MC.",
+      "needs": [
+        "theocracy or inquisition"
+      ],
+      "growth": "Allies among the hunted",
+      "risk": "Capture",
+      "fitsPowerSystems": [
+        "divine"
+      ],
+      "tags": [
+        "persecution"
+      ]
+    },
+    {
+      "id": "makers-return",
+      "name": "Makers return",
+      "scale": "personal",
+      "premise": "Whoever built the MC's body comes to reclaim it.",
+      "needs": [
+        "vessel makers organisation"
+      ],
+      "growth": "Answers about the body, upgrades",
+      "risk": "Losing the body",
+      "fitsPowerSystems": [
+        "soul-essence"
+      ],
+      "tags": [
+        "chimera"
+      ]
+    },
+    {
+      "id": "donor-kin",
+      "name": "Donor kin",
+      "scale": "personal",
+      "premise": "Relatives of a body donor recognise a part of the MC (eyes, arm, blood).",
+      "needs": [
+        "donor races exist"
+      ],
+      "growth": "Family, bloodline secrets",
+      "risk": "Revenge, claims on the body",
+      "fitsPowerSystems": [
+        "soul-essence",
+        "bloodline"
+      ],
+      "tags": [
+        "chimera"
+      ]
+    },
+    {
+      "id": "integration-trial",
+      "name": "Integration trial",
+      "scale": "personal",
+      "premise": "A place or rite can harmonise body and soul quickly.",
+      "needs": [
+        "soul-centred world or temple"
+      ],
+      "growth": "Big integration jump",
+      "risk": "Soul damage if failed",
+      "fitsPowerSystems": [
+        "soul-essence"
+      ],
+      "tags": [
+        "chimera",
+        "integration"
+      ]
+    },
+    {
+      "id": "race-homeland-visit",
+      "name": "Race homeland visit",
+      "scale": "regional",
+      "premise": "The MC travels to the homeland of one of their body's races.",
+      "needs": [
+        "race homeland on the map"
+      ],
+      "growth": "Training in that race's gifts",
+      "risk": "Rejection as an abomination",
+      "fitsPowerSystems": [],
+      "tags": [
+        "chimera",
+        "identity"
+      ]
+    },
+    {
+      "id": "first-contact",
+      "name": "First contact",
+      "scale": "world",
+      "premise": "A new race, world or star empire arrives.",
+      "needs": [
+        "multiverse or cosmic cosmology"
+      ],
+      "growth": "New powers and markets",
+      "risk": "Invasion",
+      "fitsPowerSystems": [
+        "arcane-technology",
+        "litrpg-system"
+      ],
+      "tags": [
+        "cosmic"
+      ]
+    },
+    {
+      "id": "ascension",
+      "name": "Ascension",
+      "scale": "cosmic",
+      "premise": "The MC can leave for a higher realm.",
+      "needs": [
+        "layered cosmology"
+      ],
+      "growth": "New stage of the story",
+      "risk": "Starting at the bottom again",
+      "fitsPowerSystems": [
+        "cultivation"
+      ],
+      "tags": [
+        "arc-transition"
+      ]
+    },
+    {
+      "id": "gate-network",
+      "name": "Gate network",
+      "scale": "world",
+      "premise": "An ancient gate network reactivates.",
+      "needs": [
+        "gates in the world"
+      ],
+      "growth": "Travel, trade, power",
+      "risk": "What comes through",
+      "fitsPowerSystems": [
+        "arcane-technology",
+        "classic-mana"
+      ],
+      "tags": [
+        "exploration"
+      ]
+    },
+    {
+      "id": "gods-quest",
+      "name": "God's quest",
+      "scale": "world",
+      "premise": "A god offers a quest.",
+      "needs": [
+        "active gods"
+      ],
+      "growth": "Divine favour",
+      "risk": "Becoming a pawn of gods",
+      "fitsPowerSystems": [
+        "divine"
+      ],
+      "tags": [
+        "divine"
+      ]
+    },
+    {
+      "id": "kingdom-building",
+      "name": "Kingdom building",
+      "scale": "regional",
+      "premise": "The MC is granted or takes land.",
+      "needs": [
+        "frontier or fief"
+      ],
+      "growth": "Base, followers, resources",
+      "risk": "Administration, enemies",
+      "fitsPowerSystems": [],
+      "tags": [
+        "base-building"
+      ]
+    },
+    {
+      "id": "apprentice",
+      "name": "Apprentice",
+      "scale": "personal",
+      "premise": "The MC gains a student or follower.",
+      "needs": [
+        "someone who needs a teacher"
+      ],
+      "growth": "Loyalty, legacy",
+      "risk": "Protecting them",
+      "fitsPowerSystems": [],
+      "tags": [
+        "relationship"
+      ]
+    },
+    {
+      "id": "rivals-rise",
+      "name": "Rival's rise",
+      "scale": "personal",
+      "premise": "A rival gains a big advantage.",
+      "needs": [
+        "rival character"
+      ],
+      "growth": "Motivation to grow",
+      "risk": "Humiliation",
+      "fitsPowerSystems": [],
+      "tags": [
+        "rivalry"
+      ]
+    },
+    {
+      "id": "mana-catastrophe",
+      "name": "Mana catastrophe",
+      "scale": "world",
+      "premise": "Mana density shifts across the world.",
+      "needs": [
+        "magical world"
+      ],
+      "growth": "New zones, new powers",
+      "risk": "Collapse of old order",
+      "fitsPowerSystems": [
+        "classic-mana",
+        "cultivation"
+      ],
+      "tags": [
+        "crisis"
+      ]
+    },
+    {
+      "id": "auction",
+      "name": "Auction",
+      "scale": "local",
+      "premise": "An auction sells rare items.",
+      "needs": [
+        "city"
+      ],
+      "growth": "Treasures",
+      "risk": "Robbery after winning",
+      "fitsPowerSystems": [],
+      "tags": [
+        "treasure"
+      ]
+    },
+    {
+      "id": "escort-job",
+      "name": "Escort job",
+      "scale": "local",
+      "premise": "Escort a caravan or noble.",
+      "needs": [
+        "trade routes"
+      ],
+      "growth": "Pay, travel, contacts",
+      "risk": "Bandits, betrayal",
+      "fitsPowerSystems": [],
+      "tags": [
+        "quest"
+      ]
+    },
+    {
+      "id": "beast-taming",
+      "name": "Beast taming",
+      "scale": "local",
+      "premise": "A young beast can be bonded.",
+      "needs": [
+        "beast habitat"
+      ],
+      "growth": "Companion",
+      "risk": "The parent",
+      "fitsPowerSystems": [
+        "contracts-summoning",
+        "cultivation"
+      ],
+      "tags": [
+        "companion"
+      ]
+    },
+    {
+      "id": "spirit-vein-discovery",
+      "name": "Spirit vein discovery",
+      "scale": "regional",
+      "premise": "A new energy-rich site is found.",
+      "needs": [
+        "rich energy zone"
+      ],
+      "growth": "Faster growth",
+      "risk": "Factions fight over it",
+      "fitsPowerSystems": [
+        "cultivation"
+      ],
+      "tags": [
+        "resource"
+      ]
+    },
+    {
+      "id": "curse",
+      "name": "Curse",
+      "scale": "personal",
+      "premise": "The MC or a friend is cursed.",
+      "needs": [
+        "curses exist"
+      ],
+      "growth": "Quest for a cure, new knowledge",
+      "risk": "Death",
+      "fitsPowerSystems": [],
+      "tags": [
+        "crisis"
+      ]
+    }
+  ]
+}
