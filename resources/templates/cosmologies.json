@@ -1,0 +1,681 @@
+{
+  "schemaVersion": 1,
+  "kind": "cosmologies",
+  "cosmologies": [
+    {
+      "id": "single-world",
+      "name": "Single world with heavens and hells",
+      "description": "One material world; gods above, demons below, the dead pass on.",
+      "layers": [
+        {
+          "id": "heavens",
+          "name": "Heavens",
+          "kind": "heaven",
+          "description": "Realm of gods and the blessed dead.",
+          "laws": [
+            "gods-need-faith"
+          ],
+          "inhabitants": [
+            "gods",
+            "angels"
+          ]
+        },
+        {
+          "id": "mortal-world",
+          "name": "Mortal world",
+          "kind": "material",
+          "description": "Where the story happens.",
+          "laws": [
+            "standard-gravity"
+          ],
+          "inhabitants": [
+            "all mortal races"
+          ]
+        },
+        {
+          "id": "hells",
+          "name": "Hells",
+          "kind": "hell",
+          "description": "Realm of demons and the damned.",
+          "laws": [],
+          "inhabitants": [
+            "demons"
+          ]
+        },
+        {
+          "id": "underworld",
+          "name": "Underworld",
+          "kind": "underworld",
+          "description": "Where most dead souls go.",
+          "laws": [
+            "afterlife-exists"
+          ],
+          "inhabitants": [
+            "the dead"
+          ]
+        }
+      ],
+      "connections": [
+        {
+          "from": "mortal-world",
+          "to": "heavens",
+          "via": "prayer, saints, death of the righteous",
+          "twoWay": false
+        },
+        {
+          "from": "mortal-world",
+          "to": "hells",
+          "via": "summoning circles, rifts",
+          "twoWay": true
+        },
+        {
+          "from": "mortal-world",
+          "to": "underworld",
+          "via": "death; rare living descents",
+          "twoWay": true
+        }
+      ],
+      "fitsPowerSystems": [
+        "divine",
+        "classic-mana",
+        "contracts-summoning"
+      ],
+      "storyHooks": [
+        "A rift to the hells opens",
+        "A living hero descends to the underworld"
+      ]
+    },
+    {
+      "id": "layered-realms",
+      "name": "Layered cultivation realms",
+      "description": "Lower, middle and upper realms stacked; ascension moves cultivators up; each realm has denser qi.",
+      "layers": [
+        {
+          "id": "lower-realm",
+          "name": "Lower realm",
+          "kind": "realm",
+          "description": "Mortal realm with thin qi.",
+          "laws": [
+            "heavenly-tribulation"
+          ],
+          "inhabitants": [
+            "mortals",
+            "young cultivators"
+          ]
+        },
+        {
+          "id": "middle-realm",
+          "name": "Middle realm",
+          "kind": "realm",
+          "description": "Richer qi; ancient sects.",
+          "laws": [],
+          "inhabitants": [
+            "ascended cultivators"
+          ]
+        },
+        {
+          "id": "upper-realm",
+          "name": "Upper realm",
+          "kind": "realm",
+          "description": "Immortals and dao lords.",
+          "laws": [],
+          "inhabitants": [
+            "immortals"
+          ]
+        },
+        {
+          "id": "secret-realms",
+          "name": "Secret realms",
+          "kind": "pocket",
+          "description": "Small worlds that open periodically.",
+          "laws": [
+            "time-flows-differently"
+          ],
+          "inhabitants": [
+            "guardians",
+            "treasures"
+          ]
+        }
+      ],
+      "connections": [
+        {
+          "from": "lower-realm",
+          "to": "middle-realm",
+          "via": "ascension after tribulation",
+          "twoWay": false
+        },
+        {
+          "from": "middle-realm",
+          "to": "upper-realm",
+          "via": "immortal ascension",
+          "twoWay": false
+        },
+        {
+          "from": "lower-realm",
+          "to": "secret-realms",
+          "via": "openings every few decades",
+          "twoWay": true
+        }
+      ],
+      "fitsPowerSystems": [
+        "cultivation",
+        "alchemy-ingestion"
+      ],
+      "storyHooks": [
+        "Ascending to find a much harsher world",
+        "A secret realm opening"
+      ]
+    },
+    {
+      "id": "elemental-planes",
+      "name": "Material plane with elemental and astral planes",
+      "description": "Classic plane wheel: elemental planes, a spirit or astral plane, a shadow mirror.",
+      "layers": [
+        {
+          "id": "material",
+          "name": "Material plane",
+          "kind": "material",
+          "description": "The main world.",
+          "laws": [],
+          "inhabitants": []
+        },
+        {
+          "id": "fire-plane",
+          "name": "Plane of Fire",
+          "kind": "plane",
+          "description": "Endless flame.",
+          "laws": [],
+          "inhabitants": [
+            "fire elementals"
+          ]
+        },
+        {
+          "id": "water-plane",
+          "name": "Plane of Water",
+          "kind": "plane",
+          "description": "Endless ocean.",
+          "laws": [],
+          "inhabitants": [
+            "water elementals"
+          ]
+        },
+        {
+          "id": "earth-plane",
+          "name": "Plane of Earth",
+          "kind": "plane",
+          "description": "Endless stone.",
+          "laws": [],
+          "inhabitants": [
+            "earth elementals"
+          ]
+        },
+        {
+          "id": "air-plane",
+          "name": "Plane of Air",
+          "kind": "plane",
+          "description": "Endless sky.",
+          "laws": [],
+          "inhabitants": [
+            "air elementals"
+          ]
+        },
+        {
+          "id": "astral",
+          "name": "Astral sea",
+          "kind": "plane",
+          "description": "Silver void of thought and souls.",
+          "laws": [],
+          "inhabitants": [
+            "spirits",
+            "dreamers"
+          ]
+        },
+        {
+          "id": "shadow",
+          "name": "Shadow mirror",
+          "kind": "mirror",
+          "description": "A dark reflection of the material plane.",
+          "laws": [],
+          "inhabitants": [
+            "shades"
+          ]
+        },
+        {
+          "id": "feywild",
+          "name": "Fey realm",
+          "kind": "mirror",
+          "description": "Bright, wild reflection; time flows oddly.",
+          "laws": [
+            "time-flows-differently"
+          ],
+          "inhabitants": [
+            "fey"
+          ]
+        }
+      ],
+      "connections": [
+        {
+          "from": "material",
+          "to": "fire-plane",
+          "via": "volcanic rifts",
+          "twoWay": true
+        },
+        {
+          "from": "material",
+          "to": "water-plane",
+          "via": "deep trenches",
+          "twoWay": true
+        },
+        {
+          "from": "material",
+          "to": "earth-plane",
+          "via": "deep caves",
+          "twoWay": true
+        },
+        {
+          "from": "material",
+          "to": "air-plane",
+          "via": "storm eyes",
+          "twoWay": true
+        },
+        {
+          "from": "material",
+          "to": "astral",
+          "via": "dreams, projection",
+          "twoWay": true
+        },
+        {
+          "from": "material",
+          "to": "shadow",
+          "via": "dark places",
+          "twoWay": true
+        },
+        {
+          "from": "material",
+          "to": "feywild",
+          "via": "fairy rings",
+          "twoWay": true
+        }
+      ],
+      "fitsPowerSystems": [
+        "classic-mana",
+        "contracts-summoning",
+        "soul-essence"
+      ],
+      "storyHooks": [
+        "Elemental invasion",
+        "Lost in the fey realm for a year that is a century outside"
+      ]
+    },
+    {
+      "id": "multiverse-gates",
+      "name": "Multiverse with gates",
+      "description": "Many worlds linked by gates; some worlds are integrated by a System, others not.",
+      "layers": [
+        {
+          "id": "home-world",
+          "name": "Home world",
+          "kind": "material",
+          "description": "Where the MC starts.",
+          "laws": [],
+          "inhabitants": []
+        },
+        {
+          "id": "other-worlds",
+          "name": "Other worlds",
+          "kind": "material",
+          "description": "Countless worlds of all kinds.",
+          "laws": [],
+          "inhabitants": []
+        },
+        {
+          "id": "between",
+          "name": "The Between",
+          "kind": "void",
+          "description": "Space between worlds.",
+          "laws": [],
+          "inhabitants": [
+            "void beasts"
+          ]
+        },
+        {
+          "id": "nexus",
+          "name": "Nexus",
+          "kind": "pocket",
+          "description": "A hub where gates meet.",
+          "laws": [],
+          "inhabitants": [
+            "traders",
+            "guardians"
+          ]
+        }
+      ],
+      "connections": [
+        {
+          "from": "home-world",
+          "to": "nexus",
+          "via": "gates",
+          "twoWay": true
+        },
+        {
+          "from": "nexus",
+          "to": "other-worlds",
+          "via": "gates",
+          "twoWay": true
+        },
+        {
+          "from": "between",
+          "to": "other-worlds",
+          "via": "rifts",
+          "twoWay": true
+        }
+      ],
+      "fitsPowerSystems": [
+        "litrpg-system",
+        "arcane-technology",
+        "classic-mana"
+      ],
+      "storyHooks": [
+        "The home world joins the multiverse",
+        "War between integrated worlds"
+      ]
+    },
+    {
+      "id": "tower-world",
+      "name": "Tower or dungeon world",
+      "description": "Reality is a tower or dungeon of floors; each floor is a world.",
+      "layers": [
+        {
+          "id": "floor-1",
+          "name": "Floor 1",
+          "kind": "floor",
+          "description": "Starting floor.",
+          "laws": [],
+          "inhabitants": []
+        },
+        {
+          "id": "floor-n",
+          "name": "Higher floors",
+          "kind": "floor",
+          "description": "Each floor a new world with harder rules.",
+          "laws": [],
+          "inhabitants": []
+        },
+        {
+          "id": "summit",
+          "name": "Summit",
+          "kind": "pocket",
+          "description": "Rumoured goal.",
+          "laws": [],
+          "inhabitants": []
+        }
+      ],
+      "connections": [
+        {
+          "from": "floor-1",
+          "to": "floor-n",
+          "via": "clearing a floor",
+          "twoWay": false
+        },
+        {
+          "from": "floor-n",
+          "to": "summit",
+          "via": "unknown",
+          "twoWay": false
+        }
+      ],
+      "fitsPowerSystems": [
+        "litrpg-system",
+        "aura",
+        "classic-mana"
+      ],
+      "storyHooks": [
+        "Climbers' guilds",
+        "A floor that rewrites the rules"
+      ]
+    },
+    {
+      "id": "world-tree",
+      "name": "World tree cosmos",
+      "description": "Realms hang on the branches and roots of a cosmic tree.",
+      "layers": [
+        {
+          "id": "canopy",
+          "name": "Canopy realms",
+          "kind": "realm",
+          "description": "Realms of gods and light.",
+          "laws": [],
+          "inhabitants": []
+        },
+        {
+          "id": "trunk",
+          "name": "Trunk world",
+          "kind": "material",
+          "description": "Mortal realms.",
+          "laws": [],
+          "inhabitants": []
+        },
+        {
+          "id": "roots",
+          "name": "Root realms",
+          "kind": "underworld",
+          "description": "Realms of the dead and giants.",
+          "laws": [],
+          "inhabitants": []
+        }
+      ],
+      "connections": [
+        {
+          "from": "trunk",
+          "to": "canopy",
+          "via": "climbing the tree, rainbow bridges",
+          "twoWay": true
+        },
+        {
+          "from": "trunk",
+          "to": "roots",
+          "via": "descending wells",
+          "twoWay": true
+        }
+      ],
+      "fitsPowerSystems": [
+        "runes-inscription",
+        "divine",
+        "bloodline"
+      ],
+      "storyHooks": [
+        "The tree is dying"
+      ]
+    },
+    {
+      "id": "dream-and-waking",
+      "name": "Dream and waking",
+      "description": "A shared dream world mirrors the waking one; changes in one echo in the other.",
+      "layers": [
+        {
+          "id": "waking",
+          "name": "Waking world",
+          "kind": "material",
+          "description": "Physical world.",
+          "laws": [],
+          "inhabitants": []
+        },
+        {
+          "id": "dream",
+          "name": "Dreamlands",
+          "kind": "dream",
+          "description": "Shared dream world.",
+          "laws": [
+            "belief-shapes-reality"
+          ],
+          "inhabitants": [
+            "dream beings"
+          ]
+        }
+      ],
+      "connections": [
+        {
+          "from": "waking",
+          "to": "dream",
+          "via": "sleep",
+          "twoWay": true
+        }
+      ],
+      "fitsPowerSystems": [
+        "psionics",
+        "soul-essence"
+      ],
+      "storyHooks": [
+        "Someone is killing people in their dreams"
+      ]
+    },
+    {
+      "id": "cosmic-sky",
+      "name": "Cosmic sky (stars, galaxies, gods among stars)",
+      "description": "A real-scale universe of galaxies where magic or cultivation reaches the stars; empires span systems.",
+      "layers": [
+        {
+          "id": "universe",
+          "name": "Material universe",
+          "kind": "material",
+          "description": "Galaxies and stars.",
+          "laws": [
+            "speed-of-light-limit"
+          ],
+          "inhabitants": []
+        },
+        {
+          "id": "star-sea",
+          "name": "Star sea",
+          "kind": "plane",
+          "description": "A faster-than-light layer used for travel.",
+          "laws": [
+            "space-can-be-folded"
+          ],
+          "inhabitants": []
+        },
+        {
+          "id": "god-realm",
+          "name": "Divine realm",
+          "kind": "heaven",
+          "description": "Above the universe.",
+          "laws": [],
+          "inhabitants": []
+        }
+      ],
+      "connections": [
+        {
+          "from": "universe",
+          "to": "star-sea",
+          "via": "warp, star gates",
+          "twoWay": true
+        },
+        {
+          "from": "universe",
+          "to": "god-realm",
+          "via": "ascension",
+          "twoWay": false
+        }
+      ],
+      "fitsPowerSystems": [
+        "cultivation",
+        "arcane-technology",
+        "litrpg-system"
+      ],
+      "storyHooks": [
+        "Star-spanning sects",
+        "A galactic empire's collapse"
+      ]
+    },
+    {
+      "id": "flat-world",
+      "name": "Flat world under a dome",
+      "description": "A disc world under a sky dome; the edge falls into void.",
+      "layers": [
+        {
+          "id": "disc",
+          "name": "The disc",
+          "kind": "material",
+          "description": "Flat world.",
+          "laws": [],
+          "inhabitants": []
+        },
+        {
+          "id": "dome",
+          "name": "Sky dome",
+          "kind": "heaven",
+          "description": "Solid sky with stars set in it.",
+          "laws": [],
+          "inhabitants": []
+        },
+        {
+          "id": "edge-void",
+          "name": "Edge void",
+          "kind": "void",
+          "description": "Beyond the edge.",
+          "laws": [],
+          "inhabitants": []
+        }
+      ],
+      "connections": [
+        {
+          "from": "disc",
+          "to": "dome",
+          "via": "highest mountain",
+          "twoWay": true
+        },
+        {
+          "from": "disc",
+          "to": "edge-void",
+          "via": "the world's edge",
+          "twoWay": false
+        }
+      ],
+      "fitsPowerSystems": [
+        "divine",
+        "classic-mana"
+      ],
+      "storyHooks": [
+        "Expedition to the edge"
+      ]
+    },
+    {
+      "id": "mirror-worlds",
+      "name": "Mirror worlds",
+      "description": "Two worlds that mirror each other; actions in one shape the other.",
+      "layers": [
+        {
+          "id": "light-world",
+          "name": "Light world",
+          "kind": "material",
+          "description": "Day side.",
+          "laws": [],
+          "inhabitants": []
+        },
+        {
+          "id": "dark-world",
+          "name": "Dark world",
+          "kind": "mirror",
+          "description": "Night side.",
+          "laws": [],
+          "inhabitants": []
+        }
+      ],
+      "connections": [
+        {
+          "from": "light-world",
+          "to": "dark-world",
+          "via": "mirrors and still water",
+          "twoWay": true
+        }
+      ],
+      "fitsPowerSystems": [
+        "soul-essence",
+        "bloodline"
+      ],
+      "storyHooks": [
+        "The MC's double in the other world"
+      ]
+    }
+  ]
+}

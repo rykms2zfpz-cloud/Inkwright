@@ -1,0 +1,1184 @@
+{
+  "schemaVersion": 1,
+  "kind": "space",
+  "biomes": [
+    {
+      "id": "deep-ocean",
+      "name": "Deep ocean",
+      "description": "Open water far from land, kilometres deep.",
+      "temperature": "any",
+      "moisture": "saturated",
+      "elevation": "deep-water",
+      "habitability": 0.05,
+      "resources": [
+        "fish",
+        "whales",
+        "deep-sea minerals",
+        "pearls"
+      ],
+      "dangers": [
+        "storms",
+        "sea monsters",
+        "pressure",
+        "no landfall"
+      ],
+      "colour": "#1b3a6b",
+      "magical": false
+    },
+    {
+      "id": "coastal-sea",
+      "name": "Coastal sea and reef",
+      "description": "Shallow water near shores, reefs and kelp.",
+      "temperature": "warm",
+      "moisture": "saturated",
+      "elevation": "shallow-water",
+      "habitability": 0.4,
+      "resources": [
+        "fish",
+        "shellfish",
+        "coral",
+        "salt",
+        "trade routes"
+      ],
+      "dangers": [
+        "pirates",
+        "reefs",
+        "sharks",
+        "tides"
+      ],
+      "colour": "#2f6fa3",
+      "magical": false
+    },
+    {
+      "id": "coast",
+      "name": "Coast and beaches",
+      "description": "Shores, dunes, cliffs and estuaries.",
+      "temperature": "temperate",
+      "moisture": "moderate",
+      "elevation": "lowland",
+      "habitability": 0.85,
+      "resources": [
+        "fish",
+        "salt",
+        "ports",
+        "seaweed"
+      ],
+      "dangers": [
+        "storms",
+        "raiders from the sea",
+        "erosion"
+      ],
+      "colour": "#d8c48a",
+      "magical": false
+    },
+    {
+      "id": "river-valley",
+      "name": "River valley",
+      "description": "Fertile floodplains along a large river.",
+      "temperature": "temperate",
+      "moisture": "wet",
+      "elevation": "lowland",
+      "habitability": 0.95,
+      "resources": [
+        "farmland",
+        "fresh water",
+        "clay",
+        "river trade"
+      ],
+      "dangers": [
+        "floods",
+        "disease",
+        "river raiders"
+      ],
+      "colour": "#7fb36a",
+      "magical": false
+    },
+    {
+      "id": "grassland",
+      "name": "Temperate grassland",
+      "description": "Rolling plains and meadows.",
+      "temperature": "temperate",
+      "moisture": "moderate",
+      "elevation": "lowland",
+      "habitability": 0.9,
+      "resources": [
+        "grain",
+        "horses",
+        "cattle",
+        "open roads"
+      ],
+      "dangers": [
+        "raiding horsemen",
+        "wildfire",
+        "drought"
+      ],
+      "colour": "#a9c46c",
+      "magical": false
+    },
+    {
+      "id": "steppe",
+      "name": "Steppe",
+      "description": "Dry, windy plains with short grass.",
+      "temperature": "cold",
+      "moisture": "dry",
+      "elevation": "upland",
+      "habitability": 0.5,
+      "resources": [
+        "horses",
+        "herds",
+        "furs"
+      ],
+      "dangers": [
+        "harsh winters",
+        "nomad wars",
+        "dust storms"
+      ],
+      "colour": "#c6c27f",
+      "magical": false
+    },
+    {
+      "id": "savanna",
+      "name": "Savanna",
+      "description": "Warm grassland with scattered trees and big herds.",
+      "temperature": "hot",
+      "moisture": "dry",
+      "elevation": "lowland",
+      "habitability": 0.6,
+      "resources": [
+        "game",
+        "ivory",
+        "grazing"
+      ],
+      "dangers": [
+        "predators",
+        "drought",
+        "wildfire"
+      ],
+      "colour": "#c9b458",
+      "magical": false
+    },
+    {
+      "id": "temperate-forest",
+      "name": "Temperate forest",
+      "description": "Deciduous woods of oak, beech and maple.",
+      "temperature": "temperate",
+      "moisture": "moderate",
+      "elevation": "lowland",
+      "habitability": 0.75,
+      "resources": [
+        "timber",
+        "game",
+        "herbs",
+        "charcoal"
+      ],
+      "dangers": [
+        "bandits",
+        "wolves",
+        "getting lost"
+      ],
+      "colour": "#4f8a3c",
+      "magical": false
+    },
+    {
+      "id": "ancient-forest",
+      "name": "Ancient forest",
+      "description": "Old-growth woods with giant trees, thick with life and old powers.",
+      "temperature": "temperate",
+      "moisture": "wet",
+      "elevation": "lowland",
+      "habitability": 0.4,
+      "resources": [
+        "rare herbs",
+        "spirit wood",
+        "beast cores",
+        "mana-rich soil"
+      ],
+      "dangers": [
+        "territorial spirits",
+        "beasts",
+        "old curses"
+      ],
+      "colour": "#2e5e2a",
+      "magical": true
+    },
+    {
+      "id": "boreal-forest",
+      "name": "Boreal forest",
+      "description": "Cold conifer forest, long winters.",
+      "temperature": "cold",
+      "moisture": "moderate",
+      "elevation": "lowland",
+      "habitability": 0.45,
+      "resources": [
+        "timber",
+        "furs",
+        "amber"
+      ],
+      "dangers": [
+        "bitter cold",
+        "bears",
+        "isolation"
+      ],
+      "colour": "#3d6650",
+      "magical": false
+    },
+    {
+      "id": "rainforest",
+      "name": "Tropical rainforest",
+      "description": "Hot, wet jungle with layered canopy.",
+      "temperature": "hot",
+      "moisture": "saturated",
+      "elevation": "lowland",
+      "habitability": 0.4,
+      "resources": [
+        "spices",
+        "dyes",
+        "exotic woods",
+        "medicinal plants"
+      ],
+      "dangers": [
+        "disease",
+        "venomous animals",
+        "getting lost",
+        "heat"
+      ],
+      "colour": "#1f6b3a",
+      "magical": false
+    },
+    {
+      "id": "swamp",
+      "name": "Swamp and marsh",
+      "description": "Wetlands, bogs and reed beds.",
+      "temperature": "warm",
+      "moisture": "saturated",
+      "elevation": "lowland",
+      "habitability": 0.3,
+      "resources": [
+        "peat",
+        "reeds",
+        "bog iron",
+        "alchemical fungi"
+      ],
+      "dangers": [
+        "disease",
+        "sinking ground",
+        "lurking predators",
+        "will-o-wisps"
+      ],
+      "colour": "#56704a",
+      "magical": false
+    },
+    {
+      "id": "desert",
+      "name": "Hot desert",
+      "description": "Sand seas and rocky wastes with little water.",
+      "temperature": "hot",
+      "moisture": "arid",
+      "elevation": "lowland",
+      "habitability": 0.15,
+      "resources": [
+        "salt",
+        "gems",
+        "glass sand",
+        "buried ruins"
+      ],
+      "dangers": [
+        "thirst",
+        "sandstorms",
+        "heat",
+        "scorpions"
+      ],
+      "colour": "#e0c27a",
+      "magical": false
+    },
+    {
+      "id": "cold-desert",
+      "name": "Cold desert",
+      "description": "High, dry plateaus with bitter nights.",
+      "temperature": "cold",
+      "moisture": "arid",
+      "elevation": "upland",
+      "habitability": 0.15,
+      "resources": [
+        "salt",
+        "minerals",
+        "clear skies for star-reading"
+      ],
+      "dangers": [
+        "cold nights",
+        "thin food",
+        "isolation"
+      ],
+      "colour": "#b8ab8e",
+      "magical": false
+    },
+    {
+      "id": "badlands",
+      "name": "Badlands",
+      "description": "Eroded canyons and mesas.",
+      "temperature": "warm",
+      "moisture": "dry",
+      "elevation": "upland",
+      "habitability": 0.25,
+      "resources": [
+        "ores",
+        "fossils",
+        "hidden valleys"
+      ],
+      "dangers": [
+        "flash floods",
+        "outlaws",
+        "getting lost"
+      ],
+      "colour": "#b9744b",
+      "magical": false
+    },
+    {
+      "id": "hills",
+      "name": "Hills",
+      "description": "Rolling uplands with pastures and small woods.",
+      "temperature": "temperate",
+      "moisture": "moderate",
+      "elevation": "upland",
+      "habitability": 0.7,
+      "resources": [
+        "sheep",
+        "stone",
+        "tin and copper",
+        "defensible sites"
+      ],
+      "dangers": [
+        "raids",
+        "poor soil in places"
+      ],
+      "colour": "#8fa65c",
+      "magical": false
+    },
+    {
+      "id": "mountains",
+      "name": "Mountains",
+      "description": "High ranges with passes, mines and peaks.",
+      "temperature": "cold",
+      "moisture": "moderate",
+      "elevation": "mountain",
+      "habitability": 0.3,
+      "resources": [
+        "iron",
+        "gold",
+        "gems",
+        "stone",
+        "mountain herbs"
+      ],
+      "dangers": [
+        "avalanches",
+        "thin air",
+        "monsters in caves",
+        "cold"
+      ],
+      "colour": "#8a8a8a",
+      "magical": false
+    },
+    {
+      "id": "alpine",
+      "name": "Alpine peaks and glaciers",
+      "description": "Snowfields and glaciers above the tree line.",
+      "temperature": "frozen",
+      "moisture": "moderate",
+      "elevation": "mountain",
+      "habitability": 0.05,
+      "resources": [
+        "ice",
+        "rare crystals",
+        "eagle nests"
+      ],
+      "dangers": [
+        "avalanches",
+        "crevasses",
+        "altitude sickness"
+      ],
+      "colour": "#e6eef2",
+      "magical": false
+    },
+    {
+      "id": "tundra",
+      "name": "Tundra",
+      "description": "Treeless frozen plains with permafrost.",
+      "temperature": "frozen",
+      "moisture": "dry",
+      "elevation": "lowland",
+      "habitability": 0.15,
+      "resources": [
+        "furs",
+        "ivory",
+        "reindeer"
+      ],
+      "dangers": [
+        "extreme cold",
+        "starvation",
+        "long night"
+      ],
+      "colour": "#b9c7b5",
+      "magical": false
+    },
+    {
+      "id": "ice-sheet",
+      "name": "Ice sheet",
+      "description": "Polar ice cap kilometres thick.",
+      "temperature": "frozen",
+      "moisture": "arid",
+      "elevation": "upland",
+      "habitability": 0.02,
+      "resources": [
+        "ice",
+        "frozen relics"
+      ],
+      "dangers": [
+        "lethal cold",
+        "whiteouts",
+        "nothing to eat"
+      ],
+      "colour": "#f4f8fb",
+      "magical": false
+    },
+    {
+      "id": "volcanic",
+      "name": "Volcanic land",
+      "description": "Active volcanoes, lava fields and ash plains.",
+      "temperature": "hot",
+      "moisture": "dry",
+      "elevation": "mountain",
+      "habitability": 0.2,
+      "resources": [
+        "obsidian",
+        "sulphur",
+        "fertile ash soil",
+        "fire-attuned ores"
+      ],
+      "dangers": [
+        "eruptions",
+        "toxic gas",
+        "lava"
+      ],
+      "colour": "#5a2e2a",
+      "magical": false
+    },
+    {
+      "id": "caverns",
+      "name": "Underground caverns",
+      "description": "Cave systems, underground rivers and deep halls.",
+      "temperature": "any",
+      "moisture": "moderate",
+      "elevation": "underground",
+      "habitability": 0.25,
+      "resources": [
+        "ores",
+        "gems",
+        "fungi",
+        "cave fish"
+      ],
+      "dangers": [
+        "collapses",
+        "darkness",
+        "deep dwellers",
+        "bad air"
+      ],
+      "colour": "#4a4458",
+      "magical": false
+    },
+    {
+      "id": "underdark",
+      "name": "Deep underworld",
+      "description": "Vast lightless realms far below the surface, with their own ecology.",
+      "temperature": "warm",
+      "moisture": "moderate",
+      "elevation": "underground",
+      "habitability": 0.15,
+      "resources": [
+        "rare metals",
+        "luminous fungi",
+        "mana crystals"
+      ],
+      "dangers": [
+        "predators adapted to darkness",
+        "madness",
+        "no way back"
+      ],
+      "colour": "#2a2438",
+      "magical": true
+    },
+    {
+      "id": "floating-isles",
+      "name": "Floating islands",
+      "description": "Islands held aloft by strong energy currents.",
+      "temperature": "temperate",
+      "moisture": "moderate",
+      "elevation": "mountain",
+      "habitability": 0.35,
+      "resources": [
+        "levitation stones",
+        "sky beasts",
+        "rare winds"
+      ],
+      "dangers": [
+        "falls",
+        "storms",
+        "sky raiders"
+      ],
+      "colour": "#9fc9e8",
+      "magical": true
+    },
+    {
+      "id": "mana-wastes",
+      "name": "Mana wastes",
+      "description": "Land scarred by a magical catastrophe; energy is wild or dead.",
+      "temperature": "any",
+      "moisture": "any",
+      "elevation": "any",
+      "habitability": 0.05,
+      "resources": [
+        "twisted crystals",
+        "relics of the catastrophe"
+      ],
+      "dangers": [
+        "mutation",
+        "wild surges",
+        "undead",
+        "dead zones"
+      ],
+      "colour": "#7a3f78",
+      "magical": true
+    },
+    {
+      "id": "spirit-realm-edge",
+      "name": "Spirit borderland",
+      "description": "Places where the spirit world bleeds through: mists, shifting paths.",
+      "temperature": "temperate",
+      "moisture": "wet",
+      "elevation": "any",
+      "habitability": 0.2,
+      "resources": [
+        "spirit herbs",
+        "soul stones",
+        "contracts with spirits"
+      ],
+      "dangers": [
+        "getting lost between worlds",
+        "spirit bargains",
+        "time slips"
+      ],
+      "colour": "#9e8fc4",
+      "magical": true
+    },
+    {
+      "id": "crystal-fields",
+      "name": "Crystal fields",
+      "description": "Plains where energy has condensed into crystals.",
+      "temperature": "cold",
+      "moisture": "dry",
+      "elevation": "upland",
+      "habitability": 0.2,
+      "resources": [
+        "mana crystals",
+        "resonance stones"
+      ],
+      "dangers": [
+        "crystal beasts",
+        "energy overload"
+      ],
+      "colour": "#a7e0e0",
+      "magical": true
+    },
+    {
+      "id": "city-ruins",
+      "name": "Ruined realm",
+      "description": "The remains of a fallen civilisation, reclaimed by nature or monsters.",
+      "temperature": "any",
+      "moisture": "any",
+      "elevation": "any",
+      "habitability": 0.3,
+      "resources": [
+        "relics",
+        "lost knowledge",
+        "building stone"
+      ],
+      "dangers": [
+        "traps",
+        "guardians",
+        "curses",
+        "scavengers"
+      ],
+      "colour": "#8b7f6a",
+      "magical": false
+    },
+    {
+      "id": "urban",
+      "name": "City",
+      "description": "Dense settlement (used when a race lives mostly in cities).",
+      "temperature": "any",
+      "moisture": "any",
+      "elevation": "any",
+      "habitability": 1.0,
+      "resources": [
+        "trade",
+        "crafts",
+        "information"
+      ],
+      "dangers": [
+        "crime",
+        "plague",
+        "politics"
+      ],
+      "colour": "#b0a39a",
+      "magical": false
+    },
+    {
+      "id": "void",
+      "name": "Void and space",
+      "description": "Airless space between worlds.",
+      "temperature": "any",
+      "moisture": "any",
+      "elevation": "any",
+      "habitability": 0.0,
+      "resources": [
+        "star metal",
+        "void crystals"
+      ],
+      "dangers": [
+        "no air",
+        "radiation",
+        "void beasts"
+      ],
+      "colour": "#0b0b1a",
+      "magical": true
+    }
+  ],
+  "celestial": [
+    {
+      "id": "red-dwarf",
+      "name": "Red dwarf",
+      "kind": "star",
+      "description": "Small, cool, long-lived star. Habitable worlds orbit close and often show one face to it.",
+      "params": {
+        "massSun": 0.3,
+        "tempK": 3200,
+        "lifeGyr": 1000
+      },
+      "habitable": false,
+      "colour": "#ff7a4d",
+      "frequency": "common"
+    },
+    {
+      "id": "orange-dwarf",
+      "name": "Orange dwarf",
+      "kind": "star",
+      "description": "Stable, slightly cooler than the sun. Good for long-lived life.",
+      "params": {
+        "massSun": 0.75,
+        "tempK": 4500,
+        "lifeGyr": 25
+      },
+      "habitable": false,
+      "colour": "#ffb36b",
+      "frequency": "common"
+    },
+    {
+      "id": "yellow-dwarf",
+      "name": "Yellow dwarf",
+      "kind": "star",
+      "description": "Sun-like star.",
+      "params": {
+        "massSun": 1.0,
+        "tempK": 5800,
+        "lifeGyr": 10
+      },
+      "habitable": false,
+      "colour": "#fff2a8",
+      "frequency": "common"
+    },
+    {
+      "id": "white-star",
+      "name": "White star",
+      "kind": "star",
+      "description": "Hot, bright, short-lived compared with the sun.",
+      "params": {
+        "massSun": 2.0,
+        "tempK": 9000,
+        "lifeGyr": 1.5
+      },
+      "habitable": false,
+      "colour": "#f5f8ff",
+      "frequency": "uncommon"
+    },
+    {
+      "id": "blue-giant",
+      "name": "Blue giant",
+      "kind": "star",
+      "description": "Massive, very hot, lives only millions of years; ends in a supernova.",
+      "params": {
+        "massSun": 15,
+        "tempK": 25000,
+        "lifeGyr": 0.02
+      },
+      "habitable": false,
+      "colour": "#9cc1ff",
+      "frequency": "rare"
+    },
+    {
+      "id": "red-giant",
+      "name": "Red giant",
+      "kind": "star",
+      "description": "A dying star swollen to huge size.",
+      "params": {
+        "massSun": 1.2,
+        "tempK": 3500,
+        "radiusSun": 100
+      },
+      "habitable": false,
+      "colour": "#ff5a3c",
+      "frequency": "uncommon"
+    },
+    {
+      "id": "white-dwarf",
+      "name": "White dwarf",
+      "kind": "remnant",
+      "description": "Dense, cooling core of a dead star.",
+      "params": {
+        "massSun": 0.6,
+        "radiusEarth": 1
+      },
+      "habitable": false,
+      "colour": "#e8eeff",
+      "frequency": "common"
+    },
+    {
+      "id": "neutron-star",
+      "name": "Neutron star",
+      "kind": "remnant",
+      "description": "City-sized remnant with crushing gravity; pulsars spin and beam radiation.",
+      "params": {
+        "massSun": 1.4,
+        "radiusKm": 12
+      },
+      "habitable": false,
+      "colour": "#c7d8ff",
+      "frequency": "rare"
+    },
+    {
+      "id": "black-hole",
+      "name": "Black hole",
+      "kind": "remnant",
+      "description": "Gravity so strong nothing escapes; supermassive ones anchor galaxies.",
+      "params": {
+        "massSun": 10
+      },
+      "habitable": false,
+      "colour": "#000000",
+      "frequency": "rare"
+    },
+    {
+      "id": "binary-star",
+      "name": "Binary star",
+      "kind": "star",
+      "description": "Two stars orbiting each other; planets may circle one or both.",
+      "params": {
+        "members": 2
+      },
+      "habitable": false,
+      "colour": "#ffd9a0",
+      "frequency": "common"
+    },
+    {
+      "id": "mana-star",
+      "name": "Mana star",
+      "kind": "star",
+      "description": "A star that radiates magical energy as well as light; its system is saturated.",
+      "params": {
+        "manaOutput": "high"
+      },
+      "habitable": false,
+      "colour": "#c9a0ff",
+      "frequency": "unique"
+    },
+    {
+      "id": "earth-like",
+      "name": "Earth-like world",
+      "kind": "planet",
+      "description": "Rocky world with liquid water, breathable air and life.",
+      "params": {
+        "gravityG": 1.0,
+        "dayHours": 24,
+        "waterPct": 70
+      },
+      "habitable": true,
+      "colour": "#4f8fd6",
+      "frequency": "rare"
+    },
+    {
+      "id": "ocean-world",
+      "name": "Ocean world",
+      "kind": "planet",
+      "description": "Covered in deep water; islands at most.",
+      "params": {
+        "gravityG": 1.1,
+        "waterPct": 98
+      },
+      "habitable": true,
+      "colour": "#2a6fc9",
+      "frequency": "uncommon"
+    },
+    {
+      "id": "desert-world",
+      "name": "Desert world",
+      "kind": "planet",
+      "description": "Dry rocky world with little water; life clings to oases.",
+      "params": {
+        "gravityG": 0.9,
+        "waterPct": 5
+      },
+      "habitable": true,
+      "colour": "#d9a861",
+      "frequency": "uncommon"
+    },
+    {
+      "id": "ice-world",
+      "name": "Ice world",
+      "kind": "planet",
+      "description": "Frozen surface; life may live in oceans under the ice.",
+      "params": {
+        "gravityG": 0.8,
+        "tempC": -60
+      },
+      "habitable": false,
+      "colour": "#d6ecf5",
+      "frequency": "common"
+    },
+    {
+      "id": "jungle-world",
+      "name": "Jungle world",
+      "kind": "planet",
+      "description": "Hot, wet, overgrown with life.",
+      "params": {
+        "gravityG": 1.1,
+        "tempC": 32
+      },
+      "habitable": true,
+      "colour": "#2f8f45",
+      "frequency": "rare"
+    },
+    {
+      "id": "tidally-locked",
+      "name": "Tidally locked world",
+      "kind": "planet",
+      "description": "One side in eternal day, one in night; life in the twilight band.",
+      "params": {
+        "dayHours": "never"
+      },
+      "habitable": true,
+      "colour": "#9a7a5a",
+      "frequency": "common"
+    },
+    {
+      "id": "high-gravity",
+      "name": "High-gravity world",
+      "kind": "planet",
+      "description": "Massive rocky world: short, strong inhabitants, low mountains.",
+      "params": {
+        "gravityG": 2.2
+      },
+      "habitable": true,
+      "colour": "#7d6a55",
+      "frequency": "uncommon"
+    },
+    {
+      "id": "low-gravity",
+      "name": "Low-gravity world",
+      "kind": "planet",
+      "description": "Small world: tall, light inhabitants, towering peaks.",
+      "params": {
+        "gravityG": 0.4
+      },
+      "habitable": true,
+      "colour": "#b5a68f",
+      "frequency": "uncommon"
+    },
+    {
+      "id": "gas-giant",
+      "name": "Gas giant",
+      "kind": "planet",
+      "description": "Huge world of gas with many moons; no surface.",
+      "params": {
+        "massEarth": 300
+      },
+      "habitable": false,
+      "colour": "#d6a36e",
+      "frequency": "common"
+    },
+    {
+      "id": "ice-giant",
+      "name": "Ice giant",
+      "kind": "planet",
+      "description": "Cold giant of water, ammonia and methane ices.",
+      "params": {
+        "massEarth": 17
+      },
+      "habitable": false,
+      "colour": "#7fc4d6",
+      "frequency": "common"
+    },
+    {
+      "id": "lava-world",
+      "name": "Lava world",
+      "kind": "planet",
+      "description": "Close to its star, oceans of molten rock.",
+      "params": {
+        "tempC": 1500
+      },
+      "habitable": false,
+      "colour": "#e2512a",
+      "frequency": "uncommon"
+    },
+    {
+      "id": "barren-rock",
+      "name": "Barren rock",
+      "kind": "planet",
+      "description": "Airless cratered world.",
+      "params": {
+        "gravityG": 0.3
+      },
+      "habitable": false,
+      "colour": "#8f8f8f",
+      "frequency": "common"
+    },
+    {
+      "id": "flat-world",
+      "name": "Flat world",
+      "kind": "planet",
+      "description": "A disc world held by metaphysical law rather than gravity.",
+      "params": {
+        "shape": "disc"
+      },
+      "habitable": true,
+      "colour": "#8fbf6a",
+      "frequency": "unique"
+    },
+    {
+      "id": "world-tree",
+      "name": "World tree",
+      "kind": "anomaly",
+      "description": "A cosmic tree whose branches hold realms.",
+      "params": {},
+      "habitable": true,
+      "colour": "#5f9f4f",
+      "frequency": "unique"
+    },
+    {
+      "id": "habitable-moon",
+      "name": "Habitable moon",
+      "kind": "moon",
+      "description": "A moon of a giant planet with air and water; the giant fills the sky.",
+      "params": {
+        "gravityG": 0.7
+      },
+      "habitable": true,
+      "colour": "#86b8a0",
+      "frequency": "uncommon"
+    },
+    {
+      "id": "barren-moon",
+      "name": "Barren moon",
+      "kind": "moon",
+      "description": "Airless moon.",
+      "params": {},
+      "habitable": false,
+      "colour": "#a6a6a6",
+      "frequency": "common"
+    },
+    {
+      "id": "asteroid-belt",
+      "name": "Asteroid belt",
+      "kind": "belt",
+      "description": "Ring of rocks and metal, rich in ore.",
+      "params": {},
+      "habitable": false,
+      "colour": "#8a7c6a",
+      "frequency": "common"
+    },
+    {
+      "id": "ring-system",
+      "name": "Planetary rings",
+      "kind": "belt",
+      "description": "Ice and rock rings around a giant.",
+      "params": {},
+      "habitable": false,
+      "colour": "#e6d6b0",
+      "frequency": "common"
+    },
+    {
+      "id": "space-station",
+      "name": "Station",
+      "kind": "station",
+      "description": "An artificial habitat in orbit or deep space.",
+      "params": {},
+      "habitable": true,
+      "colour": "#c0c0d0",
+      "frequency": "rare"
+    },
+    {
+      "id": "gate",
+      "name": "Travel gate",
+      "kind": "anomaly",
+      "description": "A portal or gate linking distant places.",
+      "params": {},
+      "habitable": false,
+      "colour": "#b07cff",
+      "frequency": "rare"
+    },
+    {
+      "id": "nebula",
+      "name": "Nebula",
+      "kind": "nebula",
+      "description": "Cloud of gas and dust; stellar nursery or dying star's shroud.",
+      "params": {},
+      "habitable": false,
+      "colour": "#ff8ad8",
+      "frequency": "uncommon"
+    },
+    {
+      "id": "spiral-galaxy",
+      "name": "Spiral galaxy",
+      "kind": "galaxy",
+      "description": "Disc with spiral arms, hundreds of billions of stars.",
+      "params": {
+        "stars": 200000000000.0,
+        "diameterLy": 100000
+      },
+      "habitable": false,
+      "colour": "#e8e0ff",
+      "frequency": "common"
+    },
+    {
+      "id": "elliptical-galaxy",
+      "name": "Elliptical galaxy",
+      "kind": "galaxy",
+      "description": "Old, round galaxy with little new star formation.",
+      "params": {
+        "stars": 1000000000000.0
+      },
+      "habitable": false,
+      "colour": "#ffe6c2",
+      "frequency": "common"
+    },
+    {
+      "id": "dwarf-galaxy",
+      "name": "Dwarf galaxy",
+      "kind": "galaxy",
+      "description": "Small galaxy, often a satellite of a larger one.",
+      "params": {
+        "stars": 1000000000.0
+      },
+      "habitable": false,
+      "colour": "#d8d8ff",
+      "frequency": "common"
+    },
+    {
+      "id": "ring-galaxy",
+      "name": "Ring galaxy",
+      "kind": "galaxy",
+      "description": "A galaxy shaped into a ring by a collision.",
+      "params": {},
+      "habitable": false,
+      "colour": "#c8b8ff",
+      "frequency": "rare"
+    }
+  ],
+  "energyDensity": [
+    {
+      "id": "dead",
+      "name": "Dead zone",
+      "value": 0,
+      "description": "No ambient energy at all.",
+      "effects": [
+        "spells fizzle",
+        "energy pools do not refill",
+        "magical beings weaken and may die",
+        "enchanted items go dormant"
+      ]
+    },
+    {
+      "id": "faint",
+      "name": "Faint",
+      "value": 0.25,
+      "description": "A trickle of energy, typical of mundane lands in a low-magic world.",
+      "effects": [
+        "regeneration at a quarter speed",
+        "cultivation nearly impossible",
+        "few magical creatures"
+      ]
+    },
+    {
+      "id": "low",
+      "name": "Low",
+      "value": 0.5,
+      "description": "Below the world's norm.",
+      "effects": [
+        "regeneration at half speed",
+        "weaker monsters",
+        "mages avoid living here"
+      ]
+    },
+    {
+      "id": "normal",
+      "name": "Normal",
+      "value": 1,
+      "description": "The world's baseline.",
+      "effects": [
+        "regeneration and growth at normal speed"
+      ]
+    },
+    {
+      "id": "rich",
+      "name": "Rich",
+      "value": 2,
+      "description": "Noticeably dense energy: magical plants and beasts thrive.",
+      "effects": [
+        "regeneration twice as fast",
+        "stronger monsters",
+        "prized by sects and academies"
+      ]
+    },
+    {
+      "id": "abundant",
+      "name": "Abundant",
+      "value": 4,
+      "description": "A sacred site, ley-line crossing or blessed land.",
+      "effects": [
+        "breakthroughs easier",
+        "spirit beasts appear",
+        "contested by powerful factions"
+      ]
+    },
+    {
+      "id": "saturated",
+      "name": "Saturated",
+      "value": 8,
+      "description": "Energy so dense it is visible as mist or light.",
+      "effects": [
+        "weak bodies are overwhelmed",
+        "treasures form naturally",
+        "mutations in plants and animals"
+      ]
+    },
+    {
+      "id": "wild",
+      "name": "Wild surge",
+      "value": 16,
+      "description": "Unstable, surging energy from a rift or catastrophe.",
+      "effects": [
+        "spells go out of control",
+        "random mutations",
+        "portals open by themselves",
+        "only the strongest survive long"
+      ]
+    }
+  ]
+}

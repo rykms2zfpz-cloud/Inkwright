@@ -1,0 +1,580 @@
+{
+  "schemaVersion": 1,
+  "kind": "skills",
+  "system": "contracts-summoning",
+  "skills": [
+    {
+      "id": "familiar-pact",
+      "name": "Familiar Pact",
+      "type": "contract",
+      "rank": "novice-summoner",
+      "affinities": [
+        "spirit"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "small daily"
+      },
+      "effect": "A minor spirit or animal companion.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "contract"
+      ],
+      "evolvesInto": [
+        "battle-partner-pact"
+      ],
+      "tags": []
+    },
+    {
+      "id": "battle-partner-pact",
+      "name": "Battle Partner Pact",
+      "type": "contract",
+      "rank": "contractor",
+      "affinities": [
+        "beast"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "medium daily"
+      },
+      "effect": "A beast that fights at your side.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "familiar-pact"
+        ]
+      },
+      "sources": [
+        "contract"
+      ],
+      "evolvesInto": [
+        "named-spirit-pact"
+      ],
+      "tags": []
+    },
+    {
+      "id": "named-spirit-pact",
+      "name": "Named Spirit Pact",
+      "type": "contract",
+      "rank": "master-summoner",
+      "affinities": [
+        "spirit"
+      ],
+      "cost": {
+        "resource": "mana and a promise",
+        "amount": "high"
+      },
+      "effect": "A spirit with a name and will.",
+      "limits": [
+        "spirits keep score"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "battle-partner-pact"
+        ]
+      },
+      "sources": [
+        "contract"
+      ],
+      "evolvesInto": [
+        "lord-pact"
+      ],
+      "tags": []
+    },
+    {
+      "id": "lord-pact",
+      "name": "Lord Pact",
+      "type": "contract",
+      "rank": "lord-summoner",
+      "affinities": [
+        "spirit"
+      ],
+      "cost": {
+        "resource": "a great price",
+        "amount": "varies"
+      },
+      "effect": "Contract with a lord-class being.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "named-spirit-pact"
+        ]
+      },
+      "sources": [
+        "contract"
+      ],
+      "evolvesInto": [
+        "primordial-pact"
+      ],
+      "tags": []
+    },
+    {
+      "id": "primordial-pact",
+      "name": "Primordial Pact",
+      "type": "contract",
+      "rank": "sovereign",
+      "affinities": [],
+      "cost": {
+        "resource": "unknown",
+        "amount": "immense"
+      },
+      "effect": "Contract with a being older than the world.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "lord-pact"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "demon-contract",
+      "name": "Demon Contract",
+      "type": "contract",
+      "rank": "master-summoner",
+      "affinities": [
+        "fiend"
+      ],
+      "cost": {
+        "resource": "years of life, memories or a soul",
+        "amount": "high"
+      },
+      "effect": "Power from a demon on written terms.",
+      "limits": [
+        "loopholes"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "contract"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "angelic-covenant",
+      "name": "Angelic Covenant",
+      "type": "contract",
+      "rank": "master-summoner",
+      "affinities": [
+        "celestial"
+      ],
+      "cost": {
+        "resource": "vows",
+        "amount": "strict"
+      },
+      "effect": "An angel's aid under strict moral terms.",
+      "limits": [
+        "breach ends it"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "contract"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "undead-binding",
+      "name": "Undead Binding",
+      "type": "contract",
+      "rank": "contractor",
+      "affinities": [
+        "undead"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "medium"
+      },
+      "effect": "Bind a ghost or revenant.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "contract",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "summoning-circle",
+      "name": "Summoning Circle",
+      "type": "ritual",
+      "rank": "novice-summoner",
+      "affinities": [],
+      "cost": {
+        "resource": "mana",
+        "amount": "medium"
+      },
+      "effect": "Draw the circle that calls and holds a being.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "true-name-binding",
+      "name": "True Name Binding",
+      "type": "ritual",
+      "rank": "master-summoner",
+      "affinities": [],
+      "cost": {
+        "resource": "mana",
+        "amount": "high"
+      },
+      "effect": "Command a being whose true name you know.",
+      "limits": [
+        "true names are secret"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "shared-senses",
+      "name": "Shared Senses",
+      "type": "passive",
+      "rank": "contractor",
+      "affinities": [],
+      "effect": "See and hear through partners.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "contract"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "fusion",
+      "name": "Fusion",
+      "type": "technique",
+      "rank": "lord-summoner",
+      "affinities": [],
+      "cost": {
+        "resource": "bond",
+        "amount": "high"
+      },
+      "effect": "Merge temporarily with a partner.",
+      "limits": [
+        "may not separate cleanly"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "recall",
+      "name": "Recall",
+      "type": "technique",
+      "rank": "novice-summoner",
+      "affinities": [],
+      "cost": {
+        "resource": "mana",
+        "amount": "low"
+      },
+      "effect": "Return a partner to its realm.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "contract"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "swap-places",
+      "name": "Swap Places",
+      "type": "technique",
+      "rank": "contractor",
+      "affinities": [],
+      "cost": {
+        "resource": "mana",
+        "amount": "medium"
+      },
+      "effect": "Trade places with a partner.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "contract"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "contract-reading",
+      "name": "Contract Reading",
+      "type": "skill",
+      "rank": "novice-summoner",
+      "affinities": [],
+      "effect": "Spot loopholes and traps in contracts.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "contract-severing",
+      "name": "Contract Severing",
+      "type": "ritual",
+      "rank": "master-summoner",
+      "affinities": [],
+      "cost": {
+        "resource": "blood",
+        "amount": "high"
+      },
+      "effect": "Break a contract (with consequences).",
+      "limits": [
+        "the partner may retaliate"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "spirit-market-trading",
+      "name": "Spirit Market Trading",
+      "type": "skill",
+      "rank": "contractor",
+      "affinities": [
+        "spirit"
+      ],
+      "effect": "Bargain in spirit markets.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "elemental-spirit-salamander",
+      "name": "Elemental Spirit: Salamander",
+      "type": "contract",
+      "rank": "contractor",
+      "affinities": [
+        "spirit"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "medium"
+      },
+      "effect": "Fire spirit partner.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "contract"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "elemental-spirit-undine",
+      "name": "Elemental Spirit: Undine",
+      "type": "contract",
+      "rank": "contractor",
+      "affinities": [
+        "spirit"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "medium"
+      },
+      "effect": "Water spirit partner.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "contract"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "elemental-spirit-sylph",
+      "name": "Elemental Spirit: Sylph",
+      "type": "contract",
+      "rank": "contractor",
+      "affinities": [
+        "spirit"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "medium"
+      },
+      "effect": "Air spirit partner.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "contract"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "elemental-spirit-gnome-spirit",
+      "name": "Elemental Spirit: Gnome Spirit",
+      "type": "contract",
+      "rank": "contractor",
+      "affinities": [
+        "spirit"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "medium"
+      },
+      "effect": "Earth spirit partner.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "contract"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "dragon-contract",
+      "name": "Dragon Contract",
+      "type": "contract",
+      "rank": "lord-summoner",
+      "affinities": [
+        "beast"
+      ],
+      "cost": {
+        "resource": "treasure and respect",
+        "amount": "huge"
+      },
+      "effect": "A dragon partner.",
+      "limits": [
+        "dragons are proud"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "contract"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "soul-link",
+      "name": "Soul Link",
+      "type": "passive",
+      "rank": "master-summoner",
+      "affinities": [],
+      "effect": "Partner and summoner share pain and power.",
+      "limits": [
+        "partner's death wounds you"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "contract"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    }
+  ]
+}

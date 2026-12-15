@@ -1,0 +1,590 @@
+{
+  "schemaVersion": 1,
+  "kind": "laws",
+  "laws": [
+    {
+      "id": "standard-gravity",
+      "name": "Standard gravity",
+      "category": "physical",
+      "statement": "Objects fall at about 9.8 m/s²; bodies and buildings are sized accordingly.",
+      "params": {
+        "gravityG": 1.0
+      },
+      "consequences": [
+        "human-scale architecture",
+        "flight needs wings or magic"
+      ]
+    },
+    {
+      "id": "low-gravity",
+      "name": "Low gravity",
+      "category": "physical",
+      "statement": "Gravity is weaker; everything is lighter.",
+      "params": {
+        "gravityG": 0.5
+      },
+      "consequences": [
+        "tall slender creatures",
+        "huge leaps",
+        "towering mountains"
+      ]
+    },
+    {
+      "id": "high-gravity",
+      "name": "High gravity",
+      "category": "physical",
+      "statement": "Gravity is stronger.",
+      "params": {
+        "gravityG": 1.8
+      },
+      "consequences": [
+        "short, sturdy people",
+        "low mountains",
+        "falls are deadlier"
+      ]
+    },
+    {
+      "id": "day-and-year",
+      "name": "Day and year",
+      "category": "physical",
+      "statement": "Length of the day and year on this world.",
+      "params": {
+        "dayHours": 24,
+        "yearDays": 365
+      },
+      "consequences": [
+        "calendar",
+        "seasons",
+        "sleep cycles"
+      ],
+      "checkHint": "Travel and ageing use these numbers."
+    },
+    {
+      "id": "moons-and-tides",
+      "name": "Moons and tides",
+      "category": "physical",
+      "statement": "Number of moons and their effect on tides and magic.",
+      "params": {
+        "moons": 1
+      },
+      "consequences": [
+        "tides",
+        "festivals",
+        "werebeast cycles"
+      ]
+    },
+    {
+      "id": "seasons",
+      "name": "Seasons",
+      "category": "physical",
+      "statement": "Axial tilt gives seasons.",
+      "params": {
+        "tiltDeg": 23
+      },
+      "consequences": [
+        "harvests",
+        "campaign seasons",
+        "migrations"
+      ]
+    },
+    {
+      "id": "speed-of-light-limit",
+      "name": "Speed of light limit",
+      "category": "physical",
+      "statement": "Nothing physical travels faster than light; interstellar travel needs gates or magic.",
+      "params": {
+        "ftl": false
+      },
+      "consequences": [
+        "isolated star systems",
+        "slow news across space"
+      ]
+    },
+    {
+      "id": "mana-conservation",
+      "name": "Mana conservation",
+      "category": "magical",
+      "statement": "Mana is neither created nor destroyed, only moved and changed; spells take energy from somewhere.",
+      "params": {},
+      "consequences": [
+        "no free power",
+        "magic drains places"
+      ],
+      "checkHint": "Big spells must say where the energy came from."
+    },
+    {
+      "id": "mana-tides",
+      "name": "Mana tides",
+      "category": "magical",
+      "statement": "Ambient mana rises and falls with cycles (moons, seasons, centuries).",
+      "params": {
+        "cycleDays": 28
+      },
+      "consequences": [
+        "magic stronger at high tide",
+        "festivals at peak"
+      ]
+    },
+    {
+      "id": "ley-lines",
+      "name": "Ley lines",
+      "category": "magical",
+      "statement": "Energy flows along lines in the world; crossings are rich.",
+      "params": {},
+      "consequences": [
+        "cities and temples on crossings",
+        "wars over nodes"
+      ]
+    },
+    {
+      "id": "dead-zones",
+      "name": "Dead zones",
+      "category": "magical",
+      "statement": "Some areas have no ambient energy.",
+      "params": {},
+      "consequences": [
+        "magic-free refuges",
+        "traps for mages"
+      ]
+    },
+    {
+      "id": "magic-leaves-residue",
+      "name": "Magic leaves residue",
+      "category": "magical",
+      "statement": "Used magic leaves traces that can be read or that pollute.",
+      "params": {},
+      "consequences": [
+        "investigations of spells",
+        "magical pollution"
+      ]
+    },
+    {
+      "id": "price-of-magic",
+      "name": "Price of magic",
+      "category": "magical",
+      "statement": "All magic costs the user something beyond energy (time, memory, health).",
+      "params": {
+        "price": "stamina"
+      },
+      "consequences": [
+        "restraint",
+        "tragic mages"
+      ]
+    },
+    {
+      "id": "elemental-balance",
+      "name": "Elemental balance",
+      "category": "magical",
+      "statement": "The elements must stay in balance; excess of one calls disasters of its opposite.",
+      "params": {},
+      "consequences": [
+        "elemental guardians",
+        "disasters after great spells"
+      ]
+    },
+    {
+      "id": "monsters-from-dense-mana",
+      "name": "Monsters from dense mana",
+      "category": "magical",
+      "statement": "Dense energy mutates animals into monsters and forms dungeons.",
+      "params": {
+        "monsterThreshold": 2
+      },
+      "consequences": [
+        "monster zones",
+        "adventurer economy"
+      ]
+    },
+    {
+      "id": "dungeon-cores",
+      "name": "Dungeon cores",
+      "category": "magical",
+      "statement": "Dungeons are living structures with a core that spawns monsters and treasure.",
+      "params": {},
+      "consequences": [
+        "dungeon economy",
+        "cores as resources"
+      ]
+    },
+    {
+      "id": "system-integration",
+      "name": "System integration",
+      "category": "metaphysical",
+      "statement": "A System assigns levels, classes and skills to living beings.",
+      "params": {
+        "system": true
+      },
+      "consequences": [
+        "visible status windows",
+        "levels matter"
+      ]
+    },
+    {
+      "id": "souls-are-real",
+      "name": "Souls are real",
+      "category": "soul",
+      "statement": "Every person has a soul separate from body and mind.",
+      "params": {},
+      "consequences": [
+        "possession",
+        "soul magic",
+        "afterlife"
+      ]
+    },
+    {
+      "id": "souls-carry-memory",
+      "name": "Souls carry memory",
+      "category": "soul",
+      "statement": "Memories live in the soul, not (only) the brain; a soul moved to a new body keeps them.",
+      "params": {},
+      "consequences": [
+        "reincarnation with memories",
+        "body swaps keep personality"
+      ],
+      "checkHint": "A reincarnated MC keeps memories if this law holds."
+    },
+    {
+      "id": "bodies-keep-echoes",
+      "name": "Bodies keep echoes",
+      "category": "soul",
+      "statement": "Bodies keep traces of their former owners or donors (instinct, muscle memory, fragments).",
+      "params": {},
+      "consequences": [
+        "grafted parts bring instincts",
+        "haunted bodies"
+      ]
+    },
+    {
+      "id": "reincarnation-cycle",
+      "name": "Reincarnation cycle",
+      "category": "soul",
+      "statement": "Souls are reborn after death, usually without memories.",
+      "params": {},
+      "consequences": [
+        "prophecies",
+        "old souls"
+      ]
+    },
+    {
+      "id": "soul-rejection",
+      "name": "Soul rejection",
+      "category": "soul",
+      "statement": "A soul in a body not grown for it is rejected until anchors adapt.",
+      "params": {},
+      "consequences": [
+        "integration arc",
+        "chimera struggle"
+      ]
+    },
+    {
+      "id": "afterlife-exists",
+      "name": "Afterlife exists",
+      "category": "divine",
+      "statement": "Souls go to an afterlife realm judged or sorted.",
+      "params": {},
+      "consequences": [
+        "heavens and hells",
+        "necromancy is theft"
+      ]
+    },
+    {
+      "id": "gods-need-faith",
+      "name": "Gods need faith",
+      "category": "divine",
+      "statement": "Gods grow or fade with the faith of followers.",
+      "params": {},
+      "consequences": [
+        "religious wars",
+        "dying gods"
+      ]
+    },
+    {
+      "id": "gods-cannot-act-directly",
+      "name": "Gods cannot act directly",
+      "category": "divine",
+      "statement": "Gods act only through followers and signs.",
+      "params": {},
+      "consequences": [
+        "chosen ones",
+        "churches matter"
+      ]
+    },
+    {
+      "id": "heavenly-tribulation",
+      "name": "Heavenly tribulation",
+      "category": "divine",
+      "statement": "Heaven tests those who rise too high with lightning trials.",
+      "params": {},
+      "consequences": [
+        "breakthrough drama"
+      ]
+    },
+    {
+      "id": "lifespan-by-power",
+      "name": "Lifespan by power",
+      "category": "life",
+      "statement": "Stronger beings live longer.",
+      "params": {},
+      "consequences": [
+        "ancient masters",
+        "age as status"
+      ]
+    },
+    {
+      "id": "undeath-is-possible",
+      "name": "Undeath is possible",
+      "category": "life",
+      "statement": "The dead can be raised or rise by themselves.",
+      "params": {},
+      "consequences": [
+        "necromancers",
+        "graveyard wards"
+      ]
+    },
+    {
+      "id": "resurrection-is-possible",
+      "name": "Resurrection is possible",
+      "category": "life",
+      "statement": "The dead can be brought back under conditions.",
+      "params": {
+        "windowHours": 24
+      },
+      "consequences": [
+        "death is not final",
+        "priests are powerful"
+      ]
+    },
+    {
+      "id": "resurrection-is-impossible",
+      "name": "Resurrection is impossible",
+      "category": "life",
+      "statement": "Death is final.",
+      "params": {},
+      "consequences": [
+        "stakes stay high"
+      ]
+    },
+    {
+      "id": "planes-are-layered",
+      "name": "Planes are layered",
+      "category": "spatial",
+      "statement": "Many planes stack; thin places let travellers through.",
+      "params": {},
+      "consequences": [
+        "portals",
+        "planar invasions"
+      ]
+    },
+    {
+      "id": "space-can-be-folded",
+      "name": "Space can be folded",
+      "category": "spatial",
+      "statement": "Distances can be shortened through gates or space magic.",
+      "params": {},
+      "consequences": [
+        "teleport networks",
+        "storage rings"
+      ]
+    },
+    {
+      "id": "time-flows-differently",
+      "name": "Time flows differently",
+      "category": "temporal",
+      "statement": "Time runs at different speeds in some realms.",
+      "params": {
+        "ratio": 10
+      },
+      "consequences": [
+        "years pass outside",
+        "training rooms"
+      ]
+    },
+    {
+      "id": "time-travel-forbidden",
+      "name": "Time travel forbidden",
+      "category": "temporal",
+      "statement": "The past cannot be changed.",
+      "params": {},
+      "consequences": [
+        "prophecies are fixed or vague"
+      ]
+    },
+    {
+      "id": "prophecy-exists",
+      "name": "Prophecy exists",
+      "category": "temporal",
+      "statement": "The future can be glimpsed; seers exist.",
+      "params": {},
+      "consequences": [
+        "chosen ones",
+        "self-fulfilling prophecies"
+      ]
+    },
+    {
+      "id": "names-have-power",
+      "name": "Names have power",
+      "category": "metaphysical",
+      "statement": "True names give power over beings.",
+      "params": {},
+      "consequences": [
+        "secret names",
+        "contracts"
+      ]
+    },
+    {
+      "id": "oaths-bind",
+      "name": "Oaths bind",
+      "category": "metaphysical",
+      "statement": "Sworn oaths are enforced by the world.",
+      "params": {},
+      "consequences": [
+        "politics of oaths",
+        "oathbreakers punished"
+      ]
+    },
+    {
+      "id": "belief-shapes-reality",
+      "name": "Belief shapes reality",
+      "category": "metaphysical",
+      "statement": "What many believe slowly becomes real.",
+      "params": {},
+      "consequences": [
+        "rumours create monsters",
+        "myths walk"
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "id": "earth-like",
+      "name": "Earth-like (no magic)",
+      "description": "Physics as on Earth.",
+      "laws": [
+        "standard-gravity",
+        "day-and-year",
+        "moons-and-tides",
+        "seasons",
+        "speed-of-light-limit",
+        "resurrection-is-impossible"
+      ],
+      "params": {}
+    },
+    {
+      "id": "classic-high-fantasy",
+      "name": "Classic high fantasy",
+      "description": "Earth-like physics plus mana, ley lines, souls, gods and monsters.",
+      "laws": [
+        "standard-gravity",
+        "day-and-year",
+        "moons-and-tides",
+        "seasons",
+        "mana-conservation",
+        "ley-lines",
+        "monsters-from-dense-mana",
+        "dungeon-cores",
+        "souls-are-real",
+        "afterlife-exists",
+        "gods-need-faith",
+        "undeath-is-possible"
+      ],
+      "params": {}
+    },
+    {
+      "id": "cultivation-world",
+      "name": "Cultivation world",
+      "description": "Heaven and earth qi, tribulations, lifespan by realm.",
+      "laws": [
+        "standard-gravity",
+        "day-and-year",
+        "seasons",
+        "mana-conservation",
+        "ley-lines",
+        "heavenly-tribulation",
+        "lifespan-by-power",
+        "souls-are-real",
+        "souls-carry-memory",
+        "planes-are-layered",
+        "space-can-be-folded"
+      ],
+      "params": {}
+    },
+    {
+      "id": "litrpg-world",
+      "name": "System world",
+      "description": "A System governs growth; dungeons and monsters abound.",
+      "laws": [
+        "standard-gravity",
+        "day-and-year",
+        "system-integration",
+        "monsters-from-dense-mana",
+        "dungeon-cores",
+        "souls-are-real",
+        "resurrection-is-possible"
+      ],
+      "params": {}
+    },
+    {
+      "id": "dying-magic",
+      "name": "Dying magic",
+      "description": "Mana fades each century; old wonders fail.",
+      "laws": [
+        "standard-gravity",
+        "day-and-year",
+        "mana-conservation",
+        "mana-tides",
+        "dead-zones",
+        "price-of-magic",
+        "resurrection-is-impossible"
+      ],
+      "params": {
+        "manaTrend": -0.1
+      }
+    },
+    {
+      "id": "soul-world",
+      "name": "Soul-centred world",
+      "description": "Souls carry memory, bodies keep echoes, souls can move. Fits reincarnation and chimera stories.",
+      "laws": [
+        "standard-gravity",
+        "day-and-year",
+        "souls-are-real",
+        "souls-carry-memory",
+        "bodies-keep-echoes",
+        "soul-rejection",
+        "reincarnation-cycle",
+        "afterlife-exists",
+        "mana-conservation"
+      ],
+      "params": {}
+    },
+    {
+      "id": "mythic-world",
+      "name": "Mythic world",
+      "description": "Gods walk, names and oaths have power, belief shapes the world.",
+      "laws": [
+        "day-and-year",
+        "gods-need-faith",
+        "names-have-power",
+        "oaths-bind",
+        "belief-shapes-reality",
+        "prophecy-exists",
+        "afterlife-exists"
+      ],
+      "params": {}
+    },
+    {
+      "id": "cosmic-fantasy",
+      "name": "Cosmic fantasy",
+      "description": "Many worlds, planes and stars linked by gates; time flows differently between realms.",
+      "laws": [
+        "speed-of-light-limit",
+        "space-can-be-folded",
+        "planes-are-layered",
+        "time-flows-differently",
+        "mana-conservation",
+        "souls-are-real"
+      ],
+      "params": {}
+    }
+  ]
+}

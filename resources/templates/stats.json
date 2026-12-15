@@ -1,0 +1,279 @@
+{
+  "schemaVersion": 1,
+  "kind": "stats",
+  "baseline": 10,
+  "pointMeaning": "Each point is about 10% above or below an average adult human. 20 is roughly twice the human average, 5 about half. Values above 30 are beyond any mortal body and need a power system to explain them.",
+  "scale": [
+    {
+      "value": 0,
+      "label": "absent or crippled"
+    },
+    {
+      "value": 3,
+      "label": "infant or invalid"
+    },
+    {
+      "value": 6,
+      "label": "weak, child, frail elder"
+    },
+    {
+      "value": 8,
+      "label": "below average"
+    },
+    {
+      "value": 10,
+      "label": "average adult human"
+    },
+    {
+      "value": 12,
+      "label": "fit, gifted"
+    },
+    {
+      "value": 15,
+      "label": "elite athlete, scholar, veteran"
+    },
+    {
+      "value": 18,
+      "label": "peak human, once in a generation"
+    },
+    {
+      "value": 20,
+      "label": "beyond human: twice the average"
+    },
+    {
+      "value": 30,
+      "label": "monstrous, superhuman"
+    },
+    {
+      "value": 50,
+      "label": "legendary, demigod"
+    },
+    {
+      "value": 100,
+      "label": "mythic, world-shaping"
+    }
+  ],
+  "stats": [
+    {
+      "id": "STR",
+      "name": "Strength",
+      "category": "physical",
+      "description": "Raw muscular power and the force a body can apply.",
+      "governs": [
+        "lifting and carrying",
+        "melee damage",
+        "grappling",
+        "breaking objects",
+        "drawing heavy bows"
+      ],
+      "examples": {
+        "5": "struggles with a full water bucket",
+        "10": "carries a 25 kg sack for an hour",
+        "15": "lifts a grown man overhead",
+        "20": "bends iron bars",
+        "30": "overturns a loaded wagon",
+        "50": "shatters a castle gate with bare hands"
+      }
+    },
+    {
+      "id": "AGI",
+      "name": "Agility",
+      "category": "physical",
+      "description": "Speed, reflexes, balance and fine motor control.",
+      "governs": [
+        "dodging",
+        "accuracy",
+        "running speed",
+        "stealth",
+        "acrobatics",
+        "reaction time"
+      ],
+      "examples": {
+        "5": "clumsy, trips on stairs",
+        "10": "catches a thrown apple",
+        "15": "trained duellist or acrobat",
+        "20": "dodges arrows at close range",
+        "30": "outruns a horse",
+        "50": "moves faster than the eye can follow"
+      }
+    },
+    {
+      "id": "VIT",
+      "name": "Vitality",
+      "category": "physical",
+      "description": "Health, stamina, toughness and recovery.",
+      "governs": [
+        "hit points",
+        "stamina",
+        "resisting poison and disease",
+        "healing speed",
+        "enduring cold and heat"
+      ],
+      "examples": {
+        "5": "sickly, tires quickly",
+        "10": "walks 30 km a day",
+        "15": "soldier who fights through wounds",
+        "20": "survives wounds that kill most",
+        "30": "shrugs off sword cuts",
+        "50": "regrows lost fingers in days"
+      }
+    },
+    {
+      "id": "INT",
+      "name": "Intelligence",
+      "category": "mental",
+      "description": "Reasoning, memory, learning speed and analysis.",
+      "governs": [
+        "learning skills",
+        "spell complexity",
+        "research",
+        "tactics",
+        "memory",
+        "crafting design"
+      ],
+      "examples": {
+        "5": "slow to learn, forgets easily",
+        "10": "learns a trade in a few years",
+        "15": "scholar, master strategist",
+        "20": "reads a book in an hour and recalls it all",
+        "30": "solves what academies cannot",
+        "50": "invents new branches of magic"
+      }
+    },
+    {
+      "id": "WIS",
+      "name": "Wisdom",
+      "category": "mental",
+      "description": "Willpower, intuition, judgement and inner calm.",
+      "governs": [
+        "resisting mental attacks",
+        "meditation",
+        "insight into people",
+        "spiritual sense",
+        "self-control"
+      ],
+      "examples": {
+        "5": "impulsive, easily swayed",
+        "10": "keeps calm in an argument",
+        "15": "monk, seasoned judge",
+        "20": "unshakeable under torture",
+        "30": "reads intentions like open books",
+        "50": "mind like a mountain, sees fate"
+      }
+    },
+    {
+      "id": "PER",
+      "name": "Perception",
+      "category": "mental",
+      "description": "Senses and awareness of surroundings.",
+      "governs": [
+        "spotting danger",
+        "tracking",
+        "aiming at range",
+        "noticing lies",
+        "sensing magic"
+      ],
+      "examples": {
+        "5": "misses the obvious",
+        "10": "hears footsteps behind a door",
+        "15": "hunter, scout",
+        "20": "tracks over bare rock",
+        "30": "hears heartbeats in a crowd",
+        "50": "perceives the flow of mana everywhere"
+      }
+    },
+    {
+      "id": "CHA",
+      "name": "Charisma",
+      "category": "mental",
+      "description": "Presence, persuasion and force of personality.",
+      "governs": [
+        "persuasion",
+        "leadership",
+        "intimidation",
+        "bartering",
+        "performance",
+        "first impressions"
+      ],
+      "examples": {
+        "5": "overlooked or off-putting",
+        "10": "gets along with most people",
+        "15": "popular leader, skilled merchant",
+        "20": "commands a hall to silence",
+        "30": "armies follow without question",
+        "50": "presence that bends crowds"
+      }
+    },
+    {
+      "id": "MAN",
+      "name": "Mana",
+      "category": "magical",
+      "description": "Capacity for the power system's energy: how much a body can hold and channel. Control is a trait, not this stat.",
+      "governs": [
+        "energy pool size",
+        "spell or technique count per day",
+        "channel throughput",
+        "resisting energy drain"
+      ],
+      "examples": {
+        "0": "no capacity (dead zone body)",
+        "5": "a spark, one minor spell a day",
+        "10": "average for the world (may mean none in a low-magic world)",
+        "15": "trained mage or cultivator",
+        "20": "prodigy",
+        "30": "archmage",
+        "50": "walking catastrophe"
+      }
+    }
+  ],
+  "derived": [
+    {
+      "id": "health",
+      "name": "Health",
+      "formula": "VIT × 10 + STR × 2",
+      "description": "Damage the body can take. Average human: 120."
+    },
+    {
+      "id": "stamina",
+      "name": "Stamina",
+      "formula": "VIT × 6 + AGI × 4",
+      "description": "Effort before exhaustion. Average human: 100."
+    },
+    {
+      "id": "energy-pool",
+      "name": "Energy pool",
+      "formula": "MAN × 10 × rank factor",
+      "description": "Energy for spells or techniques. Rank factor comes from the power system (1 at the first rank)."
+    },
+    {
+      "id": "carry",
+      "name": "Carrying capacity",
+      "formula": "STR × 4 kg",
+      "description": "Comfortable load for a day of travel. Average human: 40 kg."
+    },
+    {
+      "id": "speed",
+      "name": "Sprint speed",
+      "formula": "5 + AGI × 0.25 m/s",
+      "description": "Short sprint. Average human: 7.5 m/s."
+    },
+    {
+      "id": "reaction",
+      "name": "Reaction time",
+      "formula": "250 / (AGI / 10) ms",
+      "description": "Average human: 250 ms."
+    },
+    {
+      "id": "mental-defence",
+      "name": "Mental defence",
+      "formula": "WIS × 2 + INT",
+      "description": "Resistance to charm, fear and mind magic."
+    },
+    {
+      "id": "carry-capacity-note",
+      "name": "Size scaling",
+      "formula": "size class multiplies carry and health",
+      "description": "tiny ×0.1, small ×0.5, medium ×1, large ×2, huge ×4, gargantuan ×8."
+    }
+  ]
+}

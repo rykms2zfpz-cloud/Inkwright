@@ -1,0 +1,1605 @@
+{
+  "schemaVersion": 1,
+  "kind": "parts",
+  "parts": [
+    {
+      "id": "long-elf-ears",
+      "name": "Long elf ears",
+      "slot": "ears",
+      "description": "Long, swept-back pointed ears, 8–12 cm beyond a human ear.",
+      "params": {
+        "length": 1.0,
+        "angle": 0.3
+      },
+      "bones": [
+        "ear_l_tip",
+        "ear_r_tip"
+      ],
+      "unreal": {
+        "method": "morph",
+        "notes": "Sculpt in Blender on MetaHuman head topology; import as head blendshape, or a skinned ear mesh hiding the human ear"
+      },
+      "threejs": {
+        "method": "morph",
+        "makehumanTarget": "ears/ears-elf-long"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "short-elf-ears",
+      "name": "Short elf ears",
+      "slot": "ears",
+      "description": "Subtly pointed ears, a few centimetres longer than human.",
+      "params": {
+        "length": 0.4
+      },
+      "bones": [],
+      "unreal": {
+        "method": "morph"
+      },
+      "threejs": {
+        "method": "morph",
+        "makehumanTarget": "ears/ears-elf"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "goblin-ears",
+      "name": "Goblin ears",
+      "slot": "ears",
+      "description": "Large, wide, bat-like pointed ears sticking out sideways.",
+      "params": {
+        "size": 1.0,
+        "droop": 0.2
+      },
+      "bones": [
+        "ear_l",
+        "ear_r"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "cat-ears",
+      "name": "Cat ears",
+      "slot": "ears",
+      "description": "Triangular furred cat ears on top of the head; human ears hidden by hair or removed.",
+      "params": {
+        "size": 1.0
+      },
+      "bones": [
+        "catear_l",
+        "catear_r"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "head",
+        "notes": "Two bones each for twitching; groom fur on the ears"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "wolf-ears",
+      "name": "Wolf ears",
+      "slot": "ears",
+      "description": "Tall, pointed canine ears on top of the head.",
+      "params": {
+        "size": 1.0
+      },
+      "bones": [
+        "wolfear_l",
+        "wolfear_r"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "fox-ears",
+      "name": "Fox ears",
+      "slot": "ears",
+      "description": "Large, pointed fox ears with dark tips.",
+      "params": {
+        "size": 1.1
+      },
+      "bones": [
+        "foxear_l",
+        "foxear_r"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "rabbit-ears",
+      "name": "Rabbit ears",
+      "slot": "ears",
+      "description": "Long upright or lop rabbit ears.",
+      "params": {
+        "length": 1.0,
+        "lop": false
+      },
+      "bones": [
+        "rabbitear_l_1",
+        "rabbitear_l_2",
+        "rabbitear_r_1",
+        "rabbitear_r_2"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "round-beast-ears",
+      "name": "Round beast ears",
+      "slot": "ears",
+      "description": "Small round furred ears (bear, lion, tiger, mouse with size change).",
+      "params": {
+        "size": 0.8
+      },
+      "bones": [],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "dog-ears",
+      "name": "Dog ears",
+      "slot": "ears",
+      "description": "Floppy or upright dog ears.",
+      "params": {
+        "floppy": true
+      },
+      "bones": [],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "deer-ears",
+      "name": "Deer ears",
+      "slot": "ears",
+      "description": "Leaf-shaped side ears.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "bat-ears",
+      "name": "Bat ears",
+      "slot": "ears",
+      "description": "Huge thin-membraned ears for echolocation.",
+      "params": {
+        "size": 1.4
+      },
+      "bones": [],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "fin-ears",
+      "name": "Fin ears",
+      "slot": "ears",
+      "description": "Webbed fins in place of ears.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "ram-horns",
+      "name": "Ram horns",
+      "slot": "horns",
+      "description": "Curled horns spiralling around the ears.",
+      "params": {
+        "curl": 1.0,
+        "size": 1.0
+      },
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "bull-horns",
+      "name": "Bull horns",
+      "slot": "horns",
+      "description": "Thick forward-curving horns.",
+      "params": {
+        "size": 1.0
+      },
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "demon-horns",
+      "name": "Demon horns",
+      "slot": "horns",
+      "description": "Swept-back horns from the forehead.",
+      "params": {
+        "length": 1.0,
+        "count": 2
+      },
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "dragon-horns",
+      "name": "Dragon horns",
+      "slot": "horns",
+      "description": "Ridged horns sweeping back, often with smaller spikes along the jaw.",
+      "params": {
+        "length": 1.0
+      },
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "oni-horns",
+      "name": "Oni horns",
+      "slot": "horns",
+      "description": "One or two short conical horns on the forehead.",
+      "params": {
+        "count": 2
+      },
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "antlers",
+      "name": "Antlers",
+      "slot": "horns",
+      "description": "Branching antlers.",
+      "params": {
+        "points": 8
+      },
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "unicorn-horn",
+      "name": "Unicorn horn",
+      "slot": "horns",
+      "description": "A single spiralled horn on the forehead.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "cat-tail",
+      "name": "Cat tail",
+      "slot": "tail",
+      "description": "Long, slender furred tail.",
+      "params": {},
+      "bones": [
+        "tail_01",
+        "tail_02",
+        "tail_03",
+        "tail_04",
+        "tail_05",
+        "tail_06",
+        "tail_07",
+        "tail_08"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "pelvis",
+        "notes": "Strand groom on a skinned tail mesh; 8–16 tail bones"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "wolf-tail",
+      "name": "Wolf tail",
+      "slot": "tail",
+      "description": "Bushy canine tail.",
+      "params": {},
+      "bones": [
+        "tail_01",
+        "tail_02",
+        "tail_03",
+        "tail_04",
+        "tail_05",
+        "tail_06",
+        "tail_07",
+        "tail_08"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "pelvis",
+        "notes": "Strand groom on a skinned tail mesh; 8–16 tail bones"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "fox-tail",
+      "name": "Fox tail",
+      "slot": "tail",
+      "description": "Large, very bushy tail with a white tip.",
+      "params": {},
+      "bones": [
+        "tail_01",
+        "tail_02",
+        "tail_03",
+        "tail_04",
+        "tail_05",
+        "tail_06",
+        "tail_07",
+        "tail_08"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "pelvis",
+        "notes": "Strand groom on a skinned tail mesh; 8–16 tail bones"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "rabbit-tail",
+      "name": "Rabbit tail",
+      "slot": "tail",
+      "description": "Small round tuft.",
+      "params": {},
+      "bones": [
+        "tail_01",
+        "tail_02",
+        "tail_03",
+        "tail_04",
+        "tail_05",
+        "tail_06",
+        "tail_07",
+        "tail_08"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "pelvis",
+        "notes": "8–16 tail bones"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "bear-tail",
+      "name": "Bear tail",
+      "slot": "tail",
+      "description": "Short stubby tail.",
+      "params": {},
+      "bones": [
+        "tail_01",
+        "tail_02",
+        "tail_03",
+        "tail_04",
+        "tail_05",
+        "tail_06",
+        "tail_07",
+        "tail_08"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "pelvis",
+        "notes": "8–16 tail bones"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "lion-tail",
+      "name": "Lion tail",
+      "slot": "tail",
+      "description": "Long tail with a tuft at the end.",
+      "params": {},
+      "bones": [
+        "tail_01",
+        "tail_02",
+        "tail_03",
+        "tail_04",
+        "tail_05",
+        "tail_06",
+        "tail_07",
+        "tail_08"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "pelvis",
+        "notes": "Strand groom on a skinned tail mesh; 8–16 tail bones"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "tiger-tail",
+      "name": "Tiger tail",
+      "slot": "tail",
+      "description": "Long striped tail.",
+      "params": {},
+      "bones": [
+        "tail_01",
+        "tail_02",
+        "tail_03",
+        "tail_04",
+        "tail_05",
+        "tail_06",
+        "tail_07",
+        "tail_08"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "pelvis",
+        "notes": "Strand groom on a skinned tail mesh; 8–16 tail bones"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "dog-tail",
+      "name": "Dog tail",
+      "slot": "tail",
+      "description": "Curled or straight dog tail.",
+      "params": {},
+      "bones": [
+        "tail_01",
+        "tail_02",
+        "tail_03",
+        "tail_04",
+        "tail_05",
+        "tail_06",
+        "tail_07",
+        "tail_08"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "pelvis",
+        "notes": "Strand groom on a skinned tail mesh; 8–16 tail bones"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "mouse-tail",
+      "name": "Mouse tail",
+      "slot": "tail",
+      "description": "Long thin hairless tail.",
+      "params": {},
+      "bones": [
+        "tail_01",
+        "tail_02",
+        "tail_03",
+        "tail_04",
+        "tail_05",
+        "tail_06",
+        "tail_07",
+        "tail_08"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "pelvis",
+        "notes": "8–16 tail bones"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "deer-tail",
+      "name": "Deer tail",
+      "slot": "tail",
+      "description": "Short white-flagged tail.",
+      "params": {},
+      "bones": [
+        "tail_01",
+        "tail_02",
+        "tail_03",
+        "tail_04",
+        "tail_05",
+        "tail_06",
+        "tail_07",
+        "tail_08"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "pelvis",
+        "notes": "8–16 tail bones"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "lizard-tail",
+      "name": "Lizard tail",
+      "slot": "tail",
+      "description": "Thick scaled tail tapering to a point, used for balance.",
+      "params": {},
+      "bones": [
+        "tail_01",
+        "tail_02",
+        "tail_03",
+        "tail_04",
+        "tail_05",
+        "tail_06",
+        "tail_07",
+        "tail_08"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "pelvis",
+        "notes": "8–16 tail bones"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "dragon-tail",
+      "name": "Dragon tail",
+      "slot": "tail",
+      "description": "Long powerful scaled tail with ridges or spikes.",
+      "params": {},
+      "bones": [
+        "tail_01",
+        "tail_02",
+        "tail_03",
+        "tail_04",
+        "tail_05",
+        "tail_06",
+        "tail_07",
+        "tail_08"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "pelvis",
+        "notes": "8–16 tail bones"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "demon-tail",
+      "name": "Demon tail",
+      "slot": "tail",
+      "description": "Thin whip-like tail ending in a spade.",
+      "params": {},
+      "bones": [
+        "tail_01",
+        "tail_02",
+        "tail_03",
+        "tail_04",
+        "tail_05",
+        "tail_06",
+        "tail_07",
+        "tail_08"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "pelvis",
+        "notes": "8–16 tail bones"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "monkey-tail",
+      "name": "Monkey tail",
+      "slot": "tail",
+      "description": "Long gripping tail.",
+      "params": {},
+      "bones": [
+        "tail_01",
+        "tail_02",
+        "tail_03",
+        "tail_04",
+        "tail_05",
+        "tail_06",
+        "tail_07",
+        "tail_08"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "pelvis",
+        "notes": "8–16 tail bones"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "horse-tail",
+      "name": "Horse tail",
+      "slot": "tail",
+      "description": "Long hair tail (centaurs).",
+      "params": {},
+      "bones": [
+        "tail_01",
+        "tail_02",
+        "tail_03",
+        "tail_04",
+        "tail_05",
+        "tail_06",
+        "tail_07",
+        "tail_08"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "pelvis",
+        "notes": "Strand groom on a skinned tail mesh; 8–16 tail bones"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "fox-tails-multiple",
+      "name": "Fox tails (multiple)",
+      "slot": "tail",
+      "description": "Two to nine fox tails; the number shows age or power.",
+      "params": {
+        "count": 3
+      },
+      "bones": [
+        "tail_a_01",
+        "tail_b_01",
+        "tail_c_01"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "pelvis",
+        "notes": "One skinned tail per count; physics on each"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "feathered-wings",
+      "name": "Feathered wings",
+      "slot": "wings",
+      "description": "Large bird wings from the shoulder blades.",
+      "params": {
+        "spanM": 3.0
+      },
+      "bones": [
+        "wing_l_01",
+        "wing_l_02",
+        "wing_l_03",
+        "wing_r_01",
+        "wing_r_02",
+        "wing_r_03"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "spine_04",
+        "notes": "Wing bones + feather cards; must fit clothing slots"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "angelic-wings",
+      "name": "Angelic wings",
+      "slot": "wings",
+      "description": "Very large white or golden wings, often glowing.",
+      "params": {
+        "spanM": 4.0,
+        "glow": true
+      },
+      "bones": [
+        "wing_l_01",
+        "wing_r_01"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "spine_04"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "bat-wings",
+      "name": "Bat wings",
+      "slot": "wings",
+      "description": "Leathery membrane wings.",
+      "params": {
+        "spanM": 3.2
+      },
+      "bones": [
+        "wing_l_01",
+        "wing_l_02",
+        "wing_r_01",
+        "wing_r_02"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "spine_04"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "dragon-wings",
+      "name": "Dragon wings",
+      "slot": "wings",
+      "description": "Huge leathery wings with clawed joints.",
+      "params": {
+        "spanM": 4.5
+      },
+      "bones": [
+        "wing_l_01",
+        "wing_l_02",
+        "wing_l_03",
+        "wing_r_01",
+        "wing_r_02",
+        "wing_r_03"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "spine_04"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "insect-wings",
+      "name": "Insect wings",
+      "slot": "wings",
+      "description": "Thin translucent wings, two or four.",
+      "params": {
+        "pairs": 2,
+        "iridescent": true
+      },
+      "bones": [],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "spine_04"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "arm-wings",
+      "name": "Arm wings",
+      "slot": "wings",
+      "description": "Wings that are the arms (harpies): feathers from shoulder to fingers.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "custom-body",
+        "notes": "Replace arm geometry; hands become wing tips with small clawed fingers"
+      },
+      "threejs": {
+        "method": "custom-body"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "partial-scales",
+      "name": "Partial scales",
+      "slot": "skin",
+      "description": "Scales on cheeks, neck, forearms and back.",
+      "params": {
+        "coverage": 0.35
+      },
+      "bones": [],
+      "unreal": {
+        "method": "material-layer",
+        "notes": "Mask-driven scale normal and colour layer on the MetaHuman skin"
+      },
+      "threejs": {
+        "method": "material-layer"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "full-scales",
+      "name": "Full scales",
+      "slot": "skin",
+      "description": "Scales cover the whole body.",
+      "params": {
+        "coverage": 1.0
+      },
+      "bones": [],
+      "unreal": {
+        "method": "material-layer"
+      },
+      "threejs": {
+        "method": "material-layer"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "full-fur",
+      "name": "Full fur",
+      "slot": "fur",
+      "description": "Fur over the whole body.",
+      "params": {
+        "length": 0.4
+      },
+      "bones": [],
+      "unreal": {
+        "method": "groom",
+        "notes": "Body groom; compute skin cache needed"
+      },
+      "threejs": {
+        "method": "material-layer"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "feathers",
+      "name": "Feathers",
+      "slot": "skin",
+      "description": "Feathers on arms, neck and head.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "groom"
+      },
+      "threejs": {
+        "method": "material-layer"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "bark-skin",
+      "name": "Bark skin",
+      "slot": "skin",
+      "description": "Skin patterned like bark, rough to the touch.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "material-layer"
+      },
+      "threejs": {
+        "method": "material-layer"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "stone-skin",
+      "name": "Stone skin",
+      "slot": "skin",
+      "description": "Grey or brown stony plates.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "material-layer"
+      },
+      "threejs": {
+        "method": "material-layer"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "crystal-skin",
+      "name": "Crystal skin",
+      "slot": "skin",
+      "description": "Translucent crystal patches that catch light.",
+      "params": {
+        "coverage": 0.3
+      },
+      "bones": [],
+      "unreal": {
+        "method": "material-layer"
+      },
+      "threejs": {
+        "method": "material-layer"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "rune-seams",
+      "name": "Rune seams",
+      "slot": "skin",
+      "description": "Glowing seams and runes where body parts join (constructs, chimeras).",
+      "params": {
+        "glow": 0.6
+      },
+      "bones": [],
+      "unreal": {
+        "method": "material-layer"
+      },
+      "threejs": {
+        "method": "material-layer"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "graft-seams",
+      "name": "Graft seams",
+      "slot": "skin",
+      "description": "Visible joins where parts of different races meet; can be blended to look natural or left raw.",
+      "params": {
+        "blend": 0.5
+      },
+      "bones": [],
+      "unreal": {
+        "method": "material-layer"
+      },
+      "threejs": {
+        "method": "material-layer"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "glowing-markings",
+      "name": "Glowing markings",
+      "slot": "glow",
+      "description": "Luminous tattoos or veins showing power.",
+      "params": {
+        "colour": "#7fd0ff"
+      },
+      "bones": [],
+      "unreal": {
+        "method": "material-layer"
+      },
+      "threejs": {
+        "method": "material-layer"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "halo",
+      "name": "Halo",
+      "slot": "glow",
+      "description": "A ring or disc of light above or behind the head.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "flame-hair",
+      "name": "Flame hair",
+      "slot": "hair",
+      "description": "Hair of living fire.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "head",
+        "notes": "Niagara particle system"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "leaf-hair",
+      "name": "Leaf hair",
+      "slot": "hair",
+      "description": "Hair of leaves, vines or flowers.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "groom"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "mushroom-cap",
+      "name": "Mushroom cap",
+      "slot": "head",
+      "description": "A fungal cap instead of hair.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "water-body",
+      "name": "Water body",
+      "slot": "skin",
+      "description": "Body of translucent water.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "material-layer",
+        "notes": "Translucent material and refraction; hard to read on camera"
+      },
+      "threejs": {
+        "method": "material-layer"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "slime-body",
+      "name": "Slime body",
+      "slot": "skin",
+      "description": "Jelly body with a visible core.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "material-layer"
+      },
+      "threejs": {
+        "method": "material-layer"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "slit-pupils",
+      "name": "Slit pupils",
+      "slot": "eyes",
+      "description": "Vertical pupils like a cat or snake.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "material-layer",
+        "notes": "Eye material iris texture"
+      },
+      "threejs": {
+        "method": "material-layer"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "glowing-eyes",
+      "name": "Glowing eyes",
+      "slot": "eyes",
+      "description": "Eyes that glow faintly in the dark.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "material-layer"
+      },
+      "threejs": {
+        "method": "material-layer"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "compound-eyes",
+      "name": "Compound eyes",
+      "slot": "eyes",
+      "description": "Faceted insect eyes.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "extra-eyes",
+      "name": "Extra eyes",
+      "slot": "eyes",
+      "description": "A third eye or more.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "morph"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "fangs",
+      "name": "Fangs",
+      "slot": "teeth",
+      "description": "Long canine teeth.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "morph",
+        "notes": "Teeth mesh variant"
+      },
+      "threejs": {
+        "method": "morph"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "tusks",
+      "name": "Tusks",
+      "slot": "teeth",
+      "description": "Lower tusks jutting from the jaw.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "beak",
+      "name": "Beak",
+      "slot": "head",
+      "description": "A bird beak in place of nose and mouth.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "custom-body"
+      },
+      "threejs": {
+        "method": "custom-body"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "muzzle",
+      "name": "Muzzle",
+      "slot": "head",
+      "description": "An animal snout (for fully beast-headed kin).",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "custom-body",
+        "notes": "Custom head mesh conformed to MetaHuman rig (Import From Custom Mesh)"
+      },
+      "threejs": {
+        "method": "custom-body"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "whiskers",
+      "name": "Whiskers",
+      "slot": "head",
+      "description": "Long whiskers on the cheeks.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "groom"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "mandibles",
+      "name": "Mandibles",
+      "slot": "head",
+      "description": "Insect mouthparts.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "antennae",
+      "name": "Antennae",
+      "slot": "head",
+      "description": "Two antennae.",
+      "params": {},
+      "bones": [
+        "antenna_l",
+        "antenna_r"
+      ],
+      "unreal": {
+        "method": "skeletal-attachment",
+        "socket": "head"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "claws",
+      "name": "Claws",
+      "slot": "hands",
+      "description": "Retractable or fixed claws on the fingers.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "hand_l / hand_r"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "talons",
+      "name": "Talons",
+      "slot": "feet",
+      "description": "Bird-like clawed feet.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "custom-body"
+      },
+      "threejs": {
+        "method": "custom-body"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "digitigrade-legs",
+      "name": "Digitigrade legs",
+      "slot": "legs",
+      "description": "Legs that walk on the toes, like a cat or wolf.",
+      "params": {},
+      "bones": [
+        "foot_ext_l",
+        "foot_ext_r"
+      ],
+      "unreal": {
+        "method": "custom-body",
+        "notes": "Custom leg geometry and an extra joint; animation retarget needs care"
+      },
+      "threejs": {
+        "method": "custom-body"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "hooves",
+      "name": "Hooves",
+      "slot": "feet",
+      "description": "Hooved feet.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "custom-body"
+      },
+      "threejs": {
+        "method": "custom-body"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "horse-body",
+      "name": "Horse body",
+      "slot": "lower-body",
+      "description": "Centaur: horse body from the human waist.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "custom-body",
+        "notes": "Separate quadruped skeleton joined at the pelvis; own animations"
+      },
+      "threejs": {
+        "method": "custom-body"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "snake-body",
+      "name": "Snake body",
+      "slot": "lower-body",
+      "description": "Lamia or naga: a long snake tail from the waist.",
+      "params": {},
+      "bones": [
+        "serpent_01",
+        "serpent_02",
+        "serpent_03",
+        "serpent_04",
+        "serpent_05",
+        "serpent_06",
+        "serpent_07",
+        "serpent_08",
+        "serpent_09",
+        "serpent_10",
+        "serpent_11",
+        "serpent_12"
+      ],
+      "unreal": {
+        "method": "custom-body",
+        "notes": "Spline-driven tail, 20+ bones"
+      },
+      "threejs": {
+        "method": "custom-body"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "spider-body",
+      "name": "Spider body",
+      "slot": "lower-body",
+      "description": "Arachne: spider abdomen and eight legs from the waist.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "custom-body"
+      },
+      "threejs": {
+        "method": "custom-body"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "fish-tail",
+      "name": "Fish tail",
+      "slot": "lower-body",
+      "description": "Merfolk tail instead of legs.",
+      "params": {},
+      "bones": [
+        "fishtail_01",
+        "fishtail_02",
+        "fishtail_03",
+        "fishtail_04",
+        "fishtail_fin"
+      ],
+      "unreal": {
+        "method": "custom-body"
+      },
+      "threejs": {
+        "method": "custom-body"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "gills",
+      "name": "Gills",
+      "slot": "head",
+      "description": "Gill slits on the neck.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "material-layer"
+      },
+      "threejs": {
+        "method": "material-layer"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "fins",
+      "name": "Fins",
+      "slot": "arms",
+      "description": "Fins on forearms and back.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "lowerarm"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "extra-arms",
+      "name": "Extra arms",
+      "slot": "arms",
+      "description": "A second pair of arms below the first.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "custom-body",
+        "notes": "Extra arm chain on the spine; clothing must be adapted"
+      },
+      "threejs": {
+        "method": "custom-body"
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": "mechanical-joints",
+      "name": "Mechanical joints",
+      "slot": "extra",
+      "description": "Visible joints of metal or wood.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "material-layer"
+      },
+      "threejs": {
+        "method": "material-layer"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "visible-core",
+      "name": "Visible core",
+      "slot": "extra",
+      "description": "A glowing core or gem in the chest.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "spine_04"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "easy"
+    },
+    {
+      "id": "root-feet",
+      "name": "Root feet",
+      "slot": "feet",
+      "description": "Feet that can grow roots into the ground.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "custom-body"
+      },
+      "threejs": {
+        "method": "custom-body"
+      },
+      "difficulty": "medium"
+    },
+    {
+      "id": "elemental-aura",
+      "name": "Elemental aura",
+      "slot": "glow",
+      "description": "Flames, frost or sparks around the body.",
+      "params": {},
+      "bones": [],
+      "unreal": {
+        "method": "static-attachment",
+        "socket": "root",
+        "notes": "Niagara system"
+      },
+      "threejs": {
+        "method": "attachment"
+      },
+      "difficulty": "medium"
+    }
+  ]
+}

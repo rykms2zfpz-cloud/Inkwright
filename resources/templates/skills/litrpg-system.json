@@ -1,0 +1,1275 @@
+{
+  "schemaVersion": 1,
+  "kind": "skills",
+  "system": "litrpg-system",
+  "skills": [
+    {
+      "id": "power-strike",
+      "name": "Power Strike",
+      "type": "skill",
+      "rank": "f-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "SP",
+        "amount": "10"
+      },
+      "cooldown": "5 s",
+      "effect": "A heavy melee hit for 150% damage.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [
+        "crushing-blow"
+      ],
+      "tags": [
+        "warrior"
+      ]
+    },
+    {
+      "id": "crushing-blow",
+      "name": "Crushing Blow",
+      "type": "skill",
+      "rank": "e-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "SP",
+        "amount": "30"
+      },
+      "cooldown": "15 s",
+      "effect": "Melee hit for 250% damage that staggers.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "power-strike"
+        ]
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [
+        "titan-smash"
+      ],
+      "tags": [
+        "warrior"
+      ]
+    },
+    {
+      "id": "titan-smash",
+      "name": "Titan Smash",
+      "type": "skill",
+      "rank": "c-grade",
+      "affinities": [
+        "earth"
+      ],
+      "cost": {
+        "resource": "SP",
+        "amount": "100"
+      },
+      "cooldown": "60 s",
+      "effect": "Ground slam that hits all enemies in 10 m.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "crushing-blow"
+        ]
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "warrior"
+      ]
+    },
+    {
+      "id": "taunt",
+      "name": "Taunt",
+      "type": "skill",
+      "rank": "f-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "SP",
+        "amount": "5"
+      },
+      "effect": "Forces enemies to target you.",
+      "limits": [
+        "bosses resist"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "tank"
+      ]
+    },
+    {
+      "id": "shield-wall",
+      "name": "Shield Wall",
+      "type": "skill",
+      "rank": "e-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "SP",
+        "amount": "20/s"
+      },
+      "effect": "Block all frontal attacks while holding.",
+      "limits": [
+        "cannot attack"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "tank"
+      ]
+    },
+    {
+      "id": "second-wind",
+      "name": "Second Wind",
+      "type": "skill",
+      "rank": "e-grade",
+      "affinities": [],
+      "effect": "Recover 30% HP once per fight.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "warrior"
+      ]
+    },
+    {
+      "id": "berserk",
+      "name": "Berserk",
+      "type": "skill",
+      "rank": "d-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "HP",
+        "amount": "10%"
+      },
+      "effect": "+50% damage, -30% defence for 30 s.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "warrior"
+      ]
+    },
+    {
+      "id": "firebolt-system",
+      "name": "Firebolt (System)",
+      "type": "skill",
+      "rank": "f-grade",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "MP",
+        "amount": "10"
+      },
+      "effect": "Basic fire projectile.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [
+        "fireball-system"
+      ],
+      "tags": [
+        "mage"
+      ]
+    },
+    {
+      "id": "fireball-system",
+      "name": "Fireball (System)",
+      "type": "skill",
+      "rank": "e-grade",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "MP",
+        "amount": "40"
+      },
+      "effect": "Explodes for area fire damage.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "firebolt-system"
+        ]
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [
+        "inferno"
+      ],
+      "tags": [
+        "mage"
+      ]
+    },
+    {
+      "id": "inferno",
+      "name": "Inferno",
+      "type": "skill",
+      "rank": "c-grade",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "MP",
+        "amount": "200"
+      },
+      "effect": "Large burning area that lingers.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "fireball-system"
+        ]
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "mage"
+      ]
+    },
+    {
+      "id": "mana-shield-system",
+      "name": "Mana Shield (System)",
+      "type": "skill",
+      "rank": "f-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "MP",
+        "amount": "per damage"
+      },
+      "effect": "Damage drains MP before HP.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "mage"
+      ]
+    },
+    {
+      "id": "arcane-missiles",
+      "name": "Arcane Missiles",
+      "type": "skill",
+      "rank": "e-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "MP",
+        "amount": "25"
+      },
+      "effect": "Five homing bolts.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "mage"
+      ]
+    },
+    {
+      "id": "frost-nova",
+      "name": "Frost Nova",
+      "type": "skill",
+      "rank": "e-grade",
+      "affinities": [
+        "ice"
+      ],
+      "cost": {
+        "resource": "MP",
+        "amount": "35"
+      },
+      "effect": "Freezes enemies around you.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "mage"
+      ]
+    },
+    {
+      "id": "chain-lightning-system",
+      "name": "Chain Lightning (System)",
+      "type": "skill",
+      "rank": "d-grade",
+      "affinities": [
+        "lightning"
+      ],
+      "cost": {
+        "resource": "MP",
+        "amount": "60"
+      },
+      "effect": "Jumps between up to 5 enemies.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "mage"
+      ]
+    },
+    {
+      "id": "stealth",
+      "name": "Stealth",
+      "type": "skill",
+      "rank": "f-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "SP",
+        "amount": "2/s"
+      },
+      "effect": "Become hard to detect while moving slowly.",
+      "limits": [
+        "breaks on attack"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [
+        "shadow-meld"
+      ],
+      "tags": [
+        "rogue"
+      ]
+    },
+    {
+      "id": "shadow-meld",
+      "name": "Shadow Meld",
+      "type": "skill",
+      "rank": "d-grade",
+      "affinities": [
+        "dark"
+      ],
+      "cost": {
+        "resource": "MP",
+        "amount": "5/s"
+      },
+      "effect": "Invisible in shadows.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "stealth"
+        ]
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "rogue"
+      ]
+    },
+    {
+      "id": "backstab",
+      "name": "Backstab",
+      "type": "skill",
+      "rank": "f-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "SP",
+        "amount": "10"
+      },
+      "effect": "Triple damage from behind.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [
+        "assassinate"
+      ],
+      "tags": [
+        "rogue"
+      ]
+    },
+    {
+      "id": "assassinate",
+      "name": "Assassinate",
+      "type": "skill",
+      "rank": "d-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "SP",
+        "amount": "50"
+      },
+      "effect": "Instantly kill a lower-level target below 20% HP.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "backstab"
+        ]
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "rogue"
+      ]
+    },
+    {
+      "id": "lockpicking",
+      "name": "Lockpicking",
+      "type": "skill",
+      "rank": "f-grade",
+      "affinities": [],
+      "effect": "Open locks.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system",
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "rogue",
+        "utility"
+      ]
+    },
+    {
+      "id": "trap-sense",
+      "name": "Trap Sense",
+      "type": "skill",
+      "rank": "f-grade",
+      "affinities": [],
+      "effect": "Notice traps.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "rogue"
+      ]
+    },
+    {
+      "id": "poison-blade",
+      "name": "Poison Blade",
+      "type": "skill",
+      "rank": "e-grade",
+      "affinities": [
+        "poison"
+      ],
+      "cost": {
+        "resource": "SP",
+        "amount": "15"
+      },
+      "effect": "Coat weapons with poison.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "rogue"
+      ]
+    },
+    {
+      "id": "aimed-shot",
+      "name": "Aimed Shot",
+      "type": "skill",
+      "rank": "f-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "SP",
+        "amount": "10"
+      },
+      "effect": "Precise ranged hit with high crit chance.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [
+        "piercing-arrow"
+      ],
+      "tags": [
+        "ranger"
+      ]
+    },
+    {
+      "id": "piercing-arrow",
+      "name": "Piercing Arrow",
+      "type": "skill",
+      "rank": "e-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "SP",
+        "amount": "25"
+      },
+      "effect": "Arrow that passes through several enemies.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "aimed-shot"
+        ]
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "ranger"
+      ]
+    },
+    {
+      "id": "multi-shot",
+      "name": "Multi-Shot",
+      "type": "skill",
+      "rank": "e-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "SP",
+        "amount": "30"
+      },
+      "effect": "Fire three arrows at once.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "ranger"
+      ]
+    },
+    {
+      "id": "tracking",
+      "name": "Tracking",
+      "type": "skill",
+      "rank": "f-grade",
+      "affinities": [],
+      "effect": "Follow trails.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system",
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "ranger"
+      ]
+    },
+    {
+      "id": "beast-companion",
+      "name": "Beast Companion",
+      "type": "skill",
+      "rank": "e-grade",
+      "affinities": [
+        "nature"
+      ],
+      "effect": "Tame a beast that levels with you.",
+      "limits": [
+        "one companion"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "ranger"
+      ]
+    },
+    {
+      "id": "heal",
+      "name": "Heal",
+      "type": "skill",
+      "rank": "f-grade",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "MP",
+        "amount": "15"
+      },
+      "effect": "Restore HP to one target.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [
+        "greater-heal"
+      ],
+      "tags": [
+        "healer"
+      ]
+    },
+    {
+      "id": "greater-heal",
+      "name": "Greater Heal",
+      "type": "skill",
+      "rank": "e-grade",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "MP",
+        "amount": "50"
+      },
+      "effect": "Restore a lot of HP.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "heal"
+        ]
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [
+        "mass-heal"
+      ],
+      "tags": [
+        "healer"
+      ]
+    },
+    {
+      "id": "mass-heal",
+      "name": "Mass Heal",
+      "type": "skill",
+      "rank": "c-grade",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "MP",
+        "amount": "200"
+      },
+      "effect": "Heal all allies in 20 m.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "greater-heal"
+        ]
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "healer"
+      ]
+    },
+    {
+      "id": "cleanse",
+      "name": "Cleanse",
+      "type": "skill",
+      "rank": "e-grade",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "MP",
+        "amount": "20"
+      },
+      "effect": "Remove poison and curses.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "healer"
+      ]
+    },
+    {
+      "id": "resurrection",
+      "name": "Resurrection",
+      "type": "skill",
+      "rank": "b-grade",
+      "affinities": [
+        "light",
+        "life"
+      ],
+      "cost": {
+        "resource": "MP",
+        "amount": "all"
+      },
+      "cooldown": "1 day",
+      "effect": "Revive an ally dead less than a minute.",
+      "limits": [
+        "long cooldown"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "healer"
+      ]
+    },
+    {
+      "id": "summon-skeleton",
+      "name": "Summon Skeleton",
+      "type": "skill",
+      "rank": "e-grade",
+      "affinities": [
+        "dark"
+      ],
+      "cost": {
+        "resource": "MP",
+        "amount": "30"
+      },
+      "effect": "Raise a skeleton servant.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "summoner"
+      ]
+    },
+    {
+      "id": "summon-elemental",
+      "name": "Summon Elemental",
+      "type": "skill",
+      "rank": "d-grade",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "MP",
+        "amount": "80"
+      },
+      "effect": "Summon an elemental that fights for 5 minutes.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "summoner"
+      ]
+    },
+    {
+      "id": "blacksmithing",
+      "name": "Blacksmithing",
+      "type": "skill",
+      "rank": "f-grade",
+      "affinities": [
+        "metal"
+      ],
+      "effect": "Craft weapons and armour; quality grows with level.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system",
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "crafter"
+      ]
+    },
+    {
+      "id": "alchemy-system",
+      "name": "Alchemy (System)",
+      "type": "skill",
+      "rank": "f-grade",
+      "affinities": [],
+      "effect": "Brew potions.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "crafter"
+      ]
+    },
+    {
+      "id": "enchanting",
+      "name": "Enchanting",
+      "type": "skill",
+      "rank": "e-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "MP",
+        "amount": "varies"
+      },
+      "effect": "Add effects to items.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "crafter"
+      ]
+    },
+    {
+      "id": "cooking",
+      "name": "Cooking",
+      "type": "skill",
+      "rank": "f-grade",
+      "affinities": [],
+      "effect": "Food with temporary buffs.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "crafter"
+      ]
+    },
+    {
+      "id": "analyze",
+      "name": "Analyze",
+      "type": "skill",
+      "rank": "f-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "MP",
+        "amount": "1"
+      },
+      "effect": "See another being's level and basic stats.",
+      "limits": [
+        "higher levels may block"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [
+        "true-sight"
+      ],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "true-sight",
+      "name": "True Sight",
+      "type": "skill",
+      "rank": "d-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "MP",
+        "amount": "20"
+      },
+      "effect": "See hidden stats, skills and illusions.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "analyze"
+        ]
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "inventory",
+      "name": "Inventory",
+      "type": "passive",
+      "rank": "f-grade",
+      "affinities": [
+        "space"
+      ],
+      "effect": "Store items in a personal dimension.",
+      "limits": [
+        "weight limit by level"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "map",
+      "name": "Map",
+      "type": "passive",
+      "rank": "f-grade",
+      "affinities": [],
+      "effect": "Explored areas appear on a map.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "dash",
+      "name": "Dash",
+      "type": "skill",
+      "rank": "f-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "SP",
+        "amount": "5"
+      },
+      "effect": "Short burst of speed.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [
+        "blink-step"
+      ],
+      "tags": [
+        "movement"
+      ]
+    },
+    {
+      "id": "blink-step",
+      "name": "Blink Step",
+      "type": "skill",
+      "rank": "d-grade",
+      "affinities": [
+        "space"
+      ],
+      "cost": {
+        "resource": "MP",
+        "amount": "20"
+      },
+      "effect": "Teleport 10 m.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "dash"
+        ]
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "movement"
+      ]
+    },
+    {
+      "id": "hp-regeneration",
+      "name": "HP Regeneration",
+      "type": "passive",
+      "rank": "f-grade",
+      "affinities": [],
+      "effect": "Passive HP regeneration scaled by VIT.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mp-regeneration",
+      "name": "MP Regeneration",
+      "type": "passive",
+      "rank": "f-grade",
+      "affinities": [],
+      "effect": "Passive MP regeneration scaled by WIS.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "weapon-mastery",
+      "name": "Weapon Mastery",
+      "type": "passive",
+      "rank": "e-grade",
+      "affinities": [],
+      "effect": "+damage with a weapon type, grows with use.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "unique-skill-devour",
+      "name": "Unique Skill: Devour",
+      "type": "skill",
+      "rank": "d-grade",
+      "affinities": [],
+      "cost": {
+        "resource": "MP",
+        "amount": "50"
+      },
+      "effect": "Absorb a skill from a slain enemy at low level.",
+      "limits": [
+        "one per day"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "unique"
+      ]
+    },
+    {
+      "id": "unique-skill-adaptation",
+      "name": "Unique Skill: Adaptation",
+      "type": "passive",
+      "rank": "e-grade",
+      "affinities": [],
+      "effect": "Gain resistance to anything that nearly kills you.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "unique"
+      ]
+    },
+    {
+      "id": "title-dungeon-conqueror",
+      "name": "Title: Dungeon Conqueror",
+      "type": "passive",
+      "rank": "d-grade",
+      "affinities": [],
+      "effect": "+10% stats inside dungeons.",
+      "limits": [
+        "title, not a skill tree"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "system"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "title"
+      ]
+    }
+  ]
+}
