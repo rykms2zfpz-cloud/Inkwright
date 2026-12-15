@@ -158,6 +158,8 @@ function referenceBlocks(novel, info, focus) {
   /** @type {Block[]} */
   const blocks = [];
   if (brief) blocks.push({ priority: 0, label: 'Writing brief (canon)', text: trimBrief(brief, info.arc) });
+  const changes = brief ? require('./canon.cjs').changes(novel) : '';   // ADR 045: the author's edits after the brief
+  if (changes) blocks.push({ priority: 0, label: "The author's own changes to the Story Bible (newer than the brief; these win)", text: changes });
   else {
     blocks.push({ priority: 0, label: 'Story Bible', text: cleanMd(novel.read('Story Bible.md')) });
     blocks.push({ priority: 3, label: 'Series Planning', text: cleanMd(novel.read('Series Planning.md')) });

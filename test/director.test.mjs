@@ -105,7 +105,7 @@ function stubs(o = {}) {
   return {
     calls,
     deps: {
-      direct: async input => { calls.direct.push(input); return o.plan || PLAN; },
+      direct: async input => { if (input.guard?.purpose === 'canon-check') { (calls.checks ||= []).push(input); return o.check ? o.check(input) : { conflicts: [] }; } calls.direct.push(input); return o.plan || PLAN; },
       write: async req => { calls.write.push(req); return o.write ? o.write(req, calls.write.length) : para(500, `Beat${calls.write.length}`); },
       helper: async () => ({ minorRisk: 'none' }),
       model: 'mistral-nemo:12b',
@@ -447,4 +447,49 @@ test('ADR 044: the KoboldCpp writer sends the bans, names and the author’s sam
   const w = director.koboldWriter({ host: 'http://127.0.0.1:5001', sampler: 'classic', generate: async (_h, o) => { seen.push(o.options); return { text: 'ok' }; } });
   await w({ prompt: 'p', options: { temperature: 0.9 }, bans: ['cold knot of worry'], names: ['Elara'] });
   assert.deepEqual(seen[0], { temperature: 0.9, extra_bans: ['cold knot of worry'], names: ['Elara'], sampler: 'classic' });
+});
+
+test('ADR 045: the director sees the author’s Story Bible edits, the later plan cards, and is told inventions are wanted', async () => {
+  const novel = novelFixture();
+  const bible = '# Story Bible\n\n## 3. Characters\n\n### Mara Venn\n- Age: 29\n';
+  novel.writeData('planning-base/Story Bible.md', bible);
+  novel.write('Story Bible.md', bible.replace('29', '31'));
+  novel.store('roadmap.json', { ...novel.load('roadmap.json'), cards: [{ id: 'c1', order: 0, title: 'The Lamp Room', synopsis: 'Mara questions Teo.' }, { id: 'c2', order: 1, title: 'The Betrayal', synopsis: 'Teo sells the light to the cutter.' }] });
+  const { calls, deps } = stubs();
+  const r = await director.draftChapter(novel, {}, deps);
+  const p = calls.direct[0];
+  assert.match(p.prompt, /AUTHOR'S OWN CHANGES TO THE STORY BIBLE[\s\S]*Mara Venn: Age: 31/);
+  assert.match(p.prompt, /PLANNED FOR LATER CHAPTERS[\s\S]*The Betrayal/);
+  assert.match(p.system, /Never contradict it/);
+  assert.match(p.system, /be bold: invent/);
+  assert.match(calls.write[0].prompt, /Age: 31/, 'the writer gets the change too');
+  assert.equal(calls.checks.length, 1, 'one canon check');
+  assert.match(calls.checks[0].prompt, /THE SCENE CARDS TO CHECK[\s\S]*Mara questions Teo/);
+  assert.deepEqual(r.canonFixed, []);
+});
+
+test('ADR 045: a contradiction found by the canon check is sent back once; the fixed plan is written', async () => {
+  const novel = novelFixture();
+  const fixedPlan = { ...PLAN, title: 'The Lamp Room (fixed)' };
+  let n = 0;
+  const { calls, deps } = stubs({ check: () => ({ conflicts: [{ scene: 2, problem: 'Mara shoots, but she has never held a gun.', fix: 'She signals instead.' }] }),
+    deps: { direct: async input => { if (input.guard?.purpose === 'canon-check') return { conflicts: [{ scene: 2, problem: 'Mara shoots, but she has never held a gun.', fix: 'She signals instead.' }] }; calls.direct.push(input); n++; return n === 1 ? PLAN : fixedPlan; } } });
+  const r = await director.draftChapter(novel, {}, deps);
+  assert.equal(calls.direct.length, 2);
+  assert.match(calls.direct[1].prompt, /CANON CHECK FOUND[\s\S]*never held a gun[\s\S]*She signals instead/);
+  assert.match(calls.direct[1].prompt, /Keep everything else/);
+  assert.equal(r.title, 'The Lamp Room (fixed)');
+  assert.deepEqual(r.canonFixed, ['Mara shoots, but she has never held a gun.']);
+});
+
+test('ADR 045: a failed canon check never stops the chapter; inventions and new names are listed for review', async () => {
+  const novel = novelFixture();
+  const plan = { ...PLAN, inventions: ['The lamp has a hidden second lens'], scenes: PLAN.scenes.map((s, i) => i === 1 ? { ...s, cast: ['Mara', 'Captain Orrin'] } : s) };
+  const { deps } = stubs({ plan, deps: {} });
+  const base = deps.direct;
+  deps.direct = async input => { if (input.guard?.purpose === 'canon-check') throw new Error('bad JSON'); return base(input); };
+  const r = await director.draftChapter(novel, {}, deps);
+  assert.deepEqual(r.canonRisks, ['The lamp has a hidden second lens', 'new character: Captain Orrin']);
+  const id = require('../electron/core/staging.cjs').stage(novel, r);
+  assert.deepEqual(require('../electron/core/staging.cjs').get(novel, id).canonRisks, r.canonRisks);
 });

@@ -1,4 +1,4 @@
-# Next session: 1.2.0 released (updated 2026-12-15)
+# Next session: 1.3.0 ready to release (updated 2026-12-15)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -41,7 +41,7 @@
 | Release | **1.0.1** on GitHub Releases (unsigned NSIS installer): downloads in their own job lane, the tour offered first, downloads ask first, dev copies use the taskbar id `app.inkwright.dev` (ADR 032, #43). 1.0.0 was Installed fresh on the author's PC; the old profile was renamed, not deleted |
 | After the 1.0.1 review | agent works on a copy + review of every changed file (ADR 033, #45); minisign check of `latest.yml` before installing an update, active once `resources/update-key.pub` exists (ADR 034, #46); strict types for guard, minorGate and the Ollama provider (#47); README for 1.0 + GitHub description/topics (#48); release build in CI on `v*` tags into a draft release, manual run = dry run (#49); 45 merged branches deleted |
 | **1.1.0 released** 2026-12-14 (GitHub Releases, unsigned, built by the release workflow from tag `v1.1.0`) | from the author's list `E:\Test Programs\Improvements for Inkwright.txt` (2026-12-14): steer a brainstorm ("8 more this way", ADR 035, #52); rename a novel from the Library ✎, folder too if it still has its default name (#53); KoboldCpp managed by Inkwright: download from GitHub with a SHA-256 check, uses Ollama's GGUF files, started and stopped like the other models (ADR 036, #54); "Who writes / who plans the scenes" for Write chapter and overnight, the local director (Ollama model or KoboldCpp), drafts follow the next plan card (ADR 037, #55); whole-book outline, Claude or a local model, turned into chapter cards (ADR 038, #56); local writer: no empty beats, short beats continued, long beats trimmed, chapter length in the director prompt (#57) |
-| Tests | about 526 unit tests, 58 E2E (+ `npm run perf`), `npm run check` green |
+| Tests | about 548 unit tests, 58 E2E (+ `npm run perf`), `npm run check` green |
 | This PC | Ollama 0.40 (mistral-nemo:12b, qwen3:14b, cydonia 24B); ComfyUI 0.44.0 at `E:/StableDiffusion/ComfyUI` (+ models from `E:/StableDiffusion/sd-webui-forge-neo/models` through `extra_model_paths.yaml`: Z-Image Turbo GGUF, Juggernaut XL, Nova Anime XL, Wan 2.2 i2v, upscalers); FLUX.2 klein 4B + flux2-vae in ComfyUI's own models folder (klein works with the `qwen3_4b_fp8_scaled` text encoder); Claude Code is the copy inside the Claude desktop app, and on its own it is **not signed in** (the wizard's "Sign in with Claude" does it) |
 
 Live checks: a temporary `test/e2e/zz-live.e2e.mjs` (temp profile, sample novel), or a node script in the scratchpad
@@ -49,7 +49,25 @@ that calls the electron/ modules (see ADR 029 for the reference-scene check). De
 E2E restart tests: kill the whole process tree (`taskkill /T /F`).
 Known ComfyUI quirk (ADR 019): upscaler + Z-Image in one workflow froze ComfyUI 0.44; upscale in a separate job after `/free`.
 
-## Done this round (2026-12-14): "strict types, then story memory" (**1.2.0 released** 2026-12-15, unsigned, GitHub Releases, built by the release workflow from tag `v1.2.0`)
+## Done this round (2026-12-15): Story Bible editing, less AI prose, canon guard (version **1.3.0**, not released yet)
+The author asked (2026-12-15): fix the Story Bible (Write view showed something other than the file; odd headings);
+research with the browser how to remove "AI prose" and use it through KoboldCpp; make chapter writing and the scene
+plans follow the Story Bible without inventing conflicting facts, but without less creative writing.
+- **Story Bible editing** (ADR 043, #73): tables (TableKit), quotes and lists survive the Write view; a file it can't
+  keep exactly opens in the Markdown view; real heading sizes; the planning session merges into the author's file
+  (`planning-base/`, line merge, the author wins a conflict).
+- **Less AI prose with KoboldCpp** (ADR 044, #74): ~450 banned phrases (curated antislop list, Apache-2.0,
+  `resources/slop-phrases.json` + `LICENSE-antislop.txt`), phrases a writer model repeats across drafts learned per
+  model (`.margin/slop-learned.json`), Adaptive-P on KoboldCpp 1.105.2+ (target 0.5, decay 0.9, min-p 0.03, temp 1,
+  XTC off), *Word choice* setting (Fresh / Classic). Research notes are in the ADR. Not tried live yet: a chapter with
+  the author's KoboldCpp 1.126.2 + Rocinante, Fresh vs Classic, would show whether Adaptive-P helps that model.
+- **Canon guard** (ADR 045, #75): `canon.changes()` gives the author's own Story Bible / Series Planning edits since
+  the brief to the director, the local writer and the Claude pipeline; the director sees later plan cards; binding
+  canon vs free invention spelled out; a canon-check call on the scene cards with one fix round; the draft review
+  lists what was fixed and invented.
+- Next: ask the author whether to release 1.3.0, and whether to try Fresh vs Classic live on this PC.
+
+ (**1.2.0 released** 2026-12-15, unsigned, GitHub Releases, built by the release workflow from tag `v1.2.0`)
 - **Strict types finished**: every electron/core module the pipeline pulls in is under `tsconfig.strict.json`
   (#62 lint + catalog, #63 novel, #65 voice + llm + providers + settings, #66 checks, #67 roadmap, #68 pipeline +
   continuity + knowledge; summary.cjs and memory.cjs fixed on the way).

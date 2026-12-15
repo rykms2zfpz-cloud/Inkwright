@@ -1,6 +1,7 @@
 # What's new
 
 ## 1.3.0
+- **Chapters stick to your Story Bible**: the scene planner and the writers now see your own edits to the Story Bible and Series Planning (before, they only saw the brief from the last planning session), and the next cards of your plan. A short canon check reads the scene cards before any prose is written and sends a card that contradicts the Story Bible back to be fixed. New ideas are still welcome: the planner is told to invent freely where the Story Bible leaves room. The draft review lists what was fixed and what was invented.
 - **Less AI-sounding prose with KoboldCpp**: it now bans about 450 overused phrases instead of 46 (from the antislop research list), learns the phrases your own writer model keeps repeating and bans those too (never anything you write yourself), and on KoboldCpp 1.105.2 or later picks words with Adaptive-P, which avoids stock phrases. Settings › AI › KoboldCpp › *Word choice* switches back to the classic settings.
 - **Fixed: editing the Story Bible**: typing in the Write view could break its tables into one line and add `>` marks to quotes; what you saw no longer matched the file. Tables now stay tables, quotes stay quotes, and a file the Write view can't keep exactly opens in the Markdown view. Headings in the editor are real headings again.
 - **Fixed: your Story Bible edits stay**: the planning session used to rewrite the Story Bible, Style Guide and Series Planning from its own notes. It now merges its changes into your file and keeps your lines; the Planner shows the real file.

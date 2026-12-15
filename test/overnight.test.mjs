@@ -30,7 +30,7 @@ function deps(o = {}) {
     calls,
     deps: {
       draft: {
-        direct: async input => { calls.direct.push(input); return plan(calls.direct.length); },
+        direct: async input => { if (input.guard?.purpose === 'canon-check') { (calls.checks ||= []).push(input); return o.check ? o.check(input) : { conflicts: [] }; } calls.direct.push(input); return plan(calls.direct.length); },
         write: async req => { calls.write.push(req); if (o.write) return o.write(req, calls.write.length); return words(500, `W${calls.write.length}`); },
         helper: async () => ({ minorRisk: 'none' }),
         model: 'mistral-nemo:12b',
