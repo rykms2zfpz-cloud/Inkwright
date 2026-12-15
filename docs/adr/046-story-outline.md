@@ -50,3 +50,22 @@ are written ("cardsDone"), so the next card left had nothing to do with the chap
 - The outline is a guideline, not a script. Drift is limited because each chapter must make its planned points
   happen and sees its neighbours, while the scenes and prose stay free.
 - Forgetting is explicit. Inkwright never cleans up by itself, because chapter files may only be moved for a while.
+
+## Update (2026-12-15, 1.4.2): drift from the Story Bible and the arcs
+The author found the chapter outlines contradicting the Story Bible and the arcs above them. Causes found:
+- With a Planner setup, the outline got only the plan digest; the Story Bible (where the author keeps canon and edits
+  after planning) never reached any level.
+- Every batch listed the title of every earlier chapter (1,400 lines late in a 1,500-chapter book). With a local model
+  (num_ctx 16384, 6,000 tokens kept for the answer), Ollama cut the start of the prompt: the plan and the story.
+- The arc summary sat in the middle of the prompt, under that list, and nothing checked the result.
+
+Decisions:
+- Every level gets the Story Bible and Series Planning as canon that wins over everything else (`input.bible`).
+- `fitPrompt` fits each prompt to a character budget (local: (num_ctx − 6,000 − 400) × 3; Claude: 400,000). Parts keep
+  their order; the plan is shortened first, then earlier chapters (the most recent stay), then the Story Bible, then
+  the story. The arc summary and the request are never shortened and come last.
+- Earlier chapters: earlier arcs by name, this arc's chapters by title, the last 15 in full.
+- After each batch, a check call (`CHECK_SCHEMA`) lists contradictions with the Story Bible, story and arc; the batch
+  is outlined again once with them, checked again, and what is left is kept as `flags` on the chapter (shown in the
+  view; editing the chapter clears them). A failed check never stops the outline, like the canon check of ADR 045.
+  This costs one extra call per batch, two more when it finds something.

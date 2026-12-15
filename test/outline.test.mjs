@@ -52,6 +52,7 @@ test('every chapter from the next one to the end is outlined, each batch seeing 
   assert.deepEqual(o.chapters.map(c => c.number), Array.from({ length: 25 }, (_, i) => i + 1));
   assert.deepEqual(o.chapters[0], { number: 1, title: 'Storm', summary: 'Teo washes ashore.', happens: [], purpose: '', written: true });
   assert.deepEqual(o.chapters[1].happens, ['event 2a', 'event 2b']);
+  f.prompts.splice(0, Infinity, ...f.prompts.filter(p => p.schema === outline.SCHEMA));
   assert.equal(f.prompts.length, 4);
   assert.ok(f.prompts.every(p => p.purpose === 'outline' && p.prompt.includes('PLAN TEXT') && p.prompt.includes('Teo washes ashore') && p.prompt.includes('slow burn')));
   assert.match(f.prompts[1].prompt, /OUTLINE BEFORE THIS PART[\s\S]*11\. T11: Must happen: event 11a/);
@@ -103,7 +104,7 @@ test('top-down: the story first, then the arcs from it (the plan\'s arcs kept), 
   assert.deepEqual(o.arcs.map(a => [a.name, a.from, a.to]), [['The Wreck', 1, 12], ['The Cutter', 13, 25]], 'no gaps, ends at the last chapter');
   o = await outline.generate(novel, { plan: 'PLAN', setup: SETUP, from: 2, total: 25, arc: 1 }, { ask, by: 'claude' });
   assert.deepEqual(o.chapters.map(c => c.number), Array.from({ length: 13 }, (_, i) => i + 13), 'only that arc');
-  assert.match(prompts.at(-1).prompt, /THE WHOLE STORY \(follow it\)[\s\S]*ARC "The Cutter" \(chapters 13–25\)[\s\S]*The revenue men close in/);
+  assert.match(prompts.filter(p => p.schema === outline.SCHEMA).at(-1).prompt, /THE WHOLE STORY \(follow it\)[\s\S]*ARC "The Cutter" \(chapters 13–25\)[\s\S]*The revenue men close in/);
   assert.deepEqual(outline.stale(outline.load(novel)), { arcs: [], chapters: [] });
   outline.setStory(novel, 'A new story.');
   assert.deepEqual(outline.stale(outline.load(novel)).arcs, [0, 1], 'the arcs may be out of date');
@@ -138,4 +139,77 @@ test('a long serial: 1,500 chapters are kept, not cut to 400; arcs and lengths s
   assert.deepEqual(o.arcs.map(a => [a.from, a.to]), [[1, 100], [101, 1500]], 'the last arc reaches the last chapter');
   assert.equal(outline.plannedChapters({ values: { 'plan.length': '~1,500 chapters' } }), 1500);
   await assert.rejects(outline.makeStory(novel, { total: 6000 }, { ask, by: 'claude' }), /up to 5,000 chapters/);
+});
+
+// The author (2026-12-15): the chapter outlines drifted from the Story Bible and the arcs above them.
+const isCheck = o => o.schema === outline.CHECK_SCHEMA;
+function chaptersFor(o, extra = () => ({})) {
+  const [, a, b] = o.prompt.match(/Outline chapters (\d+) to (\d+)/).map(Number);
+  return { chapters: Array.from({ length: b - a + 1 }, (_, i) => ({ number: a + i, title: `T${a + i}`, summary: `S${a + i}`, happens: ['x'], ...extra(a + i) })) };
+}
+
+test('drift: every level sees the Story Bible as canon, not only the plan', async () => {
+  const novel = novelFixture();
+  const prompts = [];
+  const ask = async o => {
+    prompts.push(o);
+    if (isCheck(o)) return { conflicts: [] };
+    if (o.schema === outline.SCHEMA) return chaptersFor(o);
+    if (/"arcs"/.test(o.prompt)) return { arcs: [{ name: 'The Wreck', from: 1, to: 25, summary: 'Mara hides Teo.' }] };
+    return { summary: 'The story.' };
+  };
+  const input = { plan: 'PLAN', bible: 'Mara is 34. Teo has a scar on his left hand.', setup: SETUP, from: 2, total: 12 };
+  await outline.makeStory(novel, input, { ask, by: 'claude' });
+  await outline.makeArcs(novel, input, { ask, by: 'claude' });
+  await outline.generate(novel, input, { ask, by: 'claude' });
+  assert.ok(prompts.length >= 3);
+  for (const p of prompts) assert.match(p.prompt, /THE STORY BIBLE \(canon[^\n]*\n[\s\S]*Teo has a scar on his left hand/, `${p.schema === outline.SCHEMA ? 'chapters' : 'other'} prompt`);
+});
+
+test('drift: a batch late in a long book stays inside the budget and keeps the arc summary right before the task', async () => {
+  const novel = novelFixture();
+  const chapters = Array.from({ length: 1400 }, (_, i) => ({ number: i + 1, title: `Earlier chapter ${i + 1}`, summary: 'Something happened.', happens: ['a'], purpose: '' }));
+  novel.store(outline.FILE, { version: 2, total: 1500, story: { text: 'THE STORY TEXT', rev: 1 }, arcs: [{ name: 'Old', from: 1, to: 1400, summary: 'old', rev: 1 }, { name: 'The Last War', from: 1401, to: 1500, summary: 'ARC SUMMARY: the war ends at the Gate.', rev: 1 }], chapters });
+  const prompts = [];
+  const ask = async o => { prompts.push(o); return isCheck(o) ? { conflicts: [] } : chaptersFor(o); };
+  await outline.generate(novel, { plan: 'P'.repeat(60000), bible: 'B'.repeat(60000), setup: {}, from: 2, total: 1500, arc: 1, budget: 30000 }, { ask, by: 'qwen3:14b' });
+  const gen = prompts.filter(p => !isCheck(p));
+  assert.equal(gen.length, 10);
+  for (const p of gen) {
+    assert.ok(p.prompt.length + p.system.length <= 30000, `prompt is ${p.prompt.length} characters`);
+    assert.ok(!/Earlier chapter 12\b/.test(p.prompt), 'not every earlier title');
+    assert.match(p.prompt, /THE STORY TEXT/);
+    assert.match(p.prompt, /ARC SUMMARY: the war ends at the Gate\.[^]*\n\nOutline chapters \d+ to \d+/, 'the arc comes last before the task');
+  }
+});
+
+test('drift: a check after each batch redoes chapters that contradict the arc or the Story Bible, and flags what is left', async () => {
+  const novel = novelFixture();
+  const prompts = [];
+  let checks = 0;
+  const ask = async o => {
+    prompts.push(o);
+    if (isCheck(o)) {
+      checks++;
+      if (checks === 1) return { conflicts: [{ number: 3, problem: 'Mara is 19 here; the Story Bible says 34.', fix: 'Make her 34.' }, { number: 4, problem: 'Teo dies, but the arc needs him in chapter 10.', fix: 'He is wounded.' }] };
+      if (checks === 2) return { conflicts: [{ number: 4, problem: 'Teo still dies.', fix: 'He is wounded.' }] };
+      return { conflicts: [] };
+    }
+    return chaptersFor(o, n => ({ title: prompts.filter(p => !isCheck(p)).length > 1 ? `Fixed ${n}` : `T${n}` }));
+  };
+  const o = await outline.generate(novel, { plan: 'PLAN', bible: 'Mara is 34.', setup: SETUP, from: 2, total: 11 }, { ask, by: 'claude' });
+  const redo = prompts.filter(p => !isCheck(p))[1];
+  assert.match(redo.prompt, /CONTRADICTIONS[\s\S]*Chapter 3: Mara is 19 here; the Story Bible says 34\. Fix: Make her 34\./);
+  assert.match(prompts.find(isCheck).prompt, /Mara is 34\.[\s\S]*"number":3/);
+  assert.equal(o.chapters.find(c => c.number === 3).title, 'Fixed 3');
+  assert.deepEqual(o.chapters.find(c => c.number === 4).flags, ['Teo still dies.']);
+  assert.equal(o.chapters.find(c => c.number === 3).flags, undefined);
+  const failing = await outline.generate(novelFixture(), { plan: 'PLAN', setup: SETUP, from: 2, total: 5 }, { ask: async q => { if (isCheck(q)) throw new Error('offline'); return chaptersFor(q); }, by: 'claude' });
+  assert.deepEqual(failing.chapters.map(c => c.number), [2, 3, 4, 5], 'a failed check does not stop the outline');
+});
+
+test('drift: editing a flagged chapter by hand clears its flags', () => {
+  const novel = novelFixture();
+  novel.store(outline.FILE, { version: 2, total: 3, chapters: [{ number: 2, title: 'Two', happens: ['a'], flags: ['Mara is 19.'] }] });
+  assert.equal(outline.edit(novel, 2, { summary: 'Mara, 34, lies.' }).chapters[0].flags, undefined);
 });

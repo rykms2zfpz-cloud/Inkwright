@@ -50,8 +50,10 @@ export default function StoryOutline({ ctx }) {
       </div> : <>
         <div className="row"><b className="grow">{c.title}</b>
           {c.written && <span className="tag">written</span>}
+          {c.flags?.length > 0 && <span className="tag warn" title="The check after outlining found a contradiction it could not fix.">check</span>}
           {staleCh.has(c.number) && <span className="tag warn" title="Its arc changed after this chapter was outlined.">may be out of date</span>}
           {!c.written && <button className="icon small" title="Edit this chapter" aria-label={`Edit chapter ${c.number}`} onClick={() => setEdit({ number: c.number, title: c.title, summary: c.summary || '', happens: (c.happens || []).join('\n'), purpose: c.purpose || '' })}>✎</button>}</div>
+        {c.flags?.length > 0 && <p className="warn small" data-flags={c.number}>May contradict the Story Bible or the arc: {c.flags.join(' ')} Edit the chapter, or outline its arc again.</p>}
         {c.summary && <p className="small">{c.summary}</p>}
         {c.happens?.length > 0 && <ul>{c.happens.map((h, i) => <li key={i}>{h}</li>)}</ul>}
         {c.purpose && <p className="muted small">{c.purpose}</p>}
