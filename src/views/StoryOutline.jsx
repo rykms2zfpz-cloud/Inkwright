@@ -1,0 +1,139 @@
+import { useEffect, useState } from 'react';
+import { call } from '../api.js';
+
+/**
+ * The story outline (ADR 046): optional, worked out from big to small. 1. the whole story, 2. the arcs, 3. the
+ * chapters. Each level grows from the one above and can be edited; a level whose parent changed is marked. With
+ * "Writers follow this outline" on, every chapter is written to its outline.
+ * @param {{ ctx: any }} props
+ */
+export default function StoryOutline({ ctx }) {
+  const { job, notify, ai, settings } = ctx;
+  const [st, setSt] = useState(null);
+  const [total, setTotal] = useState('');
+  const [note, setNote] = useState('');
+  const [by, setBy] = useState(ai?.claude?.loggedIn ? 'claude' : (settings.ollamaModel || ''));
+  const [story, setStory] = useState(null);     // the story text while it is being edited
+  const [arcEdit, setArcEdit] = useState(null); // { index, name, from, to, summary }
+  const [edit, setEdit] = useState(null);       // { number, title, summary, happens (one per line), purpose }
+  const running = job?.kind === 'outline' && job.status === 'running';
+  const busy = job?.status === 'running';
+  const load = () => call('outline.state').then(s => { setSt(s); setTotal(t => t || String(s.outline?.total || s.planned || '')); }).catch(e => notify(e.message, 'error'));
+  useEffect(() => { load(); }, [job?.status]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (job?.kind === 'outline' && job.status === 'error') notify(job.error, 'error'); }, [job?.status]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  const models = ai?.ollama?.models || [];
+  const o = st?.outline;
+  const next = st?.next || 1;
+  const staleArcs = new Set(st?.stale?.arcs || []);
+  const staleCh = new Set(st?.stale?.chapters || []);
+  const make = (level, extra = {}, ask = '') => {
+    const n = Number(total);
+    if (!n || n < next) return notify(`Say how many chapters the whole book has (at least ${next}).`, 'error');
+    if (!by) return notify('Pick who works it out.', 'error');
+    if (ask && !window.confirm(ask)) return;
+    call('outline.generate', { level, total: n, note, by, ...extra }).catch(e => notify(e.message, 'error'));
+  };
+  const save = (p) => p.then(nx => { setSt(s => ({ ...s, outline: nx })); load(); }).catch(e => notify(e.message, 'error'));
+  const chaptersOf = a => (o?.chapters || []).filter(c => c.number >= a.from && c.number <= a.to);
+  const loose = (o?.chapters || []).filter(c => !(o?.arcs || []).some(a => c.number >= a.from && c.number <= a.to));
+
+  const chapterItem = c => (
+    <li key={c.number} value={c.number} className={c.written ? 'written' : ''} data-chapter={c.number}>
+      {edit?.number === c.number ? <div className="outline-edit">
+        <input value={edit.title} onChange={e => setEdit({ ...edit, title: e.target.value })} aria-label="Chapter title" />
+        <textarea rows={3} value={edit.summary} onChange={e => setEdit({ ...edit, summary: e.target.value })} aria-label="What happens in the chapter" placeholder="What happens, in a few sentences" />
+        <textarea rows={4} value={edit.happens} onChange={e => setEdit({ ...edit, happens: e.target.value })} aria-label="What must happen, one per line" placeholder="What must happen, one per line" />
+        <input value={edit.purpose} onChange={e => setEdit({ ...edit, purpose: e.target.value })} aria-label="Why the chapter matters" placeholder="Why it matters" />
+        <div className="row"><button className="primary small" onClick={() => { save(call('outline.edit', edit.number, { title: edit.title, summary: edit.summary, happens: edit.happens.split('\n'), purpose: edit.purpose })); setEdit(null); }}>Save</button><button className="small" onClick={() => setEdit(null)}>Cancel</button></div>
+      </div> : <>
+        <div className="row"><b className="grow">{c.title}</b>
+          {c.written && <span className="tag">written</span>}
+          {staleCh.has(c.number) && <span className="tag warn" title="Its arc changed after this chapter was outlined.">may be out of date</span>}
+          {!c.written && <button className="icon small" title="Edit this chapter" aria-label={`Edit chapter ${c.number}`} onClick={() => setEdit({ number: c.number, title: c.title, summary: c.summary || '', happens: (c.happens || []).join('\n'), purpose: c.purpose || '' })}>✎</button>}</div>
+        {c.summary && <p className="small">{c.summary}</p>}
+        {c.happens?.length > 0 && <ul>{c.happens.map((h, i) => <li key={i}>{h}</li>)}</ul>}
+        {c.purpose && <p className="muted small">{c.purpose}</p>}
+      </>}
+    </li>
+  );
+
+  return (
+    <div className="page narrow story-outline" data-tour="story-outline">
+      <header className="page-head"><h2>Story outline</h2>
+        {o && <label className="row follow" title="When on, “Write chapter”, the local writer and the overnight run write every chapter to its outline: what must happen in it, with the chapters around it, its arc and the whole story in view.">
+          <input type="checkbox" checked={!!o.follow} onChange={e => save(call('outline.follow', e.target.checked))} /> Writers follow this outline</label>}
+      </header>
+      <p className="muted small">Optional. Work your story out from big to small before it is written: first the whole story, then each arc, then each chapter. Nothing is written as prose. Every part can be changed by hand; when a part above changes, the parts below are marked, never overwritten. With <b>Writers follow this outline</b> on, every chapter is written to its outline, so the book doesn't drift.</p>
+      <div className="row wrap outline-form">
+        <label>Chapters in the whole book<input type="number" min={next} max={400} value={total} onChange={e => setTotal(e.target.value)} aria-label="Chapters in the whole book" style={{ width: 90 }} /></label>
+        <label>Who works it out
+          <select value={by} onChange={e => setBy(e.target.value)} aria-label="Who works out the outline">
+            <option value="claude" disabled={!ai?.claude?.loggedIn}>Claude{ai?.claude?.loggedIn ? '' : ' (sign in first)'}</option>
+            {models.map(m => <option key={m} value={m}>{m} (on this PC)</option>)}
+          </select>
+        </label>
+        <label className="grow">Your wishes (optional)<input value={note} onChange={e => setNote(e.target.value)} placeholder="e.g. a slow-burn romance, the twist at chapter 40, end on a cliffhanger for book 2" aria-label="Wishes for the outline" /></label>
+        {running && <button onClick={() => call('job.cancel')}>Stop</button>}
+      </div>
+      {!st?.hasPlan && st && <p className="warn small">Plan the novel first (Plan tab), so the outline has something to grow from.</p>}
+      {running && <p className="muted small"><span className="spinner" /> {job.stage}</p>}
+      {o?.replaced && <p className="small">An earlier outline replaced your chapter cards. <button className="link" onClick={() => call('outline.restore').then(() => { notify('The old chapter cards are back.'); load(); }).catch(e => notify(e.message, 'error'))}>Bring back the old cards</button></p>}
+
+      <section className="outline-level" aria-label="1. The whole story">
+        <div className="row"><h3 className="grow">1. The whole story</h3>
+          {story == null && <button className="small" disabled={!o?.story} onClick={() => setStory(o.story.text)}>Edit</button>}
+          <button className="primary small" disabled={busy || !st?.hasPlan} onClick={() => make('story', {}, o?.story ? 'Work out the whole story again? Your current summary is replaced; the arcs and chapters stay and are marked as possibly out of date.' : '')}>{o?.story ? 'Work it out again' : 'Work out the whole story'}</button></div>
+        {story != null ? <div className="outline-edit">
+          <textarea rows={12} value={story} onChange={e => setStory(e.target.value)} aria-label="The whole story" />
+          <div className="row"><button className="primary small" onClick={() => { save(call('outline.story', story)); setStory(null); }}>Save</button><button className="small" onClick={() => setStory(null)}>Cancel</button></div>
+        </div> : o?.story ? <div className="outline-text">{o.story.text.split(/\n\s*\n/).map((p, i) => <p key={i}>{p}</p>)}</div>
+          : <p className="muted small">The story from the first chapter to the last in one summary: the setup, every big turn, the climax and the ending. <button className="link" onClick={() => setStory('')}>Write it yourself</button></p>}
+      </section>
+
+      <section className="outline-level" aria-label="2. The arcs">
+        <div className="row"><h3 className="grow">2. The arcs</h3>
+          <button className="small" disabled={!o?.story} onClick={() => setArcEdit({ index: o.arcs.length, name: '', from: (o.arcs.at(-1)?.to || 0) + 1, to: Number(total) || '', summary: '' })}>Add an arc</button>
+          <button className="primary small" disabled={busy || !o?.story} title={o?.story ? '' : 'Work out the whole story first'} onClick={() => make('arcs', {}, o?.arcs?.length ? 'Work out the arcs again? Your current arcs are replaced; the chapters stay and are marked as possibly out of date.' : '')}>{o?.arcs?.length ? 'Work them out again' : 'Work out the arcs'}</button></div>
+        {!o?.story && <p className="muted small">Work out the whole story first: the arcs grow from it.</p>}
+        {o?.arcs?.map((a, i) => <div key={i} className="outline-arc" data-arc={i}>
+          {arcEdit?.index === i ? <ArcForm f={arcEdit} set={setArcEdit} onSave={() => { save(call('outline.arc', i, { name: arcEdit.name, from: +arcEdit.from, to: +arcEdit.to, summary: arcEdit.summary })); setArcEdit(null); }} /> : <>
+            <div className="row"><b className="grow">{a.name} <span className="muted small">· chapters {a.from}–{a.to}</span></b>
+              {staleArcs.has(i) && <span className="tag warn" title="The whole story changed after this arc was worked out.">may be out of date</span>}
+              <button className="icon small" title="Edit this arc" aria-label={`Edit arc ${a.name}`} onClick={() => setArcEdit({ index: i, name: a.name, from: a.from, to: a.to, summary: a.summary })}>✎</button>
+              <button className="icon small" title="Remove this arc (its chapters stay)" aria-label={`Remove arc ${a.name}`} onClick={() => { if (window.confirm(`Remove the arc “${a.name}”? Its chapters stay in the outline.`)) save(call('outline.removeArc', i)); }}>×</button></div>
+            <p className="small">{a.summary}</p>
+          </>}
+        </div>)}
+        {arcEdit && arcEdit.index >= (o?.arcs?.length || 0) && <ArcForm f={arcEdit} set={setArcEdit} onSave={() => { save(call('outline.arc', arcEdit.index, { name: arcEdit.name, from: +arcEdit.from, to: +arcEdit.to, summary: arcEdit.summary })); setArcEdit(null); }} />}
+      </section>
+
+      <section className="outline-level" aria-label="3. The chapters">
+        <div className="row"><h3 className="grow">3. The chapters</h3>
+          <button className="primary small" disabled={busy || !st?.hasPlan} onClick={() => make('chapters', {}, o?.chapters?.some(c => !c.written) ? `Outline every chapter from ${next} again? The chapter outlines you have are replaced.` : '')}>{o?.chapters?.some(c => !c.written) ? 'Outline all again' : 'Outline the chapters'}</button></div>
+        {!o?.arcs?.length && <p className="muted small">Works best after the arcs: each arc's chapters are made from its summary. Without arcs, the chapters grow from the plan{o?.story ? ' and the whole story' : ''}.</p>}
+        {o?.warnings?.length > 0 && <p className="warn small">{o.warnings.join(' ')}</p>}
+        {o?.arcs?.map((a, i) => <div key={i} className="outline-arc-chapters">
+          <div className="row"><h4 className="grow">{a.name} <span className="muted small">· chapters {a.from}–{a.to}</span></h4>
+            {a.to >= next && <button className="small" disabled={busy} onClick={() => make('chapters', { arc: i }, chaptersOf(a).some(c => !c.written) ? `Outline the chapters of “${a.name}” again? Their outlines are replaced.` : '')}>{chaptersOf(a).some(c => !c.written) ? 'Outline this arc again' : 'Outline this arc'}</button>}</div>
+          {chaptersOf(a).length > 0 && <ol className="outline-list">{chaptersOf(a).map(chapterItem)}</ol>}
+        </div>)}
+        {loose.length > 0 && <ol className="outline-list">{loose.map(chapterItem)}</ol>}
+      </section>
+    </div>
+  );
+}
+
+/** @param {{ f: any, set: (f: any) => void, onSave: () => void }} props */
+function ArcForm({ f, set, onSave }) {
+  return (
+    <div className="outline-edit">
+      <div className="row">
+        <input className="grow" value={f.name} onChange={e => set({ ...f, name: e.target.value })} aria-label="Arc name" placeholder="Arc name" />
+        <label className="row small">Chapters<input type="number" min={1} value={f.from} onChange={e => set({ ...f, from: e.target.value })} aria-label="First chapter" style={{ width: 70 }} />–<input type="number" min={1} value={f.to} onChange={e => set({ ...f, to: e.target.value })} aria-label="Last chapter" style={{ width: 70 }} /></label>
+      </div>
+      <textarea rows={6} value={f.summary} onChange={e => set({ ...f, summary: e.target.value })} aria-label="What happens in the arc" placeholder="What happens in this arc: where it starts, its turns, its climax, how it ends" />
+      <div className="row"><button className="primary small" disabled={!String(f.name).trim()} onClick={onSave}>Save</button><button className="small" onClick={() => set(null)}>Cancel</button></div>
+    </div>
+  );
+}

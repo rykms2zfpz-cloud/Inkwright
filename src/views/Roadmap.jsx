@@ -4,7 +4,7 @@ import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { ReactFlow, Background, Controls, MiniMap, Handle, Position, useNodesState } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { call } from '../api.js';
-const BookOutline = lazy(() => import('../components/BookOutline.jsx'));
+import { forgetGone } from '../forget.js';
 const StoryMemory = lazy(() => import('../components/StoryMemory.jsx'));
 
 const COLORS = { event: '#c0603a', thread: '#7a5bb5', character: '#2f7d6d', place: '#5a7d2f', item: '#b08a2a', lore: '#4a6fa5' };
@@ -40,7 +40,6 @@ export default function Roadmap({ ctx }) {
   const panel = usePanelWidth('roadmap', !ctx.ultrawide);
   const { notify, job, novel } = ctx;
   const [st, setSt] = useState(null);
-  const [outlining, setOutlining] = useState(false);
   const [memory, setMemory] = useState(false);
   const [sel, setSel] = useState(null);
   const [view, setView] = useState('graph');
@@ -49,7 +48,8 @@ export default function Roadmap({ ctx }) {
   const saveTimer = useRef(null);
   const mapRef = useRef(null);
 
-  const load = () => call('roadmap.state').then(s => { setSt(s); mapRef.current = s.map; }).catch(e => notify(e.message, 'error'));
+  const [gone, setGone] = useState(null);   // what is left over from deleted chapters (ADR 046)
+  const load = () => { call('roadmap.state').then(s => { setSt(s); mapRef.current = s.map; }).catch(e => notify(e.message, 'error')); call('forget.plan').then(setGone).catch(() => setGone(null)); };
   useEffect(() => { load(); }, [novel.chapters.length]);
   useEffect(() => { if (job?.kind === 'map' && job.status !== 'running') load(); }, [job?.status]);
 
@@ -121,6 +121,7 @@ export default function Roadmap({ ctx }) {
         <span className="grow" />
         {st.unmapped.length > 0 && <button disabled={running} onClick={() => call('roadmap.map', st.unmapped).catch(e => notify(e.message, 'error'))} title="The AI reads each chapter and proposes its events, people and setups">Map {st.unmapped.length} chapter{st.unmapped.length === 1 ? '' : 's'} with AI</button>}
       </div>
+      {gone && (gone.roadmap > 0 || gone.untied > 0) && <p className="warn small roadmap-gone">{gone.roadmap + gone.untied} entr{gone.roadmap + gone.untied === 1 ? 'y' : 'ies'} here came from chapters that are no longer in the book. <button className="link" onClick={() => forgetGone(ctx, load)}>Forget the deleted chapters…</button></p>}
       <div className={`roadmap-body${panel.sized ? ' sized' : ''}`} style={panel.style}>
         {view === 'graph' ? (
           <div className="flow">
@@ -197,8 +198,7 @@ export default function Roadmap({ ctx }) {
               ))}
               <h3>Chapter plan</h3>
               <p className="muted small">The chapter cards “Write chapter” follows, one per chapter.</p>
-              <button data-tour="outline-open" onClick={() => setOutlining(true)}>Outline the whole book…</button>
-              {outlining && <Suspense fallback={null}><BookOutline ctx={ctx} onClose={() => { setOutlining(false); load(); }} /></Suspense>}
+              <button data-tour="outline-open" onClick={() => ctx.setView('outline')}>Story outline…</button>
               <h3>Story so far</h3>
               <p className="muted small">Arc and book summaries the director reads instead of every chapter.</p>
               <button data-tour="memory-open" onClick={() => setMemory(true)}>Story so far…</button>

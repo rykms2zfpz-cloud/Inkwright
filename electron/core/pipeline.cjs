@@ -123,10 +123,18 @@ function nextInfo(novel, kind) {
   const pov = interlude ? (ns.interludePov || interludes[0]?.fields?.pov || 'a side character') : (setup?.values?.['style.pov'] || '');
   const allowed = Object.keys(ENDINGS).filter(e => !prev || e !== prev.ending);
   const cards = (novel.load('roadmap.json', null)?.cards || []).slice().sort((/** @type {Data} */ a, /** @type {Data} */ b) => (a.order ?? 0) - (b.order ?? 0));
-  const card = interlude ? null : cards[0] || null;
+  // The story outline (ADR 046), when the author has it on, says what chapter `number` is; else the next plan card.
+  const guide = interlude ? null : require('./outline.cjs').guide(novel, number);
+  const card = interlude ? null : guide ? { id: `outline-${number}`, title: guide.chapter.title, synopsis: require('./outline.cjs').synopsis(guide.chapter), outline: true } : cards[0] || null;
+  /** @type {string[]} */
+  const notes = [];
+  const cardNo = !guide && card ? Number(String(card.title).match(/^\s*(?:chapter|ch\.?|kapitel)\s*(\d+)\b/i)?.[1] || 0) : 0;
+  if (cardNo && cardNo !== number) notes.push(`The next card left in your chapter plan is “${card.title}”, but the book has ${chapters.length} chapter${chapters.length === 1 ? '' : 's'}, so this is chapter ${number}. Cards are used up in order as chapters are written; check your plan in Roadmap, or work out a story outline.`);
+  const logged = log.filter((/** @type {Data} */ e) => Number(e.number) > chapters.length).length;
+  if (logged) notes.push(`The chapter log lists ${log.length} chapter${log.length === 1 ? '' : 's'}, but the book has ${chapters.length} chapter file${chapters.length === 1 ? '' : 's'}: ${logged} entr${logged === 1 ? 'y is' : 'ies are'} for chapters that are no longer in the book (deleted or moved?). The writers still read them as what happened, and the roadmap still shows what came from them.`);
   const plan = card && setup ? (setup.lists?.chapters || []).find((/** @type {Data} */ e) => e.name.toLowerCase() === card.title.toLowerCase()) : null;
   const spans = (setup?.lists?.arcs || []).map((/** @type {Data} */ a) => a.fields?.span || '');
-  return { number, label: interlude ? `Interlude (after chapter ${number - 1})` : `Chapter ${number}`, interlude, reason: reason || (card ? `Next plan card: ${card.title}.` : 'No plan card left: Claude picks what happens next, inside canon.'), pov, prev, allowed, card, plan, arc: arcFor(number, spans) };
+  return { number, label: interlude ? `Interlude (after chapter ${number - 1})` : `Chapter ${number}`, interlude, reason: reason || (guide ? `Story outline, chapter ${number}: ${card?.title}.` : card ? `Next plan card: ${card.title}.` : 'No plan card left: Claude picks what happens next, inside canon.'), pov, prev, allowed, card, plan, arc: arcFor(number, spans), guide, notes, stale: logged };
 }
 
 /** @param {Data} setup @returns {string[]} */
@@ -215,7 +223,10 @@ function chapterBrief(info, words, extra, prevTail) {
   else if (info.pov) lines.push(`POV, tense, spelling: ${info.pov}.`);
   lines.push(`Length: ${words[0].toLocaleString('en')}–${words[1].toLocaleString('en')} words.`);
   lines.push('Allowed ending types (never the same as the previous chapter): ' + info.allowed.map((/** @type {string} */ e) => `${e} (${ENDINGS[e]})`).join('; ') + '.');
-  if (info.card) {
+  if (info.guide) {
+    lines.push(`The author's story outline (the guideline, so the book doesn't drift):\n\n${require('./outline.cjs').guideText(info.guide)}`);
+    lines.push('Make everything THIS CHAPTER AS PLANNED says must happen, happen in this chapter: find the way and the order that feel natural from where the previous chapter really ended (the chapter log and its last lines win over the plan). It is a guideline, not a script: the scenes, details and dialogue are yours. Leave the next chapter\'s events for the next chapter, but make them possible.');
+  } else if (info.card) {
     lines.push(`This chapter's plan card: “${info.card.title}” — ${info.card.synopsis || ''}`);
     if (info.plan) lines.push('Planned details:\n' + Object.entries(info.plan.fields || {}).map(([k, v]) => `- ${k}: ${v}`).join('\n'));
   }
@@ -569,7 +580,7 @@ function save(novel, info, title, ending, body, wc, book, ledger, map) {
   // Roadmap proposals (+ the plan card is used up)
   const chapterPaths = novel.chapterPaths();
   const add = toAdditions(map, book, rel);
-  if (info.card) add.cardsDone = [info.card.id];
+  if (info.card && !info.card.outline) add.cardsDone = [info.card.id];
   const counts = roadmap.mergeAdditions(map, add, chapterPaths, p => novel.read(p));
   novel.store('roadmap.json', map);
 
@@ -678,4 +689,4 @@ async function reviseChapter(novel, rel, job, note = '') {
   return { file: rel, before: countWords(body), after: countWords(next) };
 }
 
-module.exports = { referenceBlocks, mapChapter, rewritePassage, reviseChapter, chapterLog, writeChapter, writeLoop, nextInfo, trimBrief, arcFor, renderLedger, ledgerText, protect, restore, cleanScene, ENDINGS, compressLog, toAdditions };
+module.exports = { chapterBrief, referenceBlocks, mapChapter, rewritePassage, reviseChapter, chapterLog, writeChapter, writeLoop, nextInfo, trimBrief, arcFor, renderLedger, ledgerText, protect, restore, cleanScene, ENDINGS, compressLog, toAdditions };

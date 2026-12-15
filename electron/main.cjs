@@ -860,9 +860,11 @@ const api = {
   'outline.state': () => {
     const n = need(); const o = require('./core/outline.cjs');
     const setup = n.load('setup.json', null);
-    return { outline: o.load(n), next: n.chapters().length + 1, planned: o.plannedChapters(setup), cards: (n.load('roadmap.json', null)?.cards || []).length, hasPlan: !!setup || n.exists('Story Bible.md') };
+    const outline = o.load(n);
+    return { outline, stale: o.stale(outline), next: n.chapters().length + 1, planned: o.plannedChapters(setup), cards: (n.load('roadmap.json', null)?.cards || []).length, hasPlan: !!setup || n.exists('Story Bible.md') };
   },
-  'outline.generate': (/** @type {{ total: number, note?: string, by: string }} */ o) => jobs.start('outline', async job => {
+  // level: 'story' (the whole story), 'arcs', or 'chapters' (all, or one arc's with `arc`); ADR 046
+  'outline.generate': (/** @type {{ level?: string, arc?: number, total: number, note?: string, by: string }} */ o) => jobs.start('outline', async job => {
     const n = need(); const ol = require('./core/outline.cjs');
     const setup = n.load('setup.json', null);
     const plan = setup ? planner.digest(setup) : (n.readData('brief.md') || (n.exists('Story Bible.md') ? n.read('Story Bible.md') : ''));
@@ -871,11 +873,20 @@ const api = {
     const via = o.by === 'claude' ? 'claude' : 'local';
     const ask = async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: 'outline' }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.8, maxTokens: 6000,
       signal: q.signal, onStage: m => job.setStage(m), via, ...(via === 'local' ? { model: o.by } : {}) })).value;
-    job.result = await ol.generate(n, { plan, setup, written, from: n.chapters().length + 1, total: o.total, note: o.note }, { ask, by: o.by, signal: job.signal, onStage: m => { job.setStage(m); } });
-    job.setStage(`Outline ready: ${job.result.chapters.length} chapters. Check it, then use it as your chapter plan.`);
+    const input = { plan, setup, written, from: n.chapters().length + 1, total: o.total, note: o.note, ...(o.arc != null ? { arc: o.arc } : {}) };
+    const deps = { ask, by: o.by, signal: job.signal, onStage: (/** @type {string} */ m) => { job.setStage(m); } };
+    if (o.level === 'story') { job.result = await ol.makeStory(n, input, deps); job.setStage('The whole story is worked out. Check it, then work out the arcs.'); }
+    else if (o.level === 'arcs') { job.result = await ol.makeArcs(n, input, deps); job.setStage(`${job.result.arcs.length} arcs worked out. Check them, then work out the chapters.`); }
+    else { job.result = await ol.generate(n, input, deps); job.setStage(`Chapters outlined: ${job.result.chapters.length}. Check them; turn on “Writers follow this outline” to use them.`); }
   }).snapshot(),
   'outline.edit': (/** @type {number} */ number, /** @type {any} */ patch) => require('./core/outline.cjs').edit(need(), number, patch),
-  'outline.apply': () => require('./core/outline.cjs').apply(need()),
+  'outline.story': (/** @type {string} */ text) => require('./core/outline.cjs').setStory(need(), text),
+  'outline.arc': (/** @type {number} */ i, /** @type {any} */ patch) => require('./core/outline.cjs').editArc(need(), i, patch),
+  'outline.removeArc': (/** @type {number} */ i) => require('./core/outline.cjs').removeArc(need(), i),
+  'outline.follow': (/** @type {boolean} */ on) => require('./core/outline.cjs').setFollow(need(), on),
+  // What Inkwright still keeps from chapters no longer in the book, and forgetting it (ADR 046)
+  'forget.plan': () => require('./core/forget.cjs').plan(need()),
+  'forget.apply': () => require('./core/forget.cjs').apply(need()),
   'outline.restore': () => require('./core/outline.cjs').restore(need()),
   'draft.list': () => require('./core/staging.cjs').list(need()),
   'draft.get': id => require('./core/staging.cjs').get(need(), id),

@@ -15,7 +15,7 @@ Canon is binding: the writing brief, the author's changes to the Story Bible (th
 Inside canon, be bold: invent the concrete obstacles, minor characters, places, objects, details and surprises that canon leaves open, and prefer the surprising choice that still follows from the characters over the obvious one. List what you invented that later chapters must remember (a new named character, place, rule or object) in "inventions". Return JSON only.`;
 
 // The canon check (ADR 045): a second, short call that reports only contradictions, never new ideas.
-const CHECK_SYSTEM = `You check a web novel's scene cards against its canon before the prose is written. Report only real contradictions: a card that goes against something the canon states (a fact, a rule or cost of a power, a relationship, who knows what, an event, the order of the plan). Something new that the canon does not rule out is not a problem: inventions are wanted, never report them. Return JSON only.`;
+const CHECK_SYSTEM = `You check a web novel's scene cards against its canon before the prose is written. Report only real contradictions: a card that goes against something the canon states (a fact, a rule or cost of a power, a relationship, who knows what, an event, the order of the plan). If a story outline gives THIS CHAPTER AS PLANNED, a point it says must happen that no card makes happen is a conflict too, and so is a card that makes the next chapter's events happen now. Something new that the canon does not rule out is not a problem: inventions are wanted, never report them. Return JSON only.`;
 const CHECK_SCHEMA = { type: 'object', properties: { conflicts: { type: 'array', items: { type: 'object', properties: { scene: { type: 'integer' }, problem: { type: 'string' }, fix: { type: 'string' } }, required: ['problem', 'fix'] } } }, required: ['conflicts'] };
 
 const CARD_SCHEMA = { type: 'object', properties: {
@@ -92,10 +92,14 @@ function context(novel, pending = []) {
   // The chapter plan (roadmap cards, from planning or the whole-book outline): the next unused card for this chapter.
   // Drafts waiting for review use up the cards before it (an overnight run's later chapters take the later cards).
   const cards = (map.cards || []).slice().sort((/** @type {any} */ a, /** @type {any} */ b) => (a.order ?? 0) - (b.order ?? 0));
-  const card = cards[pending.length] || null;
+  const nextNumber = chapters.length + pending.length + 1;
+  // The story outline (ADR 046), when the author has it on, says what this chapter is; else the next unused card.
+  const ol = require('./outline.cjs');
+  const guide = ol.guide(novel, nextNumber);
+  const card = guide ? { id: `outline-${nextNumber}`, title: guide.chapter.title, synopsis: ol.synopsis(guide.chapter) } : cards[pending.length] || null;
   // The next few cards after it: the director must not make them happen early (nor make them impossible).
-  const later = cards.slice(pending.length + 1, pending.length + 5).map((/** @type {any} */ c) => `- “${c.title}”${c.synopsis ? `: ${String(c.synopsis).slice(0, 300)}` : ''}`).join('\n');
-  return { card, later, changes, title: setup.title || novel.title(), brief, rules, codex: codexEntries, exemplars, summary, logText, prevText, nextNumber: chapters.length + pending.length + 1 };
+  const later = guide ? '' : cards.slice(pending.length + 1, pending.length + 5).map((/** @type {any} */ c) => `- “${c.title}”${c.synopsis ? `: ${String(c.synopsis).slice(0, 300)}` : ''}`).join('\n');
+  return { card, later, changes, guide: ol.guideText(guide), title: setup.title || novel.title(), brief, rules, codex: codexEntries, exemplars, summary, logText, prevText, nextNumber };
 }
 
 /**
@@ -174,7 +178,8 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   const en = (/** @type {number} */ x) => x.toLocaleString('en');
   const prompt = [`Plan chapter ${ctx.nextNumber} of "${ctx.title}".`, `WRITING BRIEF:\n${pb.head(ctx.brief, 6000)}`, `WHAT HAS HAPPENED SO FAR:\n${ctx.logText || '(nothing yet: this is the first chapter)'}`,
     ctx.changes && `THE AUTHOR'S OWN CHANGES TO THE STORY BIBLE (newer than the brief; where they disagree, these win):\n${ctx.changes}`,
-    ctx.card && `THIS CHAPTER'S PLAN CARD (follow it: the scenes must make these things happen, in this chapter): “${ctx.card.title}” — ${ctx.card.synopsis || ''}`,
+    ctx.guide && `THE AUTHOR'S STORY OUTLINE (the guideline, so the book doesn't drift). Every scene card together must make everything THIS CHAPTER AS PLANNED says must happen, happen in this chapter, in a way and order that feel natural from where the story really is (what has happened so far wins over the plan). The scenes, obstacles and details are yours. Leave the next chapter's events for the next chapter, but make them possible:\n${ctx.guide}`,
+    !ctx.guide && ctx.card && `THIS CHAPTER'S PLAN CARD (follow it: the scenes must make these things happen, in this chapter): “${ctx.card.title}” — ${ctx.card.synopsis || ''}`,
     ctx.later && `PLANNED FOR LATER CHAPTERS (don't make these happen in this chapter, and don't make them impossible):\n${ctx.later}`,
     note.trim() && `AUTHOR'S NOTE FOR THIS CHAPTER: ${note.trim()}`,
     `LENGTH: about ${en(total)} words in total (${en(lo)}–${en(hi)}), so ${sc[0]}–${sc[1]} scenes; the beats' words must add up to that.`,

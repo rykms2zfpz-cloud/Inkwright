@@ -1,0 +1,52 @@
+# ADR 046: A top-down story outline, and forgetting deleted chapters
+
+- Date: 2026-12-15
+- Status: accepted (extends ADR 038)
+
+## Context
+The author (2026-12-15), with a screenshot of Write next showing "Chapter 1", "Next plan card: Chapter 3" and a
+chapter log of 7:
+1. "this makes no sense", and later "I have deleted all chapters, yet there are still things in the roadmap".
+2. Add a step between Plan and Write where the AI works out what happens without writing beats: a summary of the
+   whole story, of each arc and of each chapter, filled from big to small, optional. When it is used, the writer must
+   look up what is supposed to happen, fit everything into the chapter, keep the previous and the next chapter in
+   mind, and use it as a guideline against drift.
+
+Found for 1: the chapter number counts chapter files; the chapter log, roadmap nodes, ledger, continuity and story
+memory keep everything from chapters whose files were deleted; and plan cards are removed from the list as chapters
+are written ("cardsDone"), so the next card left had nothing to do with the chapter number. Nothing compared them.
+
+## Decision
+- **Story outline** is its own view (nav: Plan, Story outline, Write). `outline.cjs` version 2 holds `story` (text,
+  rev), `arcs` (name, from, to, summary, rev, basedOn), `chapters` (number, title, summary, happens, purpose, basedOn,
+  edited/written) and `follow`. Version 1 files load as version 2 (`status: 'used'` → `follow`).
+- Levels are made in order: `makeStory` → `makeArcs` (the plan's arcs keep their names and spans; `fitArcs` closes gaps
+  and ends at the last chapter) → `generate` (all chapters, or one arc's, each batch seeing the story, its arc
+  summary, the outline before it and the outlined chapters after it). Chapters already written come from the chapter
+  log. Claude or any local model. The same canon rules as ADR 045: keep the plan, invent boldly where it is open.
+- Every level is editable. A level made from an older revision of its parent is reported by `stale()` and marked
+  "may be out of date" in the view, never overwritten. Hand edits count as the author's.
+- With `follow` on, `guide(novel, N)` gives a writer the story, the arc, chapter N, the previous chapter (planned;
+  the log says what really happened) and the next one. `nextInfo` (Claude) and the director (local writer, overnight)
+  take chapter N from it by number instead of the next card. The brief tells the writer to make everything chapter N
+  must contain happen, in a way that follows from where the story really is, and to set up the next chapter without
+  doing it. The director's canon check also reports a must-happen point no scene card covers, and a card that does
+  the next chapter's events. "Use as my chapter plan" (cards made from the outline) is gone. Old cards stay; the
+  outline wins while it is on.
+- **Mismatch notes** in Write next: a card titled "Chapter M" offered for chapter N, and log entries for chapters
+  that are no longer in the book.
+- **Forget the deleted chapters** (`forget.cjs`, in Write next and Roadmap; it asks first and lists what goes):
+  - The chapter log entries whose file is gone are removed.
+  - Roadmap entries made by the AI from those chapters are removed with their links and `mapped`. Entries the author
+    or the planning session made are kept, only untied from the chapter.
+  - The ledger's lines and items for those chapters are removed. With no chapter left, its numbers start again from
+    the plan's starting values.
+  - Continuity goes back to the snapshot after the last chapter left.
+  - Arc and book summaries that cover those chapters are removed, and so are the outline's copies of them.
+  - The planning session's cards for chapters after the last one left come back.
+  - Every file keeps its old copy in the novel's backups.
+
+## Consequences
+- The outline is a guideline, not a script. Drift is limited because each chapter must make its planned points
+  happen and sees its neighbours, while the scenes and prose stay free.
+- Forgetting is explicit. Inkwright never cleans up by itself, because chapter files may only be moved for a while.

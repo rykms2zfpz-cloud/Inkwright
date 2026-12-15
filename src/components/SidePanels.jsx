@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import { call, streamCall, fmt, ago } from '../api.js';
+import { forgetGone } from '../forget.js';
 import DraftReview from './DraftReview.jsx';
 import { ContinuityBox } from './ContinuityPanels.jsx';
 import { diffBlocks, diffCount, sideBySide, foldRows } from '../diff.js';
@@ -80,8 +81,9 @@ export function WriteNextPanel({ ctx, rel }) {
       {next && <div className="next-info">
         <b>{next.label}</b>
         <p className="muted">{next.reason}</p>
-        {next.card && <p><span className="tag">plan card</span> {next.card.title}{next.card.synopsis ? ` — ${next.card.synopsis}` : ''}</p>}
-        {!next.card && !next.interlude && <p className="small">No chapter card left. <button className="link" onClick={() => ctx.setView('roadmap')}>Outline the whole book</button> (Roadmap) to plan every chapter to the end.</p>}
+        {next.card && <p><span className="tag">{next.card.outline ? 'story outline' : 'plan card'}</span> {next.card.title}{next.card.synopsis ? ` — ${next.card.synopsis}` : ''}</p>}
+        {!next.card && !next.interlude && <p className="small">No chapter card left. <button className="link" onClick={() => ctx.setView('outline')}>Work out a story outline</button> to plan every chapter to the end.</p>}
+        {(next.notes || []).map((m, i) => <p key={i} className="warn small">{m}{next.stale > 0 && /chapter log/.test(m) && <> <button className="link" onClick={() => forgetGone(ctx, () => { call('write.next', kind).then(setNext); call('write.log').then(setLog); })}>Forget the deleted chapters…</button></>}</p>)}
         <p className="muted small">Allowed endings: {next.allowed.join(', ')}</p>
       </div>}
       <WhoWrites ctx={ctx} />

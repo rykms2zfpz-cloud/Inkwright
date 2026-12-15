@@ -502,10 +502,25 @@ function syncRoadmap(novel, s) {
   // a whole-book outline in use (ADR 038) is the chapter plan now: planning changes don't bring their cards back
   if (!s.done && !(map.cards || []).some(c => c.origin === 'outline')) {
     map.cards = (map.cards || []).filter(c => c.origin !== 'planning');
-    entries(s, 'chapters').forEach((e, i) => map.cards.push({ id: 'card-' + planningID(`c${i + 1}`, e.name).slice(3), title: e.name, synopsis: j(e.fields.purpose, e.fields.beats && `— ${e.fields.beats}`), order: i + 1, origin: 'planning' }));
+    map.cards.push(...planningCards(s));
   }
   roadmap.autoPlace(map, novel.chapterPaths());
   novel.store('roadmap.json', map);
+}
+
+/** The planning session's chapter cards, one per planned chapter, in order. @param {any} s */
+function planningCards(s) {
+  const j = (/** @type {any[]} */ ...xs) => xs.filter(Boolean).join(' ');
+  return entries(s, 'chapters').map((/** @type {any} */ e, /** @type {number} */ i) => ({ id: 'card-' + planningID(`c${i + 1}`, e.name).slice(3), title: e.name, synopsis: j(e.fields.purpose, e.fields.beats && `— ${e.fields.beats}`), order: i + 1, origin: 'planning' }));
+}
+
+/** Puts the tracked numbers' starting values into the ledger where it has none. @param {any} s @param {any} ledger */
+function seedLedger(s, ledger) {
+  for (const t of entries(s, 'tracked')) for (const who of String(t.fields.who || 'Protagonist').split(/[,&]/).map((/** @type {string} */ x) => x.trim()).filter(Boolean)) {
+    ledger.current[who] = ledger.current[who] || {};
+    if (ledger.current[who][t.name] == null) ledger.current[who][t.name] = isNaN(+t.fields.start) ? (t.fields.start || 0) : +t.fields.start || 0;
+  }
+  return ledger;
 }
 
 /** Writes the documents, the brief and the anti-AI sheet; carries the targets into the novel's settings. */
@@ -568,10 +583,7 @@ function finish(novel) {
   syncRoadmap(novel, s);
   // Seed the continuity ledger with the tracked numbers.
   const ledger = novel.load('ledger.json', null) || { current: {}, perChapter: [], items: [] };
-  for (const t of entries(s, 'tracked')) for (const who of String(t.fields.who || 'Protagonist').split(/[,&]/).map(x => x.trim()).filter(Boolean)) {
-    ledger.current[who] = ledger.current[who] || {};
-    if (ledger.current[who][t.name] == null) ledger.current[who][t.name] = isNaN(+t.fields.start) ? (t.fields.start || 0) : +t.fields.start || 0;
-  }
+  seedLedger(s, ledger);
   novel.store('ledger.json', ledger);
   return s;
 }
@@ -590,4 +602,4 @@ function adoptMessage(novel) {
   return m + `${ch.length} chapters exist in total.`;
 }
 
-module.exports = { preview, keepAuthorEdits, system, schema, fresh, message, apply, turn, answerAction, referenceCheck, render, brief, negativeSheet, writeDocs, finish, syncRoadmap, summary, digest, adoptMessage, openIn, upsert, set };
+module.exports = { planningCards, seedLedger, preview, keepAuthorEdits, system, schema, fresh, message, apply, turn, answerAction, referenceCheck, render, brief, negativeSheet, writeDocs, finish, syncRoadmap, summary, digest, adoptMessage, openIn, upsert, set };

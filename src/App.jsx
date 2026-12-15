@@ -5,6 +5,7 @@ import Home from './views/Home.jsx';
 const Planner = lazy(() => import('./views/Planner.jsx'));
 const Write = lazy(() => import('./views/Write.jsx'));
 const Roadmap = lazy(() => import('./views/Roadmap.jsx'));
+const StoryOutline = lazy(() => import('./views/StoryOutline.jsx'));
 const StyleLab = lazy(() => import('./views/StyleLab.jsx'));
 const Notes = lazy(() => import('./views/Notes.jsx'));
 const Publish = lazy(() => import('./views/Publish.jsx'));
@@ -27,7 +28,7 @@ import { saveLabel, windowTitle } from './titlebar.js';
 import { focusKey } from './focus.js';
 
 const NAV = [
-  ['plan', 'Plan', '✎'], ['write', 'Write', '¶'], ['roadmap', 'Roadmap', '⟿'], ['graph', 'Story graph', '✺'], ['style', 'Style & voice', '♪'],
+  ['plan', 'Plan', '✎'], ['outline', 'Story outline', '☰'], ['write', 'Write', '¶'], ['roadmap', 'Roadmap', '⟿'], ['graph', 'Story graph', '✺'], ['style', 'Style & voice', '♪'],
   ['notes', 'Notes desk', '✉'], ['images', 'Images', '◩'], ['publish', 'Publish', '⇪'], ['book', 'Book', '❒'],
 ];
 
@@ -270,6 +271,7 @@ export default function App() {
         {novel && view === 'plan' && <Planner ctx={ctx} />}
         {novel && view === 'write' && <Write ctx={ctx} />}
         {novel && view === 'roadmap' && <Roadmap ctx={ctx} />}
+        {novel && view === 'outline' && <StoryOutline ctx={ctx} />}
         {novel && view === 'graph' && <Graph ctx={ctx} />}
         {novel && view === 'style' && <StyleLab ctx={ctx} />}
         {novel && view === 'notes' && <Notes ctx={ctx} />}
