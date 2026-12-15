@@ -1,0 +1,668 @@
+{
+  "schemaVersion": 1,
+  "kind": "skills",
+  "system": "aura",
+  "skills": [
+    {
+      "id": "aura-sensing",
+      "name": "Aura Sensing",
+      "type": "skill",
+      "rank": "trainee",
+      "affinities": [],
+      "effect": "Feel the life force in yourself and others.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "aura-ignition"
+      ],
+      "tags": []
+    },
+    {
+      "id": "aura-ignition",
+      "name": "Aura Ignition",
+      "type": "technique",
+      "rank": "aura-user",
+      "affinities": [
+        "weapon"
+      ],
+      "cost": {
+        "resource": "aura",
+        "amount": "low"
+      },
+      "effect": "Light aura on a blade for a few seconds.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "aura-sensing"
+        ]
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [
+        "sustained-aura-blade"
+      ],
+      "tags": []
+    },
+    {
+      "id": "sustained-aura-blade",
+      "name": "Sustained Aura Blade",
+      "type": "technique",
+      "rank": "aura-knight",
+      "affinities": [
+        "weapon"
+      ],
+      "cost": {
+        "resource": "aura",
+        "amount": "low/s"
+      },
+      "effect": "Keep aura on the weapon through a fight.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "aura-ignition"
+        ]
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [
+        "aura-sword-wave"
+      ],
+      "tags": []
+    },
+    {
+      "id": "aura-sword-wave",
+      "name": "Aura Sword Wave",
+      "type": "technique",
+      "rank": "sword-saint",
+      "affinities": [
+        "weapon"
+      ],
+      "cost": {
+        "resource": "aura",
+        "amount": "high"
+      },
+      "effect": "Release a crescent of aura up to 20 m.",
+      "limits": [
+        "saint rank"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "sustained-aura-blade"
+        ]
+      },
+      "sources": [
+        "discovery",
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "body-hardening",
+      "name": "Body Hardening",
+      "type": "technique",
+      "rank": "aura-user",
+      "affinities": [
+        "body"
+      ],
+      "cost": {
+        "resource": "aura",
+        "amount": "low/s"
+      },
+      "effect": "Harden skin against cuts.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [
+        "aura-armour"
+      ],
+      "tags": []
+    },
+    {
+      "id": "aura-armour",
+      "name": "Aura Armour",
+      "type": "technique",
+      "rank": "aura-master",
+      "affinities": [
+        "body"
+      ],
+      "cost": {
+        "resource": "aura",
+        "amount": "medium/s"
+      },
+      "effect": "Visible armour of aura.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "body-hardening"
+        ]
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "aura-step",
+      "name": "Aura Step",
+      "type": "technique",
+      "rank": "aura-user",
+      "affinities": [
+        "body"
+      ],
+      "cost": {
+        "resource": "aura",
+        "amount": "low"
+      },
+      "effect": "Explosive step that closes 5 m instantly.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "pressure",
+      "name": "Pressure",
+      "type": "technique",
+      "rank": "aura-knight",
+      "affinities": [
+        "will"
+      ],
+      "cost": {
+        "resource": "aura",
+        "amount": "medium"
+      },
+      "effect": "Release killing intent; weaker foes freeze.",
+      "limits": [
+        "same rank resists"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [
+        "domain-of-will"
+      ],
+      "tags": []
+    },
+    {
+      "id": "domain-of-will",
+      "name": "Domain of Will",
+      "type": "technique",
+      "rank": "legendary",
+      "affinities": [
+        "will"
+      ],
+      "cost": {
+        "resource": "aura",
+        "amount": "high"
+      },
+      "effect": "Area where the user's will dominates.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "pressure"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "gate-opening-meditation",
+      "name": "Gate Opening Meditation",
+      "type": "skill",
+      "rank": "aura-user",
+      "affinities": [],
+      "effect": "Slow method to open the next aura gate.",
+      "limits": [
+        "months"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "gate-forcing",
+      "name": "Gate Forcing",
+      "type": "technique",
+      "rank": "aura-knight",
+      "affinities": [],
+      "cost": {
+        "resource": "health",
+        "amount": "heavy"
+      },
+      "effect": "Force a gate open in battle.",
+      "limits": [
+        "damages the body"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "desperate"
+      ]
+    },
+    {
+      "id": "burning-aura",
+      "name": "Burning Aura",
+      "type": "technique",
+      "rank": "aura-knight",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "aura",
+        "amount": "medium"
+      },
+      "effect": "Aura that burns what it touches.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "frost-aura",
+      "name": "Frost Aura",
+      "type": "technique",
+      "rank": "aura-knight",
+      "affinities": [
+        "ice"
+      ],
+      "cost": {
+        "resource": "aura",
+        "amount": "medium"
+      },
+      "effect": "Aura that slows enemies.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "shield-bash",
+      "name": "Shield Bash",
+      "type": "skill",
+      "rank": "trainee",
+      "affinities": [
+        "body"
+      ],
+      "cost": {
+        "resource": "stamina",
+        "amount": "low"
+      },
+      "effect": "Strike with the shield to stagger.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "riposte",
+      "name": "Riposte",
+      "type": "skill",
+      "rank": "aura-user",
+      "affinities": [
+        "weapon"
+      ],
+      "cost": {
+        "resource": "stamina",
+        "amount": "low"
+      },
+      "effect": "Counter after a parry.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "whirlwind",
+      "name": "Whirlwind",
+      "type": "technique",
+      "rank": "aura-knight",
+      "affinities": [
+        "weapon"
+      ],
+      "cost": {
+        "resource": "aura",
+        "amount": "medium"
+      },
+      "effect": "Spinning attack around the user.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "thousand-cuts",
+      "name": "Thousand Cuts",
+      "type": "technique",
+      "rank": "aura-master",
+      "affinities": [
+        "weapon"
+      ],
+      "cost": {
+        "resource": "aura",
+        "amount": "high"
+      },
+      "effect": "A flurry too fast to see.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "arrow-deflection",
+      "name": "Arrow Deflection",
+      "type": "skill",
+      "rank": "aura-user",
+      "affinities": [
+        "weapon"
+      ],
+      "effect": "Cut arrows out of the air.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mounted-charge",
+      "name": "Mounted Charge",
+      "type": "skill",
+      "rank": "aura-user",
+      "affinities": [
+        "body"
+      ],
+      "cost": {
+        "resource": "stamina",
+        "amount": "medium"
+      },
+      "effect": "Lance charge with aura.",
+      "limits": [
+        "needs a horse"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "iron-will",
+      "name": "Iron Will",
+      "type": "passive",
+      "rank": "aura-user",
+      "affinities": [
+        "will"
+      ],
+      "effect": "Resist fear and pain.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "aura-healing",
+      "name": "Aura Healing",
+      "type": "technique",
+      "rank": "aura-knight",
+      "affinities": [
+        "body"
+      ],
+      "cost": {
+        "resource": "aura",
+        "amount": "medium"
+      },
+      "effect": "Speed own healing with aura.",
+      "limits": [
+        "self only"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "aura-transfer",
+      "name": "Aura Transfer",
+      "type": "technique",
+      "rank": "aura-master",
+      "affinities": [],
+      "cost": {
+        "resource": "aura",
+        "amount": "high"
+      },
+      "effect": "Give aura to an ally.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "last-stand",
+      "name": "Last Stand",
+      "type": "technique",
+      "rank": "aura-knight",
+      "affinities": [
+        "will"
+      ],
+      "cost": {
+        "resource": "aura",
+        "amount": "all"
+      },
+      "effect": "Burn all aura for one great strike.",
+      "limits": [
+        "collapse after"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "desperate"
+      ]
+    },
+    {
+      "id": "aura-sight",
+      "name": "Aura Sight",
+      "type": "skill",
+      "rank": "aura-knight",
+      "affinities": [],
+      "effect": "See the flow of aura in opponents to predict moves.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "aura-sensing"
+        ]
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "sword-saints-calm",
+      "name": "Sword Saint's Calm",
+      "type": "passive",
+      "rank": "sword-saint",
+      "affinities": [
+        "will"
+      ],
+      "effect": "Unshakeable focus in battle.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "legendary-strike",
+      "name": "Legendary Strike",
+      "type": "technique",
+      "rank": "legendary",
+      "affinities": [
+        "weapon",
+        "will"
+      ],
+      "cost": {
+        "resource": "aura",
+        "amount": "all"
+      },
+      "effect": "A cut that splits a hill.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "aura-sword-wave"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    }
+  ]
+}

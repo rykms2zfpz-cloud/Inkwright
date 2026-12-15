@@ -1,0 +1,1424 @@
+{
+  "schemaVersion": 1,
+  "kind": "skills",
+  "system": "bloodline",
+  "skills": [
+    {
+      "id": "dragon-scales",
+      "name": "Dragon Scales",
+      "type": "bloodline-power",
+      "rank": "awakened",
+      "affinities": [
+        "dragon-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "low"
+      },
+      "effect": "Dragon Scales: a dragon blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "dragons-roar"
+      ],
+      "tags": [
+        "dragon-blood"
+      ]
+    },
+    {
+      "id": "dragons-roar",
+      "name": "Dragon's Roar",
+      "type": "bloodline-power",
+      "rank": "partial-transformation",
+      "affinities": [
+        "dragon-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "medium"
+      },
+      "effect": "Dragon's Roar: a dragon blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "dragon-scales"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "dragon-breath"
+      ],
+      "tags": [
+        "dragon-blood"
+      ]
+    },
+    {
+      "id": "dragon-breath",
+      "name": "Dragon Breath",
+      "type": "bloodline-power",
+      "rank": "full-transformation",
+      "affinities": [
+        "dragon-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "medium"
+      },
+      "effect": "Dragon Breath: a dragon blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "dragons-roar"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "dragon-wings"
+      ],
+      "tags": [
+        "dragon-blood"
+      ]
+    },
+    {
+      "id": "dragon-wings",
+      "name": "Dragon Wings",
+      "type": "bloodline-power",
+      "rank": "ancestral-return",
+      "affinities": [
+        "dragon-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "high"
+      },
+      "effect": "Dragon Wings: a dragon blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "dragon-breath"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "true-dragon-form"
+      ],
+      "tags": [
+        "dragon-blood"
+      ]
+    },
+    {
+      "id": "true-dragon-form",
+      "name": "True Dragon Form",
+      "type": "bloodline-power",
+      "rank": "ancestral-return",
+      "affinities": [
+        "dragon-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "all"
+      },
+      "effect": "True Dragon Form: a dragon blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "dragon-wings"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "dragon-blood"
+      ]
+    },
+    {
+      "id": "phoenix-flame",
+      "name": "Phoenix Flame",
+      "type": "bloodline-power",
+      "rank": "awakened",
+      "affinities": [
+        "phoenix-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "low"
+      },
+      "effect": "Phoenix Flame: a phoenix blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "rebirth-spark"
+      ],
+      "tags": [
+        "phoenix-blood"
+      ]
+    },
+    {
+      "id": "rebirth-spark",
+      "name": "Rebirth Spark",
+      "type": "bloodline-power",
+      "rank": "partial-transformation",
+      "affinities": [
+        "phoenix-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "medium"
+      },
+      "effect": "Rebirth Spark: a phoenix blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "phoenix-flame"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "burning-wings"
+      ],
+      "tags": [
+        "phoenix-blood"
+      ]
+    },
+    {
+      "id": "burning-wings",
+      "name": "Burning Wings",
+      "type": "bloodline-power",
+      "rank": "full-transformation",
+      "affinities": [
+        "phoenix-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "medium"
+      },
+      "effect": "Burning Wings: a phoenix blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "rebirth-spark"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "ash-rebirth"
+      ],
+      "tags": [
+        "phoenix-blood"
+      ]
+    },
+    {
+      "id": "ash-rebirth",
+      "name": "Ash Rebirth",
+      "type": "bloodline-power",
+      "rank": "ancestral-return",
+      "affinities": [
+        "phoenix-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "high"
+      },
+      "effect": "Ash Rebirth: a phoenix blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "burning-wings"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "true-phoenix-form"
+      ],
+      "tags": [
+        "phoenix-blood"
+      ]
+    },
+    {
+      "id": "true-phoenix-form",
+      "name": "True Phoenix Form",
+      "type": "bloodline-power",
+      "rank": "ancestral-return",
+      "affinities": [
+        "phoenix-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "all"
+      },
+      "effect": "True Phoenix Form: a phoenix blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "ash-rebirth"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "phoenix-blood"
+      ]
+    },
+    {
+      "id": "demon-eyes",
+      "name": "Demon Eyes",
+      "type": "bloodline-power",
+      "rank": "awakened",
+      "affinities": [
+        "demon-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "low"
+      },
+      "effect": "Demon Eyes: a demon blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "corrupting-touch"
+      ],
+      "tags": [
+        "demon-blood"
+      ]
+    },
+    {
+      "id": "corrupting-touch",
+      "name": "Corrupting Touch",
+      "type": "bloodline-power",
+      "rank": "partial-transformation",
+      "affinities": [
+        "demon-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "medium"
+      },
+      "effect": "Corrupting Touch: a demon blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "demon-eyes"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "demon-horns-awakening"
+      ],
+      "tags": [
+        "demon-blood"
+      ]
+    },
+    {
+      "id": "demon-horns-awakening",
+      "name": "Demon Horns Awakening",
+      "type": "bloodline-power",
+      "rank": "full-transformation",
+      "affinities": [
+        "demon-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "medium"
+      },
+      "effect": "Demon Horns Awakening: a demon blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "corrupting-touch"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "infernal-contract"
+      ],
+      "tags": [
+        "demon-blood"
+      ]
+    },
+    {
+      "id": "infernal-contract",
+      "name": "Infernal Contract",
+      "type": "bloodline-power",
+      "rank": "ancestral-return",
+      "affinities": [
+        "demon-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "high"
+      },
+      "effect": "Infernal Contract: a demon blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "demon-horns-awakening"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "demon-lord-form"
+      ],
+      "tags": [
+        "demon-blood"
+      ]
+    },
+    {
+      "id": "demon-lord-form",
+      "name": "Demon Lord Form",
+      "type": "bloodline-power",
+      "rank": "ancestral-return",
+      "affinities": [
+        "demon-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "all"
+      },
+      "effect": "Demon Lord Form: a demon blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "infernal-contract"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "demon-blood"
+      ]
+    },
+    {
+      "id": "holy-radiance",
+      "name": "Holy Radiance",
+      "type": "bloodline-power",
+      "rank": "awakened",
+      "affinities": [
+        "divine-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "low"
+      },
+      "effect": "Holy Radiance: a divine blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "command-voice"
+      ],
+      "tags": [
+        "divine-blood"
+      ]
+    },
+    {
+      "id": "command-voice",
+      "name": "Command Voice",
+      "type": "bloodline-power",
+      "rank": "partial-transformation",
+      "affinities": [
+        "divine-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "medium"
+      },
+      "effect": "Command Voice: a divine blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "holy-radiance"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "divine-shield"
+      ],
+      "tags": [
+        "divine-blood"
+      ]
+    },
+    {
+      "id": "divine-shield",
+      "name": "Divine Shield",
+      "type": "bloodline-power",
+      "rank": "full-transformation",
+      "affinities": [
+        "divine-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "medium"
+      },
+      "effect": "Divine Shield: a divine blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "command-voice"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "halo-manifest"
+      ],
+      "tags": [
+        "divine-blood"
+      ]
+    },
+    {
+      "id": "halo-manifest",
+      "name": "Halo Manifest",
+      "type": "bloodline-power",
+      "rank": "ancestral-return",
+      "affinities": [
+        "divine-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "high"
+      },
+      "effect": "Halo Manifest: a divine blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "divine-shield"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "avatar-form"
+      ],
+      "tags": [
+        "divine-blood"
+      ]
+    },
+    {
+      "id": "avatar-form",
+      "name": "Avatar Form",
+      "type": "bloodline-power",
+      "rank": "ancestral-return",
+      "affinities": [
+        "divine-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "all"
+      },
+      "effect": "Avatar Form: a divine blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "halo-manifest"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "divine-blood"
+      ]
+    },
+    {
+      "id": "beast-senses",
+      "name": "Beast Senses",
+      "type": "bloodline-power",
+      "rank": "awakened",
+      "affinities": [
+        "beast-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "low"
+      },
+      "effect": "Beast Senses: a beast blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "claw-growth"
+      ],
+      "tags": [
+        "beast-blood"
+      ]
+    },
+    {
+      "id": "claw-growth",
+      "name": "Claw Growth",
+      "type": "bloodline-power",
+      "rank": "partial-transformation",
+      "affinities": [
+        "beast-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "medium"
+      },
+      "effect": "Claw Growth: a beast blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "beast-senses"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "partial-beast-form"
+      ],
+      "tags": [
+        "beast-blood"
+      ]
+    },
+    {
+      "id": "partial-beast-form",
+      "name": "Partial Beast Form",
+      "type": "bloodline-power",
+      "rank": "full-transformation",
+      "affinities": [
+        "beast-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "medium"
+      },
+      "effect": "Partial Beast Form: a beast blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "claw-growth"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "full-beast-form"
+      ],
+      "tags": [
+        "beast-blood"
+      ]
+    },
+    {
+      "id": "full-beast-form",
+      "name": "Full Beast Form",
+      "type": "bloodline-power",
+      "rank": "ancestral-return",
+      "affinities": [
+        "beast-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "high"
+      },
+      "effect": "Full Beast Form: a beast blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "partial-beast-form"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "primal-king-form"
+      ],
+      "tags": [
+        "beast-blood"
+      ]
+    },
+    {
+      "id": "primal-king-form",
+      "name": "Primal King Form",
+      "type": "bloodline-power",
+      "rank": "ancestral-return",
+      "affinities": [
+        "beast-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "all"
+      },
+      "effect": "Primal King Form: a beast blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "full-beast-form"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "beast-blood"
+      ]
+    },
+    {
+      "id": "glamour-weave",
+      "name": "Glamour Weave",
+      "type": "bloodline-power",
+      "rank": "awakened",
+      "affinities": [
+        "fey-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "low"
+      },
+      "effect": "Glamour Weave: a fey blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "fey-step"
+      ],
+      "tags": [
+        "fey-blood"
+      ]
+    },
+    {
+      "id": "fey-step",
+      "name": "Fey Step",
+      "type": "bloodline-power",
+      "rank": "partial-transformation",
+      "affinities": [
+        "fey-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "medium"
+      },
+      "effect": "Fey Step: a fey blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "glamour-weave"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "nature-command"
+      ],
+      "tags": [
+        "fey-blood"
+      ]
+    },
+    {
+      "id": "nature-command",
+      "name": "Nature Command",
+      "type": "bloodline-power",
+      "rank": "full-transformation",
+      "affinities": [
+        "fey-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "medium"
+      },
+      "effect": "Nature Command: a fey blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "fey-step"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "bargain-binding"
+      ],
+      "tags": [
+        "fey-blood"
+      ]
+    },
+    {
+      "id": "bargain-binding",
+      "name": "Bargain Binding",
+      "type": "bloodline-power",
+      "rank": "ancestral-return",
+      "affinities": [
+        "fey-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "high"
+      },
+      "effect": "Bargain Binding: a fey blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "nature-command"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "fey-lord-form"
+      ],
+      "tags": [
+        "fey-blood"
+      ]
+    },
+    {
+      "id": "fey-lord-form",
+      "name": "Fey Lord Form",
+      "type": "bloodline-power",
+      "rank": "ancestral-return",
+      "affinities": [
+        "fey-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "all"
+      },
+      "effect": "Fey Lord Form: a fey blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "bargain-binding"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "fey-blood"
+      ]
+    },
+    {
+      "id": "giant-strength",
+      "name": "Giant Strength",
+      "type": "bloodline-power",
+      "rank": "awakened",
+      "affinities": [
+        "giant-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "low"
+      },
+      "effect": "Giant Strength: a giant blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "size-growth"
+      ],
+      "tags": [
+        "giant-blood"
+      ]
+    },
+    {
+      "id": "size-growth",
+      "name": "Size Growth",
+      "type": "bloodline-power",
+      "rank": "partial-transformation",
+      "affinities": [
+        "giant-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "medium"
+      },
+      "effect": "Size Growth: a giant blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "giant-strength"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "earth-stomp"
+      ],
+      "tags": [
+        "giant-blood"
+      ]
+    },
+    {
+      "id": "earth-stomp",
+      "name": "Earth Stomp",
+      "type": "bloodline-power",
+      "rank": "full-transformation",
+      "affinities": [
+        "giant-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "medium"
+      },
+      "effect": "Earth Stomp: a giant blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "size-growth"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "giant-form"
+      ],
+      "tags": [
+        "giant-blood"
+      ]
+    },
+    {
+      "id": "giant-form",
+      "name": "Giant Form",
+      "type": "bloodline-power",
+      "rank": "ancestral-return",
+      "affinities": [
+        "giant-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "high"
+      },
+      "effect": "Giant Form: a giant blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "earth-stomp"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "titan-form"
+      ],
+      "tags": [
+        "giant-blood"
+      ]
+    },
+    {
+      "id": "titan-form",
+      "name": "Titan Form",
+      "type": "bloodline-power",
+      "rank": "ancestral-return",
+      "affinities": [
+        "giant-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "all"
+      },
+      "effect": "Titan Form: a giant blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "giant-form"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "giant-blood"
+      ]
+    },
+    {
+      "id": "blood-sense",
+      "name": "Blood Sense",
+      "type": "bloodline-power",
+      "rank": "awakened",
+      "affinities": [
+        "vampire-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "low"
+      },
+      "effect": "Blood Sense: a vampire blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "blood-drain"
+      ],
+      "tags": [
+        "vampire-blood"
+      ]
+    },
+    {
+      "id": "blood-drain",
+      "name": "Blood Drain",
+      "type": "bloodline-power",
+      "rank": "partial-transformation",
+      "affinities": [
+        "vampire-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "medium"
+      },
+      "effect": "Blood Drain: a vampire blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "blood-sense"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "mist-form"
+      ],
+      "tags": [
+        "vampire-blood"
+      ]
+    },
+    {
+      "id": "mist-form",
+      "name": "Mist Form",
+      "type": "bloodline-power",
+      "rank": "full-transformation",
+      "affinities": [
+        "vampire-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "medium"
+      },
+      "effect": "Mist Form: a vampire blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "blood-drain"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "blood-puppetry"
+      ],
+      "tags": [
+        "vampire-blood"
+      ]
+    },
+    {
+      "id": "blood-puppetry",
+      "name": "Blood Puppetry",
+      "type": "bloodline-power",
+      "rank": "ancestral-return",
+      "affinities": [
+        "vampire-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "high"
+      },
+      "effect": "Blood Puppetry: a vampire blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "mist-form"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [
+        "progenitor-form"
+      ],
+      "tags": [
+        "vampire-blood"
+      ]
+    },
+    {
+      "id": "progenitor-form",
+      "name": "Progenitor Form",
+      "type": "bloodline-power",
+      "rank": "ancestral-return",
+      "affinities": [
+        "vampire-blood"
+      ],
+      "cost": {
+        "resource": "blood power",
+        "amount": "all"
+      },
+      "effect": "Progenitor Form: a vampire blood power that awakens at higher purity.",
+      "limits": [
+        "needs bloodline purity"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "blood-puppetry"
+        ]
+      },
+      "sources": [
+        "bloodline",
+        "awakening"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "vampire-blood"
+      ]
+    },
+    {
+      "id": "bloodline-purification-ritual",
+      "name": "Bloodline Purification Ritual",
+      "type": "bloodline-power",
+      "rank": "awakened",
+      "affinities": [],
+      "cost": {
+        "resource": "rare materials",
+        "amount": "high"
+      },
+      "effect": "Raise purity with a ritual bath of ancestral materials.",
+      "limits": [
+        "dangerous"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "bloodline-harmony",
+      "name": "Bloodline Harmony",
+      "type": "passive",
+      "rank": "partial-transformation",
+      "affinities": [],
+      "effect": "Two clashing bloodlines settle into balance.",
+      "limits": [
+        "needs a long process"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "chimera"
+      ]
+    },
+    {
+      "id": "ancestral-echo",
+      "name": "Ancestral Echo",
+      "type": "passive",
+      "rank": "awakened",
+      "affinities": [],
+      "effect": "Memories and instincts of the ancestor surface.",
+      "limits": [
+        "may overwhelm the self"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "awakening"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "blood-suppression",
+      "name": "Blood Suppression",
+      "type": "technique",
+      "rank": "awakened",
+      "affinities": [],
+      "effect": "Hide bloodline signs to pass as ordinary.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    }
+  ]
+}

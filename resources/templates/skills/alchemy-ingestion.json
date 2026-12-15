@@ -1,0 +1,766 @@
+{
+  "schemaVersion": 1,
+  "kind": "skills",
+  "system": "alchemy-ingestion",
+  "skills": [
+    {
+      "id": "healing-salve",
+      "name": "Healing Salve",
+      "type": "recipe",
+      "rank": "herbalist",
+      "affinities": [
+        "life"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "common herbs"
+      },
+      "effect": "Speeds healing of cuts and burns.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "minor-healing-potion",
+      "name": "Minor Healing Potion",
+      "type": "recipe",
+      "rank": "herbalist",
+      "affinities": [
+        "life"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "herbs + spring water"
+      },
+      "effect": "Restores some health over a minute.",
+      "limits": [
+        "toxicity 5%"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "healing-potion",
+      "name": "Healing Potion",
+      "type": "recipe",
+      "rank": "alchemist",
+      "affinities": [
+        "life"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "herbs + beast blood"
+      },
+      "effect": "Closes deep wounds quickly.",
+      "limits": [
+        "toxicity 10%"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "greater-healing-elixir",
+      "name": "Greater Healing Elixir",
+      "type": "recipe",
+      "rank": "master-alchemist",
+      "affinities": [
+        "life"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "rare herbs + core"
+      },
+      "effect": "Heals near-fatal wounds.",
+      "limits": [
+        "toxicity 20%"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "elixir-of-life",
+      "name": "Elixir of Life",
+      "type": "recipe",
+      "rank": "grandmaster",
+      "affinities": [
+        "life"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "legendary ingredients"
+      },
+      "effect": "Extends lifespan by decades.",
+      "limits": [
+        "once per life works fully"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mana-potion",
+      "name": "Mana Potion",
+      "type": "recipe",
+      "rank": "alchemist",
+      "affinities": [],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "mana crystal dust"
+      },
+      "effect": "Restores energy.",
+      "limits": [
+        "toxicity 10%",
+        "tolerance builds"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "antidote",
+      "name": "Antidote",
+      "type": "recipe",
+      "rank": "herbalist",
+      "affinities": [
+        "poison"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "common herbs"
+      },
+      "effect": "Cures common poisons.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "universal-antidote",
+      "name": "Universal Antidote",
+      "type": "recipe",
+      "rank": "master-alchemist",
+      "affinities": [
+        "poison"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "rare herbs"
+      },
+      "effect": "Cures almost any poison.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "strength-draught",
+      "name": "Strength Draught",
+      "type": "recipe",
+      "rank": "alchemist",
+      "affinities": [],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "beast blood"
+      },
+      "effect": "STR +4 for an hour.",
+      "limits": [
+        "crash after: STR -2 for a day"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "swiftness-draught",
+      "name": "Swiftness Draught",
+      "type": "recipe",
+      "rank": "alchemist",
+      "affinities": [],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "wind herb"
+      },
+      "effect": "AGI +4 for an hour.",
+      "limits": [
+        "crash after"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "night-eye-drops",
+      "name": "Night Eye Drops",
+      "type": "recipe",
+      "rank": "herbalist",
+      "affinities": [],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "cave fungus"
+      },
+      "effect": "See in darkness for a night.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "fire-resistance-oil",
+      "name": "Fire Resistance Oil",
+      "type": "recipe",
+      "rank": "alchemist",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "salamander scale"
+      },
+      "effect": "Halves fire damage for an hour.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "paralysis-poison",
+      "name": "Paralysis Poison",
+      "type": "recipe",
+      "rank": "alchemist",
+      "affinities": [
+        "poison"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "spider gland"
+      },
+      "effect": "Paralyses for minutes.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "sleep-powder",
+      "name": "Sleep Powder",
+      "type": "recipe",
+      "rank": "herbalist",
+      "affinities": [
+        "poison"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "poppy"
+      },
+      "effect": "Puts people to sleep.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "truth-serum",
+      "name": "Truth Serum",
+      "type": "recipe",
+      "rank": "master-alchemist",
+      "affinities": [
+        "poison"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "rare flower"
+      },
+      "effect": "Makes lying hard.",
+      "limits": [
+        "strong wills resist"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "breakthrough-pill",
+      "name": "Breakthrough Pill",
+      "type": "recipe",
+      "rank": "master-alchemist",
+      "affinities": [],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "spirit herbs"
+      },
+      "effect": "Raises the chance of a rank breakthrough.",
+      "limits": [
+        "tolerance"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "marrow-cleansing-pill",
+      "name": "Marrow Cleansing Pill",
+      "type": "recipe",
+      "rank": "alchemist",
+      "affinities": [],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "spirit herbs"
+      },
+      "effect": "Removes impurities from the body.",
+      "limits": [
+        "very painful"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "beast-core-elixir",
+      "name": "Beast Core Elixir",
+      "type": "recipe",
+      "rank": "master-alchemist",
+      "affinities": [],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "beast core"
+      },
+      "effect": "Absorb part of a beast's power.",
+      "limits": [
+        "instinct side effects"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "transformation-draught",
+      "name": "Transformation Draught",
+      "type": "recipe",
+      "rank": "grandmaster",
+      "affinities": [
+        "transmutation"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "shapeshifter blood"
+      },
+      "effect": "Take another race's form for a day.",
+      "limits": [
+        "risk of not changing back"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "graft-acceptance-tonic",
+      "name": "Graft Acceptance Tonic",
+      "type": "recipe",
+      "rank": "master-alchemist",
+      "affinities": [
+        "life"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "troll blood + spirit herbs"
+      },
+      "effect": "Lowers rejection of grafted organs and parts for a week.",
+      "limits": [
+        "toxicity 25%"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "soul-calming-incense",
+      "name": "Soul Calming Incense",
+      "type": "recipe",
+      "rank": "alchemist",
+      "affinities": [],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "spirit wood"
+      },
+      "effect": "Eases soul rejection and nightmares.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "explosive-flask",
+      "name": "Explosive Flask",
+      "type": "recipe",
+      "rank": "herbalist",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "sulphur + oil"
+      },
+      "effect": "Thrown fire bomb.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "acid-vial",
+      "name": "Acid Vial",
+      "type": "recipe",
+      "rank": "herbalist",
+      "affinities": [
+        "poison"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "acid moss"
+      },
+      "effect": "Corrodes metal.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "invisibility-draught",
+      "name": "Invisibility Draught",
+      "type": "recipe",
+      "rank": "grandmaster",
+      "affinities": [],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "chameleon essence"
+      },
+      "effect": "Invisible for 10 minutes.",
+      "limits": [
+        "toxicity 30%"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "transmute-lead-to-silver",
+      "name": "Transmute Lead to Silver",
+      "type": "recipe",
+      "rank": "grandmaster",
+      "affinities": [
+        "transmutation"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "philosopher's dust"
+      },
+      "effect": "Turn base metal to silver.",
+      "limits": [
+        "tiny amounts"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "philosophers-stone",
+      "name": "Philosopher's Stone",
+      "type": "recipe",
+      "rank": "alchemy-sage",
+      "affinities": [
+        "transmutation"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "the great work"
+      },
+      "effect": "Transmutes matter and life.",
+      "limits": [
+        "legend"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "homunculus-growth-medium",
+      "name": "Homunculus Growth Medium",
+      "type": "recipe",
+      "rank": "grandmaster",
+      "affinities": [
+        "life"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "many donor tissues"
+      },
+      "effect": "Liquid in which an artificial body is grown.",
+      "limits": [
+        "ethically dark"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "ingredient-appraisal",
+      "name": "Ingredient Appraisal",
+      "type": "skill",
+      "rank": "herbalist",
+      "affinities": [],
+      "effect": "Judge quality and age of ingredients by sight and smell.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "toxicity-purge",
+      "name": "Toxicity Purge",
+      "type": "recipe",
+      "rank": "alchemist",
+      "affinities": [
+        "life"
+      ],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "charcoal + herbs"
+      },
+      "effect": "Clears accumulated toxicity.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "guild"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "monster-lure",
+      "name": "Monster Lure",
+      "type": "recipe",
+      "rank": "herbalist",
+      "affinities": [],
+      "cost": {
+        "resource": "ingredients",
+        "amount": "blood bait"
+      },
+      "effect": "Draws monsters to a place.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    }
+  ]
+}

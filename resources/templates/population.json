@@ -1,0 +1,1676 @@
+{
+  "schemaVersion": 1,
+  "kind": "population",
+  "settlements": [
+    {
+      "id": "hamlet",
+      "name": "Hamlet",
+      "population": {
+        "min": 10,
+        "max": 100
+      },
+      "description": "A cluster of farms or a single extended family.",
+      "buildings": [
+        "farmhouses",
+        "barns",
+        "a well"
+      ],
+      "institutions": [
+        "family heads"
+      ],
+      "rulers": [
+        "eldest",
+        "landlord's steward"
+      ],
+      "districts": [],
+      "economy": [
+        "farming",
+        "herding"
+      ],
+      "defences": "none; flee to the next village",
+      "perRegion": "dozens per region",
+      "storyHooks": [
+        "A hamlet wiped out overnight"
+      ]
+    },
+    {
+      "id": "village",
+      "name": "Village",
+      "population": {
+        "min": 100,
+        "max": 1000
+      },
+      "description": "A farming community with a few trades.",
+      "buildings": [
+        "houses",
+        "inn",
+        "smithy",
+        "shrine",
+        "mill"
+      ],
+      "institutions": [
+        "village council",
+        "shrine"
+      ],
+      "rulers": [
+        "village elder",
+        "headman",
+        "noble's reeve"
+      ],
+      "districts": [
+        "centre",
+        "fields"
+      ],
+      "economy": [
+        "farming",
+        "crafts",
+        "local market"
+      ],
+      "defences": "palisade, militia",
+      "perRegion": "10–30 per region",
+      "storyHooks": [
+        "Monster attacks on a village",
+        "A village hiding a secret"
+      ]
+    },
+    {
+      "id": "town",
+      "name": "Town",
+      "population": {
+        "min": 1000,
+        "max": 10000
+      },
+      "description": "Market town with walls and guilds.",
+      "buildings": [
+        "walls",
+        "market square",
+        "temple",
+        "guild halls",
+        "inns",
+        "barracks"
+      ],
+      "institutions": [
+        "town council",
+        "guilds",
+        "temple",
+        "adventurer guild branch"
+      ],
+      "rulers": [
+        "mayor",
+        "lord's bailiff"
+      ],
+      "districts": [
+        "market",
+        "craft quarter",
+        "temple quarter",
+        "poor quarter"
+      ],
+      "economy": [
+        "trade",
+        "crafts",
+        "regional market"
+      ],
+      "defences": "stone walls, town guard",
+      "perRegion": "2–6 per region",
+      "storyHooks": [
+        "Guild politics",
+        "Adventurer guild branch with the MC's first quests"
+      ]
+    },
+    {
+      "id": "city",
+      "name": "City",
+      "population": {
+        "min": 10000,
+        "max": 100000
+      },
+      "description": "Regional centre with a lord's seat.",
+      "buildings": [
+        "castle",
+        "cathedral",
+        "academy",
+        "arena",
+        "docks",
+        "slums"
+      ],
+      "institutions": [
+        "lord's court",
+        "guild federation",
+        "academy",
+        "church"
+      ],
+      "rulers": [
+        "count, duke or city lord"
+      ],
+      "districts": [
+        "noble quarter",
+        "merchant quarter",
+        "craft quarter",
+        "slums",
+        "docks",
+        "academy district"
+      ],
+      "economy": [
+        "trade hub",
+        "manufacturing",
+        "banking"
+      ],
+      "defences": "multiple walls, garrison, mages",
+      "perRegion": "1 per region",
+      "storyHooks": [
+        "A city tournament",
+        "Underground crime syndicate"
+      ]
+    },
+    {
+      "id": "great-city",
+      "name": "Great city",
+      "population": {
+        "min": 100000,
+        "max": 1000000
+      },
+      "description": "Capital or great trading city.",
+      "buildings": [
+        "palace",
+        "grand cathedral",
+        "great academy",
+        "harbour",
+        "colosseum"
+      ],
+      "institutions": [
+        "royal court",
+        "great academy",
+        "banking houses",
+        "high church"
+      ],
+      "rulers": [
+        "king",
+        "emperor",
+        "merchant council"
+      ],
+      "districts": [
+        "palace district",
+        "noble district",
+        "markets",
+        "foreign quarter",
+        "undercity"
+      ],
+      "economy": [
+        "empire-wide trade",
+        "politics",
+        "arts"
+      ],
+      "defences": "wards, great walls, standing army",
+      "perRegion": "1 per kingdom",
+      "storyHooks": [
+        "Court intrigue",
+        "Foreign embassy quarter"
+      ]
+    },
+    {
+      "id": "metropolis",
+      "name": "Metropolis",
+      "population": {
+        "min": 1000000,
+        "max": 50000000
+      },
+      "description": "Vast city, often with magic or technology to sustain it.",
+      "buildings": [
+        "arcologies",
+        "towers",
+        "gate hubs"
+      ],
+      "institutions": [
+        "city government",
+        "corporations",
+        "mage towers"
+      ],
+      "rulers": [
+        "city council",
+        "emperor"
+      ],
+      "districts": [
+        "many boroughs"
+      ],
+      "economy": [
+        "world trade",
+        "industry"
+      ],
+      "defences": "city wards, airships, golems",
+      "perRegion": "a few per world",
+      "storyHooks": [
+        "Lost in the undercity"
+      ]
+    },
+    {
+      "id": "fortress",
+      "name": "Fortress",
+      "population": {
+        "min": 100,
+        "max": 5000
+      },
+      "description": "Military stronghold guarding a border or pass.",
+      "buildings": [
+        "keep",
+        "walls",
+        "barracks",
+        "armoury"
+      ],
+      "institutions": [
+        "garrison command"
+      ],
+      "rulers": [
+        "commander",
+        "march lord"
+      ],
+      "districts": [
+        "keep",
+        "outer bailey"
+      ],
+      "economy": [
+        "military supply"
+      ],
+      "defences": "heavy walls, siege engines",
+      "perRegion": "on borders and passes",
+      "storyHooks": [
+        "Holding the pass"
+      ]
+    },
+    {
+      "id": "sect-mountain",
+      "name": "Sect mountain",
+      "population": {
+        "min": 500,
+        "max": 20000
+      },
+      "description": "Cultivation sect on a spirit vein.",
+      "buildings": [
+        "halls",
+        "peaks",
+        "pill pavilion",
+        "library",
+        "arena"
+      ],
+      "institutions": [
+        "sect council",
+        "elders"
+      ],
+      "rulers": [
+        "sect master"
+      ],
+      "districts": [
+        "outer sect",
+        "inner sect",
+        "core peaks",
+        "forbidden grounds"
+      ],
+      "economy": [
+        "pills",
+        "tributes",
+        "spirit stones"
+      ],
+      "defences": "protective formation",
+      "perRegion": "a few per region",
+      "storyHooks": [
+        "Sect entrance exam",
+        "Inner-sect politics"
+      ]
+    },
+    {
+      "id": "monastery-or-temple-complex",
+      "name": "Monastery or temple complex",
+      "population": {
+        "min": 50,
+        "max": 2000
+      },
+      "description": "Religious community.",
+      "buildings": [
+        "temple",
+        "cloister",
+        "library"
+      ],
+      "institutions": [
+        "abbot or high priest"
+      ],
+      "rulers": [
+        "abbot"
+      ],
+      "districts": [
+        "temple",
+        "gardens"
+      ],
+      "economy": [
+        "pilgrims",
+        "crafts"
+      ],
+      "defences": "walls, warrior monks",
+      "perRegion": "scattered",
+      "storyHooks": [
+        "Monks hiding a relic"
+      ]
+    },
+    {
+      "id": "nomad-camp",
+      "name": "Nomad camp",
+      "population": {
+        "min": 50,
+        "max": 5000
+      },
+      "description": "Moving camp of herders or raiders.",
+      "buildings": [
+        "tents",
+        "corrals"
+      ],
+      "institutions": [
+        "clan council"
+      ],
+      "rulers": [
+        "khan",
+        "chief"
+      ],
+      "districts": [],
+      "economy": [
+        "herding",
+        "raiding",
+        "trade"
+      ],
+      "defences": "mobility",
+      "perRegion": "on steppes and deserts",
+      "storyHooks": [
+        "Nomad clans uniting"
+      ]
+    },
+    {
+      "id": "underground-hold",
+      "name": "Underground hold",
+      "population": {
+        "min": 500,
+        "max": 50000
+      },
+      "description": "City carved into stone.",
+      "buildings": [
+        "great halls",
+        "forges",
+        "mines",
+        "vaults"
+      ],
+      "institutions": [
+        "clan council",
+        "king under the mountain"
+      ],
+      "rulers": [
+        "king",
+        "clan elders"
+      ],
+      "districts": [
+        "halls",
+        "mines",
+        "forge district"
+      ],
+      "economy": [
+        "mining",
+        "smithing"
+      ],
+      "defences": "stone gates, traps",
+      "perRegion": "in mountains",
+      "storyHooks": [
+        "A hold sealed for centuries"
+      ]
+    },
+    {
+      "id": "space-station",
+      "name": "Space station",
+      "population": {
+        "min": 100,
+        "max": 100000
+      },
+      "description": "Habitat in orbit or deep space.",
+      "buildings": [
+        "docks",
+        "habitat rings",
+        "reactors"
+      ],
+      "institutions": [
+        "station authority"
+      ],
+      "rulers": [
+        "administrator"
+      ],
+      "districts": [
+        "docks",
+        "habitats",
+        "markets"
+      ],
+      "economy": [
+        "trade",
+        "mining"
+      ],
+      "defences": "shields, turrets",
+      "perRegion": "one per settled system",
+      "storyHooks": [
+        "Station sabotage"
+      ]
+    }
+  ],
+  "polities": [
+    {
+      "id": "tribe",
+      "name": "Tribe",
+      "scale": "local",
+      "government": "chief and elders",
+      "description": "Kin-based group.",
+      "titles": [
+        "chief",
+        "shaman",
+        "elder"
+      ],
+      "institutions": [
+        "council of elders"
+      ],
+      "typicalSize": "hundreds to a few thousand",
+      "stability": [
+        "kinship",
+        "shared enemies"
+      ],
+      "tensions": [
+        "succession fights",
+        "raids"
+      ],
+      "storyHooks": [
+        "Tribe forced from ancestral land"
+      ]
+    },
+    {
+      "id": "clan-confederation",
+      "name": "Clan confederation",
+      "scale": "regional",
+      "government": "council of chiefs",
+      "description": "Alliance of tribes or clans.",
+      "titles": [
+        "high chief",
+        "khan"
+      ],
+      "institutions": [
+        "moot",
+        "war council"
+      ],
+      "typicalSize": "tens of thousands",
+      "stability": [
+        "common threat",
+        "a strong leader"
+      ],
+      "tensions": [
+        "clan rivalries"
+      ],
+      "storyHooks": [
+        "A khan uniting the clans"
+      ]
+    },
+    {
+      "id": "city-state",
+      "name": "City-state",
+      "scale": "local",
+      "government": "council or prince",
+      "description": "Independent city with surrounding land.",
+      "titles": [
+        "prince",
+        "doge",
+        "archon"
+      ],
+      "institutions": [
+        "council",
+        "guilds"
+      ],
+      "typicalSize": "one city",
+      "stability": [
+        "trade wealth"
+      ],
+      "tensions": [
+        "powerful neighbours",
+        "guild factions"
+      ],
+      "storyHooks": [
+        "City-state playing empires against each other"
+      ]
+    },
+    {
+      "id": "feudal-kingdom",
+      "name": "Feudal kingdom",
+      "scale": "regional",
+      "government": "monarchy with vassals",
+      "description": "King with dukes, counts and knights holding land.",
+      "titles": [
+        "king",
+        "duke",
+        "count",
+        "baron",
+        "knight"
+      ],
+      "institutions": [
+        "royal court",
+        "church",
+        "knightly orders"
+      ],
+      "typicalSize": "one to ten million",
+      "stability": [
+        "loyal vassals",
+        "church backing"
+      ],
+      "tensions": [
+        "succession crises",
+        "rebellious dukes",
+        "peasant revolts"
+      ],
+      "storyHooks": [
+        "Disputed succession",
+        "The MC earns a fief"
+      ]
+    },
+    {
+      "id": "absolute-monarchy",
+      "name": "Absolute monarchy",
+      "scale": "regional",
+      "government": "king rules alone",
+      "description": "Centralised monarchy with bureaucracy.",
+      "titles": [
+        "king",
+        "chancellor",
+        "minister"
+      ],
+      "institutions": [
+        "bureaucracy",
+        "standing army"
+      ],
+      "typicalSize": "millions",
+      "stability": [
+        "strong ruler"
+      ],
+      "tensions": [
+        "court intrigue"
+      ],
+      "storyHooks": [
+        "Assassination at court"
+      ]
+    },
+    {
+      "id": "empire",
+      "name": "Empire",
+      "scale": "continental",
+      "government": "emperor over many peoples",
+      "description": "Many conquered peoples under one throne.",
+      "titles": [
+        "emperor",
+        "governor",
+        "legate"
+      ],
+      "institutions": [
+        "imperial army",
+        "roads",
+        "law code"
+      ],
+      "typicalSize": "tens of millions",
+      "stability": [
+        "army",
+        "trade",
+        "shared law"
+      ],
+      "tensions": [
+        "overstretch",
+        "rebel provinces",
+        "succession"
+      ],
+      "storyHooks": [
+        "Empire in decline",
+        "Provinces rising"
+      ]
+    },
+    {
+      "id": "theocracy",
+      "name": "Theocracy",
+      "scale": "regional",
+      "government": "rule by priests",
+      "description": "Church rules in the god's name.",
+      "titles": [
+        "pontiff",
+        "high priest",
+        "inquisitor"
+      ],
+      "institutions": [
+        "church",
+        "inquisition",
+        "holy orders"
+      ],
+      "typicalSize": "one to many millions",
+      "stability": [
+        "faith"
+      ],
+      "tensions": [
+        "heresy",
+        "schisms"
+      ],
+      "storyHooks": [
+        "Inquisition hunts the MC"
+      ]
+    },
+    {
+      "id": "magocracy",
+      "name": "Magocracy",
+      "scale": "regional",
+      "government": "rule by mages",
+      "description": "The strongest mages rule.",
+      "titles": [
+        "archmage",
+        "magister"
+      ],
+      "institutions": [
+        "mage council",
+        "academy"
+      ],
+      "typicalSize": "one to ten million",
+      "stability": [
+        "magical might"
+      ],
+      "tensions": [
+        "non-mages oppressed",
+        "mage rivalries"
+      ],
+      "storyHooks": [
+        "A non-mage uprising"
+      ]
+    },
+    {
+      "id": "merchant-republic",
+      "name": "Merchant republic",
+      "scale": "regional",
+      "government": "council of wealthy houses",
+      "description": "Rule by trading families.",
+      "titles": [
+        "doge",
+        "councillor"
+      ],
+      "institutions": [
+        "banks",
+        "trading companies",
+        "navy"
+      ],
+      "typicalSize": "one to five million",
+      "stability": [
+        "wealth"
+      ],
+      "tensions": [
+        "corruption",
+        "trade wars"
+      ],
+      "storyHooks": [
+        "Bankrolling a war"
+      ]
+    },
+    {
+      "id": "elective-monarchy",
+      "name": "Elective monarchy",
+      "scale": "regional",
+      "government": "nobles elect the king",
+      "description": "Kings elected by great nobles.",
+      "titles": [
+        "king-elect",
+        "elector"
+      ],
+      "institutions": [
+        "electoral college"
+      ],
+      "typicalSize": "millions",
+      "stability": [
+        "balance of power"
+      ],
+      "tensions": [
+        "bribery at elections"
+      ],
+      "storyHooks": [
+        "An election the MC can swing"
+      ]
+    },
+    {
+      "id": "sect-alliance",
+      "name": "Sect alliance",
+      "scale": "regional",
+      "government": "great sects rule",
+      "description": "Cultivation sects control the land; mortals pay tribute.",
+      "titles": [
+        "sect master",
+        "patriarch"
+      ],
+      "institutions": [
+        "sects",
+        "alliance council"
+      ],
+      "typicalSize": "a region",
+      "stability": [
+        "power of cultivators"
+      ],
+      "tensions": [
+        "sect wars",
+        "demonic sects"
+      ],
+      "storyHooks": [
+        "Sect war spilling into mortal towns"
+      ]
+    },
+    {
+      "id": "adventurer-guild-federation",
+      "name": "Adventurer guild federation",
+      "scale": "continental",
+      "government": "guild across borders",
+      "description": "Cross-border guild with its own law and ranks.",
+      "titles": [
+        "guild master"
+      ],
+      "institutions": [
+        "guild branches",
+        "rank system"
+      ],
+      "typicalSize": "continent-wide",
+      "stability": [
+        "neutrality",
+        "monster threat"
+      ],
+      "tensions": [
+        "states trying to control it"
+      ],
+      "storyHooks": [
+        "The guild is not neutral"
+      ]
+    },
+    {
+      "id": "dragon-dominion",
+      "name": "Dragon dominion",
+      "scale": "regional",
+      "government": "rule by a dragon",
+      "description": "A dragon rules and others serve.",
+      "titles": [
+        "dragon lord",
+        "wyrm-priest"
+      ],
+      "institutions": [
+        "tribute system"
+      ],
+      "typicalSize": "a region",
+      "stability": [
+        "fear"
+      ],
+      "tensions": [
+        "heirs and rivals"
+      ],
+      "storyHooks": [
+        "The dragon is dying"
+      ]
+    },
+    {
+      "id": "undead-kingdom",
+      "name": "Undead kingdom",
+      "scale": "regional",
+      "government": "rule by undead",
+      "description": "A lich or vampire lord rules the living and dead.",
+      "titles": [
+        "lich king",
+        "blood lord"
+      ],
+      "institutions": [
+        "necromancer court"
+      ],
+      "typicalSize": "a region",
+      "stability": [
+        "immortal rulers"
+      ],
+      "tensions": [
+        "living rebellions"
+      ],
+      "storyHooks": [
+        "Treaty with the dead"
+      ]
+    },
+    {
+      "id": "fey-court",
+      "name": "Fey court",
+      "scale": "regional",
+      "government": "fey monarchs",
+      "description": "Seelie or unseelie courts.",
+      "titles": [
+        "queen",
+        "king",
+        "knight of the court"
+      ],
+      "institutions": [
+        "court of bargains"
+      ],
+      "typicalSize": "a realm",
+      "stability": [
+        "ancient pacts"
+      ],
+      "tensions": [
+        "court rivalries"
+      ],
+      "storyHooks": [
+        "Invited to a fey court"
+      ]
+    },
+    {
+      "id": "hive",
+      "name": "Hive",
+      "scale": "regional",
+      "government": "queen and castes",
+      "description": "Insectoid hive.",
+      "titles": [
+        "queen",
+        "caste leaders"
+      ],
+      "institutions": [
+        "castes"
+      ],
+      "typicalSize": "millions",
+      "stability": [
+        "hive mind"
+      ],
+      "tensions": [
+        "rival queens"
+      ],
+      "storyHooks": [
+        "A queen's death"
+      ]
+    },
+    {
+      "id": "planetary-union",
+      "name": "Planetary union",
+      "scale": "planetary",
+      "government": "world government",
+      "description": "A unified world government.",
+      "titles": [
+        "chancellor",
+        "senator"
+      ],
+      "institutions": [
+        "senate",
+        "world army"
+      ],
+      "typicalSize": "a planet",
+      "stability": [
+        "shared threats"
+      ],
+      "tensions": [
+        "old national grudges"
+      ],
+      "storyHooks": [
+        "First contact"
+      ]
+    },
+    {
+      "id": "system-empire",
+      "name": "System empire",
+      "scale": "system",
+      "government": "emperor or corporation over a star system",
+      "description": "Rules all worlds of one star.",
+      "titles": [
+        "star emperor",
+        "governor"
+      ],
+      "institutions": [
+        "fleet",
+        "colonial office"
+      ],
+      "typicalSize": "a star system",
+      "stability": [
+        "fleet power"
+      ],
+      "tensions": [
+        "colony revolts"
+      ],
+      "storyHooks": [
+        "Colony moon rebels"
+      ]
+    },
+    {
+      "id": "galactic-empire",
+      "name": "Galactic empire",
+      "scale": "galactic",
+      "government": "emperor over thousands of systems",
+      "description": "Rules a large part of a galaxy.",
+      "titles": [
+        "emperor",
+        "sector lord"
+      ],
+      "institutions": [
+        "imperial fleet",
+        "gate network"
+      ],
+      "typicalSize": "thousands of systems",
+      "stability": [
+        "gate control"
+      ],
+      "tensions": [
+        "sector warlords",
+        "frontier wars"
+      ],
+      "storyHooks": [
+        "The emperor dies without heir"
+      ]
+    },
+    {
+      "id": "galactic-council",
+      "name": "Galactic council",
+      "scale": "galactic",
+      "government": "council of species",
+      "description": "Alliance of many species.",
+      "titles": [
+        "councillor",
+        "speaker"
+      ],
+      "institutions": [
+        "council",
+        "peacekeepers"
+      ],
+      "typicalSize": "hundreds of systems",
+      "stability": [
+        "trade"
+      ],
+      "tensions": [
+        "species rivalries"
+      ],
+      "storyHooks": [
+        "A new species applies"
+      ]
+    },
+    {
+      "id": "frontier-zone",
+      "name": "Frontier zone",
+      "scale": "regional",
+      "government": "no real government",
+      "description": "Lawless borderland.",
+      "titles": [
+        "warlord",
+        "sheriff"
+      ],
+      "institutions": [
+        "local strongmen"
+      ],
+      "typicalSize": "varies",
+      "stability": [
+        "none"
+      ],
+      "tensions": [
+        "everything"
+      ],
+      "storyHooks": [
+        "The MC builds a town in the frontier"
+      ]
+    },
+    {
+      "id": "corporate-state",
+      "name": "Corporate state",
+      "scale": "planetary",
+      "government": "rule by companies",
+      "description": "Companies own land and law.",
+      "titles": [
+        "CEO",
+        "board member"
+      ],
+      "institutions": [
+        "corporations",
+        "private armies"
+      ],
+      "typicalSize": "a planet or system",
+      "stability": [
+        "profit"
+      ],
+      "tensions": [
+        "workers",
+        "competitors"
+      ],
+      "storyHooks": [
+        "Company town"
+      ]
+    },
+    {
+      "id": "multiversal-order",
+      "name": "Multiversal order",
+      "scale": "multiversal",
+      "government": "order across worlds",
+      "description": "Keeps balance between worlds.",
+      "titles": [
+        "arbiter"
+      ],
+      "institutions": [
+        "gate wardens"
+      ],
+      "typicalSize": "many worlds",
+      "stability": [
+        "ancient authority"
+      ],
+      "tensions": [
+        "worlds resisting"
+      ],
+      "storyHooks": [
+        "Recruited by the order"
+      ]
+    }
+  ],
+  "organizations": [
+    {
+      "id": "adventurer-guild",
+      "name": "Adventurer guild",
+      "type": "guild",
+      "description": "Hires adventurers for monster hunts and quests.",
+      "ranks": [
+        "F",
+        "E",
+        "D",
+        "C",
+        "B",
+        "A",
+        "S"
+      ],
+      "offers": [
+        "quests",
+        "pay",
+        "information",
+        "rank status"
+      ],
+      "demands": [
+        "fees",
+        "reports"
+      ],
+      "storyHooks": [
+        "Rank exam",
+        "Guild master with a hidden agenda"
+      ]
+    },
+    {
+      "id": "merchants-guild",
+      "name": "Merchants' guild",
+      "type": "guild",
+      "description": "Controls trade licences.",
+      "ranks": [
+        "apprentice",
+        "merchant",
+        "master",
+        "guild master"
+      ],
+      "offers": [
+        "trade rights",
+        "credit"
+      ],
+      "demands": [
+        "dues"
+      ],
+      "storyHooks": [
+        "Trade war"
+      ]
+    },
+    {
+      "id": "mages-academy",
+      "name": "Mages' academy",
+      "type": "academy",
+      "description": "Trains mages.",
+      "ranks": [
+        "student",
+        "graduate",
+        "lecturer",
+        "professor",
+        "headmaster"
+      ],
+      "offers": [
+        "training",
+        "library",
+        "status"
+      ],
+      "demands": [
+        "tuition",
+        "obedience"
+      ],
+      "storyHooks": [
+        "Academy arc",
+        "Forbidden library section"
+      ]
+    },
+    {
+      "id": "knightly-order",
+      "name": "Knightly order",
+      "type": "order",
+      "description": "Sworn knights with a cause.",
+      "ranks": [
+        "squire",
+        "knight",
+        "knight-captain",
+        "grand master"
+      ],
+      "offers": [
+        "training",
+        "arms",
+        "honour"
+      ],
+      "demands": [
+        "oaths",
+        "service"
+      ],
+      "storyHooks": [
+        "Order corrupted from within"
+      ]
+    },
+    {
+      "id": "holy-church",
+      "name": "Holy church",
+      "type": "church",
+      "description": "Main religion.",
+      "ranks": [
+        "acolyte",
+        "priest",
+        "bishop",
+        "cardinal",
+        "pontiff"
+      ],
+      "offers": [
+        "healing",
+        "protection",
+        "legitimacy"
+      ],
+      "demands": [
+        "tithes",
+        "faith"
+      ],
+      "storyHooks": [
+        "Church schism"
+      ]
+    },
+    {
+      "id": "inquisition",
+      "name": "Inquisition",
+      "type": "church",
+      "description": "Hunts heretics and monsters.",
+      "ranks": [
+        "initiate",
+        "inquisitor",
+        "high inquisitor"
+      ],
+      "offers": [
+        "authority"
+      ],
+      "demands": [
+        "zeal"
+      ],
+      "storyHooks": [
+        "Inquisitor hunting the MC"
+      ]
+    },
+    {
+      "id": "thieves-guild",
+      "name": "Thieves' guild",
+      "type": "crime",
+      "description": "Organised crime.",
+      "ranks": [
+        "footpad",
+        "thief",
+        "boss",
+        "guildmaster"
+      ],
+      "offers": [
+        "contacts",
+        "fences",
+        "protection"
+      ],
+      "demands": [
+        "cut of profits",
+        "silence"
+      ],
+      "storyHooks": [
+        "Heist"
+      ]
+    },
+    {
+      "id": "assassins-order",
+      "name": "Assassins' order",
+      "type": "secret",
+      "description": "Killers for hire with a code.",
+      "ranks": [
+        "initiate",
+        "blade",
+        "master"
+      ],
+      "offers": [
+        "training"
+      ],
+      "demands": [
+        "contracts",
+        "secrecy"
+      ],
+      "storyHooks": [
+        "Target: the MC"
+      ]
+    },
+    {
+      "id": "mercenary-company",
+      "name": "Mercenary company",
+      "type": "military",
+      "description": "Soldiers for hire.",
+      "ranks": [
+        "recruit",
+        "sergeant",
+        "captain"
+      ],
+      "offers": [
+        "pay",
+        "comrades"
+      ],
+      "demands": [
+        "loyalty while paid"
+      ],
+      "storyHooks": [
+        "Mercenary war"
+      ]
+    },
+    {
+      "id": "righteous-sect",
+      "name": "Righteous sect",
+      "type": "sect",
+      "description": "Orthodox cultivation sect.",
+      "ranks": [
+        "outer disciple",
+        "inner disciple",
+        "core disciple",
+        "elder",
+        "sect master"
+      ],
+      "offers": [
+        "techniques",
+        "resources"
+      ],
+      "demands": [
+        "loyalty",
+        "missions"
+      ],
+      "storyHooks": [
+        "Sect tournament"
+      ]
+    },
+    {
+      "id": "demonic-sect",
+      "name": "Demonic sect",
+      "type": "sect",
+      "description": "Unorthodox cultivators using forbidden arts.",
+      "ranks": [
+        "servant",
+        "disciple",
+        "elder",
+        "demon lord"
+      ],
+      "offers": [
+        "fast power"
+      ],
+      "demands": [
+        "cruelty",
+        "blood"
+      ],
+      "storyHooks": [
+        "Demonic sect recruits the MC"
+      ]
+    },
+    {
+      "id": "alchemists-association",
+      "name": "Alchemists' association",
+      "type": "guild",
+      "description": "Certifies alchemists.",
+      "ranks": [
+        "grade 1",
+        "grade 5",
+        "grade 9"
+      ],
+      "offers": [
+        "certification",
+        "materials"
+      ],
+      "demands": [
+        "exams"
+      ],
+      "storyHooks": [
+        "Alchemy contest"
+      ]
+    },
+    {
+      "id": "secret-society",
+      "name": "Secret society",
+      "type": "secret",
+      "description": "Hidden group pursuing an ancient goal.",
+      "ranks": [
+        "member",
+        "inner circle",
+        "head"
+      ],
+      "offers": [
+        "secrets"
+      ],
+      "demands": [
+        "loyalty unto death"
+      ],
+      "storyHooks": [
+        "The MC's body was made by them"
+      ]
+    },
+    {
+      "id": "noble-house",
+      "name": "Noble house",
+      "type": "clan",
+      "description": "Aristocratic family.",
+      "ranks": [
+        "retainer",
+        "cadet branch",
+        "main branch",
+        "patriarch"
+      ],
+      "offers": [
+        "wealth",
+        "name"
+      ],
+      "demands": [
+        "duty",
+        "marriage"
+      ],
+      "storyHooks": [
+        "Adopted into a noble house"
+      ]
+    },
+    {
+      "id": "royal-spies",
+      "name": "Royal spies",
+      "type": "secret",
+      "description": "Intelligence service.",
+      "ranks": [
+        "informant",
+        "agent",
+        "spymaster"
+      ],
+      "offers": [
+        "information"
+      ],
+      "demands": [
+        "secrecy"
+      ],
+      "storyHooks": [
+        "Double agent"
+      ]
+    },
+    {
+      "id": "cult",
+      "name": "Cult",
+      "type": "cult",
+      "description": "Worships a forbidden power.",
+      "ranks": [
+        "initiate",
+        "acolyte",
+        "high priest"
+      ],
+      "offers": [
+        "belonging",
+        "power"
+      ],
+      "demands": [
+        "sacrifice"
+      ],
+      "storyHooks": [
+        "Cult summoning a god"
+      ]
+    },
+    {
+      "id": "trading-company",
+      "name": "Trading company",
+      "type": "company",
+      "description": "Chartered company with ships and armies.",
+      "ranks": [
+        "clerk",
+        "factor",
+        "director"
+      ],
+      "offers": [
+        "wealth"
+      ],
+      "demands": [
+        "profit"
+      ],
+      "storyHooks": [
+        "Company colonises a land"
+      ]
+    },
+    {
+      "id": "monster-hunters-lodge",
+      "name": "Monster hunters' lodge",
+      "type": "guild",
+      "description": "Specialist hunters.",
+      "ranks": [
+        "novice",
+        "hunter",
+        "master hunter"
+      ],
+      "offers": [
+        "bounties",
+        "knowledge"
+      ],
+      "demands": [
+        "dues"
+      ],
+      "storyHooks": [
+        "Hunting a legend"
+      ]
+    },
+    {
+      "id": "druid-circle",
+      "name": "Druid circle",
+      "type": "order",
+      "description": "Guardians of nature.",
+      "ranks": [
+        "initiate",
+        "druid",
+        "archdruid"
+      ],
+      "offers": [
+        "nature magic"
+      ],
+      "demands": [
+        "protection of groves"
+      ],
+      "storyHooks": [
+        "Druids vs. loggers"
+      ]
+    },
+    {
+      "id": "vessel-makers",
+      "name": "Vessel makers",
+      "type": "secret",
+      "description": "Lab or cabal that grows or builds bodies for souls.",
+      "ranks": [
+        "assistant",
+        "artificer",
+        "master maker"
+      ],
+      "offers": [
+        "bodies",
+        "secrets of the soul"
+      ],
+      "demands": [
+        "test subjects",
+        "secrecy"
+      ],
+      "storyHooks": [
+        "The makers want their vessel back",
+        "Other vessels exist"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "ally",
+      "name": "Ally",
+      "between": "both",
+      "description": "Mutual support.",
+      "opposite": "enemy"
+    },
+    {
+      "id": "enemy",
+      "name": "Enemy",
+      "between": "both",
+      "description": "Open hostility.",
+      "opposite": "ally"
+    },
+    {
+      "id": "rival",
+      "name": "Rival",
+      "between": "both",
+      "description": "Competition, not hatred."
+    },
+    {
+      "id": "neutral",
+      "name": "Neutral",
+      "between": "both",
+      "description": "No strong ties."
+    },
+    {
+      "id": "vassal",
+      "name": "Vassal",
+      "between": "factions",
+      "description": "Owes allegiance and tribute.",
+      "opposite": "overlord"
+    },
+    {
+      "id": "overlord",
+      "name": "Overlord",
+      "between": "factions",
+      "description": "Holds a vassal.",
+      "opposite": "vassal"
+    },
+    {
+      "id": "at-war",
+      "name": "At war",
+      "between": "factions",
+      "description": "Active war.",
+      "opposite": "at-peace"
+    },
+    {
+      "id": "at-peace",
+      "name": "At peace (treaty)",
+      "between": "factions",
+      "description": "Formal peace.",
+      "opposite": "at-war"
+    },
+    {
+      "id": "trade-partner",
+      "name": "Trade partner",
+      "between": "factions",
+      "description": "Trade agreements."
+    },
+    {
+      "id": "cold-war",
+      "name": "Cold war",
+      "between": "factions",
+      "description": "Hostile, no open fighting."
+    },
+    {
+      "id": "family",
+      "name": "Family",
+      "between": "people",
+      "description": "Kin."
+    },
+    {
+      "id": "parent",
+      "name": "Parent",
+      "between": "people",
+      "description": "Parent of.",
+      "opposite": "child"
+    },
+    {
+      "id": "child",
+      "name": "Child",
+      "between": "people",
+      "description": "Child of.",
+      "opposite": "parent"
+    },
+    {
+      "id": "sibling",
+      "name": "Sibling",
+      "between": "people",
+      "description": "Brother or sister."
+    },
+    {
+      "id": "friend",
+      "name": "Friend",
+      "between": "people",
+      "description": "Friendship."
+    },
+    {
+      "id": "romance",
+      "name": "Romantic interest",
+      "between": "people",
+      "description": "Love interest (adults)."
+    },
+    {
+      "id": "mentor",
+      "name": "Mentor",
+      "between": "people",
+      "description": "Teaches.",
+      "opposite": "student"
+    },
+    {
+      "id": "student",
+      "name": "Student",
+      "between": "people",
+      "description": "Learns from.",
+      "opposite": "mentor"
+    },
+    {
+      "id": "master",
+      "name": "Master",
+      "between": "people",
+      "description": "Commands.",
+      "opposite": "servant"
+    },
+    {
+      "id": "servant",
+      "name": "Servant",
+      "between": "people",
+      "description": "Serves.",
+      "opposite": "master"
+    },
+    {
+      "id": "contract-partner",
+      "name": "Contract partner",
+      "between": "people",
+      "description": "Bound by a magical contract."
+    },
+    {
+      "id": "creator",
+      "name": "Creator",
+      "between": "people",
+      "description": "Made the other (vessel, golem, homunculus).",
+      "opposite": "creation"
+    },
+    {
+      "id": "creation",
+      "name": "Creation",
+      "between": "people",
+      "description": "Was made by the other.",
+      "opposite": "creator"
+    },
+    {
+      "id": "debt",
+      "name": "Owes a debt",
+      "between": "both",
+      "description": "Owes a favour or life debt."
+    },
+    {
+      "id": "betrayed",
+      "name": "Betrayed",
+      "between": "both",
+      "description": "One betrayed the other."
+    },
+    {
+      "id": "member",
+      "name": "Member of",
+      "between": "both",
+      "description": "Belongs to an organisation."
+    }
+  ]
+}

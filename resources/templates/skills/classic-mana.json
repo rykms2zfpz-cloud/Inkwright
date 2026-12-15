@@ -1,0 +1,3718 @@
+{
+  "schemaVersion": 1,
+  "kind": "skills",
+  "system": "classic-mana",
+  "skills": [
+    {
+      "id": "firebolt",
+      "name": "Firebolt",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "5"
+      },
+      "castTime": "1 second",
+      "range": "30 m",
+      "effect": "A small projectile of fire that harms one target at range.",
+      "limits": [
+        "needs line of sight"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "fireball"
+      ],
+      "tags": [
+        "attack"
+      ]
+    },
+    {
+      "id": "ember-light",
+      "name": "Ember Light",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "2"
+      },
+      "effect": "Everyday fire utility spell.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "flame-ward",
+      "name": "Flame Ward",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "15"
+      },
+      "duration": "1 minute",
+      "effect": "A ward of fire that blocks attacks and counters the opposed element.",
+      "limits": [
+        "holds about 10 seconds against steady attack"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "wall-of-fire"
+      ],
+      "tags": [
+        "defence"
+      ]
+    },
+    {
+      "id": "heat-shimmer",
+      "name": "Heat Shimmer",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "10"
+      },
+      "effect": "Advanced fire utility.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "ember-light"
+        ]
+      },
+      "sources": [
+        "academy",
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "fireball",
+      "name": "Fireball",
+      "type": "spell",
+      "rank": "mage",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "40"
+      },
+      "castTime": "3 seconds",
+      "range": "60 m",
+      "effect": "Area attack of fire hitting everything in a 6 m radius.",
+      "limits": [
+        "can hit allies",
+        "needs 3 seconds of casting"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "firebolt"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "meteor-rain"
+      ],
+      "tags": [
+        "attack",
+        "area"
+      ]
+    },
+    {
+      "id": "wall-of-fire",
+      "name": "Wall of Fire",
+      "type": "spell",
+      "rank": "high-mage",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "80"
+      },
+      "duration": "10 minutes",
+      "effect": "A wall or field of fire up to 30 m long that shapes the battlefield.",
+      "limits": [
+        "the caster must stay focused"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "flame-ward"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "battlefield"
+      ]
+    },
+    {
+      "id": "meteor-rain",
+      "name": "Meteor Rain",
+      "type": "spell",
+      "rank": "archmage",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "400"
+      },
+      "castTime": "2 minutes",
+      "effect": "A disaster-level fire spell that devastates an area the size of a town.",
+      "limits": [
+        "minutes of chanting",
+        "exhausts the caster for days"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "fireball"
+        ]
+      },
+      "sources": [
+        "manual",
+        "discovery"
+      ],
+      "evolvesInto": [
+        "sun-furnace"
+      ],
+      "tags": [
+        "attack",
+        "strategic"
+      ]
+    },
+    {
+      "id": "sun-furnace",
+      "name": "Sun Furnace",
+      "type": "spell",
+      "rank": "sage",
+      "affinities": [
+        "fire"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "all"
+      },
+      "effect": "Expression of the law of fire itself; reshapes a region.",
+      "limits": [
+        "once in a lifetime for most",
+        "leaves permanent marks on the land"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "meteor-rain"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "legendary"
+      ]
+    },
+    {
+      "id": "water-lance",
+      "name": "Water Lance",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "water"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "5"
+      },
+      "castTime": "1 second",
+      "range": "30 m",
+      "effect": "A small projectile of water that harms one target at range.",
+      "limits": [
+        "needs line of sight"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "crushing-wave"
+      ],
+      "tags": [
+        "attack"
+      ]
+    },
+    {
+      "id": "purify-water",
+      "name": "Purify Water",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "water"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "2"
+      },
+      "effect": "Everyday water utility spell.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "tide-shield",
+      "name": "Tide Shield",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "water"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "15"
+      },
+      "duration": "1 minute",
+      "effect": "A ward of water that blocks attacks and counters the opposed element.",
+      "limits": [
+        "holds about 10 seconds against steady attack"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "maelstrom"
+      ],
+      "tags": [
+        "defence"
+      ]
+    },
+    {
+      "id": "water-walking",
+      "name": "Water Walking",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "water"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "10"
+      },
+      "effect": "Advanced water utility.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "purify-water"
+        ]
+      },
+      "sources": [
+        "academy",
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "crushing-wave",
+      "name": "Crushing Wave",
+      "type": "spell",
+      "rank": "mage",
+      "affinities": [
+        "water"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "40"
+      },
+      "castTime": "3 seconds",
+      "range": "60 m",
+      "effect": "Area attack of water hitting everything in a 6 m radius.",
+      "limits": [
+        "can hit allies",
+        "needs 3 seconds of casting"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "water-lance"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "tsunami"
+      ],
+      "tags": [
+        "attack",
+        "area"
+      ]
+    },
+    {
+      "id": "maelstrom",
+      "name": "Maelstrom",
+      "type": "spell",
+      "rank": "high-mage",
+      "affinities": [
+        "water"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "80"
+      },
+      "duration": "10 minutes",
+      "effect": "A wall or field of water up to 30 m long that shapes the battlefield.",
+      "limits": [
+        "the caster must stay focused"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "tide-shield"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "battlefield"
+      ]
+    },
+    {
+      "id": "tsunami",
+      "name": "Tsunami",
+      "type": "spell",
+      "rank": "archmage",
+      "affinities": [
+        "water"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "400"
+      },
+      "castTime": "2 minutes",
+      "effect": "A disaster-level water spell that devastates an area the size of a town.",
+      "limits": [
+        "minutes of chanting",
+        "exhausts the caster for days"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "crushing-wave"
+        ]
+      },
+      "sources": [
+        "manual",
+        "discovery"
+      ],
+      "evolvesInto": [
+        "oceans-heart"
+      ],
+      "tags": [
+        "attack",
+        "strategic"
+      ]
+    },
+    {
+      "id": "oceans-heart",
+      "name": "Ocean's Heart",
+      "type": "spell",
+      "rank": "sage",
+      "affinities": [
+        "water"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "all"
+      },
+      "effect": "Expression of the law of water itself; reshapes a region.",
+      "limits": [
+        "once in a lifetime for most",
+        "leaves permanent marks on the land"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "tsunami"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "legendary"
+      ]
+    },
+    {
+      "id": "stone-bullet",
+      "name": "Stone Bullet",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "earth"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "5"
+      },
+      "castTime": "1 second",
+      "range": "30 m",
+      "effect": "A small projectile of earth that harms one target at range.",
+      "limits": [
+        "needs line of sight"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "quake"
+      ],
+      "tags": [
+        "attack"
+      ]
+    },
+    {
+      "id": "stone-shaping",
+      "name": "Stone Shaping",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "earth"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "2"
+      },
+      "effect": "Everyday earth utility spell.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "earth-armour",
+      "name": "Earth Armour",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "earth"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "15"
+      },
+      "duration": "1 minute",
+      "effect": "A ward of earth that blocks attacks and counters the opposed element.",
+      "limits": [
+        "holds about 10 seconds against steady attack"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "stone-fortress"
+      ],
+      "tags": [
+        "defence"
+      ]
+    },
+    {
+      "id": "tremor-sense",
+      "name": "Tremor Sense",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "earth"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "10"
+      },
+      "effect": "Advanced earth utility.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "stone-shaping"
+        ]
+      },
+      "sources": [
+        "academy",
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "quake",
+      "name": "Quake",
+      "type": "spell",
+      "rank": "mage",
+      "affinities": [
+        "earth"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "40"
+      },
+      "castTime": "3 seconds",
+      "range": "60 m",
+      "effect": "Area attack of earth hitting everything in a 6 m radius.",
+      "limits": [
+        "can hit allies",
+        "needs 3 seconds of casting"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "stone-bullet"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "mountain-fall"
+      ],
+      "tags": [
+        "attack",
+        "area"
+      ]
+    },
+    {
+      "id": "stone-fortress",
+      "name": "Stone Fortress",
+      "type": "spell",
+      "rank": "high-mage",
+      "affinities": [
+        "earth"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "80"
+      },
+      "duration": "10 minutes",
+      "effect": "A wall or field of earth up to 30 m long that shapes the battlefield.",
+      "limits": [
+        "the caster must stay focused"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "earth-armour"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "battlefield"
+      ]
+    },
+    {
+      "id": "mountain-fall",
+      "name": "Mountain Fall",
+      "type": "spell",
+      "rank": "archmage",
+      "affinities": [
+        "earth"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "400"
+      },
+      "castTime": "2 minutes",
+      "effect": "A disaster-level earth spell that devastates an area the size of a town.",
+      "limits": [
+        "minutes of chanting",
+        "exhausts the caster for days"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "quake"
+        ]
+      },
+      "sources": [
+        "manual",
+        "discovery"
+      ],
+      "evolvesInto": [
+        "tectonic-shift"
+      ],
+      "tags": [
+        "attack",
+        "strategic"
+      ]
+    },
+    {
+      "id": "tectonic-shift",
+      "name": "Tectonic Shift",
+      "type": "spell",
+      "rank": "sage",
+      "affinities": [
+        "earth"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "all"
+      },
+      "effect": "Expression of the law of earth itself; reshapes a region.",
+      "limits": [
+        "once in a lifetime for most",
+        "leaves permanent marks on the land"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "mountain-fall"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "legendary"
+      ]
+    },
+    {
+      "id": "wind-blade",
+      "name": "Wind Blade",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "air"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "5"
+      },
+      "castTime": "1 second",
+      "range": "30 m",
+      "effect": "A small projectile of air that harms one target at range.",
+      "limits": [
+        "needs line of sight"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "cyclone"
+      ],
+      "tags": [
+        "attack"
+      ]
+    },
+    {
+      "id": "feather-fall",
+      "name": "Feather Fall",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "air"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "2"
+      },
+      "effect": "Everyday air utility spell.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "gale-barrier",
+      "name": "Gale Barrier",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "air"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "15"
+      },
+      "duration": "1 minute",
+      "effect": "A ward of air that blocks attacks and counters the opposed element.",
+      "limits": [
+        "holds about 10 seconds against steady attack"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "storm-wall"
+      ],
+      "tags": [
+        "defence"
+      ]
+    },
+    {
+      "id": "wind-step",
+      "name": "Wind Step",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "air"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "10"
+      },
+      "effect": "Advanced air utility.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "feather-fall"
+        ]
+      },
+      "sources": [
+        "academy",
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "cyclone",
+      "name": "Cyclone",
+      "type": "spell",
+      "rank": "mage",
+      "affinities": [
+        "air"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "40"
+      },
+      "castTime": "3 seconds",
+      "range": "60 m",
+      "effect": "Area attack of air hitting everything in a 6 m radius.",
+      "limits": [
+        "can hit allies",
+        "needs 3 seconds of casting"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "wind-blade"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "hurricane"
+      ],
+      "tags": [
+        "attack",
+        "area"
+      ]
+    },
+    {
+      "id": "storm-wall",
+      "name": "Storm Wall",
+      "type": "spell",
+      "rank": "high-mage",
+      "affinities": [
+        "air"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "80"
+      },
+      "duration": "10 minutes",
+      "effect": "A wall or field of air up to 30 m long that shapes the battlefield.",
+      "limits": [
+        "the caster must stay focused"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "gale-barrier"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "battlefield"
+      ]
+    },
+    {
+      "id": "hurricane",
+      "name": "Hurricane",
+      "type": "spell",
+      "rank": "archmage",
+      "affinities": [
+        "air"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "400"
+      },
+      "castTime": "2 minutes",
+      "effect": "A disaster-level air spell that devastates an area the size of a town.",
+      "limits": [
+        "minutes of chanting",
+        "exhausts the caster for days"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "cyclone"
+        ]
+      },
+      "sources": [
+        "manual",
+        "discovery"
+      ],
+      "evolvesInto": [
+        "sky-dominion"
+      ],
+      "tags": [
+        "attack",
+        "strategic"
+      ]
+    },
+    {
+      "id": "sky-dominion",
+      "name": "Sky Dominion",
+      "type": "spell",
+      "rank": "sage",
+      "affinities": [
+        "air"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "all"
+      },
+      "effect": "Expression of the law of air itself; reshapes a region.",
+      "limits": [
+        "once in a lifetime for most",
+        "leaves permanent marks on the land"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "hurricane"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "legendary"
+      ]
+    },
+    {
+      "id": "spark-dart",
+      "name": "Spark Dart",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "lightning"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "5"
+      },
+      "castTime": "1 second",
+      "range": "30 m",
+      "effect": "A small projectile of lightning that harms one target at range.",
+      "limits": [
+        "needs line of sight"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "chain-lightning"
+      ],
+      "tags": [
+        "attack"
+      ]
+    },
+    {
+      "id": "quicken",
+      "name": "Quicken",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "lightning"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "2"
+      },
+      "effect": "Everyday lightning utility spell.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "static-field",
+      "name": "Static Field",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "lightning"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "15"
+      },
+      "duration": "1 minute",
+      "effect": "A ward of lightning that blocks attacks and counters the opposed element.",
+      "limits": [
+        "holds about 10 seconds against steady attack"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "thunder-cage"
+      ],
+      "tags": [
+        "defence"
+      ]
+    },
+    {
+      "id": "nerve-shock",
+      "name": "Nerve Shock",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "lightning"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "10"
+      },
+      "effect": "Advanced lightning utility.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "quicken"
+        ]
+      },
+      "sources": [
+        "academy",
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "chain-lightning",
+      "name": "Chain Lightning",
+      "type": "spell",
+      "rank": "mage",
+      "affinities": [
+        "lightning"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "40"
+      },
+      "castTime": "3 seconds",
+      "range": "60 m",
+      "effect": "Area attack of lightning hitting everything in a 6 m radius.",
+      "limits": [
+        "can hit allies",
+        "needs 3 seconds of casting"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "spark-dart"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "judgement-bolt"
+      ],
+      "tags": [
+        "attack",
+        "area"
+      ]
+    },
+    {
+      "id": "thunder-cage",
+      "name": "Thunder Cage",
+      "type": "spell",
+      "rank": "high-mage",
+      "affinities": [
+        "lightning"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "80"
+      },
+      "duration": "10 minutes",
+      "effect": "A wall or field of lightning up to 30 m long that shapes the battlefield.",
+      "limits": [
+        "the caster must stay focused"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "static-field"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "battlefield"
+      ]
+    },
+    {
+      "id": "judgement-bolt",
+      "name": "Judgement Bolt",
+      "type": "spell",
+      "rank": "archmage",
+      "affinities": [
+        "lightning"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "400"
+      },
+      "castTime": "2 minutes",
+      "effect": "A disaster-level lightning spell that devastates an area the size of a town.",
+      "limits": [
+        "minutes of chanting",
+        "exhausts the caster for days"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "chain-lightning"
+        ]
+      },
+      "sources": [
+        "manual",
+        "discovery"
+      ],
+      "evolvesInto": [
+        "storm-gods-wrath"
+      ],
+      "tags": [
+        "attack",
+        "strategic"
+      ]
+    },
+    {
+      "id": "storm-gods-wrath",
+      "name": "Storm God's Wrath",
+      "type": "spell",
+      "rank": "sage",
+      "affinities": [
+        "lightning"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "all"
+      },
+      "effect": "Expression of the law of lightning itself; reshapes a region.",
+      "limits": [
+        "once in a lifetime for most",
+        "leaves permanent marks on the land"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "judgement-bolt"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "legendary"
+      ]
+    },
+    {
+      "id": "frost-needle",
+      "name": "Frost Needle",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "ice"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "5"
+      },
+      "castTime": "1 second",
+      "range": "30 m",
+      "effect": "A small projectile of ice that harms one target at range.",
+      "limits": [
+        "needs line of sight"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "blizzard-burst"
+      ],
+      "tags": [
+        "attack"
+      ]
+    },
+    {
+      "id": "preserve",
+      "name": "Preserve",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "ice"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "2"
+      },
+      "effect": "Everyday ice utility spell.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "ice-shell",
+      "name": "Ice Shell",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "ice"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "15"
+      },
+      "duration": "1 minute",
+      "effect": "A ward of ice that blocks attacks and counters the opposed element.",
+      "limits": [
+        "holds about 10 seconds against steady attack"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "glacier-wall"
+      ],
+      "tags": [
+        "defence"
+      ]
+    },
+    {
+      "id": "ice-bridge",
+      "name": "Ice Bridge",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "ice"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "10"
+      },
+      "effect": "Advanced ice utility.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "preserve"
+        ]
+      },
+      "sources": [
+        "academy",
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "blizzard-burst",
+      "name": "Blizzard Burst",
+      "type": "spell",
+      "rank": "mage",
+      "affinities": [
+        "ice"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "40"
+      },
+      "castTime": "3 seconds",
+      "range": "60 m",
+      "effect": "Area attack of ice hitting everything in a 6 m radius.",
+      "limits": [
+        "can hit allies",
+        "needs 3 seconds of casting"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "frost-needle"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "absolute-zero"
+      ],
+      "tags": [
+        "attack",
+        "area"
+      ]
+    },
+    {
+      "id": "glacier-wall",
+      "name": "Glacier Wall",
+      "type": "spell",
+      "rank": "high-mage",
+      "affinities": [
+        "ice"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "80"
+      },
+      "duration": "10 minutes",
+      "effect": "A wall or field of ice up to 30 m long that shapes the battlefield.",
+      "limits": [
+        "the caster must stay focused"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "ice-shell"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "battlefield"
+      ]
+    },
+    {
+      "id": "absolute-zero",
+      "name": "Absolute Zero",
+      "type": "spell",
+      "rank": "archmage",
+      "affinities": [
+        "ice"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "400"
+      },
+      "castTime": "2 minutes",
+      "effect": "A disaster-level ice spell that devastates an area the size of a town.",
+      "limits": [
+        "minutes of chanting",
+        "exhausts the caster for days"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "blizzard-burst"
+        ]
+      },
+      "sources": [
+        "manual",
+        "discovery"
+      ],
+      "evolvesInto": [
+        "eternal-winter"
+      ],
+      "tags": [
+        "attack",
+        "strategic"
+      ]
+    },
+    {
+      "id": "eternal-winter",
+      "name": "Eternal Winter",
+      "type": "spell",
+      "rank": "sage",
+      "affinities": [
+        "ice"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "all"
+      },
+      "effect": "Expression of the law of ice itself; reshapes a region.",
+      "limits": [
+        "once in a lifetime for most",
+        "leaves permanent marks on the land"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "absolute-zero"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "legendary"
+      ]
+    },
+    {
+      "id": "light-arrow",
+      "name": "Light Arrow",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "5"
+      },
+      "castTime": "1 second",
+      "range": "30 m",
+      "effect": "A small projectile of light that harms one target at range.",
+      "limits": [
+        "needs line of sight"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "holy-nova"
+      ],
+      "tags": [
+        "attack"
+      ]
+    },
+    {
+      "id": "light",
+      "name": "Light",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "2"
+      },
+      "effect": "Everyday light utility spell.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "radiant-ward",
+      "name": "Radiant Ward",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "15"
+      },
+      "duration": "1 minute",
+      "effect": "A ward of light that blocks attacks and counters the opposed element.",
+      "limits": [
+        "holds about 10 seconds against steady attack"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "sanctuary"
+      ],
+      "tags": [
+        "defence"
+      ]
+    },
+    {
+      "id": "revealing-glow",
+      "name": "Revealing Glow",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "10"
+      },
+      "effect": "Advanced light utility.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "light"
+        ]
+      },
+      "sources": [
+        "academy",
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "holy-nova",
+      "name": "Holy Nova",
+      "type": "spell",
+      "rank": "mage",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "40"
+      },
+      "castTime": "3 seconds",
+      "range": "60 m",
+      "effect": "Area attack of light hitting everything in a 6 m radius.",
+      "limits": [
+        "can hit allies",
+        "needs 3 seconds of casting"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "light-arrow"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "solar-lance"
+      ],
+      "tags": [
+        "attack",
+        "area"
+      ]
+    },
+    {
+      "id": "sanctuary",
+      "name": "Sanctuary",
+      "type": "spell",
+      "rank": "high-mage",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "80"
+      },
+      "duration": "10 minutes",
+      "effect": "A wall or field of light up to 30 m long that shapes the battlefield.",
+      "limits": [
+        "the caster must stay focused"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "radiant-ward"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "battlefield"
+      ]
+    },
+    {
+      "id": "solar-lance",
+      "name": "Solar Lance",
+      "type": "spell",
+      "rank": "archmage",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "400"
+      },
+      "castTime": "2 minutes",
+      "effect": "A disaster-level light spell that devastates an area the size of a town.",
+      "limits": [
+        "minutes of chanting",
+        "exhausts the caster for days"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "holy-nova"
+        ]
+      },
+      "sources": [
+        "manual",
+        "discovery"
+      ],
+      "evolvesInto": [
+        "dawn-eternal"
+      ],
+      "tags": [
+        "attack",
+        "strategic"
+      ]
+    },
+    {
+      "id": "dawn-eternal",
+      "name": "Dawn Eternal",
+      "type": "spell",
+      "rank": "sage",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "all"
+      },
+      "effect": "Expression of the law of light itself; reshapes a region.",
+      "limits": [
+        "once in a lifetime for most",
+        "leaves permanent marks on the land"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "solar-lance"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "legendary"
+      ]
+    },
+    {
+      "id": "shadow-spike",
+      "name": "Shadow Spike",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "dark"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "5"
+      },
+      "castTime": "1 second",
+      "range": "30 m",
+      "effect": "A small projectile of dark that harms one target at range.",
+      "limits": [
+        "needs line of sight"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "umbral-burst"
+      ],
+      "tags": [
+        "attack"
+      ]
+    },
+    {
+      "id": "shadow-step",
+      "name": "Shadow Step",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "dark"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "2"
+      },
+      "effect": "Everyday dark utility spell.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "veil-of-night",
+      "name": "Veil of Night",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "dark"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "15"
+      },
+      "duration": "1 minute",
+      "effect": "A ward of dark that blocks attacks and counters the opposed element.",
+      "limits": [
+        "holds about 10 seconds against steady attack"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "night-domain"
+      ],
+      "tags": [
+        "defence"
+      ]
+    },
+    {
+      "id": "darkness",
+      "name": "Darkness",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "dark"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "10"
+      },
+      "effect": "Advanced dark utility.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "shadow-step"
+        ]
+      },
+      "sources": [
+        "academy",
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "umbral-burst",
+      "name": "Umbral Burst",
+      "type": "spell",
+      "rank": "mage",
+      "affinities": [
+        "dark"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "40"
+      },
+      "castTime": "3 seconds",
+      "range": "60 m",
+      "effect": "Area attack of dark hitting everything in a 6 m radius.",
+      "limits": [
+        "can hit allies",
+        "needs 3 seconds of casting"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "shadow-spike"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "eclipse"
+      ],
+      "tags": [
+        "attack",
+        "area"
+      ]
+    },
+    {
+      "id": "night-domain",
+      "name": "Night Domain",
+      "type": "spell",
+      "rank": "high-mage",
+      "affinities": [
+        "dark"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "80"
+      },
+      "duration": "10 minutes",
+      "effect": "A wall or field of dark up to 30 m long that shapes the battlefield.",
+      "limits": [
+        "the caster must stay focused"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "veil-of-night"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "battlefield"
+      ]
+    },
+    {
+      "id": "eclipse",
+      "name": "Eclipse",
+      "type": "spell",
+      "rank": "archmage",
+      "affinities": [
+        "dark"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "400"
+      },
+      "castTime": "2 minutes",
+      "effect": "A disaster-level dark spell that devastates an area the size of a town.",
+      "limits": [
+        "minutes of chanting",
+        "exhausts the caster for days"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "umbral-burst"
+        ]
+      },
+      "sources": [
+        "manual",
+        "discovery"
+      ],
+      "evolvesInto": [
+        "abyssal-gate"
+      ],
+      "tags": [
+        "attack",
+        "strategic"
+      ]
+    },
+    {
+      "id": "abyssal-gate",
+      "name": "Abyssal Gate",
+      "type": "spell",
+      "rank": "sage",
+      "affinities": [
+        "dark"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "all"
+      },
+      "effect": "Expression of the law of dark itself; reshapes a region.",
+      "limits": [
+        "once in a lifetime for most",
+        "leaves permanent marks on the land"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "eclipse"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "legendary"
+      ]
+    },
+    {
+      "id": "thorn-shot",
+      "name": "Thorn Shot",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "nature"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "5"
+      },
+      "castTime": "1 second",
+      "range": "30 m",
+      "effect": "A small projectile of nature that harms one target at range.",
+      "limits": [
+        "needs line of sight"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "entangling-roots"
+      ],
+      "tags": [
+        "attack"
+      ]
+    },
+    {
+      "id": "grow-plant",
+      "name": "Grow Plant",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "nature"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "2"
+      },
+      "effect": "Everyday nature utility spell.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "bark-skin",
+      "name": "Bark Skin",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "nature"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "15"
+      },
+      "duration": "1 minute",
+      "effect": "A ward of nature that blocks attacks and counters the opposed element.",
+      "limits": [
+        "holds about 10 seconds against steady attack"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "living-wall"
+      ],
+      "tags": [
+        "defence"
+      ]
+    },
+    {
+      "id": "speak-with-beasts",
+      "name": "Speak with Beasts",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "nature"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "10"
+      },
+      "effect": "Advanced nature utility.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "grow-plant"
+        ]
+      },
+      "sources": [
+        "academy",
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "entangling-roots",
+      "name": "Entangling Roots",
+      "type": "spell",
+      "rank": "mage",
+      "affinities": [
+        "nature"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "40"
+      },
+      "castTime": "3 seconds",
+      "range": "60 m",
+      "effect": "Area attack of nature hitting everything in a 6 m radius.",
+      "limits": [
+        "can hit allies",
+        "needs 3 seconds of casting"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "thorn-shot"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "forest-wrath"
+      ],
+      "tags": [
+        "attack",
+        "area"
+      ]
+    },
+    {
+      "id": "living-wall",
+      "name": "Living Wall",
+      "type": "spell",
+      "rank": "high-mage",
+      "affinities": [
+        "nature"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "80"
+      },
+      "duration": "10 minutes",
+      "effect": "A wall or field of nature up to 30 m long that shapes the battlefield.",
+      "limits": [
+        "the caster must stay focused"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "bark-skin"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "battlefield"
+      ]
+    },
+    {
+      "id": "forest-wrath",
+      "name": "Forest Wrath",
+      "type": "spell",
+      "rank": "archmage",
+      "affinities": [
+        "nature"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "400"
+      },
+      "castTime": "2 minutes",
+      "effect": "A disaster-level nature spell that devastates an area the size of a town.",
+      "limits": [
+        "minutes of chanting",
+        "exhausts the caster for days"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "entangling-roots"
+        ]
+      },
+      "sources": [
+        "manual",
+        "discovery"
+      ],
+      "evolvesInto": [
+        "world-bloom"
+      ],
+      "tags": [
+        "attack",
+        "strategic"
+      ]
+    },
+    {
+      "id": "world-bloom",
+      "name": "World Bloom",
+      "type": "spell",
+      "rank": "sage",
+      "affinities": [
+        "nature"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "all"
+      },
+      "effect": "Expression of the law of nature itself; reshapes a region.",
+      "limits": [
+        "once in a lifetime for most",
+        "leaves permanent marks on the land"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "forest-wrath"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "legendary"
+      ]
+    },
+    {
+      "id": "spatial-slash",
+      "name": "Spatial Slash",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "space"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "5"
+      },
+      "castTime": "1 second",
+      "range": "30 m",
+      "effect": "A small projectile of space that harms one target at range.",
+      "limits": [
+        "needs line of sight"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "gravity-well"
+      ],
+      "tags": [
+        "attack"
+      ]
+    },
+    {
+      "id": "storage-space",
+      "name": "Storage Space",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "space"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "2"
+      },
+      "effect": "Everyday space utility spell.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "folded-barrier",
+      "name": "Folded Barrier",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "space"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "15"
+      },
+      "duration": "1 minute",
+      "effect": "A ward of space that blocks attacks and counters the opposed element.",
+      "limits": [
+        "holds about 10 seconds against steady attack"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "dimensional-wall"
+      ],
+      "tags": [
+        "defence"
+      ]
+    },
+    {
+      "id": "blink",
+      "name": "Blink",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "space"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "10"
+      },
+      "effect": "Advanced space utility.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "storage-space"
+        ]
+      },
+      "sources": [
+        "academy",
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "gravity-well",
+      "name": "Gravity Well",
+      "type": "spell",
+      "rank": "mage",
+      "affinities": [
+        "space"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "40"
+      },
+      "castTime": "3 seconds",
+      "range": "60 m",
+      "effect": "Area attack of space hitting everything in a 6 m radius.",
+      "limits": [
+        "can hit allies",
+        "needs 3 seconds of casting"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "spatial-slash"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "collapse"
+      ],
+      "tags": [
+        "attack",
+        "area"
+      ]
+    },
+    {
+      "id": "dimensional-wall",
+      "name": "Dimensional Wall",
+      "type": "spell",
+      "rank": "high-mage",
+      "affinities": [
+        "space"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "80"
+      },
+      "duration": "10 minutes",
+      "effect": "A wall or field of space up to 30 m long that shapes the battlefield.",
+      "limits": [
+        "the caster must stay focused"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "folded-barrier"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "battlefield"
+      ]
+    },
+    {
+      "id": "collapse",
+      "name": "Collapse",
+      "type": "spell",
+      "rank": "archmage",
+      "affinities": [
+        "space"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "400"
+      },
+      "castTime": "2 minutes",
+      "effect": "A disaster-level space spell that devastates an area the size of a town.",
+      "limits": [
+        "minutes of chanting",
+        "exhausts the caster for days"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "gravity-well"
+        ]
+      },
+      "sources": [
+        "manual",
+        "discovery"
+      ],
+      "evolvesInto": [
+        "pocket-world"
+      ],
+      "tags": [
+        "attack",
+        "strategic"
+      ]
+    },
+    {
+      "id": "pocket-world",
+      "name": "Pocket World",
+      "type": "spell",
+      "rank": "sage",
+      "affinities": [
+        "space"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "all"
+      },
+      "effect": "Expression of the law of space itself; reshapes a region.",
+      "limits": [
+        "once in a lifetime for most",
+        "leaves permanent marks on the land"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "collapse"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "legendary"
+      ]
+    },
+    {
+      "id": "haste",
+      "name": "Haste",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "time"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "5"
+      },
+      "castTime": "1 second",
+      "range": "30 m",
+      "effect": "A small projectile of time that harms one target at range.",
+      "limits": [
+        "needs line of sight"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "rewind-wound"
+      ],
+      "tags": [
+        "attack"
+      ]
+    },
+    {
+      "id": "glimpse-ahead",
+      "name": "Glimpse Ahead",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "time"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "2"
+      },
+      "effect": "Everyday time utility spell.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "slow",
+      "name": "Slow",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "time"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "15"
+      },
+      "duration": "1 minute",
+      "effect": "A ward of time that blocks attacks and counters the opposed element.",
+      "limits": [
+        "holds about 10 seconds against steady attack"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "time-lock"
+      ],
+      "tags": [
+        "defence"
+      ]
+    },
+    {
+      "id": "age-object",
+      "name": "Age Object",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "time"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "10"
+      },
+      "effect": "Advanced time utility.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "glimpse-ahead"
+        ]
+      },
+      "sources": [
+        "academy",
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "rewind-wound",
+      "name": "Rewind Wound",
+      "type": "spell",
+      "rank": "mage",
+      "affinities": [
+        "time"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "40"
+      },
+      "castTime": "3 seconds",
+      "range": "60 m",
+      "effect": "Area attack of time hitting everything in a 6 m radius.",
+      "limits": [
+        "can hit allies",
+        "needs 3 seconds of casting"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "haste"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "stop-time"
+      ],
+      "tags": [
+        "attack",
+        "area"
+      ]
+    },
+    {
+      "id": "time-lock",
+      "name": "Time Lock",
+      "type": "spell",
+      "rank": "high-mage",
+      "affinities": [
+        "time"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "80"
+      },
+      "duration": "10 minutes",
+      "effect": "A wall or field of time up to 30 m long that shapes the battlefield.",
+      "limits": [
+        "the caster must stay focused"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "slow"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "battlefield"
+      ]
+    },
+    {
+      "id": "stop-time",
+      "name": "Stop Time",
+      "type": "spell",
+      "rank": "archmage",
+      "affinities": [
+        "time"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "400"
+      },
+      "castTime": "2 minutes",
+      "effect": "A disaster-level time spell that devastates an area the size of a town.",
+      "limits": [
+        "minutes of chanting",
+        "exhausts the caster for days"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "rewind-wound"
+        ]
+      },
+      "sources": [
+        "manual",
+        "discovery"
+      ],
+      "evolvesInto": [
+        "chronal-domain"
+      ],
+      "tags": [
+        "attack",
+        "strategic"
+      ]
+    },
+    {
+      "id": "chronal-domain",
+      "name": "Chronal Domain",
+      "type": "spell",
+      "rank": "sage",
+      "affinities": [
+        "time"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "all"
+      },
+      "effect": "Expression of the law of time itself; reshapes a region.",
+      "limits": [
+        "once in a lifetime for most",
+        "leaves permanent marks on the land"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "stop-time"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "legendary"
+      ]
+    },
+    {
+      "id": "mind-spike",
+      "name": "Mind Spike",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "mind"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "5"
+      },
+      "castTime": "1 second",
+      "range": "30 m",
+      "effect": "A small projectile of mind that harms one target at range.",
+      "limits": [
+        "needs line of sight"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "mass-confusion"
+      ],
+      "tags": [
+        "attack"
+      ]
+    },
+    {
+      "id": "read-surface-thoughts",
+      "name": "Read Surface Thoughts",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [
+        "mind"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "2"
+      },
+      "effect": "Everyday mind utility spell.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "mental-ward",
+      "name": "Mental Ward",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "mind"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "15"
+      },
+      "duration": "1 minute",
+      "effect": "A ward of mind that blocks attacks and counters the opposed element.",
+      "limits": [
+        "holds about 10 seconds against steady attack"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "illusion-realm"
+      ],
+      "tags": [
+        "defence"
+      ]
+    },
+    {
+      "id": "minor-illusion",
+      "name": "Minor Illusion",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [
+        "mind"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "10"
+      },
+      "effect": "Advanced mind utility.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "read-surface-thoughts"
+        ]
+      },
+      "sources": [
+        "academy",
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "mass-confusion",
+      "name": "Mass Confusion",
+      "type": "spell",
+      "rank": "mage",
+      "affinities": [
+        "mind"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "40"
+      },
+      "castTime": "3 seconds",
+      "range": "60 m",
+      "effect": "Area attack of mind hitting everything in a 6 m radius.",
+      "limits": [
+        "can hit allies",
+        "needs 3 seconds of casting"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "mind-spike"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [
+        "dominate"
+      ],
+      "tags": [
+        "attack",
+        "area"
+      ]
+    },
+    {
+      "id": "illusion-realm",
+      "name": "Illusion Realm",
+      "type": "spell",
+      "rank": "high-mage",
+      "affinities": [
+        "mind"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "80"
+      },
+      "duration": "10 minutes",
+      "effect": "A wall or field of mind up to 30 m long that shapes the battlefield.",
+      "limits": [
+        "the caster must stay focused"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "mental-ward"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "battlefield"
+      ]
+    },
+    {
+      "id": "dominate",
+      "name": "Dominate",
+      "type": "spell",
+      "rank": "archmage",
+      "affinities": [
+        "mind"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "400"
+      },
+      "castTime": "2 minutes",
+      "effect": "A disaster-level mind spell that devastates an area the size of a town.",
+      "limits": [
+        "minutes of chanting",
+        "exhausts the caster for days"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "mass-confusion"
+        ]
+      },
+      "sources": [
+        "manual",
+        "discovery"
+      ],
+      "evolvesInto": [
+        "dreamscape-sovereign"
+      ],
+      "tags": [
+        "attack",
+        "strategic"
+      ]
+    },
+    {
+      "id": "dreamscape-sovereign",
+      "name": "Dreamscape Sovereign",
+      "type": "spell",
+      "rank": "sage",
+      "affinities": [
+        "mind"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "all"
+      },
+      "effect": "Expression of the law of mind itself; reshapes a region.",
+      "limits": [
+        "once in a lifetime for most",
+        "leaves permanent marks on the land"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "dominate"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "legendary"
+      ]
+    },
+    {
+      "id": "mana-sense-training",
+      "name": "Mana Sense Training",
+      "type": "skill",
+      "rank": "apprentice",
+      "affinities": [],
+      "effect": "Feel mana in the body and the air; the first step for every mage.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "mentor",
+        "awakening"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "foundation"
+      ]
+    },
+    {
+      "id": "mana-bolt",
+      "name": "Mana Bolt",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [],
+      "cost": {
+        "resource": "mana",
+        "amount": "3"
+      },
+      "effect": "Pure mana dart; weak but works for any mage.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "attack"
+      ]
+    },
+    {
+      "id": "mana-shield",
+      "name": "Mana Shield",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [],
+      "cost": {
+        "resource": "mana",
+        "amount": "5 per hit"
+      },
+      "effect": "A clear barrier that absorbs damage by spending mana.",
+      "limits": [
+        "breaks when mana runs out"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "defence"
+      ]
+    },
+    {
+      "id": "silent-casting",
+      "name": "Silent Casting",
+      "type": "passive",
+      "rank": "adept",
+      "affinities": [],
+      "effect": "Cast without words.",
+      "limits": [
+        "spells one circle lower than normal power"
+      ],
+      "prerequisites": {
+        "stats": {
+          "INT": 13
+        },
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [
+        "dual-weaving"
+      ],
+      "tags": []
+    },
+    {
+      "id": "dual-weaving",
+      "name": "Dual Weaving",
+      "type": "skill",
+      "rank": "mage",
+      "affinities": [],
+      "effect": "Cast two spells at once.",
+      "limits": [
+        "both cost full mana"
+      ],
+      "prerequisites": {
+        "stats": {
+          "INT": 15
+        },
+        "traits": [],
+        "skills": [
+          "silent-casting"
+        ]
+      },
+      "sources": [
+        "training"
+      ],
+      "evolvesInto": [
+        "triple-weaving"
+      ],
+      "tags": []
+    },
+    {
+      "id": "triple-weaving",
+      "name": "Triple Weaving",
+      "type": "skill",
+      "rank": "archmage",
+      "affinities": [],
+      "effect": "Cast three spells at once.",
+      "limits": [
+        "backlash risk"
+      ],
+      "prerequisites": {
+        "stats": {
+          "INT": 20
+        },
+        "traits": [],
+        "skills": [
+          "dual-weaving"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mana-meditation",
+      "name": "Mana Meditation",
+      "type": "skill",
+      "rank": "apprentice",
+      "affinities": [],
+      "effect": "Doubles mana regeneration while meditating.",
+      "limits": [
+        "cannot move"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "mentor"
+      ],
+      "evolvesInto": [
+        "core-compression"
+      ],
+      "tags": []
+    },
+    {
+      "id": "core-compression",
+      "name": "Core Compression",
+      "type": "skill",
+      "rank": "mage",
+      "affinities": [],
+      "effect": "Compress the core to raise capacity; the path to the next circle.",
+      "limits": [
+        "painful; risk of core cracks"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "mana-meditation"
+        ]
+      },
+      "sources": [
+        "mentor",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "counterspell",
+      "name": "Counterspell",
+      "type": "spell",
+      "rank": "mage",
+      "affinities": [],
+      "cost": {
+        "resource": "mana",
+        "amount": "equal to target"
+      },
+      "effect": "Unravel an enemy spell as it forms.",
+      "limits": [
+        "must understand the spell"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "defence"
+      ]
+    },
+    {
+      "id": "dispel",
+      "name": "Dispel",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [],
+      "cost": {
+        "resource": "mana",
+        "amount": "20"
+      },
+      "effect": "End an ongoing spell or enchantment.",
+      "limits": [
+        "stronger casters resist"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "detect-magic",
+      "name": "Detect Magic",
+      "type": "spell",
+      "rank": "apprentice",
+      "affinities": [],
+      "cost": {
+        "resource": "mana",
+        "amount": "2"
+      },
+      "effect": "See auras of magic items and spells.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "identify",
+      "name": "Identify",
+      "type": "spell",
+      "rank": "adept",
+      "affinities": [],
+      "cost": {
+        "resource": "mana",
+        "amount": "10"
+      },
+      "effect": "Learn an item's magical properties.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "utility"
+      ]
+    },
+    {
+      "id": "familiar-bond",
+      "name": "Familiar Bond",
+      "type": "ritual",
+      "rank": "adept",
+      "affinities": [],
+      "cost": {
+        "resource": "mana",
+        "amount": "50 and a day"
+      },
+      "effect": "Bind a small animal as a familiar that shares senses.",
+      "limits": [
+        "one familiar at a time"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "mentor"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "teleport-circle",
+      "name": "Teleport Circle",
+      "type": "ritual",
+      "rank": "high-mage",
+      "affinities": [
+        "space"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "200"
+      },
+      "effect": "Travel between two prepared circles.",
+      "limits": [
+        "both ends need circles"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "blink"
+        ]
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "elemental-fusion",
+      "name": "Elemental Fusion",
+      "type": "spell",
+      "rank": "high-mage",
+      "affinities": [
+        "fire",
+        "air"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "sum of both"
+      },
+      "effect": "Combine two element spells into one (e.g. fire + air = firestorm).",
+      "limits": [
+        "needs both affinities or exceptional control"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [
+          "good-mana-control"
+        ],
+        "skills": [
+          "dual-weaving"
+        ]
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "personal-domain",
+      "name": "Personal Domain",
+      "type": "spell",
+      "rank": "archmage",
+      "affinities": [],
+      "cost": {
+        "resource": "mana",
+        "amount": "continuous"
+      },
+      "effect": "A zone where the archmage's element rules; enemies weaken inside.",
+      "limits": [
+        "only one domain at a time"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mana-burst",
+      "name": "Mana Burst",
+      "type": "skill",
+      "rank": "adept",
+      "affinities": [],
+      "cost": {
+        "resource": "mana",
+        "amount": "all remaining"
+      },
+      "effect": "Release all mana as raw force: desperate last resort.",
+      "limits": [
+        "leaves the caster empty and in pain"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": [
+        "desperate"
+      ]
+    },
+    {
+      "id": "spell-engraving",
+      "name": "Spell Engraving",
+      "type": "skill",
+      "rank": "mage",
+      "affinities": [],
+      "effect": "Store one spell in an object to release later.",
+      "limits": [
+        "one spell per object"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "mana-drain",
+      "name": "Mana Drain",
+      "type": "spell",
+      "rank": "mage",
+      "affinities": [
+        "dark"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "20"
+      },
+      "effect": "Steal mana from a touched target.",
+      "limits": [
+        "needs touch"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "manual",
+        "discovery"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "scry",
+      "name": "Scry",
+      "type": "ritual",
+      "rank": "high-mage",
+      "affinities": [
+        "mind"
+      ],
+      "cost": {
+        "resource": "mana",
+        "amount": "100"
+      },
+      "effect": "See a distant place or known person.",
+      "limits": [
+        "wards block it"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "academy",
+        "manual"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    }
+  ]
+}

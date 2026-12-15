@@ -1,0 +1,668 @@
+{
+  "schemaVersion": 1,
+  "kind": "skills",
+  "system": "divine",
+  "skills": [
+    {
+      "id": "prayer-of-light",
+      "name": "Prayer of Light",
+      "type": "blessing",
+      "rank": "acolyte",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "low"
+      },
+      "effect": "Soft holy light; comforts and wards minor spirits.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "minor-healing",
+      "name": "Minor Healing",
+      "type": "blessing",
+      "rank": "acolyte",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "low"
+      },
+      "effect": "Close small wounds.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [
+        "restoration"
+      ],
+      "tags": []
+    },
+    {
+      "id": "restoration",
+      "name": "Restoration",
+      "type": "blessing",
+      "rank": "high-priest",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "high"
+      },
+      "effect": "Heal grave wounds and regrow small losses.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "minor-healing"
+        ]
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [
+        "resurrection-rite"
+      ],
+      "tags": []
+    },
+    {
+      "id": "resurrection-rite",
+      "name": "Resurrection Rite",
+      "type": "ritual",
+      "rank": "saint",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "immense"
+      },
+      "effect": "Return the newly dead (within a day).",
+      "limits": [
+        "the soul must be willing",
+        "heavy price"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "restoration"
+        ]
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "purify",
+      "name": "Purify",
+      "type": "blessing",
+      "rank": "priest",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "medium"
+      },
+      "effect": "Remove poison, disease and minor curses.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "turn-undead",
+      "name": "Turn Undead",
+      "type": "blessing",
+      "rank": "priest",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "medium"
+      },
+      "effect": "Undead flee or crumble.",
+      "limits": [
+        "strong undead resist"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "smite",
+      "name": "Smite",
+      "type": "blessing",
+      "rank": "priest",
+      "affinities": [
+        "war"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "medium"
+      },
+      "effect": "Weapon strike with holy damage.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [
+        "judgement"
+      ],
+      "tags": []
+    },
+    {
+      "id": "judgement",
+      "name": "Judgement",
+      "type": "blessing",
+      "rank": "saint",
+      "affinities": [
+        "war"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "high"
+      },
+      "effect": "Pillar of holy fire on the guilty.",
+      "limits": [
+        "fails on the innocent"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": [
+          "smite"
+        ]
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "blessing-of-courage",
+      "name": "Blessing of Courage",
+      "type": "blessing",
+      "rank": "priest",
+      "affinities": [
+        "war"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "medium"
+      },
+      "effect": "Allies ignore fear.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "sanctified-ground",
+      "name": "Sanctified Ground",
+      "type": "ritual",
+      "rank": "high-priest",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "high"
+      },
+      "effect": "Consecrate an area against evil.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "divine-vision",
+      "name": "Divine Vision",
+      "type": "blessing",
+      "rank": "high-priest",
+      "affinities": [
+        "knowledge"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "high"
+      },
+      "effect": "Receive a vision from the god.",
+      "limits": [
+        "cryptic"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "tongues",
+      "name": "Tongues",
+      "type": "blessing",
+      "rank": "priest",
+      "affinities": [
+        "knowledge"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "low"
+      },
+      "effect": "Understand any language for an hour.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "truth-sense",
+      "name": "Truth Sense",
+      "type": "blessing",
+      "rank": "priest",
+      "affinities": [
+        "knowledge"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "low"
+      },
+      "effect": "Know when someone lies.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "bountiful-harvest",
+      "name": "Bountiful Harvest",
+      "type": "ritual",
+      "rank": "priest",
+      "affinities": [
+        "harvest"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "medium"
+      },
+      "effect": "Fields yield more.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "rain-call",
+      "name": "Rain Call",
+      "type": "ritual",
+      "rank": "high-priest",
+      "affinities": [
+        "harvest"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "high"
+      },
+      "effect": "Bring rain to a region.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "last-rites",
+      "name": "Last Rites",
+      "type": "ritual",
+      "rank": "acolyte",
+      "affinities": [
+        "death"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "low"
+      },
+      "effect": "Guide a soul onward; prevents undeath.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "speak-with-dead",
+      "name": "Speak with Dead",
+      "type": "ritual",
+      "rank": "high-priest",
+      "affinities": [
+        "death"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "medium"
+      },
+      "effect": "Ask a corpse three questions.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "shadow-veil-divine",
+      "name": "Shadow Veil (Divine)",
+      "type": "blessing",
+      "rank": "priest",
+      "affinities": [
+        "dark"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "low"
+      },
+      "effect": "Hide from sight under a god of secrets.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "luck-of-the-trickster",
+      "name": "Luck of the Trickster",
+      "type": "blessing",
+      "rank": "priest",
+      "affinities": [
+        "trickery"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "low"
+      },
+      "effect": "Reroll fate once.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "disguise-self",
+      "name": "Disguise Self",
+      "type": "blessing",
+      "rank": "priest",
+      "affinities": [
+        "trickery"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "low"
+      },
+      "effect": "Change appearance for an hour.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "divine-shield",
+      "name": "Divine Shield",
+      "type": "blessing",
+      "rank": "priest",
+      "affinities": [
+        "light"
+      ],
+      "cost": {
+        "resource": "divinity",
+        "amount": "medium"
+      },
+      "effect": "Barrier of faith.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "holy-aura",
+      "name": "Holy Aura",
+      "type": "passive",
+      "rank": "high-priest",
+      "affinities": [
+        "light"
+      ],
+      "effect": "Evil beings feel discomfort near the priest.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "miracle",
+      "name": "Miracle",
+      "type": "blessing",
+      "rank": "saint",
+      "affinities": [],
+      "cost": {
+        "resource": "divinity",
+        "amount": "all"
+      },
+      "effect": "The god acts directly once.",
+      "limits": [
+        "rare; the god decides"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "avatar-descent",
+      "name": "Avatar Descent",
+      "type": "blessing",
+      "rank": "demigod",
+      "affinities": [],
+      "cost": {
+        "resource": "divinity",
+        "amount": "all"
+      },
+      "effect": "The god possesses the follower briefly.",
+      "limits": [
+        "may burn out the body"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "excommunication",
+      "name": "Excommunication",
+      "type": "ritual",
+      "rank": "high-priest",
+      "affinities": [],
+      "cost": {
+        "resource": "divinity",
+        "amount": "medium"
+      },
+      "effect": "Strip a follower of divine power.",
+      "limits": [
+        "church authority needed"
+      ],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    },
+    {
+      "id": "pilgrims-endurance",
+      "name": "Pilgrim's Endurance",
+      "type": "passive",
+      "rank": "acolyte",
+      "affinities": [],
+      "effect": "Walk far without tiring on pilgrimage.",
+      "limits": [],
+      "prerequisites": {
+        "stats": {},
+        "traits": [],
+        "skills": []
+      },
+      "sources": [
+        "divine"
+      ],
+      "evolvesInto": [],
+      "tags": []
+    }
+  ]
+}
