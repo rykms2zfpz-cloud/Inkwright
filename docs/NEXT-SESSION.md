@@ -1,4 +1,4 @@
-# Next session: 1.4.0 merged, not released (updated 2026-12-15)
+# Next session: 1.4.0 released (updated 2026-12-15)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -49,7 +49,7 @@ that calls the electron/ modules (see ADR 029 for the reference-scene check). De
 E2E restart tests: kill the whole process tree (`taskkill /T /F`).
 Known ComfyUI quirk (ADR 019): upscaler + Z-Image in one workflow froze ComfyUI 0.44; upscale in a separate job after `/free`.
 
-## Done after 1.3.0 (2026-12-15): story outline + forgetting deleted chapters (version **1.4.0**, merged, not released)
+## Done after 1.3.0 (2026-12-15): story outline + forgetting deleted chapters (**1.4.0 released** 2026-12-15, unsigned, GitHub Releases, built by the release workflow from tag `v1.4.0`)
 - The author: Write next showed "Chapter 1", "Next plan card: Chapter 3" and a chapter log of 7 after they deleted
   every chapter; the roadmap still showed what came from them. Asked for a top-down outline (whole story → arcs →
   chapters) between Plan and Write that the writers follow, so the book doesn't drift.
@@ -58,7 +58,7 @@ Known ComfyUI quirk (ADR 019): upscaler + Z-Image in one workflow froze ComfyUI 
   writer; mismatch notes in Write next; **Forget the deleted chapters…** (`forget.cjs`) in Write next and Roadmap.
 - The author's own novel still has the leftovers: they need to press **Forget the deleted chapters…** themselves
   (don't touch their novel folder).
-- Next: ask whether to release 1.4.0; the Fresh vs Classic KoboldCpp comparison is still open.
+- Next: the Fresh vs Classic KoboldCpp comparison is still open (the author said not now); then ask which post-1.0 group comes next.
 
 , less AI prose, canon guard (**1.3.0 released** 2026-12-15, unsigned, GitHub Releases, built by the release workflow from tag `v1.3.0`)
 The author asked (2026-12-15): fix the Story Bible (Write view showed something other than the file; odd headings);
