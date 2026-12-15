@@ -1,5 +1,8 @@
 # What's new
 
+## 1.4.2
+- **Fixed: chapter outlines that drift from the Story Bible and the arcs**: the chapter outlines now get your Story Bible (and Series Planning) as canon, not only the plan. With a local model, the prompt is fitted to the model's memory, so the plan and story at its start are no longer cut off in long books, and the arc summary comes right before the request. After each batch a check compares the chapters with the Story Bible, the story and the arc and redoes the ones that contradict them; what it can't fix gets a **check** mark with the reason.
+
 ## 1.4.1
 - **Fixed: long books in the Story outline**: the outline stopped at 400 chapters without saying so; a book of 1,500 chapters got arcs for 400. It now goes up to 5,000 chapters, the story summary and the number of arcs grow with the book, and the outline says when it covers fewer chapters than the book has.
 

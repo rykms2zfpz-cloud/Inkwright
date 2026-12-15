@@ -89,6 +89,17 @@ function koboldExe(s) {
   return s.koboldExe || (process.env.INKWRIGHT_E2E ? null : kr.find({ userData })) || kr.defaultExe(userData);
 }
 /** Settings with the KoboldCpp exe filled in, for the writing pipelines. @param {any} s */
+/**
+ * What the outline treats as canon besides the plan: the Story Bible and Series Planning as the author last saved them
+ * (the plan digest alone missed their edits), and how many characters a prompt may use so a local model's context
+ * never cuts off the start of it (about 3 characters a token, the answer's 6,000 tokens kept free).
+ * @param {any} n @param {string} plan @param {'claude' | 'local'} via
+ */
+function outlineCanon(n, plan, via) {
+  const docs = ['Story Bible.md', 'Series Planning.md'].filter(f => n.exists(f)).map(f => n.read(f)).filter(t => t.trim() && !plan.includes(t.trim().slice(0, 400)));
+  const ctx = Number(settings.get().numCtx) || 16384;
+  return { bible: docs.join('\n\n'), budget: via === 'claude' ? 400000 : Math.max(12000, (ctx - 6000 - 400) * 3) };
+}
 function withKoboldExe(s) { return s.writerBackend === 'koboldcpp' ? { ...s, koboldExe: koboldExe(s) } : s; }
 
 // Crash reports (M11, ADR 025): redacted, kept on this PC only; the author can look at them, copy them or delete them.
@@ -873,7 +884,7 @@ const api = {
     const via = o.by === 'claude' ? 'claude' : 'local';
     const ask = async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: 'outline' }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.8, maxTokens: 6000,
       signal: q.signal, onStage: m => job.setStage(m), via, ...(via === 'local' ? { model: o.by } : {}) })).value;
-    const input = { plan, setup, written, from: n.chapters().length + 1, total: o.total, note: o.note, ...(o.arc != null ? { arc: o.arc } : {}) };
+    const input = { plan, setup, written, from: n.chapters().length + 1, total: o.total, note: o.note, ...(o.arc != null ? { arc: o.arc } : {}), ...outlineCanon(n, plan, via) };
     const deps = { ask, by: o.by, signal: job.signal, onStage: (/** @type {string} */ m) => { job.setStage(m); } };
     if (o.level === 'story') { job.result = await ol.makeStory(n, input, deps); job.setStage('The whole story is worked out. Check it, then work out the arcs.'); }
     else if (o.level === 'arcs') { job.result = await ol.makeArcs(n, input, deps); job.setStage(`${job.result.arcs.length} arcs worked out. Check them, then work out the chapters.`); }

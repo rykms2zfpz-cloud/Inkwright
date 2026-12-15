@@ -22,6 +22,13 @@ const SCHEMA = { type: 'object', properties: { chapters: { type: 'array', items:
 const RULES = 'Keep the plan exactly (it is canon): names, ages, relationships, powers and their costs, places, what is already written. Where the plan leaves room, invent boldly: prefer the surprising choice that still follows from the characters over the obvious one. Keep cause and effect. Do not write scenes, prose or dialogue. Reply only with JSON.';
 const STORY_SYSTEM = `You work out the whole story of a web novel for its author, from the first chapter to the last, before it is written. ${RULES}`;
 const ARCS_SYSTEM = `You split a web novel's story into its arcs for its author: each arc a stretch of chapters with its own goal, rising stakes and a climax near its end, each ending on a real change. ${RULES}`;
+const CHECK_SCHEMA = { type: 'object', properties: { conflicts: { type: 'array', items: { type: 'object', properties: {
+  number: { type: 'integer' }, problem: { type: 'string' }, fix: { type: 'string' },
+}, required: ['number', 'problem', 'fix'] } } }, required: ['conflicts'] };
+const CHECK_SYSTEM = 'You check a web novel\'s chapter outline against its canon for the author: the Story Bible, the whole story and the arc the chapters belong to. List only real contradictions: a fact, name, age, power, rule or relationship that differs from the Story Bible; an event the story or arc summary rules out, or one it needs that the chapters make impossible. New inventions that fit are not contradictions. Reply only with JSON.';
+/** Characters the prompt may use when the caller gives no budget (Claude reads far more than this). */
+const DEFAULT_BUDGET = 400000;
+
 const SYSTEM = `You outline a web novel chapter by chapter for its author. For each chapter give a short working title, a summary of what happens in 2–4 sentences, the 2–5 important things that must happen in it (events, decisions, reveals, turns in a relationship, a thread planted or paid off), and one sentence on why the chapter matters. Follow the story and arc summaries you are given: together the chapters must make the arc happen. Pace the arc (rising stakes, a midpoint turn, a climax near the arc's end) and give every chapter a real change. Use the names from the plan. ${RULES}`;
 
 const err = (/** @type {string} */ m, code = 'OUTLINE') => Object.assign(new Error(m), { code });
@@ -75,6 +82,29 @@ function batches(setup, from, total, arcs) {
   return out;
 }
 
+/**
+ * Fits prompt parts into `budget` characters (the local model's context, so Ollama never cuts the start of the
+ * prompt). Parts keep their order; the ones with the lowest `keep` are shortened first: `cut: 'end'` keeps their
+ * beginning (plan, Story Bible, story), `cut: 'start'` keeps their end (the most recent chapters). Parts without
+ * `cut` are never shortened.
+ * @param {{ label?: string, text: string, keep?: number, cut?: 'end' | 'start' }[]} parts @param {number} budget
+ */
+function fitPrompt(parts, budget) {
+  const list = parts.filter(p => p.text).map(p => ({ ...p, text: String(p.text) }));
+  const size = () => list.reduce((n, p) => n + (p.label ? p.label.length + 1 : 0) + p.text.length + 2, 0);
+  const order = list.filter(p => p.cut).sort((a, b) => (a.keep || 0) - (b.keep || 0));
+  for (const p of order) {
+    const over = size() - budget;
+    if (over <= 0) break;
+    const room = Math.max(0, p.text.length - over - 40);
+    p.text = room <= 0 ? '' : p.cut === 'start' ? `(…)\n${p.text.slice(-room)}` : `${p.text.slice(0, room)}\n(…)`;
+  }
+  return list.filter(p => p.text).map(p => (p.label ? `${p.label}\n${p.text}` : p.text)).join('\n\n');
+}
+
+/** The Story Bible as a prompt part. @param {any} input */
+const biblePart = input => ({ label: 'THE STORY BIBLE (canon: never contradict it; it wins over everything else here):', text: String(input.bible || '').trim(), keep: 4, cut: /** @type {'end'} */ ('end') });
+
 /** @param {any} c */
 const line = c => `${c.number}. ${c.title}: ${c.summary ? `${c.summary} ` : ''}${(c.happens || []).length ? `Must happen: ${(c.happens || []).join('; ')}.` : ''}`.trim();
 
@@ -104,10 +134,10 @@ async function makeStory(novel, input, deps) {
   if (!total) throw err('Say how many chapters the whole book has.', 'OUTLINE_LENGTH');
   deps.onStage?.('Working out the whole story');
   const written = writtenLines(input.written);
-  const prompt = [`THE PLAN:\n${String(input.plan || '').slice(0, 24000)}`,
-    written.length ? `ALREADY WRITTEN (canon; the story goes on from here):\n${written.slice(-40).join('\n')}` : '',
-    input.note ? `THE AUTHOR'S WISHES: ${input.note}` : '',
-    `The book has ${total} chapters. Write the summary of the whole story, from the first chapter to the last, in ${Math.min(1500, 300 + Math.round(total / 2))}–${Math.min(3000, 900 + total)} words (a long book needs more): the setup, every major turning point in order, the climax and the ending. Say who does what and why. Return JSON: {"summary": "..."}.`].filter(Boolean).join('\n\n');
+  const prompt = fitPrompt([{ label: 'THE PLAN:', text: String(input.plan || ''), keep: 2, cut: 'end' }, biblePart(input),
+    { label: 'ALREADY WRITTEN (canon; the story goes on from here):', text: written.slice(-40).join('\n'), keep: 3, cut: 'start' },
+    { text: input.note ? `THE AUTHOR'S WISHES: ${input.note}` : '' },
+    { text: `The book has ${total} chapters. Write the summary of the whole story, from the first chapter to the last, in ${Math.min(1500, 300 + Math.round(total / 2))}–${Math.min(3000, 900 + total)} words (a long book needs more): the setup, every major turning point in order, the climax and the ending. Say who does what and why. Return JSON: {"summary": "..."}.` }], (input.budget || DEFAULT_BUDGET) - STORY_SYSTEM.length);
   const r = await deps.ask({ purpose: 'outline', system: STORY_SYSTEM, prompt, schema: STORY_SCHEMA, signal: deps.signal });
   const text = clean(r?.summary, 12000);
   if (!text) throw err('The AI returned no story summary. Try again, or write it yourself.');
@@ -151,11 +181,12 @@ async function makeArcs(novel, input, deps) {
   deps.onStage?.('Working out the arcs');
   const own = planArcs(input.setup).filter((/** @type {any} */ a) => a.span);
   const written = writtenLines(input.written);
-  const prompt = [`THE PLAN:\n${String(input.plan || '').slice(0, 20000)}`, `THE WHOLE STORY:\n${o.story.text}`,
-    written.length ? `ALREADY WRITTEN (canon):\n${written.slice(-40).join('\n')}` : '',
-    own.length ? `THE PLAN'S ARCS (keep these names and chapter spans):\n${own.map((/** @type {any} */ a) => `- ${a.text}`).join('\n')}` : `Split the ${total} chapters into ${Math.max(3, Math.ceil(total / 150))}–${Math.max(8, Math.ceil(total / 50))} arcs.`,
-    input.note ? `THE AUTHOR'S WISHES: ${input.note}` : '',
-    `The arcs cover chapters 1 to ${total} in order, without gaps. For each arc give its name, its first and last chapter, and a summary of 150–600 words (a longer arc needs more; name its main events in order): where it starts, what drives it, its turns, its climax and how it ends. Together the arcs tell the whole story above. Return JSON: {"arcs": [{"name", "from", "to", "summary"}]}.`].filter(Boolean).join('\n\n');
+  const prompt = fitPrompt([{ label: 'THE PLAN:', text: String(input.plan || ''), keep: 2, cut: 'end' }, biblePart(input),
+    { label: 'THE WHOLE STORY:', text: o.story.text, keep: 6, cut: 'end' },
+    { label: 'ALREADY WRITTEN (canon):', text: written.slice(-40).join('\n'), keep: 3, cut: 'start' },
+    { text: own.length ? `THE PLAN'S ARCS (keep these names and chapter spans):\n${own.map((/** @type {any} */ a) => `- ${a.text}`).join('\n')}` : `Split the ${total} chapters into ${Math.max(3, Math.ceil(total / 150))}–${Math.max(8, Math.ceil(total / 50))} arcs.` },
+    { text: input.note ? `THE AUTHOR'S WISHES: ${input.note}` : '' },
+    { text: `The arcs cover chapters 1 to ${total} in order, without gaps. For each arc give its name, its first and last chapter, and a summary of 150–600 words (a longer arc needs more; name its main events in order): where it starts, what drives it, its turns, its climax and how it ends. Together the arcs tell the whole story above. Return JSON: {"arcs": [{"name", "from", "to", "summary"}]}.` }], (input.budget || DEFAULT_BUDGET) - ARCS_SYSTEM.length);
   const r = await deps.ask({ purpose: 'outline', system: ARCS_SYSTEM, prompt, schema: ARCS_SCHEMA, signal: deps.signal });
   const arcs = fitArcs(Array.isArray(r?.arcs) ? r.arcs : [], total);
   if (!arcs.length) throw err('The AI returned no arcs. Try again, or add them yourself.');
@@ -185,6 +216,35 @@ function removeArc(novel, index) {
 const arcOf = (o, n) => (o?.arcs || []).find((/** @type {any} */ a) => n >= a.from && n <= a.to) || null;
 
 /**
+ * The contradictions a second call finds between a batch of chapter outlines and the canon (Story Bible, story, arc):
+ * at most 10, only for chapters in the batch. None when the check itself fails (the outline goes on, as with the
+ * scene-card canon check, ADR 045).
+ * @param {any[]} batch @param {{ bible: string, story: string, arc: string, before: string }} canon @param {number} budget
+ * @param {{ ask: (o: any) => Promise<any>, onStage?: (m: string) => void, signal?: AbortSignal }} deps
+ * @returns {Promise<{ number: number, problem: string, fix: string }[]>}
+ */
+async function checkBatch(batch, canon, budget, deps) {
+  deps.onStage?.(`Checking chapters ${batch[0]?.number}–${batch.at(-1)?.number} against the Story Bible and the arc`);
+  const numbers = new Set(batch.map(c => c.number));
+  try {
+    const r = await deps.ask({ purpose: 'outline', system: CHECK_SYSTEM, schema: CHECK_SCHEMA, signal: deps.signal, prompt: fitPrompt([
+      { label: 'THE STORY BIBLE (canon):', text: canon.bible, keep: 4, cut: 'end' },
+      { label: 'THE WHOLE STORY:', text: canon.story, keep: 3, cut: 'end' },
+      { text: canon.arc },
+      { label: 'THE CHAPTERS JUST BEFORE:', text: canon.before, keep: 1, cut: 'start' },
+      { label: 'THE CHAPTER OUTLINES TO CHECK:', text: JSON.stringify(batch.map(c => ({ number: c.number, title: c.title, summary: c.summary, happens: c.happens }))) },
+      { text: 'Return JSON: {"conflicts": [{"number": the chapter, "problem": what contradicts which canon fact, "fix": the smallest change that keeps the chapter}]}; an empty list when nothing contradicts the canon.' },
+    ], budget - CHECK_SYSTEM.length) });
+    return (Array.isArray(r?.conflicts) ? r.conflicts : []).filter((/** @type {any} */ c) => c && c.problem && numbers.has(+c.number))
+      .map((/** @type {any} */ c) => ({ number: +c.number, problem: clean(c.problem, 400), fix: clean(c.fix, 400) })).slice(0, 10);
+  } catch (e) {
+    if (/** @type {any} */ (e)?.cancelled || deps.signal?.aborted) throw e;
+    deps.onStage?.('The outline check failed; going on with the chapters as they are');
+    return [];
+  }
+}
+
+/**
  * Level 3: the chapters, a batch at a time (one arc, or ten chapters), each batch seeing the story, its arc and the
  * outline before it. input: { plan, setup, written, from (the next chapter), total, note, arc? (only this arc's
  * chapters) }. Chapters already written are filled in from the chapter log. Other chapters are kept.
@@ -209,31 +269,60 @@ async function generate(novel, input, deps) {
   const warnings = [];
   const parts = batches(input.setup, from, to, cur?.arcs);
   const written = writtenLines(input.written);
+  const budget = (input.budget || DEFAULT_BUDGET) - SYSTEM.length;
   for (const [i, b] of parts.entries()) {
     if (deps.signal?.aborted) throw cancelled();
     deps.onStage?.(`Outlining chapters ${b.from}–${b.to} of ${total} (part ${i + 1} of ${parts.length})`);
     const arc = cur?.arcs?.[b.index] || null;
     const prior = [...keep.values()].filter(c => c.number < b.from).concat(made).sort((x, y) => x.number - y.number);
-    const before = prior.slice(0, -15).map(c => `${c.number}. ${c.title}`).concat(prior.slice(-15).map(line));
+    // Not every earlier title (a long serial has thousands): the earlier arcs by name, this arc's chapters so far by
+    // title, and the last 15 chapters in full.
+    const recent = prior.slice(-15);
+    const arcStart = arc ? arc.from : b.from;
+    const earlierArcs = (cur?.arcs || []).filter((/** @type {any} */ a) => a.to < arcStart).map((/** @type {any} */ a) => `Chapters ${a.from}–${a.to}: arc "${a.name}"`);
+    const inArc = prior.slice(0, -15).filter(c => c.number >= arcStart).map(c => `${c.number}. ${c.title}`);
+    const before = [...earlierArcs, ...inArc, ...recent.map(line)];
     const after = [...keep.values()].filter(c => c.number > b.to && !c.written).sort((x, y) => x.number - y.number).slice(0, 3).map(line);
-    const prompt = [
-      `THE PLAN:\n${String(input.plan || '').slice(0, 20000)}`,
-      cur?.story?.text ? `THE WHOLE STORY (follow it):\n${cur.story.text}` : '',
-      written.length ? `ALREADY WRITTEN (canon; continue from here):\n${written.slice(-40).join('\n')}` : '',
-      before.length ? `THE OUTLINE BEFORE THIS PART (continue it; do not repeat it):\n${before.join('\n')}` : '',
-      arc ? `THIS PART BELONGS TO THE ARC "${arc.name}" (chapters ${arc.from}–${arc.to}). Its summary (these chapters must make it happen):\n${arc.summary}` : b.arc ? `THIS PART BELONGS TO THE ARC: ${b.arc}` : '',
-      after.length ? `THE OUTLINE AFTER THIS PART (lead into it):\n${after.join('\n')}` : '',
-      input.note ? `THE AUTHOR'S WISHES FOR THE OUTLINE: ${input.note}` : '',
-      `Outline chapters ${b.from} to ${b.to} of ${total}${b.to === total ? ' (the last chapter ends the book: pay off the main threads)' : ''}. Return JSON: "chapters": one entry per chapter number from ${b.from} to ${b.to}, each { "number", "title", "summary" (2–4 sentences), "happens" (2–5 short items), "purpose" (one sentence) }.`,
-    ].filter(Boolean).join('\n\n');
-    const r = await deps.ask({ purpose: 'outline', system: SYSTEM, prompt, schema: SCHEMA, signal: deps.signal });
-    const got = new Map((r?.chapters || []).filter((/** @type {any} */ c) => c && Number.isInteger(+c.number)).map((/** @type {any} */ c) => [+c.number, c]));
-    for (let n = b.from; n <= b.to; n++) {
-      const c = got.get(n);
-      if (!c) warnings.push(`Chapter ${n} came back empty; fill it in or outline again.`);
-      made.push({ number: n, title: clean(c?.title || `Chapter ${n}`, 120), summary: clean(c?.summary, 2000),
-        happens: (Array.isArray(c?.happens) ? c.happens : []).map(String).map((/** @type {string} */ x) => x.trim()).filter(Boolean).slice(0, 6),
-        purpose: clean(c?.purpose, 400), ...(arc ? { arc: arc.name, basedOn: arc.rev } : b.arc ? { arc: b.arc.split(' — ')[0] } : {}) });
+    const task = `Outline chapters ${b.from} to ${b.to} of ${total}${b.to === total ? ' (the last chapter ends the book: pay off the main threads)' : ''}. Return JSON: "chapters": one entry per chapter number from ${b.from} to ${b.to}, each { "number", "title", "summary" (2–4 sentences), "happens" (2–5 short items), "purpose" (one sentence) }.`;
+    const arcText = arc ? `THIS PART BELONGS TO THE ARC "${arc.name}" (chapters ${arc.from}–${arc.to}). Its summary (these chapters must make it happen, and nothing in them may contradict it):\n${arc.summary}` : b.arc ? `THIS PART BELONGS TO THE ARC: ${b.arc}` : '';
+    const prompt = (/** @type {string} */ extra) => fitPrompt([
+      { label: 'THE PLAN:', text: String(input.plan || ''), keep: 1, cut: 'end' },
+      biblePart(input),
+      { label: 'THE WHOLE STORY (follow it):', text: cur?.story?.text || '', keep: 5, cut: 'end' },
+      { label: 'ALREADY WRITTEN (canon; continue from here):', text: written.slice(-40).join('\n'), keep: 2, cut: 'start' },
+      { label: 'THE OUTLINE BEFORE THIS PART (continue it; do not repeat it):', text: before.join('\n'), keep: 3, cut: 'start' },
+      { label: 'THE OUTLINE AFTER THIS PART (lead into it):', text: after.join('\n'), keep: 2, cut: 'end' },
+      { text: input.note ? `THE AUTHOR'S WISHES FOR THE OUTLINE: ${input.note}` : '' },
+      { text: extra, keep: 6, cut: 'end' },
+      { text: arcText },
+      { text: task },
+    ], budget);
+    const ask = async (/** @type {string} */ extra) => {
+      const r = await deps.ask({ purpose: 'outline', system: SYSTEM, prompt: prompt(extra), schema: SCHEMA, signal: deps.signal });
+      const got = new Map((r?.chapters || []).filter((/** @type {any} */ c) => c && Number.isInteger(+c.number)).map((/** @type {any} */ c) => [+c.number, c]));
+      return Array.from({ length: b.to - b.from + 1 }, (_, k) => {
+        const n = b.from + k;
+        const c = got.get(n);
+        return { number: n, missing: !c, title: clean(c?.title || `Chapter ${n}`, 120), summary: clean(c?.summary, 2000),
+          happens: (Array.isArray(c?.happens) ? c.happens : []).map(String).map((/** @type {string} */ x) => x.trim()).filter(Boolean).slice(0, 6),
+          purpose: clean(c?.purpose, 400), ...(arc ? { arc: arc.name, basedOn: arc.rev } : b.arc ? { arc: b.arc.split(' — ')[0] } : {}) };
+      });
+    };
+    let batch = await ask('');
+    if (input.check !== false) {
+      const canon = { bible: String(input.bible || ''), story: cur?.story?.text || '', arc: arcText, before: recent.slice(-2).map(line).join('\n') };
+      const first = await checkBatch(batch, canon, budget, deps);
+      if (first.length) {
+        deps.onStage?.(`Fixing ${first.length} contradiction(s) in chapters ${b.from}–${b.to}`);
+        batch = await ask(`YOUR FIRST OUTLINE OF THESE CHAPTERS:\n${batch.map(line).join('\n')}\n\nA CHECK FOUND THESE CONTRADICTIONS WITH THE STORY BIBLE, THE STORY OR THE ARC:\n${first.map(c => `- Chapter ${c.number}: ${c.problem} Fix: ${c.fix}`).join('\n')}\n\nOutline these chapters again with the contradictions fixed. Keep everything else.`);
+        const left = await checkBatch(batch, canon, budget, deps);
+        for (const c of left) { const e = batch.find(x => x.number === c.number); if (e) (/** @type {any} */ (e).flags ??= []).push(c.problem); }
+      }
+    }
+    for (const c of batch) {
+      if (c.missing) warnings.push(`Chapter ${c.number} came back empty; fill it in or outline again.`);
+      const { missing: _m, ...rest } = c;
+      made.push(rest);
     }
   }
   const base = load(novel) || empty(total);
@@ -248,7 +337,7 @@ function edit(novel, number, patch) {
   const has = o.chapters.some((/** @type {any} */ c) => c.number === number);
   const base = has ? o.chapters : [...o.chapters, { number, title: `Chapter ${number}`, summary: '', happens: [], purpose: '' }].sort((x, y) => x.number - y.number);
   o.chapters = base.map((/** @type {any} */ c) => c.number !== number ? c : {
-    ...c, ...(patch.title != null ? { title: clean(patch.title, 120) } : {}), ...(patch.summary != null ? { summary: clean(patch.summary, 2000) } : {}),
+    ...Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'flags')), ...(patch.title != null ? { title: clean(patch.title, 120) } : {}), ...(patch.summary != null ? { summary: clean(patch.summary, 2000) } : {}),
     ...(patch.happens ? { happens: patch.happens.map(String).map(x => x.trim()).filter(Boolean).slice(0, 8) } : {}),
     ...(patch.purpose != null ? { purpose: clean(patch.purpose, 400) } : {}), edited: true, basedOn: arcOf(o, number)?.rev ?? c.basedOn });
   return save(novel, o);
@@ -309,4 +398,4 @@ function restore(novel) {
 }
 
 module.exports = { MAX_CHAPTERS, generate, makeStory, setStory, makeArcs, editArc, removeArc, load, edit, setFollow, stale, guide, guideText, restore,
-  batches, plannedChapters, parseSpan, synopsis, fitArcs, SCHEMA, FILE };
+  batches, plannedChapters, parseSpan, synopsis, fitArcs, fitPrompt, SCHEMA, CHECK_SCHEMA, FILE };
