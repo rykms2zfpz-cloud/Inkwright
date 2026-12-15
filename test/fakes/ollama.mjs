@@ -7,7 +7,7 @@ import http from 'http';
  * @param {{ model?: string, plan?: (n: number) => any, beat?: (n: number) => string, beatMs?: number }} [o]
  */
 export async function fakeOllama({ model = 'fake-writer:12b', plan, beat, beatMs = 0 } = {}) {
-  const calls = { chat: [], generate: [], loads: [], unloads: [] };
+  const calls = { chat: [], checks: [], generate: [], loads: [], unloads: [] };
   const loaded = new Set();
   const json = (res, v) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(v)); };
   const body = req => new Promise(r => { let s = ''; req.on('data', d => (s += d)); req.on('end', () => r(s ? JSON.parse(s) : {})); });
@@ -23,6 +23,13 @@ export async function fakeOllama({ model = 'fake-writer:12b', plan, beat, beatMs
     }
     res.writeHead(200, { 'content-type': 'application/x-ndjson' });
     if (url.pathname === '/api/chat') {
+      // The director's canon check (ADR 045): no conflicts, counted apart from the plans.
+      if ((b.messages || []).some(m => /You check a web novel's scene cards/.test(m.content || ''))) {
+        calls.checks.push(b);
+        loaded.add(b.model);
+        res.write(JSON.stringify({ message: { role: 'assistant', content: JSON.stringify({ conflicts: [] }) }, done: false }) + '\n');
+        return res.end(JSON.stringify({ done: true }) + '\n');
+      }
       calls.chat.push(b);
       loaded.add(b.model);
       res.write(JSON.stringify({ message: { role: 'assistant', content: JSON.stringify(plan ? plan(calls.chat.length) : { title: `Chapter ${calls.chat.length}`, scenes: [] }) }, done: false }) + '\n');
