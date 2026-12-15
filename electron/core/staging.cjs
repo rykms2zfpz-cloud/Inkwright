@@ -25,6 +25,7 @@ function stage(novel, draft) {
   novel.store(file(id), {
     version: 1, id, status: 'open', created: new Date().toISOString(), title: String(draft.title || 'Untitled'), model: String(draft.model || ''),
     swaps: draft.swaps || [], ...(draft.night ? { night: String(draft.night) } : {}), ...(draft.cardId ? { cardId: String(draft.cardId) } : {}),
+    canonRisks: (draft.canonRisks || []).map(String).slice(0, 20), canonFixed: (draft.canonFixed || []).map(String).slice(0, 8),
     scenes: (draft.scenes || []).map((/** @type {any} */ s, i) => ({
       summary: String(s.summary || ''), mature: s.mature, cast: s.cast || [],
       beats: (s.beats || []).map((/** @type {any} */ b, j) => ({ id: `s${i + 1}b${j + 1}`, goal: String(b.goal || ''), text: String(b.text || ''), words: b.words || 0,

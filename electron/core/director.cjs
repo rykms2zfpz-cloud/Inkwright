@@ -9,9 +9,14 @@ const { appError } = require('../storage/atomic.cjs');
 const pb = require('../ai/promptBuilder.cjs');
 const minorGate = require('../ai/minorGate.cjs');
 const guard = require('../ai/guard.cjs');
-const md = require('./md.cjs');
 
-const DIRECTOR_SYSTEM = `You are the director of a web novel. You plan the next chapter scene by scene for a local writer model that writes the prose. You never write prose yourself. Every scene card is concrete: what happens, who is there, what each wants, what turns. Keep canon. Return JSON only.`;
+const DIRECTOR_SYSTEM = `You are the director of a web novel. You plan the next chapter scene by scene for a local writer model that writes the prose. You never write prose yourself. Every scene card is concrete: what happens, who is there, what each wants, what turns.
+Canon is binding: the writing brief, the author's changes to the Story Bible (they win over the brief), what has happened so far, this chapter's plan card and what is planned for later. Never contradict it: names, ages, looks, relationships, powers and their rules and costs, places, numbers, who knows what, what already happened. Never make a later plan point happen early, and never make it impossible.
+Inside canon, be bold: invent the concrete obstacles, minor characters, places, objects, details and surprises that canon leaves open, and prefer the surprising choice that still follows from the characters over the obvious one. List what you invented that later chapters must remember (a new named character, place, rule or object) in "inventions". Return JSON only.`;
+
+// The canon check (ADR 045): a second, short call that reports only contradictions, never new ideas.
+const CHECK_SYSTEM = `You check a web novel's scene cards against its canon before the prose is written. Report only real contradictions: a card that goes against something the canon states (a fact, a rule or cost of a power, a relationship, who knows what, an event, the order of the plan). Something new that the canon does not rule out is not a problem: inventions are wanted, never report them. Return JSON only.`;
+const CHECK_SCHEMA = { type: 'object', properties: { conflicts: { type: 'array', items: { type: 'object', properties: { scene: { type: 'integer' }, problem: { type: 'string' }, fix: { type: 'string' } }, required: ['problem', 'fix'] } } }, required: ['conflicts'] };
 
 const CARD_SCHEMA = { type: 'object', properties: {
   title: { type: 'string' },
@@ -19,7 +24,8 @@ const CARD_SCHEMA = { type: 'object', properties: {
     summary: { type: 'string' }, pov: { type: 'string' }, place: { type: 'string' }, goal: { type: 'string' }, conflict: { type: 'string' }, turn: { type: 'string' },
     cast: { type: 'array', items: { type: 'string' } }, mature: { type: 'string', enum: ['none', 'violence', 'sexual'] }, words: { type: 'integer' },
     beats: { type: 'array', minItems: 2, maxItems: 4, items: { type: 'object', properties: { goal: { type: 'string' }, words: { type: 'integer' } }, required: ['goal', 'words'] } } },
-  required: ['summary', 'cast', 'mature', 'words', 'beats'] } } },
+  required: ['summary', 'cast', 'mature', 'words', 'beats'] } },
+  inventions: { type: 'array', items: { type: 'string' } } },
 required: ['title', 'scenes'] };
 
 // Sampler defaults for prose (Part 0.3): temp 0.85–1.0, min_p 0.05, top_p 1, top_k 0, repeat penalty 1.0–1.05.
@@ -38,7 +44,8 @@ const cancelled = () => Object.assign(new Error('Cancelled'), { cancelled: true 
 function context(novel, pending = []) {
   const setup = novel.load('setup.json', null) || {};
   const map = novel.load('roadmap.json', null) || {};
-  const brief = novel.readData('brief.md') || md.toText(novel.exists('Story Bible.md') ? novel.read('Story Bible.md') : '');
+  const brief = novel.readData('brief.md') || require('./md.cjs').toText(novel.exists('Story Bible.md') ? novel.read('Story Bible.md') : '');
+  const changes = require('./canon.cjs').changes(novel);   // the author's own Story Bible edits since the brief (ADR 045)
   const voice = require('./voice.cjs').active(novel);
   // Explicit chapters appear only through their local, non-explicit summary (HANDOFF Part 4 P0 item 1).
   const log = require('./summary.cjs').forClaude(novel, novel.load('chapter-log.json', []) || []);
@@ -51,7 +58,8 @@ function context(novel, pending = []) {
   const povLines = brief.split('\n').filter((/** @type {string} */ l) => /\b(POV|point of view|tense|spelling|person)\b/i.test(l)).slice(0, 6).join('\n');
   const rules = [`You are the writer of the novel "${setup.title || novel.title()}". You write vivid, concrete prose in the author's voice.`,
     povLines, voice?.description ? `The author's voice: ${voice.description}` : '',
-    'Show, with sensory detail and subtext. Keep every fact consistent with the canon given. Never add headings, notes or commentary.'].filter(Boolean).join('\n\n');
+    changes ? `The author's latest changes to the Story Bible (these are true now, whatever else says otherwise):\n${changes.slice(0, 1500)}` : '',
+    'Show, with sensory detail and subtext. Keep every fact consistent with the canon given; anything the canon leaves open is yours to invent. Never add headings, notes or commentary.'].filter(Boolean).join('\n\n');
 
   // Codex: Story Bible characters plus roadmap entries, each with its aliases (matched per scene).
   const fields = new Map((setup.lists?.characters || []).concat(setup.lists?.cast || []).map((/** @type {any} */ e) => [e.name.toLowerCase(), e.fields || {}]));
@@ -85,7 +93,9 @@ function context(novel, pending = []) {
   // Drafts waiting for review use up the cards before it (an overnight run's later chapters take the later cards).
   const cards = (map.cards || []).slice().sort((/** @type {any} */ a, /** @type {any} */ b) => (a.order ?? 0) - (b.order ?? 0));
   const card = cards[pending.length] || null;
-  return { card, title: setup.title || novel.title(), brief, rules, codex: codexEntries, exemplars, summary, logText, prevText, nextNumber: chapters.length + pending.length + 1 };
+  // The next few cards after it: the director must not make them happen early (nor make them impossible).
+  const later = cards.slice(pending.length + 1, pending.length + 5).map((/** @type {any} */ c) => `- “${c.title}”${c.synopsis ? `: ${String(c.synopsis).slice(0, 300)}` : ''}`).join('\n');
+  return { card, later, changes, title: setup.title || novel.title(), brief, rules, codex: codexEntries, exemplars, summary, logText, prevText, nextNumber: chapters.length + pending.length + 1 };
 }
 
 /**
@@ -163,13 +173,40 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   const sc = [Math.max(1, Math.round(total / 1800)), Math.max(2, Math.ceil(total / 1100))];
   const en = (/** @type {number} */ x) => x.toLocaleString('en');
   const prompt = [`Plan chapter ${ctx.nextNumber} of "${ctx.title}".`, `WRITING BRIEF:\n${pb.head(ctx.brief, 6000)}`, `WHAT HAS HAPPENED SO FAR:\n${ctx.logText || '(nothing yet: this is the first chapter)'}`,
+    ctx.changes && `THE AUTHOR'S OWN CHANGES TO THE STORY BIBLE (newer than the brief; where they disagree, these win):\n${ctx.changes}`,
     ctx.card && `THIS CHAPTER'S PLAN CARD (follow it: the scenes must make these things happen, in this chapter): “${ctx.card.title}” — ${ctx.card.synopsis || ''}`,
+    ctx.later && `PLANNED FOR LATER CHAPTERS (don't make these happen in this chapter, and don't make them impossible):\n${ctx.later}`,
     note.trim() && `AUTHOR'S NOTE FOR THIS CHAPTER: ${note.trim()}`,
     `LENGTH: about ${en(total)} words in total (${en(lo)}–${en(hi)}), so ${sc[0]}–${sc[1]} scenes; the beats' words must add up to that.`,
-    'Return JSON: "title"; "scenes": the scene cards, each with "summary", "pov", "place", "goal", "conflict", "turn", "cast" (names as in the Story Bible), "mature" ("none", "violence" or "sexual"), "words" (target), and "beats": 2–4 beats, each {"goal": what happens in it, "words": 400–700}.'].filter(Boolean).join('\n\n');
-  const plan = await direct({ guard: { purpose: 'scene-cards' }, system: DIRECTOR_SYSTEM, prompt, schema: CARD_SCHEMA, kind: 'plan', signal });
-  if (!plan || !Array.isArray(plan.scenes) || !plan.scenes.length) throw new Error('The director returned no scene cards. Try again, or plan the chapter by hand.');
+    'Return JSON: "title"; "scenes": the scene cards, each with "summary", "pov", "place", "goal", "conflict", "turn", "cast" (names as in the Story Bible), "mature" ("none", "violence" or "sexual"), "words" (target), and "beats": 2–4 beats, each {"goal": what happens in it, "words": 400–700}; and "inventions": what you invented that later chapters must remember (may be empty).'].filter(Boolean).join('\n\n');
+  const first = await direct({ guard: { purpose: 'scene-cards' }, system: DIRECTOR_SYSTEM, prompt, schema: CARD_SCHEMA, kind: 'plan', signal });
+  const valid = (/** @type {any} */ p) => p && Array.isArray(p.scenes) && p.scenes.length;
+  if (!valid(first)) throw new Error('The director returned no scene cards. Try again, or plan the chapter by hand.');
+  // The canon check (ADR 045): contradictions are sent back once to be fixed; the rest of the plan stays as it was.
+  const conflicts = await checkCanon(first, prompt);
+  let plan = first;
+  if (conflicts.length) {
+    onStage?.(`Fixing ${conflicts.length} canon conflict(s) in the scene plan`);
+    const fixed = await direct({ guard: { purpose: 'scene-cards' }, system: DIRECTOR_SYSTEM, kind: 'plan', signal, schema: CARD_SCHEMA,
+      prompt: `${prompt}\n\nYOUR FIRST PLAN:\n${JSON.stringify({ title: first.title, scenes: first.scenes })}\n\nA CANON CHECK FOUND THESE CONTRADICTIONS IN IT:\n${conflicts.map(c => `- ${c.scene ? `Scene ${c.scene}: ` : ''}${c.problem} Fix: ${c.fix}`).join('\n')}\n\nReturn the whole plan again with these fixed. Keep everything else, including your inventions.` });
+    if (valid(fixed)) plan = fixed;
+  }
+  plan.canonFixed = conflicts.map(c => c.problem);
   return plan;
+  }
+
+  /** The contradictions a second call finds between the scene cards and canon; none when the check fails. @param {any} plan @param {string} canonPrompt */
+  async function checkCanon(plan, canonPrompt) {
+  onStage?.('Checking the scene plan against the Story Bible');
+  try {
+    const r = await direct({ guard: { purpose: 'canon-check' }, system: CHECK_SYSTEM, kind: 'plan', signal, schema: CHECK_SCHEMA,
+      prompt: `THE CANON:\n${canonPrompt.replace(/\n\nReturn JSON:[\s\S]*$/, '')}\n\nTHE SCENE CARDS TO CHECK:\n${JSON.stringify(plan.scenes.map((/** @type {any} */ s, /** @type {number} */ i) => ({ scene: i + 1, summary: s.summary, pov: s.pov, place: s.place, cast: s.cast, goal: s.goal, conflict: s.conflict, turn: s.turn, beats: (s.beats || []).map((/** @type {any} */ b) => b.goal) })))}\n\nReturn JSON: {"conflicts": [{"scene": its number, "problem": which card contradicts which canon fact, "fix": the smallest change that keeps the scene}]}; an empty list when nothing contradicts the canon.` });
+    return Array.isArray(r?.conflicts) ? r.conflicts.filter((/** @type {any} */ c) => c && c.problem).slice(0, 8) : [];
+  } catch (e) {
+    if (/** @type {any} */ (e).cancelled || signal?.aborted) throw e;
+    onStage?.('The canon check failed; going on with the plan as it is');
+    return [];
+  }
   }
 
   /** @param {any} plan */
@@ -256,7 +293,12 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   }
   const text = scenes.map(s => s.text).join('\n\n* * *\n\n');
   try { learn.record(novel, model, text); } catch { /* learning is a nicety: never fail a draft for it */ }
-  return { title: String(plan.title || `Chapter ${ctx.nextNumber}`), scenes, text, words: countWords(text), model, swaps, cardId: state.cardId ?? ctx.card?.id ?? null };
+  // What the plan added beyond canon, for the author's review: its own list and cast names the codex doesn't know.
+  const known = ctx.codex.flatMap((/** @type {any} */ c) => [c.name, ...(c.aliases || [])]).map((/** @type {string} */ n) => String(n).toLowerCase());
+  const isKnown = (/** @type {string} */ n) => known.some((/** @type {string} */ k) => k === n.toLowerCase() || k.split(' ')[0] === n.toLowerCase().split(' ')[0]);
+  const newNames = [...new Set(plan.scenes.flatMap((/** @type {any} */ s) => s.cast || []).map(String).filter((/** @type {string} */ n) => n.trim() && !isKnown(n)))];
+  const canonRisks = [...(Array.isArray(plan.inventions) ? plan.inventions.map(String) : []), ...newNames.map(n => `new character: ${n}`)];
+  return { title: String(plan.title || `Chapter ${ctx.nextNumber}`), scenes, text, words: countWords(text), model, swaps, cardId: state.cardId ?? ctx.card?.id ?? null, canonRisks, canonFixed: plan.canonFixed || [] };
   }
 }
 

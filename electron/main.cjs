@@ -838,6 +838,7 @@ const api = {
     });
     const draft = await require('./core/director.cjs').draftChapter(n, { note: o.note || '' }, deps);
     const id = require('./core/staging.cjs').stage(n, draft);
+    if (draft.canonFixed?.length) job.say(`The canon check fixed ${draft.canonFixed.length} contradiction(s) in the scene plan before writing.`, 'info');
     job.result = { draft: id, title: draft.title, words: draft.words };
     job.setStage(`Draft ready: “${draft.title}”, ${draft.words} words. Review it to put it into a chapter.`);
   }).snapshot(),

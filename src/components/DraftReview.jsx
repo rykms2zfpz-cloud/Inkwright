@@ -42,6 +42,8 @@ export default function DraftReview({ id, ctx, onClose }) {
         </header>
         <p className="muted small">Nothing is in your chapters yet. Accept the parts you want to keep and reject the rest; a rejected part is left out, so the next part may need a bridging sentence after it lands.
           {d.swaps?.length > 0 && ` Model switches during this draft: ${d.swaps.map(s => `${s.role} ${(s.ms / 1000).toFixed(1)} s`).join(', ')}.`}</p>
+        {d.canonFixed?.length > 0 && <p className="muted small">The canon check fixed before writing: {d.canonFixed.join('; ')}</p>}
+        {d.canonRisks?.length > 0 && <p className="muted small" title="Things the scene plan invented that the Story Bible doesn't cover. Add the ones you keep to the Story Bible, so later chapters remember them.">Invented beyond the Story Bible: {d.canonRisks.join('; ')}</p>}
         <div className="draft-scenes">
           {d.scenes.map((s, i) => (
             <section key={i} className="draft-scene">
