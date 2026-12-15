@@ -22,6 +22,7 @@ const DEFAULTS = {
   koboldExe: '',                  // KoboldCpp run by Inkwright (ADR 036): '' = Inkwright's own copy in the data folder
   koboldModel: '',                // the GGUF Inkwright starts KoboldCpp with; '' = a KoboldCpp the author starts by hand
   koboldContext: 16384,
+  koboldSampler: 'auto',          // 'auto' = Adaptive-P when KoboldCpp has it (1.105.2+), 'classic' = DRY + XTC (ADR 044)
   koboldGpu: /** @type {'cuda' | 'vulkan' | 'cpu'} */ ('cuda'),   // 'cuda' (NVIDIA) | 'vulkan' (any card) | 'cpu'
   overnightNovel: '',             // the novel of an overnight run that was going: the next start resumes it (M10)
   crashSeen: '',                  // the newest crash report the author was told about (M11, ADR 025)

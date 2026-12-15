@@ -143,6 +143,10 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   const { direct, write, helper, model, signal, onStage } = deps;
   const ctx = context(novel, pending);
   const template = deps.template || pb.templateFor(model);
+  // ADR 044: what this writer model keeps repeating (learned from its earlier drafts) is banned too; the novel's names never are.
+  const learn = require('../ai/slopLearn.cjs');
+  const learned = learn.bans(novel, model);
+  const names = ctx.codex.flatMap((/** @type {any} */ c) => [c.name, ...(c.aliases || [])]).filter(Boolean);
   const cp = deps.checkpoint;
   /** @type {any} */
   let state = cp?.load() || null;
@@ -215,7 +219,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
       onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1} of ${sceneBeats[i].length}`);
       // Context Inspector (ADR 014): every block of this call, its tokens and why it is there
       deps.onContext?.({ call: `Scene ${i + 1}, beat ${j + 1}`, model, tokens: built.tokens, generate, numCtx: NUM_CTX, sections: built.sections, dropped: built.dropped, codex: picked.map(({ text: _t, ...r }) => r) });
-      let out = String(await write({ prompt: built.prompt, tokens: built.tokens, raw: true, private: isPrivate, signal,
+      let out = String(await write({ prompt: built.prompt, tokens: built.tokens, raw: true, private: isPrivate, signal, bans: learned, names,
         options: { num_ctx: NUM_CTX, num_predict: generate, ...SAMPLER, stop: STOP } }) || '');
       if (out.trim()) out = built.lead + out.replace(/^\s+/, built.lead ? '' : out.match(/^\s+/)?.[0] || '');
       await gate('after', out, true);   // a blocked beat throws here: its text is never kept
@@ -228,7 +232,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
         const again = pb.build({ rules: ctx.rules, card: `${card}\n\nThis beat (${j + 1} of ${sceneBeats[i].length}): ${b.goal}. About ${want} more words; carry on from where the text stops.`, nextBeat: next,
           codex, summary: ctx.summary, exemplars: ctx.exemplars, recent: recent + out, template, numCtx: NUM_CTX, generate });
         onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1}: carrying on (${countWords(out)} of about ${b.words} words)`);
-        const part = String(await write({ prompt: again.prompt, tokens: again.tokens, raw: true, private: isPrivate, signal,
+        const part = String(await write({ prompt: again.prompt, tokens: again.tokens, raw: true, private: isPrivate, signal, bans: learned, names,
           options: { num_ctx: NUM_CTX, num_predict: generate, ...SAMPLER, stop: STOP } }) || '');
         await gate('after', part, true, recent + out);
         if (countWords(part) < 20) break;   // the writer has nothing more for this beat
@@ -251,6 +255,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
     cp?.save(state);
   }
   const text = scenes.map(s => s.text).join('\n\n* * *\n\n');
+  try { learn.record(novel, model, text); } catch { /* learning is a nicety: never fail a draft for it */ }
   return { title: String(plan.title || `Chapter ${ctx.nextNumber}`), scenes, text, words: countWords(text), model, swaps, cardId: state.cardId ?? ctx.card?.id ?? null };
   }
 }
@@ -275,13 +280,16 @@ function localWriter({ host, model, generate, tags, onToken }) {
 /**
  * The KoboldCpp writer (optional backend): DRY, XTC and the slop-phrase ban while it writes. Explicit beats only go
  * to a KoboldCpp on this PC (it runs a GGUF file from this PC's disk, so the model is local by construction).
- * @param {{ host: string, generate?: typeof import('../ai/providers/koboldcpp.cjs').generate, onToken?: (t: string) => void }} o
+ * Learned bans and the novel's names come with each request; `sampler` is the author's choice ('auto' = Adaptive-P when
+ * KoboldCpp has it, 'classic' = DRY + XTC; ADR 044).
+ * @param {{ host: string, sampler?: string, generate?: typeof import('../ai/providers/koboldcpp.cjs').generate, onToken?: (t: string) => void }} o
  */
-function koboldWriter({ host, generate, onToken }) {
+function koboldWriter({ host, sampler = 'auto', generate, onToken }) {
   const kobold = require('../ai/providers/koboldcpp.cjs');
-  return async (/** @type {{ prompt: string, options: any, private?: boolean, signal?: AbortSignal }} */ req) => {
+  return async (/** @type {{ prompt: string, options: any, private?: boolean, signal?: AbortSignal, bans?: string[], names?: string[] }} */ req) => {
     if (req.private && !require('../ai/providers/ollama.cjs').isLocalHost(host)) throw appError('MATURE_REMOTE', `This scene is marked explicit, and KoboldCpp is set to ${host}, which is not this PC. Explicit scenes are only written on this PC (http://127.0.0.1:5001).`);
-    return (await (generate || kobold.generate)(host, { prompt: req.prompt, options: req.options, signal: req.signal, onToken })).text;
+    const options = { ...req.options, extra_bans: req.bans || [], names: req.names || [], sampler };
+    return (await (generate || kobold.generate)(host, { prompt: req.prompt, options, signal: req.signal, onToken })).text;
   };
 }
 
@@ -357,12 +365,12 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
         const prompt = chatPrompt(tpl, o.system || '', `${o.prompt || ''}\n\nReply with the JSON object only.`);
         let last;
         for (let i = 0; i < 2; i++) {
-          const r = await (generate || k.generate)(kHost, { prompt, options: { num_ctx: Number(s.koboldContext) || NUM_CTX, num_predict: 3000, temperature: 0.7, min_p: 0.05, stop: STOP }, signal: o.signal || signal });
+          const r = await (generate || k.generate)(kHost, { prompt, options: { num_ctx: Number(s.koboldContext) || NUM_CTX, num_predict: 3000, temperature: 0.7, min_p: 0.05, stop: STOP, sampler: 'classic' }, signal: o.signal || signal });
           try { return require('../ai/llm.cjs').parseJSON(r.text); } catch (e) { last = e; }
         }
         throw last;
       } : directLLM,
-      write: koboldWriter({ host: s.koboldHost || 'http://127.0.0.1:5001', generate, onToken }),
+      write: koboldWriter({ host: s.koboldHost || 'http://127.0.0.1:5001', sampler: s.koboldSampler, generate, onToken }),
       helper: minorGate.localHelper({ host, model: helperModel, chat, signal }),
     };
   }
