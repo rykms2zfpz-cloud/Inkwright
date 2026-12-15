@@ -1,4 +1,4 @@
-# Next session: 1.4.1 released (updated 2026-12-15)
+# Next session: Builders M12 done, M13 next, 1.4.2 not released yet (updated 2026-12-15)
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
@@ -32,6 +32,37 @@
 - React compiler lint: don't read or write refs during render and don't mutate memoized values (see Graph.jsx: d3
   works on its own copies, React gets a position snapshot each tick).
 
+## Done on 2026-12-15 (afternoon): outline drift, outline chat, Builders M12 PRs 1–3
+- **Builders plan (M12–M18)**: the author's plan folder moved from iCloud to `E:\Test Programs\Inkwright Builders` (PLAN.md,
+  TEMPLATE-CATALOG.md, `repo/` with the files to copy, `tools/gen/` Python generators, `studio/` Unreal drafts).
+  The build plan is now in the repo: `docs/HANDOFF-BUILDERS.md` (section 0 = the author's binding decisions; section 4 =
+  32 PRs). Rules from the plan's START-HERE: one PR per numbered item, tests first, **ask before anything that touches
+  the folder format, safety gates or what gets published**; the Unreal scripts in `studio/` wait for the spike (PR 12).
+  - **PR 1 (#83)**: `electron/builders/schemas.cjs` + `stats.cjs` (strict types), builder tests, ADR 047–048, the
+    builder docs in `docs/`.
+  - **PR 2 (#86)**: the template library in `resources/templates/*.json` (next to the Markdown templates; the loader
+    reads only `.json`), `templates.cjs` (strict), `scripts/validate-templates.mjs`, ADR 049. The JSON in the repo is the
+    source of truth (the Python generators stay in the plan folder). Checked: the packaged app loads 55 races and
+    453 skills from inside `app.asar`.
+  - **PR 3 (#88, ADR 055)**: `electron/builders/sheets.cjs` (strict): sheets in `.margin/inkwright/cast/<id>.json` (the
+    author said to start PR 3, which adds this folder); two-way codex bridge (`age`, `appearance`, `fromSheet`; the
+    author's codex edits win, clashes returned; deleting a sheet keeps the entry); stats per chapter from the ledger's
+    change lines; `stat-status` block; IPC `cast.list/get/save/delete/resolve`. M12 is complete.
+  - **Next: M13 item 4, the Cast view** (`src/views/Cast.jsx`, lazy; tabs; chapter slider; stat breakdown on hover;
+    e2e creates a character). Ask the author before starting it.
+  - ADR numbers 047–053 belong to the Builders plan (049 used; 050–053 are drafts in the plan folder). New ADRs
+    outside it start at 055 (054 is the outline chat).
+- **Outline drift fixed (#84, ADR 046 update)**: the Story Bible never reached the outline when a Planner setup
+  existed; late batches listed every earlier chapter title and overflowed local models (Ollama cut the plan and story);
+  the arc summary sat mid-prompt. Now: Story Bible + Series Planning as canon at every level, `fitPrompt` budget from
+  num_ctx, arc summary last, a check after each batch (redo once, then `flags` shown in the view). The author's own
+  outline needs the story, arcs and chapters worked out again to benefit.
+- **Talk the outline through (#85, ADR 054)**: 💬 on the story, each arc and each arc's chapters opens a chat with the
+  AI under *Who works it out*; it proposes changes, **Apply this change** uses them. Not tried live with Claude or
+  Ollama yet (tests use fakes): offer the author a try on a temp copy of the sample novel.
+- Version is 1.4.2 in package.json and What's new, **not released** (releasing = pushing a tag; ask first).
+- Lesson: run the whole `npm run e2e` before pushing a change to tours (the tour walk-through counts steps).
+
 ## Where things stand
 | What | State |
 |---|---|
@@ -57,8 +88,8 @@ Known ComfyUI quirk (ADR 019): upscaler + Z-Image in one workflow froze ComfyUI 
   `guide()` for chapter N with the previous and next chapter); "Writers follow this outline" for Claude and the local
   writer; mismatch notes in Write next; **Forget the deleted chapters…** (`forget.cjs`) in Write next and Roadmap.
 - **1.4.1** (#80, released 2026-12-15, tag `v1.4.1`): the outline silently cut every chapter count to 400 (the author set 1,500); now up to 5,000, story length and arc count scale with the book, and the view says when the outline covers fewer chapters than set. The author's outline was made for 400 and needs the story and arcs worked out again.
-- **Open, first thing next session (the author, 2026-12-15): the chapter outlines don't match the Story Bible or the
-  arc outline made before them.** Level 3 drifts from levels 1–2 and from canon, which is exactly what the outline is
+- **Done 2026-12-15 (#84, see above):** the chapter outlines didn't match the Story Bible or the
+  arc outline made before them. Level 3 drifts from levels 1–2 and from canon, which is exactly what the outline is
   meant to prevent. Nothing investigated yet. Places to look:
   - `outline.cjs generate`: how much of the Story Bible and the arc summary actually reaches each batch prompt
     (plan text may be cut at 24,000 characters; is the Story Bible itself sent, or only the plan?), and whether the
