@@ -598,7 +598,144 @@ const TEMPLATE_KINDS = {
   outfits: OutfitsFile,
 };
 
+// ---------------------------------------------------------------------------------------------------------------
+// Story Setup Wizard library (ADR 057): resources/story-setup/*.json, strict like the templates above. Ids may use
+// dots ("arc.tutorial") so an id says which kind it is. No open maps anywhere: {key, value} arrays instead, so the
+// same schema can later constrain AI-proposed entries through structured output.
+// ---------------------------------------------------------------------------------------------------------------
+
+const SetupId = z.string().regex(/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/, 'ids are lower-case words joined by dots or hyphens');
+const KV = z.strictObject({ key: z.string().min(1), value: z.string() });
+const Source = z.strictObject({ title: Text, url: z.url().optional() });
+const Words = z.strictObject({
+  min: z.number().int().nonnegative().optional(),
+  max: z.number().int().positive().optional(),
+  typical: z.number().int().positive().optional(),
+});
+const Slot = z.strictObject({
+  key: z.string().min(1), label: Text,
+  type: z.enum(['text', 'number', 'select', 'multiselect', 'ordered']),
+  options: z.array(z.string()).optional(),
+  default: z.union([z.string(), z.number(), z.array(z.string())]).optional(),
+  aiFill: z.boolean().default(true),      // may the brainstorm invent it when the author leaves it blank?
+});
+const Ai = z.strictObject({
+  priority: z.number().int().min(0).max(100),             // higher goes into the prompt first
+  mode: z.enum(['always', 'relevant', 'never']),
+  snippet: z.string().max(400),                            // English; may contain {slotKey}
+});
+const Links = z.strictObject({
+  modules: z.array(z.string()).default([]),               // workflow.md genre modules (M_*)
+  lawPreset: z.string().optional(),                       // laws.json presets
+  powerSystems: z.array(z.string()).default([]),          // power-systems.json
+  cosmologies: z.array(z.string()).default([]),           // cosmologies.json
+});
+const Evidence = z.enum(['research', 'convention', 'proposal']);
+
+const itemBase = {
+  id: SetupId, version: z.number().int().min(1),
+  name: z.string().min(1).max(60), summary: z.string().max(160), details: z.string().max(1500).default(''),
+  evidence: Evidence, sources: z.array(Source).default([]),
+  examples: z.array(z.string()).default([]),
+  tags: z.array(z.string()).default([]),
+  genres: z.array(SetupId).default([]),                   // where it fits; empty = any
+  words: Words.optional(),
+  pros: z.array(z.string()).default([]), cons: z.array(z.string()).default([]),
+  requires: z.array(z.string()).default([]),              // "tag:litrpg" or "id:genre.cultivation"
+  excludes: z.array(z.string()).default([]),
+  affinity: z.array(z.strictObject({ tag: z.string(), weight: z.number().min(-3).max(3) })).default([]),
+  links: Links.optional(),
+  seeds: z.array(z.strictObject({ field: z.string(), text: z.string().max(600) })).default([]),          // catalog fields
+  listSeeds: z.array(z.strictObject({ list: z.string(), fields: z.array(KV) })).default([]),              // catalog lists
+  slots: z.array(Slot).default([]),
+  ai: Ai,
+};
+const Tier = z.strictObject({ name: Text, sub: z.array(z.string()).default([]), feat: z.string().optional() });
+const Beat = z.strictObject({ id: SetupId, name: Text, purpose: z.string(), at: z.number().min(0).max(1), optional: z.boolean().default(false) });
+const Placement = z.strictObject({ from: z.number().min(0).max(1), to: z.number().min(0).max(1), typical: z.number().min(0).max(1) });
+
+const StoryItem = z.discriminatedUnion('kind', [
+  z.strictObject({ ...itemBase, kind: z.literal('genre'), parent: SetupId.optional(), steps: z.array(SetupId).default([]),
+    mode: z.enum(['portal-quest', 'immersive', 'intrusion', 'liminal']).optional() }),
+  z.strictObject({ ...itemBase, kind: z.literal('system'), crunch: z.enum(['crunchy', 'balanced', 'light']) }),
+  z.strictObject({ ...itemBase, kind: z.literal('ladder'), tiers: z.array(Tier).min(1), cap: z.enum(['hard', 'soft', 'open']), energy: z.string().optional() }),
+  z.strictObject({ ...itemBase, kind: z.literal('arc'), words: Words, placement: Placement, repeatable: z.boolean().default(false),
+    prereqs: z.array(z.string()).default([]), setsUp: z.array(z.string()).default([]), expands: z.boolean().default(false) }),
+  z.strictObject({ ...itemBase, kind: z.literal('universe'),
+    scope: z.enum(['city', 'region', 'continent', 'planet', 'realms', 'hidden', 'multiverse', 'tower', 'dungeon', 'galaxy', 'vr', 'postapoc', 'academy', 'isekai']),
+    worlds: z.number().int().min(1), regions: z.number().int().min(1), checklist: z.array(z.string()).default([]) }),
+  z.strictObject({ ...itemBase, kind: z.literal('length'), words: Words, deep: z.boolean(), settings: Words, arcs: Words, wordsPerTier: Words.optional() }),
+  z.strictObject({ ...itemBase, kind: z.literal('structure'), beats: z.array(Beat).min(3), fit: z.array(z.enum(['standalone', 'serial', 'track'])).min(1) }),
+  z.strictObject({ ...itemBase, kind: z.literal('protagonist') }),
+  z.strictObject({ ...itemBase, kind: z.literal('antagonist') }),
+  z.strictObject({ ...itemBase, kind: z.literal('theme') }),
+  z.strictObject({ ...itemBase, kind: z.literal('trope') }),
+]);
+const STORY_ITEM_KINDS = /** @type {const} */ (['genre', 'system', 'ladder', 'arc', 'universe', 'length', 'structure', 'protagonist', 'antagonist', 'theme', 'trope']);
+
+/** Rule and step conditions in json-rules-engine's shape (ADR 057: our own small evaluator, no dependency).
+ * @typedef {{ fact: string, op: 'eq'|'ne'|'lt'|'lte'|'gt'|'gte'|'in'|'nin'|'contains'|'containsAny'|'containsNone'|'exists', value?: string | number | boolean | string[] | undefined }} CondLeaf
+ * @typedef {CondLeaf | { all: Cond[] } | { any: Cond[] } | { not: Cond }} Cond */
+/** @type {z.ZodType<Cond>} */
+const Cond = z.lazy(() => z.union([
+  z.strictObject({ all: z.array(Cond).min(1) }),
+  z.strictObject({ any: z.array(Cond).min(1) }),
+  z.strictObject({ not: Cond }),
+  z.strictObject({ fact: z.string().min(1),
+    op: z.enum(['eq', 'ne', 'lt', 'lte', 'gt', 'gte', 'in', 'nin', 'contains', 'containsAny', 'containsNone', 'exists']),
+    value: z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]).optional() }),
+]));
+
+const StoryStep = z.strictObject({
+  id: SetupId, order: z.number().int(), title: Text, intro: z.string().max(300),     // intro = the scripted line
+  question: z.string(), pick: z.array(z.enum(STORY_ITEM_KINDS)),
+  multi: z.boolean().default(false), max: z.number().int().positive().optional(),
+  showIf: Cond.optional(), optional: z.boolean().default(false),
+  nextLabel: Text,                                                                   // "Continue to Universe"
+});
+const StoryRule = z.strictObject({
+  id: SetupId, version: z.number().int().min(1), evidence: Evidence, sources: z.array(Source).default([]),
+  severity: z.enum(['info', 'warn', 'conflict', 'auto']),
+  when: Cond, message: z.string().min(1).max(240), why: z.string().max(600),
+  suggest: z.array(SetupId).default([]), set: z.array(KV).optional(), topics: z.array(z.string()).default([]),
+});
+
+/** File kinds in resources/story-setup/ and the item kinds each may hold. */
+const STORY_FILE_KINDS = {
+  genre: ['genre'], system: ['system'], ladder: ['ladder'], arc: ['arc'], universe: ['universe'], length: ['length'],
+  structure: ['structure'], archetype: ['protagonist', 'antagonist'], trope: ['trope', 'theme'],
+};
+const StoryItemsFile = z.strictObject({ kind: z.enum(/** @type {[string, ...string[]]} */ (Object.keys(STORY_FILE_KINDS))), libraryVersion: z.number().int().min(1), items: z.array(StoryItem) });
+const StoryStepsFile = z.strictObject({ kind: z.literal('step'), libraryVersion: z.number().int().min(1), items: z.array(StoryStep) });
+const StoryRulesFile = z.strictObject({ kind: z.literal('rule'), libraryVersion: z.number().int().min(1), items: z.array(StoryRule) });
+
+// The author's Blueprint (.margin/inkwright/blueprint.json): loose, so keys a newer Inkwright wrote survive.
+const Ref = z.strictObject({ id: SetupId, version: z.number().int() });
+const Pick = z.looseObject({ fromTemplate: Ref.nullable(), values: z.array(KV).default([]), mode: z.enum(['chosen', 'brainstorm']).default('chosen') });
+const Blueprint = z.looseObject({
+  schemaVersion: z.literal(SCHEMA_VERSION), libraryHash: z.string(),
+  status: z.enum(['draft', 'applied']), step: z.string(), updatedAt: z.string(),
+  genres: z.array(z.looseObject({ fromTemplate: Ref, role: z.enum(['primary', 'secondary']) })).max(3).default([]),
+  picks: z.array(z.looseObject({ step: z.string(), items: z.array(Pick) })).default([]),
+  ladder: z.looseObject({ fromTemplate: Ref.nullable(), tiers: z.array(Tier), cap: z.string(), costs: z.string().default('') }).nullable().default(null),
+  structure: Ref.nullable().default(null),
+  arcs: z.array(z.looseObject({ uid: z.string(), fromTemplate: Ref.nullable(), name: z.string(), words: z.number().int().positive(), note: z.string().default('') })).default([]),
+  universe: z.looseObject({ fromTemplate: Ref.nullable(), worlds: z.number().int(), regions: z.number().int(), floors: z.number().int().default(0), note: z.string().default('') }).nullable().default(null),
+  length: z.looseObject({ words: z.number().int().positive(), chapterWords: z.number().int().positive(), volumes: z.number().int().positive(), perWeek: z.number().optional() }),
+  pov: z.number().int().min(1).default(1),
+  cast: z.looseObject({ ages: z.enum(['adult', 'teen', 'mixed']).default('adult'), recurring: z.number().int().optional() }).default({ ages: 'adult' }),
+  romance: z.looseObject({ heat: z.number().int().min(0).max(5).default(0), promise: z.string().default('none') }).default({ heat: 0, promise: 'none' }),
+  endingTone: z.string().default('bittersweet'),
+  people: z.array(Pick).default([]),
+  tropes: z.array(z.looseObject({ fromTemplate: Ref, stance: z.enum(['want', 'avoid']) })).default([]),
+  unresolved: z.array(z.string()).default([]),
+  dismissed: z.array(SetupId).default([]),
+  spark: z.string().default(''),
+});
+
 module.exports = {
+  SetupId, StoryItem, StoryStep, StoryRule, Cond, StoryItemsFile, StoryStepsFile, StoryRulesFile, Blueprint,
+  STORY_ITEM_KINDS, STORY_FILE_KINDS,
   SCHEMA_VERSION, STAT_IDS, PART_SLOTS, Id, StatId, StatMap, Effect,
   StatsFile, TraitsFile, PartsFile, AnatomyFile, RacesFile, PowerSystemsFile, SkillsFile, LawsFile,
   CosmologiesFile, SpaceFile, PopulationFile, HooksFile, OutfitsFile,
