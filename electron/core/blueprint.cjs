@@ -1,9 +1,10 @@
 // The author's Story Blueprint (ADR 057): what the Story Setup Wizard decided, in .margin/inkwright/blueprint.json.
 // Inkwright-only data, so setup.json and Margin never see it. Reads never lose a file: a damaged one is moved aside by
 // the storage layer (and restored from a backup when one is good); one from another version is copied aside before
-// anything new is saved. `seeds` and `compile` (what reaches the planner and the brainstorm) come in PR A11.
+// anything new is saved. `seeds` fill empty Story Bible fields; `compile` and `startBlock` are what the planner reads (A11).
 const { Blueprint, SCHEMA_VERSION } = require('../builders/schemas.cjs');
 const rules = require('./setupRules.cjs');
+const catalog = require('./catalog.cjs');
 
 const FILE = 'inkwright/blueprint.json';
 const DEFAULT_WORDS = 2000000;      // a long serial: the most common shape in the research
@@ -68,4 +69,208 @@ function library(lib) {
   return { hash: lib.hash, items: lib.items, steps: lib.steps };
 }
 
-module.exports = { FILE, fresh, load, save, check, library };
+// ---------- what the Blueprint gives the planner (PR A11; Part A §5) ----------
+
+/** Token budgets (§5.2). Proposals until measured: constants so a later setting can change them. */
+const BUDGET = { claude: 2500, local: 900, start: 400, brainstormClaude: 1200, brainstormLocal: 600, merge: 800 };
+/** Catalog topics → the kinds of cards that matter to them (§5.2). */
+const TOPIC_KINDS = /** @type {Record<string, string[]>} */ ({
+  spark: ['genre', 'length', 'structure', 'trope'], core: ['genre', 'length', 'structure', 'trope'],
+  scale: ['length', 'universe', 'arc'],
+  world: ['universe', 'system', 'genre'], history: ['universe', 'system', 'genre'], places: ['universe', 'system', 'genre'],
+  power: ['ladder', 'system'],
+  cast: ['protagonist', 'theme', 'trope'], bonds: ['protagonist', 'theme', 'trope'], fates: ['protagonist', 'theme', 'trope'],
+  opposition: ['antagonist', 'arc', 'ladder'], endgame: ['antagonist', 'arc', 'ladder'],
+  spine: ['structure', 'arc', 'length'], arc: ['structure', 'arc', 'length'], chapters: ['structure', 'arc', 'length'],
+  mysteries: ['genre', 'trope'],
+  voice: ['genre', 'system', 'length'], craft: ['genre', 'system', 'length'], format: ['genre', 'system', 'length'],
+});
+const tokens = (/** @type {string} */ t) => Math.ceil(t.length / 4);
+const fmtWords = (/** @type {number} */ n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('en', { maximumFractionDigits: 2 })}M` : `${Math.round(n / 1000)}k`);
+
+let cachedLib = /** @type {any} */ (null);
+const defaultLib = () => (cachedLib ??= require('./storySetup.cjs').load());
+
+/** The cards the author chose, in a stable order, each with the values the author gave its slots. @param {any} bp @param {any} lib */
+function chosenItems(bp, lib) {
+  /** @type {{ item: any, values: Record<string, string> }[]} */
+  const out = [];
+  const add = (/** @type {any} */ ref, /** @type {Record<string, string>} */ values = {}) => { const item = ref?.id && lib.byId.get(ref.id); if (item && !out.some(o => o.item === item)) out.push({ item, values }); };
+  for (const g of bp.genres || []) add(g.fromTemplate);
+  for (const p of bp.picks || []) for (const it of p.items || []) add(it.fromTemplate, Object.fromEntries((it.values || []).map((/** @type {any} */ kv) => [kv.key, kv.value])));
+  add(bp.ladder?.fromTemplate, { tierNames: (bp.ladder?.tiers || []).map((/** @type {any} */ t) => t.name).join(' → '), cap: bp.ladder?.cap || '', costs: bp.ladder?.costs || '' });
+  add(bp.structure);
+  add(bp.universe?.fromTemplate, { worlds: String(bp.universe?.worlds ?? ''), regions: String(bp.universe?.regions ?? ''), floors: String(bp.universe?.floors ?? '') });
+  add(bp.length?.tier ? { id: bp.length.tier } : null);
+  for (const a of bp.arcs || []) add(a.fromTemplate);
+  for (const p of bp.people || []) add(p.fromTemplate);
+  for (const t of bp.tropes || []) if (t.stance !== 'avoid') add(t.fromTemplate);   // avoided tropes get their own line in compile
+  return out;
+}
+
+/** Fills {slot} placeholders; a slot with no value becomes "not decided yet". @param {string} text @param {Record<string, string>} values @param {any} item */
+function fill(text, values, item) {
+  return text.replace(/\{(\w+)\}/g, (_m, k) => {
+    const v = values[k] ?? item.slots?.find((/** @type {any} */ s) => s.key === k)?.default;
+    return v === undefined || v === '' ? 'not decided yet' : Array.isArray(v) ? v.join(', ') : String(v);
+  });
+}
+
+const stepValue = (/** @type {any} */ bp, /** @type {string} */ step, /** @type {string} */ key) => (bp.picks || []).find((/** @type {any} */ p) => p.step === step)?.items?.[0]?.values?.find((/** @type {any} */ kv) => kv.key === key)?.value || '';
+
+/**
+ * Story Bible seeds (§5.1): catalog field values and list entries derived from the Blueprint, then the chosen cards'
+ * own seeds for fields still empty. Only keys the catalog knows; nothing here writes anywhere.
+ * @param {any} bp @param {any} lib @returns {{ values: Record<string, string>, lists: Record<string, { name: string, fields: Record<string, string> }[]> }}
+ */
+function seeds(bp, lib) {
+  const name = (/** @type {string | undefined} */ id) => (id && lib.byId.get(id)?.name) || '';
+  /** @type {Record<string, string>} */ const values = {};
+  /** @type {Record<string, { name: string, fields: Record<string, string> }[]>} */ const lists = {};
+  const put = (/** @type {string} */ k, /** @type {string} */ v) => { if (v && catalog.field(k) && !values[k]) values[k] = v; };
+  const genres = (bp.genres || []).map((/** @type {any} */ g) => lib.byId.get(g.fromTemplate.id)).filter(Boolean);
+  if (genres.length) {
+    const [main, ...rest] = genres;
+    const parent = main.parent ? ` (a kind of ${name(main.parent)})` : '';
+    put('core.genre', `${main.name}${parent}${rest.length ? `, with ${rest.map((/** @type {any} */ g) => g.name).join(' and ')}` : ''}`);
+  }
+  const crossover = stepValue(bp, 'step.crossover', 'crossover');
+  if (crossover) put('core.mode', `Crossover: ${crossover}${stepValue(bp, 'step.crossover', 'knowledge') ? `; the hero knows: ${stepValue(bp, 'step.crossover', 'knowledge')}` : ''}`);
+  const sys = (bp.picks || []).find((/** @type {any} */ p) => p.step === 'step.system')?.items?.[0];
+  if (sys?.fromTemplate) {
+    const v = Object.fromEntries((sys.values || []).map((/** @type {any} */ kv) => [kv.key, kv.value]));
+    put('world.system', `${name(sys.fromTemplate.id)}; ${v.crunch || lib.byId.get(sys.fromTemplate.id)?.crunch || 'balanced'} crunch${v.modules ? `; shows: ${v.modules}` : ''}`);
+  }
+  const l = bp.ladder;
+  if (l?.tiers?.length) {
+    const tiers = l.tiers.map((/** @type {any} */ t) => t.name).join(' → ');
+    const cap = { hard: 'hard caps: a wall until a breakthrough', soft: 'soft caps: slower and slower', open: 'no fixed ceiling' }[/** @type {'hard'} */ (l.cap)] || l.cap;
+    put('world.progression', `${name(l.fromTemplate?.id) || 'Custom ladder'}: ${tiers} (${cap})${l.costs ? `. Advancing costs: ${l.costs}` : ''}`);
+    put('plan.powerScale', tiers);
+    lists.tiers = l.tiers.map((/** @type {any} */ t) => ({ name: t.name, fields: t.feat ? { abilities: t.feat } : {} }));
+    lists.rules = [{ name: 'Power caps', fields: { rule: `Between tiers: ${cap}.`, cost: l.costs || '' } }];
+  }
+  const u = bp.universe;
+  if (u?.fromTemplate) {
+    put('world.cosmology', `${name(u.fromTemplate.id)}: ${u.worlds} world(s) or realm tier(s), ${u.regions} distinct region(s)${u.floors ? `, ${u.floors} floors` : ''}${u.note ? `. ${u.note}` : ''}`);
+    if (lib.byId.get(u.fromTemplate.id)?.scope === 'realms') (lists.rules ||= []).push({ name: 'Realm suppression', fields: { rule: 'A higher realm suppresses visitors from below to its local cap.', cost: '', exceptions: '' } });
+  }
+  if (bp.length?.words) {
+    put('plan.length', `${name(bp.length.tier) || 'Custom'}, about ${bp.length.words.toLocaleString('en')} words in ~${bp.length.chapterWords.toLocaleString('en')}-word chapters`);
+    put('plan.volumes', String(bp.length.volumes));
+  }
+  if (bp.arcs?.length) {
+    put('plan.arcCount', String(bp.arcs.length));
+    lists.arcs = bp.arcs.map((/** @type {any} */ a, /** @type {number} */ i) => ({ name: a.name, fields: { span: `Arc ${i + 1}, about ${fmtWords(a.words)} words`, goal: a.note || lib.byId.get(a.fromTemplate?.id)?.summary || '' } }));
+  }
+  if (sys?.fromTemplate && (sys.values?.find((/** @type {any} */ kv) => kv.key === 'crunch')?.value || lib.byId.get(sys.fromTemplate.id)?.crunch) === 'crunchy') {
+    lists.tracked = [{ name: 'Status screen', fields: { who: 'The protagonist', meaning: 'Level, stats and skills, shown when they change' } }];
+  }
+  // the chosen cards' own seeds fill what is still empty
+  for (const { item, values: v } of chosenItems(bp, lib)) for (const s of item.seeds || []) put(s.field, fill(s.text, v, item));
+  for (const k of Object.keys(lists)) if (!catalog.list(k)) delete lists[k];
+  return { values, lists };
+}
+
+/**
+ * Puts the seeds into a planning state where the field or the list is still empty; never overwrites. Returns the
+ * titles of what was filled, for the [START] message ("Already filled from the wizard").
+ * @param {any} s planner state @param {{ values: Record<string, string>, lists: Record<string, any[]> }} sd
+ * @param {{ set: (s: any, k: string, v: string) => void, upsert: (s: any, list: string, name: string, rename: undefined, fields: any) => void }} planner
+ */
+function applySeeds(s, sd, planner) {
+  /** @type {string[]} */ const filled = [];
+  for (const [k, v] of Object.entries(sd.values)) {
+    if (String(s.values?.[k] || '').trim()) continue;
+    planner.set(s, k, v);
+    if (s.values[k]) filled.push(catalog.field(k)?.title || k);
+  }
+  for (const [list, es] of Object.entries(sd.lists)) {
+    if ((s.lists?.[list] || []).length || !es.length) continue;
+    for (const e of es) planner.upsert(s, list, e.name, undefined, e.fields);
+    filled.push(catalog.list(list)?.title || list);
+  }
+  return filled;
+}
+
+/**
+ * The prompt block (§5.2): the chosen cards' snippets plus lines derived from the Blueprint, by priority, cut at the
+ * token budget. `topic` keeps only the cards that matter to it ("always" cards stay); "never" cards never appear.
+ * @param {any} bp @param {any} lib @param {{ audience?: 'claude' | 'local', budget?: number, topic?: string }} [o]
+ * @returns {{ text: string, tokens: number, dropped: string[] }}
+ */
+function compile(bp, lib, { audience = 'claude', budget, topic } = {}) {
+  const max = budget ?? (audience === 'local' ? BUDGET.local : BUDGET.claude);
+  const kinds = topic ? TOPIC_KINDS[topic] : null;
+  /** @type {{ id: string, priority: number, text: string }[]} */
+  const parts = [];
+  for (const { item, values } of chosenItems(bp, lib)) {
+    if (item.ai.mode === 'never') continue;
+    if (kinds && item.ai.mode === 'relevant' && !kinds.includes(item.kind)) continue;
+    if (item.kind === 'arc') continue;                // the arc order line below carries the arcs, with the author's words
+    parts.push({ id: item.id, priority: item.ai.priority, text: fill(item.ai.snippet, values, item) });
+  }
+  const wants = (/** @type {string} */ k) => !kinds || kinds.includes(k);
+  if (bp.arcs?.length && wants('arc')) parts.push({ id: 'derived.arcs', priority: 75, text: `Arcs in order: ${bp.arcs.map((/** @type {any} */ a) => `${a.name} (~${fmtWords(a.words)})`).join(' → ')}.` });
+  if (bp.length?.words && wants('length')) parts.push({ id: 'derived.length', priority: 95, text: `Target: about ${bp.length.words.toLocaleString('en')} words, ${bp.length.volumes} volume(s), ~${bp.length.chapterWords.toLocaleString('en')}-word chapters.` });
+  if (bp.romance?.heat > 0 && (!kinds || kinds.includes('protagonist'))) parts.push({ id: 'derived.romance', priority: 80, text: `Romance: heat ${bp.romance.heat} of 5, promise ${bp.romance.promise}; leads are ${bp.cast?.ages || 'adult'}.` });
+  if (bp.unresolved?.length) parts.push({ id: 'derived.unresolved', priority: 90, text: `Left to brainstorming (invent freely within the blueprint): ${bp.unresolved.map((/** @type {string} */ u) => lib.steps.find((/** @type {any} */ s) => s.id === u)?.title || u).join(', ')}.` });
+  const avoid = (bp.tropes || []).filter((/** @type {any} */ t) => t.stance === 'avoid').map((/** @type {any} */ t) => lib.byId.get(t.fromTemplate.id)?.name).filter(Boolean);
+  if (avoid.length) parts.push({ id: 'derived.avoid', priority: 85, text: `The author does NOT want: ${avoid.join(', ')}.` });
+  if (bp.dismissed?.length) parts.push({ id: 'derived.accepted', priority: 60, text: `Warnings the author accepted: ${bp.dismissed.map((/** @type {string} */ id) => lib.rules.find((/** @type {any} */ r) => r.id === id)?.message || id).join(' ')}` });
+  parts.sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id));
+  /** @type {string[]} */ const kept = [];
+  /** @type {string[]} */ const dropped = [];
+  let used = 0;
+  for (const p of parts) {
+    const t = tokens(p.text + '\n');
+    if (used + t > max) { dropped.push(p.id); continue; }
+    kept.push(p.text); used += t;
+  }
+  const text = kept.join('\n');
+  return { text, tokens: tokens(text), dropped };
+}
+
+/**
+ * The block appended to the planner's [START] message (§5.2 example), at most 400 tokens: what is decided, what the
+ * wizard already filled, and what to ask about first.
+ * @param {any} bp @param {any} lib @param {string[]} [filled]
+ */
+function startBlock(bp, lib, filled = bp.filled || []) {
+  const name = (/** @type {string | undefined} */ id) => (id && lib.byId.get(id)?.name) || '';
+  const genres = (bp.genres || []).map((/** @type {any} */ g, /** @type {number} */ i) => `${name(g.fromTemplate.id)} (${i ? 'secondary' : 'primary'})`).join(', ');
+  const sys = (bp.picks || []).find((/** @type {any} */ p) => p.step === 'step.system')?.items?.[0];
+  const crunch = sys?.values?.find((/** @type {any} */ kv) => kv.key === 'crunch')?.value;
+  const lines = [
+    'STORY BLUEPRINT (the author chose this in the setup wizard; treat it as decided unless the author changes it):',
+    `Genre: ${genres || 'not chosen'}. Target: ${name(bp.length?.tier) || 'custom length'}, about ${bp.length.words.toLocaleString('en')} words, ${bp.length.volumes} volume(s), ~${bp.length.chapterWords.toLocaleString('en')}-word chapters.`,
+    sys?.fromTemplate || bp.ladder ? `${sys?.fromTemplate ? `System: ${name(sys.fromTemplate.id)}${crunch ? `; ${crunch} crunch` : ''}. ` : ''}${bp.ladder ? `Ladder: ${bp.ladder.tiers.map((/** @type {any} */ t) => t.name).join(' → ')} (${bp.ladder.cap} caps).` : ''}` : '',
+    bp.structure ? `Structure: ${name(bp.structure.id)}.` : '',
+    bp.arcs?.length ? `Arcs in order: ${bp.arcs.map((/** @type {any} */ a) => `${a.name} (~${fmtWords(a.words)})`).join(' → ')}.` : '',
+    bp.universe?.fromTemplate ? `Universe: ${name(bp.universe.fromTemplate.id)}, ${bp.universe.worlds} world(s), ${bp.universe.regions} region(s).` : '',
+    `Already filled from the wizard: ${filled.length ? filled.join(', ') : 'nothing'}. Refine them, don't re-ask them.`,
+    `Ask first about (left to brainstorming): ${bp.unresolved?.length ? bp.unresolved.map((/** @type {string} */ u) => lib.steps.find((/** @type {any} */ s) => s.id === u)?.title || u).join('; ') : 'nothing in particular'}.`,
+    `Warnings the author accepted: ${bp.dismissed?.length ? bp.dismissed.map((/** @type {string} */ id) => lib.rules.find((/** @type {any} */ r) => r.id === id)?.message || id).join(' ') : 'none'}.`,
+  ].filter(Boolean);
+  // over budget: shorten the arc line first (it grows with the story), then drop lines from the end
+  const arcAt = lines.findIndex(x => x.startsWith('Arcs in order:'));
+  if (arcAt >= 0 && tokens(lines.join('\n')) > BUDGET.start && bp.arcs.length > 4) {
+    const a = bp.arcs.map((/** @type {any} */ x) => `${x.name} (~${fmtWords(x.words)})`);
+    lines[arcAt] = `Arcs in order (${a.length}): ${[...a.slice(0, 3), '…', a.at(-1)].join(' → ')}.`;
+  }
+  let text = lines.join('\n');
+  while (tokens(text) > BUDGET.start && text.includes('\n')) text = text.slice(0, text.lastIndexOf('\n'));
+  return text;
+}
+
+/**
+ * The STORY BLUEPRINT section of the planner's system prompt, for a novel whose Blueprint was applied ('' otherwise).
+ * @param {any} novel @param {'claude' | 'local'} audience @param {any} [lib]
+ */
+function section(novel, audience, lib = defaultLib()) {
+  const { blueprint } = load(novel);
+  if (!blueprint || blueprint.status !== 'applied') return '';
+  return compile(blueprint, lib, { audience }).text;
+}
+
+module.exports = { FILE, BUDGET, TOPIC_KINDS, fresh, load, save, check, library, seeds, applySeeds, compile, startBlock, section };

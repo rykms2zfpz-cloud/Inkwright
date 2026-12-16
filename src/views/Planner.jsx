@@ -69,7 +69,8 @@ export default function Planner({ ctx }) {
   const loadDraft = () => call('blueprint.get').then(g => setDraft(g.blueprint?.status === 'draft' && g.blueprint.step !== 'step.start' ? g.blueprint : null)).catch(() => setDraft(null));
   useEffect(() => { if (st === null && !novel.chapters.length) loadDraft(); }, [st, novel.root]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (job?.kind === 'plan' && job.status !== 'running') { if (job.result) setSt(job.result); else load(); if (job.status === 'error') notify(job.error, 'error'); } }, [job?.status, job?.id]);
-  useEffect(() => { setPicked([]); setComment(''); }, [st?.setup?.card?.question]);
+  // the first card starts with the idea given before planning (setup wizard or form), so answering keeps it
+  useEffect(() => { setPicked([]); setComment(st?.setup?.card?.first ? (st.setup.spark || '') : ''); }, [st?.setup?.card?.question]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const thinking = job?.kind === 'plan' && job.status === 'running';
   const busyElsewhere = job?.status === 'running' && job.kind !== 'plan';
@@ -93,7 +94,7 @@ export default function Planner({ ctx }) {
               <button className="primary" onClick={() => setSetupOpen(true)}>{draft ? 'Resume story setup' : 'Set up my story (recommended)'}</button>
             </div>
           </div>
-          {setupOpen && <Suspense fallback={null}><StorySetup ctx={ctx} onClose={() => { setSetupOpen(false); loadDraft(); }} onStart={bp => { setSetupOpen(false); run(call('plan.start', { spark: bp.spark, deep: !!bp.deep }).then(setSt)); }} /></Suspense>}
+          {setupOpen && <Suspense fallback={null}><StorySetup ctx={ctx} onClose={() => { setSetupOpen(false); loadDraft(); }} onStart={bp => { setSetupOpen(false); run(call('plan.start', { spark: bp.spark, deep: !!bp.deep, blueprint: true }).then(setSt)); }} /></Suspense>}
           <p>Or skip the setup: a brainstorming partner asks one decision at a time, offers ideas, and writes everything into your Story Bible, Style Guide and Series Planning as you go. At the end the plan is checked against a craft reference.</p>
           <label>Your idea (optional)<textarea rows={6} value={spark} onChange={e => setSpark(e.target.value)} /></label>
           <label className="check"><input type="checkbox" checked={deep} onChange={e => setDeep(e.target.checked)} /> Plan the complete series up front</label>

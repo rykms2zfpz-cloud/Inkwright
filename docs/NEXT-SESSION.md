@@ -1,4 +1,4 @@
-# Next session: Story Setup Wizard PR A11 (apply the Blueprint to the planner). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
+# Next session: Story Setup Wizard PR A12 (brainstorm integration). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -65,9 +65,19 @@
   **Spec fix:** R1 fired below 4 worlds, so its own fix (Layered realms, 3 worlds) could never clear it; it now fires
   below 2 worlds, matching its message ("one world"). Changed in `rules.json` and the handoff; a content test checks
   that the realm and multiverse fixes clear R1. The planet fix still warns while the story has one POV, as R1 says.
-- **Next: PR A11** (`blueprint.seeds`/`compile`, planner STORY BLUEPRINT section, `plan.start({blueprint: true})`
-  applies seeds to empty fields only and sets `status: 'applied'`, `blueprint.preview`, "What the AI sees" on the
-  review step; Part A §5 and PR 11 in §8). Then A12 (brainstorm integration).
+- **Done: PR A11**: `blueprint.cjs` gets `seeds(bp, lib)` (catalog fields: genre, mode, System, progression, power
+  scale, cosmology, length, volumes, arc count; lists: arcs, tiers, rules, tracked; then the cards' own seeds, slots
+  filled; every key checked against the catalog, none were missing), `applySeeds(s, seeds, planner)` (empty fields
+  and empty lists only), `compile(bp, lib, {audience, budget, topic})` → `{text, tokens, dropped}` (priority order,
+  `never` cards left out, topic → kinds map in `TOPIC_KINDS`, avoided tropes as "does NOT want"), `startBlock` (≤ 400
+  tokens; a long arc list is shortened to first three … last) and `section(novel, audience)`. `planner.system(s,
+  extra)` appends the STORY BLUEPRINT section only when the Blueprint is `applied`; `answerAction(..., extra)` adds
+  the block to `[START]`. `plan.start({blueprint: true})` seeds, writes the documents and roadmap, and saves the
+  Blueprint as `applied` with `filled` (new optional schema key). IPC `blueprint.preview`; the review step has a
+  "What the AI sees" panel. The Planner's first card now keeps the idea typed in the wizard. Tests:
+  `test/blueprintApply.test.mjs` (fake model) and an apply E2E.
+- **Next: PR A12** (brainstorm integration: `compile` with the brainstorm budgets, rule messages never in card
+  prompts, "breaks:" labels, an unresolved-topic line; Part A §5.3 and PR 12 in §8).
 - Author answers of 2026-12-16: Voice Lab = private use + reminder + verbatim-copy check; psychology profiles for
   every main character; race assets = route left to the agent → local open image-to-3D starting mesh + Blender +
   Unreal Skeletal Mesh import (ADR 061 when built).
