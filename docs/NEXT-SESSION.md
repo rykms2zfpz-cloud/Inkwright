@@ -1,4 +1,4 @@
-# Next session: Story Setup Wizard PR A13 (content pack C). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
+# Next session: Story Setup Wizard PR A14 (content pack D). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -83,8 +83,16 @@
   text sized for each model as inspiration, plus the "invent freely within the blueprint" line; `label(cards, rules,
   ask, checks)` gets the checks, and the label canon also lists the setup choices. Tests in
   `test/blueprintBrainstorm.test.mjs` (no rule message in any card prompt, every topic within budget).
-- **Next: PR A13** (content pack C: cultivation, isekai, romantasy; Part A §9.8 and PR 13 in §8). Add
-  `genre.cultivation` to the cultivation ladders there.
+- **Done: PR A13** (content pack C): `genres.json` +3 (cultivation, isekai, romantasy; their steps realms, crossover
+  and romance already existed from A8), `arcs.json` +13 (arrival, learning the rules, first betrayal, return-home
+  question, final confrontation; clan humiliation, sect exam, outer disciple, secret realm, auction, alchemy contest,
+  immortal realm, dao-heart climax). Existing ladders (xianxia, daoist lineage) and arcs (tournament, faction war,
+  ascension, academy, town building, regression opener) list the new genres, version +1. The romance rules (R20–R23)
+  already existed. Generator: scratchpad `packC.cjs` (throwaway; edit the JSON from now on).
+  **Scoring fix:** arcs were judged by comparing their own size with the whole story's length, so nearly every arc
+  showed as "unusual"; arcs now score by genre fit only, and equal arcs come in story order (openers recommended).
+- **Next: PR A14** (content pack D: epic, grimdark, urban fantasy/PNR, space opera, military SF, cyberpunk,
+  post-apocalyptic, mystery/horror, cozy, kingdom building; §9.8; split in two if over 400 lines).
 - Author answers of 2026-12-16: Voice Lab = private use + reminder + verbatim-copy check; psychology profiles for
   every main character; race assets = route left to the agent → local open image-to-3D starting mesh + Blender +
   Unreal Skeletal Mesh import (ADR 061 when built).

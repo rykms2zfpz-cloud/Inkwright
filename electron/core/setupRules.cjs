@@ -157,7 +157,8 @@ function scores(lib, kind, f) {
         const lo = it.words.min ?? 0, hi = it.words.max ?? Infinity;
         score += lo <= gw.typical && gw.typical <= hi ? 2 : hi >= (gw.min ?? 0) && lo <= (gw.max ?? Infinity) ? 0 : -2;
       }
-    } else if (words != null && it.words && (it.words.min != null || it.words.max != null)) score += (it.words.min ?? 0) <= words && words <= (it.words.max ?? Infinity) ? 2 : -2;
+    // an arc's words are its own size, not the story's, so arcs are never judged by the total length
+    } else if (kind !== 'arc' && words != null && it.words && (it.words.min != null || it.words.max != null)) score += (it.words.min ?? 0) <= words && words <= (it.words.max ?? Infinity) ? 2 : -2;
     // structures fit by length: serial shapes from 1M words, standalone shapes below; the length default leads (§6)
     if (kind === 'structure' && words != null) {
       const long = words >= 1000000;
@@ -170,7 +171,9 @@ function scores(lib, kind, f) {
     ];
     return { id: it.id, score, conflicts };
   });
-  scored.sort((a, b) => (a.conflicts.length ? 1 : 0) - (b.conflicts.length ? 1 : 0) || b.score - a.score || a.id.localeCompare(b.id));
+  // equal arcs come in story order (where they typically sit), so the recommended ones are the openers
+  const at = (/** @type {string} */ id) => (kind === 'arc' ? lib.byId.get(id)?.placement?.typical ?? 0.5 : 0);
+  scored.sort((a, b) => (a.conflicts.length ? 1 : 0) - (b.conflicts.length ? 1 : 0) || b.score - a.score || at(a.id) - at(b.id) || a.id.localeCompare(b.id));
   let shown = 0;
   // only a card with a reason (a positive score) is recommended; ties at zero would be alphabetical, not advice
   return scored.map(s => ({ ...s, recommended: !s.conflicts.length && s.score > 0 && shown++ < 3, unusual: s.score < 0 }));
