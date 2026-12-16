@@ -1,4 +1,4 @@
-# Next session: Story Setup Wizard PR A5 (LitRPG content pack A). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
+# Next session: Story Setup Wizard PR A6 (LitRPG content pack B). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -23,9 +23,15 @@
   author gets a sentence), `save` (validates, whole-second dates), `check` (warnings, visible steps, scores per kind,
   facts; < 20 ms), `library` (cards and steps for the renderer; rules stay in main). IPC `blueprint.library`,
   `blueprint.get` (`{blueprint, problem, fresh}`), `blueprint.save`, `blueprint.check(bp, touched)`.
-- **Next: PR A5** (`genres.json` §9.1, `systems.json` §9.2, `ladders.json` §9.3), then A6 (arcs, universes, rules
-  R9–R24 and the R1–R3 suggestions). Content PRs are mostly data: say so in the PR (Q3 still open). Ask Q1 before A7
-  and Q2 (dnd-kit) before A9.
+- **Done: PR A5**: `genres.json` (13: LitRPG, GameLit, progression and 10 sub-genres), `systems.json` (13, each with
+  a crunch dial and UI-module slots), `ladders.json` (11, with editable tier names, caps and costs; anti-treadmill
+  advice in every card). One item per line in these files. Card scores now count a sub-genre's parent. Content
+  invariants in `test/storySetupContent.test.mjs`. The data was generated from Part A §9.1–9.3 by a throwaway
+  script; edit the JSON directly from now on. Ladders for cultivation do not list `genre.cultivation` yet (it
+  arrives in A13): add it there.
+- **Next: PR A6** (`arcs.json` §9.4, `universes.json` §9.5, rules R9–R24 §9.9 and the R1–R3 `suggest` lists;
+  acceptance: "LitRPG, 2M, integrated multiverse, 9 arcs" gives zero warnings, "LitRPG, 10M+, single city" gives R1).
+  Then the UI (A7). Ask Q1 before A7 and Q2 (dnd-kit) before A9.
 - Author answers of 2026-12-16: Voice Lab = private use + reminder + verbatim-copy check; psychology profiles for
   every main character; race assets = route left to the agent → local open image-to-3D starting mesh + Blender +
   Unreal Skeletal Mesh import (ADR 061 when built).

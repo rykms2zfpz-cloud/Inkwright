@@ -136,7 +136,10 @@ function run(rules, f, dismissed = [], touched = []) {
  * @param {{ byKind: Record<string, any[]>, byId: Map<string, any> }} lib @param {string} kind @param {Facts} f
  */
 function scores(lib, kind, f) {
-  const tags = list(f.tags), selected = list(f.selected), genres = list(f['genre.all']);
+  const tags = list(f.tags), selected = list(f.selected);
+  // A sub-genre also fits cards meant for its parent (System apocalypse → LitRPG).
+  const chosen = list(f['genre.all']);
+  const genres = [...chosen, ...chosen.map(g => lib.byId.get(g)?.parent).filter(Boolean)];
   const words = num(f['length.words']) ? /** @type {number} */ (f['length.words']) : null;
   const has = (/** @type {string} */ ref) => (ref.startsWith('tag:') ? tags.includes(ref.slice(4)) : ref.startsWith('id:') ? selected.includes(ref.slice(3)) : false);
   const name = (/** @type {string} */ ref) => (ref.startsWith('id:') ? lib.byId.get(ref.slice(3))?.name || ref.slice(3) : ref.slice(4));
