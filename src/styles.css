@@ -847,3 +847,7 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .ai-sees h3 { margin: 10px 0 4px; }
 .setup-people-group { margin-bottom: 14px; }
 .setup-people-group h3 { margin-bottom: 6px; }
+.setup-template { align-items: flex-end; gap: 8px; margin: 8px 0; }
+.setup-template label { margin: 0; }
+.setup-updated ul { margin: 4px 0 6px 18px; }
+.badge.mine { color: var(--accent2); }

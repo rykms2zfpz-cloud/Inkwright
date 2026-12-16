@@ -60,7 +60,8 @@ export default function Planner({ ctx }) {
   const [spark, setSpark] = useState('');
   const [deep, setDeep] = useState(false);
   const [bsActive, setBsActive] = useState(false);
-  const [setupOpen, setSetupOpen] = useState(false);
+  // a novel just created with "Create and set up my story" opens the setup right away (Home, A16)
+  const [setupOpen, setSetupOpen] = useState(() => { const o = sessionStorage.getItem('plan.setup') === '1'; sessionStorage.removeItem('plan.setup'); return o; });
   const [draft, setDraft] = useState(null);
 
   const load = () => call('plan.state').then(setSt).catch(e => notify(e.message, 'error'));

@@ -61,7 +61,24 @@ function check(bp, lib, touched = []) {
   /** @type {Record<string, any[]>} */
   const scores = {};
   for (const kind of Object.keys(lib.byKind)) scores[kind] = rules.scores(lib, kind, facts);
-  return { warnings: rules.run(lib.rules, facts, Array.isArray(bp?.dismissed) ? bp.dismissed : [], touched), visibleSteps: rules.visibleSteps(lib.steps, facts), scores, facts };
+  return { warnings: rules.run(lib.rules, facts, Array.isArray(bp?.dismissed) ? bp.dismissed : [], touched), visibleSteps: rules.visibleSteps(lib.steps, facts), scores, facts, updated: updated(bp, lib) };
+}
+
+/**
+ * Cards the Blueprint picked that have a newer version now (a library update or a re-saved template, ADR 049). The
+ * Blueprint keeps what it copied; this only tells the author. @param {any} bp @param {any} lib
+ * @returns {{ id: string, name: string, from: number, to: number }[]}
+ */
+function updated(bp, lib) {
+  const refs = [...(bp?.genres || []).map((/** @type {any} */ g) => g.fromTemplate), ...(bp?.picks || []).flatMap((/** @type {any} */ p) => (p.items || []).map((/** @type {any} */ i) => i.fromTemplate)),
+    bp?.ladder?.fromTemplate, bp?.structure, bp?.universe?.fromTemplate, ...(bp?.arcs || []).map((/** @type {any} */ a) => a.fromTemplate),
+    ...(bp?.people || []).map((/** @type {any} */ p) => p.fromTemplate), ...(bp?.tropes || []).map((/** @type {any} */ t) => t.fromTemplate)];
+  /** @type {Map<string, { id: string, name: string, from: number, to: number }>} */ const out = new Map();
+  for (const r of refs) {
+    const it = r?.id && lib.byId.get(r.id);
+    if (it && typeof r.version === 'number' && it.version > r.version && !out.has(r.id)) out.set(r.id, { id: r.id, name: it.name, from: r.version, to: it.version });
+  }
+  return [...out.values()];
 }
 
 /** What the renderer needs from the library: the cards and steps (rules stay in main; check() runs them). @param {any} lib */
@@ -89,7 +106,11 @@ const tokens = (/** @type {string} */ t) => Math.ceil(t.length / 4);
 const fmtWords = (/** @type {number} */ n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('en', { maximumFractionDigits: 2 })}M` : `${Math.round(n / 1000)}k`);
 
 let cachedLib = /** @type {any} */ (null);
-const defaultLib = () => (cachedLib ??= require('./storySetup.cjs').load());
+let userDir = '';
+/** Where the author's own templates live (main sets <userData> at start-up; ADR 058). @param {string} dir */
+const setUserDir = (dir) => { userDir = dir; };
+/** The shipped library plus the author's templates. */
+const defaultLib = () => { const S = require('./storySetup.cjs'); cachedLib ??= S.load(); return userDir ? S.withUser(cachedLib, S.loadUser(userDir).items) : cachedLib; };
 
 /** The cards the author chose, in a stable order, each with the values the author gave its slots. @param {any} bp @param {any} lib */
 function chosenItems(bp, lib) {
@@ -311,4 +332,4 @@ function forBrainstorm(bp, lib, topic) {
   };
 }
 
-module.exports = { FILE, BUDGET, TOPIC_KINDS, STEP_TOPICS, forBrainstorm, fresh, load, save, check, library, seeds, applySeeds, compile, startBlock, section };
+module.exports = { FILE, BUDGET, setUserDir, defaultLib, updated, TOPIC_KINDS, STEP_TOPICS, forBrainstorm, fresh, load, save, check, library, seeds, applySeeds, compile, startBlock, section };

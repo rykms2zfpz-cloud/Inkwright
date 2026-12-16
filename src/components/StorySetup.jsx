@@ -6,8 +6,9 @@ import SetupSlots from './SetupSlots.jsx';
 import SetupLadder from './SetupLadder.jsx';
 import SetupArcs from './SetupArcs.jsx';
 import SetupPeople from './SetupPeople.jsx';
+import SetupTemplate from './SetupTemplate.jsx';
 import { LengthDetails, UniverseDetails } from './SetupScale.jsx';
-import { SLOT_OF, backLabel, chosen, deepOf, setSlot, slotValue, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre } from '../storySetup.js';
+import { SLOT_OF, backLabel, chosen, deepOf, setSlot, slotValue, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre, TEMPLATE_KINDS, acceptUpdates } from '../storySetup.js';
 
 const QUICK = ['step.start', 'step.genre', 'step.review'];
 const typing = (/** @type {any} */ el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.isContentEditable);
@@ -28,6 +29,8 @@ export default function StorySetup({ ctx, onClose, onStart }) {
   const save = useMemo(() => debounce((/** @type {any} */ b) => call('blueprint.save', b).catch(e => notify(e.message, 'error')), 400), [notify]);
   const byId = useMemo(() => new Map((lib?.items || []).map((/** @type {any} */ it) => [it.id, it])), [lib]);
   const kind = (/** @type {string} */ k) => (lib?.items || []).filter((/** @type {any} */ it) => it.kind === k);
+  // after saving or deleting a template of the author's: the cards again, and the ids for picking the new one
+  const reloadLibrary = () => call('blueprint.library').then(l => { setLib(l); return new Map(l.items.map((/** @type {any} */ it) => [it.id, it])); });
 
   useEffect(() => {
     Promise.all([call('blueprint.library'), call('blueprint.get')]).then(([l, g]) => {
@@ -133,6 +136,7 @@ export default function StorySetup({ ctx, onClose, onStart }) {
           </>}
           {cardKind === 'ladder' && <SetupLadder bp={bp} onChange={change} />}
           {cardKind === 'universe' && <UniverseDetails bp={bp} byId={byId} onChange={change} />}
+          {TEMPLATE_KINDS.includes(cardKind) && chosenItem && <SetupTemplate key={chosenItem.id} bp={bp} kind={cardKind} step={step.id} item={chosenItem} byId={byId} notify={notify} onChange={change} onLibrary={reloadLibrary} />}
           {cardKind === 'length' && <LengthDetails bp={bp} byId={byId} warnings={chk?.warnings || []} onChange={change} />}
           {step.id === 'step.arcs' && <><h3>Arcs, in story order</h3><SetupArcs bp={bp} byId={byId} arcs={kind('arc')} scores={scores.arc} onChange={change} /></>}
           <div className="row wrap">
@@ -167,6 +171,12 @@ export default function StorySetup({ ctx, onClose, onStart }) {
 
       <aside className="setup-side" aria-label="Preview and advice">
         <CardPreview item={focus || byId.get(cardKind && step.id !== 'step.genre' ? chosen(bp, cardKind, step.id) : genreIds[0])} />
+        {chk?.updated?.length > 0 && <section className="setup-updated card inset" aria-label="Updated cards">
+          <h3>Updated since you chose them</h3>
+          <ul>{chk.updated.map((/** @type {any} */ u) => <li key={u.id}>{u.name} (version {u.from} → {u.to})</li>)}</ul>
+          <p className="small">Your choices are kept as they are. Open a card to see what it offers now.</p>
+          <button className="small" onClick={() => change(acceptUpdates(bp, chk.updated))}>OK, noted</button>
+        </section>}
         <Warnings warnings={chk?.warnings || []} byId={byId} onDismiss={id => change({ ...bp, dismissed: [...bp.dismissed, id] })} onFix={it => change(pick(bp, `step.${it.kind}`, it))} />
       </aside>
     </div>

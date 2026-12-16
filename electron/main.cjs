@@ -108,6 +108,12 @@ function templateLibrary() { return (templateLib ??= require('./builders/templat
 /** The Story Setup Wizard library (ADR 057), read once on first use, like the builder templates. */
 let storySetupLib = /** @type {any} */ (null);
 function storySetupLibrary() { return (storySetupLib ??= require('./core/storySetup.cjs').load()); }
+/** The shipped library plus the author's own templates (shared by all novels, ADR 058). */
+function setupLib() {
+  const S = require('./core/storySetup.cjs');
+  require('./core/blueprint.cjs').setUserDir(app.getPath('userData'));   // the planner's STORY BLUEPRINT section reads them too
+  return S.withUser(storySetupLibrary(), S.loadUser(app.getPath('userData')).items);
+}
 function withKoboldExe(s) { return s.writerBackend === 'koboldcpp' ? { ...s, koboldExe: koboldExe(s) } : s; }
 
 // Crash reports (M11, ADR 025): redacted, kept on this PC only; the author can look at them, copy them or delete them.
@@ -265,7 +271,7 @@ function brainstormContext(/** @type {any} */ n, topic = '') {
   if (!s) throw new Error('Start planning first: the brainstorm answers the planning questions.');
   const lines = planner.digest(s).split('\n').filter(l => l && !/^(Title|Spark):/.test(l));
   const b = require('./core/blueprint.cjs');
-  const setup = topic ? b.forBrainstorm(b.load(n).blueprint, storySetupLibrary(), topic) : { claude: '', local: '', open: false, checks: [] };
+  const setup = topic ? b.forBrainstorm(b.load(n).blueprint, setupLib(), topic) : { claude: '', local: '', open: false, checks: [] };
   // the labels compare cards with the setup's choices too; its rule messages go only there, never into card prompts
   const rules = lines.join('\n') + (setup.claude ? '\n\nSTORY SETUP CHOICES:\n' + setup.claude : '');
   return { s, premise: s.spark || s.title || '', decisions: lines.slice(0, 40), rules, setup };
@@ -714,7 +720,7 @@ const api = {
     try { for (const d of fs.readdirSync(s.novelsFolder, { withFileTypes: true })) if (d.isDirectory() && !d.name.startsWith('.')) add(path.join(s.novelsFolder, d.name), false); } catch { /* no folder yet */ }
     return out;
   },
-  'library.create': ({ title, spark, deep, parent }) => {
+  'library.create': ({ title, spark, deep, parent, setup }) => {
     const dir = parent || settings.get().novelsFolder;
     fs.mkdirSync(dir, { recursive: true });
     // No title yet: "Untitled novel", "Untitled novel 2", … (rename the folder any time).
@@ -723,8 +729,11 @@ const api = {
       for (let i = 2; fs.existsSync(path.join(dir, title)); i++) title = `Untitled novel ${i}`;
     }
     const n = createNovel(dir, title.trim());
-    const s = planner.fresh(title, { spark: spark || '', deep: !!deep });
-    n.store('setup.json', s);
+    if (setup) {
+      // the Story Setup Wizard comes first: no planning session yet, the idea waits in a new Blueprint (ADR 057)
+      const b = require('./core/blueprint.cjs');
+      b.save(n, { ...b.fresh(setupLib()), spark: String(spark || ''), ...(deep ? { deep: true } : {}) }, setupLib());   // a ticked "complete series" counts as the author's choice
+    } else n.store('setup.json', planner.fresh(title, { spark: spark || '', deep: !!deep }));
     return openNovel(n.root);
   },
   'library.open': dir => openNovel(dir),
@@ -802,11 +811,11 @@ const api = {
       const { blueprint } = b.load(n);
       if (blueprint) {
         const s = n.load('setup.json');
-        const filled = b.applySeeds(s, b.seeds(blueprint, storySetupLibrary()), planner);
+        const filled = b.applySeeds(s, b.seeds(blueprint, setupLib()), planner);
         n.store('setup.json', s);
         planner.writeDocs(n, s);
         planner.syncRoadmap(n, s);
-        b.save(n, { ...blueprint, status: 'applied', filled, spark: spark ?? blueprint.spark }, storySetupLibrary());
+        b.save(n, { ...blueprint, status: 'applied', filled, spark: spark ?? blueprint.spark }, setupLib());
       }
     }
     return plannerState();
@@ -816,7 +825,7 @@ const api = {
     // the first answer starts the session: an applied Blueprint goes along with it
     const b = require('./core/blueprint.cjs');
     const bp = s.card?.first ? b.load(n).blueprint : null;
-    const m = planner.answerAction(s, picked, comment, bp?.status === 'applied' ? b.startBlock(bp, storySetupLibrary()) : '');
+    const m = planner.answerAction(s, picked, comment, bp?.status === 'applied' ? b.startBlock(bp, setupLib()) : '');
     n.store('setup.json', s); return plannerTurn(m).snapshot();
   },
   'plan.action': action => plannerTurn(action).snapshot(),   // [MORE] / [YOU DECIDE] / [FILL] / [JUMP] topic / [REVIEW]
@@ -1173,13 +1182,16 @@ const api = {
   'cast.list': () => require('./builders/sheets.cjs').list(need()),
   'cast.get': (/** @type {string} */ id) => require('./builders/sheets.cjs').get(need(), id),
   // Story Setup Wizard (ADR 057): the Blueprint lives in .margin/inkwright/blueprint.json, never in setup.json
-  'blueprint.library': () => require('./core/blueprint.cjs').library(storySetupLibrary()),
-  'blueprint.get': () => { const b = require('./core/blueprint.cjs'); return { ...b.load(need()), fresh: b.fresh(storySetupLibrary()) }; },
-  'blueprint.save': (/** @type {any} */ bp) => require('./core/blueprint.cjs').save(need(), bp, storySetupLibrary()),
-  'blueprint.check': (/** @type {any} */ bp, /** @type {string[]} */ touched) => require('./core/blueprint.cjs').check(bp, storySetupLibrary(), Array.isArray(touched) ? touched : []),
+  'blueprint.library': () => require('./core/blueprint.cjs').library(setupLib()),
+  'blueprint.get': () => { const b = require('./core/blueprint.cjs'); return { ...b.load(need()), fresh: b.fresh(setupLib()) }; },
+  'blueprint.save': (/** @type {any} */ bp) => require('./core/blueprint.cjs').save(need(), bp, setupLib()),
+  'blueprint.templates': () => require('./core/storySetup.cjs').loadUser(app.getPath('userData')),
+  'blueprint.saveTemplate': (/** @type {any} */ item) => require('./core/storySetup.cjs').saveUser(app.getPath('userData'), item, storySetupLibrary()),
+  'blueprint.deleteTemplate': (/** @type {string} */ id) => require('./core/storySetup.cjs').removeUser(app.getPath('userData'), String(id)),
+  'blueprint.check': (/** @type {any} */ bp, /** @type {string[]} */ touched) => require('./core/blueprint.cjs').check(bp, setupLib(), Array.isArray(touched) ? touched : []),
   // "What the AI sees" on the review step: the planner's section for both backends and the [START] block
   'blueprint.preview': (/** @type {any} */ bp) => {
-    const b = require('./core/blueprint.cjs'); const lib = storySetupLibrary();
+    const b = require('./core/blueprint.cjs'); const lib = setupLib();
     const r = require('./builders/schemas.cjs').Blueprint.safeParse(bp);
     if (!r.success) throw new Error('The story setup is not complete enough to preview yet.');
     return { claude: b.compile(r.data, lib, { audience: 'claude' }), local: b.compile(r.data, lib, { audience: 'local' }), start: b.startBlock(r.data, lib, []), seeds: b.seeds(r.data, lib) };

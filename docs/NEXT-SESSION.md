@@ -1,4 +1,4 @@
-# Next session: Story Setup Wizard PR A16 (author templates; ask Q4 first). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
+# Next session: Part B, cast psychology (B1). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -107,8 +107,17 @@
   opposition: …; themes: …; tropes wanted / to avoid" line. Structures were already complete in A9. Generator:
   scratchpad `packE.cjs` (throwaway). The psychology library (Part B, B4) plugs into this step later.
   Correction to the A14 note: the library has 27 genres, not 30.
-- **Next: PR A16** (author templates in userData, IPC `blueprint.saveTemplate` / `deleteTemplate`, "Save as my
-  template", "Mine" badge, Home entry; ADR 058; ask the author Q4 (global vs per-novel templates) first).
+- **Done: PR A16** (ADR 058): the author's own templates, **shared by all novels** in
+  `<userData>/story-setup/templates.json` (author's answer to Q4: templates shared, decisions per novel).
+  `storySetup.cjs` `loadUser` / `withUser` / `saveUser` / `removeUser`; "Save as my template", "Update my template"
+  and "Delete this template" under a chosen System, ladder or universe (`SetupTemplate.jsx`); "Mine" badge;
+  `blueprint.check` reports cards updated since they were picked ("OK, noted" moves the references only). Home's
+  form has "Create and set up my story" (opens the wizard; the idea waits in a new Blueprint). No tour step (ask
+  first). Full `npm run e2e`: 71 passed.
+- **The Story Setup Wizard (Part A, A1–A16) is complete.** Next: **Part B, cast psychology (B1–B5)**; B4 plugs into
+  the "Characters and tropes" step. Open questions still worth asking: Q5 (wizard for existing novels / after
+  planning started), Q7 (inject only the chosen genre modules), Q8 (token budgets and the daily local model),
+  Q9 (German UI labels), Q12 (E2E fixture novel). Q6 went with the default (seeds at "Start planning").
 - Author answers of 2026-12-16: Voice Lab = private use + reminder + verbatim-copy check; psychology profiles for
   every main character; race assets = route left to the agent → local open image-to-3D starting mesh + Blender +
   Unreal Skeletal Mesh import (ADR 061 when built).
