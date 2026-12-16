@@ -1,4 +1,4 @@
-# Next session: Story Setup Wizard PR A8 (sub-decision steps and ladder editor). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
+# Next session: Story Setup Wizard PR A9 (structure and arcs with drag and drop). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -42,8 +42,15 @@
   card kind yet (crossover, realms, romance, case, stakes, arcs, people) say so and offer "Let the brainstorm
   decide". Start planning still calls `plan.start({spark, deep})`; applying the Blueprint is A11.
   E2E `test/e2e/story-setup.e2e.mjs` (2 tests, axe on the sheet).
-- **Next: PR A8** (`SetupLadder.jsx`: rename/add/remove/reorder tiers; sub-decision steps for crossover, realms,
-  romance, case, stakes). Then A9 (arcs with dnd-kit, approved), A10 (universe, length, warnings), A11 (apply).
+- **Done: PR A8**: steps carry `slots` (crossover, realms, romance, case, stakes; options with display `labels`;
+  keys `romance.heat`, `romance.promise`, `cast.ages` write those Blueprint fields, others go on the step's pick).
+  The cross-check rejects slots whose options, labels and default disagree. `SetupSlots.jsx` edits slots (the System
+  card's crunch dial and modules too); `SetupLadder.jsx` renames, adds, removes and moves tiers (buttons, live
+  region, focus follows), sets caps and costs; edits keep `fromTemplate` and set `customized`. Heat 4–5 and
+  teen/mixed leads lock each other out in the UI (R21 stays as the rule). An automatic size now follows the main
+  genre until the author picks one (`length.auto`). The romance step only shows for romance genres (pack C).
+- **Next: PR A9** (`@dnd-kit/react` 0.5.4 exact, approved; `SetupArcs.jsx`, `structures.json` from §9.7,
+  `reorder`/`lengthBar` in `src/storySetup.js`; `move()` exists already). Then A10 (universe, length, warnings), A11 (apply).
 - Author answers of 2026-12-16: Voice Lab = private use + reminder + verbatim-copy check; psychology profiles for
   every main character; race assets = route left to the agent → local open image-to-3D starting mesh + Blender +
   Unreal Skeletal Mesh import (ADR 061 when built).

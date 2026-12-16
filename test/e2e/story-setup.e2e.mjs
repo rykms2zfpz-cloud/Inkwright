@@ -87,3 +87,55 @@ test('story setup: keyboard only, number keys pick and Enter continues; Quick st
     await expect(sheet.getByRole('button', { name: 'Start planning' })).toBeVisible();
   } finally { await app.close(); }
 });
+
+test('story setup: the rail follows the genres; the System dial and the ladder tiers are edited and saved', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  const card = (/** @type {import('@playwright/test').Locator} */ where, /** @type {string} */ name) => where.locator('.setup-card', { has: page.locator('b', { hasText: new RegExp(`^${name}$`) }) });
+  const file = path.join(novel, '.margin', 'inkwright', 'blueprint.json');
+  const saved = () => fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' });
+    const rail = sheet.getByRole('navigation', { name: 'Setup steps' });
+    await sheet.getByRole('button', { name: 'Guided setup (recommended)' }).click();
+    const genres = sheet.getByRole('group', { name: /Genres, up to 3/ });
+
+    await card(genres, 'GameLit').click();                                        // a System, but no power ladder
+    await expect(rail.getByRole('button', { name: /Your System/ })).toBeVisible();
+    await expect(rail.getByRole('button', { name: /Power ladder/ })).toHaveCount(0);
+    await expect(rail).toContainText('Step 2 of 8');
+    await card(genres, 'GameLit').click();
+    await card(genres, 'LitRPG').click();
+    await expect(rail.getByRole('button', { name: /Power ladder/ })).toBeVisible();
+    await expect(rail).toContainText('Step 2 of 9');
+    // the automatic size followed the main genre from GameLit (a novel) to LitRPG (a long serial)
+    await expect(card(sheet.getByRole('radiogroup', { name: /Story size/ }), 'Long serial')).toHaveAttribute('aria-checked', 'true');
+
+    await sheet.getByRole('button', { name: 'Continue to Your System' }).click();
+    await card(sheet, 'VRMMO game world').click();
+    await sheet.getByLabel('How visible are the numbers?').selectOption('light');
+    await sheet.getByRole('checkbox', { name: 'quest window' }).check();
+    await expect.poll(() => saved()?.picks?.find((/** @type {any} */ p) => p.step === 'step.system')?.items[0]).toMatchObject({
+      fromTemplate: { id: 'system.vrmmo' }, values: expect.arrayContaining([{ key: 'crunch', value: 'light' }]),
+    });
+    expect(saved().picks.find((/** @type {any} */ p) => p.step === 'step.system').items[0].values.find((/** @type {any} */ v) => v.key === 'modules').value).toContain('quest window');
+
+    await sheet.getByRole('button', { name: 'Continue to Power ladder' }).click();
+    await card(sheet, 'Simple metal ranks').click();
+    const first = sheet.getByRole('textbox', { name: 'Tier 1 name' });
+    await expect(first).toHaveValue('Iron');
+    await first.fill('Tin');
+    await first.press('Enter');
+    await sheet.getByRole('button', { name: 'Move Tin down' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(sheet.getByText('Tin moved to position 2 of 6')).toBeAttached();
+    await expect(sheet.getByRole('button', { name: 'Move Tin down' })).toBeFocused();   // the focus follows the tier
+    await sheet.getByRole('button', { name: 'Remove Transcendent' }).click();
+    await sheet.getByLabel('Caps between tiers').selectOption('soft');
+    await expect.poll(() => saved()?.ladder?.tiers?.map((/** @type {any} */ t) => t.name)).toEqual(['Bronze', 'Tin', 'Silver', 'Gold', 'Diamond']);
+    expect(saved().ladder).toMatchObject({ fromTemplate: { id: 'ladder.metal', version: 1 }, cap: 'soft', customized: true });
+    await page.screenshot({ path: 'test-results/story-setup-ladder.png' });
+  } finally { await app.close(); }
+});

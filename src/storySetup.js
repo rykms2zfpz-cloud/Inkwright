@@ -62,7 +62,7 @@ export function pick(bp, step, it) {
 /** A length tier sets the target words and, from those, chapters stay the same size and volumes follow. */
 function sized(/** @type {any} */ length, /** @type {any} */ tier) {
   const words = tier.words.typical;
-  return { ...length, tier: tier.id, words, volumes: Math.max(1, Math.round(words / 220000)) };
+  return { ...length, tier: tier.id, words, volumes: Math.max(1, Math.round(words / 220000)), auto: false };
 }
 
 /** "Let the brainstorm decide": the step stays open and the planner asks about it later. */
@@ -79,13 +79,16 @@ export function preselect(bp, step, scores, byId) {
   if (bp.unresolved.includes(step.id)) return bp;
   let next = bp;
   for (const kind of step.pick) {
-    if (kind === 'genre' || !(kind in SLOT_OF) || chosen(next, kind, step.id)) continue;
+    if (kind === 'genre' || !(kind in SLOT_OF)) continue;
     if (kind === 'length') {
+      // an automatic size follows the main genre until the author picks one
+      if (next.length.tier && !next.length.auto) continue;
       const main = byId.get(next.genres[0]?.fromTemplate.id);
       const tier = main?.words?.typical && [...byId.values()].find(x => x.kind === 'length' && (x.words.min ?? 0) <= main.words.typical && main.words.typical <= (x.words.max ?? Infinity));
-      if (tier) next = pick(next, step.id, tier);
+      if (tier && tier.id !== next.length.tier) { next = pick(next, step.id, tier); next = { ...next, length: { ...next.length, auto: true } }; }
       continue;
     }
+    if (chosen(next, kind, step.id)) continue;
     const top = (scores[kind] || []).find(s => s.recommended);
     if (top && byId.get(top.id)) next = pick(next, step.id, byId.get(top.id));
   }
@@ -122,4 +125,57 @@ export function summary(bp, byId) {
     ['Universe', name(bp.universe?.fromTemplate?.id)],
   ];
   return rows.filter(([, v]) => v).map(([label, value]) => ({ label, value }));
+}
+
+/** Step slots whose key names a Blueprint field (same list as electron/core/storySetup.cjs BP_FIELDS). */
+export const BP_FIELDS = ['romance.heat', 'romance.promise', 'cast.ages'];
+
+/** The stored answer of a step slot, as a string ('' when open). @param {any} bp @param {string} step @param {string} key */
+export function slotValue(bp, step, key) {
+  if (BP_FIELDS.includes(key)) { const [a, b] = key.split('.'); const v = bp[a]?.[b]; return v === undefined || v === null ? '' : String(v); }
+  const kv = bp.picks.find((/** @type {any} */ p) => p.step === step)?.items[0]?.values.find((/** @type {any} */ x) => x.key === key);
+  return kv ? kv.value : '';
+}
+
+/**
+ * Stores one answer: a Blueprint field for the keys in BP_FIELDS, else a value on the step's pick (a card's pick keeps
+ * its card; a step without cards gets a pick with no template). '' removes the value.
+ * @param {any} bp @param {string} step @param {string} key @param {string} value
+ */
+export function setSlot(bp, step, key, value) {
+  if (BP_FIELDS.includes(key)) {
+    const [a, b] = key.split('.');
+    return { ...bp, [a]: { ...bp[a], [b]: key === 'romance.heat' ? Number(value) || 0 : value } };
+  }
+  const cur = bp.picks.find((/** @type {any} */ p) => p.step === step)?.items[0] || { fromTemplate: null, values: [], mode: 'chosen' };
+  const values = [...cur.values.filter((/** @type {any} */ x) => x.key !== key), ...(value === '' ? [] : [{ key, value }])];
+  const others = bp.picks.filter((/** @type {any} */ p) => p.step !== step);
+  return { ...bp, unresolved: bp.unresolved.filter((/** @type {string} */ u) => u !== step), picks: [...others, { step, items: [{ ...cur, values }] }] };
+}
+
+/**
+ * Inkwright never writes sexual content involving anyone under 18 (electron/ai/minorGate.cjs; rule R21): heat 4–5
+ * and teen or mixed-age leads exclude each other. Returns the reason an option is locked, or ''.
+ * @param {any} bp @param {string} key @param {string} option
+ */
+export function lockedOption(bp, key, option) {
+  const young = ['teen', 'mixed'].includes(bp.cast?.ages);
+  if (key === 'romance.heat' && Number(option) >= 4 && young) return 'Not with teenage leads';
+  if (key === 'cast.ages' && option !== 'adult' && (bp.romance?.heat ?? 0) >= 4) return 'Not with heat 4 or 5';
+  return '';
+}
+
+/** A copy of `list` with the item at `from` moved to `to` (both clamped). */
+export function move(/** @type {any[]} */ list, /** @type {number} */ from, /** @type {number} */ to) {
+  const out = [...list];
+  if (from < 0 || from >= out.length) return out;
+  const [x] = out.splice(from, 1);
+  out.splice(Math.max(0, Math.min(out.length, to)), 0, x);
+  return out;
+}
+
+/** Ladder edits keep `fromTemplate` (ADR 049) and mark the copy as changed. @param {any} bp @param {any} patch */
+export function editLadder(bp, patch) {
+  if (!bp.ladder) return bp;
+  return { ...bp, ladder: { ...bp.ladder, ...patch, customized: true } };
 }
