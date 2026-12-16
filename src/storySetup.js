@@ -1,0 +1,125 @@
+// Story Setup Wizard (ADR 057): pure helpers for the renderer. Every function returns a new Blueprint and never
+// changes the one it gets, so the undo stack can keep old states as they are.
+
+/** @param {{id: string, version: number}} it */
+const ref = it => ({ id: it.id, version: it.version });
+const clone = (/** @type {any} */ x) => structuredClone(x);
+
+/** Where a step's choice lives in the Blueprint (null: the step has no single-card pick yet). */
+export const SLOT_OF = { system: 'picks', ladder: 'ladder', universe: 'universe', length: 'length' };
+
+/**
+ * The step ids the author can walk through, in order, and where `id` sits among them.
+ * @param {string[]} visible @param {string} id
+ */
+export function nav(visible, id) {
+  const i = Math.max(0, visible.indexOf(id));
+  return { index: i, prev: visible[i - 1] || null, next: visible[i + 1] || null, count: visible.length };
+}
+
+/** Footer buttons are named after where they go ("Continue to Universe"), never "Next". */
+export function nextLabel(/** @type {{title: string} | null} */ next) {
+  return next ? `Continue to ${next.title}` : 'Start planning';
+}
+export function backLabel(/** @type {{title: string} | null} */ prev) {
+  return prev ? `Back to ${prev.title}` : '';
+}
+
+/**
+ * Adds or removes a genre; the first one is the main genre. At most `max`.
+ * @param {any} bp @param {{id: string, version: number}} it
+ */
+export function toggleGenre(bp, it, max = 3) {
+  const ids = bp.genres.map((/** @type {any} */ g) => g.fromTemplate.id);
+  const has = ids.includes(it.id);
+  if (!has && ids.length >= max) return bp;
+  const list = has ? bp.genres.filter((/** @type {any} */ g) => g.fromTemplate.id !== it.id) : [...bp.genres, { fromTemplate: ref(it) }];
+  return { ...bp, genres: list.map((/** @type {any} */ g, /** @type {number} */ i) => ({ fromTemplate: g.fromTemplate, role: i ? 'secondary' : 'primary' })) };
+}
+
+/** The template id chosen for a step, or null. @param {any} bp @param {string} kind @param {string} step */
+export function chosen(bp, kind, step) {
+  if (kind === 'length') return bp.length.tier || null;
+  if (kind === 'ladder' || kind === 'universe') return bp[kind]?.fromTemplate?.id || null;
+  return bp.picks.find((/** @type {any} */ p) => p.step === step)?.items[0]?.fromTemplate?.id || null;
+}
+
+/**
+ * Chooses one card for a step, copying its editable parts (ADR 049) and stamping `fromTemplate`.
+ * @param {any} bp @param {string} step @param {any} it  a library item
+ */
+export function pick(bp, step, it) {
+  const from = ref(it);
+  const out = { ...bp, unresolved: bp.unresolved.filter((/** @type {string} */ u) => u !== step) };
+  if (it.kind === 'ladder') return { ...out, ladder: { fromTemplate: from, tiers: clone(it.tiers), cap: it.cap, costs: '' } };
+  if (it.kind === 'universe') return { ...out, universe: { fromTemplate: from, worlds: it.worlds, regions: it.regions, floors: 0, note: '' } };
+  if (it.kind === 'length') return { ...out, length: sized(bp.length, it) };
+  if (it.kind === 'arc') return { ...out, arcs: [...bp.arcs, { uid: `${it.id}-${bp.arcs.length + 1}`, fromTemplate: from, name: it.name, words: it.words.typical, note: '' }] };
+  const values = (it.slots || []).filter((/** @type {any} */ s) => s.default !== undefined).map((/** @type {any} */ s) => ({ key: s.key, value: Array.isArray(s.default) ? s.default.join(', ') : String(s.default) }));
+  return { ...out, picks: [...bp.picks.filter((/** @type {any} */ p) => p.step !== step), { step, items: [{ fromTemplate: from, values, mode: 'chosen' }] }] };
+}
+
+/** A length tier sets the target words and, from those, chapters stay the same size and volumes follow. */
+function sized(/** @type {any} */ length, /** @type {any} */ tier) {
+  const words = tier.words.typical;
+  return { ...length, tier: tier.id, words, volumes: Math.max(1, Math.round(words / 220000)) };
+}
+
+/** "Let the brainstorm decide": the step stays open and the planner asks about it later. */
+export function leaveOpen(/** @type {any} */ bp, /** @type {string} */ step) {
+  return bp.unresolved.includes(step) ? bp : { ...bp, unresolved: [...bp.unresolved, step] };
+}
+
+/**
+ * Pre-selects the top recommended card when the step has no choice yet and was not left to the brainstorm.
+ * Genres are never pre-selected (there is nothing to base it on); the size follows the main genre.
+ * @param {any} bp @param {any} step @param {Record<string, any[]>} scores @param {Map<string, any>} byId
+ */
+export function preselect(bp, step, scores, byId) {
+  if (bp.unresolved.includes(step.id)) return bp;
+  let next = bp;
+  for (const kind of step.pick) {
+    if (kind === 'genre' || !(kind in SLOT_OF) || chosen(next, kind, step.id)) continue;
+    if (kind === 'length') {
+      const main = byId.get(next.genres[0]?.fromTemplate.id);
+      const tier = main?.words?.typical && [...byId.values()].find(x => x.kind === 'length' && (x.words.min ?? 0) <= main.words.typical && main.words.typical <= (x.words.max ?? Infinity));
+      if (tier) next = pick(next, step.id, tier);
+      continue;
+    }
+    const top = (scores[kind] || []).find(s => s.recommended);
+    if (top && byId.get(top.id)) next = pick(next, step.id, byId.get(top.id));
+  }
+  return next;
+}
+
+/** In-memory undo, last 50 states (not saved; ADR 057 §4.5). */
+export function history(limit = 50) {
+  /** @type {any[]} */ const past = [];
+  return {
+    push(/** @type {any} */ state) { past.push(state); if (past.length > limit) past.shift(); },
+    undo() { return past.pop(); },
+    get size() { return past.length; },
+  };
+}
+
+/** Calls `fn` once things have been quiet for `ms`; `flush` runs a waiting call now (on close). */
+export function debounce(/** @type {(...a: any[]) => any} */ fn, ms = 400) {
+  /** @type {any} */ let t = null; /** @type {any[] | null} */ let args = null;
+  const run = () => { t = null; const a = args; args = null; if (a) fn(...a); };
+  const d = (/** @type {any[]} */ ...a) => { args = a; clearTimeout(t); t = setTimeout(run, ms); };
+  d.flush = () => { clearTimeout(t); run(); };
+  return d;
+}
+
+/** Plain words for the summary on the review step. @param {any} bp @param {Map<string, any>} byId */
+export function summary(bp, byId) {
+  const name = (/** @type {string | null | undefined} */ id) => (id && byId.get(id)?.name) || null;
+  const rows = [
+    ['Genres', bp.genres.map((/** @type {any} */ g) => name(g.fromTemplate.id)).filter(Boolean).join(', ') || null],
+    ['Size', `${name(bp.length.tier) || 'Custom'}, ${(bp.length.words / 1e6).toLocaleString('en', { maximumFractionDigits: 2 })}M words`],
+    ['System', name(chosen(bp, 'system', 'step.system'))],
+    ['Power ladder', bp.ladder ? `${name(bp.ladder.fromTemplate?.id) || 'Custom'}: ${bp.ladder.tiers.map((/** @type {any} */ t) => t.name).join(' → ')}` : null],
+    ['Universe', name(bp.universe?.fromTemplate?.id)],
+  ];
+  return rows.filter(([, v]) => v).map(([label, value]) => ({ label, value }));
+}

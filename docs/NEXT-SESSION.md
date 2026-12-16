@@ -1,4 +1,4 @@
-# Next session: Story Setup Wizard PR A7 (wizard shell + genre step; ask Q1 first). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
+# Next session: Story Setup Wizard PR A8 (sub-decision steps and ladder editor). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -32,9 +32,18 @@
 - **Done: PR A6**: `arcs.json` (17), `universes.json` (14, tower has a floors slot), `rules.json` now R1–R24 (no R18;
   the hook tip is static text for the arcs step) with `suggest` lists. Arcs that repeat or may sit anywhere are never
   "misplaced". Acceptance tests: LitRPG 2M + multiverse + 9 arcs gives no warnings; 10M+ in one city gives R1.
-- **Next: PR A7** (UI: `StorySetup.jsx` shell, `SetupCards.jsx`, review skeleton, Planner entry buttons, autosave and
-  Resume, E2E). **Ask Q1 (coarse length on the genre step) before starting.** The library and engine are complete for
-  LitRPG; A7–A10 are the UI. Ask Q2 (dnd-kit) before A9.
+- **Answers (16 Dec):** Q1 rough size on the genre step: yes. Q2 install `@dnd-kit/react` 0.5.4 exact: yes (in A9).
+  Q3 data-heavy content PRs: allowed, say so in the PR body.
+- **Done: PR A7**: `src/components/StorySetup.jsx` (lazy sheet over the Planner: step rail, step, preview and advice),
+  `SetupCards.jsx` (radio/checkbox grid, roving tabindex, arrows, 1–9, Enter continues, word badges),
+  `SetupReview.jsx` (summary, idea, Start planning; advice panel with Why?/Dismiss/fixes), `src/storySetup.js`
+  (pure helpers: nav, labels, toggleGenre, pick, preselect, undo, debounce, summary). Planner: "Set up my story
+  (recommended)" / "Resume story setup"; the old form stays as "Skip setup and start planning". Steps without a
+  card kind yet (crossover, realms, romance, case, stakes, arcs, people) say so and offer "Let the brainstorm
+  decide". Start planning still calls `plan.start({spark, deep})`; applying the Blueprint is A11.
+  E2E `test/e2e/story-setup.e2e.mjs` (2 tests, axe on the sheet).
+- **Next: PR A8** (`SetupLadder.jsx`: rename/add/remove/reorder tiers; sub-decision steps for crossover, realms,
+  romance, case, stakes). Then A9 (arcs with dnd-kit, approved), A10 (universe, length, warnings), A11 (apply).
 - Author answers of 2026-12-16: Voice Lab = private use + reminder + verbatim-copy check; psychology profiles for
   every main character; race assets = route left to the agent → local open image-to-3D starting mesh + Blender +
   Unreal Skeletal Mesh import (ADR 061 when built).
