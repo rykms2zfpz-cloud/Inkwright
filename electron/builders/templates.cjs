@@ -81,10 +81,34 @@ function index(byKind) {
     relations: map(one('population').flatMap(f => f.relations), 'relation'),
     hooks: map(one('hooks').flatMap(f => f.hooks), 'hook'),
     outfits: map(one('outfits').flatMap(f => f.outfits), 'outfit'),
+    psychology: map(one('psychology').flatMap(f => f.items), 'psychology item'),
   };
   const problems = [...dupes, ...crossCheck(lib)];
   if (problems.length) throw new Error(`Template library has ${problems.length} problem(s):\n- ${problems.join('\n- ')}`);
   return lib;
+}
+
+/**
+ * Psychology (ADR 059): dimensions say what their low and high ends look like; typical leanings name dimensions;
+ * fiction types name real analogues that exist and are real; research items cite a source; checks only use psych
+ * facts. @param {Map<string, any>} psy @returns {string[]}
+ */
+function psychCheck(psy) {
+  /** @type {string[]} */
+  const out = [];
+  /** @param {any} c @returns {string[]} */
+  const facts = c => (c.all || c.any) ? (c.all || c.any).flatMap(facts) : c.not ? facts(c.not) : [c.fact];
+  for (const p of psy.values()) {
+    const w = `psychology ${p.id}`;
+    if (p.kind === 'dimension' && (!p.low || !p.high)) out.push(`${w}: a dimension needs low and high`);
+    for (const d of p.dims) if (psy.get(d.dim)?.kind !== 'dimension') out.push(`${w}: unknown dimension "${d.dim}"`);
+    for (const a of p.realAnalogues) { const r = psy.get(a); if (!r) out.push(`${w}: unknown real analogue "${a}"`); else if (r.kind === 'fiction') out.push(`${w}: real analogue "${a}" is itself fiction`); }
+    if (p.kind === 'fiction' && (p.realism !== 'fiction' || !p.realAnalogues.length)) out.push(`${w}: a fiction type is realism "fiction" and names its real analogues`);
+    if (p.kind !== 'fiction' && p.realism === 'fiction') out.push(`${w}: only fiction types have realism "fiction"`);
+    if (p.evidence === 'research' && !p.sources.length) out.push(`${w}: research needs a source`);
+    for (const c of p.conflicts) for (const f of facts(c.when)) if (!/^(psych\.|age$|cause$)/.test(f)) out.push(`${w}: a check may only use psych facts, age and cause, not "${f}"`);
+  }
+  return out;
 }
 
 /** Every reference between templates must resolve. @param {any} lib @returns {string[]} */
@@ -115,6 +139,7 @@ function crossCheck(lib) {
     if (Array.isArray(o.appliesTo)) for (const r of o.appliesTo) need(lib.races, r, w, 'race');
   }
   for (const t of lib.traits.values()) for (const c of t.conflictsWith) need(lib.traits, c, `trait ${t.id}`, 'trait');
+  out.push(...psychCheck(lib.psychology));
   for (const g of lib.organs.values()) for (const r of g.typicalFor) need(lib.races, r, `organ ${g.id}`, 'race');
   for (const s of lib.skeletons.values()) for (const r of s.typicalFor) need(lib.races, r, `skeleton ${s.id}`, 'race');
   for (const l of lib.manaLayouts.values()) {
