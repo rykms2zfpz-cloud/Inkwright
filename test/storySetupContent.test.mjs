@@ -119,3 +119,44 @@ test('every fix a rule suggests really clears that rule in the setting that fire
     assert.ok(r1 && !advice(fixed).some(e => e.id === r1.id), `${id} should clear R1`);
   }
 });
+
+// ---------- pack C (A13): cultivation, isekai, romantasy ----------
+test('pack C: each new genre opens its own step; cultivation also the ladder', () => {
+  const steps = (/** @type {string} */ id) => rules.visibleSteps(lib.steps, rules.facts(withGenres([id]), lib));
+  assert.ok(steps('genre.cultivation').includes('step.realms') && steps('genre.cultivation').includes('step.ladder'));
+  assert.ok(steps('genre.isekai').includes('step.crossover'));
+  assert.ok(steps('genre.romantasy').includes('step.romance'));
+  assert.ok(!steps('genre.litrpg').includes('step.realms') && !steps('genre.litrpg').includes('step.romance'));
+});
+
+test('pack C: cultivation recommends the realm ladders and its own arcs; isekai its own arcs', () => {
+  const f = rules.facts(withGenres(['genre.cultivation']), lib);
+  const ladders = rules.scores(lib, 'ladder', f).filter(x => x.recommended).map(x => x.id);
+  assert.ok(ladders.includes('ladder.xianxia'), ladders.join());
+  const arcs = rules.scores(lib, 'arc', f).filter(x => x.score > 0).map(x => x.id);
+  for (const id of ['arc.clan-humiliation', 'arc.sect-exam', 'arc.secret-realm', 'arc.immortal-realm', 'arc.dao-heart', 'arc.tournament']) assert.ok(arcs.includes(id), id);
+  const isekai = rules.scores(lib, 'arc', rules.facts(withGenres(['genre.isekai']), lib)).filter(x => x.score > 0).map(x => x.id);
+  for (const id of ['arc.arrival', 'arc.learning-rules', 'arc.return-home']) assert.ok(isekai.includes(id), id);
+});
+
+test('acceptance: cultivation at 4M in layered realms with its arc order gives no warnings', () => {
+  const order = ['arc.clan-humiliation', 'arc.sect-exam', 'arc.outer-disciple', 'arc.tournament', 'arc.secret-realm', 'arc.auction', 'arc.faction-war', 'arc.ascension', 'arc.immortal-realm', 'arc.dao-heart'];
+  const arcs = order.map((id, i) => ({ uid: `a${i}`, fromTemplate: ref(id), name: lib.byId.get(id).name, words: lib.byId.get(id).words.typical, note: '' }));
+  const total = arcs.reduce((n, a) => n + a.words, 0);
+  const bp = { ...withGenres(['genre.cultivation']), ladder: { fromTemplate: ref('ladder.xianxia'), tiers: lib.byId.get('ladder.xianxia').tiers, cap: 'hard', costs: '' },
+    universe: { fromTemplate: ref('universe.realms'), worlds: 3, regions: 6, floors: 0, note: '' }, length: { words: total, chapterWords: 2600, volumes: 10 }, arcs };
+  assert.deepEqual(advice(bp).map(e => e.id), []);
+});
+
+test('acceptance: a romantasy serial past 3M words gets R23; HEA with a tragic ending gets R20', () => {
+  const bp = { ...withGenres(['genre.romantasy']), length: { words: 3500000, chapterWords: 2600, volumes: 16 }, romance: { heat: 3, promise: 'hea' }, endingTone: 'tragic' };
+  const ids = advice(bp).map(e => e.id);
+  assert.ok(ids.includes('rule.r23-romance-mega') && ids.includes('rule.r20-hea-death'), ids.join());
+});
+
+test('arcs are judged by genre fit, not by the story length (an arc is never "unusual" for being shorter than the story)', () => {
+  const bp = { ...withGenres(['genre.litrpg']), length: { words: 5000000, chapterWords: 2600, volumes: 23 } };
+  const s = rules.scores(lib, 'arc', rules.facts(bp, lib));
+  assert.ok(!s.some(x => x.unusual), s.filter(x => x.unusual).map(x => x.id).join());
+  assert.deepEqual(s.filter(x => x.recommended).map(x => x.id), ['arc.tutorial', 'arc.first-dungeon', 'arc.first-betrayal'], 'openers first');
+});
