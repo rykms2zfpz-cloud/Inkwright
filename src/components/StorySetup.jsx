@@ -1,0 +1,150 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { call } from '../api.js';
+import SetupCards, { CardPreview } from './SetupCards.jsx';
+import SetupReview, { Warnings } from './SetupReview.jsx';
+import { SLOT_OF, backLabel, chosen, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre } from '../storySetup.js';
+
+const QUICK = ['step.start', 'step.genre', 'step.review'];
+const typing = (/** @type {any} */ el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.isContentEditable);
+
+/**
+ * The Story Setup Wizard (ADR 057): a large sheet over the Planner. Left the steps, centre the step, right the preview
+ * and the advice. Everything is saved as you go (about 400 ms after the last change); Esc closes without losing anything.
+ * @param {{ ctx: any, onClose: () => void, onStart: (bp: any) => void }} props
+ */
+export default function StorySetup({ ctx, onClose, onStart }) {
+  const { notify } = ctx;
+  const [lib, setLib] = useState(/** @type {any} */ (null));
+  const [bp, setBp] = useState(/** @type {any} */ (null));
+  const [chk, setChk] = useState(/** @type {any} */ (null));
+  const [focus, setFocus] = useState(/** @type {any} */ (null));
+  const undo = useRef(history());
+  const heading = useRef(/** @type {HTMLHeadingElement | null} */ (null));
+  const save = useMemo(() => debounce((/** @type {any} */ b) => call('blueprint.save', b).catch(e => notify(e.message, 'error')), 400), [notify]);
+  const byId = useMemo(() => new Map((lib?.items || []).map((/** @type {any} */ it) => [it.id, it])), [lib]);
+  const kind = (/** @type {string} */ k) => (lib?.items || []).filter((/** @type {any} */ it) => it.kind === k);
+
+  useEffect(() => {
+    Promise.all([call('blueprint.library'), call('blueprint.get')]).then(([l, g]) => {
+      if (g.problem) notify(g.problem, 'error');
+      setLib(l); setBp(g.blueprint || g.fresh);
+    }).catch(e => { notify(e.message, 'error'); onClose(); });
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  // the advice and scores follow every change; a step then opens with its best card already chosen (never genres)
+  useEffect(() => {
+    if (!bp || !lib) return;
+    let live = true;
+    call('blueprint.check', bp, []).then(c => {
+      if (!live) return;
+      setChk(c);
+      const at = lib.steps.find((/** @type {any} */ s) => s.id === bp.step);
+      const next = at ? preselect(bp, at, c.scores, byId) : bp;
+      if (next !== bp) { setBp(next); save(next); }
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [bp]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => save.flush(), [save]);
+
+  /** Every change goes through here: undo, save, and the advice refresh. */
+  const change = (/** @type {any} */ next, /** @type {boolean} */ remember = true) => {
+    if (next === bp) return;
+    if (remember) undo.current.push(bp);
+    setBp(next); save(next);
+  };
+
+  const steps = lib?.steps || [];
+  const visible = (chk?.visibleSteps || steps.filter((/** @type {any} */ s) => !s.showIf).map((/** @type {any} */ s) => s.id)).filter((/** @type {string} */ id) => !bp?.quick || QUICK.includes(id));
+  const step = steps.find((/** @type {any} */ s) => s.id === bp?.step) || steps[0];
+  const where = nav(visible, step?.id);
+  const stepOf = (/** @type {string | null} */ id) => steps.find((/** @type {any} */ s) => s.id === id) || null;
+  const go = (/** @type {string | null} */ id) => { if (id) { change({ ...bp, step: id }, false); setFocus(null); } };
+
+  useEffect(() => { heading.current?.focus(); }, [step?.id]);
+
+  useEffect(() => {
+    const onKey = (/** @type {KeyboardEvent} */ e) => {
+      if (e.key === 'Escape') { e.preventDefault(); save.flush(); onClose(); }
+      else if (e.key === 'z' && e.ctrlKey && !typing(e.target)) { const prev = undo.current.undo(); if (prev) { e.preventDefault(); setBp(prev); save(prev); } }
+      else if (e.key === 'Enter' && /** @type {HTMLElement} */ (e.target)?.dataset?.card !== undefined && where.next) { e.preventDefault(); go(where.next); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  if (!lib || !bp || !step) return <div className="setup-sheet" role="dialog" aria-label="Story setup"><p className="muted">Loading the story setup…</p></div>;
+
+  const scores = chk?.scores || {};
+  const genreIds = bp.genres.map((/** @type {any} */ g) => g.fromTemplate.id);
+  const surprise = (/** @type {string} */ k) => {
+    const pool = (scores[k] || []).filter((/** @type {any} */ s) => !s.conflicts.length && s.id !== chosen(bp, k, step.id));
+    const weights = pool.map((/** @type {any} */ s) => Math.max(1, s.score + 3));
+    let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+    const hit = pool.find((/** @type {any} */ _s, /** @type {number} */ i) => (r -= weights[i]) < 0);
+    if (hit) change(pick(bp, step.id, byId.get(hit.id)));
+  };
+  const cardKind = step.pick.find((/** @type {string} */ k) => k in SLOT_OF);
+  const start = () => { save.flush(); onStart(bp); };
+
+  return (
+    <div className="setup-sheet" role="dialog" aria-label="Story setup">
+      <nav className="setup-rail" aria-label="Setup steps">
+        <p className="muted small">Step {where.index + 1} of {where.count}</p>
+        <ol>
+          {visible.map((/** @type {string} */ id, /** @type {number} */ i) => {
+            const s = stepOf(id);
+            return <li key={id}><button className={`link${id === step.id ? ' on' : ''}`} aria-current={id === step.id ? 'step' : undefined} onClick={() => go(id)}>
+              <span aria-hidden="true">{i < where.index ? '✓' : `${i + 1}.`}</span> {s?.title}{bp.unresolved.includes(id) ? ' (open)' : ''}
+            </button></li>;
+          })}
+        </ol>
+        <button className="small" onClick={() => { save.flush(); onClose(); }}>Close (Esc)</button>
+      </nav>
+
+      <section className="setup-step">
+        <p className="muted">{step.intro}</p>
+        <h2 ref={heading} tabIndex={-1}>{step.question}</h2>
+
+        {step.id === 'step.start' && <div className="row wrap">
+          <button className="primary" onClick={() => change({ ...bp, quick: false, step: 'step.genre' })}>Guided setup (recommended)</button>
+          <button onClick={() => change({ ...bp, quick: true, step: 'step.genre' })}>Quick start: genre and size only</button>
+        </div>}
+
+        {step.id === 'step.genre' && <>
+          <SetupCards label="Genres, up to 3" items={kind('genre')} scores={scores.genre} selected={genreIds} multi max={step.max || 3}
+            onToggle={it => change(toggleGenre(bp, it, step.max || 3))} onFocusItem={setFocus} />
+          {genreIds.length > 0 && <p className="small">Main genre: <b>{byId.get(genreIds[0])?.name}</b>{genreIds.length > 1 ? `, with ${genreIds.slice(1).map((/** @type {string} */ g) => byId.get(g)?.name).join(' and ')}` : ''}.</p>}
+          <h3>How big is this story?</h3>
+          <SetupCards label="Story size" items={kind('length')} scores={scores.length} selected={[bp.length.tier].filter(Boolean)}
+            onToggle={it => change(pick(bp, step.id, it))} onFocusItem={setFocus} />
+        </>}
+
+        {cardKind && step.id !== 'step.genre' && <>
+          <SetupCards label={step.title} items={kind(cardKind)} scores={scores[cardKind]} selected={[chosen(bp, cardKind, step.id)].filter(Boolean)}
+            onToggle={it => change(pick(bp, step.id, it))} onFocusItem={setFocus} />
+          <div className="row wrap">
+            <button className="small" onClick={() => surprise(cardKind)}>Surprise me</button>
+            <button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button>
+          </div>
+        </>}
+
+        {!cardKind && !['step.start', 'step.genre', 'step.review'].includes(step.id) && <div className="card inset">
+          <p>The choices for this step arrive in a later update. For now the planner will ask about it.</p>
+          <button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button>
+        </div>}
+
+        {step.id === 'step.review' && <SetupReview bp={bp} byId={byId} onSpark={t => change({ ...bp, spark: t }, false)} onStart={start} busy={ctx.job?.status === 'running'} />}
+
+        <footer className="row setup-footer">
+          {where.prev && <button onClick={() => go(where.prev)}>{backLabel(stepOf(where.prev))}</button>}
+          <span className="grow" />
+          {where.next && step.id !== 'step.start' && <button className="primary" disabled={step.id === 'step.genre' && !genreIds.length} onClick={() => go(where.next)}>{nextLabel(stepOf(where.next))}</button>}
+        </footer>
+      </section>
+
+      <aside className="setup-side" aria-label="Preview and advice">
+        <CardPreview item={focus || byId.get(cardKind && step.id !== 'step.genre' ? chosen(bp, cardKind, step.id) : genreIds[0])} />
+        <Warnings warnings={chk?.warnings || []} byId={byId} onDismiss={id => change({ ...bp, dismissed: [...bp.dismissed, id] })} onFix={it => change(pick(bp, `step.${it.kind}`, it))} />
+      </aside>
+    </div>
+  );
+}

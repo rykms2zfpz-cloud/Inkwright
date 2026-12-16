@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { call } from '../api.js';
 import Brainstorm from '../components/Brainstorm.jsx';
 import Reconcile from '../components/Reconcile.jsx';
+
+const StorySetup = lazy(() => import('../components/StorySetup.jsx'));
 
 function FieldEditor({ field, value, onSave }) {
   const [v, setV] = useState(value || '');
@@ -58,9 +60,14 @@ export default function Planner({ ctx }) {
   const [spark, setSpark] = useState('');
   const [deep, setDeep] = useState(false);
   const [bsActive, setBsActive] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [draft, setDraft] = useState(null);
 
   const load = () => call('plan.state').then(setSt).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, [novel.root]);
+  // Story Setup Wizard (ADR 057): only for new novels; a draft Blueprint offers Resume
+  const loadDraft = () => call('blueprint.get').then(g => setDraft(g.blueprint?.status === 'draft' && g.blueprint.step !== 'step.start' ? g.blueprint : null)).catch(() => setDraft(null));
+  useEffect(() => { if (st === null && !novel.chapters.length) loadDraft(); }, [st, novel.root]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (job?.kind === 'plan' && job.status !== 'running') { if (job.result) setSt(job.result); else load(); if (job.status === 'error') notify(job.error, 'error'); } }, [job?.status, job?.id]);
   useEffect(() => { setPicked([]); setComment(''); }, [st?.setup?.card?.question]);
 
@@ -80,10 +87,17 @@ export default function Planner({ ctx }) {
           <div className="row"><button className="primary" disabled={busyElsewhere} onClick={() => run(call('plan.start', { adopt: true }))}>Read my novel and start planning</button>
           <button onClick={() => setView('write')}>Skip: just write</button></div>
         </> : <>
-          <p>A brainstorming partner asks one decision at a time, offers ideas, and writes everything into your Story Bible, Style Guide and Series Planning as you go. At the end the plan is checked against a craft reference.</p>
+          <div className="card inset">
+            <p>Answer a few big questions first (genre, size, System, power ladder, universe) and the planning session starts with them already settled.</p>
+            <div className="row wrap">
+              <button className="primary" onClick={() => setSetupOpen(true)}>{draft ? 'Resume story setup' : 'Set up my story (recommended)'}</button>
+            </div>
+          </div>
+          {setupOpen && <Suspense fallback={null}><StorySetup ctx={ctx} onClose={() => { setSetupOpen(false); loadDraft(); }} onStart={bp => { setSetupOpen(false); run(call('plan.start', { spark: bp.spark, deep: bp.length.words >= 1000000 }).then(setSt)); }} /></Suspense>}
+          <p>Or skip the setup: a brainstorming partner asks one decision at a time, offers ideas, and writes everything into your Story Bible, Style Guide and Series Planning as you go. At the end the plan is checked against a craft reference.</p>
           <label>Your idea (optional)<textarea rows={6} value={spark} onChange={e => setSpark(e.target.value)} /></label>
           <label className="check"><input type="checkbox" checked={deep} onChange={e => setDeep(e.target.checked)} /> Plan the complete series up front</label>
-          <button className="primary" onClick={() => run(call('plan.start', { spark, deep }).then(setSt))}>Start planning</button>
+          <button onClick={() => run(call('plan.start', { spark, deep }).then(setSt))}>Skip setup and start planning</button>
         </>}
       </div>
     );
