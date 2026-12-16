@@ -1,7 +1,8 @@
 // Story Setup Wizard (ADR 057): the renderer's pure helpers, run against the shipped library.
 import { test, expect } from 'vitest';
 import { createRequire } from 'node:module';
-import { nav, nextLabel, backLabel, toggleGenre, pick, chosen, leaveOpen, preselect, history, debounce, summary } from '../src/storySetup.js';
+import { nav, nextLabel, backLabel, toggleGenre, pick, chosen, leaveOpen, preselect, history, debounce, summary,
+  BP_FIELDS, slotValue, setSlot, lockedOption, move, editLadder } from '../src/storySetup.js';
 const require = createRequire(import.meta.url);
 const lib = require('../electron/core/storySetup.cjs').load();
 const blueprint = require('../electron/core/blueprint.cjs');
@@ -63,6 +64,18 @@ test('pre-selection: the top recommended card, the size from the main genre; nev
   expect(preselect(leaveOpen(bp, 'step.system'), steps.get('step.system'), scores, lib.byId).picks).toEqual([]);
 });
 
+test('an automatic size follows the main genre; a size the author picked stays', () => {
+  const genreStep = lib.steps.find(s => s.id === 'step.genre');
+  const sized = (/** @type {any} */ bp) => preselect(bp, genreStep, blueprint.check(bp, lib).scores, lib.byId);
+  let bp = sized(toggleGenre(fresh(), it('genre.gamelit')));
+  expect(bp.length).toMatchObject({ tier: 'length.novel', auto: true });
+  bp = sized(toggleGenre(toggleGenre(bp, it('genre.gamelit')), it('genre.litrpg')));
+  expect(bp.length).toMatchObject({ tier: 'length.serial', words: 2000000, auto: true });
+  bp = pick(bp, 'step.genre', it('length.trilogy'));
+  bp = sized(toggleGenre(toggleGenre(bp, it('genre.litrpg')), it('genre.gamelit')));
+  expect(bp.length).toMatchObject({ tier: 'length.trilogy', auto: false });
+});
+
 test('undo keeps the last 50 states', () => {
   const h = history(50);
   for (let i = 0; i < 60; i++) h.push(i);
@@ -88,4 +101,57 @@ test('the review summary names what was chosen', () => {
   expect(rows.Genres).toBe('LitRPG');
   expect(rows['Power ladder']).toMatch(/^Simple metal ranks: Iron → Bronze/);
   expect(rows.Size).toMatch(/2M words/);
+});
+
+test('the renderer and the main process agree on which slots write Blueprint fields', () => {
+  expect(BP_FIELDS).toEqual(require('../electron/core/storySetup.cjs').BP_FIELDS);
+});
+
+test('step slots: Blueprint fields, values on a card pick, and values on a step with no card', () => {
+  let bp = pick(fresh(), 'step.system', it('system.vrmmo'));
+  bp = setSlot(bp, 'step.system', 'crunch', 'light');
+  expect(slotValue(bp, 'step.system', 'crunch')).toBe('light');
+  expect(chosen(bp, 'system', 'step.system')).toBe('system.vrmmo');                 // the card stays chosen
+  bp = setSlot(leaveOpen(bp, 'step.crossover'), 'step.crossover', 'crossover', 'regression');
+  expect(bp.picks.find(p => p.step === 'step.crossover').items[0]).toEqual({ fromTemplate: null, values: [{ key: 'crossover', value: 'regression' }], mode: 'chosen' });
+  expect(bp.unresolved).toEqual([]);                                                 // answering closes an open step
+  bp = setSlot(bp, 'step.crossover', 'crossover', '');
+  expect(slotValue(bp, 'step.crossover', 'crossover')).toBe('');
+  bp = setSlot(setSlot(bp, 'step.romance', 'romance.heat', '3'), 'step.romance', 'romance.promise', 'hea');
+  expect(bp.romance).toEqual({ heat: 3, promise: 'hea' });
+  expect(slotValue(bp, 'step.romance', 'romance.heat')).toBe('3');
+  expect(require('../electron/builders/schemas.cjs').Blueprint.safeParse(bp).success).toBe(true);
+  // the system facts follow the edited dial
+  expect(blueprint.check(setSlot(bp, 'step.system', 'crunch', 'light'), lib).facts['system.crunch']).toBe('light');
+});
+
+test('heat 4–5 and teenage leads lock each other out (minor protection, R21)', () => {
+  const bp = fresh();
+  expect(lockedOption(bp, 'romance.heat', '5')).toBe('');
+  const teen = setSlot(bp, 'step.romance', 'cast.ages', 'teen');
+  expect(lockedOption(teen, 'romance.heat', '4')).toBe('Not with teenage leads');
+  expect(lockedOption(teen, 'romance.heat', '3')).toBe('');
+  const hot = setSlot(bp, 'step.romance', 'romance.heat', '4');
+  expect(lockedOption(hot, 'cast.ages', 'mixed')).toBe('Not with heat 4 or 5');
+  expect(lockedOption(hot, 'cast.ages', 'adult')).toBe('');
+});
+
+test('move: reorders a copy and clamps the target', () => {
+  const l = ['a', 'b', 'c', 'd'];
+  expect(move(l, 0, 2)).toEqual(['b', 'c', 'a', 'd']);
+  expect(move(l, 3, 0)).toEqual(['d', 'a', 'b', 'c']);
+  expect(move(l, 1, 99)).toEqual(['a', 'c', 'd', 'b']);
+  expect(move(l, 9, 0)).toEqual(l);
+  expect(l).toEqual(['a', 'b', 'c', 'd']);
+});
+
+test('ladder edits keep fromTemplate, mark the copy, and never touch the library card', () => {
+  const bp = pick(fresh(), 'step.ladder', it('ladder.metal'));
+  const tiers = move(bp.ladder.tiers, 0, 1).map((t, i) => (i === 0 ? { ...t, name: 'Tin' } : t));
+  const out = editLadder(bp, { tiers, cap: 'soft' });
+  expect(out.ladder).toMatchObject({ fromTemplate: { id: 'ladder.metal', version: 1 }, cap: 'soft', customized: true });
+  expect(out.ladder.tiers.map(t => t.name).slice(0, 3)).toEqual(['Tin', 'Iron', 'Silver']);
+  expect(it('ladder.metal').tiers[0].name).toBe('Iron');
+  expect(editLadder(fresh(), { cap: 'soft' }).ladder).toBeNull();
+  expect(blueprint.check(out, lib).facts['ladder.tiers']).toBe(6);
 });

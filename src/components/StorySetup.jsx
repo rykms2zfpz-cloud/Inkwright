@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '../api.js';
 import SetupCards, { CardPreview } from './SetupCards.jsx';
 import SetupReview, { Warnings } from './SetupReview.jsx';
-import { SLOT_OF, backLabel, chosen, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre } from '../storySetup.js';
+import SetupSlots from './SetupSlots.jsx';
+import SetupLadder from './SetupLadder.jsx';
+import { SLOT_OF, backLabel, chosen, setSlot, slotValue, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre } from '../storySetup.js';
 
 const QUICK = ['step.start', 'step.genre', 'step.review'];
 const typing = (/** @type {any} */ el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.isContentEditable);
@@ -83,6 +85,7 @@ export default function StorySetup({ ctx, onClose, onStart }) {
     if (hit) change(pick(bp, step.id, byId.get(hit.id)));
   };
   const cardKind = step.pick.find((/** @type {string} */ k) => k in SLOT_OF);
+  const chosenItem = cardKind ? byId.get(chosen(bp, cardKind, step.id)) : null;
   const start = () => { save.flush(); onStart(bp); };
 
   return (
@@ -121,13 +124,23 @@ export default function StorySetup({ ctx, onClose, onStart }) {
         {cardKind && step.id !== 'step.genre' && <>
           <SetupCards label={step.title} items={kind(cardKind)} scores={scores[cardKind]} selected={[chosen(bp, cardKind, step.id)].filter(Boolean)}
             onToggle={it => change(pick(bp, step.id, it))} onFocusItem={setFocus} />
+          {cardKind === 'system' && chosenItem && <>
+            <h3>Customize {chosenItem.name}</h3>
+            <SetupSlots slots={chosenItem.slots} bp={bp} value={k => slotValue(bp, step.id, k)} onChange={(k, v) => change(setSlot(bp, step.id, k, v))} />
+          </>}
+          {cardKind === 'ladder' && <SetupLadder bp={bp} onChange={change} />}
           <div className="row wrap">
             <button className="small" onClick={() => surprise(cardKind)}>Surprise me</button>
             <button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button>
           </div>
         </>}
 
-        {!cardKind && !['step.start', 'step.genre', 'step.review'].includes(step.id) && <div className="card inset">
+        {!cardKind && step.slots.length > 0 && <>
+          <SetupSlots slots={step.slots} bp={bp} value={k => slotValue(bp, step.id, k)} onChange={(k, v) => change(setSlot(bp, step.id, k, v))} />
+          <div className="row wrap"><button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button></div>
+        </>}
+
+        {!cardKind && !step.slots.length && !['step.start', 'step.genre', 'step.review'].includes(step.id) && <div className="card inset">
           <p>The choices for this step arrive in a later update. For now the planner will ask about it.</p>
           <button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button>
         </div>}

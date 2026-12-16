@@ -62,7 +62,53 @@
           "reincarnation",
           "regression"
         ]
-      }
+      },
+      "slots": [
+        {
+          "key": "crossover",
+          "label": "How the hero arrives",
+          "type": "select",
+          "options": [
+            "transported",
+            "reincarnated",
+            "transmigrated",
+            "summoned",
+            "villainess",
+            "regression",
+            "reverse",
+            "story-world"
+          ],
+          "labels": [
+            "Transported, body intact",
+            "Reincarnated: new body, old memories",
+            "Transmigrated into an existing body",
+            "Summoned hero or class summoning",
+            "Villainess / otome: doom flags to dodge",
+            "Regression: a second chance at their own life",
+            "Reverse isekai: something comes to our world",
+            "Into a novel or game they know"
+          ],
+          "aiFill": false
+        },
+        {
+          "key": "knowledge",
+          "label": "What the hero knows that others do not",
+          "type": "select",
+          "options": [
+            "modern",
+            "canon",
+            "future",
+            "nothing"
+          ],
+          "labels": [
+            "Modern knowledge",
+            "The plot of the story or game",
+            "The future of this world",
+            "Nothing special"
+          ],
+          "aiFill": true
+        }
+      ]
     },
     {
       "id": "step.realms",
@@ -76,7 +122,47 @@
         "fact": "tags",
         "op": "contains",
         "value": "cultivation"
-      }
+      },
+      "slots": [
+        {
+          "key": "subtype",
+          "label": "Kind of cultivation story",
+          "type": "select",
+          "options": [
+            "path",
+            "empire",
+            "honghuang",
+            "incense",
+            "clan",
+            "farming"
+          ],
+          "labels": [
+            "Cultivation path: one climber, many realms",
+            "Empire building",
+            "Honghuang: cosmic dao and ancient gods",
+            "Incense godhood: power from worshippers",
+            "Clan: the family is the hero",
+            "Farming, cautious or simulator: slow and local"
+          ],
+          "aiFill": false
+        },
+        {
+          "key": "belongs",
+          "label": "Who the hero belongs to",
+          "type": "select",
+          "options": [
+            "sect",
+            "clan",
+            "lone"
+          ],
+          "labels": [
+            "A sect",
+            "A clan",
+            "No one: a lone cultivator"
+          ],
+          "aiFill": false
+        }
+      ]
     },
     {
       "id": "step.romance",
@@ -102,7 +188,79 @@
             "value": 0
           }
         ]
-      }
+      },
+      "slots": [
+        {
+          "key": "romance.heat",
+          "label": "Heat",
+          "type": "select",
+          "options": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "labels": [
+            "0: no romance",
+            "1: sweet, closed door",
+            "2: mild, kissing",
+            "3: sensual, open door with euphemism",
+            "4: steamy, explicit scenes (adults only)",
+            "5: erotic, 18+ (adults only)"
+          ],
+          "aiFill": false
+        },
+        {
+          "key": "romance.promise",
+          "label": "What the ending promises",
+          "type": "select",
+          "options": [
+            "hea",
+            "hfn",
+            "open",
+            "none"
+          ],
+          "labels": [
+            "Happily ever after",
+            "Happy for now",
+            "Deferred across the series",
+            "No promise"
+          ],
+          "aiFill": false
+        },
+        {
+          "key": "cast.ages",
+          "label": "Ages of the romantic leads",
+          "type": "select",
+          "options": [
+            "adult",
+            "teen",
+            "mixed"
+          ],
+          "labels": [
+            "Adults",
+            "Teenagers",
+            "Mixed"
+          ],
+          "aiFill": false
+        },
+        {
+          "key": "track",
+          "label": "Romance beats",
+          "type": "select",
+          "options": [
+            "beats",
+            "free"
+          ],
+          "labels": [
+            "Follow the romance beats (meet, resist, fall, break, return)",
+            "No fixed beats"
+          ],
+          "aiFill": true
+        }
+      ]
     },
     {
       "id": "step.case",
@@ -119,7 +277,39 @@
           "mystery",
           "horror"
         ]
-      }
+      },
+      "slots": [
+        {
+          "key": "cadence",
+          "label": "How cases work",
+          "type": "select",
+          "options": [
+            "per-arc",
+            "meta"
+          ],
+          "labels": [
+            "One case per arc",
+            "One mystery across the whole story"
+          ],
+          "aiFill": false
+        },
+        {
+          "key": "cost",
+          "label": "What investigating costs",
+          "type": "select",
+          "options": [
+            "sanity",
+            "identity",
+            "none"
+          ],
+          "labels": [
+            "Sanity",
+            "Identity: the hero becomes someone else",
+            "Nothing lasting"
+          ],
+          "aiFill": false
+        }
+      ]
     },
     {
       "id": "step.stakes",
@@ -133,7 +323,39 @@
         "fact": "tags",
         "op": "contains",
         "value": "cozy"
-      }
+      },
+      "slots": [
+        {
+          "key": "ceiling",
+          "label": "How high the stakes go",
+          "type": "select",
+          "options": [
+            "personal",
+            "community",
+            "regional"
+          ],
+          "labels": [
+            "Personal: a friendship, a shop, a garden",
+            "Community: the village or the guild",
+            "Regional, but never the end of the world"
+          ],
+          "aiFill": false
+        },
+        {
+          "key": "shape",
+          "label": "How the story is shaped",
+          "type": "select",
+          "options": [
+            "episodic",
+            "seasonal"
+          ],
+          "labels": [
+            "Episodic: a small story each time",
+            "Seasonal: arcs that follow the year"
+          ],
+          "aiFill": false
+        }
+      ]
     },
     {
       "id": "step.ladder",
