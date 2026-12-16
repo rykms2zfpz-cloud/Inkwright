@@ -1,4 +1,4 @@
-# Next session: Story Setup Wizard PR A9 (structure and arcs with drag and drop). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
+# Next session: Story Setup Wizard PR A10 (universe, length and pacing, warnings panel). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -49,8 +49,15 @@
   region, focus follows), sets caps and costs; edits keep `fromTemplate` and set `customized`. Heat 4–5 and
   teen/mixed leads lock each other out in the UI (R21 stays as the rule). An automatic size now follows the main
   genre until the author picks one (`length.auto`). The romance step only shows for romance genres (pack C).
-- **Next: PR A9** (`@dnd-kit/react` 0.5.4 exact, approved; `SetupArcs.jsx`, `structures.json` from §9.7,
-  `reorder`/`lengthBar` in `src/storySetup.js`; `move()` exists already). Then A10 (universe, length, warnings), A11 (apply).
+- **Done: PR A9**: `@dnd-kit/react` 0.5.4 (exact; in the wizard chunk, about 140 kB with the wizard; start-up
+  unchanged). `structures.json` (10 structures from §9.7; Serial Arc Engine is the default from 1M words, Three-Act
+  below; structure scores follow the length). `SetupArcs.jsx`: add arcs from the library (recommended first), rename,
+  words, remove; reorder by drag handle, Move up/down, Move to…, Alt+↑/↓; the live region names the new position; the
+  focus follows the arc. Length bar with 25/50/75% marks; a placement band per arc and a chip when an arc sits far from
+  where it usually goes (`lengthBar` matches the rule facts). E2E: keyboard-only reorder and a mouse drag.
+- **Next: PR A10** (universe step with worlds/regions/floors; length step: words, chapter words, volumes, and the
+  length tier's suggested settings, arcs and `deep`; warnings persist when dismissed; "Show fixes" applies a card.
+  E2E: 10M+ and Single city → R1 → pick Layered realms from the fixes → R1 gone). Then A11 (apply to the planner).
 - Author answers of 2026-12-16: Voice Lab = private use + reminder + verbatim-copy check; psychology profiles for
   every main character; race assets = route left to the agent → local open image-to-3D starting mesh + Blender +
   Unreal Skeletal Mesh import (ADR 061 when built).

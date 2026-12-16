@@ -6,7 +6,7 @@ const ref = it => ({ id: it.id, version: it.version });
 const clone = (/** @type {any} */ x) => structuredClone(x);
 
 /** Where a step's choice lives in the Blueprint (null: the step has no single-card pick yet). */
-export const SLOT_OF = { system: 'picks', ladder: 'ladder', universe: 'universe', length: 'length' };
+export const SLOT_OF = { system: 'picks', ladder: 'ladder', universe: 'universe', length: 'length', structure: 'structure' };
 
 /**
  * The step ids the author can walk through, in order, and where `id` sits among them.
@@ -40,6 +40,7 @@ export function toggleGenre(bp, it, max = 3) {
 /** The template id chosen for a step, or null. @param {any} bp @param {string} kind @param {string} step */
 export function chosen(bp, kind, step) {
   if (kind === 'length') return bp.length.tier || null;
+  if (kind === 'structure') return bp.structure?.id || null;
   if (kind === 'ladder' || kind === 'universe') return bp[kind]?.fromTemplate?.id || null;
   return bp.picks.find((/** @type {any} */ p) => p.step === step)?.items[0]?.fromTemplate?.id || null;
 }
@@ -54,7 +55,8 @@ export function pick(bp, step, it) {
   if (it.kind === 'ladder') return { ...out, ladder: { fromTemplate: from, tiers: clone(it.tiers), cap: it.cap, costs: '' } };
   if (it.kind === 'universe') return { ...out, universe: { fromTemplate: from, worlds: it.worlds, regions: it.regions, floors: 0, note: '' } };
   if (it.kind === 'length') return { ...out, length: sized(bp.length, it) };
-  if (it.kind === 'arc') return { ...out, arcs: [...bp.arcs, { uid: `${it.id}-${bp.arcs.length + 1}`, fromTemplate: from, name: it.name, words: it.words.typical, note: '' }] };
+  if (it.kind === 'structure') return { ...out, structure: from };
+  if (it.kind === 'arc') return { ...out, arcs: [...bp.arcs, { uid: freeUid(bp.arcs, it.id), fromTemplate: from, name: it.name, words: it.words.typical, note: '' }] };
   const values = (it.slots || []).filter((/** @type {any} */ s) => s.default !== undefined).map((/** @type {any} */ s) => ({ key: s.key, value: Array.isArray(s.default) ? s.default.join(', ') : String(s.default) }));
   return { ...out, picks: [...bp.picks.filter((/** @type {any} */ p) => p.step !== step), { step, items: [{ fromTemplate: from, values, mode: 'chosen' }] }] };
 }
@@ -89,6 +91,12 @@ export function preselect(bp, step, scores, byId) {
       continue;
     }
     if (chosen(next, kind, step.id)) continue;
+    if (kind === 'structure') {
+      // long stories default to the Serial Arc Engine, shorter ones to Three-Act (§6)
+      const def = byId.get(next.length.words >= 1000000 ? 'structure.serial-engine' : 'structure.three-act');
+      if (def) next = pick(next, step.id, def);
+      continue;
+    }
     const top = (scores[kind] || []).find(s => s.recommended);
     if (top && byId.get(top.id)) next = pick(next, step.id, byId.get(top.id));
   }
@@ -178,4 +186,48 @@ export function move(/** @type {any[]} */ list, /** @type {number} */ from, /** 
 export function editLadder(bp, patch) {
   if (!bp.ladder) return bp;
   return { ...bp, ladder: { ...bp.ladder, ...patch, customized: true } };
+}
+
+/** An arc uid not used yet: the template id and the lowest free number. @param {any[]} arcs @param {string} id */
+function freeUid(arcs, id) {
+  const used = new Set(arcs.map(a => a.uid));
+  let n = 1;
+  while (used.has(`${id}-${n}`)) n++;
+  return `${id}-${n}`;
+}
+
+/** Changes one arc (name, words, note). @param {any} bp @param {string} uid @param {any} patch */
+export function editArc(bp, uid, patch) {
+  return { ...bp, arcs: bp.arcs.map((/** @type {any} */ a) => (a.uid === uid ? { ...a, ...patch } : a)) };
+}
+export function removeArc(/** @type {any} */ bp, /** @type {string} */ uid) {
+  return { ...bp, arcs: bp.arcs.filter((/** @type {any} */ a) => a.uid !== uid) };
+}
+/** Moves an arc; the sentence is what the live region announces. @param {any} bp @param {number} from @param {number} to */
+export function reorder(bp, from, to) {
+  const t = Math.max(0, Math.min(bp.arcs.length - 1, to));
+  if (from === t || !bp.arcs[from]) return { bp, said: '' };
+  return { bp: { ...bp, arcs: move(bp.arcs, from, t) }, said: `${bp.arcs[from].name} moved to position ${t + 1} of ${bp.arcs.length}` };
+}
+
+/**
+ * The length bar: each arc as a segment of the larger of target and sum, the quarter marks of the target, and the
+ * arcs that sit far from where they usually go (same test as the rule facts: more than a quarter off, unless the arc
+ * repeats or may sit anywhere).
+ * @param {any} bp @param {Map<string, any>} byId
+ */
+export function lengthBar(bp, byId) {
+  const target = bp.length.words;
+  const total = bp.arcs.reduce((/** @type {number} */ n, /** @type {any} */ a) => n + a.words, 0);
+  const scale = Math.max(target, total) || 1;
+  let at = 0;
+  const segments = bp.arcs.map((/** @type {any} */ a) => {
+    const from = at / scale; at += a.words;
+    const t = byId.get(a.fromTemplate?.id);
+    const mid = total ? (at - a.words / 2) / total : 0;
+    const anywhere = !t?.placement || t.repeatable || t.placement.to - t.placement.from >= 0.8;
+    return { uid: a.uid, name: a.name, from, to: at / scale, placement: t?.placement || null,
+      misplaced: !anywhere && Math.abs(mid - t.placement.typical) > 0.25, at: mid };
+  });
+  return { total, target, ratio: target ? total / target : 0, segments, marks: [0.25, 0.5, 0.75].map(m => (m * target) / scale) };
 }

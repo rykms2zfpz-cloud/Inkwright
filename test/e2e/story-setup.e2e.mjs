@@ -139,3 +139,51 @@ test('story setup: the rail follows the genres; the System dial and the ladder t
     await page.screenshot({ path: 'test-results/story-setup-ladder.png' });
   } finally { await app.close(); }
 });
+
+test('story setup arcs: structure follows the size; keyboard-only reorder, Move to…, and a mouse drag', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  const card = (/** @type {import('@playwright/test').Locator} */ where, /** @type {string} */ name) => where.locator('.setup-card', { has: page.locator('b', { hasText: new RegExp(`^${name}$`) }) });
+  const file = path.join(novel, '.margin', 'inkwright', 'blueprint.json');
+  const names = () => fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).arcs.map((/** @type {any} */ a) => a.name) : [];
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' });
+    await sheet.getByRole('button', { name: 'Guided setup (recommended)' }).click();
+    await card(sheet.getByRole('group', { name: /Genres, up to 3/ }), 'LitRPG').click();
+    await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Structure and arcs/ }).click();
+    await expect(card(sheet, 'Serial Arc Engine')).toHaveAttribute('aria-checked', 'true');   // 2M words: the serial default
+
+    const add = sheet.getByLabel('Add an arc');
+    for (const a of ['arc.tutorial', 'arc.tournament', 'arc.raid']) {
+      await add.selectOption(a);
+      await sheet.getByRole('button', { name: 'Add', exact: true }).click();
+    }
+    await expect.poll(names).toEqual(['Tutorial', 'Tournament', 'World boss / raid']);
+
+    // keyboard only: Alt+↓ on the first row's name moves Tutorial down; the focus stays on it
+    await sheet.getByRole('textbox', { name: 'Arc 1 name' }).focus();
+    await page.keyboard.press('Alt+ArrowDown');
+    await expect(sheet.getByText('Tutorial moved to position 2 of 3')).toBeAttached();
+    await expect(sheet.getByRole('textbox', { name: 'Arc 2 name' })).toBeFocused();
+    await expect(sheet.getByRole('textbox', { name: 'Arc 2 name' })).toHaveValue('Tutorial');
+    await expect(sheet.locator('.arc-row').nth(1).locator('.badge.unusual')).toHaveText(/Usually near 2%/);
+    await sheet.getByLabel('Move World boss / raid to position').selectOption({ label: 'Position 1' });
+    await expect.poll(names).toEqual(['World boss / raid', 'Tournament', 'Tutorial']);
+    await expect(sheet.getByText('World boss / raid moved to position 1 of 3')).toBeAttached();
+
+    // a mouse drag on the handle: Tutorial from the bottom to the top
+    const handle = sheet.getByRole('button', { name: 'Drag Tutorial' });
+    const top = await sheet.locator('.arc-row').first().boundingBox();
+    const h = await handle.boundingBox();
+    await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+    await page.mouse.down();
+    for (let i = 1; i <= 12; i++) await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2 - ((h.y - top.y + 8) * i) / 12);
+    await page.mouse.up();
+    await expect.poll(names).toEqual(['Tutorial', 'World boss / raid', 'Tournament']);
+    await expect(sheet.getByRole('textbox', { name: 'Arc 1 name' })).toHaveValue('Tutorial');
+    await expect(sheet.getByRole('img', { name: /Arcs add up to 400k of 2M words \(20%\)/ })).toBeVisible();
+    await page.screenshot({ path: 'test-results/story-setup-arcs.png' });
+  } finally { await app.close(); }
+});

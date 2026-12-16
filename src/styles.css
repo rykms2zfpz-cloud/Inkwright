@@ -828,3 +828,15 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .setup-slots fieldset label.check { margin: 0; color: var(--ink); }
 .setup-ladder ol { margin: 0 0 8px; padding-left: 22px; display: grid; gap: 4px; }
 .setup-ladder li .grow { flex: 1; }
+.length-bar { position: relative; height: 18px; border-radius: 4px; background: var(--panel2); border: 1px solid var(--line); overflow: hidden; }
+.length-bar .seg { position: absolute; top: 0; bottom: 0; border-right: 1px solid var(--panel); }
+.length-bar .s0 { background: var(--accent); } .length-bar .s1 { background: var(--accent2); } .length-bar .s2 { background: var(--ok); } .length-bar .s3 { background: var(--muted); }
+.length-bar .mark { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: .55; }
+.arc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.arc-row { display: flex; gap: 6px; align-items: center; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.arc-row.dragging { opacity: .6; box-shadow: var(--shadow); }
+.arc-row .handle { cursor: grab; } .arc-row .pos { width: 20px; text-align: right; color: var(--muted); font-size: 14px; }
+.arc-row .grow { flex: 1; min-width: 120px; } .arc-row .words { width: 110px; } .arc-row .move-to { width: auto; }
+.arc-row .band { position: relative; width: 80px; height: 10px; background: var(--panel2); border-radius: 3px; flex: none; }
+.arc-row .band i { position: absolute; top: 0; bottom: 0; background: var(--line); border-radius: 3px; }
+.arc-row .band b { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
