@@ -733,6 +733,7 @@ const Blueprint = z.looseObject({
   unresolved: z.array(z.string()).default([]),
   dismissed: z.array(SetupId).default([]),
   spark: z.string().default(''),
+  filled: z.array(z.string()).default([]),     // titles of the Story Bible fields the wizard filled when it was applied (A11)
 });
 
 module.exports = {

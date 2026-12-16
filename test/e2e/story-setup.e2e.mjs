@@ -235,3 +235,33 @@ test('story setup advice: 10M+ in a single city warns (R1); dismissing persists;
     await page.screenshot({ path: 'test-results/story-setup-length.png' });
   } finally { await app.close(); }
 });
+
+test('story setup apply (A11): What the AI sees, then Start planning seeds the empty Story Bible fields and marks it applied', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' });
+    await sheet.getByRole('button', { name: 'Quick start: genre and size only' }).click();
+    await sheet.getByRole('group', { name: /Genres, up to 3/ }).locator('.setup-card', { has: page.locator('b', { hasText: /^LitRPG$/ }) }).click();
+    await sheet.getByRole('button', { name: /^Continue to / }).click();
+    await sheet.getByText('What the AI sees').click();
+    await expect(sheet.locator('.ai-sees pre').first()).toContainText('STORY BLUEPRINT (the author chose this in the setup wizard');
+    await expect(sheet.locator('.ai-sees')).toContainText(/about \d+ tokens for Claude \(limit 2,500\)/);
+    await page.evaluate(() => document.documentElement.classList.remove('mica'));
+    await page.evaluate(AXE);
+    const found = await page.evaluate(() => window.axe.run('.ai-sees', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }).then(r => r.violations.map(v => `${v.id}: ${v.nodes[0]?.target}`)));
+    expect(found).toEqual([]);
+    await sheet.getByRole('button', { name: 'Start planning' }).click();
+    await expect(sheet).toBeHidden();
+    const setup = JSON.parse(fs.readFileSync(path.join(novel, '.margin', 'setup.json'), 'utf8'));
+    expect(setup.values['core.genre']).toMatch(/^LitRPG/);
+    expect(setup.values['plan.length']).toBeTruthy();
+    expect(setup.genres).toBeUndefined();
+    const bp = JSON.parse(fs.readFileSync(path.join(novel, '.margin', 'inkwright', 'blueprint.json'), 'utf8'));
+    expect(bp.status).toBe('applied');
+    expect(bp.filled).toContain('Genre');
+    expect(fs.readFileSync(path.join(novel, 'Story Bible.md'), 'utf8')).toContain('LitRPG');
+  } finally { await app.close(); }
+});

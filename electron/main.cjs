@@ -786,13 +786,33 @@ const api = {
 
   // planning
   'plan.state': () => plannerState(),
-  'plan.start': ({ spark, deep, adopt }) => {
+  'plan.start': ({ spark, deep, adopt, blueprint: fromSetup }) => {
     const n = need();
     if (!n.load('setup.json', null) || adopt) n.store('setup.json', planner.fresh(n.title(), { spark: spark || '', deep: !!deep, adopted: !!adopt || n.chapters().length > 0, chapterOffset: n.chapters().length }));
     if (adopt) return plannerTurn(planner.adoptMessage(n)).snapshot();
+    // Story Setup Wizard (ADR 057): seed the empty fields from the Blueprint, write the documents, mark it applied
+    if (fromSetup) {
+      const b = require('./core/blueprint.cjs');
+      const { blueprint } = b.load(n);
+      if (blueprint) {
+        const s = n.load('setup.json');
+        const filled = b.applySeeds(s, b.seeds(blueprint, storySetupLibrary()), planner);
+        n.store('setup.json', s);
+        planner.writeDocs(n, s);
+        planner.syncRoadmap(n, s);
+        b.save(n, { ...blueprint, status: 'applied', filled, spark: spark ?? blueprint.spark }, storySetupLibrary());
+      }
+    }
     return plannerState();
   },
-  'plan.answer': (picked, comment) => { const n = need(); const s = n.load('setup.json'); const m = planner.answerAction(s, picked, comment); n.store('setup.json', s); return plannerTurn(m).snapshot(); },
+  'plan.answer': (picked, comment) => {
+    const n = need(); const s = n.load('setup.json');
+    // the first answer starts the session: an applied Blueprint goes along with it
+    const b = require('./core/blueprint.cjs');
+    const bp = s.card?.first ? b.load(n).blueprint : null;
+    const m = planner.answerAction(s, picked, comment, bp?.status === 'applied' ? b.startBlock(bp, storySetupLibrary()) : '');
+    n.store('setup.json', s); return plannerTurn(m).snapshot();
+  },
   'plan.action': action => plannerTurn(action).snapshot(),   // [MORE] / [YOU DECIDE] / [FILL] / [JUMP] topic / [REVIEW]
   'plan.setField': (key, value) => { const n = need(); const s = n.load('setup.json'); s.values[key] = value; if (!value) delete s.values[key]; s.edited = [...new Set([...(s.edited || []), key])]; s.reviewed = false; n.store('setup.json', s); planner.writeDocs(n, s); return plannerState(); },
   'plan.setEntry': (list, name, fields, rename) => { const n = need(); const s = n.load('setup.json'); planner.upsert(s, list, name, rename, fields); s.edited = [...new Set([...(s.edited || []), `${list}:${rename || name}`])]; s.reviewed = false; n.store('setup.json', s); planner.writeDocs(n, s); planner.syncRoadmap(n, s); return plannerState(); },
@@ -1151,6 +1171,13 @@ const api = {
   'blueprint.get': () => { const b = require('./core/blueprint.cjs'); return { ...b.load(need()), fresh: b.fresh(storySetupLibrary()) }; },
   'blueprint.save': (/** @type {any} */ bp) => require('./core/blueprint.cjs').save(need(), bp, storySetupLibrary()),
   'blueprint.check': (/** @type {any} */ bp, /** @type {string[]} */ touched) => require('./core/blueprint.cjs').check(bp, storySetupLibrary(), Array.isArray(touched) ? touched : []),
+  // "What the AI sees" on the review step: the planner's section for both backends and the [START] block
+  'blueprint.preview': (/** @type {any} */ bp) => {
+    const b = require('./core/blueprint.cjs'); const lib = storySetupLibrary();
+    const r = require('./builders/schemas.cjs').Blueprint.safeParse(bp);
+    if (!r.success) throw new Error('The story setup is not complete enough to preview yet.');
+    return { claude: b.compile(r.data, lib, { audience: 'claude' }), local: b.compile(r.data, lib, { audience: 'local' }), start: b.startBlock(r.data, lib, []), seeds: b.seeds(r.data, lib) };
+  },
   'cast.save': (/** @type {any} */ sheet) => require('./builders/sheets.cjs').save(need(), sheet, templateLibrary()),
   'cast.delete': (/** @type {string} */ id) => require('./builders/sheets.cjs').remove(need(), id),
   'cast.preview': (/** @type {any} */ sheet, /** @type {number | null} */ chapter) => require('./builders/sheets.cjs').preview(need(), sheet, chapter == null ? null : Number(chapter), templateLibrary()),

@@ -73,3 +73,6 @@ The research left eight points unverified. Checked in the repo on 2026-12-16:
   step, Q2 dnd-kit install, Q3 data PRs over 400 lines, Q4 global vs per-novel author templates, Q5 adopt flow /
   edit after start, Q6 seed timing, Q7 narrowing genre modules, Q8 token budgets and the daily local model, Q9 UI
   language, Q10 M14b heading scheme, Q11 heat ≥ 4 with teen casts, Q12 the E2E fixture novel.
+- A11 (seeds): every catalog key the seeds target exists (core.genre, core.mode, world.system, world.progression,
+  world.cosmology, plan.length, plan.volumes, plan.arcCount, plan.powerScale; lists arcs, tiers, rules, tracked), so
+  none were dropped. The Blueprint reaches the planner only once it is ; a draft never changes a prompt.

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { call } from '../api.js';
 import { summary } from '../storySetup.js';
 
 const SEVERITY = { conflict: 'Must fix', warn: 'Worth a look', info: 'Tip' };
@@ -48,7 +49,27 @@ export default function SetupReview({ bp, byId, onSpark, onStart, onRestore, bus
       {bp.unresolved.length > 0 && <p className="small">Left to the brainstorm: {bp.unresolved.map((/** @type {string} */ s) => s.replace(/^step\./, '')).join(', ')}.</p>}
       {bp.dismissed.length > 0 && <p className="small">You dismissed {bp.dismissed.length} piece{bp.dismissed.length === 1 ? '' : 's'} of advice. <button className="link small" onClick={onRestore}>Bring it back</button></p>}
       <label>Your idea (optional)<textarea rows={5} value={bp.spark} onChange={e => onSpark(e.target.value)} /></label>
+      <AiSees bp={bp} />
       <button className="primary" disabled={busy} onClick={onStart}>Start planning</button>
     </div>
+  );
+}
+
+/** "What the AI sees": the planner's Blueprint section and the first message, with their size in tokens. @param {{ bp: any }} props */
+function AiSees({ bp }) {
+  const [p, setP] = useState(/** @type {any} */ (null));
+  const [err, setErr] = useState('');
+  return (
+    <details className="ai-sees" onToggle={e => { if (/** @type {HTMLDetailsElement} */ (e.currentTarget).open) call('blueprint.preview', bp).then(setP, x => setErr(x.message)); }}>
+      <summary>What the AI sees</summary>
+      {err && <p className="warn small">{err}</p>}
+      {p && <>
+        <p className="small muted">Planner instructions: about {p.claude.tokens} tokens for Claude (limit 2,500), {p.local.tokens} for a local model (limit 900){p.local.dropped.length ? `; the local model misses ${p.local.dropped.length} lower-priority line(s)` : ''}. These fill empty Story Bible fields: {Object.keys(p.seeds.values).length} field(s) and {Object.keys(p.seeds.lists).length} list(s).</p>
+        <h3>First message to the planner</h3>
+        <pre className="small">{p.start}</pre>
+        <h3>Planner instructions</h3>
+        <pre className="small">{p.claude.text}</pre>
+      </>}
+    </details>
   );
 }

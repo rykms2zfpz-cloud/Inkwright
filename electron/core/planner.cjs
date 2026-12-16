@@ -33,7 +33,8 @@ const adoptedMode = `planning a novel that is already partly written. The writte
 
 const completeMode = `COMPLETE SERIES PLAN: the author wants most of the novel planned before writing — a long serial that must not drift over millions of words. Work like a showrunner: fix the scale (length, arcs, budget) first; settle the ending and the load-bearing beats before the middle and plan backwards from them; decide the truth of every mystery before its clues and put each clue in an arc before the reveal; give the antagonist a hidden plan that runs offscreen on its own timeline; fix the whole power scale and its ceiling now (controlled escalation — each arc one step bigger, climaxes about different things); plan deaths, exits and betrayals so they can be foreshadowed; give every arc its own antagonist, question, new world element and consequence. Name what may flex. Ask in arc numbers ("Arc 3") so the order can be checked.`;
 
-function system(s) {
+/** @param {any} s @param {string} [extra] the STORY BLUEPRINT section (Story Setup Wizard, ADR 057), if any */
+function system(s, extra = '') {
   return `You are the author's brainstorming partner inside Inkwright, ${s.adopted ? adoptedMode : 'planning a new novel before any chapter is written.'} Talk like a sharp, warm co-writer sitting next to them: react to what they said, notice consequences and connections, push back honestly when an idea is weak or contradicts something, get excited only when it's earned. Then pose the next decision. The app turns your JSON into cards and fills the documents itself, so be brief.
 
 Reply ONLY with JSON matching the schema:
@@ -51,7 +52,7 @@ Reply ONLY with JSON matching the schema:
 How to work: one decision per card. Follow the app's [OPEN] list: finish the current topic's open items, then move to the next topic in order. Settle each topic with as few cards as possible (combine small related fields, offer a sensible genre default the author can accept with one click). Develop each main character on its own cards. Never contradict decided facts. Keep it the author's story: offer, don't impose. Write in the author's language.
 Names: build them from each culture's sound rules; mix plain names, nicknames, bynames, patronymics. Never use ${K.bannedNames.join(', ')}; no apostrophe names. Plain words in bible text, never: ${K.bannedWords.join(', ')}.
 
-App messages: [START] (title + the author's idea, or a request to pitch premises), [ANSWER] (picked options and/or comment), [MORE] (same question, fresh different options, same:true), [YOU DECIDE] (choose the best option yourself, set it, explain in react), [FILL] (draft ALL open items of the current topic from what's decided, set/add them, tell the author in react to check them, then the next card), [EDITED] (the author changed values by hand — accept them as canon), [JUMP] (continue with that topic), [REVIEW] (everything required is decided: do a full coherence review — see below), [FINE-TUNE] (findings of the final check against the Writer's Reference).
+App messages: [START] (title + the author's idea, or a request to pitch premises), [ANSWER] (picked options and/or comment), [MORE] (same question, fresh different options, same:true), [YOU DECIDE] (choose the best option yourself, set it, explain in react), [FILL] (draft ALL open items of the current topic from what's decided, set/add them, tell the author in react to check them, then the next card), [EDITED] (the author changed values by hand — accept them as canon), [JUMP] (continue with that topic), [REVIEW] (everything required is decided: do a full coherence review — see below), [FINE-TUNE] (findings of the final check against the Writer's Reference). A STORY BLUEPRINT block (in [START] and at the end of these instructions) holds what the author already chose in the setup wizard: build on it, refine the fields it filled, and don't ask those questions again unless the author reopens them.
 
 Coherence is the point of this session: the plan must become a system with firm rules and objectives that can't drift while writing.
 - [ISSUES] lists problems the app's checks found (⛔ blocking, ⚠ warning). Deal with the FIRST one on your next card before anything else: explain it in problem, offer concrete fixes as options (for a ⚠ warning, one option may be to keep it knowingly). Fix it via set/add once the author answers.
@@ -64,7 +65,10 @@ ${s.deep ? completeMode + '\n\n' : ''}Genre modules (add the fields of every mod
 ${K.genreModules()}
 
 Topics in order, with field keys and lists:
-${catalog.compact(!!s.deep)}`;
+${catalog.compact(!!s.deep)}${extra ? `
+
+STORY BLUEPRINT (the author chose this in the setup wizard; treat it as decided unless the author changes it):
+${extra}` : ''}`;
 }
 
 // ---------- state ----------
@@ -218,7 +222,7 @@ async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: 
   if (backend === 'claude' && fresh) s.sessionID = crypto.randomUUID();
   s.started = true;
   novel.store('setup.json', s);
-  const sys = system(s);
+  const sys = system(s, require('./blueprint.cjs').section(novel, backend === 'claude' ? 'claude' : 'local'));
   const ask = async (session) => {
     if (backend === 'claude') return llm.complete({ guard: { purpose: 'plan.turn' }, system: sys, prompt: msg, schema, kind: 'plan', session, signal, cwd: novel.dir });
     const history = (s.turns || []).slice(-12);
@@ -259,7 +263,8 @@ async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: 
 }
 
 /** The author picked options on the card and/or wrote something. */
-function answerAction(s, picked, comment) {
+/** @param {any} s @param {number[]} picked @param {string} comment @param {string} [extra] the Blueprint block for [START] */
+function answerAction(s, picked, comment, extra = '') {
   const c = s.card || {};
   const chosen = (picked || []).map(i => c.options?.[i]).filter(Boolean);
   const t = String(comment || '').trim();
@@ -267,8 +272,8 @@ function answerAction(s, picked, comment) {
     if (!chosen.length || t) s.spark = t;
     s.pendingQuestion = c.question; s.pendingAnswer = chosen.length ? chosen.map(o => o.title).join(', ') + (t ? '\n' + t : '') : t;
     return s.spark
-      ? `[START] Title: ${s.title}\nTHE AUTHOR'S IDEA (the starting point; keep everything they said and build on it): ${s.spark}`
-      : `[START] Title: ${s.title}\nThe author has no idea yet. Pitch four very different, concrete premises for a web novel (each a distinct genre and reader payout), recommended first.`;
+      ? `[START] Title: ${s.title}\nTHE AUTHOR'S IDEA (the starting point; keep everything they said and build on it): ${s.spark}${extra ? `\n\n${extra}` : ''}`
+      : `[START] Title: ${s.title}\nThe author has no idea yet. Pitch four very different, concrete premises for a web novel (each a distinct genre and reader payout), recommended first.${extra ? ` They must fit the blueprint below.\n\n${extra}` : ''}`;
   }
   s.pendingQuestion = c.question;
   s.pendingAnswer = [chosen.map(o => o.title).join(' + '), t].filter(Boolean).join('\n');
