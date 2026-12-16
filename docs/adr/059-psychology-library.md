@@ -1,0 +1,32 @@
+# ADR 059: Cast psychology library: real vs fiction, advisory realism checks
+
+- Date: 2026-12-16
+- Status: accepted (Part B of docs/HANDOFF-BUILDERS.md; the author asked for profiles for all main characters)
+
+## Context
+The author wants every main character to have a profile complete enough to portray them: how they think, speak,
+react under stress, love and change. It should use real psychology and fiction-only types (yandere, tsundere …), and
+say when a combination would not appear together in reality, without forbidding it.
+
+## Decision
+- The library is `resources/templates/psychology.json`, a strict, versioned part of the builder library (ADR 049):
+  `templates.loadAll` validates it with `PsychItem` and `crossCheck` checks its references.
+- Kinds: `dimension` (0–100 sliders: Big Five, HEXACO honesty-humility, affective and cognitive empathy kept apart,
+  and story dimensions), `trait` (research traits, Dark Tetrad), `condition` (clinical, B2), `fiction` (B3),
+  `attachment`, `defence`, `stress`.
+- `realism` says what an item is: `clinical`, `research-trait`, `folk` or `fiction`. Only fiction types may be
+  `fiction`, and they must name real analogues, which must themselves be real.
+- Items are written as what a reader would see (behaviour, speech, body), plus inner experience, stress,
+  relationships, strengths (every type has some), realistic growth and common misconceptions. Descriptions are
+  rough, plain English and never a diagnosis.
+- Research items cite a source. Dimensions describe their low and high ends.
+- Plausibility checks (`conflicts[].when`) use the Story Setup condition language and evaluator (ADR 057) on psych
+  facts only (`psych.*`, `age`, `cause`). They are advisory: the author may keep any combination, and a supernatural
+  cause downgrades warnings to info (B3).
+- B1 ships part 1 (48 items: 15 dimensions, 16 traits, 4 attachment styles, 9 defences, 4 stress responses).
+  Clinical conditions (B2), fiction types and cross-item rules (B3), the Psychology tab (B4) and the profile output
+  (B5) follow.
+
+## Consequences
+- One evaluator serves both the wizard and the cast checks.
+- The library is data: it can grow without code changes and is checked on every load.

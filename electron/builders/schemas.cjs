@@ -582,21 +582,6 @@ const WorldNode = z.looseObject({
 });
 
 /** Every template file kind and its schema, so the loader and the test can validate by `kind`. */
-const TEMPLATE_KINDS = {
-  stats: StatsFile,
-  traits: TraitsFile,
-  parts: PartsFile,
-  anatomy: AnatomyFile,
-  races: RacesFile,
-  'power-systems': PowerSystemsFile,
-  skills: SkillsFile,
-  laws: LawsFile,
-  cosmologies: CosmologiesFile,
-  space: SpaceFile,
-  population: PopulationFile,
-  hooks: HooksFile,
-  outfits: OutfitsFile,
-};
 
 // ---------------------------------------------------------------------------------------------------------------
 // Story Setup Wizard library (ADR 057): resources/story-setup/*.json, strict like the templates above. Ids may use
@@ -737,6 +722,58 @@ const Blueprint = z.looseObject({
   filled: z.array(z.string()).default([]),     // titles of the Story Bible fields the wizard filled when it was applied (A11)
 });
 
+// ---------------------------------------------------------------------------------------------------------------
+// Cast psychology library (Part B, ADR 059): resources/templates/psychology.json. Real traits and conditions are
+// described by what a reader would SEE (behaviour, speech, body), never as diagnoses; fiction-only types name their
+// closest real patterns. Plausibility checks are advisory and use the Story Setup condition language (Cond).
+const PSYCH_KINDS = /** @type {const} */ (['dimension', 'trait', 'condition', 'fiction', 'attachment', 'defence', 'stress']);
+const Line = z.string().min(1).max(240);
+const PsychItem = z.strictObject({
+  id: Id, version: z.number().int().min(1),
+  kind: z.enum(PSYCH_KINDS),
+  name: z.string().min(1).max(60), aka: z.array(z.string()).default([]),
+  realism: z.enum(['clinical', 'research-trait', 'folk', 'fiction']),     // what kind of thing it is
+  summary: z.string().min(10).max(200),
+  behaviour: z.array(Line).min(3),            // what you SEE them do: observable, plain English
+  inner: z.array(Line).default([]),           // how it feels from inside (POV chapters)
+  speech: z.array(Line).default([]),          // dialogue patterns, word choice, rhythm
+  body: z.array(Line).default([]),            // body language, habits
+  underStress: z.array(Line).default([]),
+  inRelationships: z.array(Line).default([]),
+  strengths: z.array(Line).default([]),       // every type gets real strengths, not only flaws
+  growth: z.array(Line).default([]),          // realistic change over a story; what does NOT change quickly
+  misconceptions: z.array(Line).default([]),  // common wrong portrayals to avoid
+  portrayalNotes: z.string().max(600).default(''),
+  onset: z.string().max(200).optional(),
+  low: z.string().max(200).optional(),        // dimensions: what the low end looks like on the page
+  high: z.string().max(200).optional(),       // dimensions: what the high end looks like on the page
+  dims: z.array(z.strictObject({ dim: Id, lean: z.enum(['low', 'mid', 'high']) })).default([]),
+  // advisory checks: `when` is a condition on psych facts (psych.ids, psych.dims.<id>, age …), evaluated like the
+  // Story Setup rules; `why` is the one- or two-sentence reason the author reads
+  conflicts: z.array(z.strictObject({ when: Cond, severity: z.enum(['info', 'warn']), why: z.string().min(10).max(300) })).default([]),
+  realAnalogues: z.array(Id).default([]),     // fiction types: the closest real patterns
+  evidence: Evidence, sources: z.array(Source).default([]),
+  ai: Ai,
+});
+const PsychologyFile = z.strictObject({ kind: z.literal('psychology'), libraryVersion: z.number().int().min(1), items: z.array(PsychItem) });
+
+const TEMPLATE_KINDS = {
+  stats: StatsFile,
+  traits: TraitsFile,
+  parts: PartsFile,
+  anatomy: AnatomyFile,
+  races: RacesFile,
+  'power-systems': PowerSystemsFile,
+  skills: SkillsFile,
+  laws: LawsFile,
+  cosmologies: CosmologiesFile,
+  space: SpaceFile,
+  population: PopulationFile,
+  hooks: HooksFile,
+  outfits: OutfitsFile,
+  psychology: PsychologyFile,
+};
+
 module.exports = {
   SetupId, StoryItem, StoryStep, StoryRule, Cond, StoryItemsFile, StoryStepsFile, StoryRulesFile, Blueprint,
   STORY_ITEM_KINDS, STORY_FILE_KINDS,
@@ -745,5 +782,5 @@ module.exports = {
   CosmologiesFile, SpaceFile, PopulationFile, HooksFile, OutfitsFile,
   Trait, Race, Overlay, RacePart, Organ, ManaLayout, PowerSystem, Skill, Law, Cosmology, Biome, SettlementTier,
   Polity, Organization, Hook, Outfit, CharacterSheet, WorldNode, Ancestry, SkillState,
-  TEMPLATE_KINDS,
+  TEMPLATE_KINDS, PsychItem, PsychologyFile, PSYCH_KINDS,
 };
