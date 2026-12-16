@@ -79,3 +79,4 @@ The research left eight points unverified. Checked in the repo on 2026-12-16:
 - A12 (brainstorm): the setup reaches card prompts only as inspiration, like the decisions; setup rules reach only
   the post-hoc label step, so cards are never shaped by them (ADR 009 stays intact). A test checks every rule message
   against every card prompt.
+- Q4 answered (16 Dec): author templates are shared by all novels; the decisions stay per novel (ADR 058).

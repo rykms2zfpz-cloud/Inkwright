@@ -305,3 +305,48 @@ test('story setup people (A15): hero, villain, wanted and avoided tropes; Show a
     await expect(sheet.locator('.setup-review dl')).toContainText('Tropes to avoidHarem, Face-slapping');   // in the order they were picked
   } finally { await app.close(); }
 });
+
+test('templates (A16): a System saved as my template is offered in a second novel made with "Create and set up my story"', async () => {
+  const card = (/** @type {import('@playwright/test').Locator} */ where, /** @type {string} */ name) => where.locator('.setup-card', { has: where.page().locator('b', { hasText: new RegExp(`^${name}$`) }) });
+  const novel = emptyNovel();
+  const first = await launch({ novel, width: 1600, height: 1000 });
+  const ud = first.userData;
+  try {
+    const page = first.page;
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' });
+    await sheet.getByRole('button', { name: 'Guided setup (recommended)' }).click();
+    await card(sheet.getByRole('group', { name: /Genres, up to 3/ }), 'LitRPG').click();
+    await sheet.getByRole('button', { name: 'Continue to Your System' }).click();
+    await card(sheet, 'VRMMO game world').click();
+    await sheet.getByLabel('How visible are the numbers?').selectOption('light');
+    await sheet.getByLabel('Template name').fill('My light VRMMO');
+    await sheet.getByRole('button', { name: 'Save as my template' }).click();
+    const mine = card(sheet, 'My light VRMMO');
+    await expect(mine).toHaveAttribute('aria-checked', 'true');
+    await expect(mine.locator('.badge.mine')).toHaveText('Mine');
+    const tpl = JSON.parse(fs.readFileSync(path.join(ud, 'story-setup', 'templates.json'), 'utf8'));
+    expect(tpl.items.map((/** @type {any} */ x) => [x.id, x.slots.find((/** @type {any} */ s) => s.key === 'crunch').default])).toEqual([['mine.system.my-light-vrmmo', 'light']]);
+    expect(fs.existsSync(path.join(novel, '.margin', 'inkwright', 'templates.json'))).toBe(false);   // templates are not novel data
+  } finally { await first.app.close(); }
+
+  // the same profile, a new novel from the Library: the setup opens at once and offers the template
+  const second = await launch({ userData: ud, width: 1600, height: 1000 });
+  try {
+    const page = second.page;
+    await page.locator('.nav').getByRole('button', { name: 'Library', exact: true }).click();
+    await page.getByRole('button', { name: /^(New novel|Start a new novel)$/ }).first().click();
+    await page.getByLabel(/Working title/).fill('Second book');
+    await page.getByLabel(/Your idea, if you have one/).fill('A tower that eats its climbers.');
+    await page.getByRole('button', { name: 'Create and set up my story' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' });
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('button', { name: 'Guided setup (recommended)' }).click();
+    await card(sheet.getByRole('group', { name: /Genres, up to 3/ }), 'LitRPG').click();
+    await sheet.getByRole('button', { name: 'Continue to Your System' }).click();
+    await expect(card(sheet, 'My light VRMMO').locator('.badge.mine')).toHaveText('Mine');
+    await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Review/ }).click();
+    await expect(sheet.getByRole('textbox').last()).toHaveValue('A tower that eats its climbers.');   // the idea came along
+  } finally { await second.app.close(); }
+});

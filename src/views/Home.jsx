@@ -18,8 +18,13 @@ export default function Home({ ctx, onOpen, onTour }) {
 
   const open = dir => call('library.open', dir).then(onOpen).catch(e => notify(e.message, 'error'));
   const openFolder = async () => { const d = await call('dialog.folder', 'Open a novel folder (Markdown chapters, or a Margin novel)'); if (d) open(d); };
-  const create = async () => {
-    try { onOpen(await call('library.create', { title: title.trim(), spark, deep })); } catch (e) { notify(e.message, 'error'); }
+  // setup: the new novel opens in the Planner with the Story Setup Wizard (ADR 057); the idea goes into its Blueprint
+  const create = async (setup = false) => {
+    try {
+      const info = await call('library.create', { title: title.trim(), spark, deep, setup });
+      if (setup) sessionStorage.setItem('plan.setup', '1');
+      onOpen(info, setup ? 'plan' : undefined);
+    } catch (e) { notify(e.message, 'error'); }
   };
 
   const rename = async () => {
@@ -63,11 +68,11 @@ export default function Home({ ctx, onOpen, onTour }) {
         {creating && (
           <section className="card">
             <h2>New novel</h2>
-            <label>Working title (optional, you can change it later)<input placeholder="Untitled novel" autoFocus value={title} onChange={e => setTitle(e.target.value)} onKeyDown={e => e.key === 'Enter' && create()} /></label>
+            <label>Working title (optional, you can change it later)<input placeholder="Untitled novel" autoFocus value={title} onChange={e => setTitle(e.target.value)} onKeyDown={e => e.key === 'Enter' && create(true)} /></label>
             <label>Your idea, if you have one (a sentence or a page; or leave empty and get pitched premises)<textarea rows={5} value={spark} onChange={e => setSpark(e.target.value)} /></label>
             <label className="check"><input type="checkbox" checked={deep} onChange={e => setDeep(e.target.checked)} /> Plan the complete series before writing (for long serials: ending, all arcs, mysteries and power scale settled up front)</label>
             <p className="muted">Saved in {settings.novelsFolder} <a href="#" onClick={async e => { e.preventDefault(); const d = await call('dialog.folder', 'Where should new novels go?'); if (d) saveSettings({ novelsFolder: d }); }}>change</a></p>
-            <div className="row"><button className="primary" onClick={create}>Create and start planning</button><button onClick={() => setCreating(false)}>Cancel</button></div>
+            <div className="row wrap"><button className="primary" onClick={() => create(true)}>Create and set up my story</button><button onClick={() => create(false)}>Create and start planning</button><button onClick={() => setCreating(false)}>Cancel</button></div>
           </section>
         )}
 

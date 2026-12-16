@@ -52,8 +52,9 @@ export function chosen(bp, kind, step) {
 export function pick(bp, step, it) {
   const from = ref(it);
   const out = { ...bp, unresolved: bp.unresolved.filter((/** @type {string} */ u) => u !== step) };
-  if (it.kind === 'ladder') return { ...out, ladder: { fromTemplate: from, tiers: clone(it.tiers), cap: it.cap, costs: '' } };
-  if (it.kind === 'universe') return { ...out, universe: { fromTemplate: from, worlds: it.worlds, regions: it.regions, floors: 0, note: '' } };
+  const def = (/** @type {string} */ k) => it.slots?.find((/** @type {any} */ x) => x.key === k)?.default;   // the author's templates keep their own values here
+  if (it.kind === 'ladder') return { ...out, ladder: { fromTemplate: from, tiers: clone(it.tiers), cap: it.cap, costs: String(def('costs') ?? '') } };
+  if (it.kind === 'universe') return { ...out, universe: { fromTemplate: from, worlds: it.worlds, regions: it.regions, floors: Number(def('floors') ?? 0) || 0, note: '' } };
   if (it.kind === 'length') return { ...out, length: sized(bp.length, it) };
   if (it.kind === 'structure') return { ...out, structure: from };
   if (it.kind === 'arc') return { ...out, arcs: [...bp.arcs, { uid: freeUid(bp.arcs, it.id), fromTemplate: from, name: it.name, words: it.words.typical, note: '' }] };
@@ -312,4 +313,46 @@ export function shortList(items, scores, selected, min = 9) {
   const keep = new Set(items.filter(it => (score.get(it.id) ?? 0) > 0 || selected.includes(it.id)).map(it => it.id));
   for (const it of [...items].sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0))) { if (keep.size >= min) break; keep.add(it.id); }
   return items.filter(it => keep.has(it.id));
+}
+
+// ---------- the author's own templates (A16, ADR 058: shared by all novels) ----------
+/** Card kinds that can be saved as a template (the ones with editable parts). */
+export const TEMPLATE_KINDS = ['system', 'ladder', 'universe'];
+const slugOf = (/** @type {string} */ t) => t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'template';
+
+/**
+ * A template from what the author made of the chosen card on this step: the card with the author's values as its
+ * defaults (System dials, ladder tiers / cap / costs, universe size). Main validates it and sets the version.
+ * @param {any} bp @param {string} kind @param {string} step @param {Map<string, any>} byId @param {string} name
+ */
+export function templateFrom(bp, kind, step, byId, name) {
+  const base = byId.get(chosen(bp, kind, step));
+  if (!base || !TEMPLATE_KINDS.includes(kind)) return null;
+  const title = String(name || '').trim().slice(0, 60) || `My ${base.name}`.slice(0, 60);
+  const { source: _s, version: _v, ...copy } = base;
+  /** @type {Record<string, any>} */ const values = {};
+  if (kind === 'system') for (const sl of base.slots || []) { const v = slotValue(bp, step, sl.key); if (v !== '') values[sl.key] = sl.type === 'multiselect' ? v.split(/\s*,\s*/).filter(Boolean) : v; }
+  if (kind === 'ladder') Object.assign(values, { tierNames: bp.ladder.tiers.map((/** @type {any} */ t) => t.name), cap: bp.ladder.cap, costs: bp.ladder.costs });
+  if (kind === 'universe') Object.assign(values, { worlds: bp.universe.worlds, regions: bp.universe.regions, floors: bp.universe.floors });
+  const slots = (base.slots || []).map((/** @type {any} */ sl) => (sl.key in values && values[sl.key] !== '' ? { ...sl, default: values[sl.key] } : sl));
+  return {
+    ...copy, id: `mine.${kind}.${slugOf(title)}`, name: title, details: `Your template, based on "${base.name}". ${base.details || ''}`.trim().slice(0, 1500), slots,
+    ...(kind === 'ladder' ? { tiers: clone(bp.ladder.tiers), cap: ['hard', 'soft', 'open'].includes(bp.ladder.cap) ? bp.ladder.cap : base.cap } : {}),
+    ...(kind === 'universe' ? { worlds: Math.max(1, bp.universe.worlds), regions: Math.max(1, bp.universe.regions) } : {}),
+  };
+}
+
+/** Marks updated cards as seen: their references move to the new version (the Blueprint's own values stay). @param {any} bp @param {{ id: string, to: number }[]} updated */
+export function acceptUpdates(bp, updated) {
+  const to = new Map(updated.map(u => [u.id, u.to]));
+  const bump = (/** @type {any} */ r) => (r && to.has(r.id) ? { ...r, version: to.get(r.id) } : r);
+  return {
+    ...bp, genres: bp.genres.map((/** @type {any} */ g) => ({ ...g, fromTemplate: bump(g.fromTemplate) })),
+    picks: bp.picks.map((/** @type {any} */ p) => ({ ...p, items: p.items.map((/** @type {any} */ i) => ({ ...i, fromTemplate: bump(i.fromTemplate) })) })),
+    ladder: bp.ladder && { ...bp.ladder, fromTemplate: bump(bp.ladder.fromTemplate) }, structure: bump(bp.structure),
+    universe: bp.universe && { ...bp.universe, fromTemplate: bump(bp.universe.fromTemplate) },
+    arcs: bp.arcs.map((/** @type {any} */ a) => ({ ...a, fromTemplate: bump(a.fromTemplate) })),
+    people: bp.people.map((/** @type {any} */ p) => ({ ...p, fromTemplate: bump(p.fromTemplate) })),
+    tropes: bp.tropes.map((/** @type {any} */ t) => ({ ...t, fromTemplate: bump(t.fromTemplate) })),
+  };
 }

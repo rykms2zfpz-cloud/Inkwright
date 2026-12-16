@@ -5,7 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { StoryItemsFile, StoryStepsFile, StoryRulesFile, STORY_FILE_KINDS } = require('../builders/schemas.cjs');
+const { StoryItem, StoryItemsFile, StoryStepsFile, StoryRulesFile, STORY_FILE_KINDS } = require('../builders/schemas.cjs');
 const catalog = require('./catalog.cjs');
 
 const DEFAULT_DIR = path.join(__dirname, '..', '..', 'resources', 'story-setup');
@@ -149,4 +149,77 @@ function crossCheck(items, steps, rules, fileOf, links) {
   return out;
 }
 
-module.exports = { load, crossCheck, canonical, DEFAULT_DIR, BP_FIELDS };
+// ---------- the author's own templates (PR A16, ADR 058): shared by all novels, in <userData>/story-setup/ ----------
+// The decisions (the Blueprint) stay per novel; a template is only the starting point the author can pick again.
+const USER_FILE = path.join('story-setup', 'templates.json');
+/** Kinds an author can save as their own template: the cards with editable parts. */
+const USER_KINDS = ['system', 'ladder', 'universe'];
+
+/**
+ * The author's own templates from `<userData>/story-setup/templates.json`. A damaged file is moved aside (never
+ * deleted); an invalid entry is skipped and reported. @param {string} userData @returns {{ items: any[], problems: string[] }}
+ */
+function loadUser(userData) {
+  const file = path.join(userData, USER_FILE);
+  if (!fs.existsSync(file)) return { items: [], problems: [] };
+  let raw;
+  try { raw = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {
+    const aside = `${file}.corrupt-${new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '')}`;
+    fs.renameSync(file, aside);
+    return { items: [], problems: [`Your templates file was damaged. It was moved aside to ${path.basename(aside)} and nothing was deleted.`] };
+  }
+  /** @type {any[]} */ const items = [];
+  /** @type {string[]} */ const problems = [];
+  for (const it of Array.isArray(raw?.items) ? raw.items : []) {
+    const r = StoryItem.safeParse(it);
+    if (r.success && r.data.source === 'user' && USER_KINDS.includes(r.data.kind)) items.push(r.data);
+    else problems.push(`Template "${it?.name || it?.id || '?'}" could not be read and is skipped.`);
+  }
+  return { items, problems };
+}
+
+/** Writes the templates file through a temporary file, so a crash never leaves half a file. @param {string} userData @param {any[]} items */
+function writeUser(userData, items) {
+  const file = path.join(userData, USER_FILE);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(`${file}.tmp`, JSON.stringify({ version: 1, items }, null, 2));
+  fs.renameSync(`${file}.tmp`, file);
+}
+
+/**
+ * The library with the author's templates added ("Mine"). The hash stays the shipped library's, so Blueprints don't
+ * count a template change as a library update. @param {any} lib @param {any[]} user
+ */
+function withUser(lib, user) {
+  if (!user.length) return lib;
+  const items = [...lib.items, ...user.filter(u => !lib.byId.has(u.id))];
+  /** @type {Record<string, any[]>} */ const byKind = {};
+  for (const it of items) (byKind[it.kind] ||= []).push(it);
+  return { ...lib, items, byId: new Map(items.map(it => [it.id, it])), byKind };
+}
+
+/**
+ * Saves (or updates) one of the author's templates. Ids start with "mine."; saving again raises the version, so a
+ * Blueprint that used the old one shows "Template updated". @param {string} userData @param {any} item @param {any} lib shipped library
+ */
+function saveUser(userData, item, lib) {
+  const id = String(item?.id || '');
+  if (!id.startsWith('mine.') || lib.byId.has(id)) throw new Error('A template id must start with "mine." and not be a library id.');
+  const { items } = loadUser(userData);
+  const old = items.find(x => x.id === id);
+  const r = StoryItem.safeParse({ ...item, source: 'user', version: old ? old.version + 1 : 1 });
+  if (!r.success || !USER_KINDS.includes(r.data.kind)) {
+    const i = r.success ? null : r.error.issues[0];
+    throw new Error(`The template could not be saved${i ? `: ${i.path.join('.')} (${i.message})` : ': only a System, a power ladder or a universe can be a template'}.`);
+  }
+  writeUser(userData, [...items.filter(x => x.id !== id), r.data]);
+  return r.data;
+}
+
+/** Deletes one of the author's templates (Blueprints keep what they copied from it). @param {string} userData @param {string} id */
+function removeUser(userData, id) {
+  const { items } = loadUser(userData);
+  writeUser(userData, items.filter(x => x.id !== id));
+}
+
+module.exports = { load, crossCheck, canonical, DEFAULT_DIR, BP_FIELDS, USER_FILE, USER_KINDS, loadUser, withUser, saveUser, removeUser };

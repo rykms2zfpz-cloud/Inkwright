@@ -43,6 +43,7 @@ export default function SetupCards({ label, items, scores, selected, multi = fal
             </div>
             <p>{it.summary}</p>
             <div className="setup-badges">
+              {it.source === 'user' && <span className="badge mine">Mine</span>}
               {s?.recommended && <span className="badge rec">Recommended</span>}
               {s?.unusual && !s?.conflicts?.length && <span className="badge unusual">Unusual combo</span>}
               {s?.conflicts?.map((/** @type {string} */ c) => <span key={c} className="badge conflict">{c}</span>)}

@@ -646,6 +646,7 @@ const itemBase = {
   excludes: z.array(z.string()).default([]),
   affinity: z.array(z.strictObject({ tag: z.string(), weight: z.number().min(-3).max(3) })).default([]),
   links: Links.optional(),
+  source: z.enum(['library', 'user']).optional(),     // "user": the author's own template, saved in the novel (A16, ADR 058)
   seeds: z.array(z.strictObject({ field: z.string(), text: z.string().max(600) })).default([]),          // catalog fields
   listSeeds: z.array(z.strictObject({ list: z.string(), fields: z.array(KV) })).default([]),              // catalog lists
   slots: z.array(Slot).default([]),
