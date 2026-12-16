@@ -2,263 +2,28 @@
   "kind": "rule",
   "libraryVersion": 1,
   "items": [
-    {
-      "id": "rule.r1-10m-one-world",
-      "version": 1,
-      "evidence": "research",
-      "sources": [
-        {
-          "title": "TV Tropes: Xianxia",
-          "url": "https://www.tvtropes.org/pmwiki/pmwiki.php/Main/Xianxia"
-        },
-        {
-          "title": "The Wandering Inn (EverybodyWiki)",
-          "url": "https://en.everybodywiki.com/The_Wandering_Inn"
-        },
-        {
-          "title": "Longest SFF novels 2025 (Wertzone)",
-          "url": "https://thewertzone.blogspot.com/2025/01/the-longest-sff-novels-of-all-time-2025.html?amp=1&m=1"
-        }
-      ],
-      "severity": "warn",
-      "when": {
-        "all": [
-          {
-            "fact": "length.words",
-            "op": "gte",
-            "value": 10000000
-          },
-          {
-            "fact": "universe.worlds",
-            "op": "lt",
-            "value": 4
-          },
-          {
-            "any": [
-              {
-                "fact": "universe.regions",
-                "op": "lt",
-                "value": 4
-              },
-              {
-                "fact": "pov.count",
-                "op": "lte",
-                "value": 1
-              }
-            ]
-          }
-        ]
-      },
-      "message": "10M+ words rarely stay in one world unless it has 4+ distinct regions and several POVs.",
-      "why": "Long serials keep growth meaningful with fresh baselines: realm resets (xianxia) or continent-scale breadth with an ensemble (The Wandering Inn, ~14M words, five continents).",
-      "topics": [
-        "scale",
-        "world",
-        "places"
-      ]
-    },
-    {
-      "id": "rule.r2-settings-by-length",
-      "version": 1,
-      "evidence": "proposal",
-      "sources": [],
-      "severity": "info",
-      "when": {
-        "all": [
-          {
-            "fact": "length.words",
-            "op": "gte",
-            "value": 3000000
-          },
-          {
-            "fact": "universe.worlds",
-            "op": "lt",
-            "value": 2
-          },
-          {
-            "fact": "universe.regions",
-            "op": "lt",
-            "value": 2
-          },
-          {
-            "fact": "arcs.expansions",
-            "op": "lt",
-            "value": 1
-          }
-        ]
-      },
-      "message": "3M+ words usually need 2–4 major settings or one planned expansion.",
-      "why": "Measured mega-serials change setting every 15–30% of their length or deepen an existing one.",
-      "topics": [
-        "scale",
-        "spine"
-      ]
-    },
-    {
-      "id": "rule.r3-ladder-too-short",
-      "version": 1,
-      "evidence": "research",
-      "sources": [
-        {
-          "title": "Author's library measurement, Dec 2026"
-        }
-      ],
-      "severity": "warn",
-      "when": {
-        "all": [
-          {
-            "fact": "length.words",
-            "op": "gte",
-            "value": 3000000
-          },
-          {
-            "fact": "ladder.tiers",
-            "op": "lte",
-            "value": 5
-          },
-          {
-            "fact": "arcs.expansions",
-            "op": "lt",
-            "value": 1
-          }
-        ]
-      },
-      "message": "A 5-tier ladder runs out long before 3M words unless realms reset.",
-      "why": "About one major tier per 300k–700k words (LotM ~275k per Sequence, Shadow Slave ~650k per rank); resets every 2–4 tiers keep stakes.",
-      "topics": [
-        "power",
-        "scale"
-      ]
-    },
-    {
-      "id": "rule.r4-ladder-too-big",
-      "version": 1,
-      "evidence": "convention",
-      "sources": [],
-      "severity": "warn",
-      "when": {
-        "all": [
-          {
-            "fact": "length.words",
-            "op": "lt",
-            "value": 1000000
-          },
-          {
-            "fact": "ladder.id",
-            "op": "in",
-            "value": [
-              "ladder.xianxia",
-              "ladder.grade-bands",
-              "ladder.daoist-lineage"
-            ]
-          }
-        ]
-      },
-      "message": "This ladder needs about 1M+ words to pay off.",
-      "why": "Crunchy grade systems and realm ladders reach their upper tiers only in long serials.",
-      "topics": [
-        "power"
-      ]
-    },
-    {
-      "id": "rule.r5-arc-words-off",
-      "version": 1,
-      "evidence": "proposal",
-      "sources": [],
-      "severity": "warn",
-      "when": {
-        "fact": "arcs.wordsOff",
-        "op": "gt",
-        "value": 0.25
-      },
-      "message": "Your arcs add up to a length far from your target.",
-      "why": "Arc estimates more than 25% above or below the target usually mean rushed or padded arcs.",
-      "topics": [
-        "spine",
-        "scale"
-      ]
-    },
-    {
-      "id": "rule.r6-arc-count-short",
-      "version": 1,
-      "evidence": "proposal",
-      "sources": [],
-      "severity": "info",
-      "when": {
-        "all": [
-          {
-            "fact": "length.words",
-            "op": "lt",
-            "value": 500000
-          },
-          {
-            "fact": "arcs.count",
-            "op": "gt",
-            "value": 6
-          }
-        ]
-      },
-      "message": "Many arcs for this length; they may feel rushed.",
-      "why": "Under 500k words most stories run 3–6 arcs.",
-      "topics": [
-        "spine"
-      ]
-    },
-    {
-      "id": "rule.r7-deep-auto",
-      "version": 1,
-      "evidence": "proposal",
-      "sources": [],
-      "severity": "auto",
-      "when": {
-        "fact": "length.words",
-        "op": "gte",
-        "value": 400000
-      },
-      "message": "Planning the complete series is switched on for this length.",
-      "why": "Series-length stories need the deep planning topics (scale, power, endgame).",
-      "topics": [],
-      "set": [
-        {
-          "key": "deep",
-          "value": "true"
-        }
-      ]
-    },
-    {
-      "id": "rule.r8-stagnant-setting",
-      "version": 1,
-      "evidence": "proposal",
-      "sources": [],
-      "severity": "warn",
-      "when": {
-        "all": [
-          {
-            "fact": "universe.scope",
-            "op": "in",
-            "value": [
-              "city",
-              "academy"
-            ]
-          },
-          {
-            "fact": "length.words",
-            "op": "gte",
-            "value": 2000000
-          },
-          {
-            "fact": "arcs.expansions",
-            "op": "lt",
-            "value": 1
-          }
-        ]
-      },
-      "message": "A single city or academy past ~2M words needs a scope change or a deepening reveal.",
-      "why": "Academy series that run long widen into the world (Mage Errant); depth genres reveal deeper layers instead.",
-      "topics": [
-        "scale",
-        "places"
-      ]
-    }
+    {"id":"rule.r1-10m-one-world","version":1,"evidence":"research","sources":[{"title":"TV Tropes: Xianxia","url":"https://www.tvtropes.org/pmwiki/pmwiki.php/Main/Xianxia"},{"title":"The Wandering Inn (EverybodyWiki)","url":"https://en.everybodywiki.com/The_Wandering_Inn"},{"title":"Longest SFF novels 2025 (Wertzone)","url":"https://thewertzone.blogspot.com/2025/01/the-longest-sff-novels-of-all-time-2025.html?amp=1&m=1"}],"severity":"warn","when":{"all":[{"fact":"length.words","op":"gte","value":10000000},{"fact":"universe.worlds","op":"lt","value":4},{"any":[{"fact":"universe.regions","op":"lt","value":4},{"fact":"pov.count","op":"lte","value":1}]}]},"message":"10M+ words rarely stay in one world unless it has 4+ distinct regions and several POVs.","why":"Long serials keep growth meaningful with fresh baselines: realm resets (xianxia) or continent-scale breadth with an ensemble (The Wandering Inn, ~14M words, five continents).","topics":["scale","world","places"],"suggest":["universe.realms","universe.multiverse","universe.planet"]},
+    {"id":"rule.r2-settings-by-length","version":1,"evidence":"proposal","sources":[],"severity":"info","when":{"all":[{"fact":"length.words","op":"gte","value":3000000},{"fact":"universe.worlds","op":"lt","value":2},{"fact":"universe.regions","op":"lt","value":2},{"fact":"arcs.expansions","op":"lt","value":1}]},"message":"3M+ words usually need 2–4 major settings or one planned expansion.","why":"Measured mega-serials change setting every 15–30% of their length or deepen an existing one.","topics":["scale","spine"],"suggest":["arc.new-region","arc.ascension"]},
+    {"id":"rule.r3-ladder-too-short","version":1,"evidence":"research","sources":[{"title":"Author's library measurement, Dec 2026"}],"severity":"warn","when":{"all":[{"fact":"length.words","op":"gte","value":3000000},{"fact":"ladder.tiers","op":"lte","value":5},{"fact":"arcs.expansions","op":"lt","value":1}]},"message":"A 5-tier ladder runs out long before 3M words unless realms reset.","why":"About one major tier per 300k–700k words (LotM ~275k per Sequence, Shadow Slave ~650k per rank); resets every 2–4 tiers keep stakes.","topics":["power","scale"],"suggest":["ladder.xianxia","ladder.late-layer","arc.ascension"]},
+    {"id":"rule.r4-ladder-too-big","version":1,"evidence":"convention","sources":[],"severity":"warn","when":{"all":[{"fact":"length.words","op":"lt","value":1000000},{"fact":"ladder.id","op":"in","value":["ladder.xianxia","ladder.grade-bands","ladder.daoist-lineage"]}]},"message":"This ladder needs about 1M+ words to pay off.","why":"Crunchy grade systems and realm ladders reach their upper tiers only in long serials.","topics":["power"],"suggest":["ladder.soft-cap","ladder.metal"]},
+    {"id":"rule.r5-arc-words-off","version":1,"evidence":"proposal","sources":[],"severity":"warn","when":{"fact":"arcs.wordsOff","op":"gt","value":0.25},"message":"Your arcs add up to a length far from your target.","why":"Arc estimates more than 25% above or below the target usually mean rushed or padded arcs.","topics":["spine","scale"]},
+    {"id":"rule.r6-arc-count-short","version":1,"evidence":"proposal","sources":[],"severity":"info","when":{"all":[{"fact":"length.words","op":"lt","value":500000},{"fact":"arcs.count","op":"gt","value":6}]},"message":"Many arcs for this length; they may feel rushed.","why":"Under 500k words most stories run 3–6 arcs.","topics":["spine"]},
+    {"id":"rule.r7-deep-auto","version":1,"evidence":"proposal","sources":[],"severity":"auto","when":{"fact":"length.words","op":"gte","value":400000},"message":"Planning the complete series is switched on for this length.","why":"Series-length stories need the deep planning topics (scale, power, endgame).","topics":[],"set":[{"key":"deep","value":"true"}]},
+    {"id":"rule.r8-stagnant-setting","version":1,"evidence":"proposal","sources":[],"severity":"warn","when":{"all":[{"fact":"universe.scope","op":"in","value":["city","academy"]},{"fact":"length.words","op":"gte","value":2000000},{"fact":"arcs.expansions","op":"lt","value":1}]},"message":"A single city or academy past ~2M words needs a scope change or a deepening reveal.","why":"Academy series that run long widen into the world (Mage Errant); depth genres reveal deeper layers instead.","topics":["scale","places"],"suggest":["arc.new-region"]},
+    {"id":"rule.r9-tower-floors","version":1,"evidence":"research","sources":[{"title":"Dungeon Crawler Carl floors explained","url":"https://booksofbrilliance.com/2026/11/26/dungeon-crawler-carl-floors-explained/"}],"severity":"warn","when":{"all":[{"fact":"universe.scope","op":"eq","value":"tower"},{"fact":"universe.floors","op":"eq","value":0}]},"message":"Set a floor count; it fixes your story length (~100k–250k words per floor).","why":"Tower stories budget by floor: Dungeon Crawler Carl covers one or two floors per book.","suggest":[],"topics":["scale","places"]},
+    {"id":"rule.r10-system-universe","version":1,"evidence":"convention","sources":[],"severity":"info","when":{"all":[{"fact":"system.id","op":"in","value":["system.integrated-multiverse","system.apocalypse"]},{"fact":"universe.scope","op":"in","value":["city","academy"]}]},"message":"A cosmic System usually needs a multiverse or tower to administer it.","why":"A System that integrates worlds implies more than one world; a single city or school leaves it with nothing to run.","suggest":["universe.multiverse","universe.tower"],"topics":["world","power"]},
+    {"id":"rule.r11-crunch-stat-light","version":1,"evidence":"research","sources":[{"title":"LitRPG vs Progression Fantasy","url":"https://booksofbrilliance.com/2026/10/26/litrpg-vs-progression-fantasy/"},{"title":"Writing Codidact: shedding mechanics","url":"https://writing.codidact.com/q/37797"}],"severity":"info","when":{"all":[{"fact":"genre.all","op":"contains","value":"genre.litrpg"},{"fact":"system.crunch","op":"eq","value":"light"}]},"message":"Readers expect visible numbers; consider labelling it progression fantasy.","why":"LitRPG means mechanics on the page; with almost no numbers the story reads as progression fantasy, and readers of each label expect different things.","suggest":["genre.progression"],"topics":["power","voice"]},
+    {"id":"rule.r12-shop-grimdark","version":1,"evidence":"convention","sources":[],"severity":"info","when":{"all":[{"fact":"system.id","op":"eq","value":"system.shop-gacha"},{"fact":"tags","op":"containsAny","value":["grimdark","hard-magic"]}]},"message":"Gacha/rebate systems clash with grimdark or hard-magic tone.","why":"Free rewards from a shop or lottery undercut costs that grimdark and hard magic depend on.","suggest":[],"topics":["power","core"]},
+    {"id":"rule.r13-vr-cultivation","version":1,"evidence":"convention","sources":[],"severity":"info","when":{"all":[{"fact":"system.id","op":"eq","value":"system.vrmmo"},{"fact":"tags","op":"contains","value":"cultivation"}]},"message":"VR game stakes sit oddly with cosmic ascension.","why":"A game can be logged out of; ascension asks for stakes that a game world has to justify.","suggest":[],"topics":["power","world"]},
+    {"id":"rule.r14-dungeon-travel","version":1,"evidence":"convention","sources":[],"severity":"info","when":{"all":[{"fact":"system.id","op":"eq","value":"system.dungeon-core"},{"fact":"arcs.ids","op":"containsAny","value":["arc.new-region","arc.multiverse"]}]},"message":"A dungeon MC can't travel; use defender POV interludes instead.","why":"A dungeon core is bound to its place; the world comes to it, so outside events reach the story through visitors and side POVs.","suggest":[],"topics":["spine","places"]},
+    {"id":"rule.r15-tutorial-late","version":1,"evidence":"research","sources":[{"title":"Author's library measurement, Dec 2026"}],"severity":"info","when":{"fact":"arcs.misplaced","op":"contains","value":"arc.tutorial"},"message":"The tutorial normally opens the story.","why":"A tutorial teaches the rules; placed late, readers meet the System without them.","suggest":[],"topics":["spine"]},
+    {"id":"rule.r16-multiverse-early","version":1,"evidence":"research","sources":[{"title":"The progression treadmill (Sarah Lin)","url":"https://lr.sudovanilla.org/r/ProgressionFantasy/comments/ff1i15/the_progression_treadmill_thoughts_on_a_potential"}],"severity":"info","when":{"fact":"arcs.misplaced","op":"contains","value":"arc.multiverse"},"message":"Expanding before the home world is resolved shrinks earlier stakes.","why":"Opening the multiverse too early makes the home world look small in hindsight, a common reader complaint.","suggest":[],"topics":["spine","scale"]},
+    {"id":"rule.r17-cast-large","version":1,"evidence":"proposal","sources":[],"severity":"warn","when":{"all":[{"fact":"pov.count","op":"eq","value":1},{"fact":"cast.recurring","op":"gte","value":50}]},"message":"Single POV with 50+ recurring characters; rotate the cast per setting.","why":"One viewpoint can follow only so many people; readers lose track unless the cast changes with the setting.","suggest":[],"topics":["cast"]},
+    {"id":"rule.r19-grimdark-cozy","version":1,"evidence":"convention","sources":[],"severity":"warn","when":{"all":[{"fact":"tags","op":"containsAny","value":["grimdark"]},{"fact":"tags","op":"containsAny","value":["cozy"]}]},"message":"Grimdark and cozy contradict unless the contrast is deliberate.","why":"Cozy promises low stakes and safety; grimdark promises the opposite. Mixed, readers of both feel cheated unless the contrast is the point.","suggest":[],"topics":["core"]},
+    {"id":"rule.r20-hea-death","version":1,"evidence":"convention","sources":[],"severity":"warn","when":{"all":[{"fact":"romance.promise","op":"eq","value":"hea"},{"fact":"ending.tone","op":"eq","value":"tragic"}]},"message":"A romance HEA promise conflicts with a tragic ending.","why":"Romance readers buy the happy ending; a tragic one breaks the genre promise.","suggest":[],"topics":["core","bonds","endgame"]},
+    {"id":"rule.r21-heat-minors","version":1,"evidence":"convention","sources":[],"severity":"conflict","when":{"all":[{"fact":"romance.heat","op":"gte","value":4},{"fact":"cast.ages","op":"in","value":["teen","mixed"]}]},"message":"Explicit heat with teen characters is not allowed.","why":"Inkwright never writes sexual content involving anyone under 18 (the minor-protection gate). Keep heat at 3 or lower, or make the romantic leads adults.","suggest":[],"topics":["cast","bonds","voice"]},
+    {"id":"rule.r22-harem-long","version":1,"evidence":"research","sources":[{"title":"TV Tropes: Xianxia","url":"https://www.tvtropes.org/pmwiki/pmwiki.php/Main/Xianxia"}],"severity":"info","when":{"all":[{"fact":"tags","op":"contains","value":"multiple-lovers"},{"fact":"length.words","op":"gte","value":3000000}]},"message":"Long harem stories need cast rotation and per-lover arcs.","why":"Many love interests over millions of words go flat unless each gets an arc and the group changes over time.","suggest":[],"topics":["cast","bonds"]},
+    {"id":"rule.r23-romance-mega","version":1,"evidence":"research","sources":[{"title":"Author's library measurement, Dec 2026"}],"severity":"info","when":{"all":[{"fact":"genre.primary","op":"eq","value":"genre.romantasy"},{"fact":"length.words","op":"gte","value":3000000}]},"message":"Romance-led stories usually end earlier (romance shelf median ~1.2M).","why":"Romance resolves when the couple commits; past that, the story needs another engine.","suggest":[],"topics":["scale","bonds"]},
+    {"id":"rule.r24-hardsf-cultivation","version":1,"evidence":"convention","sources":[],"severity":"info","when":{"all":[{"fact":"tags","op":"contains","value":"hard-sf"},{"fact":"tags","op":"contains","value":"cultivation"}]},"message":"Explain cultivation in tech terms (magitech) or soften the SF.","why":"Hard SF readers expect explanations; cultivation without one breaks that contract.","suggest":[],"topics":["world","power"]}
   ]
 }
