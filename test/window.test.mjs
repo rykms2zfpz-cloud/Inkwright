@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest';
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const { pickBounds, remember, displayKey, overlayFor, micaSupported, appUserModelId } = require('../electron/core/windowState.cjs');
+const { pickBounds, testDisplay, remember, displayKey, overlayFor, micaSupported, appUserModelId } = require('../electron/core/windowState.cjs');
 
 // The author's two monitors (HANDOFF NEXT-SESSION): ultrawide main at x 0, portrait to the left.
 const main = { bounds: { x: 0, y: 0, width: 3440, height: 1440 }, workArea: { x: 0, y: 0, width: 3440, height: 1392 }, scaleFactor: 1 };
@@ -12,6 +12,16 @@ const DEFAULT = { width: 1440, height: 920 };
 test('no saved state: the default size, centred on the primary monitor', () => {
   const b = pickBounds({}, [main, portrait], main, DEFAULT);
   expect(b).toEqual({ x: 1000, y: 236, width: 1440, height: 920, maximized: false });
+});
+
+test('E2E windows open on the second monitor unless told otherwise; one monitor means the primary', () => {
+  expect(testDisplay([main, portrait], main, undefined)).toBe(portrait);
+  expect(testDisplay([portrait, main], main, '')).toBe(portrait);
+  expect(testDisplay([main, portrait], main, 'primary')).toBe(main);
+  expect(testDisplay([main], main, undefined)).toBe(main);
+  const b = pickBounds(null, [portrait], portrait, DEFAULT);
+  expect(b.x).toBeGreaterThanOrEqual(-1080);
+  expect(b.x + b.width).toBeLessThanOrEqual(0);
 });
 
 test('bounds are remembered per display and the last display wins', () => {

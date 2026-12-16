@@ -50,6 +50,16 @@ function pickBounds(state, displays, primary, size) {
 }
 
 /**
+ * The monitor E2E test windows open on. The author runs them on the second monitor so the main one stays free;
+ * `INKWRIGHT_E2E_DISPLAY=primary` keeps them on the main one, and a PC with one monitor (CI) always uses it.
+ * @param {Display[]} displays @param {Display} primary @param {string | undefined} choice
+ */
+function testDisplay(displays, primary, choice) {
+  if (choice === 'primary') return primary;
+  return displays.find(d => displayKey(d) !== displayKey(primary)) || primary;
+}
+
+/**
  * The state after the window moved, resized or was maximized on a monitor.
  * @param {WindowState | null | undefined} state @param {Display} display @param {Rect} bounds @param {boolean} maximized
  * @returns {WindowState}
@@ -88,4 +98,4 @@ function micaSupported(platform, release) {
  */
 const appUserModelId = packaged => (packaged ? 'app.inkwright.desktop' : 'app.inkwright.dev');
 
-module.exports = { pickBounds, remember, displayKey, overlayFor, micaSupported, appUserModelId, TITLE_BAR };
+module.exports = { pickBounds, testDisplay, remember, displayKey, overlayFor, micaSupported, appUserModelId, TITLE_BAR };
