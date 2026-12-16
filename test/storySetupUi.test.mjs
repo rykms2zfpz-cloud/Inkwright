@@ -2,7 +2,7 @@
 import { test, expect } from 'vitest';
 import { createRequire } from 'node:module';
 import { nav, nextLabel, backLabel, toggleGenre, pick, chosen, leaveOpen, preselect, history, debounce, summary,
-  BP_FIELDS, slotValue, setSlot, lockedOption, move, editLadder } from '../src/storySetup.js';
+  BP_FIELDS, slotValue, setSlot, lockedOption, move, editLadder, reorder, lengthBar, editArc, removeArc } from '../src/storySetup.js';
 const require = createRequire(import.meta.url);
 const lib = require('../electron/core/storySetup.cjs').load();
 const blueprint = require('../electron/core/blueprint.cjs');
@@ -154,4 +154,40 @@ test('ladder edits keep fromTemplate, mark the copy, and never touch the library
   expect(it('ladder.metal').tiers[0].name).toBe('Iron');
   expect(editLadder(fresh(), { cap: 'soft' }).ladder).toBeNull();
   expect(blueprint.check(out, lib).facts['ladder.tiers']).toBe(6);
+});
+
+test('arcs: unique uids after removals, edits, removal, and reorder with the sentence the live region reads', () => {
+  let bp = fresh();
+  for (const id of ['arc.tutorial', 'arc.tournament', 'arc.tournament', 'arc.raid']) bp = pick(bp, 'step.arcs', it(id));
+  expect(bp.arcs.map(a => a.uid)).toEqual(['arc.tutorial-1', 'arc.tournament-1', 'arc.tournament-2', 'arc.raid-1']);
+  bp = pick(removeArc(bp, 'arc.tournament-1'), 'step.arcs', it('arc.tournament'));
+  expect(new Set(bp.arcs.map(a => a.uid)).size).toBe(4);
+  bp = editArc(bp, 'arc.raid-1', { name: 'The Sky Whale', words: 90000 });
+  expect(bp.arcs[2]).toMatchObject({ name: 'The Sky Whale', words: 90000, fromTemplate: { id: 'arc.raid' } });
+  const r = reorder(bp, 2, 0);
+  expect(r.bp.arcs.map(a => a.name)).toEqual(['The Sky Whale', 'Tutorial', 'Tournament', 'Tournament']);
+  expect(r.said).toBe('The Sky Whale moved to position 1 of 4');
+  expect(reorder(bp, 0, -5).said).toBe('');                         // already first: nothing happens
+  expect(reorder(bp, 0, 99).bp.arcs.at(-1).name).toBe('Tutorial');  // clamped to the end
+});
+
+test('length bar: segments, quarter marks of the target, and a late tutorial flagged', () => {
+  let bp = { ...fresh(), length: { ...fresh().length, words: 1000000 } };
+  for (const [id, w] of [['arc.time-skip', 100000], ['arc.first-dungeon', 400000], ['arc.tutorial', 500000]]) bp = editArc(pick(bp, 'step.arcs', it(id)), `${id}-1`, { words: w });
+  const bar = lengthBar(bp, lib.byId);
+  expect(bar).toMatchObject({ total: 1000000, target: 1000000, ratio: 1, marks: [0.25, 0.5, 0.75] });
+  expect(bar.segments.map(s => [s.from, s.to])).toEqual([[0, 0.1], [0.1, 0.5], [0.5, 1]]);
+  expect(bar.segments.map(s => s.misplaced)).toEqual([false, false, true]);   // time-skips may sit anywhere
+  // the client and the rule facts agree on what is misplaced
+  expect(blueprint.check(bp, lib).facts['arcs.misplaced']).toEqual(['arc.tutorial']);
+  const over = lengthBar(editArc(bp, 'arc.tutorial-1', { words: 1500000 }), lib.byId);
+  expect(over.ratio).toBe(2);
+  expect(over.marks).toEqual([0.125, 0.25, 0.375]);                // the target is half of the bar now
+});
+
+test('structure default follows the length: Serial Arc Engine from 1M words, Three-Act below', () => {
+  const arcsStep = lib.steps.find(s => s.id === 'step.arcs');
+  const def = (/** @type {number} */ words) => { const bp = { ...fresh(), length: { ...fresh().length, words } }; return preselect(bp, arcsStep, blueprint.check(bp, lib).scores, lib.byId).structure?.id; };
+  expect(def(2000000)).toBe('structure.serial-engine');
+  expect(def(120000)).toBe('structure.three-act');
 });

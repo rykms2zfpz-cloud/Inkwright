@@ -4,6 +4,7 @@ import SetupCards, { CardPreview } from './SetupCards.jsx';
 import SetupReview, { Warnings } from './SetupReview.jsx';
 import SetupSlots from './SetupSlots.jsx';
 import SetupLadder from './SetupLadder.jsx';
+import SetupArcs from './SetupArcs.jsx';
 import { SLOT_OF, backLabel, chosen, setSlot, slotValue, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre } from '../storySetup.js';
 
 const QUICK = ['step.start', 'step.genre', 'step.review'];
@@ -129,6 +130,7 @@ export default function StorySetup({ ctx, onClose, onStart }) {
             <SetupSlots slots={chosenItem.slots} bp={bp} value={k => slotValue(bp, step.id, k)} onChange={(k, v) => change(setSlot(bp, step.id, k, v))} />
           </>}
           {cardKind === 'ladder' && <SetupLadder bp={bp} onChange={change} />}
+          {step.id === 'step.arcs' && <><h3>Arcs, in story order</h3><SetupArcs bp={bp} byId={byId} arcs={kind('arc')} scores={scores.arc} onChange={change} /></>}
           <div className="row wrap">
             <button className="small" onClick={() => surprise(cardKind)}>Surprise me</button>
             <button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button>

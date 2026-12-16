@@ -153,3 +153,12 @@ test('property: facts never throw on a damaged Blueprint', () => {
   fc.assert(fc.property(fc.anything(), x => typeof R.facts(x, lib) === 'object'));
   fc.assert(fc.property(fc.record({ arcs: fc.oneof(fc.array(fc.anything()), fc.anything()), genres: fc.oneof(fc.array(fc.anything()), fc.anything()), picks: fc.oneof(fc.array(fc.anything()), fc.anything()), tropes: fc.anything(), people: fc.anything(), ladder: fc.anything(), universe: fc.anything(), length: fc.anything() }), x => typeof R.facts(x, lib) === 'object'));
 });
+
+test('structure scores follow the length: serial shapes lead from 1M words, standalone shapes below', () => {
+  const lib = storySetup.load();
+  const top = (/** @type {number} */ words) => R.scores(lib, 'structure', { 'length.words': words }).filter(s => s.recommended).map(s => s.id);
+  assert.equal(top(2000000)[0], 'structure.serial-engine');
+  assert.ok(!top(2000000).includes('structure.save-the-cat'));
+  assert.equal(top(120000)[0], 'structure.three-act');
+  assert.ok(!top(120000).includes('structure.serial-engine'));
+});

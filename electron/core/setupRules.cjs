@@ -149,6 +149,12 @@ function scores(lib, kind, f) {
     let score = it.affinity.reduce((/** @type {number} */ s, /** @type {any} */ a) => s + (tags.includes(a.tag) ? a.weight : 0), 0);
     if (it.genres.length && it.genres.some((/** @type {string} */ g) => genres.includes(g))) score += 2;
     if (words != null && it.words && (it.words.min != null || it.words.max != null)) score += (it.words.min ?? 0) <= words && words <= (it.words.max ?? Infinity) ? 2 : -2;
+    // structures fit by length: serial shapes from 1M words, standalone shapes below; the length default leads (§6)
+    if (kind === 'structure' && words != null) {
+      const long = words >= 1000000;
+      if (it.fit.includes(long ? 'serial' : 'standalone')) score += 2;
+      if (it.id === (long ? 'structure.serial-engine' : 'structure.three-act')) score += 1;
+    }
     const conflicts = [
       ...it.excludes.filter(has).map((/** @type {string} */ r) => `Conflicts with ${name(r)}`),
       ...it.requires.filter((/** @type {string} */ r) => !has(r)).map((/** @type {string} */ r) => `Needs ${name(r)}`),
