@@ -2,7 +2,8 @@
 import { test, expect } from 'vitest';
 import { createRequire } from 'node:module';
 import { nav, nextLabel, backLabel, toggleGenre, pick, chosen, leaveOpen, preselect, history, debounce, summary,
-  BP_FIELDS, slotValue, setSlot, lockedOption, move, editLadder, reorder, lengthBar, editArc, removeArc } from '../src/storySetup.js';
+  BP_FIELDS, slotValue, setSlot, lockedOption, move, editLadder, reorder, lengthBar, editArc, removeArc,
+  tierFor, setLength, setUniverse, deepOf, lengthAdvice } from '../src/storySetup.js';
 const require = createRequire(import.meta.url);
 const lib = require('../electron/core/storySetup.cjs').load();
 const blueprint = require('../electron/core/blueprint.cjs');
@@ -190,4 +191,32 @@ test('structure default follows the length: Serial Arc Engine from 1M words, Thr
   const def = (/** @type {number} */ words) => { const bp = { ...fresh(), length: { ...fresh().length, words } }; return preselect(bp, arcsStep, blueprint.check(bp, lib).scores, lib.byId).structure?.id; };
   expect(def(2000000)).toBe('structure.serial-engine');
   expect(def(120000)).toBe('structure.three-act');
+});
+
+test('length by hand: new words pick the matching tier and stop following the genre; arithmetic for the step', () => {
+  expect(tierFor(12000000, lib.byId).id).toBe('length.10m');
+  expect(tierFor(50000, lib.byId).id).toBe('length.novella');
+  let bp = setLength(fresh(), { words: 4000000 }, lib.byId);
+  expect(bp.length).toMatchObject({ words: 4000000, tier: 'length.mega', auto: false });
+  bp = setLength(bp, { chapterWords: 2000, volumes: 20, perWeek: 5 }, lib.byId);
+  expect(bp.length.tier).toBe('length.mega');                                  // only words change the tier
+  const a = lengthAdvice(bp, lib.byId);
+  expect(a).toMatchObject({ chapters: 2000, perVolume: 200000, weeks: 400, settings: { min: 2, max: 4 }, arcs: { min: 30, max: 50 } });
+  expect(require('../electron/builders/schemas.cjs').Blueprint.safeParse(bp).success).toBe(true);
+});
+
+test('universe edits change the copy only; with no universe nothing happens', () => {
+  const bp = setUniverse(pick(fresh(), 'step.universe', it('universe.tower')), { floors: 18, regions: 2 });
+  expect(bp.universe).toMatchObject({ fromTemplate: { id: 'universe.tower' }, floors: 18, regions: 2, worlds: 1 });
+  expect(blueprint.check(bp, lib).facts['universe.floors']).toBe(18);
+  const none = fresh();
+  expect(setUniverse(none, { floors: 3 })).toBe(none);
+});
+
+test('planning the whole series: on from 400k words by rule R7, and the author can switch it either way', () => {
+  const at = (/** @type {any} */ bp) => deepOf(bp, blueprint.check(bp, lib, typeof bp.deep === 'boolean' ? ['deep'] : []).warnings);
+  expect(at(setLength(fresh(), { words: 120000 }, lib.byId))).toBe(false);
+  expect(at(fresh())).toBe(true);                                              // 2M by default
+  expect(at({ ...fresh(), deep: false })).toBe(false);
+  expect(at({ ...setLength(fresh(), { words: 120000 }, lib.byId), deep: true })).toBe(true);
 });

@@ -1,4 +1,4 @@
-# Next session: Story Setup Wizard PR A10 (universe, length and pacing, warnings panel). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
+# Next session: Story Setup Wizard PR A11 (apply the Blueprint to the planner). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -55,9 +55,19 @@
   words, remove; reorder by drag handle, Move up/down, Move to…, Alt+↑/↓; the live region names the new position; the
   focus follows the arc. Length bar with 25/50/75% marks; a placement band per arc and a chip when an arc sits far from
   where it usually goes (`lengthBar` matches the rule facts). E2E: keyboard-only reorder and a mouse drag.
-- **Next: PR A10** (universe step with worlds/regions/floors; length step: words, chapter words, volumes, and the
-  length tier's suggested settings, arcs and `deep`; warnings persist when dismissed; "Show fixes" applies a card.
-  E2E: 10M+ and Single city → R1 → pick Layered realms from the fixes → R1 gone). Then A11 (apply to the planner).
+- **Done: PR A10**: `SetupScale.jsx`: universe details (worlds, regions, floors for towers, the card's checklist) and
+  the length step (target words, words per chapter, volumes, chapters per week; chapters, words per volume, weeks; the
+  tier's suggested settings, arcs and words per power tier; a note when the arc count is off; "Plan the complete series
+  up front", on by R7 from 400k words, the author's choice wins and is passed to `plan.start`). Typed words pick the
+  tier and set volumes near 220k each. Advice: "Show fixes" is its own button; the review step can bring dismissed
+  advice back. Scoring: length cards follow the main genre's range (+2 typical, 0 in range, -2 outside); only cards
+  with a positive score are "Recommended".
+  **Spec fix:** R1 fired below 4 worlds, so its own fix (Layered realms, 3 worlds) could never clear it; it now fires
+  below 2 worlds, matching its message ("one world"). Changed in `rules.json` and the handoff; a content test checks
+  that the realm and multiverse fixes clear R1. The planet fix still warns while the story has one POV, as R1 says.
+- **Next: PR A11** (`blueprint.seeds`/`compile`, planner STORY BLUEPRINT section, `plan.start({blueprint: true})`
+  applies seeds to empty fields only and sets `status: 'applied'`, `blueprint.preview`, "What the AI sees" on the
+  review step; Part A §5 and PR 11 in §8). Then A12 (brainstorm integration).
 - Author answers of 2026-12-16: Voice Lab = private use + reminder + verbatim-copy check; psychology profiles for
   every main character; race assets = route left to the agent → local open image-to-3D starting mesh + Blender +
   Unreal Skeletal Mesh import (ADR 061 when built).

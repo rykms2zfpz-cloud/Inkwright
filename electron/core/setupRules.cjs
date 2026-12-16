@@ -134,7 +134,8 @@ function run(rules, f, dismissed = [], touched = []) {
 
 /**
  * Cards of one kind, best first: affinity to the chosen tags, genre fit and length fit add up; `requires` and
- * `excludes` that fail become conflicts with a reason (greyed out, allowed in Advanced mode).
+ * `excludes` that fail become conflicts with a reason (greyed out, allowed in Advanced mode). At most 3 cards with a
+ * positive score are "recommended".
  * @param {{ byKind: Record<string, any[]>, byId: Map<string, any> }} lib @param {string} kind @param {Facts} f
  */
 function scores(lib, kind, f) {
@@ -143,12 +144,20 @@ function scores(lib, kind, f) {
   const chosen = list(f['genre.all']);
   const genres = [...chosen, ...chosen.map(g => lib.byId.get(g)?.parent).filter(Boolean)];
   const words = num(f['length.words']) ? /** @type {number} */ (f['length.words']) : null;
+  // length cards are judged by the main genre's range, not by the length already chosen (that would be circular):
+  // +2 holds the genre's typical size, 0 is still inside its range, -2 is outside it
+  const gw = lib.byId.get(/** @type {string} */ (f['genre.primary']))?.words;
   const has = (/** @type {string} */ ref) => (ref.startsWith('tag:') ? tags.includes(ref.slice(4)) : ref.startsWith('id:') ? selected.includes(ref.slice(3)) : false);
   const name = (/** @type {string} */ ref) => (ref.startsWith('id:') ? lib.byId.get(ref.slice(3))?.name || ref.slice(3) : ref.slice(4));
   const scored = (lib.byKind[kind] || []).map(it => {
     let score = it.affinity.reduce((/** @type {number} */ s, /** @type {any} */ a) => s + (tags.includes(a.tag) ? a.weight : 0), 0);
     if (it.genres.length && it.genres.some((/** @type {string} */ g) => genres.includes(g))) score += 2;
-    if (words != null && it.words && (it.words.min != null || it.words.max != null)) score += (it.words.min ?? 0) <= words && words <= (it.words.max ?? Infinity) ? 2 : -2;
+    if (kind === 'length') {
+      if (gw?.typical != null) {
+        const lo = it.words.min ?? 0, hi = it.words.max ?? Infinity;
+        score += lo <= gw.typical && gw.typical <= hi ? 2 : hi >= (gw.min ?? 0) && lo <= (gw.max ?? Infinity) ? 0 : -2;
+      }
+    } else if (words != null && it.words && (it.words.min != null || it.words.max != null)) score += (it.words.min ?? 0) <= words && words <= (it.words.max ?? Infinity) ? 2 : -2;
     // structures fit by length: serial shapes from 1M words, standalone shapes below; the length default leads (§6)
     if (kind === 'structure' && words != null) {
       const long = words >= 1000000;
@@ -163,7 +172,8 @@ function scores(lib, kind, f) {
   });
   scored.sort((a, b) => (a.conflicts.length ? 1 : 0) - (b.conflicts.length ? 1 : 0) || b.score - a.score || a.id.localeCompare(b.id));
   let shown = 0;
-  return scored.map(s => ({ ...s, recommended: !s.conflicts.length && shown++ < 3, unusual: s.score < 0 }));
+  // only a card with a reason (a positive score) is recommended; ties at zero would be alphabetical, not advice
+  return scored.map(s => ({ ...s, recommended: !s.conflicts.length && s.score > 0 && shown++ < 3, unusual: s.score < 0 }));
 }
 
 /** Steps whose `showIf` holds (steps without one always show), in order. @param {any[]} steps @param {Facts} f */

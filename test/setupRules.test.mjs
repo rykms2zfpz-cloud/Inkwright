@@ -162,3 +162,13 @@ test('structure scores follow the length: serial shapes lead from 1M words, stan
   assert.equal(top(120000)[0], 'structure.three-act');
   assert.ok(!top(120000).includes('structure.serial-engine'));
 });
+
+test('length cards follow the main genre: its typical size leads, sizes in its range are fine, others are unusual', () => {
+  const lib = storySetup.load();
+  const s = R.scores(lib, 'length', { 'genre.primary': 'genre.litrpg', 'length.words': 12000000 });
+  const by = Object.fromEntries(s.map(x => [x.id, x]));
+  assert.equal(s[0].id, 'length.serial');                              // LitRPG typical 2M, whatever length is chosen now
+  assert.equal(by['length.mega'].unusual, false);                       // 4M is still a normal LitRPG
+  assert.equal(by['length.novella'].unusual, true);                     // under 300k is not
+  assert.ok(s.every(x => !x.recommended || x.score >= 0));
+});

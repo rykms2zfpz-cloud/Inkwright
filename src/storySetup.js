@@ -231,3 +231,43 @@ export function lengthBar(bp, byId) {
   });
   return { total, target, ratio: target ? total / target : 0, segments, marks: [0.25, 0.5, 0.75].map(m => (m * target) / scale) };
 }
+
+/** The length tier whose range holds `words`. @param {number} words @param {Map<string, any>} byId */
+export function tierFor(words, byId) {
+  return [...byId.values()].find(x => x.kind === 'length' && (x.words.min ?? 0) <= words && words <= (x.words.max ?? Infinity)) || null;
+}
+
+/** Changes the length by hand; new words also pick the matching tier (the author chose it, so it stops following the genre). */
+export function setLength(/** @type {any} */ bp, /** @type {any} */ patch, /** @type {Map<string, any>} */ byId) {
+  const length = { ...bp.length, ...patch };
+  // new words pick the matching tier and keep volumes near 220k words unless volumes change in the same edit
+  if (patch.words !== undefined) Object.assign(length, { tier: tierFor(patch.words, byId)?.id, auto: false, ...(patch.volumes === undefined ? { volumes: Math.max(1, Math.round(patch.words / 220000)) } : {}) });
+  return { ...bp, length };
+}
+
+/** Changes the universe copy (worlds, regions, floors, note). */
+export function setUniverse(/** @type {any} */ bp, /** @type {any} */ patch) {
+  return bp.universe ? { ...bp, universe: { ...bp.universe, ...patch } } : bp;
+}
+
+/**
+ * Plan the complete series up front? The author's own answer wins; else what the rules switch on (R7, from 400k words).
+ * @param {any} bp @param {any[]} warnings
+ */
+export function deepOf(bp, warnings) {
+  if (typeof bp.deep === 'boolean') return bp.deep;
+  return (warnings || []).some(w => w.severity === 'auto' && w.set?.some((/** @type {any} */ kv) => kv.key === 'deep' && kv.value === 'true'));
+}
+
+/** What the chosen length implies: the tier's suggestions and the chapter and volume arithmetic. @param {any} bp @param {Map<string, any>} byId */
+export function lengthAdvice(bp, byId) {
+  const l = bp.length;
+  const tier = byId.get(l.tier) || tierFor(l.words, byId);
+  const chapters = Math.round(l.words / l.chapterWords);
+  return {
+    tier, chapters, perVolume: Math.round(l.words / l.volumes),
+    weeks: l.perWeek ? Math.ceil(chapters / l.perWeek) : null,
+    settings: tier?.settings || null, arcs: tier?.arcs || null, wordsPerTier: tier?.wordsPerTier || null,
+    arcCount: bp.arcs.length,
+  };
+}

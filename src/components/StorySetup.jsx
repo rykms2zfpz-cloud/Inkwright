@@ -5,7 +5,8 @@ import SetupReview, { Warnings } from './SetupReview.jsx';
 import SetupSlots from './SetupSlots.jsx';
 import SetupLadder from './SetupLadder.jsx';
 import SetupArcs from './SetupArcs.jsx';
-import { SLOT_OF, backLabel, chosen, setSlot, slotValue, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre } from '../storySetup.js';
+import { LengthDetails, UniverseDetails } from './SetupScale.jsx';
+import { SLOT_OF, backLabel, chosen, deepOf, setSlot, slotValue, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre } from '../storySetup.js';
 
 const QUICK = ['step.start', 'step.genre', 'step.review'];
 const typing = (/** @type {any} */ el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.isContentEditable);
@@ -37,7 +38,7 @@ export default function StorySetup({ ctx, onClose, onStart }) {
   useEffect(() => {
     if (!bp || !lib) return;
     let live = true;
-    call('blueprint.check', bp, []).then(c => {
+    call('blueprint.check', bp, typeof bp.deep === 'boolean' ? ['deep'] : []).then(c => {
       if (!live) return;
       setChk(c);
       const at = lib.steps.find((/** @type {any} */ s) => s.id === bp.step);
@@ -87,7 +88,7 @@ export default function StorySetup({ ctx, onClose, onStart }) {
   };
   const cardKind = step.pick.find((/** @type {string} */ k) => k in SLOT_OF);
   const chosenItem = cardKind ? byId.get(chosen(bp, cardKind, step.id)) : null;
-  const start = () => { save.flush(); onStart(bp); };
+  const start = () => { save.flush(); onStart({ ...bp, deep: deepOf(bp, chk?.warnings || []) }); };
 
   return (
     <div className="setup-sheet" role="dialog" aria-label="Story setup">
@@ -130,6 +131,8 @@ export default function StorySetup({ ctx, onClose, onStart }) {
             <SetupSlots slots={chosenItem.slots} bp={bp} value={k => slotValue(bp, step.id, k)} onChange={(k, v) => change(setSlot(bp, step.id, k, v))} />
           </>}
           {cardKind === 'ladder' && <SetupLadder bp={bp} onChange={change} />}
+          {cardKind === 'universe' && <UniverseDetails bp={bp} byId={byId} onChange={change} />}
+          {cardKind === 'length' && <LengthDetails bp={bp} byId={byId} warnings={chk?.warnings || []} onChange={change} />}
           {step.id === 'step.arcs' && <><h3>Arcs, in story order</h3><SetupArcs bp={bp} byId={byId} arcs={kind('arc')} scores={scores.arc} onChange={change} /></>}
           <div className="row wrap">
             <button className="small" onClick={() => surprise(cardKind)}>Surprise me</button>
@@ -147,7 +150,7 @@ export default function StorySetup({ ctx, onClose, onStart }) {
           <button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button>
         </div>}
 
-        {step.id === 'step.review' && <SetupReview bp={bp} byId={byId} onSpark={t => change({ ...bp, spark: t }, false)} onStart={start} busy={ctx.job?.status === 'running'} />}
+        {step.id === 'step.review' && <SetupReview bp={bp} byId={byId} onSpark={t => change({ ...bp, spark: t }, false)} onStart={start} onRestore={() => change({ ...bp, dismissed: [] })} busy={ctx.job?.status === 'running'} />}
 
         <footer className="row setup-footer">
           {where.prev && <button onClick={() => go(where.prev)}>{backLabel(stepOf(where.prev))}</button>}
