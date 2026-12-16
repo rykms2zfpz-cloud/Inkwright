@@ -1348,7 +1348,10 @@ function rememberBounds() {
 
 function createWindow() {
   startBackground();
-  const b = windowState.pickBounds(settings.get().windowState, screen.getAllDisplays(), screen.getPrimaryDisplay(), DEFAULT_SIZE);
+  // E2E runs open on the second monitor without taking the focus, so the author can keep working on the main one.
+  const testOn = process.env.INKWRIGHT_E2E ? windowState.testDisplay(screen.getAllDisplays(), screen.getPrimaryDisplay(), process.env.INKWRIGHT_E2E_DISPLAY) : null;
+  const b = testOn ? windowState.pickBounds(null, [testOn], testOn, DEFAULT_SIZE)
+    : windowState.pickBounds(settings.get().windowState, screen.getAllDisplays(), screen.getPrimaryDisplay(), DEFAULT_SIZE);
   win = new BrowserWindow({
     x: b.x, y: b.y, width: b.width, height: b.height, minWidth: 980, minHeight: 640, title: 'Inkwright', show: false,
     backgroundColor: MICA ? '#00000000' : startBackground(),
@@ -1358,7 +1361,7 @@ function createWindow() {
     icon: path.join(__dirname, '..', 'resources', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: true, spellcheck: true },
   });
-  win.once('ready-to-show', () => { if (b.maximized) win.maximize(); win.show(); });
+  win.once('ready-to-show', () => { if (b.maximized) win.maximize(); if (testOn) win.showInactive(); else win.show(); });
   let boundsTimer = null;
   const later = () => { clearTimeout(boundsTimer); boundsTimer = setTimeout(rememberBounds, 500); };
   win.on('resize', later); win.on('move', later);

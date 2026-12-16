@@ -31,7 +31,8 @@ export async function launch(o = {}) {
   const app = await electron.launch({ args: ['.', ...(o.scale ? [`--force-device-scale-factor=${o.scale}`] : [])], env: { ...process.env, INKWRIGHT_USER_DATA: userData, INKWRIGHT_DEV: '', INKWRIGHT_E2E: '1', INKWRIGHT_SETUP_FACTS: JSON.stringify(o.setupFacts || FRESH_PC) } });
   const page = await app.firstWindow();
   await page.waitForSelector('.app');
-  if (o.width) await app.evaluate(({ BrowserWindow }, s) => { const w = BrowserWindow.getAllWindows()[0]; w.unmaximize(); w.setContentSize(s.width, s.height); w.setPosition(0, 0); }, { width: o.width, height: o.height || 900 });
+  // The top-left corner of the monitor the app opened on (the second monitor on the author's PC, see windowState.testDisplay).
+  if (o.width) await app.evaluate(({ BrowserWindow, screen }, s) => { const w = BrowserWindow.getAllWindows()[0]; const a = screen.getDisplayMatching(w.getBounds()).workArea; w.unmaximize(); w.setContentSize(s.width, s.height); w.setPosition(a.x, a.y); }, { width: o.width, height: o.height || 900 });
   if (o.novel) {
     await page.locator('.tile').first().click();
     await page.waitForSelector('.titlebar .tb-novel');
