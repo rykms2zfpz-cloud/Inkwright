@@ -840,3 +840,5 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .arc-row .band { position: relative; width: 80px; height: 10px; background: var(--panel2); border-radius: 3px; flex: none; }
 .arc-row .band i { position: absolute; top: 0; bottom: 0; background: var(--line); border-radius: 3px; }
 .arc-row .band b { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+.setup-slots .grow-row { grid-column: 1 / -1; margin: 0; }
+.setup-length .card.inset p { margin: 0 0 4px; }

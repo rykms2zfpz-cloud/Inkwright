@@ -109,3 +109,13 @@ test('a tower without a floor count warns (R9)', () => {
   assert.ok(advice(bp).some(e => e.id === 'rule.r9-tower-floors'));
   assert.ok(!advice({ ...bp, universe: { ...bp.universe, floors: 18 } }).some(e => e.id === 'rule.r9-tower-floors'));
 });
+
+test('every fix a rule suggests really clears that rule in the setting that fired it (R1 at 10M+ in one city)', () => {
+  const city = { ...litrpg2M(), length: { words: 12000000, chapterWords: 2600, volumes: 55 }, universe: { fromTemplate: ref('universe.city'), worlds: 1, regions: 1, floors: 0, note: '' } };
+  const r1 = advice(city).find(e => e.id === 'rule.r1-10m-one-world');
+  for (const id of ['universe.realms', 'universe.multiverse']) {
+    const u = lib.byId.get(id);
+    const fixed = { ...city, universe: { fromTemplate: ref(id), worlds: u.worlds, regions: u.regions, floors: 0, note: '' } };
+    assert.ok(r1 && !advice(fixed).some(e => e.id === r1.id), `${id} should clear R1`);
+  }
+});

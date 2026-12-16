@@ -187,3 +187,51 @@ test('story setup arcs: structure follows the size; keyboard-only reorder, Move 
     await page.screenshot({ path: 'test-results/story-setup-arcs.png' });
   } finally { await app.close(); }
 });
+
+test('story setup advice: 10M+ in a single city warns (R1); dismissing persists; a fix card from the advice clears it', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  const card = (/** @type {import('@playwright/test').Locator} */ where, /** @type {string} */ name) => where.locator('.setup-card', { has: page.locator('b', { hasText: new RegExp(`^${name}$`) }) });
+  const file = path.join(novel, '.margin', 'inkwright', 'blueprint.json');
+  const saved = () => fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' });
+    const rail = sheet.getByRole('navigation', { name: 'Setup steps' });
+    const advice = sheet.getByRole('region', { name: 'Advice' });
+    const r1 = advice.locator('.setup-warning', { hasText: /rarely stay in one world/ });
+    await sheet.getByRole('button', { name: 'Guided setup (recommended)' }).click();
+    await card(sheet.getByRole('group', { name: /Genres, up to 3/ }), 'LitRPG').click();
+    await card(sheet.getByRole('radiogroup', { name: /Story size/ }), '10M\\+').click();
+    await rail.getByRole('button', { name: /Universe/ }).click();
+    await card(sheet, 'Single city / district').click();
+    await expect(r1).toBeVisible();
+
+    await r1.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(r1).toHaveCount(0);
+    await expect.poll(() => saved().dismissed).toContain('rule.r1-10m-one-world');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Resume story setup' }).click();
+    await expect(sheet.getByRole('heading', { name: /How big is the world/ })).toBeVisible();
+    await expect(r1).toHaveCount(0);                                              // still dismissed after reopening
+
+    await rail.getByRole('button', { name: /Review/ }).click();
+    await sheet.getByRole('button', { name: 'Bring it back' }).click();
+    await expect(r1).toBeVisible();
+    await r1.getByRole('button', { name: 'Show fixes' }).click();
+    await r1.getByRole('group', { name: /Fixes for/ }).getByRole('button', { name: /^Layered realms/ }).click();
+    await expect(r1).toHaveCount(0);
+    await expect.poll(() => saved().universe?.fromTemplate?.id).toBe('universe.realms');
+
+    // the length step: exact words pick the tier; the suggestions follow
+    await rail.getByRole('button', { name: /Length and pacing/ }).click();
+    const words = sheet.getByLabel('Target words');
+    await words.fill('4000000');
+    await words.press('Enter');
+    await expect(card(sheet, 'Mega-serial')).toHaveAttribute('aria-checked', 'true');
+    await expect(sheet.locator('.setup-length')).toContainText('Suggested: 2–4 major settings, 30–50 arcs');
+    await expect(sheet.getByLabel(/Plan the complete series up front/)).toBeChecked();
+    await page.screenshot({ path: 'test-results/story-setup-length.png' });
+  } finally { await app.close(); }
+});
