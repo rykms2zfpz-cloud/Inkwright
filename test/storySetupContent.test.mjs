@@ -160,3 +160,43 @@ test('arcs are judged by genre fit, not by the story length (an arc is never "un
   assert.ok(!s.some(x => x.unusual), s.filter(x => x.unusual).map(x => x.id).join());
   assert.deepEqual(s.filter(x => x.recommended).map(x => x.id), ['arc.tutorial', 'arc.first-dungeon', 'arc.first-betrayal'], 'openers first');
 });
+
+// ---------- pack D (A14): the remaining genres ----------
+const PACK_D = {
+  'genre.epic': ['arc.disruption', 'arc.fellowship', 'arc.journey', 'arc.midpoint-revelation', 'arc.pov-braid', 'arc.darkest-hour', 'arc.convergence', 'arc.final-confrontation', 'arc.bittersweet-return'],
+  'genre.grimdark': ['arc.brutal-opening', 'arc.desperate-alliance', 'arc.pyrrhic-victory', 'arc.betrayal-heist', 'arc.line-crossed', 'arc.catastrophe', 'arc.survivors-cost'],
+  'genre.urban-fantasy': ['arc.case', 'arc.supernatural-politics', 'arc.case', 'arc.big-bad', 'arc.final-confrontation'],
+  'genre.space-opera': ['arc.crew-assembled', 'arc.the-job', 'arc.political-entanglement', 'arc.imperial-pursuit', 'arc.precursor-secret', 'arc.rebellion', 'arc.fleet-battle'],
+  'genre.military-sf': ['arc.boot-camp', 'arc.first-deployment', 'arc.comrade-lost', 'arc.command', 'arc.fleet-battle'],
+  'genre.cyberpunk': ['arc.the-job', 'arc.crew-assembled', 'arc.double-cross', 'arc.corp-retaliation', 'arc.conspiracy', 'arc.pyrrhic-victory'],
+  'genre.postapoc': ['arc.collapse', 'arc.survival', 'arc.the-group', 'arc.town-building', 'arc.raiders', 'arc.betrayal-heist', 'arc.exodus', 'arc.new-hope'],
+  'genre.mystery-horror': ['arc.uncanny-event', 'arc.joins-order', 'arc.case', 'arc.escalating-cost', 'arc.conspiracy', 'arc.betrayal-heist', 'arc.loss-of-humanity', 'arc.meta-reveal'],
+  'genre.cozy': ['arc.new-home', 'arc.neighbours', 'arc.small-problem', 'arc.past-catches-up', 'arc.community-rallies', 'arc.festival'],
+  'genre.kingdom': ['arc.ruined-domain', 'arc.first-winter', 'arc.recruiting', 'arc.tech-leap', 'arc.border-skirmish', 'arc.diplomacy', 'arc.faction-war', 'arc.unification', 'arc.governing'],
+};
+
+test('pack D: every genre is there, recommends 3 arcs of its own, and its usual arc order gives no warnings (info tips allowed)', () => {
+  for (const [g, order] of Object.entries(PACK_D)) {
+    assert.ok(lib.byId.get(g), g);
+    const recommended = rules.scores(lib, 'arc', rules.facts(withGenres([g]), lib)).filter(x => x.recommended).map(x => x.id);
+    assert.equal(recommended.length, 3, g);
+    for (const id of recommended) assert.ok(lib.byId.get(id).genres.includes(g), `${g}: ${id}`);
+    const arcs = order.map((id, i) => ({ uid: `a${i}`, fromTemplate: ref(id), name: lib.byId.get(id).name, words: lib.byId.get(id).words.typical, note: '' }));
+    const words = arcs.reduce((n, a) => n + a.words, 0);
+    const bp = { ...withGenres([g]), length: { words, chapterWords: 2600, volumes: Math.max(1, Math.round(words / 220000)) }, arcs };
+    assert.deepEqual(advice(bp).filter(e => e.severity !== 'info').map(e => `${g}: ${e.id}`), []);   // info tips (R6 for short books) may stay
+  }
+});
+
+test('pack D: mystery and urban fantasy open the case step, cozy the stakes step, PNR the romance step', () => {
+  const steps = (/** @type {string} */ id) => rules.visibleSteps(lib.steps, rules.facts(withGenres([id]), lib));
+  assert.ok(steps('genre.mystery-horror').includes('step.case') && steps('genre.urban-fantasy').includes('step.case'));
+  assert.ok(steps('genre.cozy').includes('step.stakes'));
+  assert.ok(steps('genre.pnr').includes('step.romance'));
+  assert.ok(!steps('genre.epic').includes('step.case') && !steps('genre.epic').includes('step.romance'));
+});
+
+test('acceptance: grimdark with cozy warns (R19); cozy fantasy with cozy LitRPG does not', () => {
+  assert.ok(advice(withGenres(['genre.grimdark', 'genre.cozy'])).some(e => e.id === 'rule.r19-grimdark-cozy'));
+  assert.ok(!advice(withGenres(['genre.cozy', 'genre.cozy-litrpg'])).some(e => e.id === 'rule.r19-grimdark-cozy'));
+});
