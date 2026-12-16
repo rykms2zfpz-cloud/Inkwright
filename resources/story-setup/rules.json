@@ -1,0 +1,264 @@
+{
+  "kind": "rule",
+  "libraryVersion": 1,
+  "items": [
+    {
+      "id": "rule.r1-10m-one-world",
+      "version": 1,
+      "evidence": "research",
+      "sources": [
+        {
+          "title": "TV Tropes: Xianxia",
+          "url": "https://www.tvtropes.org/pmwiki/pmwiki.php/Main/Xianxia"
+        },
+        {
+          "title": "The Wandering Inn (EverybodyWiki)",
+          "url": "https://en.everybodywiki.com/The_Wandering_Inn"
+        },
+        {
+          "title": "Longest SFF novels 2025 (Wertzone)",
+          "url": "https://thewertzone.blogspot.com/2025/01/the-longest-sff-novels-of-all-time-2025.html?amp=1&m=1"
+        }
+      ],
+      "severity": "warn",
+      "when": {
+        "all": [
+          {
+            "fact": "length.words",
+            "op": "gte",
+            "value": 10000000
+          },
+          {
+            "fact": "universe.worlds",
+            "op": "lt",
+            "value": 4
+          },
+          {
+            "any": [
+              {
+                "fact": "universe.regions",
+                "op": "lt",
+                "value": 4
+              },
+              {
+                "fact": "pov.count",
+                "op": "lte",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "message": "10M+ words rarely stay in one world unless it has 4+ distinct regions and several POVs.",
+      "why": "Long serials keep growth meaningful with fresh baselines: realm resets (xianxia) or continent-scale breadth with an ensemble (The Wandering Inn, ~14M words, five continents).",
+      "topics": [
+        "scale",
+        "world",
+        "places"
+      ]
+    },
+    {
+      "id": "rule.r2-settings-by-length",
+      "version": 1,
+      "evidence": "proposal",
+      "sources": [],
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "length.words",
+            "op": "gte",
+            "value": 3000000
+          },
+          {
+            "fact": "universe.worlds",
+            "op": "lt",
+            "value": 2
+          },
+          {
+            "fact": "universe.regions",
+            "op": "lt",
+            "value": 2
+          },
+          {
+            "fact": "arcs.expansions",
+            "op": "lt",
+            "value": 1
+          }
+        ]
+      },
+      "message": "3M+ words usually need 2–4 major settings or one planned expansion.",
+      "why": "Measured mega-serials change setting every 15–30% of their length or deepen an existing one.",
+      "topics": [
+        "scale",
+        "spine"
+      ]
+    },
+    {
+      "id": "rule.r3-ladder-too-short",
+      "version": 1,
+      "evidence": "research",
+      "sources": [
+        {
+          "title": "Author's library measurement, Dec 2026"
+        }
+      ],
+      "severity": "warn",
+      "when": {
+        "all": [
+          {
+            "fact": "length.words",
+            "op": "gte",
+            "value": 3000000
+          },
+          {
+            "fact": "ladder.tiers",
+            "op": "lte",
+            "value": 5
+          },
+          {
+            "fact": "arcs.expansions",
+            "op": "lt",
+            "value": 1
+          }
+        ]
+      },
+      "message": "A 5-tier ladder runs out long before 3M words unless realms reset.",
+      "why": "About one major tier per 300k–700k words (LotM ~275k per Sequence, Shadow Slave ~650k per rank); resets every 2–4 tiers keep stakes.",
+      "topics": [
+        "power",
+        "scale"
+      ]
+    },
+    {
+      "id": "rule.r4-ladder-too-big",
+      "version": 1,
+      "evidence": "convention",
+      "sources": [],
+      "severity": "warn",
+      "when": {
+        "all": [
+          {
+            "fact": "length.words",
+            "op": "lt",
+            "value": 1000000
+          },
+          {
+            "fact": "ladder.id",
+            "op": "in",
+            "value": [
+              "ladder.xianxia",
+              "ladder.grade-bands",
+              "ladder.daoist-lineage"
+            ]
+          }
+        ]
+      },
+      "message": "This ladder needs about 1M+ words to pay off.",
+      "why": "Crunchy grade systems and realm ladders reach their upper tiers only in long serials.",
+      "topics": [
+        "power"
+      ]
+    },
+    {
+      "id": "rule.r5-arc-words-off",
+      "version": 1,
+      "evidence": "proposal",
+      "sources": [],
+      "severity": "warn",
+      "when": {
+        "fact": "arcs.wordsOff",
+        "op": "gt",
+        "value": 0.25
+      },
+      "message": "Your arcs add up to a length far from your target.",
+      "why": "Arc estimates more than 25% above or below the target usually mean rushed or padded arcs.",
+      "topics": [
+        "spine",
+        "scale"
+      ]
+    },
+    {
+      "id": "rule.r6-arc-count-short",
+      "version": 1,
+      "evidence": "proposal",
+      "sources": [],
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "length.words",
+            "op": "lt",
+            "value": 500000
+          },
+          {
+            "fact": "arcs.count",
+            "op": "gt",
+            "value": 6
+          }
+        ]
+      },
+      "message": "Many arcs for this length; they may feel rushed.",
+      "why": "Under 500k words most stories run 3–6 arcs.",
+      "topics": [
+        "spine"
+      ]
+    },
+    {
+      "id": "rule.r7-deep-auto",
+      "version": 1,
+      "evidence": "proposal",
+      "sources": [],
+      "severity": "auto",
+      "when": {
+        "fact": "length.words",
+        "op": "gte",
+        "value": 400000
+      },
+      "message": "Planning the complete series is switched on for this length.",
+      "why": "Series-length stories need the deep planning topics (scale, power, endgame).",
+      "topics": [],
+      "set": [
+        {
+          "key": "deep",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "rule.r8-stagnant-setting",
+      "version": 1,
+      "evidence": "proposal",
+      "sources": [],
+      "severity": "warn",
+      "when": {
+        "all": [
+          {
+            "fact": "universe.scope",
+            "op": "in",
+            "value": [
+              "city",
+              "academy"
+            ]
+          },
+          {
+            "fact": "length.words",
+            "op": "gte",
+            "value": 2000000
+          },
+          {
+            "fact": "arcs.expansions",
+            "op": "lt",
+            "value": 1
+          }
+        ]
+      },
+      "message": "A single city or academy past ~2M words needs a scope change or a deepening reveal.",
+      "why": "Academy series that run long widen into the world (Mage Errant); depth genres reveal deeper layers instead.",
+      "topics": [
+        "scale",
+        "places"
+      ]
+    }
+  ]
+}
