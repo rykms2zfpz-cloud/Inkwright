@@ -1,4 +1,4 @@
-# Next session: Story Setup Wizard PR A2 (schemas + loader). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
+# Next session: Story Setup Wizard PR A3 (rule evaluator). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -7,8 +7,16 @@
 - **Done: PR A1** (ADR 057): the eight checks from Part A §2 are answered in the ADR; `test/templatesLoadAll.test.mjs`
   shows that `templates.loadAll` reads sub-folders and fails on an unknown kind, so the wizard library goes to
   `resources/story-setup/` (its own folder and loader). The merged handoff was added in the same PR.
-- **Next: PR A2** (library schemas, loader, cross-check, `lengths.json`, `steps.json`), then A3–A6 (rules, Blueprint
-  store and IPC, LitRPG content packs). None of these need installs. Ask Q1 before A7 and Q2 (dnd-kit) before A9.
+- **Done: PR A2**: story-setup schemas at the end of `electron/builders/schemas.cjs` (`StoryItem`, `StoryStep`,
+  `StoryRule`, `Cond`, loose `Blueprint`; ids may contain dots), `electron/core/storySetup.cjs` (`load(dir, links)` →
+  `{items, byId, byKind, steps, rules, hash}`, cross-check against builder ids, the 16 `M_*` modules and the catalog),
+  `resources/story-setup/lengths.json` (8 tiers) and `steps.json` (14 steps; genre-dependent steps say "Continue":
+  the UI should name the next visible step), `scripts/validate-templates.mjs` prints both libraries, tests in
+  `test/storySetup.test.mjs`.
+- **Next: PR A3** (`electron/core/setupRules.cjs` + rules R1–R8), then A4–A6 (Blueprint store and IPC, LitRPG
+  content packs). Note for A3: R1–R3 suggest universe, arc and ladder ids that only arrive in A5/A6, and the loader
+  rejects unknown `suggest` ids; ship those rules without `suggest` in A3 and add the suggestions in A6. None of
+  these need installs. Ask Q1 before A7 and Q2 (dnd-kit) before A9.
 - Author answers of 2026-12-16: Voice Lab = private use + reminder + verbatim-copy check; psychology profiles for
   every main character; race assets = route left to the agent → local open image-to-3D starting mesh + Blender +
   Unreal Skeletal Mesh import (ADR 061 when built).
