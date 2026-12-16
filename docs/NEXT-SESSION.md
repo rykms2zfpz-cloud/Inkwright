@@ -1,4 +1,4 @@
-# Next session: Story Setup Wizard PR A14 (content pack D). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
+# Next session: Story Setup Wizard PR A15 (people and tropes step). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -91,8 +91,15 @@
   already existed. Generator: scratchpad `packC.cjs` (throwaway; edit the JSON from now on).
   **Scoring fix:** arcs were judged by comparing their own size with the whole story's length, so nearly every arc
   showed as "unusual"; arcs now score by genre fit only, and equal arcs come in story order (openers recommended).
-- **Next: PR A14** (content pack D: epic, grimdark, urban fantasy/PNR, space opera, military SF, cyberpunk,
-  post-apocalyptic, mystery/horror, cozy, kingdom building; §9.8; split in two if over 400 lines).
+- **Done: PR A14** (content pack D): `genres.json` +11 (epic, grimdark, urban fantasy, paranormal romance, space
+  opera, military SF, cyberpunk, post-apocalyptic, mystery/cosmic horror, cozy, kingdom building), `arcs.json` +56
+  (each genre's arc order from §9.8; shared arcs where genres overlap: case, the job, crew, fleet battle, conspiracy,
+  pyrrhic victory). Existing arcs (final confrontation, betrayal/heist, revenge, faction war, town building, time
+  skip, academy) list the new genres, version +1. Under 400 lines, so one PR. Grimdark's default ending tone
+  (ambiguous) is in its card text only: the Blueprint has no per-genre default yet. Generator: scratchpad
+  `packD.cjs` (throwaway). The genre step now shows 30 genres: check in A15/A16 whether it needs grouping.
+- **Next: PR A15** (structures were done in A9; archetypes.json, tropes.json with themes, and the Characters-and-tropes
+  step with want/avoid; §9.8 "Archetype and theme cards" and PR 15 in §8).
 - Author answers of 2026-12-16: Voice Lab = private use + reminder + verbatim-copy check; psychology profiles for
   every main character; race assets = route left to the agent → local open image-to-3D starting mesh + Blender +
   Unreal Skeletal Mesh import (ADR 061 when built).
