@@ -1,4 +1,4 @@
-# Next session: Story Setup Wizard PR A4 (Blueprint store + IPC). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
+# Next session: Story Setup Wizard PR A5 (LitRPG content pack A). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -18,8 +18,13 @@
   `run(rules, facts, dismissed, touched)`, `scores(lib, kind, facts)` (affinity + genre fit ± length fit; excludes and
   requires become conflicts with a reason; top 3 recommended), `visibleSteps`. `resources/story-setup/rules.json`
   holds R1–R8 **without `suggest`** (the ids arrive in A5/A6: add them there). Tests incl. fast-check properties.
-- **Next: PR A4** (`electron/core/blueprint.cjs` fresh/load/save + IPC `blueprint.library/get/save/check`), then A5–A6
-  (LitRPG content packs, then rules R9–R24 and the R1–R3 suggestions). None of these need installs. Ask Q1 before A7
+- **Done: PR A4**: `electron/core/blueprint.cjs` (strict): `fresh`, `load` (damaged file → moved aside by the storage
+  layer or restored from a backup; a file from another version → copied to `blueprint.unreadable-<stamp>.json`; the
+  author gets a sentence), `save` (validates, whole-second dates), `check` (warnings, visible steps, scores per kind,
+  facts; < 20 ms), `library` (cards and steps for the renderer; rules stay in main). IPC `blueprint.library`,
+  `blueprint.get` (`{blueprint, problem, fresh}`), `blueprint.save`, `blueprint.check(bp, touched)`.
+- **Next: PR A5** (`genres.json` §9.1, `systems.json` §9.2, `ladders.json` §9.3), then A6 (arcs, universes, rules
+  R9–R24 and the R1–R3 suggestions). Content PRs are mostly data: say so in the PR (Q3 still open). Ask Q1 before A7
   and Q2 (dnd-kit) before A9.
 - Author answers of 2026-12-16: Voice Lab = private use + reminder + verbatim-copy check; psychology profiles for
   every main character; race assets = route left to the agent → local open image-to-3D starting mesh + Blender +

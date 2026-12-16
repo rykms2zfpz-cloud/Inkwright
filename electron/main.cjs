@@ -105,6 +105,9 @@ function outlineCanon(n, plan, via) {
 /** The shipped builder templates (ADR 049), read once on first use: they never change while the app runs. */
 let templateLib = /** @type {any} */ (null);
 function templateLibrary() { return (templateLib ??= require('./builders/templates.cjs').loadAll()); }
+/** The Story Setup Wizard library (ADR 057), read once on first use, like the builder templates. */
+let storySetupLib = /** @type {any} */ (null);
+function storySetupLibrary() { return (storySetupLib ??= require('./core/storySetup.cjs').load()); }
 function withKoboldExe(s) { return s.writerBackend === 'koboldcpp' ? { ...s, koboldExe: koboldExe(s) } : s; }
 
 // Crash reports (M11, ADR 025): redacted, kept on this PC only; the author can look at them, copy them or delete them.
@@ -1143,6 +1146,11 @@ const api = {
   // Character sheets (Builders M12 PR 3, ADR 055): one file per character, bridged to the codex and the ledger
   'cast.list': () => require('./builders/sheets.cjs').list(need()),
   'cast.get': (/** @type {string} */ id) => require('./builders/sheets.cjs').get(need(), id),
+  // Story Setup Wizard (ADR 057): the Blueprint lives in .margin/inkwright/blueprint.json, never in setup.json
+  'blueprint.library': () => require('./core/blueprint.cjs').library(storySetupLibrary()),
+  'blueprint.get': () => { const b = require('./core/blueprint.cjs'); return { ...b.load(need()), fresh: b.fresh(storySetupLibrary()) }; },
+  'blueprint.save': (/** @type {any} */ bp) => require('./core/blueprint.cjs').save(need(), bp, storySetupLibrary()),
+  'blueprint.check': (/** @type {any} */ bp, /** @type {string[]} */ touched) => require('./core/blueprint.cjs').check(bp, storySetupLibrary(), Array.isArray(touched) ? touched : []),
   'cast.save': (/** @type {any} */ sheet) => require('./builders/sheets.cjs').save(need(), sheet, templateLibrary()),
   'cast.delete': (/** @type {string} */ id) => require('./builders/sheets.cjs').remove(need(), id),
   'cast.preview': (/** @type {any} */ sheet, /** @type {number | null} */ chapter) => require('./builders/sheets.cjs').preview(need(), sheet, chapter == null ? null : Number(chapter), templateLibrary()),
