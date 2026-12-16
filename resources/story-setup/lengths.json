@@ -1,0 +1,391 @@
+{
+  "kind": "length",
+  "libraryVersion": 1,
+  "items": [
+    {
+      "id": "length.novella",
+      "kind": "length",
+      "version": 1,
+      "name": "Novella",
+      "summary": "Under 60k words: one setting, one clear arc.",
+      "details": "Tier boundaries are an Inkwright proposal fitted to measured lengths; treat them as tunable defaults, not laws. Budget in words: chapter lengths vary too much between origins (about 1.5k–2.5k words translated, 2.5k–10k Western serials).",
+      "evidence": "proposal",
+      "sources": [],
+      "examples": [],
+      "tags": [
+        "length",
+        "novella"
+      ],
+      "words": {
+        "min": 0,
+        "max": 59999,
+        "typical": 40000
+      },
+      "deep": false,
+      "settings": {
+        "min": 1,
+        "max": 1
+      },
+      "arcs": {
+        "min": 1,
+        "max": 3
+      },
+      "seeds": [
+        {
+          "field": "plan.length",
+          "text": "Novella, about 40k words"
+        }
+      ],
+      "ai": {
+        "priority": 80,
+        "mode": "always",
+        "snippet": "Target length: Novella (about 40k words). Plan 1–3 arcs and 1 major setting(s)."
+      }
+    },
+    {
+      "id": "length.novel",
+      "kind": "length",
+      "version": 1,
+      "name": "Novel",
+      "summary": "60k–150k words: one structure, one setting. GameLit standalones sit here.",
+      "details": "Tier boundaries are an Inkwright proposal fitted to measured lengths; treat them as tunable defaults, not laws. Budget in words: chapter lengths vary too much between origins (about 1.5k–2.5k words translated, 2.5k–10k Western serials).",
+      "evidence": "proposal",
+      "sources": [],
+      "examples": [],
+      "tags": [
+        "length",
+        "novel"
+      ],
+      "words": {
+        "min": 60000,
+        "max": 150000,
+        "typical": 100000
+      },
+      "deep": false,
+      "settings": {
+        "min": 1,
+        "max": 1
+      },
+      "arcs": {
+        "min": 1,
+        "max": 4
+      },
+      "seeds": [
+        {
+          "field": "plan.length",
+          "text": "Novel, about 100k words"
+        }
+      ],
+      "ai": {
+        "priority": 80,
+        "mode": "always",
+        "snippet": "Target length: Novel (about 100k words). Plan 1–4 arcs and 1 major setting(s)."
+      }
+    },
+    {
+      "id": "length.big-novel",
+      "kind": "length",
+      "version": 1,
+      "name": "Big novel",
+      "summary": "150k–400k words, the size of one long LitRPG volume.",
+      "details": "Tier boundaries are an Inkwright proposal fitted to measured lengths; treat them as tunable defaults, not laws. Budget in words: chapter lengths vary too much between origins (about 1.5k–2.5k words translated, 2.5k–10k Western serials).",
+      "evidence": "proposal",
+      "sources": [
+        {
+          "title": "Author's library measurement, Dec 2026"
+        }
+      ],
+      "examples": [
+        "The Primal Hunter, each book (195k–232k)"
+      ],
+      "tags": [
+        "length",
+        "big-novel"
+      ],
+      "words": {
+        "min": 150000,
+        "max": 400000,
+        "typical": 220000
+      },
+      "deep": false,
+      "settings": {
+        "min": 1,
+        "max": 1
+      },
+      "arcs": {
+        "min": 3,
+        "max": 6
+      },
+      "seeds": [
+        {
+          "field": "plan.length",
+          "text": "Big novel, about 220k words"
+        }
+      ],
+      "ai": {
+        "priority": 80,
+        "mode": "always",
+        "snippet": "Target length: Big novel (about 220k words). Plan 3–6 arcs and 1 major setting(s)."
+      }
+    },
+    {
+      "id": "length.trilogy",
+      "kind": "length",
+      "version": 1,
+      "name": "Trilogy",
+      "summary": "400k words to 1M: a planned series of a few books.",
+      "details": "Tier boundaries are an Inkwright proposal fitted to measured lengths; treat them as tunable defaults, not laws. Budget in words: chapter lengths vary too much between origins (about 1.5k–2.5k words translated, 2.5k–10k Western serials).",
+      "evidence": "proposal",
+      "sources": [],
+      "examples": [],
+      "tags": [
+        "length",
+        "trilogy"
+      ],
+      "words": {
+        "min": 400000,
+        "max": 1000000,
+        "typical": 600000
+      },
+      "deep": true,
+      "settings": {
+        "min": 1,
+        "max": 2
+      },
+      "arcs": {
+        "min": 6,
+        "max": 12
+      },
+      "wordsPerTier": {
+        "min": 150000,
+        "max": 300000
+      },
+      "seeds": [
+        {
+          "field": "plan.length",
+          "text": "Trilogy, about 600k words"
+        }
+      ],
+      "ai": {
+        "priority": 80,
+        "mode": "always",
+        "snippet": "Target length: Trilogy (about 600k words). Plan 6–12 arcs and 1–2 major setting(s); about one major power tier per 150k–300k words."
+      }
+    },
+    {
+      "id": "length.serial",
+      "kind": "length",
+      "version": 1,
+      "name": "Long serial",
+      "summary": "1M–3M words, where most Western web serials land.",
+      "details": "Tier boundaries are an Inkwright proposal fitted to measured lengths; treat them as tunable defaults, not laws. Budget in words: chapter lengths vary too much between origins (about 1.5k–2.5k words translated, 2.5k–10k Western serials).",
+      "evidence": "proposal",
+      "sources": [
+        {
+          "title": "Longest SFF novels 2025 (Wertzone)",
+          "url": "https://thewertzone.blogspot.com/2025/01/the-longest-sff-novels-of-all-time-2025.html?amp=1&m=1"
+        },
+        {
+          "title": "Author's library measurement, Dec 2026"
+        }
+      ],
+      "examples": [
+        "Worm (1.67M)",
+        "Ward (1.94M)",
+        "Pale (2.04M)",
+        "Azarinth Healer (1.89M)"
+      ],
+      "tags": [
+        "length",
+        "serial"
+      ],
+      "words": {
+        "min": 1000000,
+        "max": 3000000,
+        "typical": 2000000
+      },
+      "deep": true,
+      "settings": {
+        "min": 1,
+        "max": 3
+      },
+      "arcs": {
+        "min": 15,
+        "max": 30
+      },
+      "wordsPerTier": {
+        "min": 300000,
+        "max": 700000
+      },
+      "seeds": [
+        {
+          "field": "plan.length",
+          "text": "Long serial, about 2M words"
+        }
+      ],
+      "ai": {
+        "priority": 80,
+        "mode": "always",
+        "snippet": "Target length: Long serial (about 2M words). Plan 15–30 arcs and 1–3 major setting(s); about one major power tier per 300k–700k words. Western serials run 15–30 arcs; Chinese webnovels 5–10 major arcs."
+      }
+    },
+    {
+      "id": "length.mega",
+      "kind": "length",
+      "version": 1,
+      "name": "Mega-serial",
+      "summary": "3M–5M words: needs planned expansions or deepening reveals.",
+      "details": "Tier boundaries are an Inkwright proposal fitted to measured lengths; treat them as tunable defaults, not laws. Budget in words: chapter lengths vary too much between origins (about 1.5k–2.5k words translated, 2.5k–10k Western serials).",
+      "evidence": "proposal",
+      "sources": [
+        {
+          "title": "Longest SFF novels 2025 (Wertzone)",
+          "url": "https://thewertzone.blogspot.com/2025/01/the-longest-sff-novels-of-all-time-2025.html?amp=1&m=1"
+        },
+        {
+          "title": "Author's library measurement, Dec 2026"
+        }
+      ],
+      "examples": [
+        "A Practical Guide to Evil (~3.06M)",
+        "Shadow Slave (3.28M)"
+      ],
+      "tags": [
+        "length",
+        "mega"
+      ],
+      "words": {
+        "min": 3000000,
+        "max": 5000000,
+        "typical": 4000000
+      },
+      "deep": true,
+      "settings": {
+        "min": 2,
+        "max": 4
+      },
+      "arcs": {
+        "min": 30,
+        "max": 50
+      },
+      "wordsPerTier": {
+        "min": 300000,
+        "max": 700000
+      },
+      "seeds": [
+        {
+          "field": "plan.length",
+          "text": "Mega-serial, about 4M words"
+        }
+      ],
+      "ai": {
+        "priority": 80,
+        "mode": "always",
+        "snippet": "Target length: Mega-serial (about 4M words). Plan 30–50 arcs and 2–4 major setting(s); about one major power tier per 300k–700k words."
+      }
+    },
+    {
+      "id": "length.ultra",
+      "kind": "length",
+      "version": 1,
+      "name": "Ultra-serial",
+      "summary": "5M–10M words: sagas of arcs and several settings.",
+      "details": "Tier boundaries are an Inkwright proposal fitted to measured lengths; treat them as tunable defaults, not laws. Budget in words: chapter lengths vary too much between origins (about 1.5k–2.5k words translated, 2.5k–10k Western serials).",
+      "evidence": "proposal",
+      "sources": [
+        {
+          "title": "Author's library measurement, Dec 2026"
+        }
+      ],
+      "examples": [
+        "Against the Gods (5.9M)",
+        "The Mech Touch (9.4M)"
+      ],
+      "tags": [
+        "length",
+        "ultra"
+      ],
+      "words": {
+        "min": 5000000,
+        "max": 9999999,
+        "typical": 7000000
+      },
+      "deep": true,
+      "settings": {
+        "min": 3,
+        "max": 6
+      },
+      "arcs": {
+        "min": 40,
+        "max": 80
+      },
+      "wordsPerTier": {
+        "min": 400000,
+        "max": 700000
+      },
+      "seeds": [
+        {
+          "field": "plan.length",
+          "text": "Ultra-serial, about 7M words"
+        }
+      ],
+      "ai": {
+        "priority": 80,
+        "mode": "always",
+        "snippet": "Target length: Ultra-serial (about 7M words). Plan 40–80 arcs and 3–6 major setting(s); about one major power tier per 400k–700k words. Group arcs into 4–8 sagas."
+      }
+    },
+    {
+      "id": "length.10m",
+      "kind": "length",
+      "version": 1,
+      "name": "10M+",
+      "summary": "10M words or more: realm resets or a continent-scale ensemble.",
+      "details": "Tier boundaries are an Inkwright proposal fitted to measured lengths; treat them as tunable defaults, not laws. Budget in words: chapter lengths vary too much between origins (about 1.5k–2.5k words translated, 2.5k–10k Western serials).",
+      "evidence": "proposal",
+      "sources": [
+        {
+          "title": "Longest SFF novels 2025 (Wertzone)",
+          "url": "https://thewertzone.blogspot.com/2025/01/the-longest-sff-novels-of-all-time-2025.html?amp=1&m=1"
+        },
+        {
+          "title": "Author's library measurement, Dec 2026"
+        }
+      ],
+      "examples": [
+        "The Wandering Inn (14.2M)",
+        "Martial Peak (13.5M)"
+      ],
+      "tags": [
+        "length",
+        "10m"
+      ],
+      "words": {
+        "min": 10000000,
+        "typical": 12000000
+      },
+      "deep": true,
+      "settings": {
+        "min": 4
+      },
+      "arcs": {
+        "min": 50
+      },
+      "wordsPerTier": {
+        "min": 400000,
+        "max": 700000
+      },
+      "seeds": [
+        {
+          "field": "plan.length",
+          "text": "10M+, about 12M words"
+        }
+      ],
+      "ai": {
+        "priority": 80,
+        "mode": "always",
+        "snippet": "Target length: 10M+ (about 12M words). Plan 50–more arcs and 4–more major setting(s); about one major power tier per 400k–700k words. Use 4+ worlds or realm tiers, or one world with 4+ distinct regions and several POVs; reset the power baseline every 2–4 tiers."
+      }
+    }
+  ]
+}
