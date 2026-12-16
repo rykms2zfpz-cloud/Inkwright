@@ -75,4 +75,4 @@ The research left eight points unverified. Checked in the repo on 2026-12-16:
   language, Q10 M14b heading scheme, Q11 heat ≥ 4 with teen casts, Q12 the E2E fixture novel.
 - A11 (seeds): every catalog key the seeds target exists (core.genre, core.mode, world.system, world.progression,
   world.cosmology, plan.length, plan.volumes, plan.arcCount, plan.powerScale; lists arcs, tiers, rules, tracked), so
-  none were dropped. The Blueprint reaches the planner only once it is ; a draft never changes a prompt.
+  none were dropped. The Blueprint reaches the planner only once it is `applied`; a draft never changes a prompt.
