@@ -49,7 +49,9 @@ function facts(bp, lib) {
     const t = item(a.fromTemplate);
     const at = total ? (before + arcWords[i] / 2) / total : 0;
     before += arcWords[i];
-    if (t?.placement && total && Math.abs(at - t.placement.typical) > 0.25) misplaced.push(t.id);
+    // Arcs that repeat or may sit anywhere (time-skips, raids, tower floors) are never "misplaced".
+    const anywhere = !t?.placement || t.repeatable || t.placement.to - t.placement.from >= 0.8;
+    if (!anywhere && total && Math.abs(at - t.placement.typical) > 0.25) misplaced.push(t.id);
   });
   const words = bp?.length?.words;
   const tier = num(words) ? (lib.byKind?.length || []).find((/** @type {any} */ l) => (l.words.min ?? 0) <= words && words <= (l.words.max ?? Infinity)) : undefined;

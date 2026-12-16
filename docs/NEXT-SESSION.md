@@ -1,4 +1,4 @@
-# Next session: Story Setup Wizard PR A6 (LitRPG content pack B). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
+# Next session: Story Setup Wizard PR A7 (wizard shell + genre step; ask Q1 first). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -29,9 +29,12 @@
   invariants in `test/storySetupContent.test.mjs`. The data was generated from Part A §9.1–9.3 by a throwaway
   script; edit the JSON directly from now on. Ladders for cultivation do not list `genre.cultivation` yet (it
   arrives in A13): add it there.
-- **Next: PR A6** (`arcs.json` §9.4, `universes.json` §9.5, rules R9–R24 §9.9 and the R1–R3 `suggest` lists;
-  acceptance: "LitRPG, 2M, integrated multiverse, 9 arcs" gives zero warnings, "LitRPG, 10M+, single city" gives R1).
-  Then the UI (A7). Ask Q1 before A7 and Q2 (dnd-kit) before A9.
+- **Done: PR A6**: `arcs.json` (17), `universes.json` (14, tower has a floors slot), `rules.json` now R1–R24 (no R18;
+  the hook tip is static text for the arcs step) with `suggest` lists. Arcs that repeat or may sit anywhere are never
+  "misplaced". Acceptance tests: LitRPG 2M + multiverse + 9 arcs gives no warnings; 10M+ in one city gives R1.
+- **Next: PR A7** (UI: `StorySetup.jsx` shell, `SetupCards.jsx`, review skeleton, Planner entry buttons, autosave and
+  Resume, E2E). **Ask Q1 (coarse length on the genre step) before starting.** The library and engine are complete for
+  LitRPG; A7–A10 are the UI. Ask Q2 (dnd-kit) before A9.
 - Author answers of 2026-12-16: Voice Lab = private use + reminder + verbatim-copy check; psychology profiles for
   every main character; race assets = route left to the agent → local open image-to-3D starting mesh + Blender +
   Unreal Skeletal Mesh import (ADR 061 when built).

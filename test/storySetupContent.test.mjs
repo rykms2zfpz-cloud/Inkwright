@@ -66,3 +66,46 @@ test('sub-genres point at a parent that exists, and genre lengths fit inside the
     assert.ok(gen.words?.typical, gen.id);
   }
 });
+
+const arcOf = (/** @type {string} */ id, /** @type {number} */ words) => ({ uid: id, fromTemplate: ref(id), name: id, words, note: '' });
+const litrpg2M = () => ({
+  ...withGenres(['genre.litrpg']),
+  picks: [{ step: 'step.system', items: [{ fromTemplate: ref('system.integrated-multiverse'), values: [], mode: 'chosen' }] }],
+  ladder: { fromTemplate: ref('ladder.grade-bands'), tiers: lib.byId.get('ladder.grade-bands').tiers, cap: 'hard', costs: '' },
+  universe: { fromTemplate: ref('universe.multiverse'), worlds: 3, regions: 3, floors: 0, note: '' },
+  length: { words: 2000000, chapterWords: 2600, volumes: 9 },
+  arcs: [arcOf('arc.tutorial', 200000), arcOf('arc.first-dungeon', 100000), arcOf('arc.town-building', 300000), arcOf('arc.tournament', 150000),
+    arcOf('arc.revenge', 120000), arcOf('arc.betrayal-heist', 150000), arcOf('arc.multiverse', 400000), arcOf('arc.faction-war', 350000), arcOf('arc.raid', 230000)],
+});
+const advice = (/** @type {any} */ bp) => rules.run(lib.rules, rules.facts(bp, lib), bp.dismissed || []).filter(e => e.severity !== 'auto');
+
+test('acceptance: LitRPG, 2M words, integrated multiverse, 9 arcs gives no warnings', () => {
+  assert.deepEqual(advice(litrpg2M()).map(e => e.id), []);
+});
+
+test('acceptance: LitRPG at 10M+ in a single city gives R1, with realm, multiverse and planet cards as fixes', () => {
+  const bp = { ...litrpg2M(), length: { words: 12000000, chapterWords: 2600, volumes: 55 }, universe: { fromTemplate: ref('universe.city'), worlds: 1, regions: 1, floors: 0, note: '' } };
+  const r1 = advice(bp).find(e => e.id === 'rule.r1-10m-one-world');
+  assert.deepEqual(r1?.suggest, ['universe.realms', 'universe.multiverse', 'universe.planet']);
+  assert.ok(advice(bp).some(e => e.id === 'rule.r10-system-universe'));       // a cosmic System in one city
+});
+
+test('placement: a late tutorial is flagged; arcs that may sit anywhere never are', () => {
+  const bp = litrpg2M();
+  bp.arcs = [arcOf('arc.time-skip', 30000), ...bp.arcs.slice(1), arcOf('arc.tutorial', 200000)];
+  const f = rules.facts(bp, lib);
+  assert.deepEqual(f['arcs.misplaced'], ['arc.tutorial']);
+  assert.ok(advice(bp).some(e => e.id === 'rule.r15-tutorial-late'));
+});
+
+test('every rule suggestion is a real card, and the heat rule with teen casts is a hard conflict', () => {
+  for (const r of lib.rules) for (const s of r.suggest) assert.ok(lib.byId.has(s), `${r.id} → ${s}`);
+  const bp = { ...litrpg2M(), romance: { heat: 4, promise: 'hea' }, cast: { ages: 'teen' } };
+  assert.equal(advice(bp).find(e => e.id === 'rule.r21-heat-minors')?.severity, 'conflict');
+});
+
+test('a tower without a floor count warns (R9)', () => {
+  const bp = { ...litrpg2M(), universe: { fromTemplate: ref('universe.tower'), worlds: 1, regions: 1, floors: 0, note: '' } };
+  assert.ok(advice(bp).some(e => e.id === 'rule.r9-tower-floors'));
+  assert.ok(!advice({ ...bp, universe: { ...bp.universe, floors: 18 } }).some(e => e.id === 'rule.r9-tower-floors'));
+});
