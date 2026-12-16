@@ -196,10 +196,10 @@ function applySeeds(s, sd, planner) {
 /**
  * The prompt block (§5.2): the chosen cards' snippets plus lines derived from the Blueprint, by priority, cut at the
  * token budget. `topic` keeps only the cards that matter to it ("always" cards stay); "never" cards never appear.
- * @param {any} bp @param {any} lib @param {{ audience?: 'claude' | 'local', budget?: number, topic?: string }} [o]
+ * @param {any} bp @param {any} lib @param {{ audience?: 'claude' | 'local', budget?: number, topic?: string, warnings?: boolean }} [o]
  * @returns {{ text: string, tokens: number, dropped: string[] }}
  */
-function compile(bp, lib, { audience = 'claude', budget, topic } = {}) {
+function compile(bp, lib, { audience = 'claude', budget, topic, warnings = true } = {}) {
   const max = budget ?? (audience === 'local' ? BUDGET.local : BUDGET.claude);
   const kinds = topic ? TOPIC_KINDS[topic] : null;
   /** @type {{ id: string, priority: number, text: string }[]} */
@@ -217,7 +217,8 @@ function compile(bp, lib, { audience = 'claude', budget, topic } = {}) {
   if (bp.unresolved?.length) parts.push({ id: 'derived.unresolved', priority: 90, text: `Left to brainstorming (invent freely within the blueprint): ${bp.unresolved.map((/** @type {string} */ u) => lib.steps.find((/** @type {any} */ s) => s.id === u)?.title || u).join(', ')}.` });
   const avoid = (bp.tropes || []).filter((/** @type {any} */ t) => t.stance === 'avoid').map((/** @type {any} */ t) => lib.byId.get(t.fromTemplate.id)?.name).filter(Boolean);
   if (avoid.length) parts.push({ id: 'derived.avoid', priority: 85, text: `The author does NOT want: ${avoid.join(', ')}.` });
-  if (bp.dismissed?.length) parts.push({ id: 'derived.accepted', priority: 60, text: `Warnings the author accepted: ${bp.dismissed.map((/** @type {string} */ id) => lib.rules.find((/** @type {any} */ r) => r.id === id)?.message || id).join(' ')}` });
+  // the brainstorm passes warnings: false, so no rule message ever reaches a card prompt (§5.3)
+  if (warnings && bp.dismissed?.length) parts.push({ id: 'derived.accepted', priority: 60, text: `Warnings the author accepted: ${bp.dismissed.map((/** @type {string} */ id) => lib.rules.find((/** @type {any} */ r) => r.id === id)?.message || id).join(' ')}` });
   parts.sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id));
   /** @type {string[]} */ const kept = [];
   /** @type {string[]} */ const dropped = [];
@@ -273,4 +274,31 @@ function section(novel, audience, lib = defaultLib()) {
   return compile(blueprint, lib, { audience }).text;
 }
 
-module.exports = { FILE, BUDGET, TOPIC_KINDS, fresh, load, save, check, library, seeds, applySeeds, compile, startBlock, section };
+/** Wizard steps → the planner topics they settle, for "left to brainstorming" (§5.3). */
+const STEP_TOPICS = /** @type {Record<string, string[]>} */ ({
+  'step.genre': ['spark', 'core'], 'step.crossover': ['core'], 'step.system': ['power', 'world'], 'step.realms': ['world', 'places'],
+  'step.romance': ['bonds'], 'step.case': ['mysteries'], 'step.stakes': ['endgame', 'opposition'], 'step.ladder': ['power'],
+  'step.arcs': ['spine', 'arc'], 'step.universe': ['world', 'places', 'scale'], 'step.people': ['cast', 'bonds', 'fates', 'opposition'],
+  'step.length': ['scale'],
+});
+
+/**
+ * What the brainstorm gets from an applied Blueprint (§5.3). `claude` / `local` are inspiration for the card prompts
+ * (topic slice, 1,200 / 600 tokens, never a rule message); `open` is true when the author left this topic to
+ * brainstorming; `checks` are the messages of the setup rules that fire for this topic, for the post-hoc labels only.
+ * @param {any} bp @param {any} lib @param {string} topic
+ * @returns {{ claude: string, local: string, open: boolean, checks: string[] }}
+ */
+function forBrainstorm(bp, lib, topic) {
+  if (!bp || bp.status !== 'applied') return { claude: '', local: '', open: false, checks: [] };
+  const o = { topic, warnings: false };
+  const fired = rules.run(lib.rules, rules.facts(bp, lib), bp.dismissed || []);
+  return {
+    claude: compile(bp, lib, { ...o, budget: BUDGET.brainstormClaude }).text,
+    local: compile(bp, lib, { ...o, audience: 'local', budget: BUDGET.brainstormLocal }).text,
+    open: (bp.unresolved || []).some((/** @type {string} */ st) => (STEP_TOPICS[st] || []).includes(topic)),
+    checks: fired.filter((/** @type {any} */ e) => e.severity !== 'auto' && (e.topics || []).includes(topic)).map((/** @type {any} */ e) => e.message),
+  };
+}
+
+module.exports = { FILE, BUDGET, TOPIC_KINDS, STEP_TOPICS, forBrainstorm, fresh, load, save, check, library, seeds, applySeeds, compile, startBlock, section };

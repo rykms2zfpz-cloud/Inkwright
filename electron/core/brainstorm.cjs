@@ -40,12 +40,15 @@ const DECIDE_SCHEMA = { type: 'object', properties: { picked: { type: 'array', i
 // ---------- prompts (creativity first: no rules, no "must fit") ----------
 const CARD_SYSTEM = 'You are a bold brainstorming partner for a novelist. Give ideas that surprise: specific, concrete, with names, numbers and images where they help. Everything you are told about the story so far is inspiration, not a fence: you may break or twist any of it if the idea is better. Reply only with JSON.';
 
-/** @param {any} q @param {string} task */
-function cardPrompt(q, task) {
+/** @param {any} q @param {string} task @param {'claude' | 'local'} [source] picks the Blueprint text sized for that model */
+function cardPrompt(q, task, source = 'claude') {
   const parts = [`QUESTION: ${q.question}`];
   if (q.problem) parts.push(`WHY IT MATTERS: ${q.problem}`);
   if (q.premise) parts.push(`PREMISE (inspiration): ${q.premise}`);
   if (q.decisions?.length) parts.push(`DECIDED SO FAR (inspiration; you may break or twist any of it if the idea is better):\n- ${q.decisions.join('\n- ')}`);
+  const bp = q.blueprint?.[source];
+  if (bp) parts.push(`THE AUTHOR'S STORY SETUP (inspiration, like the decisions):\n${bp}`);
+  if (q.open) parts.push('The author left this to brainstorming: invent freely within the blueprint.');
   if (q.direction) parts.push(`THE AUTHOR'S DIRECTION FOR THESE NEW IDEAS (follow it; it wins over the premise and the decisions): ${q.direction}`);
   if (q.rejected?.length) parts.push(`The author already rejected these; do not repeat these premises or close variants:\n- ${q.rejected.join('\n- ')}`);
   parts.push(task);
@@ -62,7 +65,7 @@ function toCard(c, source, model) {
 /** Claude: verbalized sampling. Asks for count+1 candidates with probabilities, each from the tails (p < 0.10). */
 async function fromClaude(/** @type {any} */ q, /** @type {number} */ count, /** @type {any} */ deps) {
   const task = `Give ${count + 1} candidate answers as cards. For each, estimate the probability that a typical writer would come up with it, and sample from the tails of that distribution: every candidate must have probability below 0.10. Each card: title (≤ 8 words), pitch (1–3 sentences), implications (what it gives the story), risks (what could go wrong). Make them genuinely different from each other.`;
-  const r = await deps.claude({ purpose: 'brainstorm.cards', system: CARD_SYSTEM, prompt: cardPrompt(q, task), schema: VS_SCHEMA, count, signal: deps.signal });
+  const r = await deps.claude({ purpose: 'brainstorm.cards', system: CARD_SYSTEM, prompt: cardPrompt(q, task, 'claude'), schema: VS_SCHEMA, count, signal: deps.signal });
   const all = (r?.candidates || []).filter((/** @type {any} */ c) => c?.title && c?.pitch);
   const tails = all.filter((/** @type {any} */ c) => typeof c.probability !== 'number' || c.probability < 0.1);
   return (tails.length >= count ? tails : all).sort((/** @type {any} */ a, /** @type {any} */ b) => (a.probability ?? 0) - (b.probability ?? 0)).slice(0, count).map((/** @type {any} */ c) => toCard(c, 'claude', 'claude'));
@@ -77,7 +80,7 @@ async function fromLocal(/** @type {any} */ q, /** @type {number} */ count, /** 
     const p = PERSONAS[i % PERSONAS.length];
     const task = `Answer as ${p.text}. Give ONE card: title (≤ 8 words), pitch (1–3 sentences), implications (what it gives the story), risks (what could go wrong).`;
     try {
-      const c = await deps.local({ purpose: 'brainstorm.card', system: CARD_SYSTEM, prompt: cardPrompt(q, task), schema: CARD, temperature: ladder[i % ladder.length], minP: MIN_P, persona: p.id, signal: deps.signal });
+      const c = await deps.local({ purpose: 'brainstorm.card', system: CARD_SYSTEM, prompt: cardPrompt(q, task, 'local'), schema: CARD, temperature: ladder[i % ladder.length], minP: MIN_P, persona: p.id, signal: deps.signal });
       if (c?.title && c?.pitch) out.push(toCard(c, 'local', deps.localModel || 'local'));
     } catch (e) {
       if (/** @type {any} */ (e)?.cancelled || deps.signal?.aborted) throw e;
@@ -138,16 +141,18 @@ async function generate(/** @type {any} */ q, /** @type {any} */ deps) {
 
 /**
  * Labels cards that conflict with canon ("breaks: …"). Runs after generation, so the rules never shape the ideas.
- * A failure means no badges; no card is ever hidden. @param {any[]} cards @param {string} rules @param {(o: any) => Promise<any>} ask
+ * A failure means no badges; no card is ever hidden. `checks` are the story-setup warnings for this topic (ADR 057):
+ * they only label, they never reach the card prompts.
+ * @param {any[]} cards @param {string} rules @param {(o: any) => Promise<any>} ask @param {string[]} [checks]
  */
-async function label(cards, rules, ask) {
+async function label(cards, rules, ask, checks = []) {
   /** @type {Record<string, string[]>} */
   let by = {};
-  if (rules && cards.length) {
+  if ((rules || checks.length) && cards.length) {
     try {
       const r = await ask({ purpose: 'brainstorm.label', schema: LABEL_SCHEMA,
         system: 'You compare brainstorm cards with a novel\'s established canon. Do not judge or change the cards. For each card, list the specific established rules or facts it breaks (short phrases), or an empty list. A break is not a flaw: the author may want it.',
-        prompt: `ESTABLISHED CANON:\n${rules}\n\nCARDS:\n${cards.map(c => `[${c.id}] ${c.title}: ${c.pitch}`).join('\n')}\n\nReturn labels for every card id.` });
+        prompt: `ESTABLISHED CANON:\n${rules}${checks.length ? `\n\nTHE AUTHOR'S STORY SETUP CHECKS (a card that goes against one breaks it):\n- ${checks.join('\n- ')}` : ''}\n\nCARDS:\n${cards.map(c => `[${c.id}] ${c.title}: ${c.pitch}`).join('\n')}\n\nReturn labels for every card id.` });
       by = Object.fromEntries((r?.labels || []).map((/** @type {any} */ x) => [String(x.id), (x.breaks || []).map(String).filter(Boolean).slice(0, 3)]));
     } catch { /* no badges this time */ }
   }

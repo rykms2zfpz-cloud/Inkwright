@@ -259,11 +259,16 @@ function plannerTurn(action, keep = null) {
 
 // ---------- brainstorm (M5, ADR 009) ----------
 /** The planning question as the brainstorm sees it: premise and decisions as inspiration, the rules only for labels. */
-function brainstormContext(/** @type {any} */ n) {
+/** @param {any} n @param {string} [topic] adds the applied story setup for this topic (ADR 057, §5.3) */
+function brainstormContext(/** @type {any} */ n, topic = '') {
   const s = n.load('setup.json', null);
   if (!s) throw new Error('Start planning first: the brainstorm answers the planning questions.');
   const lines = planner.digest(s).split('\n').filter(l => l && !/^(Title|Spark):/.test(l));
-  return { s, premise: s.spark || s.title || '', decisions: lines.slice(0, 40), rules: lines.join('\n') };
+  const b = require('./core/blueprint.cjs');
+  const setup = topic ? b.forBrainstorm(b.load(n).blueprint, storySetupLibrary(), topic) : { claude: '', local: '', open: false, checks: [] };
+  // the labels compare cards with the setup's choices too; its rule messages go only there, never into card prompts
+  const rules = lines.join('\n') + (setup.claude ? '\n\nSTORY SETUP CHOICES:\n' + setup.claude : '');
+  return { s, premise: s.spark || s.title || '', decisions: lines.slice(0, 40), rules, setup };
 }
 /** @param {string} topic */
 function topicFields(topic) {
@@ -274,15 +279,16 @@ function topicFields(topic) {
 function brainstormJob(mode, o) {
   const n = need();
   return jobs.start('brainstorm', async job => {
-    const c = brainstormContext(n);
+    const c = brainstormContext(n, o.topic);
     const d0 = mode === 'more' ? brainstorm.get(n, o.topic, o.id) : null;
     const q = { topic: o.topic, question: d0?.question || o.question, problem: d0?.problem || o.problem || '', premise: c.premise, decisions: c.decisions,
-      wildness: o.wildness || d0?.wildness || 'bold', rejected: d0 ? brainstorm.rejectedMemory(d0) : [], direction: String(o.direction || '').trim().slice(0, 600) };
+      wildness: o.wildness || d0?.wildness || 'bold', rejected: d0 ? brainstorm.rejectedMemory(d0) : [], direction: String(o.direction || '').trim().slice(0, 600),
+      blueprint: { claude: c.setup.claude, local: c.setup.local }, open: c.setup.open };
     const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
     job.setStage(deps.claude && deps.local ? 'Claude and your local model are brainstorming…' : deps.claude ? 'Claude is brainstorming…' : 'Your local model is brainstorming…');
     const r = await brainstorm.generate(q, deps);
     job.setStage('Marking ideas that break your canon…');
-    const cards = await brainstorm.label(r.cards, c.rules, deps.merger);
+    const cards = await brainstorm.label(r.cards, c.rules, deps.merger, c.setup.checks);
     job.result = mode === 'more' ? brainstorm.addRound(n, o.topic, o.id, cards, q.direction)
       : brainstorm.start(n, { ...q, cards, blind: !!o.blind, warnings: r.warnings });
     if (r.warnings.length) job.say(r.warnings.join(' '), 'warn');
