@@ -1,4 +1,21 @@
-# Next session: the author installs Unreal; then the Studio spike (PR 12). 1.4.2 not released yet (updated 2026-12-15)
+# Next session: Story Setup Wizard PR A2 (schemas + loader). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
+
+## Now (2026-12-16): the Story Setup Wizard comes before M15
+- **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
+  Story Setup Wizard (PRs A1–A16); Part B = cast psychology (B1–B5); Part C = Voice Lab (C1–C8); Part D = the
+  builders M12–M18 (with new item 15a race assets and M16a universe in Studio); Part E = all open questions.
+- **Done: PR A1** (ADR 057): the eight checks from Part A §2 are answered in the ADR; `test/templatesLoadAll.test.mjs`
+  shows that `templates.loadAll` reads sub-folders and fails on an unknown kind, so the wizard library goes to
+  `resources/story-setup/` (its own folder and loader). The merged handoff was added in the same PR.
+- **Next: PR A2** (library schemas, loader, cross-check, `lengths.json`, `steps.json`), then A3–A6 (rules, Blueprint
+  store and IPC, LitRPG content packs). None of these need installs. Ask Q1 before A7 and Q2 (dnd-kit) before A9.
+- Author answers of 2026-12-16: Voice Lab = private use + reminder + verbatim-copy check; psychology profiles for
+  every main character; race assets = route left to the agent → local open image-to-3D starting mesh + Blender +
+  Unreal Skeletal Mesh import (ADR 061 when built).
+- E2E windows: the author wants them on the second monitor (portrait, left of the ultrawide) so the main monitor
+  stays free.
+- ADR numbers: 057 wizard, 058 author templates, 059 psychology, 060 Voice Lab, 061 race assets, 062 universe in
+  Studio. 050–053 stay reserved for the Builders plan.
 
 ## Read this first
 - Rules: `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` (Part 0 is binding; build order in Part 7.2).
