@@ -232,6 +232,15 @@ function compile(bp, lib, { audience = 'claude', budget, topic, warnings = true 
   return { text, tokens: tokens(text), dropped };
 }
 
+/** "Hero: …; opposition: …; themes: …; tropes wanted: …; avoid: …" for the [START] block ('' when none). @param {any} bp @param {any} lib */
+function peopleLine(bp, lib) {
+  const names = (/** @type {string} */ k) => (bp.people || []).map((/** @type {any} */ p) => lib.byId.get(p.fromTemplate?.id)).filter((/** @type {any} */ x) => x?.kind === k).map((/** @type {any} */ x) => x.name);
+  const tropes = (/** @type {string} */ st) => (bp.tropes || []).filter((/** @type {any} */ t) => t.stance === st).map((/** @type {any} */ t) => lib.byId.get(t.fromTemplate.id)?.name).filter(Boolean);
+  const parts = [['Hero', names('protagonist')], ['opposition', names('antagonist')], ['themes', names('theme')], ['tropes wanted', tropes('want')], ['tropes to avoid', tropes('avoid')]]
+    .filter(([, v]) => v.length).map(([k, v]) => `${k}: ${/** @type {string[]} */ (v).join(', ')}`);
+  return parts.length ? parts.join('; ') + '.' : '';
+}
+
 /**
  * The block appended to the planner's [START] message (§5.2 example), at most 400 tokens: what is decided, what the
  * wizard already filled, and what to ask about first.
@@ -248,6 +257,7 @@ function startBlock(bp, lib, filled = bp.filled || []) {
     sys?.fromTemplate || bp.ladder ? `${sys?.fromTemplate ? `System: ${name(sys.fromTemplate.id)}${crunch ? `; ${crunch} crunch` : ''}. ` : ''}${bp.ladder ? `Ladder: ${bp.ladder.tiers.map((/** @type {any} */ t) => t.name).join(' → ')} (${bp.ladder.cap} caps).` : ''}` : '',
     bp.structure ? `Structure: ${name(bp.structure.id)}.` : '',
     bp.arcs?.length ? `Arcs in order: ${bp.arcs.map((/** @type {any} */ a) => `${a.name} (~${fmtWords(a.words)})`).join(' → ')}.` : '',
+    peopleLine(bp, lib),
     bp.universe?.fromTemplate ? `Universe: ${name(bp.universe.fromTemplate.id)}, ${bp.universe.worlds} world(s), ${bp.universe.regions} region(s).` : '',
     `Already filled from the wizard: ${filled.length ? filled.join(', ') : 'nothing'}. Refine them, don't re-ask them.`,
     `Ask first about (left to brainstorming): ${bp.unresolved?.length ? bp.unresolved.map((/** @type {string} */ u) => lib.steps.find((/** @type {any} */ s) => s.id === u)?.title || u).join('; ') : 'nothing in particular'}.`,

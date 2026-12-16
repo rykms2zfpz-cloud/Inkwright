@@ -5,6 +5,7 @@ import SetupReview, { Warnings } from './SetupReview.jsx';
 import SetupSlots from './SetupSlots.jsx';
 import SetupLadder from './SetupLadder.jsx';
 import SetupArcs from './SetupArcs.jsx';
+import SetupPeople from './SetupPeople.jsx';
 import { LengthDetails, UniverseDetails } from './SetupScale.jsx';
 import { SLOT_OF, backLabel, chosen, deepOf, setSlot, slotValue, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre } from '../storySetup.js';
 
@@ -140,12 +141,17 @@ export default function StorySetup({ ctx, onClose, onStart }) {
           </div>
         </>}
 
+        {step.id === 'step.people' && <>
+          <SetupPeople bp={bp} byId={byId} kind={kind} scores={scores} onChange={change} onFocusItem={setFocus} />
+          <div className="row wrap"><button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button></div>
+        </>}
+
         {!cardKind && step.slots.length > 0 && <>
           <SetupSlots slots={step.slots} bp={bp} value={k => slotValue(bp, step.id, k)} onChange={(k, v) => change(setSlot(bp, step.id, k, v))} />
           <div className="row wrap"><button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button></div>
         </>}
 
-        {!cardKind && !step.slots.length && !['step.start', 'step.genre', 'step.review'].includes(step.id) && <div className="card inset">
+        {!cardKind && !step.slots.length && !['step.start', 'step.genre', 'step.people', 'step.review'].includes(step.id) && <div className="card inset">
           <p>The choices for this step arrive in a later update. For now the planner will ask about it.</p>
           <button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button>
         </div>}

@@ -200,3 +200,23 @@ test('acceptance: grimdark with cozy warns (R19); cozy fantasy with cozy LitRPG 
   assert.ok(advice(withGenres(['genre.grimdark', 'genre.cozy'])).some(e => e.id === 'rule.r19-grimdark-cozy'));
   assert.ok(!advice(withGenres(['genre.cozy', 'genre.cozy-litrpg'])).some(e => e.id === 'rule.r19-grimdark-cozy'));
 });
+
+// ---------- A15: archetypes, themes and tropes ----------
+test('people library: 24 protagonists, 20 antagonists, 24 themes and the genre tropes; every genre gets 3 tropes that fit', () => {
+  assert.equal(kind('protagonist').length, 24);
+  assert.equal(kind('antagonist').length, 20);
+  assert.equal(kind('theme').length, 24);
+  assert.ok(kind('trope').length >= 60);
+  for (const gen of ['genre.litrpg', 'genre.cultivation', 'genre.isekai', 'genre.romantasy', 'genre.epic', 'genre.grimdark', 'genre.urban-fantasy', 'genre.space-opera', 'genre.cyberpunk', 'genre.postapoc', 'genre.mystery-horror', 'genre.cozy', 'genre.kingdom']) {
+    const s = rules.scores(lib, 'trope', rules.facts(withGenres([gen]), lib));
+    assert.equal(s.filter(x => x.recommended).length, 3, gen);
+  }
+});
+
+test('a wanted harem in a 3M+ story gives R22; avoiding it does not; wanting hard magic with a gacha shop gives R12', () => {
+  const long = { ...withGenres(['genre.litrpg']), length: { words: 4000000, chapterWords: 2600, volumes: 18 } };
+  assert.ok(advice({ ...long, tropes: [{ fromTemplate: ref('trope.harem'), stance: 'want' }] }).some(e => e.id === 'rule.r22-harem-long'));
+  assert.ok(!advice({ ...long, tropes: [{ fromTemplate: ref('trope.harem'), stance: 'avoid' }] }).some(e => e.id === 'rule.r22-harem-long'));
+  const gacha = { ...long, picks: [{ step: 'step.system', items: [{ fromTemplate: ref('system.shop-gacha'), values: [], mode: 'chosen' }] }], tropes: [{ fromTemplate: ref('trope.hard-magic'), stance: 'want' }] };
+  assert.ok(advice(gacha).some(e => e.id === 'rule.r12-shop-grimdark'));
+});

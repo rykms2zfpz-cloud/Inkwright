@@ -265,3 +265,43 @@ test('story setup apply (A11): What the AI sees, then Start planning seeds the e
     expect(fs.readFileSync(path.join(novel, 'Story Bible.md'), 'utf8')).toContain('LitRPG');
   } finally { await app.close(); }
 });
+
+test('story setup people (A15): hero, villain, wanted and avoided tropes; Show all; saved and in the review', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  const card = (/** @type {import('@playwright/test').Locator} */ where, /** @type {string} */ name) => where.locator('.setup-card', { has: page.locator('b', { hasText: new RegExp(`^${name.replace(/[/()]/g, '\\$&')}$`) }) });
+  const file = path.join(novel, '.margin', 'inkwright', 'blueprint.json');
+  const saved = () => fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' });
+    await sheet.getByRole('button', { name: 'Guided setup (recommended)' }).click();
+    await card(sheet.getByRole('group', { name: /Genres, up to 3/ }), 'Cultivation (xianxia, wuxia, xuanhuan)').click();
+    await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Characters and tropes/ }).click();
+    const hero = sheet.getByRole('group', { name: /^Your hero/ });
+    await card(hero, 'Underdog / Trash-to-Genius').click();
+    await card(sheet.getByRole('group', { name: /^The opposition/ }), 'Arrogant Young Master').click();
+    const want = sheet.getByRole('group', { name: /^Tropes you want/ });
+    const avoid = sheet.getByRole('group', { name: /^Tropes to avoid/ });
+    await card(want, 'Face-slapping').click();
+    await expect(card(want, 'Face-slapping')).toHaveAttribute('aria-checked', 'true');
+    // a trope that doesn't fit cultivation is behind "Show all"; avoiding it there
+    await expect(card(avoid, 'Harem')).toHaveCount(0);
+    await sheet.getByRole('button', { name: /^Show all 81$/ }).nth(1).click();
+    await card(avoid, 'Harem').click();
+    // the same trope in the other list moves it
+    await card(avoid, 'Face-slapping').click();
+    await expect(card(want, 'Face-slapping')).toHaveAttribute('aria-checked', 'false');
+    await expect.poll(() => saved()?.tropes?.map((/** @type {any} */ t) => `${t.fromTemplate.id}:${t.stance}`).sort()).toEqual(['trope.face-slapping:avoid', 'trope.harem:avoid']);
+    expect(saved().people.map((/** @type {any} */ p) => p.fromTemplate.id)).toEqual(['protagonist.underdog', 'antagonist.young-master']);
+    await page.evaluate(() => document.documentElement.classList.remove('mica'));
+    await page.evaluate(AXE);
+    const found = await page.evaluate(() => window.axe.run('.setup-sheet', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })
+      .then(r => r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.nodes[0]?.target}`)));
+    expect(found).toEqual([]);
+    await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Review/ }).click();
+    await expect(sheet.locator('.setup-review dl')).toContainText('Underdog / Trash-to-Genius, Arrogant Young Master');
+    await expect(sheet.locator('.setup-review dl')).toContainText('Tropes to avoidHarem, Face-slapping');   // in the order they were picked
+  } finally { await app.close(); }
+});

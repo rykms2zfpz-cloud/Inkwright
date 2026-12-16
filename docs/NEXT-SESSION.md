@@ -1,4 +1,4 @@
-# Next session: Story Setup Wizard PR A15 (people and tropes step). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
+# Next session: Story Setup Wizard PR A16 (author templates; ask Q4 first). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -97,9 +97,18 @@
   pyrrhic victory). Existing arcs (final confrontation, betrayal/heist, revenge, faction war, town building, time
   skip, academy) list the new genres, version +1. Under 400 lines, so one PR. Grimdark's default ending tone
   (ambiguous) is in its card text only: the Blueprint has no per-genre default yet. Generator: scratchpad
-  `packD.cjs` (throwaway). The genre step now shows 30 genres: check in A15/A16 whether it needs grouping.
-- **Next: PR A15** (structures were done in A9; archetypes.json, tropes.json with themes, and the Characters-and-tropes
-  step with want/avoid; §9.8 "Archetype and theme cards" and PR 15 in §8).
+  `packD.cjs` (throwaway). The genre step now shows 27 genres: check in A15/A16 whether it needs grouping.
+- **Done: PR A15**: `archetypes.json` (24 protagonist and 20 antagonist kinds; Royal Road lead tags as tags) and
+  `tropes.json` (24 themes and 81 genre tropes, with `multiple-lovers` on Harem and `hard-magic` on Hard magic so
+  R22 and R12 fire from wanted tropes). `SetupPeople.jsx`: the "Characters and tropes" step with Your hero (up to 2),
+  The opposition (up to 2), Themes (up to 3), Tropes you want, Tropes to avoid (picking a trope in one list takes it
+  out of the other); each list shows what fits the genres first, with "Show all". Helpers `togglePerson`,
+  `setTrope`, `shortList` in `src/storySetup.js`; review summary rows; the planner's [START] block gets a "Hero: …;
+  opposition: …; themes: …; tropes wanted / to avoid" line. Structures were already complete in A9. Generator:
+  scratchpad `packE.cjs` (throwaway). The psychology library (Part B, B4) plugs into this step later.
+  Correction to the A14 note: the library has 27 genres, not 30.
+- **Next: PR A16** (author templates in userData, IPC `blueprint.saveTemplate` / `deleteTemplate`, "Save as my
+  template", "Mine" badge, Home entry; ADR 058; ask the author Q4 (global vs per-novel templates) first).
 - Author answers of 2026-12-16: Voice Lab = private use + reminder + verbatim-copy check; psychology profiles for
   every main character; race assets = route left to the agent → local open image-to-3D starting mesh + Blender +
   Unreal Skeletal Mesh import (ADR 061 when built).
