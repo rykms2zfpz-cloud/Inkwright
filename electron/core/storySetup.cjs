@@ -84,6 +84,18 @@ function load(dir = DEFAULT_DIR, links) {
   return { items, byId, byKind, steps, rules, hash };
 }
 
+/** Step slots whose key names a Blueprint field instead of a stored value (the renderer keeps the same list). */
+const BP_FIELDS = ['romance.heat', 'romance.promise', 'cast.ages'];
+
+/** Problems with one slot: options, labels and default must agree. @param {any} slot @param {string} where @param {string[]} out */
+function checkSlot(slot, where, out) {
+  const choice = slot.type === 'select' || slot.type === 'multiselect';
+  if (choice && !slot.options?.length) out.push(`${where}: slot "${slot.key}" needs options`);
+  if (slot.labels && slot.labels.length !== slot.options?.length) out.push(`${where}: slot "${slot.key}" needs one label per option`);
+  const defaults = slot.default === undefined ? [] : Array.isArray(slot.default) ? slot.default : [String(slot.default)];
+  if (choice) for (const d of defaults) if (!slot.options?.includes(d)) out.push(`${where}: slot "${slot.key}" default "${d}" is not one of its options`);
+}
+
 /**
  * @param {any[]} items @param {any[]} steps @param {any[]} rules @param {Map<string, string>} fileOf
  * @param {{ builders: BuilderIds, modules: Set<string> }} links @returns {string[]}
@@ -128,8 +140,13 @@ function crossCheck(items, steps, rules, fileOf, links) {
     if (it.kind === 'arc' && !(it.placement.from <= it.placement.typical && it.placement.typical <= it.placement.to)) out.push(`${at(it)}: placement must be from ≤ typical ≤ to`);
     if (it.kind === 'length') { range(it.settings, 'settings', it); range(it.arcs, 'arcs', it); range(it.wordsPerTier, 'wordsPerTier', it); }
   }
+  for (const it of items) for (const slot of it.slots || []) checkSlot(slot, at(it), out);
+  for (const st of steps) for (const slot of st.slots || []) {
+    checkSlot(slot, `steps.json: ${st.id}`, out);
+    if (slot.key.includes('.') && !BP_FIELDS.includes(slot.key)) out.push(`steps.json: ${st.id}: slot "${slot.key}" names no Blueprint field (use one of ${BP_FIELDS.join(', ')})`);
+  }
   for (const r of rules) for (const s of r.suggest) if (!ids.has(s)) out.push(`${at(r)}: suggests unknown id "${s}"`);
   return out;
 }
 
-module.exports = { load, crossCheck, canonical, DEFAULT_DIR };
+module.exports = { load, crossCheck, canonical, DEFAULT_DIR, BP_FIELDS };

@@ -616,6 +616,7 @@ const Slot = z.strictObject({
   key: z.string().min(1), label: Text,
   type: z.enum(['text', 'number', 'select', 'multiselect', 'ordered']),
   options: z.array(z.string()).optional(),
+  labels: z.array(Text).optional(),        // what the author reads for each option (same order); the option is what is stored
   default: z.union([z.string(), z.number(), z.array(z.string())]).optional(),
   aiFill: z.boolean().default(true),      // may the brainstorm invent it when the author leaves it blank?
 });
@@ -691,6 +692,7 @@ const StoryStep = z.strictObject({
   question: z.string(), pick: z.array(z.enum(STORY_ITEM_KINDS)),
   multi: z.boolean().default(false), max: z.number().int().positive().optional(),
   showIf: Cond.optional(), optional: z.boolean().default(false),
+  slots: z.array(Slot).default([]),        // step-level choices with no card (heat, crossover type …); a key with a dot writes that Blueprint field
   nextLabel: Text,                                                                   // "Continue to Universe"
 });
 const StoryRule = z.strictObject({

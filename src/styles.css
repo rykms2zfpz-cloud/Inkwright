@@ -822,3 +822,9 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .setup-review dl { display: grid; gap: 6px; margin: 0; } .setup-review dl > div { display: grid; grid-template-columns: 130px 1fr; gap: 10px; }
 .setup-review dt { color: var(--muted); } .setup-review dd { margin: 0; }
 @media (max-width: 1100px) { .setup-sheet { grid-template-columns: 180px minmax(0, 1fr); } .setup-side { grid-column: 1 / -1; border-left: none; padding-left: 0; max-height: 30vh; } }
+.setup-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; }
+.setup-slots fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.setup-slots fieldset legend { font-size: 14px; color: var(--muted); }
+.setup-slots fieldset label.check { margin: 0; color: var(--ink); }
+.setup-ladder ol { margin: 0 0 8px; padding-left: 22px; display: grid; gap: 4px; }
+.setup-ladder li .grow { flex: 1; }

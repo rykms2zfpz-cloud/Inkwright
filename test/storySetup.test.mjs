@@ -105,3 +105,14 @@ test('rules: a suggestion must exist and a bad condition is rejected', () => {
   fails({ 'rules.json': file('rule', [{ ...rule, when: { fact: 'x', op: 'roughly', value: 1 } }]) }, /rules\.json: rule\.x: items\.0\.when/);
   assert.equal(loadWith({ 'rules.json': file('rule', [{ ...rule, when: { all: [{ not: rule.when }] } }]) }).rules.length, 1);
 });
+
+test('slots: options, labels and defaults agree; a dotted step slot must name a Blueprint field', () => {
+  const sel = (o = {}) => ({ key: 'crunch', label: 'Crunch', type: 'select', options: ['a', 'b'], ...o });
+  const withSlots = (/** @type {any[]} */ slots) => ({ 'steps.json': { kind: 'step', libraryVersion: 1, items: [{ ...step, slots }] } });
+  fails(withSlots([sel({ options: [] })]), /steps\.json: step\.system: slot "crunch" needs options/);
+  fails(withSlots([sel({ labels: ['only one'] })]), /slot "crunch" needs one label per option/);
+  fails(withSlots([sel({ default: 'c' })]), /slot "crunch" default "c" is not one of its options/);
+  fails(withSlots([sel({ key: 'romance.spice' })]), /slot "romance\.spice" names no Blueprint field/);
+  fails({ 'a.json': file('arc', [arc({ slots: [sel({ type: 'multiselect', default: ['a', 'z'] })] })]) }, /a\.json: arc\.tutorial: slot "crunch" default "z"/);
+  assert.equal(loadWith(withSlots([sel({ key: 'romance.heat', labels: ['A', 'B'], default: 'a' })])).steps[0].slots.length, 1);
+});
