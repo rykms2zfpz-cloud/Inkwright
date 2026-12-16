@@ -150,3 +150,15 @@ test('the planner sends the section in its system prompt and the block on [START
     assert.ok(seen[1].prompt.includes('Already filled from the wizard: Genre.'));
   } finally { llm.complete = orig; }
 });
+
+test('people and tropes (A15) reach the [START] block and compile; an avoided trope is a "does NOT want" line', () => {
+  const bp = { ...litrpg(), people: [{ fromTemplate: ref('protagonist.underdog'), values: [], mode: 'chosen' }, { fromTemplate: ref('antagonist.the-system'), values: [], mode: 'chosen' }, { fromTemplate: ref('theme.found-family'), values: [], mode: 'chosen' }],
+    tropes: [{ fromTemplate: ref('trope.status-screen'), stance: 'want' }, { fromTemplate: ref('trope.harem'), stance: 'avoid' }] };
+  const start = blueprint.startBlock(bp, lib, []);
+  assert.match(start, /Hero: Underdog \/ Trash-to-Genius; opposition: The System \/ the Heavens; themes: Found family; tropes wanted: Status screen; tropes to avoid: Harem\./);
+  const c = blueprint.compile(bp, lib).text;
+  assert.ok(c.includes('Protagonist type: Underdog') && c.includes('Trope the author wants: Status screen'));
+  assert.ok(c.includes('The author does NOT want: Harem.') && !c.includes('Trope the author wants: Harem'));
+  assert.ok(blueprint.compile(bp, lib, { topic: 'cast' }).text.includes('Protagonist type: Underdog'));
+  assert.ok(!blueprint.compile(bp, lib, { topic: 'power' }).text.includes('Protagonist type: Underdog'));
+});

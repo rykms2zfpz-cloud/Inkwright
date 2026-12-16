@@ -3,7 +3,7 @@ import { test, expect } from 'vitest';
 import { createRequire } from 'node:module';
 import { nav, nextLabel, backLabel, toggleGenre, pick, chosen, leaveOpen, preselect, history, debounce, summary,
   BP_FIELDS, slotValue, setSlot, lockedOption, move, editLadder, reorder, lengthBar, editArc, removeArc,
-  tierFor, setLength, setUniverse, deepOf, lengthAdvice } from '../src/storySetup.js';
+  tierFor, setLength, setUniverse, deepOf, lengthAdvice, PEOPLE_MAX, peopleOf, togglePerson, tropesOf, setTrope, shortList } from '../src/storySetup.js';
 const require = createRequire(import.meta.url);
 const lib = require('../electron/core/storySetup.cjs').load();
 const blueprint = require('../electron/core/blueprint.cjs');
@@ -219,4 +219,43 @@ test('planning the whole series: on from 400k words by rule R7, and the author c
   expect(at(fresh())).toBe(true);                                              // 2M by default
   expect(at({ ...fresh(), deep: false })).toBe(false);
   expect(at({ ...setLength(fresh(), { words: 120000 }, lib.byId), deep: true })).toBe(true);
+});
+
+test('people (A15): heroes, villains and themes toggle within their limits; the Blueprint stays valid', () => {
+  let bp = fresh();
+  bp = togglePerson(bp, it('protagonist.underdog'), lib.byId);
+  bp = togglePerson(bp, it('protagonist.regressor'), lib.byId);
+  expect(togglePerson(bp, it('protagonist.healer'), lib.byId)).toBe(bp);            // at the limit of 2
+  bp = togglePerson(bp, it('antagonist.young-master'), lib.byId);
+  expect(peopleOf(bp, 'protagonist', lib.byId)).toEqual(['protagonist.underdog', 'protagonist.regressor']);
+  expect(peopleOf(bp, 'antagonist', lib.byId)).toEqual(['antagonist.young-master']);
+  bp = togglePerson(bp, it('protagonist.underdog'), lib.byId);
+  expect(peopleOf(bp, 'protagonist', lib.byId)).toEqual(['protagonist.regressor']);
+  expect(bp.people[0].fromTemplate).toEqual({ id: 'protagonist.regressor', version: 1 });
+  expect(PEOPLE_MAX.theme).toBe(3);
+  expect(require('../electron/builders/schemas.cjs').Blueprint.safeParse(bp).success).toBe(true);
+});
+
+test('tropes (A15): want and avoid exclude each other; a second click clears', () => {
+  let bp = setTrope(fresh(), it('trope.harem'), 'want');
+  expect(tropesOf(bp, 'want')).toEqual(['trope.harem']);
+  bp = setTrope(bp, it('trope.harem'), 'avoid');
+  expect([tropesOf(bp, 'want'), tropesOf(bp, 'avoid')]).toEqual([[], ['trope.harem']]);
+  bp = setTrope(bp, it('trope.harem'), 'avoid');
+  expect(bp.tropes).toEqual([]);
+  const sum = summary(setTrope(setTrope(togglePerson(fresh(), it('protagonist.healer'), lib.byId), it('trope.slow-burn'), 'want'), it('trope.harem'), 'avoid'), lib.byId);
+  expect(sum.find(r => r.label === 'Characters and themes')?.value).toBe('Healer');
+  expect(sum.find(r => r.label === 'Tropes wanted')?.value).toBe('Slow burn');
+  expect(sum.find(r => r.label === 'Tropes to avoid')?.value).toBe('Harem');
+});
+
+test('shortList: what fits the genre first, chosen cards always, at least 9', () => {
+  const tropes = lib.byKind.trope;
+  const scores = require('../electron/core/setupRules.cjs').scores(lib, 'trope', require('../electron/core/setupRules.cjs').facts({ ...fresh(), genres: [{ fromTemplate: { id: 'genre.cultivation', version: 1 }, role: 'primary' }] }, lib));
+  const short = shortList(tropes, scores, ['trope.masquerade']).map(x => x.id);
+  expect(short).toContain('trope.face-slapping');
+  expect(short).toContain('trope.masquerade');
+  expect(short).not.toContain('trope.power-armor');
+  expect(short.length).toBeLessThan(tropes.length);
+  expect(shortList(tropes, [], []).length).toBe(9);
 });

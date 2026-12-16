@@ -131,6 +131,9 @@ export function summary(bp, byId) {
     ['System', name(chosen(bp, 'system', 'step.system'))],
     ['Power ladder', bp.ladder ? `${name(bp.ladder.fromTemplate?.id) || 'Custom'}: ${bp.ladder.tiers.map((/** @type {any} */ t) => t.name).join(' → ')}` : null],
     ['Universe', name(bp.universe?.fromTemplate?.id)],
+    ['Characters and themes', bp.people.map((/** @type {any} */ p) => name(p.fromTemplate?.id)).filter(Boolean).join(', ') || null],
+    ['Tropes wanted', bp.tropes.filter((/** @type {any} */ t) => t.stance === 'want').map((/** @type {any} */ t) => name(t.fromTemplate.id)).filter(Boolean).join(', ') || null],
+    ['Tropes to avoid', bp.tropes.filter((/** @type {any} */ t) => t.stance === 'avoid').map((/** @type {any} */ t) => name(t.fromTemplate.id)).filter(Boolean).join(', ') || null],
   ];
   return rows.filter(([, v]) => v).map(([label, value]) => ({ label, value }));
 }
@@ -270,4 +273,43 @@ export function lengthAdvice(bp, byId) {
     settings: tier?.settings || null, arcs: tier?.arcs || null, wordsPerTier: tier?.wordsPerTier || null,
     arcCount: bp.arcs.length,
   };
+}
+
+// ---------- Characters and tropes (A15) ----------
+/** How many cards of each kind the people step allows. */
+export const PEOPLE_MAX = { protagonist: 2, antagonist: 2, theme: 3 };
+
+/** Ids the author picked for a people kind (protagonist, antagonist, theme). @param {any} bp @param {string} kind @param {Map<string, any>} byId */
+export function peopleOf(bp, kind, byId) {
+  return bp.people.map((/** @type {any} */ p) => p.fromTemplate?.id).filter((/** @type {string} */ id) => id && byId.get(id)?.kind === kind);
+}
+
+/** Adds or removes a hero, villain or theme card (deep-copied reference, ADR 049). @param {any} bp @param {any} it @param {Map<string, any>} byId */
+export function togglePerson(bp, it, byId) {
+  if (bp.people.some((/** @type {any} */ p) => p.fromTemplate?.id === it.id)) return { ...bp, people: bp.people.filter((/** @type {any} */ p) => p.fromTemplate?.id !== it.id) };
+  if (peopleOf(bp, it.kind, byId).length >= (PEOPLE_MAX[/** @type {keyof PEOPLE_MAX} */ (it.kind)] ?? 1)) return bp;
+  return { ...bp, people: [...bp.people, { fromTemplate: { id: it.id, version: it.version }, values: [], mode: 'chosen' }] };
+}
+
+/** Tropes the author wants or avoids. @param {any} bp @param {'want' | 'avoid'} stance */
+export function tropesOf(bp, stance) {
+  return bp.tropes.filter((/** @type {any} */ t) => t.stance === stance).map((/** @type {any} */ t) => t.fromTemplate.id);
+}
+
+/** Toggles a trope in one stance; picking it in one list takes it out of the other. @param {any} bp @param {any} it @param {'want' | 'avoid'} stance */
+export function setTrope(bp, it, stance) {
+  const had = bp.tropes.find((/** @type {any} */ t) => t.fromTemplate.id === it.id);
+  const rest = bp.tropes.filter((/** @type {any} */ t) => t.fromTemplate.id !== it.id);
+  return { ...bp, tropes: had?.stance === stance ? rest : [...rest, { fromTemplate: { id: it.id, version: it.version }, stance }] };
+}
+
+/**
+ * The cards to show before "Show all": those that fit (score > 0), the chosen ones, then the best of the rest up to
+ * `min`, in library order. @param {any[]} items @param {any[] | undefined} scores @param {string[]} selected
+ */
+export function shortList(items, scores, selected, min = 9) {
+  const score = new Map((scores || []).map(s => [s.id, s.score]));
+  const keep = new Set(items.filter(it => (score.get(it.id) ?? 0) > 0 || selected.includes(it.id)).map(it => it.id));
+  for (const it of [...items].sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0))) { if (keep.size >= min) break; keep.add(it.id); }
+  return items.filter(it => keep.has(it.id));
 }
