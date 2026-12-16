@@ -1,4 +1,4 @@
-# Next session: Story Setup Wizard PR A12 (brainstorm integration). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
+# Next session: Story Setup Wizard PR A13 (content pack C). Then the wizard, psychology, Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -76,8 +76,15 @@
   Blueprint as `applied` with `filled` (new optional schema key). IPC `blueprint.preview`; the review step has a
   "What the AI sees" panel. The Planner's first card now keeps the idea typed in the wizard. Tests:
   `test/blueprintApply.test.mjs` (fake model) and an apply E2E.
-- **Next: PR A12** (brainstorm integration: `compile` with the brainstorm budgets, rule messages never in card
-  prompts, "breaks:" labels, an unresolved-topic line; Part A §5.3 and PR 12 in §8).
+- **Done: PR A12**: `blueprint.forBrainstorm(bp, lib, topic)` → `{claude, local, open, checks}`: the topic slice of
+  the applied Blueprint (Claude 1,200 / local 600 tokens; `compile(..., {warnings: false})` so accepted warnings stay
+  out), `open` when a step the author left to brainstorming settles this topic (`STEP_TOPICS`), and `checks` = the
+  messages of setup rules that fire for the topic (dismissed ones excluded). `brainstorm.cardPrompt` adds the setup
+  text sized for each model as inspiration, plus the "invent freely within the blueprint" line; `label(cards, rules,
+  ask, checks)` gets the checks, and the label canon also lists the setup choices. Tests in
+  `test/blueprintBrainstorm.test.mjs` (no rule message in any card prompt, every topic within budget).
+- **Next: PR A13** (content pack C: cultivation, isekai, romantasy; Part A §9.8 and PR 13 in §8). Add
+  `genre.cultivation` to the cultivation ladders there.
 - Author answers of 2026-12-16: Voice Lab = private use + reminder + verbatim-copy check; psychology profiles for
   every main character; race assets = route left to the agent → local open image-to-3D starting mesh + Blender +
   Unreal Skeletal Mesh import (ADR 061 when built).

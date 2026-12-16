@@ -76,3 +76,6 @@ The research left eight points unverified. Checked in the repo on 2026-12-16:
 - A11 (seeds): every catalog key the seeds target exists (core.genre, core.mode, world.system, world.progression,
   world.cosmology, plan.length, plan.volumes, plan.arcCount, plan.powerScale; lists arcs, tiers, rules, tracked), so
   none were dropped. The Blueprint reaches the planner only once it is `applied`; a draft never changes a prompt.
+- A12 (brainstorm): the setup reaches card prompts only as inspiration, like the decisions; setup rules reach only
+  the post-hoc label step, so cards are never shaped by them (ADR 009 stays intact). A test checks every rule message
+  against every card prompt.
