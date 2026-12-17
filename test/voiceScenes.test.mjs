@@ -30,7 +30,7 @@ test('scenes split at scene breaks, short pieces join a neighbour, long ones are
     Array.from({ length: 12 }, () => para(500)).join('\n\n'),
     para(50),
   );
-  const s = sc.segment(b);
+  const s = sc.segment(b, { minWords: 150, maxWords: 2500 });
   const ch = (/** @type {number} */ n) => s.filter(x => x.chapter === n);
   assert.deepEqual(ch(1).map(x => x.words), [200, 320], 'the 20-word tail joins the scene before');
   assert.deepEqual(ch(2).map(x => x.words), [430], 'the 30-word head joins the scene after');
@@ -58,7 +58,7 @@ test('dialogue share counts words in quotation marks of any style', () => {
 });
 
 test('labelling: unknown ids dropped, cliffhanger only at a chapter end, a failing scene marked unlabelled', async () => {
-  const scenes = sc.segment(book([para(200), BREAK, para(200)].join('\n\n')));
+  const scenes = sc.segment(book([para(200), BREAK, para(200)].join('\n\n')), { minWords: 150 });
   /** @type {any[]} */
   const seen = [];
   const answers = [

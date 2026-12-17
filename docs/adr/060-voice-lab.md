@@ -21,14 +21,20 @@ fine-tune the writer with a LoRA adapter, compare side by side, and save the res
   names; author's-note and Patreon lines inside chapters are removed. `electron/voice/books.cjs` stores one JSON per
   book keyed by the EPUB's SHA-256. Several books form one corpus; different authors warn, not refuse.
 - **Scenes (C2)**: `electron/voice/scenes.cjs` splits chapters at the book's scene breaks (short pieces join a
-  neighbour, long ones are cut at paragraph ends, 150–2,500 words) and labels each scene with the local helper model
+  neighbour, long ones are cut at paragraph ends, 400–3,000 words) and labels each scene with the local helper model
   (Settings' helper, else the writer): one to three kinds from `resources/voice/scene-types.json` (34 kinds), point of
   view, tense. A cliffhanger must end a chapter and a hook open one. An `intimate` label is kept only when the minor
   gate's word scan is clean and the helper answers minorRisk "none"; otherwise the scene is left out of training.
   Labels are stored in `<userData>/voice-lab/scenes/<sha256>.json` with a tally per kind.
+- **Stylometry and the Voice Lab view (C3)**: `electron/voice/stylo.cjs`: Burrows' Delta on the books' 150 most frequent
+  words (z-scores from ~2,000-word chunks of the books; the books' own leave-one-out range gives "same author"),
+  sentence and paragraph histograms, dialogue share, -ly adverbs, first-person narration, past vs present tense in
+  narration, and the verbatim-overlap check (a shared run of 12+ words or more than 2 % of 8-grams fails). The "Learn a
+  voice from books" section (lazy, in Style & voice) imports books, labels scenes, and compares the open novel's
+  chapters or pasted text with the chosen books. It states that the author must own the books and that they stay local.
 - **Training base** (author, 17 Dec, E-C3 by "start the downloads"): the writer the author uses,
   TheDrummer/Rocinante-X-12B-v1 (Mistral Nemo 12B), its original safetensors as the base.
-- Later steps (stylometry, training pairs, QLoRA with Unsloth, evaluation, GGUF + `ollama create`,
+- Later steps (training pairs, QLoRA with Unsloth, evaluation, GGUF + `ollama create`,
   the preset picker) follow C2–C8 of the plan.
 
 ## Consequences

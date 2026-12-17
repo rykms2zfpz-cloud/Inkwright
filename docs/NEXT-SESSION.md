@@ -1,4 +1,4 @@
-# Next session: Part C, Voice Lab: C1–C2 done, next C3 (stylometry + the Voice Lab view). Training tools and base weights are downloaded to E:\Inkwright-VoiceLab (check tools.log). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
+# Next session: Part C, Voice Lab: C1–C3 done, next C4 (training pairs + dataset export + setup check). Training tools and base weights are downloaded to E:\Inkwright-VoiceLab (check tools.log). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -154,6 +154,10 @@
   and fails closed through `minorGate.scan` + helper minorRisk). Job `voiceLab.classify` (kind `voice-lab`, purpose
   `voice-lab`, via local, helper model, temperature 0.1); IPC `voiceLab.sceneTypes`, `voiceLab.scenes`; removing a book
   removes its labels. Tests `test/voiceScenes.test.mjs`. Not yet tried on a real book with the real helper (C3's view).
+- **Done: PR C3** (ADR 060): `electron/voice/stylo.cjs` (`reference`/`delta` Burrows' Delta, `profile`, `overlap` +
+  `sourceGrams`, `report` in plain English), IPC `voiceLab.report(shas, {rels | text})`, `src/components/VoiceLab.jsx`
+  ("Learn a voice from books", lazy in Style & voice). Scenes are now 400–3,000 words (the plan's range). Tests
+  `test/stylo.test.mjs`, `test/e2e/voiceLab.e2e.mjs`.
 - Author 2026-12-17: "start the downloads now" = approval for E-C2 (training stack) and E-C3 (tune the writer in use).
   In `E:\Inkwright-VoiceLab\` (outside the repo, not in AppData because of the MSIX sandbox): `venv` (Python 3.10,
   PyTorch cu128, Unsloth, triton-windows, gguf; log `tools.log`), `llama.cpp` (shallow clone, for
