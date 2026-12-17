@@ -447,11 +447,9 @@ function voicePresetJob(id, name) {
     /** @type {string | null} */
     let ollamaModel = null;
     const notes = [];
-    // only when the writer runs in Ollama: a refused attempt would leave the upload in the author's Ollama
-    if (from && s.writerBackend !== 'koboldcpp') {
-      try { ollamaModel = await preset.ollamaCreate({ host: s.ollamaHost, name: `inkwright-voice-${slug}`, from, file: gguf.file, sha256: gguf.sha256, request: ollama.request, signal: job.signal, onStage: m => job.setStage(m) }); }
-      catch (e) { if (job.signal.aborted) throw e; notes.push(`Ollama: ${/** @type {Error} */ (e).message}`); }
-    } else if (!from) notes.push(`Ollama has no model for ${run.base.name}, so the voice is not in Ollama.`);
+    // Ollama 0.40 refuses adapters: an Ollama voice is a merged model, made on request ("Make an Ollama version")
+    if (!from) notes.push(`Ollama has no model for ${run.base.name}.`);
+    else if (s.writerBackend !== 'koboldcpp') notes.push('For Ollama, use “Make an Ollama version” on the preset (it takes a while).');
     const { modelKey } = require('./voice/trainSetup.cjs');
     const koboldModel = s.koboldModel && modelKey(s.koboldModel) === modelKey(run.base.name) ? s.koboldModel : null;
     if (!koboldModel) notes.push(`KoboldCpp’s model is not ${run.base.name}, so the voice can’t be used with KoboldCpp yet.`);
@@ -460,6 +458,39 @@ function voicePresetJob(id, name) {
       adapter: { path: gguf.file, sha256: gguf.sha256, rank: run.settings.rank, epochs: run.settings.epochs }, ollamaModel, koboldModel,
       sceneTypes: Object.keys(evaluation?.voice?.byType || {}), metrics: { baseline: summary(ev.loadBaseline(run.dataset.dir)), final: summary(evaluation?.voice) }, runId: run.id });
     job.say(`Saved the preset voice “${title}”.${notes.length ? ` ${notes.join(' ')}` : ''}`, notes.length ? 'warn' : 'info');
+  });
+}
+/** Ollama's program folder (it holds llama-quantize), or '' when not found. */
+function ollamaInstallDir() {
+  const candidates = process.platform === 'win32' ? [path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Ollama'), path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Ollama')]
+    : process.platform === 'darwin' ? ['/Applications/Ollama.app/Contents/Resources'] : ['/usr/local', '/usr'];
+  return candidates.find(d => d && fs.existsSync(d)) || '';
+}
+/** The Ollama version of a preset voice (merged + compressed; ADR 060). @param {string} slug */
+function voiceOllamaJob(slug) {
+  return jobs.start('voice-lab', async job => {
+    const userData = app.getPath('userData');
+    const preset = require('./voice/preset.cjs');
+    const tr = require('./voice/train.cjs');
+    const p = preset.list(userData).find(x => x.id === slug);
+    if (!p) throw new Error('That preset voice is not in the Voice Lab on this PC.');
+    const run = tr.load(userData, p.runId);
+    if (!run?.adapter || !fs.existsSync(run.adapter)) throw new Error('The training run behind this voice is gone, so there is nothing to merge. Train it again.');
+    if (!fs.existsSync(run.base.dir)) throw new Error(`The base weights are missing (${run.base.dir}).`);
+    const s = settings.get();
+    const ollama = require('./ai/providers/ollama.cjs');
+    const installed = (await ollama.tags(s.ollamaHost)).map(m => m.name);
+    const name = `inkwright-voice-${slug}`;
+    const py = path.join(s.voiceLabRoot, 'venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+    const r = await require('./voice/ollamaVoice.cjs').make({
+      python: py, mergeScript: path.join(path.dirname(tr.scriptPath(app)), 'merge.py'), llamaCpp: path.join(s.voiceLabRoot, 'llama.cpp'),
+      quantizeExe: require('./voice/ollamaVoice.cjs').findQuantize({ voiceLabRoot: s.voiceLabRoot, ollamaDir: ollamaInstallDir() }),
+      base: run.base.dir, adapter: run.adapter, work: path.join(preset.voicesDir(userData), slug, 'ollama-work'), logFile: path.join(tr.runsDir(userData), run.id, 'train.log'),
+      host: s.ollamaHost, name, from: preset.ollamaBaseFor(p.baseModel, installed, s.ollamaModel), request: ollama.request, spawn: require('child_process').spawn,
+      signal: job.signal, onStage: m => job.setStage(m), onProgress: x => job.progress(x),
+    });
+    job.result = preset.update(userData, slug, { ollamaModel: r.model, ollamaQuant: r.quant });
+    job.say(`The voice “${p.name}” is now in Ollama as ${r.model} (${r.quant}, ${(r.bytes / 1e9).toFixed(1)} GB).`, 'info');
   });
 }
 /** @param {string} topic @param {string} id @param {boolean} [youDecide] */
@@ -1601,6 +1632,7 @@ const api = {
     if (r.filled) planner.writeDocs(n, n.load('setup.json'));
     return r;
   },
+  'voiceLab.ollamaVoice': (/** @type {string} */ slug) => voiceOllamaJob(String(slug)).snapshot(),
   // C7: an accepted voice becomes a preset (GGUF adapter, Ollama model, KoboldCpp --lora)
   'voiceLab.savePreset': (/** @type {string} */ id, /** @type {{ name?: string }} */ o) => voicePresetJob(String(id), String(o?.name || '')).snapshot(),
   'voiceLab.presets': () => { const s = settings.get(); return require('./voice/preset.cjs').list(app.getPath('userData'), s.writerBackend === 'koboldcpp' ? s.koboldModel : s.ollamaModel); },

@@ -63,9 +63,16 @@ fine-tune the writer with a LoRA adapter, compare side by side, and save the res
   as `voices/<slug>.json` (HANDOFF C.2 step 10, plus `koboldModel` and `runId`). **KoboldCpp** loads it with `--lora`
   next to the writer's GGUF (checked on the author's PC: loads and writes). **Ollama**: the plan's `FROM` + `ADAPTER`
   route is refused by Ollama 0.40 ("LoRA adapters are no longer supported", checked 2026-12-17 on a temporary Ollama),
-  so it is tried only when the writer runs in Ollama and reports that plainly; an Ollama voice would need the adapter
-  merged into the base and re-quantised (llama.cpp's `llama-quantize`, not installed; asks first). Deleting a preset
-  removes its adapter, and its Ollama model only if the name starts with `inkwright-voice-`.
+  so saving a preset no longer tries it. Deleting a preset removes its adapter, and its Ollama model only if the name
+  starts with `inkwright-voice-`.
+- **Ollama voices** (after C8, author: "Yes, add Ollama voices"): "Make an Ollama version" on a preset runs
+  `electron/voice/ollamaVoice.cjs`: `tools/voice-train/merge.py` folds the adapter into the base safetensors one shard
+  at a time (W += alpha/r · B·A; about one shard of memory) → `convert_hf_to_gguf.py` → one f16 GGUF →
+  `llama-quantize` to Q5_K_M (the writer's size) → uploaded and created as `inkwright-voice-<slug>` with the template
+  and parameters of the writer's Ollama model → work folder deleted. No install: llama-quantize ships with Ollama
+  (`lib/ollama`); a copy in the tools' llama.cpp folder is preferred. Checked 2026-12-17 on Ollama 0.40.22: create-time
+  `quantize` refuses GGUF imports, and for safetensors imports offers only MLX types that don't run
+  MistralForCausalLM; Ollama also kept unreferenced uploads after a restart, so only the final file is uploaded.
 - **Training base** (author, 17 Dec, E-C3 by "start the downloads"): the writer the author uses,
   TheDrummer/Rocinante-X-12B-v1 (Mistral Nemo 12B), its original safetensors as the base.
 - **Using a voice (C8)**: Story Bible › Voice has a "Preset voice" picker (plus a strength, 30–100 %). The choice is
