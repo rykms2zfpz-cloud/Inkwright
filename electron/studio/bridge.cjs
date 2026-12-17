@@ -112,14 +112,16 @@ function createClient({ projectDir, host = HOST, fetch = globalThis.fetch, info 
 }
 
 /**
- * The request for apply_sheet: the sheet, its main race's template, and where Studio keeps the character.
+ * The request for apply_sheet: the sheet, its base race's template, where Studio keeps the character, and the
+ * MetaHuman values Inkwright worked out (electron/studio/metahuman.cjs), which Studio sets as they are.
  * @param {any} sheet @param {{ races: Map<string, any> }} lib
  */
 function applyPayload(sheet, lib) {
-  const main = [...(sheet.ancestry || [])].sort((a, b) => (b.share || 0) - (a.share || 0))[0];
-  const race = main ? lib.races.get(main.race) ?? null : null;
+  const M = require('./metahuman.cjs');
+  const main = M.baseRace(sheet);
+  const race = main ? lib.races.get(main) ?? null : null;
   const id = String(sheet.id || 'character').replace(/[^A-Za-z0-9_]/g, '_');
-  return { sheet, race, asset: `/Game/Inkwright/Characters/${id}` };
+  return { sheet, race, asset: `/Game/Inkwright/Characters/${id}`, metahuman: M.toMetaHuman(sheet, lib) };
 }
 
 /**

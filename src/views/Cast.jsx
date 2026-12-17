@@ -212,13 +212,24 @@ function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters, ct
       </div>
     );
   }
-  if (tab === 'look') return (
+  if (tab === 'look') {
+    const race = lib.races.find(r => r.id === d.ancestry[baseIndex(d.ancestry)]?.race);
+    const setLook = patch => edit({ look: Object.fromEntries(Object.entries({ ...(d.look || {}), ...patch }).filter(([, v]) => v !== '')) });
+    return (
     <div className="cast-form">
+      {['skin', 'eyes', 'hair'].map(k => (
+        <label key={k}>{{ skin: 'Skin', eyes: 'Eyes', hair: 'Hair' }[k]}
+          <input list={`cast-${k}-words`} value={d.look?.[k] || ''} onChange={e => setLook({ [k]: e.target.value })} placeholder={race?.colours?.[k]?.[0] ? `${race.colours[k][0]} (from the race)` : ''} style={{ width: 220 }} />
+          <datalist id={`cast-${k}-words`}>{(race?.colours?.[k] || []).map(w => <option key={w} value={w} />)}</datalist>
+        </label>
+      ))}
+      <p className="muted small">A colour word ({race ? `${race.name}: ${(race.colours?.skin || []).slice(0, 4).join(', ')}` : 'for example olive, green or violet'}). Inkwright Studio turns skin and eye colours into MetaHuman's palettes; colours a real person can't have are added in a later step.</p>
       <label>Description<textarea rows={5} value={d.look?.description || ''} onChange={e => edit({ look: { ...(d.look || {}), description: e.target.value } })} placeholder="What others see first: face, hair, eyes, how they move. It becomes the codex entry's appearance." /></label>
       <label>Outfit<select value={d.outfit || 'base-layer'} onChange={e => edit({ outfit: e.target.value })}>{lib.outfits.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
       <p className="muted small">The base layer is always worn under any outfit and can't be taken off.</p>
     </div>
-  );
+    );
+  }
   if (tab === 'anatomy') return (
     <div className="cast-form">
       <label>Skeleton<select value={d.anatomy?.skeleton || 'standard'} onChange={e => edit({ anatomy: { ...(d.anatomy || {}), skeleton: e.target.value } })}>{lib.skeletons.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>

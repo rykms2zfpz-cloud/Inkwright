@@ -36,15 +36,14 @@
           ],
           "metahuman": {
             "Height": 176,
-            "Chest Circumference": 98.6,
-            "Waist Circumference": 82.7,
-            "Hip Circumference": 93.3,
-            "Shoulder Width": 43.1,
-            "Arm Length": 58.1,
+            "Chest": 98.6,
+            "Waist": 82.7,
+            "Hip": 93.3,
+            "Across Shoulder": 43.1,
+            "Upper Arm Length": 33.3,
+            "Lower Arm Length": 24.8,
             "Inseam": 79.2,
-            "Neck Circumference": 38.7,
-            "Muscularity": 0.5,
-            "Fat": 0.22
+            "Neck": 38.7
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -76,15 +75,14 @@
           ],
           "metahuman": {
             "Height": 163,
-            "Chest Circumference": 87.6,
-            "Waist Circumference": 68.5,
-            "Hip Circumference": 98.6,
-            "Shoulder Width": 34.5,
-            "Arm Length": 53.8,
+            "Chest": 87.6,
+            "Waist": 68.5,
+            "Hip": 98.6,
+            "Across Shoulder": 34.5,
+            "Upper Arm Length": 30.8,
+            "Lower Arm Length": 23.0,
             "Inseam": 73.4,
-            "Neck Circumference": 31.4,
-            "Muscularity": 0.38,
-            "Fat": 0.3
+            "Neck": 31.4
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -200,15 +198,14 @@
           ],
           "metahuman": {
             "Height": 190,
-            "Chest Circumference": 98.8,
-            "Waist Circumference": 79.8,
-            "Hip Circumference": 100.7,
-            "Shoulder Width": 44.6,
-            "Arm Length": 62.7,
+            "Chest": 98.8,
+            "Waist": 79.8,
+            "Hip": 100.7,
+            "Across Shoulder": 44.6,
+            "Upper Arm Length": 35.9,
+            "Lower Arm Length": 26.8,
             "Inseam": 90.6,
-            "Neck Circumference": 39.9,
-            "Muscularity": 0.35,
-            "Fat": 0.14
+            "Neck": 39.9
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -242,15 +239,14 @@
           ],
           "metahuman": {
             "Height": 180,
-            "Chest Circumference": 89.9,
-            "Waist Circumference": 66.6,
-            "Hip Circumference": 108.9,
-            "Shoulder Width": 36.4,
-            "Arm Length": 59.4,
+            "Chest": 89.9,
+            "Waist": 66.6,
+            "Hip": 108.9,
+            "Across Shoulder": 36.4,
+            "Upper Arm Length": 34.0,
+            "Lower Arm Length": 25.4,
             "Inseam": 85.9,
-            "Neck Circumference": 33.1,
-            "Muscularity": 0.23,
-            "Fat": 0.22
+            "Neck": 33.1
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -377,15 +373,14 @@
           ],
           "metahuman": {
             "Height": 182,
-            "Chest Circumference": 98.3,
-            "Waist Circumference": 78.3,
-            "Hip Circumference": 96.5,
-            "Shoulder Width": 44.6,
-            "Arm Length": 60.1,
+            "Chest": 98.3,
+            "Waist": 78.3,
+            "Hip": 96.5,
+            "Across Shoulder": 44.6,
+            "Upper Arm Length": 34.4,
+            "Lower Arm Length": 25.7,
             "Inseam": 85.2,
-            "Neck Circumference": 40.0,
-            "Muscularity": 0.5,
-            "Fat": 0.12
+            "Neck": 40.0
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -417,15 +412,14 @@
           ],
           "metahuman": {
             "Height": 172,
-            "Chest Circumference": 89.2,
-            "Waist Circumference": 65.4,
-            "Hip Circumference": 104.0,
-            "Shoulder Width": 36.4,
-            "Arm Length": 56.8,
+            "Chest": 89.2,
+            "Waist": 65.4,
+            "Hip": 104.0,
+            "Across Shoulder": 36.4,
+            "Upper Arm Length": 32.5,
+            "Lower Arm Length": 24.3,
             "Inseam": 80.5,
-            "Neck Circumference": 33.2,
-            "Muscularity": 0.38,
-            "Fat": 0.2
+            "Neck": 33.2
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -542,15 +536,14 @@
           ],
           "metahuman": {
             "Height": 180,
-            "Chest Circumference": 97.2,
-            "Waist Circumference": 77.4,
-            "Hip Circumference": 95.4,
-            "Shoulder Width": 44.1,
-            "Arm Length": 59.4,
+            "Chest": 97.2,
+            "Waist": 77.4,
+            "Hip": 95.4,
+            "Across Shoulder": 44.1,
+            "Upper Arm Length": 34.0,
+            "Lower Arm Length": 25.4,
             "Inseam": 84.2,
-            "Neck Circumference": 39.6,
-            "Muscularity": 0.5,
-            "Fat": 0.12
+            "Neck": 39.6
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -582,15 +575,14 @@
           ],
           "metahuman": {
             "Height": 172,
-            "Chest Circumference": 89.2,
-            "Waist Circumference": 65.4,
-            "Hip Circumference": 104.0,
-            "Shoulder Width": 36.4,
-            "Arm Length": 56.8,
+            "Chest": 89.2,
+            "Waist": 65.4,
+            "Hip": 104.0,
+            "Across Shoulder": 36.4,
+            "Upper Arm Length": 32.5,
+            "Lower Arm Length": 24.3,
             "Inseam": 80.5,
-            "Neck Circumference": 33.2,
-            "Muscularity": 0.38,
-            "Fat": 0.2
+            "Neck": 33.2
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -713,15 +705,14 @@
           ],
           "metahuman": {
             "Height": 140,
-            "Chest Circumference": 95.2,
-            "Waist Circumference": 81.2,
-            "Hip Circumference": 74.2,
-            "Shoulder Width": 40.6,
-            "Arm Length": 43.9,
+            "Chest": 95.2,
+            "Waist": 81.2,
+            "Hip": 74.2,
+            "Across Shoulder": 40.6,
+            "Upper Arm Length": 25.1,
+            "Lower Arm Length": 18.8,
             "Inseam": 55.4,
-            "Neck Circumference": 33.1,
-            "Muscularity": 0.75,
-            "Fat": 0.25
+            "Neck": 33.1
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -754,15 +745,14 @@
           ],
           "metahuman": {
             "Height": 132,
-            "Chest Circumference": 86.2,
-            "Waist Circumference": 70.0,
-            "Hip Circumference": 79.8,
-            "Shoulder Width": 33.5,
-            "Arm Length": 41.4,
+            "Chest": 86.2,
+            "Waist": 70.0,
+            "Hip": 79.8,
+            "Across Shoulder": 33.5,
+            "Upper Arm Length": 23.7,
+            "Lower Arm Length": 17.7,
             "Inseam": 52.3,
-            "Neck Circumference": 27.4,
-            "Muscularity": 0.63,
-            "Fat": 0.33
+            "Neck": 27.4
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -884,15 +874,14 @@
           ],
           "metahuman": {
             "Height": 105,
-            "Chest Circumference": 54.6,
-            "Waist Circumference": 44.1,
-            "Hip Circumference": 55.7,
-            "Shoulder Width": 24.7,
-            "Arm Length": 34.6,
+            "Chest": 54.6,
+            "Waist": 44.1,
+            "Hip": 55.7,
+            "Across Shoulder": 24.7,
+            "Upper Arm Length": 19.8,
+            "Lower Arm Length": 14.8,
             "Inseam": 40.2,
-            "Neck Circumference": 22.1,
-            "Muscularity": 0.35,
-            "Fat": 0.14
+            "Neck": 22.1
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -924,15 +913,14 @@
           ],
           "metahuman": {
             "Height": 100,
-            "Chest Circumference": 49.9,
-            "Waist Circumference": 37.0,
-            "Hip Circumference": 60.5,
-            "Shoulder Width": 20.2,
-            "Arm Length": 33.0,
+            "Chest": 49.9,
+            "Waist": 37.0,
+            "Hip": 60.5,
+            "Across Shoulder": 20.2,
+            "Upper Arm Length": 18.9,
+            "Lower Arm Length": 14.1,
             "Inseam": 38.2,
-            "Neck Circumference": 18.4,
-            "Muscularity": 0.23,
-            "Fat": 0.22
+            "Neck": 18.4
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -1047,15 +1035,14 @@
           ],
           "metahuman": {
             "Height": 110,
-            "Chest Circumference": 61.6,
-            "Waist Circumference": 51.7,
-            "Hip Circumference": 58.3,
-            "Shoulder Width": 26.9,
-            "Arm Length": 36.3,
+            "Chest": 61.6,
+            "Waist": 51.7,
+            "Hip": 58.3,
+            "Across Shoulder": 26.9,
+            "Upper Arm Length": 20.8,
+            "Lower Arm Length": 15.5,
             "Inseam": 44.6,
-            "Neck Circumference": 24.2,
-            "Muscularity": 0.5,
-            "Fat": 0.22
+            "Neck": 24.2
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -1087,15 +1074,14 @@
           ],
           "metahuman": {
             "Height": 105,
-            "Chest Circumference": 56.4,
-            "Waist Circumference": 44.1,
-            "Hip Circumference": 63.5,
-            "Shoulder Width": 22.2,
-            "Arm Length": 34.6,
+            "Chest": 56.4,
+            "Waist": 44.1,
+            "Hip": 63.5,
+            "Across Shoulder": 22.2,
+            "Upper Arm Length": 19.8,
+            "Lower Arm Length": 14.8,
             "Inseam": 42.5,
-            "Neck Circumference": 20.2,
-            "Muscularity": 0.38,
-            "Fat": 0.3
+            "Neck": 20.2
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -1206,15 +1192,14 @@
           ],
           "metahuman": {
             "Height": 105,
-            "Chest Circumference": 56.7,
-            "Waist Circumference": 45.1,
-            "Hip Circumference": 55.7,
-            "Shoulder Width": 25.7,
-            "Arm Length": 38.1,
+            "Chest": 56.7,
+            "Waist": 45.1,
+            "Hip": 55.7,
+            "Across Shoulder": 25.7,
+            "Upper Arm Length": 21.8,
+            "Lower Arm Length": 16.3,
             "Inseam": 47.2,
-            "Neck Circumference": 23.1,
-            "Muscularity": 0.5,
-            "Fat": 0.12
+            "Neck": 23.1
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -1246,15 +1231,14 @@
           ],
           "metahuman": {
             "Height": 100,
-            "Chest Circumference": 51.8,
-            "Waist Circumference": 38.0,
-            "Hip Circumference": 60.5,
-            "Shoulder Width": 21.1,
-            "Arm Length": 36.3,
+            "Chest": 51.8,
+            "Waist": 38.0,
+            "Hip": 60.5,
+            "Across Shoulder": 21.1,
+            "Upper Arm Length": 20.8,
+            "Lower Arm Length": 15.5,
             "Inseam": 45.0,
-            "Neck Circumference": 19.3,
-            "Muscularity": 0.38,
-            "Fat": 0.2
+            "Neck": 19.3
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -1376,15 +1360,14 @@
           ],
           "metahuman": {
             "Height": 180,
-            "Chest Circumference": 104.4,
-            "Waist Circumference": 79.2,
-            "Hip Circumference": 95.4,
-            "Shoulder Width": 46.8,
-            "Arm Length": 59.4,
+            "Chest": 104.4,
+            "Waist": 79.2,
+            "Hip": 95.4,
+            "Across Shoulder": 46.8,
+            "Upper Arm Length": 34.0,
+            "Lower Arm Length": 25.4,
             "Inseam": 81.0,
-            "Neck Circumference": 42.0,
-            "Muscularity": 0.7,
-            "Fat": 0.14
+            "Neck": 42.0
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -1416,15 +1399,14 @@
           ],
           "metahuman": {
             "Height": 170,
-            "Chest Circumference": 94.7,
-            "Waist Circumference": 66.3,
-            "Hip Circumference": 102.8,
-            "Shoulder Width": 38.4,
-            "Arm Length": 56.1,
+            "Chest": 94.7,
+            "Waist": 66.3,
+            "Hip": 102.8,
+            "Across Shoulder": 38.4,
+            "Upper Arm Length": 32.1,
+            "Lower Arm Length": 24.0,
             "Inseam": 76.5,
-            "Neck Circumference": 34.8,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 34.8
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -1534,15 +1516,14 @@
           ],
           "metahuman": {
             "Height": 195,
-            "Chest Circumference": 136.5,
-            "Waist Circumference": 117.0,
-            "Hip Circumference": 103.4,
-            "Shoulder Width": 65.5,
-            "Arm Length": 64.4,
+            "Chest": 136.5,
+            "Waist": 117.0,
+            "Hip": 103.4,
+            "Across Shoulder": 65.5,
+            "Upper Arm Length": 36.9,
+            "Lower Arm Length": 27.5,
             "Inseam": 87.8,
-            "Neck Circumference": 48.0,
-            "Muscularity": 0.9,
-            "Fat": 0.3
+            "Neck": 48.0
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -1575,15 +1556,14 @@
           ],
           "metahuman": {
             "Height": 182,
-            "Chest Circumference": 101.3,
-            "Waist Circumference": 71.0,
-            "Hip Circumference": 110.1,
-            "Shoulder Width": 45.9,
-            "Arm Length": 60.1,
+            "Chest": 101.3,
+            "Waist": 71.0,
+            "Hip": 110.1,
+            "Across Shoulder": 45.9,
+            "Upper Arm Length": 34.4,
+            "Lower Arm Length": 25.7,
             "Inseam": 81.9,
-            "Neck Circumference": 37.3,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 37.3
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -1697,15 +1677,14 @@
           ],
           "metahuman": {
             "Height": 260,
-            "Chest Circumference": 171.6,
-            "Waist Circumference": 156.0,
-            "Hip Circumference": 137.8,
-            "Shoulder Width": 70.2,
-            "Arm Length": 94.4,
+            "Chest": 171.6,
+            "Waist": 156.0,
+            "Hip": 137.8,
+            "Across Shoulder": 70.2,
+            "Upper Arm Length": 54.0,
+            "Lower Arm Length": 40.4,
             "Inseam": 117.0,
-            "Neck Circumference": 59.8,
-            "Muscularity": 0.65,
-            "Fat": 0.4
+            "Neck": 59.8
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -1737,15 +1716,14 @@
           ],
           "metahuman": {
             "Height": 260,
-            "Chest Circumference": 164.7,
-            "Waist Circumference": 143.0,
-            "Hip Circumference": 157.2,
-            "Shoulder Width": 61.1,
-            "Arm Length": 85.8,
+            "Chest": 164.7,
+            "Waist": 143.0,
+            "Hip": 157.2,
+            "Across Shoulder": 61.1,
+            "Upper Arm Length": 49.1,
+            "Lower Arm Length": 36.7,
             "Inseam": 117.0,
-            "Neck Circumference": 52.5,
-            "Muscularity": 0.53,
-            "Fat": 0.48
+            "Neck": 52.5
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -1858,15 +1836,14 @@
           ],
           "metahuman": {
             "Height": 260,
-            "Chest Circumference": 140.4,
-            "Waist Circumference": 111.8,
-            "Hip Circumference": 137.8,
-            "Shoulder Width": 63.7,
-            "Arm Length": 107.2,
+            "Chest": 140.4,
+            "Waist": 111.8,
+            "Hip": 137.8,
+            "Across Shoulder": 63.7,
+            "Upper Arm Length": 61.4,
+            "Lower Arm Length": 45.8,
             "Inseam": 122.9,
-            "Neck Circumference": 57.2,
-            "Muscularity": 0.5,
-            "Fat": 0.12
+            "Neck": 57.2
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -1898,15 +1875,14 @@
           ],
           "metahuman": {
             "Height": 245,
-            "Chest Circumference": 127.0,
-            "Waist Circumference": 93.1,
-            "Hip Circumference": 148.2,
-            "Shoulder Width": 51.8,
-            "Arm Length": 101.1,
+            "Chest": 127.0,
+            "Waist": 93.1,
+            "Hip": 148.2,
+            "Across Shoulder": 51.8,
+            "Upper Arm Length": 57.9,
+            "Lower Arm Length": 43.2,
             "Inseam": 110.2,
-            "Neck Circumference": 47.2,
-            "Muscularity": 0.38,
-            "Fat": 0.2
+            "Neck": 47.2
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -2021,15 +1997,14 @@
           ],
           "metahuman": {
             "Height": 260,
-            "Chest Circumference": 182.0,
-            "Waist Circumference": 156.0,
-            "Hip Circumference": 137.8,
-            "Shoulder Width": 78.0,
-            "Arm Length": 85.8,
+            "Chest": 182.0,
+            "Waist": 156.0,
+            "Hip": 137.8,
+            "Across Shoulder": 78.0,
+            "Upper Arm Length": 49.1,
+            "Lower Arm Length": 36.7,
             "Inseam": 117.0,
-            "Neck Circumference": 64.1,
-            "Muscularity": 0.9,
-            "Fat": 0.3
+            "Neck": 64.1
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -2061,15 +2036,14 @@
           ],
           "metahuman": {
             "Height": 260,
-            "Chest Circumference": 144.8,
-            "Waist Circumference": 101.4,
-            "Hip Circumference": 157.2,
-            "Shoulder Width": 58.7,
-            "Arm Length": 85.8,
+            "Chest": 144.8,
+            "Waist": 101.4,
+            "Hip": 157.2,
+            "Across Shoulder": 58.7,
+            "Upper Arm Length": 49.1,
+            "Lower Arm Length": 36.7,
             "Inseam": 117.0,
-            "Neck Circumference": 53.2,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 53.2
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -2183,15 +2157,14 @@
           ],
           "metahuman": {
             "Height": 90,
-            "Chest Circumference": 48.6,
-            "Waist Circumference": 38.7,
-            "Hip Circumference": 47.7,
-            "Shoulder Width": 22.1,
-            "Arm Length": 29.7,
+            "Chest": 48.6,
+            "Waist": 38.7,
+            "Hip": 47.7,
+            "Across Shoulder": 22.1,
+            "Upper Arm Length": 17.0,
+            "Lower Arm Length": 12.7,
             "Inseam": 40.5,
-            "Neck Circumference": 19.8,
-            "Muscularity": 0.5,
-            "Fat": 0.12
+            "Neck": 19.8
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -2223,15 +2196,14 @@
           ],
           "metahuman": {
             "Height": 88,
-            "Chest Circumference": 45.6,
-            "Waist Circumference": 33.4,
-            "Hip Circumference": 53.2,
-            "Shoulder Width": 18.6,
-            "Arm Length": 29.0,
+            "Chest": 45.6,
+            "Waist": 33.4,
+            "Hip": 53.2,
+            "Across Shoulder": 18.6,
+            "Upper Arm Length": 16.6,
+            "Lower Arm Length": 12.4,
             "Inseam": 39.6,
-            "Neck Circumference": 17.0,
-            "Muscularity": 0.38,
-            "Fat": 0.2
+            "Neck": 17.0
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -2341,15 +2313,14 @@
           ],
           "metahuman": {
             "Height": 172,
-            "Chest Circumference": 99.8,
-            "Waist Circumference": 75.7,
-            "Hip Circumference": 91.2,
-            "Shoulder Width": 44.7,
-            "Arm Length": 56.8,
+            "Chest": 99.8,
+            "Waist": 75.7,
+            "Hip": 91.2,
+            "Across Shoulder": 44.7,
+            "Upper Arm Length": 32.5,
+            "Lower Arm Length": 24.3,
             "Inseam": 77.4,
-            "Neck Circumference": 40.1,
-            "Muscularity": 0.7,
-            "Fat": 0.14
+            "Neck": 40.1
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -2381,15 +2352,14 @@
           ],
           "metahuman": {
             "Height": 160,
-            "Chest Circumference": 89.1,
-            "Waist Circumference": 62.4,
-            "Hip Circumference": 96.8,
-            "Shoulder Width": 36.1,
-            "Arm Length": 52.8,
+            "Chest": 89.1,
+            "Waist": 62.4,
+            "Hip": 96.8,
+            "Across Shoulder": 36.1,
+            "Upper Arm Length": 30.2,
+            "Lower Arm Length": 22.6,
             "Inseam": 72.0,
-            "Neck Circumference": 32.8,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 32.8
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -2522,15 +2492,14 @@
           ],
           "metahuman": {
             "Height": 182,
-            "Chest Circumference": 105.6,
-            "Waist Circumference": 80.1,
-            "Hip Circumference": 96.5,
-            "Shoulder Width": 47.3,
-            "Arm Length": 60.1,
+            "Chest": 105.6,
+            "Waist": 80.1,
+            "Hip": 96.5,
+            "Across Shoulder": 47.3,
+            "Upper Arm Length": 34.4,
+            "Lower Arm Length": 25.7,
             "Inseam": 81.9,
-            "Neck Circumference": 42.4,
-            "Muscularity": 0.7,
-            "Fat": 0.14
+            "Neck": 42.4
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -2562,15 +2531,14 @@
           ],
           "metahuman": {
             "Height": 170,
-            "Chest Circumference": 94.7,
-            "Waist Circumference": 66.3,
-            "Hip Circumference": 102.8,
-            "Shoulder Width": 38.4,
-            "Arm Length": 56.1,
+            "Chest": 94.7,
+            "Waist": 66.3,
+            "Hip": 102.8,
+            "Across Shoulder": 38.4,
+            "Upper Arm Length": 32.1,
+            "Lower Arm Length": 24.0,
             "Inseam": 76.5,
-            "Neck Circumference": 34.8,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 34.8
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -2701,15 +2669,14 @@
           ],
           "metahuman": {
             "Height": 170,
-            "Chest Circumference": 91.8,
-            "Waist Circumference": 73.1,
-            "Hip Circumference": 90.1,
-            "Shoulder Width": 41.6,
-            "Arm Length": 56.1,
+            "Chest": 91.8,
+            "Waist": 73.1,
+            "Hip": 90.1,
+            "Across Shoulder": 41.6,
+            "Upper Arm Length": 32.1,
+            "Lower Arm Length": 24.0,
             "Inseam": 76.5,
-            "Neck Circumference": 37.4,
-            "Muscularity": 0.5,
-            "Fat": 0.12
+            "Neck": 37.4
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -2741,15 +2708,14 @@
           ],
           "metahuman": {
             "Height": 160,
-            "Chest Circumference": 82.9,
-            "Waist Circumference": 60.8,
-            "Hip Circumference": 96.8,
-            "Shoulder Width": 33.8,
-            "Arm Length": 52.8,
+            "Chest": 82.9,
+            "Waist": 60.8,
+            "Hip": 96.8,
+            "Across Shoulder": 33.8,
+            "Upper Arm Length": 30.2,
+            "Lower Arm Length": 22.6,
             "Inseam": 72.0,
-            "Neck Circumference": 30.8,
-            "Muscularity": 0.38,
-            "Fat": 0.2
+            "Neck": 30.8
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -2879,15 +2845,14 @@
           ],
           "metahuman": {
             "Height": 165,
-            "Chest Circumference": 89.1,
-            "Waist Circumference": 71.0,
-            "Hip Circumference": 87.5,
-            "Shoulder Width": 40.4,
-            "Arm Length": 54.5,
+            "Chest": 89.1,
+            "Waist": 71.0,
+            "Hip": 87.5,
+            "Across Shoulder": 40.4,
+            "Upper Arm Length": 31.2,
+            "Lower Arm Length": 23.3,
             "Inseam": 74.2,
-            "Neck Circumference": 36.3,
-            "Muscularity": 0.5,
-            "Fat": 0.12
+            "Neck": 36.3
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -2919,15 +2884,14 @@
           ],
           "metahuman": {
             "Height": 155,
-            "Chest Circumference": 80.4,
-            "Waist Circumference": 58.9,
-            "Hip Circumference": 93.7,
-            "Shoulder Width": 32.8,
-            "Arm Length": 51.2,
+            "Chest": 80.4,
+            "Waist": 58.9,
+            "Hip": 93.7,
+            "Across Shoulder": 32.8,
+            "Upper Arm Length": 29.3,
+            "Lower Arm Length": 21.9,
             "Inseam": 69.8,
-            "Neck Circumference": 29.9,
-            "Muscularity": 0.38,
-            "Fat": 0.2
+            "Neck": 29.9
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -3056,15 +3020,14 @@
           ],
           "metahuman": {
             "Height": 200,
-            "Chest Circumference": 132.0,
-            "Waist Circumference": 120.0,
-            "Hip Circumference": 106.0,
-            "Shoulder Width": 54.0,
-            "Arm Length": 66.0,
+            "Chest": 132.0,
+            "Waist": 120.0,
+            "Hip": 106.0,
+            "Across Shoulder": 54.0,
+            "Upper Arm Length": 37.8,
+            "Lower Arm Length": 28.2,
             "Inseam": 90.0,
-            "Neck Circumference": 46.0,
-            "Muscularity": 0.65,
-            "Fat": 0.4
+            "Neck": 46.0
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -3096,15 +3059,14 @@
           ],
           "metahuman": {
             "Height": 185,
-            "Chest Circumference": 120.8,
-            "Waist Circumference": 98.0,
-            "Hip Circumference": 111.9,
-            "Shoulder Width": 47.0,
-            "Arm Length": 61.1,
+            "Chest": 120.8,
+            "Waist": 98.0,
+            "Hip": 111.9,
+            "Across Shoulder": 47.0,
+            "Upper Arm Length": 35.0,
+            "Lower Arm Length": 26.1,
             "Inseam": 83.2,
-            "Neck Circumference": 38.4,
-            "Muscularity": 0.63,
-            "Fat": 0.33
+            "Neck": 38.4
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -3232,15 +3194,14 @@
           ],
           "metahuman": {
             "Height": 188,
-            "Chest Circumference": 109.0,
-            "Waist Circumference": 82.7,
-            "Hip Circumference": 99.6,
-            "Shoulder Width": 48.9,
-            "Arm Length": 62.0,
+            "Chest": 109.0,
+            "Waist": 82.7,
+            "Hip": 99.6,
+            "Across Shoulder": 48.9,
+            "Upper Arm Length": 35.5,
+            "Lower Arm Length": 26.5,
             "Inseam": 84.6,
-            "Neck Circumference": 43.8,
-            "Muscularity": 0.7,
-            "Fat": 0.14
+            "Neck": 43.8
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -3272,15 +3233,14 @@
           ],
           "metahuman": {
             "Height": 172,
-            "Chest Circumference": 95.8,
-            "Waist Circumference": 67.1,
-            "Hip Circumference": 104.0,
-            "Shoulder Width": 38.8,
-            "Arm Length": 56.8,
+            "Chest": 95.8,
+            "Waist": 67.1,
+            "Hip": 104.0,
+            "Across Shoulder": 38.8,
+            "Upper Arm Length": 32.5,
+            "Lower Arm Length": 24.3,
             "Inseam": 77.4,
-            "Neck Circumference": 35.2,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 35.2
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -3409,15 +3369,14 @@
           ],
           "metahuman": {
             "Height": 186,
-            "Chest Circumference": 107.9,
-            "Waist Circumference": 81.8,
-            "Hip Circumference": 98.6,
-            "Shoulder Width": 48.4,
-            "Arm Length": 61.4,
+            "Chest": 107.9,
+            "Waist": 81.8,
+            "Hip": 98.6,
+            "Across Shoulder": 48.4,
+            "Upper Arm Length": 35.2,
+            "Lower Arm Length": 26.2,
             "Inseam": 83.7,
-            "Neck Circumference": 43.4,
-            "Muscularity": 0.7,
-            "Fat": 0.14
+            "Neck": 43.4
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -3449,15 +3408,14 @@
           ],
           "metahuman": {
             "Height": 172,
-            "Chest Circumference": 95.8,
-            "Waist Circumference": 67.1,
-            "Hip Circumference": 104.0,
-            "Shoulder Width": 38.8,
-            "Arm Length": 56.8,
+            "Chest": 95.8,
+            "Waist": 67.1,
+            "Hip": 104.0,
+            "Across Shoulder": 38.8,
+            "Upper Arm Length": 32.5,
+            "Lower Arm Length": 24.3,
             "Inseam": 77.4,
-            "Neck Circumference": 35.2,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 35.2
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -3585,15 +3543,14 @@
           ],
           "metahuman": {
             "Height": 176,
-            "Chest Circumference": 98.6,
-            "Waist Circumference": 82.7,
-            "Hip Circumference": 93.3,
-            "Shoulder Width": 43.1,
-            "Arm Length": 58.1,
+            "Chest": 98.6,
+            "Waist": 82.7,
+            "Hip": 93.3,
+            "Across Shoulder": 43.1,
+            "Upper Arm Length": 33.3,
+            "Lower Arm Length": 24.8,
             "Inseam": 79.2,
-            "Neck Circumference": 38.7,
-            "Muscularity": 0.5,
-            "Fat": 0.22
+            "Neck": 38.7
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -3625,15 +3582,14 @@
           ],
           "metahuman": {
             "Height": 164,
-            "Chest Circumference": 88.2,
-            "Waist Circumference": 68.9,
-            "Hip Circumference": 99.2,
-            "Shoulder Width": 34.7,
-            "Arm Length": 54.1,
+            "Chest": 88.2,
+            "Waist": 68.9,
+            "Hip": 99.2,
+            "Across Shoulder": 34.7,
+            "Upper Arm Length": 31.0,
+            "Lower Arm Length": 23.1,
             "Inseam": 73.8,
-            "Neck Circumference": 31.6,
-            "Muscularity": 0.38,
-            "Fat": 0.3
+            "Neck": 31.6
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -3760,15 +3716,14 @@
           ],
           "metahuman": {
             "Height": 140,
-            "Chest Circumference": 72.8,
-            "Waist Circumference": 58.8,
-            "Hip Circumference": 74.2,
-            "Shoulder Width": 32.9,
-            "Arm Length": 46.2,
+            "Chest": 72.8,
+            "Waist": 58.8,
+            "Hip": 74.2,
+            "Across Shoulder": 32.9,
+            "Upper Arm Length": 26.5,
+            "Lower Arm Length": 19.7,
             "Inseam": 63.0,
-            "Neck Circumference": 29.4,
-            "Muscularity": 0.35,
-            "Fat": 0.14
+            "Neck": 29.4
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -3800,15 +3755,14 @@
           ],
           "metahuman": {
             "Height": 135,
-            "Chest Circumference": 67.4,
-            "Waist Circumference": 50.0,
-            "Hip Circumference": 81.6,
-            "Shoulder Width": 27.3,
-            "Arm Length": 44.6,
+            "Chest": 67.4,
+            "Waist": 50.0,
+            "Hip": 81.6,
+            "Across Shoulder": 27.3,
+            "Upper Arm Length": 25.5,
+            "Lower Arm Length": 19.1,
             "Inseam": 60.8,
-            "Neck Circumference": 24.8,
-            "Muscularity": 0.23,
-            "Fat": 0.22
+            "Neck": 24.8
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -3938,15 +3892,14 @@
           ],
           "metahuman": {
             "Height": 178,
-            "Chest Circumference": 96.1,
-            "Waist Circumference": 76.5,
-            "Hip Circumference": 94.3,
-            "Shoulder Width": 43.6,
-            "Arm Length": 58.7,
+            "Chest": 96.1,
+            "Waist": 76.5,
+            "Hip": 94.3,
+            "Across Shoulder": 43.6,
+            "Upper Arm Length": 33.6,
+            "Lower Arm Length": 25.1,
             "Inseam": 80.1,
-            "Neck Circumference": 39.2,
-            "Muscularity": 0.5,
-            "Fat": 0.12
+            "Neck": 39.2
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -3978,15 +3931,14 @@
           ],
           "metahuman": {
             "Height": 166,
-            "Chest Circumference": 86.1,
-            "Waist Circumference": 63.1,
-            "Hip Circumference": 100.4,
-            "Shoulder Width": 35.1,
-            "Arm Length": 54.8,
+            "Chest": 86.1,
+            "Waist": 63.1,
+            "Hip": 100.4,
+            "Across Shoulder": 35.1,
+            "Upper Arm Length": 31.4,
+            "Lower Arm Length": 23.4,
             "Inseam": 74.7,
-            "Neck Circumference": 32.0,
-            "Muscularity": 0.38,
-            "Fat": 0.2
+            "Neck": 32.0
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -4114,15 +4066,14 @@
           ],
           "metahuman": {
             "Height": 165,
-            "Chest Circumference": 89.1,
-            "Waist Circumference": 71.0,
-            "Hip Circumference": 87.5,
-            "Shoulder Width": 40.4,
-            "Arm Length": 54.5,
+            "Chest": 89.1,
+            "Waist": 71.0,
+            "Hip": 87.5,
+            "Across Shoulder": 40.4,
+            "Upper Arm Length": 31.2,
+            "Lower Arm Length": 23.3,
             "Inseam": 74.2,
-            "Neck Circumference": 36.3,
-            "Muscularity": 0.5,
-            "Fat": 0.12
+            "Neck": 36.3
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -4154,15 +4105,14 @@
           ],
           "metahuman": {
             "Height": 158,
-            "Chest Circumference": 81.9,
-            "Waist Circumference": 60.0,
-            "Hip Circumference": 95.6,
-            "Shoulder Width": 33.4,
-            "Arm Length": 52.1,
+            "Chest": 81.9,
+            "Waist": 60.0,
+            "Hip": 95.6,
+            "Across Shoulder": 33.4,
+            "Upper Arm Length": 29.8,
+            "Lower Arm Length": 22.3,
             "Inseam": 71.1,
-            "Neck Circumference": 30.5,
-            "Muscularity": 0.38,
-            "Fat": 0.2
+            "Neck": 30.5
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -4293,15 +4243,14 @@
           ],
           "metahuman": {
             "Height": 168,
-            "Chest Circumference": 90.7,
-            "Waist Circumference": 72.2,
-            "Hip Circumference": 89.0,
-            "Shoulder Width": 41.2,
-            "Arm Length": 55.4,
+            "Chest": 90.7,
+            "Waist": 72.2,
+            "Hip": 89.0,
+            "Across Shoulder": 41.2,
+            "Upper Arm Length": 31.7,
+            "Lower Arm Length": 23.7,
             "Inseam": 75.6,
-            "Neck Circumference": 37.0,
-            "Muscularity": 0.5,
-            "Fat": 0.12
+            "Neck": 37.0
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -4333,15 +4282,14 @@
           ],
           "metahuman": {
             "Height": 158,
-            "Chest Circumference": 81.9,
-            "Waist Circumference": 60.0,
-            "Hip Circumference": 95.6,
-            "Shoulder Width": 33.4,
-            "Arm Length": 52.1,
+            "Chest": 81.9,
+            "Waist": 60.0,
+            "Hip": 95.6,
+            "Across Shoulder": 33.4,
+            "Upper Arm Length": 29.8,
+            "Lower Arm Length": 22.3,
             "Inseam": 71.1,
-            "Neck Circumference": 30.5,
-            "Muscularity": 0.38,
-            "Fat": 0.2
+            "Neck": 30.5
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -4467,15 +4415,14 @@
           ],
           "metahuman": {
             "Height": 195,
-            "Chest Circumference": 113.1,
-            "Waist Circumference": 85.8,
-            "Hip Circumference": 103.4,
-            "Shoulder Width": 54.8,
-            "Arm Length": 64.4,
+            "Chest": 113.1,
+            "Waist": 85.8,
+            "Hip": 103.4,
+            "Across Shoulder": 54.8,
+            "Upper Arm Length": 36.9,
+            "Lower Arm Length": 27.5,
             "Inseam": 87.8,
-            "Neck Circumference": 45.5,
-            "Muscularity": 0.7,
-            "Fat": 0.14
+            "Neck": 45.5
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -4508,15 +4455,14 @@
           ],
           "metahuman": {
             "Height": 185,
-            "Chest Circumference": 103.0,
-            "Waist Circumference": 72.2,
-            "Hip Circumference": 111.9,
-            "Shoulder Width": 41.7,
-            "Arm Length": 61.1,
+            "Chest": 103.0,
+            "Waist": 72.2,
+            "Hip": 111.9,
+            "Across Shoulder": 41.7,
+            "Upper Arm Length": 35.0,
+            "Lower Arm Length": 26.1,
             "Inseam": 83.2,
-            "Neck Circumference": 37.9,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 37.9
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -4655,15 +4601,14 @@
           ],
           "metahuman": {
             "Height": 185,
-            "Chest Circumference": 107.3,
-            "Waist Circumference": 81.4,
-            "Hip Circumference": 98.1,
-            "Shoulder Width": 48.1,
-            "Arm Length": 61.1,
+            "Chest": 107.3,
+            "Waist": 81.4,
+            "Hip": 98.1,
+            "Across Shoulder": 48.1,
+            "Upper Arm Length": 35.0,
+            "Lower Arm Length": 26.1,
             "Inseam": 83.2,
-            "Neck Circumference": 43.1,
-            "Muscularity": 0.7,
-            "Fat": 0.14
+            "Neck": 43.1
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -4695,15 +4640,14 @@
           ],
           "metahuman": {
             "Height": 180,
-            "Chest Circumference": 100.2,
-            "Waist Circumference": 70.2,
-            "Hip Circumference": 108.9,
-            "Shoulder Width": 40.6,
-            "Arm Length": 59.4,
+            "Chest": 100.2,
+            "Waist": 70.2,
+            "Hip": 108.9,
+            "Across Shoulder": 40.6,
+            "Upper Arm Length": 34.0,
+            "Lower Arm Length": 25.4,
             "Inseam": 81.0,
-            "Neck Circumference": 36.9,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 36.9
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -4821,15 +4765,14 @@
           ],
           "metahuman": {
             "Height": 185,
-            "Chest Circumference": 107.3,
-            "Waist Circumference": 81.4,
-            "Hip Circumference": 98.1,
-            "Shoulder Width": 48.1,
-            "Arm Length": 61.1,
+            "Chest": 107.3,
+            "Waist": 81.4,
+            "Hip": 98.1,
+            "Across Shoulder": 48.1,
+            "Upper Arm Length": 35.0,
+            "Lower Arm Length": 26.1,
             "Inseam": 83.2,
-            "Neck Circumference": 43.1,
-            "Muscularity": 0.7,
-            "Fat": 0.14
+            "Neck": 43.1
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -4861,15 +4804,14 @@
           ],
           "metahuman": {
             "Height": 175,
-            "Chest Circumference": 97.4,
-            "Waist Circumference": 68.2,
-            "Hip Circumference": 105.8,
-            "Shoulder Width": 39.5,
-            "Arm Length": 57.8,
+            "Chest": 97.4,
+            "Waist": 68.2,
+            "Hip": 105.8,
+            "Across Shoulder": 39.5,
+            "Upper Arm Length": 33.1,
+            "Lower Arm Length": 24.7,
             "Inseam": 78.8,
-            "Neck Circumference": 35.8,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 35.8
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -4995,15 +4937,14 @@
           ],
           "metahuman": {
             "Height": 200,
-            "Chest Circumference": 140.0,
-            "Waist Circumference": 120.0,
-            "Hip Circumference": 106.0,
-            "Shoulder Width": 60.0,
-            "Arm Length": 66.0,
+            "Chest": 140.0,
+            "Waist": 120.0,
+            "Hip": 106.0,
+            "Across Shoulder": 60.0,
+            "Upper Arm Length": 37.8,
+            "Lower Arm Length": 28.2,
             "Inseam": 90.0,
-            "Neck Circumference": 49.3,
-            "Muscularity": 0.9,
-            "Fat": 0.3
+            "Neck": 49.3
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -5035,15 +4976,14 @@
           ],
           "metahuman": {
             "Height": 188,
-            "Chest Circumference": 104.7,
-            "Waist Circumference": 73.3,
-            "Hip Circumference": 113.7,
-            "Shoulder Width": 42.4,
-            "Arm Length": 62.0,
+            "Chest": 104.7,
+            "Waist": 73.3,
+            "Hip": 113.7,
+            "Across Shoulder": 42.4,
+            "Upper Arm Length": 35.5,
+            "Lower Arm Length": 26.5,
             "Inseam": 84.6,
-            "Neck Circumference": 38.5,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 38.5
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -5157,15 +5097,14 @@
           ],
           "metahuman": {
             "Height": 165,
-            "Chest Circumference": 89.1,
-            "Waist Circumference": 71.0,
-            "Hip Circumference": 87.5,
-            "Shoulder Width": 40.4,
-            "Arm Length": 54.5,
+            "Chest": 89.1,
+            "Waist": 71.0,
+            "Hip": 87.5,
+            "Across Shoulder": 40.4,
+            "Upper Arm Length": 31.2,
+            "Lower Arm Length": 23.3,
             "Inseam": 74.2,
-            "Neck Circumference": 36.3,
-            "Muscularity": 0.5,
-            "Fat": 0.12
+            "Neck": 36.3
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -5197,15 +5136,14 @@
           ],
           "metahuman": {
             "Height": 160,
-            "Chest Circumference": 82.9,
-            "Waist Circumference": 60.8,
-            "Hip Circumference": 96.8,
-            "Shoulder Width": 33.8,
-            "Arm Length": 52.8,
+            "Chest": 82.9,
+            "Waist": 60.8,
+            "Hip": 96.8,
+            "Across Shoulder": 33.8,
+            "Upper Arm Length": 30.2,
+            "Lower Arm Length": 22.6,
             "Inseam": 72.0,
-            "Neck Circumference": 30.8,
-            "Muscularity": 0.38,
-            "Fat": 0.2
+            "Neck": 30.8
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -5322,15 +5260,14 @@
           ],
           "metahuman": {
             "Height": 175,
-            "Chest Circumference": 94.5,
-            "Waist Circumference": 75.2,
-            "Hip Circumference": 92.8,
-            "Shoulder Width": 42.9,
-            "Arm Length": 57.8,
+            "Chest": 94.5,
+            "Waist": 75.2,
+            "Hip": 92.8,
+            "Across Shoulder": 42.9,
+            "Upper Arm Length": 33.1,
+            "Lower Arm Length": 24.7,
             "Inseam": 78.8,
-            "Neck Circumference": 38.5,
-            "Muscularity": 0.5,
-            "Fat": 0.12
+            "Neck": 38.5
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -5362,15 +5299,14 @@
           ],
           "metahuman": {
             "Height": 170,
-            "Chest Circumference": 88.1,
-            "Waist Circumference": 64.6,
-            "Hip Circumference": 102.8,
-            "Shoulder Width": 36.0,
-            "Arm Length": 56.1,
+            "Chest": 88.1,
+            "Waist": 64.6,
+            "Hip": 102.8,
+            "Across Shoulder": 36.0,
+            "Upper Arm Length": 32.1,
+            "Lower Arm Length": 24.0,
             "Inseam": 76.5,
-            "Neck Circumference": 32.8,
-            "Muscularity": 0.38,
-            "Fat": 0.2
+            "Neck": 32.8
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -5481,15 +5417,14 @@
           ],
           "metahuman": {
             "Height": 230,
-            "Chest Circumference": 133.4,
-            "Waist Circumference": 101.2,
-            "Hip Circumference": 121.9,
-            "Shoulder Width": 59.8,
-            "Arm Length": 75.9,
+            "Chest": 133.4,
+            "Waist": 101.2,
+            "Hip": 121.9,
+            "Across Shoulder": 59.8,
+            "Upper Arm Length": 43.5,
+            "Lower Arm Length": 32.4,
             "Inseam": 103.5,
-            "Neck Circumference": 53.6,
-            "Muscularity": 0.7,
-            "Fat": 0.14
+            "Neck": 53.6
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -5521,15 +5456,14 @@
           ],
           "metahuman": {
             "Height": 215,
-            "Chest Circumference": 119.7,
-            "Waist Circumference": 83.9,
-            "Hip Circumference": 130.0,
-            "Shoulder Width": 48.5,
-            "Arm Length": 71.0,
+            "Chest": 119.7,
+            "Waist": 83.9,
+            "Hip": 130.0,
+            "Across Shoulder": 48.5,
+            "Upper Arm Length": 40.6,
+            "Lower Arm Length": 30.4,
             "Inseam": 96.8,
-            "Neck Circumference": 44.0,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 44.0
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -5652,15 +5586,14 @@
           ],
           "metahuman": {
             "Height": 180,
-            "Chest Circumference": 104.4,
-            "Waist Circumference": 79.2,
-            "Hip Circumference": 95.4,
-            "Shoulder Width": 46.8,
-            "Arm Length": 59.4,
+            "Chest": 104.4,
+            "Waist": 79.2,
+            "Hip": 95.4,
+            "Across Shoulder": 46.8,
+            "Upper Arm Length": 34.0,
+            "Lower Arm Length": 25.4,
             "Inseam": 81.0,
-            "Neck Circumference": 42.0,
-            "Muscularity": 0.7,
-            "Fat": 0.14
+            "Neck": 42.0
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -5692,15 +5625,14 @@
           ],
           "metahuman": {
             "Height": 175,
-            "Chest Circumference": 97.4,
-            "Waist Circumference": 68.2,
-            "Hip Circumference": 105.8,
-            "Shoulder Width": 39.5,
-            "Arm Length": 57.8,
+            "Chest": 97.4,
+            "Waist": 68.2,
+            "Hip": 105.8,
+            "Across Shoulder": 39.5,
+            "Upper Arm Length": 33.1,
+            "Lower Arm Length": 24.7,
             "Inseam": 78.8,
-            "Neck Circumference": 35.8,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 35.8
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -5827,15 +5759,14 @@
           ],
           "metahuman": {
             "Height": 180,
-            "Chest Circumference": 97.2,
-            "Waist Circumference": 77.4,
-            "Hip Circumference": 95.4,
-            "Shoulder Width": 44.1,
-            "Arm Length": 59.4,
+            "Chest": 97.2,
+            "Waist": 77.4,
+            "Hip": 95.4,
+            "Across Shoulder": 44.1,
+            "Upper Arm Length": 34.0,
+            "Lower Arm Length": 25.4,
             "Inseam": 81.0,
-            "Neck Circumference": 39.6,
-            "Muscularity": 0.5,
-            "Fat": 0.12
+            "Neck": 39.6
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -5867,15 +5798,14 @@
           ],
           "metahuman": {
             "Height": 175,
-            "Chest Circumference": 90.7,
-            "Waist Circumference": 66.5,
-            "Hip Circumference": 105.8,
-            "Shoulder Width": 37.0,
-            "Arm Length": 57.8,
+            "Chest": 90.7,
+            "Waist": 66.5,
+            "Hip": 105.8,
+            "Across Shoulder": 37.0,
+            "Upper Arm Length": 33.1,
+            "Lower Arm Length": 24.7,
             "Inseam": 78.8,
-            "Neck Circumference": 33.7,
-            "Muscularity": 0.38,
-            "Fat": 0.2
+            "Neck": 33.7
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -5998,15 +5928,14 @@
           ],
           "metahuman": {
             "Height": 230,
-            "Chest Circumference": 161.0,
-            "Waist Circumference": 138.0,
-            "Hip Circumference": 121.9,
-            "Shoulder Width": 69.0,
-            "Arm Length": 75.9,
+            "Chest": 161.0,
+            "Waist": 138.0,
+            "Hip": 121.9,
+            "Across Shoulder": 69.0,
+            "Upper Arm Length": 43.5,
+            "Lower Arm Length": 32.4,
             "Inseam": 103.5,
-            "Neck Circumference": 56.7,
-            "Muscularity": 0.9,
-            "Fat": 0.3
+            "Neck": 56.7
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -6038,15 +5967,14 @@
           ],
           "metahuman": {
             "Height": 215,
-            "Chest Circumference": 144.5,
-            "Waist Circumference": 118.2,
-            "Hip Circumference": 130.0,
-            "Shoulder Width": 56.6,
-            "Arm Length": 71.0,
+            "Chest": 144.5,
+            "Waist": 118.2,
+            "Hip": 130.0,
+            "Across Shoulder": 56.6,
+            "Upper Arm Length": 40.6,
+            "Lower Arm Length": 30.4,
             "Inseam": 96.8,
-            "Neck Circumference": 46.6,
-            "Muscularity": 0.78,
-            "Fat": 0.38
+            "Neck": 46.6
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -6153,15 +6081,14 @@
           ],
           "metahuman": {
             "Height": 170,
-            "Chest Circumference": 91.8,
-            "Waist Circumference": 73.1,
-            "Hip Circumference": 90.1,
-            "Shoulder Width": 41.6,
-            "Arm Length": 56.1,
+            "Chest": 91.8,
+            "Waist": 73.1,
+            "Hip": 90.1,
+            "Across Shoulder": 41.6,
+            "Upper Arm Length": 32.1,
+            "Lower Arm Length": 24.0,
             "Inseam": 76.5,
-            "Neck Circumference": 37.4,
-            "Muscularity": 0.5,
-            "Fat": 0.12
+            "Neck": 37.4
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -6193,15 +6120,14 @@
           ],
           "metahuman": {
             "Height": 162,
-            "Chest Circumference": 84.0,
-            "Waist Circumference": 61.6,
-            "Hip Circumference": 98.0,
-            "Shoulder Width": 34.3,
-            "Arm Length": 53.5,
+            "Chest": 84.0,
+            "Waist": 61.6,
+            "Hip": 98.0,
+            "Across Shoulder": 34.3,
+            "Upper Arm Length": 30.6,
+            "Lower Arm Length": 22.9,
             "Inseam": 72.9,
-            "Neck Circumference": 31.2,
-            "Muscularity": 0.38,
-            "Fat": 0.2
+            "Neck": 31.2
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -6313,15 +6239,14 @@
           ],
           "metahuman": {
             "Height": 25,
-            "Chest Circumference": 13.0,
-            "Waist Circumference": 10.5,
-            "Hip Circumference": 13.2,
-            "Shoulder Width": 5.9,
-            "Arm Length": 8.2,
+            "Chest": 13.0,
+            "Waist": 10.5,
+            "Hip": 13.2,
+            "Across Shoulder": 5.9,
+            "Upper Arm Length": 4.7,
+            "Lower Arm Length": 3.5,
             "Inseam": 11.2,
-            "Neck Circumference": 5.3,
-            "Muscularity": 0.35,
-            "Fat": 0.14
+            "Neck": 5.3
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -6353,15 +6278,14 @@
           ],
           "metahuman": {
             "Height": 22,
-            "Chest Circumference": 11.0,
-            "Waist Circumference": 8.1,
-            "Hip Circumference": 13.3,
-            "Shoulder Width": 4.4,
-            "Arm Length": 7.3,
+            "Chest": 11.0,
+            "Waist": 8.1,
+            "Hip": 13.3,
+            "Across Shoulder": 4.4,
+            "Upper Arm Length": 4.2,
+            "Lower Arm Length": 3.1,
             "Inseam": 9.9,
-            "Neck Circumference": 4.0,
-            "Muscularity": 0.23,
-            "Fat": 0.22
+            "Neck": 4.0
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -6470,15 +6394,14 @@
           ],
           "metahuman": {
             "Height": 180,
-            "Chest Circumference": 93.6,
-            "Waist Circumference": 75.6,
-            "Hip Circumference": 95.4,
-            "Shoulder Width": 42.3,
-            "Arm Length": 59.4,
+            "Chest": 93.6,
+            "Waist": 75.6,
+            "Hip": 95.4,
+            "Across Shoulder": 42.3,
+            "Upper Arm Length": 34.0,
+            "Lower Arm Length": 25.4,
             "Inseam": 81.0,
-            "Neck Circumference": 37.8,
-            "Muscularity": 0.35,
-            "Fat": 0.14
+            "Neck": 37.8
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -6510,15 +6433,14 @@
           ],
           "metahuman": {
             "Height": 172,
-            "Chest Circumference": 85.9,
-            "Waist Circumference": 63.6,
-            "Hip Circumference": 104.0,
-            "Shoulder Width": 34.8,
-            "Arm Length": 56.8,
+            "Chest": 85.9,
+            "Waist": 63.6,
+            "Hip": 104.0,
+            "Across Shoulder": 34.8,
+            "Upper Arm Length": 32.5,
+            "Lower Arm Length": 24.3,
             "Inseam": 77.4,
-            "Neck Circumference": 31.6,
-            "Muscularity": 0.23,
-            "Fat": 0.22
+            "Neck": 31.6
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -6633,15 +6555,14 @@
           ],
           "metahuman": {
             "Height": 260,
-            "Chest Circumference": 182.0,
-            "Waist Circumference": 156.0,
-            "Hip Circumference": 137.8,
-            "Shoulder Width": 78.0,
-            "Arm Length": 85.8,
+            "Chest": 182.0,
+            "Waist": 156.0,
+            "Hip": 137.8,
+            "Across Shoulder": 78.0,
+            "Upper Arm Length": 49.1,
+            "Lower Arm Length": 36.7,
             "Inseam": 117.0,
-            "Neck Circumference": 64.1,
-            "Muscularity": 0.9,
-            "Fat": 0.3
+            "Neck": 64.1
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -6673,15 +6594,14 @@
           ],
           "metahuman": {
             "Height": 260,
-            "Chest Circumference": 174.7,
-            "Waist Circumference": 143.0,
-            "Hip Circumference": 157.2,
-            "Shoulder Width": 68.4,
-            "Arm Length": 85.8,
+            "Chest": 174.7,
+            "Waist": 143.0,
+            "Hip": 157.2,
+            "Across Shoulder": 68.4,
+            "Upper Arm Length": 49.1,
+            "Lower Arm Length": 36.7,
             "Inseam": 117.0,
-            "Neck Circumference": 56.4,
-            "Muscularity": 0.78,
-            "Fat": 0.38
+            "Neck": 56.4
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -6790,15 +6710,14 @@
           ],
           "metahuman": {
             "Height": 140,
-            "Chest Circumference": 78.4,
-            "Waist Circumference": 65.8,
-            "Hip Circumference": 74.2,
-            "Shoulder Width": 34.3,
-            "Arm Length": 46.2,
+            "Chest": 78.4,
+            "Waist": 65.8,
+            "Hip": 74.2,
+            "Across Shoulder": 34.3,
+            "Upper Arm Length": 26.5,
+            "Lower Arm Length": 19.7,
             "Inseam": 63.0,
-            "Neck Circumference": 30.8,
-            "Muscularity": 0.5,
-            "Fat": 0.22
+            "Neck": 30.8
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -6830,15 +6749,14 @@
           ],
           "metahuman": {
             "Height": 135,
-            "Chest Circumference": 72.6,
-            "Waist Circumference": 56.7,
-            "Hip Circumference": 81.6,
-            "Shoulder Width": 28.6,
-            "Arm Length": 44.6,
+            "Chest": 72.6,
+            "Waist": 56.7,
+            "Hip": 81.6,
+            "Across Shoulder": 28.6,
+            "Upper Arm Length": 25.5,
+            "Lower Arm Length": 19.1,
             "Inseam": 60.8,
-            "Neck Circumference": 26.0,
-            "Muscularity": 0.38,
-            "Fat": 0.3
+            "Neck": 26.0
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -6944,15 +6862,14 @@
           ],
           "metahuman": {
             "Height": 195,
-            "Chest Circumference": 113.1,
-            "Waist Circumference": 85.8,
-            "Hip Circumference": 103.4,
-            "Shoulder Width": 50.7,
-            "Arm Length": 64.4,
+            "Chest": 113.1,
+            "Waist": 85.8,
+            "Hip": 103.4,
+            "Across Shoulder": 50.7,
+            "Upper Arm Length": 36.9,
+            "Lower Arm Length": 27.5,
             "Inseam": 87.8,
-            "Neck Circumference": 45.5,
-            "Muscularity": 0.7,
-            "Fat": 0.14
+            "Neck": 45.5
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -6984,15 +6901,14 @@
           ],
           "metahuman": {
             "Height": 185,
-            "Chest Circumference": 103.0,
-            "Waist Circumference": 72.2,
-            "Hip Circumference": 111.9,
-            "Shoulder Width": 41.7,
-            "Arm Length": 61.1,
+            "Chest": 103.0,
+            "Waist": 72.2,
+            "Hip": 111.9,
+            "Across Shoulder": 41.7,
+            "Upper Arm Length": 35.0,
+            "Lower Arm Length": 26.1,
             "Inseam": 83.2,
-            "Neck Circumference": 37.9,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 37.9
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -7104,15 +7020,14 @@
           ],
           "metahuman": {
             "Height": 190,
-            "Chest Circumference": 110.2,
-            "Waist Circumference": 83.6,
-            "Hip Circumference": 100.7,
-            "Shoulder Width": 49.4,
-            "Arm Length": 62.7,
+            "Chest": 110.2,
+            "Waist": 83.6,
+            "Hip": 100.7,
+            "Across Shoulder": 49.4,
+            "Upper Arm Length": 35.9,
+            "Lower Arm Length": 26.8,
             "Inseam": 85.5,
-            "Neck Circumference": 44.3,
-            "Muscularity": 0.7,
-            "Fat": 0.14
+            "Neck": 44.3
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -7144,15 +7059,14 @@
           ],
           "metahuman": {
             "Height": 178,
-            "Chest Circumference": 99.1,
-            "Waist Circumference": 69.4,
-            "Hip Circumference": 107.7,
-            "Shoulder Width": 40.2,
-            "Arm Length": 58.7,
+            "Chest": 99.1,
+            "Waist": 69.4,
+            "Hip": 107.7,
+            "Across Shoulder": 40.2,
+            "Upper Arm Length": 33.6,
+            "Lower Arm Length": 25.1,
             "Inseam": 80.1,
-            "Neck Circumference": 36.5,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 36.5
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -7270,15 +7184,14 @@
           ],
           "metahuman": {
             "Height": 230,
-            "Chest Circumference": 161.0,
-            "Waist Circumference": 138.0,
-            "Hip Circumference": 121.9,
-            "Shoulder Width": 69.0,
-            "Arm Length": 75.9,
+            "Chest": 161.0,
+            "Waist": 138.0,
+            "Hip": 121.9,
+            "Across Shoulder": 69.0,
+            "Upper Arm Length": 43.5,
+            "Lower Arm Length": 32.4,
             "Inseam": 103.5,
-            "Neck Circumference": 56.7,
-            "Muscularity": 0.9,
-            "Fat": 0.3
+            "Neck": 56.7
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -7310,15 +7223,14 @@
           ],
           "metahuman": {
             "Height": 210,
-            "Chest Circumference": 116.9,
-            "Waist Circumference": 81.9,
-            "Hip Circumference": 127.0,
-            "Shoulder Width": 47.4,
-            "Arm Length": 69.3,
+            "Chest": 116.9,
+            "Waist": 81.9,
+            "Hip": 127.0,
+            "Across Shoulder": 47.4,
+            "Upper Arm Length": 39.7,
+            "Lower Arm Length": 29.6,
             "Inseam": 94.5,
-            "Neck Circumference": 43.0,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 43.0
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -7426,15 +7338,14 @@
           ],
           "metahuman": {
             "Height": 240,
-            "Chest Circumference": 168.0,
-            "Waist Circumference": 144.0,
-            "Hip Circumference": 127.2,
-            "Shoulder Width": 72.0,
-            "Arm Length": 79.2,
+            "Chest": 168.0,
+            "Waist": 144.0,
+            "Hip": 127.2,
+            "Across Shoulder": 72.0,
+            "Upper Arm Length": 45.3,
+            "Lower Arm Length": 33.9,
             "Inseam": 108.0,
-            "Neck Circumference": 59.1,
-            "Muscularity": 0.9,
-            "Fat": 0.3
+            "Neck": 59.1
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -7466,15 +7377,14 @@
           ],
           "metahuman": {
             "Height": 240,
-            "Chest Circumference": 161.3,
-            "Waist Circumference": 132.0,
-            "Hip Circumference": 145.2,
-            "Shoulder Width": 63.2,
-            "Arm Length": 79.2,
+            "Chest": 161.3,
+            "Waist": 132.0,
+            "Hip": 145.2,
+            "Across Shoulder": 63.2,
+            "Upper Arm Length": 45.3,
+            "Lower Arm Length": 33.9,
             "Inseam": 108.0,
-            "Neck Circumference": 52.0,
-            "Muscularity": 0.78,
-            "Fat": 0.38
+            "Neck": 52.0
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -7591,15 +7501,14 @@
           ],
           "metahuman": {
             "Height": 180,
-            "Chest Circumference": 100.8,
-            "Waist Circumference": 84.6,
-            "Hip Circumference": 95.4,
-            "Shoulder Width": 44.1,
-            "Arm Length": 59.4,
+            "Chest": 100.8,
+            "Waist": 84.6,
+            "Hip": 95.4,
+            "Across Shoulder": 44.1,
+            "Upper Arm Length": 34.0,
+            "Lower Arm Length": 25.4,
             "Inseam": 81.0,
-            "Neck Circumference": 39.6,
-            "Muscularity": 0.5,
-            "Fat": 0.22
+            "Neck": 39.6
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -7631,15 +7540,14 @@
           ],
           "metahuman": {
             "Height": 170,
-            "Chest Circumference": 91.4,
-            "Waist Circumference": 71.4,
-            "Hip Circumference": 102.8,
-            "Shoulder Width": 36.0,
-            "Arm Length": 56.1,
+            "Chest": 91.4,
+            "Waist": 71.4,
+            "Hip": 102.8,
+            "Across Shoulder": 36.0,
+            "Upper Arm Length": 32.1,
+            "Lower Arm Length": 24.0,
             "Inseam": 76.5,
-            "Neck Circumference": 32.8,
-            "Muscularity": 0.38,
-            "Fat": 0.3
+            "Neck": 32.8
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -7756,15 +7664,14 @@
           ],
           "metahuman": {
             "Height": 170,
-            "Chest Circumference": 95.2,
-            "Waist Circumference": 79.9,
-            "Hip Circumference": 90.1,
-            "Shoulder Width": 41.6,
-            "Arm Length": 56.1,
+            "Chest": 95.2,
+            "Waist": 79.9,
+            "Hip": 90.1,
+            "Across Shoulder": 41.6,
+            "Upper Arm Length": 32.1,
+            "Lower Arm Length": 24.0,
             "Inseam": 76.5,
-            "Neck Circumference": 37.4,
-            "Muscularity": 0.5,
-            "Fat": 0.22
+            "Neck": 37.4
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -7796,15 +7703,14 @@
           ],
           "metahuman": {
             "Height": 165,
-            "Chest Circumference": 88.7,
-            "Waist Circumference": 69.3,
-            "Hip Circumference": 99.8,
-            "Shoulder Width": 34.9,
-            "Arm Length": 54.5,
+            "Chest": 88.7,
+            "Waist": 69.3,
+            "Hip": 99.8,
+            "Across Shoulder": 34.9,
+            "Upper Arm Length": 31.2,
+            "Lower Arm Length": 23.3,
             "Inseam": 74.2,
-            "Neck Circumference": 31.8,
-            "Muscularity": 0.38,
-            "Fat": 0.3
+            "Neck": 31.8
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -7942,15 +7848,14 @@
           ],
           "metahuman": {
             "Height": 120,
-            "Chest Circumference": 67.2,
-            "Waist Circumference": 56.4,
-            "Hip Circumference": 63.6,
-            "Shoulder Width": 29.4,
-            "Arm Length": 39.6,
+            "Chest": 67.2,
+            "Waist": 56.4,
+            "Hip": 63.6,
+            "Across Shoulder": 29.4,
+            "Upper Arm Length": 22.7,
+            "Lower Arm Length": 16.9,
             "Inseam": 54.0,
-            "Neck Circumference": 26.4,
-            "Muscularity": 0.5,
-            "Fat": 0.22
+            "Neck": 26.4
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -7982,15 +7887,14 @@
           ],
           "metahuman": {
             "Height": 120,
-            "Chest Circumference": 64.5,
-            "Waist Circumference": 50.4,
-            "Hip Circumference": 72.6,
-            "Shoulder Width": 25.4,
-            "Arm Length": 39.6,
+            "Chest": 64.5,
+            "Waist": 50.4,
+            "Hip": 72.6,
+            "Across Shoulder": 25.4,
+            "Upper Arm Length": 22.7,
+            "Lower Arm Length": 16.9,
             "Inseam": 54.0,
-            "Neck Circumference": 23.1,
-            "Muscularity": 0.38,
-            "Fat": 0.3
+            "Neck": 23.1
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -8103,15 +8007,14 @@
           ],
           "metahuman": {
             "Height": 180,
-            "Chest Circumference": 104.4,
-            "Waist Circumference": 79.2,
-            "Hip Circumference": 95.4,
-            "Shoulder Width": 46.8,
-            "Arm Length": 59.4,
+            "Chest": 104.4,
+            "Waist": 79.2,
+            "Hip": 95.4,
+            "Across Shoulder": 46.8,
+            "Upper Arm Length": 34.0,
+            "Lower Arm Length": 25.4,
             "Inseam": 81.0,
-            "Neck Circumference": 42.0,
-            "Muscularity": 0.7,
-            "Fat": 0.14
+            "Neck": 42.0
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -8143,15 +8046,14 @@
           ],
           "metahuman": {
             "Height": 172,
-            "Chest Circumference": 95.8,
-            "Waist Circumference": 67.1,
-            "Hip Circumference": 104.0,
-            "Shoulder Width": 38.8,
-            "Arm Length": 56.8,
+            "Chest": 95.8,
+            "Waist": 67.1,
+            "Hip": 104.0,
+            "Across Shoulder": 38.8,
+            "Upper Arm Length": 32.5,
+            "Lower Arm Length": 24.3,
             "Inseam": 77.4,
-            "Neck Circumference": 35.2,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 35.2
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -8259,15 +8161,14 @@
           ],
           "metahuman": {
             "Height": 180,
-            "Chest Circumference": 104.4,
-            "Waist Circumference": 79.2,
-            "Hip Circumference": 95.4,
-            "Shoulder Width": 46.8,
-            "Arm Length": 59.4,
+            "Chest": 104.4,
+            "Waist": 79.2,
+            "Hip": 95.4,
+            "Across Shoulder": 46.8,
+            "Upper Arm Length": 34.0,
+            "Lower Arm Length": 25.4,
             "Inseam": 81.0,
-            "Neck Circumference": 42.0,
-            "Muscularity": 0.7,
-            "Fat": 0.14
+            "Neck": 42.0
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -8299,15 +8200,14 @@
           ],
           "metahuman": {
             "Height": 172,
-            "Chest Circumference": 95.8,
-            "Waist Circumference": 67.1,
-            "Hip Circumference": 104.0,
-            "Shoulder Width": 38.8,
-            "Arm Length": 56.8,
+            "Chest": 95.8,
+            "Waist": 67.1,
+            "Hip": 104.0,
+            "Across Shoulder": 38.8,
+            "Upper Arm Length": 32.5,
+            "Lower Arm Length": 24.3,
             "Inseam": 77.4,
-            "Neck Circumference": 35.2,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 35.2
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -8416,15 +8316,14 @@
           ],
           "metahuman": {
             "Height": 180,
-            "Chest Circumference": 104.4,
-            "Waist Circumference": 79.2,
-            "Hip Circumference": 95.4,
-            "Shoulder Width": 46.8,
-            "Arm Length": 59.4,
+            "Chest": 104.4,
+            "Waist": 79.2,
+            "Hip": 95.4,
+            "Across Shoulder": 46.8,
+            "Upper Arm Length": 34.0,
+            "Lower Arm Length": 25.4,
             "Inseam": 81.0,
-            "Neck Circumference": 42.0,
-            "Muscularity": 0.7,
-            "Fat": 0.14
+            "Neck": 42.0
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -8456,15 +8355,14 @@
           ],
           "metahuman": {
             "Height": 172,
-            "Chest Circumference": 95.8,
-            "Waist Circumference": 67.1,
-            "Hip Circumference": 104.0,
-            "Shoulder Width": 38.8,
-            "Arm Length": 56.8,
+            "Chest": 95.8,
+            "Waist": 67.1,
+            "Hip": 104.0,
+            "Across Shoulder": 38.8,
+            "Upper Arm Length": 32.5,
+            "Lower Arm Length": 24.3,
             "Inseam": 77.4,
-            "Neck Circumference": 35.2,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 35.2
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -8574,15 +8472,14 @@
           ],
           "metahuman": {
             "Height": 180,
-            "Chest Circumference": 104.4,
-            "Waist Circumference": 79.2,
-            "Hip Circumference": 95.4,
-            "Shoulder Width": 46.8,
-            "Arm Length": 59.4,
+            "Chest": 104.4,
+            "Waist": 79.2,
+            "Hip": 95.4,
+            "Across Shoulder": 46.8,
+            "Upper Arm Length": 34.0,
+            "Lower Arm Length": 25.4,
             "Inseam": 81.0,
-            "Neck Circumference": 42.0,
-            "Muscularity": 0.7,
-            "Fat": 0.14
+            "Neck": 42.0
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -8614,15 +8511,14 @@
           ],
           "metahuman": {
             "Height": 172,
-            "Chest Circumference": 95.8,
-            "Waist Circumference": 67.1,
-            "Hip Circumference": 104.0,
-            "Shoulder Width": 38.8,
-            "Arm Length": 56.8,
+            "Chest": 95.8,
+            "Waist": 67.1,
+            "Hip": 104.0,
+            "Across Shoulder": 38.8,
+            "Upper Arm Length": 32.5,
+            "Lower Arm Length": 24.3,
             "Inseam": 77.4,
-            "Neck Circumference": 35.2,
-            "Muscularity": 0.58,
-            "Fat": 0.22
+            "Neck": 35.2
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -8730,15 +8626,14 @@
           ],
           "metahuman": {
             "Height": 175,
-            "Chest Circumference": 91.0,
-            "Waist Circumference": 73.5,
-            "Hip Circumference": 92.8,
-            "Shoulder Width": 41.1,
-            "Arm Length": 57.8,
+            "Chest": 91.0,
+            "Waist": 73.5,
+            "Hip": 92.8,
+            "Across Shoulder": 41.1,
+            "Upper Arm Length": 33.1,
+            "Lower Arm Length": 24.7,
             "Inseam": 78.8,
-            "Neck Circumference": 36.8,
-            "Muscularity": 0.35,
-            "Fat": 0.14
+            "Neck": 36.8
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -8770,15 +8665,14 @@
           ],
           "metahuman": {
             "Height": 168,
-            "Chest Circumference": 83.9,
-            "Waist Circumference": 62.2,
-            "Hip Circumference": 101.6,
-            "Shoulder Width": 34.0,
-            "Arm Length": 55.4,
+            "Chest": 83.9,
+            "Waist": 62.2,
+            "Hip": 101.6,
+            "Across Shoulder": 34.0,
+            "Upper Arm Length": 31.7,
+            "Lower Arm Length": 23.7,
             "Inseam": 75.6,
-            "Neck Circumference": 30.9,
-            "Muscularity": 0.23,
-            "Fat": 0.22
+            "Neck": 30.9
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -8893,15 +8787,14 @@
           ],
           "metahuman": {
             "Height": 180,
-            "Chest Circumference": 97.2,
-            "Waist Circumference": 77.4,
-            "Hip Circumference": 95.4,
-            "Shoulder Width": 44.1,
-            "Arm Length": 59.4,
+            "Chest": 97.2,
+            "Waist": 77.4,
+            "Hip": 95.4,
+            "Across Shoulder": 44.1,
+            "Upper Arm Length": 34.0,
+            "Lower Arm Length": 25.4,
             "Inseam": 81.0,
-            "Neck Circumference": 39.6,
-            "Muscularity": 0.5,
-            "Fat": 0.12
+            "Neck": 39.6
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -8934,15 +8827,14 @@
           ],
           "metahuman": {
             "Height": 180,
-            "Chest Circumference": 93.3,
-            "Waist Circumference": 68.4,
-            "Hip Circumference": 108.9,
-            "Shoulder Width": 38.1,
-            "Arm Length": 59.4,
+            "Chest": 93.3,
+            "Waist": 68.4,
+            "Hip": 108.9,
+            "Across Shoulder": 38.1,
+            "Upper Arm Length": 34.0,
+            "Lower Arm Length": 25.4,
             "Inseam": 81.0,
-            "Neck Circumference": 34.7,
-            "Muscularity": 0.38,
-            "Fat": 0.2
+            "Neck": 34.7
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,
@@ -9061,15 +8953,14 @@
           ],
           "metahuman": {
             "Height": 178,
-            "Chest Circumference": 92.6,
-            "Waist Circumference": 74.8,
-            "Hip Circumference": 94.3,
-            "Shoulder Width": 41.8,
-            "Arm Length": 58.7,
+            "Chest": 92.6,
+            "Waist": 74.8,
+            "Hip": 94.3,
+            "Across Shoulder": 41.8,
+            "Upper Arm Length": 33.6,
+            "Lower Arm Length": 25.1,
             "Inseam": 80.1,
-            "Neck Circumference": 37.4,
-            "Muscularity": 0.35,
-            "Fat": 0.14
+            "Neck": 37.4
           },
           "makehuman": {
             "macrodetails/Gender": 1.0,
@@ -9101,15 +8992,14 @@
           ],
           "metahuman": {
             "Height": 172,
-            "Chest Circumference": 85.9,
-            "Waist Circumference": 63.6,
-            "Hip Circumference": 104.0,
-            "Shoulder Width": 34.8,
-            "Arm Length": 56.8,
+            "Chest": 85.9,
+            "Waist": 63.6,
+            "Hip": 104.0,
+            "Across Shoulder": 34.8,
+            "Upper Arm Length": 32.5,
+            "Lower Arm Length": 24.3,
             "Inseam": 77.4,
-            "Neck Circumference": 31.6,
-            "Muscularity": 0.23,
-            "Fat": 0.22
+            "Neck": 31.6
           },
           "makehuman": {
             "macrodetails/Gender": 0.0,

@@ -26,8 +26,10 @@ export default function CastStudio({ id, notify }) {
   };
   const send = () => act('studio.apply', 'Sending…', id).then(r => {
     if (!r) return;
-    const n = r.report?.applied?.length || 0;
-    notify(`Sent to Studio: ${n} body ${n === 1 ? 'value' : 'values'} applied${r.report?.clamped?.length ? `, ${r.report.clamped.length} kept inside MetaHuman's limits` : ''}.`);
+    const looks = ['skin', 'eyes'].filter(k => r.report?.applied?.includes(k));
+    const values = (r.report?.applied || []).filter(k => k !== 'skin' && k !== 'eyes').length;
+    notify(`Sent to Studio: ${values} body ${values === 1 ? 'value' : 'values'}${looks.length ? ` and ${looks.join(' and ')}` : ''}${r.report?.clamped?.length ? `, ${r.report.clamped.length} kept inside MetaHuman's limits` : ''}.`);
+    for (const note of r.notes || []) notify(note, 'warn');
   });
 
   if (!st) return null;

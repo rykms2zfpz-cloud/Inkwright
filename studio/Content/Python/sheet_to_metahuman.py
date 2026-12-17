@@ -62,21 +62,27 @@ def to_constraints(body, sex):
     return out
 
 
-def apply(sheet, race=None, asset_path=None):
+def apply(sheet, race=None, asset_path=None, mh=None):
     """Applies body constraints and looks. Returns (character, report). Unknown constraint names are skipped and
-    listed, so one renamed slider never blocks the rest."""
+    listed, so one renamed slider never blocks the rest. `mh` is what Inkwright worked out (PR 14:
+    electron/studio/metahuman.cjs): {constraints: {real name: value}, skin: {u, v}, iris: {u, v, tint?}, coverage};
+    without it the older sheet mapping below is used."""
     asset_path = asset_path or f"/Game/Inkwright/Characters/{sheet['id']}"
     character = load_or_create(asset_path)
     sub = _subsystem()
     report = {'applied': [], 'skipped': [], 'constraintNames': []}
     added = sub.try_add_object_to_edit(character)
     try:
-        body = dict((race or {}).get('presets', {}).get(sheet.get('sex', 'female'), {}).get('metahuman', {}))
-        body.update((sheet.get('body') or {}).get('metahuman', {}))
+        if mh:
+            targets = {_norm(k): float(v) for k, v in (mh.get('constraints') or {}).items()}
+        else:
+            body = dict((race or {}).get('presets', {}).get(sheet.get('sex', 'female'), {}).get('metahuman', {}))
+            body.update((sheet.get('body') or {}).get('metahuman', {}))
+            targets = to_constraints(body, sheet.get('sex'))
         constraints = sub.get_body_constraints(character)
         by_name = {_norm(c.name): c for c in constraints}
         report['constraintNames'] = sorted(by_name.keys())
-        for key, value in to_constraints(body, sheet.get('sex')).items():
+        for key, value in targets.items():
             c = by_name.get(key)
             if c is None:
                 report['skipped'].append(key)
@@ -91,7 +97,10 @@ def apply(sheet, race=None, asset_path=None):
             report['applied'].append(key)
         sub.set_body_constraints(character, list(by_name.values()))
         sub.commit_body_state(character)
-        _apply_looks(sub, character, sheet, report)
+        if mh:
+            _apply_mh_looks(sub, character, mh, report)
+        else:
+            _apply_looks(sub, character, sheet, report)
     finally:
         if added:
             sub.remove_object_to_edit(character)
@@ -117,6 +126,34 @@ def _apply_looks(sub, character, sheet, report):
         for k, prop in EYE_MAP.items():
             if k in look:
                 eyes.set_editor_property(prop, look[k])
+        sub.commit_eyes_settings(character, eyes)
+        report['applied'].append('eyes')
+
+
+def _apply_mh_looks(sub, character, mh, report):
+    """Skin tone, iris colour and the base clothing layer (always on: the coverage rule)."""
+    settings = character.get_editor_property('skin_settings')
+    skin = settings.get_editor_property('skin')
+    if mh.get('skin'):
+        skin.set_editor_property('u', float(mh['skin']['u']))
+        skin.set_editor_property('v', float(mh['skin']['v']))
+        report['applied'].append('skin')
+    skin.set_editor_property('show_top_underwear', True)
+    settings.set_editor_property('skin', skin)
+    sub.commit_skin_settings(character, settings)
+    report['coverage'] = bool(skin.get_editor_property('show_top_underwear'))
+    iris_in = mh.get('iris')
+    if iris_in:
+        eyes = character.get_editor_property('eyes_settings')
+        for side in ('eye_left', 'eye_right'):
+            eye = eyes.get_editor_property(side)
+            iris = eye.get_editor_property('iris')
+            iris.set_editor_property('primary_color_u', float(iris_in['u']))
+            iris.set_editor_property('primary_color_v', float(iris_in['v']))
+            t = iris_in.get('tint')
+            iris.set_editor_property('global_tint', unreal.LinearColor(t['r'], t['g'], t['b'], 1.0) if t else unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+            eye.set_editor_property('iris', iris)
+            eyes.set_editor_property(side, eye)
         sub.commit_eyes_settings(character, eyes)
         report['applied'].append('eyes')
 
