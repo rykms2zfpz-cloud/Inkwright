@@ -1,4 +1,4 @@
-# Next session: Unreal Studio spike (PR 12) done: go (ADR 050). Next: M15 PR 13 onwards (Studio bridge in Inkwright). Voice Lab (Part C) complete; open follow-up: a real training run on the author's books (in the app). 1.4.2 not released yet (updated 2026-12-17)
+# Next session: M15 PR 13 (Studio bridge in Inkwright) done; next PR 14 (sheet → MetaHuman). 1.5.0 released 17 Dec. Voice Lab open follow-up: a real training run on the author's books (in the app). (updated 2026-12-17)
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
@@ -17,10 +17,16 @@
 - How to run Studio headless from scripts: `UnrealEditor.exe <uproject> -ExecCmds="py <script>"` (the script quits
   with `unreal.SystemLibrary.quit_editor()`; `-ExecutePythonScript` closes the editor as soon as the script returns,
   so tick callbacks never run). Put the window on the portrait monitor: `-WinX=-1080 -WinY=-480 -ResX=1080 -ResY=1800 -Windowed`.
-- **Next:** M15 PR 13 (HANDOFF-BUILDERS Part D): `electron/studio/bridge.cjs` (read `inkwright-bridge.json`, call
-  over Remote Control, plain-sentence errors), the `studio` GPU phase, launch/stop Studio from the Cast view, and
-  move the spike's `sheet_to_metahuman.py` fixes into the race generator (real constraint names). Then 14b (choices
-  in Studio), exports, parts. Q10 (Story Bible heading scheme) is still open for M14b.
+- **Released 1.5.0** (17 Dec): wizard, psychology, Voice Lab and the 1.4.2 notes.
+- **M15 PR 13 done** (`electron/studio/bridge.cjs`, `src/components/CastStudio.jsx`): finds UE 5.x and the Studio
+  project (Settings `studioProject`, picked in the Cast view; `studioEngine` optional), opens Studio after the GPU
+  queue's `studio` phase frees the card, closes only the Studio Inkwright started, and *Show in Studio* sends the
+  saved sheet (`apply_sheet`). Checked live: bridge ready 24 s after launch, the elf's 12 values applied in 9 s.
+  Not in PR 13 (later): moving `studio/` to its own repo, the WebSocket (30020) and Studio → Inkwright edits
+  (`poll_changes` is there, nothing calls it yet; 14b), passing the novel's sheet folder to Studio.
+- **Next:** M15 PR 14 (sheet → MetaHuman: real constraint names in `races.json` presets from the spike's
+  `sheet_to_metahuman.py`, face/skin/eyes maps, coverage outfit), then 14b (choices in Studio), parts.
+  Q10 (Story Bible heading scheme) is still open for M14b.
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =

@@ -760,6 +760,7 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .cast-sheet { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); min-width: 0; }
 .cast-head { gap: 8px; padding: 10px 14px 0; }
 .cast-head h3 { margin: 0; }
+.studio-bar { gap: 8px; margin: 0; flex-wrap: wrap; justify-content: flex-end; }
 .cast-panel { padding: 14px; }
 .cast-form { display: grid; gap: 10px; max-width: 760px; }
 .cast-form label { display: grid; gap: 4px; }

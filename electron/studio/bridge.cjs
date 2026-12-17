@@ -1,0 +1,135 @@
+// Inkwright Studio bridge (M15 PR 13, ADR 050): finds Unreal Engine and the Studio project, starts and stops Studio,
+// and calls the five InkwrightBridge functions over Unreal's Remote Control API (PUT /remote/object/call on
+// 127.0.0.1:30010). Studio writes the bridge's real object path to <project>/Saved/inkwright-bridge.json when it
+// starts; the spike found it is not the documented /Engine/PythonTypes path. Every failure becomes one plain sentence.
+// Studio never writes novel files: Inkwright reads what it returns and saves through CharacterSheet itself.
+const fs = require('fs');
+const path = require('path');
+const { appError } = require('../storage/atomic.cjs');
+
+const HOST = 'http://127.0.0.1:30010';
+/** The functions Studio's Remote Control allow-list (studio/Config/DefaultRemoteControl.ini) lets through. */
+const FUNCTIONS = ['ping', 'apply_sheet', 'poll_changes', 'export', 'render_turntable'];
+
+/**
+ * Unreal Editor on this PC: the configured one first, then UE 5.x folders in the usual Epic install places,
+ * newest version first. @param {{ configured?: string, roots?: string[], exists?: (p: string) => boolean,
+ * list?: (dir: string) => string[] }} [o] @returns {{ exe: string, version: string } | null}
+ */
+function findEngine({ configured = '', roots = defaultRoots(), exists = fs.existsSync, list = safeList } = {}) {
+  const exe = (/** @type {string} */ dir) => path.join(dir, 'Engine', 'Binaries', 'Win64', 'UnrealEditor.exe');
+  if (configured) {
+    const c = /UnrealEditor\.exe$/i.test(configured) ? configured : exe(configured);
+    if (exists(c)) return { exe: c, version: versionOf(c) };
+  }
+  /** @type {{ exe: string, version: string }[]} */ const found = [];
+  for (const root of roots)
+    for (const name of list(root)) {
+      if (!/^UE_5\.\d+$/.test(name)) continue;
+      const e = exe(path.join(root, name));
+      if (exists(e)) found.push({ exe: e, version: name.slice(3) });
+    }
+  found.sort((a, b) => Number(b.version.split('.')[1]) - Number(a.version.split('.')[1]));
+  return found[0] || null;
+}
+
+/** "5.9" from …\UE_5.9\Engine\…, or "" when the folder is named differently. @param {string} exe */
+function versionOf(exe) { return /UE_(5\.\d+)/i.exec(exe)?.[1] || ''; }
+
+function defaultRoots() {
+  if (process.platform !== 'win32') return [];
+  const pf = process.env.ProgramFiles || 'C:\\Program Files';
+  return [path.join(pf, 'Epic Games'), ...'CDEFG'.split('').map(d => `${d}:\\Epic Games`)];
+}
+
+/** @param {string} dir @returns {string[]} */
+function safeList(dir) { try { return fs.readdirSync(dir); } catch { return []; } }
+
+/** The .uproject in a Studio folder (the folder itself or the file). @param {string} dirOrFile */
+function findProject(dirOrFile, list = safeList) {
+  if (!dirOrFile) return null;
+  if (/\.uproject$/i.test(dirOrFile)) return fs.existsSync(dirOrFile) ? dirOrFile : null;
+  const f = list(dirOrFile).find(n => /\.uproject$/i.test(n));
+  return f ? path.join(dirOrFile, f) : null;
+}
+
+/**
+ * What Studio wrote at start-up, or null before its first start. @param {string} projectDir
+ * @returns {{ objectPath: string, engine?: string } | null}
+ */
+function bridgeInfo(projectDir, read = (/** @type {string} */ p) => fs.readFileSync(p, 'utf8')) {
+  try {
+    const j = JSON.parse(read(path.join(projectDir, 'Saved', 'inkwright-bridge.json')));
+    return typeof j.objectPath === 'string' && j.objectPath ? j : null;
+  } catch { return null; }
+}
+
+/**
+ * The sentence the author sees for a failed call. @param {{ status?: number, body?: string, cause?: any }} f
+ */
+function plainError({ status, body = '', cause }) {
+  const code = cause?.cause?.code || cause?.code;
+  if (code === 'ECONNREFUSED' || code === 'ECONNRESET' || /fetch failed/i.test(String(cause?.message || '')))
+    return 'Inkwright Studio is not running, or it is still starting. Open it from the Cast view and wait until the editor window is up.';
+  if (cause?.name === 'TimeoutError' || cause?.name === 'AbortError') return 'Inkwright Studio did not answer in time. It may be busy (building a character takes a few minutes); try again then.';
+  if (status && /not allowed|remote control settings/i.test(body))
+    return 'Inkwright Studio refused the call: its Remote Control allow-list (Config/DefaultRemoteControl.ini) does not include it. Update the Studio project.';
+  if (status && /object|not find|does not exist/i.test(body))
+    return 'Inkwright Studio is running but its bridge is not loaded. Restart Studio; its Output Log should say "Studio bridge ready".';
+  if (status) return `Inkwright Studio answered with an error (HTTP ${status}).`;
+  return `Could not reach Inkwright Studio (${cause?.message || 'unknown error'}).`;
+}
+
+/**
+ * A client for one Studio project. @param {{ projectDir: string, host?: string, fetch?: typeof globalThis.fetch,
+ * info?: () => { objectPath: string } | null }} o
+ */
+function createClient({ projectDir, host = HOST, fetch = globalThis.fetch, info = () => bridgeInfo(projectDir) }) {
+  /**
+   * Calls one bridge function with one JSON payload; resolves to the bridge's answer without `ok`.
+   * @param {string} fn @param {unknown} [payload] @param {{ timeoutMs?: number }} [o] @returns {Promise<any>}
+   */
+  async function call(fn, payload = {}, { timeoutMs = 30000 } = {}) {
+    if (!FUNCTIONS.includes(fn)) throw appError('STUDIO_CALL', `Inkwright Studio has no function called ${fn}.`);
+    const i = info();
+    if (!i) throw appError('STUDIO_NOT_STARTED', 'Inkwright Studio has not started yet on this PC: open it once from the Cast view, so it can tell Inkwright where its bridge is.');
+    /** @type {Response} */ let res;
+    try {
+      res = await fetch(`${host}/remote/object/call`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(timeoutMs),
+        body: JSON.stringify({ objectPath: i.objectPath, functionName: fn, parameters: { payload: JSON.stringify(payload) } }),
+      });
+    } catch (e) { throw appError('STUDIO_DOWN', plainError({ cause: e })); }
+    const text = await res.text();
+    if (!res.ok) throw appError('STUDIO_HTTP', plainError({ status: res.status, body: text }));
+    /** @type {any} */ let out;
+    try { out = JSON.parse(JSON.parse(text).ReturnValue); } catch { throw appError('STUDIO_REPLY', 'Inkwright Studio sent an answer Inkwright cannot read. Update the Studio project.'); }
+    if (!out?.ok) throw appError('STUDIO_FAILED', String(out?.error || 'Inkwright Studio could not do that.'));
+    const { ok: _ok, ...rest } = out;
+    return rest;
+  }
+  return { call, ping: () => call('ping', {}, { timeoutMs: 5000 }) };
+}
+
+/**
+ * The request for apply_sheet: the sheet, its main race's template, and where Studio keeps the character.
+ * @param {any} sheet @param {{ races: Map<string, any> }} lib
+ */
+function applyPayload(sheet, lib) {
+  const main = [...(sheet.ancestry || [])].sort((a, b) => (b.share || 0) - (a.share || 0))[0];
+  const race = main ? lib.races.get(main.race) ?? null : null;
+  const id = String(sheet.id || 'character').replace(/[^A-Za-z0-9_]/g, '_');
+  return { sheet, race, asset: `/Game/Inkwright/Characters/${id}` };
+}
+
+/**
+ * Starts Studio (Unreal Editor with the project) as its own window; Inkwright keeps the process so it can stop
+ * only what it started. @param {{ exe: string, uproject: string, spawn?: typeof import('child_process').spawn }} o
+ */
+function launch({ exe, uproject, spawn = require('child_process').spawn }) {
+  const child = spawn(exe, [uproject], { detached: false, stdio: 'ignore', windowsHide: false });
+  child.on('error', () => undefined);   // reported by status(); a crash must not take Inkwright down
+  return child;
+}
+
+module.exports = { HOST, FUNCTIONS, findEngine, findProject, bridgeInfo, plainError, createClient, applyPayload, launch, versionOf };

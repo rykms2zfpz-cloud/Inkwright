@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { call } from '../api.js';
 import CastPsych from '../components/CastPsych.jsx';
+import CastStudio from '../components/CastStudio.jsx';
 import { assignRegion, baseIndex, isChimera, setChimera, sourceOf, STAT_REGIONS } from '../castRegions.js';
 
 /**
@@ -53,7 +54,7 @@ export default function Cast({ ctx }) {
 
   return (
     <div className="page cast" data-tour="cast">
-      <header className="page-head"><h2>Cast</h2></header>
+      <header className="page-head"><h2>Cast</h2><CastStudio id={draft && saved && known ? draft.id : null} notify={notify} /></header>
       <div className="cast-body">
         <aside className="cast-list" aria-label="Characters">
           <button className="primary small" onClick={() => { if (leave()) setNaming(''); }}>New character</button>

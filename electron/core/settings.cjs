@@ -14,6 +14,8 @@ const DEFAULTS = {
   ollamaModel: '',                // the writer model (prose)
   helperModel: '',                // checks and summaries; '' = the writer model does both (no swaps)
   voiceLabRoot: '',               // Voice Lab training tools folder (venv, llama.cpp, models); '' = not set up (ADR 060)
+  studioProject: '',              // Inkwright Studio's Unreal project folder (ADR 050); '' = not set up
+  studioEngine: '',               // Unreal Engine folder or UnrealEditor.exe; '' = found by itself (UE_5.x under Epic Games)
   writeWith: '',                  // 'claude' (Claude writes whole chapters) | 'local' (the local writer drafts) | '' = from the backend (ADR 037)
   director: 'auto',               // who plans the scene cards: 'auto' (follows the backend) | 'claude' | 'local'
   directorModel: '',              // the local director's Ollama model ('' = the writer model) or 'koboldcpp'
