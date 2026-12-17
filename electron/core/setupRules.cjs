@@ -11,7 +11,10 @@ const FACTS = ['genre.primary', 'genre.all', 'tags', 'selected', 'system.id', 's
   'ladder.cap', 'ladder.tiers', 'arcs.count', 'arcs.words', 'arcs.ids', 'arcs.misplaced', 'arcs.expansions', 'arcs.wordsOff',
   'universe.id', 'universe.scope', 'universe.worlds', 'universe.regions', 'universe.floors', 'length.words', 'length.tier',
   'pov.count', 'cast.recurring', 'cast.ages', 'romance.heat', 'romance.promise', 'ending.tone', 'tropes.want', 'tropes.avoid'];
-const KNOWN = new Set(FACTS);
+/** Facts the cast psychology checks use (ADR 059, B3): `psych.dims.<dimension id>` is open-ended. */
+const PSYCH_FACTS = ['psych.ids', 'psych.cues', 'age', 'cause'];
+const KNOWN = new Set([...FACTS, ...PSYCH_FACTS]);
+const known = (/** @type {string} */ fact) => KNOWN.has(fact) || /^psych\.dims\.[a-z0-9-]+$/.test(fact);
 const warned = new Set();
 
 const num = (/** @type {unknown} */ v) => typeof v === 'number' && Number.isFinite(v);
@@ -93,7 +96,7 @@ function evaluate(cond, f) {
   if (Array.isArray(c.any)) return c.any.some((/** @type {unknown} */ x) => evaluate(x, f));
   if ('not' in c) return !evaluate(c.not, f);
   if (typeof c.fact !== 'string') return false;
-  if (!KNOWN.has(c.fact) && process.env.INKWRIGHT_DEV && !warned.has(c.fact)) { warned.add(c.fact); console.warn(`story setup: unknown fact "${c.fact}"`); }
+  if (!known(c.fact) && process.env.INKWRIGHT_DEV && !warned.has(c.fact)) { warned.add(c.fact); console.warn(`story setup: unknown fact "${c.fact}"`); }
   const v = Object.prototype.hasOwnProperty.call(f, c.fact) ? f[c.fact] : undefined;
   const want = c.value;
   if (c.op === 'exists') return (v != null) === (want !== false);
@@ -184,4 +187,4 @@ function visibleSteps(steps, f) {
   return steps.filter(s => !s.showIf || evaluate(s.showIf, f)).map(s => s.id);
 }
 
-module.exports = { FACTS, facts, evaluate, run, scores, visibleSteps };
+module.exports = { FACTS, PSYCH_FACTS, known, facts, evaluate, run, scores, visibleSteps };

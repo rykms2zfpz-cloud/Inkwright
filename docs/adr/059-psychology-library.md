@@ -28,6 +28,9 @@ say when a combination would not appear together in reality, without forbidding 
   (B5) follow.
 - B2 adds 33 clinical conditions (kind `condition`, realism `clinical`), each with onset, sources and a
   respectful-portrayal note; the AI snippet always says "rough description, not a diagnosis".
+- B3 adds 24 fiction types, `psych-rules.json` (cross-item rules plus "cues": phrases in the author's own profile
+  text, so a rule can see "cured after one talk"), a loose `psych` block on the character sheet and
+  `cast.checkPsych`. A supernatural cause turns every warning into info with "explained by …".
 
 ## Consequences
 - One evaluator serves both the wizard and the cast checks.

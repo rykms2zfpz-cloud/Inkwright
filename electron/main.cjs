@@ -1213,6 +1213,8 @@ const api = {
       relations: pick(l.relations, r => ({ id: r.id, name: r.name })),
     };
   },
+  // Cast psychology (ADR 059): advisory realism checks for one sheet, run on every change like blueprint.check
+  'cast.checkPsych': (/** @type {any} */ sheet) => require('./builders/psych.cjs').checkPsych(sheet, templateLibrary()),
   'cast.resolve': (/** @type {string} */ id, /** @type {number | null} */ chapter) => require('./builders/sheets.cjs').resolve(need(), id, chapter == null ? null : Number(chapter), templateLibrary()),
   'codex.list': () => require('./core/director.cjs').context(need()).codex,
   'codex.save': (/** @type {any} */ entry) => {

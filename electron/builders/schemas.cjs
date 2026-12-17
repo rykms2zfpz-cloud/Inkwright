@@ -530,6 +530,16 @@ const SkillState = z.looseObject({
   note: z.string().optional(),
 });
 
+// Cast psychology on a sheet (ADR 059, B3): the chosen library items, slider values, an optional supernatural cause
+// that explains an unrealistic mix, free-text profile parts (B4/B5 fill them) and dismissed checks. Loose like the sheet.
+const PsychProfile = z.looseObject({
+  ids: z.array(Id).default([]),                                   // chosen psychology.json items (any kind but dimension)
+  dims: z.record(Id, z.number().min(0).max(100)).default({}),     // dimension id → 0–100
+  cause: z.looseObject({ kind: z.enum(['natural', 'supernatural']).default('natural'), note: z.string().default('') }).optional(),
+  text: z.record(z.string(), z.string()).default({}),             // profile parts in the author's words (snapshot, arc, speech …)
+  dismissed: z.array(z.string()).default([]),                     // check ids the author waved off
+});
+
 const CharacterSheet = z.looseObject({
   schemaVersion: z.literal(SCHEMA_VERSION),
   id: Id,
@@ -562,6 +572,7 @@ const CharacterSheet = z.looseObject({
   skills: z.array(SkillState).default([]),
   relations: z.array(z.looseObject({ to: Id, type: Id, strength: z.number().min(-5).max(5).default(0), fromChapter: z.number().int().optional() })).default([]),
   notes: z.string().default(''),
+  psych: PsychProfile.optional(),
   updatedAt: z.string().optional(),
 });
 
@@ -755,6 +766,15 @@ const PsychItem = z.strictObject({
   evidence: Evidence, sources: z.array(Source).default([]),
   ai: Ai,
 });
+// Cross-item psychology checks (B3): cues are phrases found in the author's profile text (so "cured after one talk"
+// can be checked); rules use psych facts only and say why in one or two sentences.
+const PsychCue = z.strictObject({ id: Id, label: z.string().max(80), patterns: z.array(z.string().min(3)).min(1) });
+const PsychRule = z.strictObject({
+  id: Id, severity: z.enum(['info', 'warn']), when: Cond,
+  message: z.string().min(10).max(160), why: z.string().min(10).max(300), suggest: z.array(z.string().max(160)).default([]),
+  evidence: Evidence, sources: z.array(Source).default([]),
+});
+const PsychRulesFile = z.strictObject({ kind: z.literal('psych-rules'), libraryVersion: z.number().int().min(1), cues: z.array(PsychCue), rules: z.array(PsychRule) });
 const PsychologyFile = z.strictObject({ kind: z.literal('psychology'), libraryVersion: z.number().int().min(1), items: z.array(PsychItem) });
 
 const TEMPLATE_KINDS = {
@@ -772,6 +792,7 @@ const TEMPLATE_KINDS = {
   hooks: HooksFile,
   outfits: OutfitsFile,
   psychology: PsychologyFile,
+  'psych-rules': PsychRulesFile,
 };
 
 module.exports = {
@@ -782,5 +803,5 @@ module.exports = {
   CosmologiesFile, SpaceFile, PopulationFile, HooksFile, OutfitsFile,
   Trait, Race, Overlay, RacePart, Organ, ManaLayout, PowerSystem, Skill, Law, Cosmology, Biome, SettlementTier,
   Polity, Organization, Hook, Outfit, CharacterSheet, WorldNode, Ancestry, SkillState,
-  TEMPLATE_KINDS, PsychItem, PsychologyFile, PSYCH_KINDS,
+  TEMPLATE_KINDS, PsychItem, PsychologyFile, PSYCH_KINDS, PsychProfile, PsychRule, PsychRulesFile,
 };

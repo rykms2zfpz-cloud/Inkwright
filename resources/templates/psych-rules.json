@@ -1,0 +1,386 @@
+{
+  "kind": "psych-rules",
+  "libraryVersion": 1,
+  "cues": [
+    {
+      "id": "wants-closeness",
+      "label": "Wants closeness",
+      "patterns": [
+        "\\b(longs?|yearns?|craves?|wants?|wish(es)?) (for|to have)? ?(closeness|intimacy|connection|a partner|to be close|to be loved)"
+      ]
+    },
+    {
+      "id": "no-empathy",
+      "label": "Has no empathy",
+      "patterns": [
+        "\\bno empathy\\b",
+        "\\b(feels|has) no (feelings|emotions)\\b",
+        "\\bincapable of (empathy|feeling|caring)\\b",
+        "\\bdoes ?n[o']t (feel|care about) (anything|anyone|others)\\b"
+      ]
+    },
+    {
+      "id": "likes-tidy",
+      "label": "Just likes things tidy",
+      "patterns": [
+        "\\b(likes?|loves?|prefers?) (things |everything )?(tidy|neat|clean|organi[sz]ed|in order)\\b",
+        "\\bneat freak\\b",
+        "\\bloves? (cleaning|tidying)\\b"
+      ]
+    },
+    {
+      "id": "fast-mood-swings",
+      "label": "Mood swings within minutes",
+      "patterns": [
+        "\\bmood (swings?|changes?|shifts?) (with)?in (minutes|seconds|moments)\\b",
+        "\\b(switches|flips|swings|changes) (moods? )?(with)?in (minutes|seconds|a moment|an instant)\\b"
+      ]
+    },
+    {
+      "id": "beloved-by-all",
+      "label": "Loved by everyone close to them",
+      "patterns": [
+        "\\bbeloved by (all|everyone)\\b",
+        "\\beveryone (who knows (him|her|them)( well)? )?(loves|adores) (him|her|them)\\b",
+        "\\buniversally (loved|adored)\\b"
+      ]
+    },
+    {
+      "id": "quick-fix",
+      "label": "Fixed after one talk",
+      "patterns": [
+        "\\b(cured|fixed|healed|overcomes?|recovers?|gets over it) (after|by|with|in) (one|a single) (talk|conversation|kiss|speech|night|day|hug)\\b",
+        "\\bone (talk|conversation|kiss|speech) (cures|fixes|heals)\\b",
+        "\\b(cured|healed|fixed) by (love|the power of love)\\b"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "schizoid-wants-closeness",
+      "severity": "warn",
+      "when": {
+        "all": [
+          {
+            "fact": "psych.ids",
+            "op": "contains",
+            "value": "schizoid-pd"
+          },
+          {
+            "any": [
+              {
+                "fact": "psych.ids",
+                "op": "containsAny",
+                "value": [
+                  "anxious-preoccupied",
+                  "fearful-avoidant"
+                ]
+              },
+              {
+                "fact": "psych.cues",
+                "op": "contains",
+                "value": "wants-closeness"
+              }
+            ]
+          }
+        ]
+      },
+      "message": "Schizoid, yet wants closeness",
+      "why": "Schizoid people do not want close relationships. Wanting closeness but fearing rejection is the avoidant pattern.",
+      "suggest": [
+        "Use avoidant personality disorder instead",
+        "Keep schizoid and drop the wish for closeness"
+      ],
+      "evidence": "research",
+      "sources": [
+        {
+          "title": "American Psychiatric Association, DSM-5-TR (2022)"
+        }
+      ]
+    },
+    {
+      "id": "autism-no-empathy",
+      "severity": "warn",
+      "when": {
+        "all": [
+          {
+            "fact": "psych.ids",
+            "op": "contains",
+            "value": "autism"
+          },
+          {
+            "any": [
+              {
+                "fact": "psych.dims.affective-empathy",
+                "op": "lte",
+                "value": 20
+              },
+              {
+                "fact": "psych.cues",
+                "op": "contains",
+                "value": "no-empathy"
+              }
+            ]
+          }
+        ]
+      },
+      "message": "Autism shown as having no empathy",
+      "why": "A common misconception: autistic people often feel strong empathy and struggle more with reading cues.",
+      "suggest": [
+        "Raise affective empathy; lower cognitive empathy instead if they misread people",
+        "Show care in actions rather than words"
+      ],
+      "evidence": "research",
+      "sources": [
+        {
+          "title": "American Psychiatric Association, DSM-5-TR (2022)"
+        },
+        {
+          "title": "Fletcher-Watson & Bird, Autism and empathy: what are the real links? (2020)"
+        }
+      ]
+    },
+    {
+      "id": "ocd-tidy",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "psych.ids",
+            "op": "contains",
+            "value": "ocd"
+          },
+          {
+            "fact": "psych.cues",
+            "op": "contains",
+            "value": "likes-tidy"
+          }
+        ]
+      },
+      "message": "OCD described as liking things tidy",
+      "why": "OCD is distressing intrusive thoughts and compulsions. Tidiness as a value they enjoy is closer to OCPD.",
+      "suggest": [
+        "Show unwanted thoughts and the rituals that ease them",
+        "Use obsessive-compulsive personality disorder for order as a value"
+      ],
+      "evidence": "research",
+      "sources": [
+        {
+          "title": "American Psychiatric Association, DSM-5-TR (2022)"
+        }
+      ]
+    },
+    {
+      "id": "bipolar-fast-swings",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "psych.ids",
+            "op": "containsAny",
+            "value": [
+              "bipolar-1",
+              "bipolar-2"
+            ]
+          },
+          {
+            "fact": "psych.cues",
+            "op": "contains",
+            "value": "fast-mood-swings"
+          }
+        ]
+      },
+      "message": "Bipolar shown as mood swings within minutes",
+      "why": "Bipolar episodes last days to weeks. Fast shifts within an hour fit borderline personality disorder better.",
+      "suggest": [
+        "Spread episodes over days or weeks",
+        "Use borderline personality disorder for fast emotional shifts"
+      ],
+      "evidence": "research",
+      "sources": [
+        {
+          "title": "American Psychiatric Association, DSM-5-TR (2022)"
+        }
+      ]
+    },
+    {
+      "id": "borderline-secure",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "psych.ids",
+            "op": "contains",
+            "value": "borderline-pd"
+          },
+          {
+            "fact": "psych.ids",
+            "op": "contains",
+            "value": "secure"
+          }
+        ]
+      },
+      "message": "Borderline with secure attachment",
+      "why": "Borderline personality disorder usually comes with insecure attachment, often fearful-avoidant.",
+      "suggest": [
+        "Use fearful-avoidant or anxious attachment",
+        "Make secure attachment the result of their growth arc"
+      ],
+      "evidence": "research",
+      "sources": [
+        {
+          "title": "American Psychiatric Association, DSM-5-TR (2022)"
+        },
+        {
+          "title": "Levy, The implications of attachment theory and research for understanding borderline personality disorder (2005)"
+        }
+      ]
+    },
+    {
+      "id": "yandere-secure",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "psych.ids",
+            "op": "contains",
+            "value": "yandere"
+          },
+          {
+            "any": [
+              {
+                "fact": "psych.ids",
+                "op": "contains",
+                "value": "secure"
+              },
+              {
+                "fact": "psych.dims.trust-baseline",
+                "op": "gte",
+                "value": 70
+              }
+            ]
+          }
+        ]
+      },
+      "message": "Yandere with secure, trusting attachment",
+      "why": "The yandere type is defined by obsessive, possessive love; a secure, trusting person does not fear losing someone that much.",
+      "suggest": [
+        "Use anxious-preoccupied attachment and low trust",
+        "Keep it, and give a supernatural cause for the obsession"
+      ],
+      "evidence": "convention",
+      "sources": []
+    },
+    {
+      "id": "dark-tetrad-beloved",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "psych.ids",
+            "op": "containsAny",
+            "value": [
+              "psychopathy-primary",
+              "psychopathy-secondary"
+            ]
+          },
+          {
+            "fact": "psych.ids",
+            "op": "containsAny",
+            "value": [
+              "narcissism-grandiose",
+              "narcissism-vulnerable"
+            ]
+          },
+          {
+            "fact": "psych.ids",
+            "op": "contains",
+            "value": "machiavellianism"
+          },
+          {
+            "fact": "psych.ids",
+            "op": "contains",
+            "value": "everyday-sadism"
+          },
+          {
+            "fact": "psych.cues",
+            "op": "contains",
+            "value": "beloved-by-all"
+          }
+        ]
+      },
+      "message": "High on all four dark traits, yet loved by everyone close",
+      "why": "Possible as a mask, but people close to them usually notice. Plan the cracks.",
+      "suggest": [
+        "Let one close person see through them",
+        "Make the love public image only"
+      ],
+      "evidence": "research",
+      "sources": [
+        {
+          "title": "Paulhus, Toward a taxonomy of dark personalities (2014)"
+        }
+      ]
+    },
+    {
+      "id": "condition-quick-fix",
+      "severity": "info",
+      "when": {
+        "all": [
+          {
+            "fact": "psych.ids",
+            "op": "containsAny",
+            "value": [
+              "antisocial-pd",
+              "borderline-pd",
+              "narcissistic-pd",
+              "histrionic-pd",
+              "paranoid-pd",
+              "schizoid-pd",
+              "schizotypal-pd",
+              "avoidant-pd",
+              "dependent-pd",
+              "ocpd",
+              "ptsd",
+              "complex-ptsd",
+              "major-depression",
+              "persistent-depressive",
+              "bipolar-1",
+              "bipolar-2",
+              "generalised-anxiety",
+              "social-anxiety",
+              "panic-disorder",
+              "ocd",
+              "adhd",
+              "autism",
+              "did",
+              "depersonalisation",
+              "intermittent-explosive",
+              "conduct-disorder",
+              "tourette",
+              "anorexia",
+              "bulimia",
+              "substance-use",
+              "prolonged-grief",
+              "schizophrenia",
+              "insomnia"
+            ]
+          },
+          {
+            "fact": "psych.cues",
+            "op": "contains",
+            "value": "quick-fix"
+          }
+        ]
+      },
+      "message": "A condition fixed after one talk",
+      "why": "Real change is slow, with setbacks. A single talk or kiss can start change, not finish it.",
+      "suggest": [
+        "Turn the talk into a turning point and show later setbacks",
+        "Spread the recovery over several arcs"
+      ],
+      "evidence": "research",
+      "sources": []
+    }
+  ]
+}
