@@ -93,6 +93,9 @@ export function CodexPanel({ ctx }) {
           <label title="The most tokens this entry may take in a prompt">Size<input type="number" min={20} max={2000} step={10} value={edit.tokenBudget} onChange={e => setEdit({ ...edit, tokenBudget: Number(e.target.value) })} /></label>
         </div>
         <label>What the writer should know<textarea rows={4} value={edit.text} onChange={e => setEdit({ ...edit, text: e.target.value })} /></label>
+        {edit.psychology && <details className="codex-psych"><summary>Psychology (from the Cast sheet)</summary>
+          <pre className="cast-block">{edit.psychology}</pre>
+          <p className="muted small">Made from the character&apos;s Psychology tab each time the sheet is saved; edit it there. The writer gets the short portrayal card.</p></details>}
         <label>Changes over the story (one per line: <code>12: lost his left hand</code>)<textarea rows={3} value={edit.progText} onChange={e => setEdit({ ...edit, progText: e.target.value })} /></label>
         <div className="row"><button className="primary" disabled={!edit.name.trim()} onClick={save}>Save</button><button onClick={() => setEdit(null)}>Cancel</button></div>
       </div>}

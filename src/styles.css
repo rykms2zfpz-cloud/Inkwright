@@ -785,6 +785,9 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .psych-groups { flex-wrap: wrap; }
 .psych-dim { display: grid; gap: 2px; }
 .psych-dim input.unset { opacity: .45; }
+.psych-part { display: grid; gap: 2px; }
+.psych-brainstorm { border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+.psych-card, .codex-psych pre { white-space: pre-wrap; }
 .setup-psych-hint { border: 1px dashed var(--line); border-radius: 6px; padding: 6px 10px; }
 .setup-psych-hint ul { margin: 4px 0; padding-left: 18px; }
 @media (max-width: 1100px) { .cast-body { grid-template-columns: 1fr; } .cast-list { position: static; } }

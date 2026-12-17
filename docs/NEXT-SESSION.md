@@ -1,4 +1,4 @@
-# Next session: Part B, cast psychology (B5, profile output). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
+# Next session: Part B (cast psychology) is done; next is Part C, Voice Lab (C1). Ask E-C2/E-C3 before C4. The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -134,8 +134,15 @@
   villain archetypes; the non-person ones like eldritch or the System have none). `cast.library` sends
   `psychology: { items, presets }`; `blueprint.library` sends `psychPresets` (names) and the People step shows
   "Typical psychology" for the chosen hero and opposition. E2E `castPsych.e2e.mjs`. "Brainstorm this" per gap is B5.
-  **Next: B5** (codex note section, Story Bible seeding into empty `characters` fields, writer portrayal card ≤ 250
-  tokens per present character, "Brainstorm this" per gap).
+- **Done: PR B5**: `psych.cjs` `card` (writer's portrayal card, ≤ 250 tokens, cut with `head`), `profileMarkdown` (the
+  ten parts that have content), `bibleSeeds` / `seedBible` (personality, voice, want, need, wound, never, arc; only empty
+  fields; want/need/wound/never come from "Want: …" lines in Core), `brainstormCard` (topic `psych-<id>`, question per
+  part, the card as context). `sheets.syncCodex` writes `entry.portrayal` + `entry.psychology` (removed when the
+  profile is empty); `codex.select` adds the card to a present character's entry (on top of its own budget); the codex
+  editor shows the profile read-only. IPC `cast.portrayal`, `cast.seedBible` (needs setup.json), `cast.brainstormCard`,
+  `brainstorm.done` (outside the planner); `Brainstorm.jsx` takes `onApply`; a `psych-*` topic reads the Blueprint's
+  cast slice. The tab shows "What the writer gets", "Fill empty Story Bible fields" and "Brainstorm this" per empty part.
+  **Part B is complete.**
 - **Done: PR A16** (ADR 058): the author's own templates, **shared by all novels** in
   `<userData>/story-setup/templates.json` (author's answer to Q4: templates shared, decisions per novel).
   `storySetup.cjs` `loadUser` / `withUser` / `saveUser` / `removeUser`; "Save as my template", "Update my template"

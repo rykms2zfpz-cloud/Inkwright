@@ -7,9 +7,10 @@ const typing = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' 
 /**
  * Brainstorm with ~8 cards for the current planning question (HANDOFF 2.2, 2.2c; ADR 009): Claude's 4 and the local
  * model's 4, picked with the mouse or the number keys 1–8, merged by Claude (Enter), then put into the plan.
- * @param {{ ctx: any, card: { topic: string, question: string, problem?: string }, onActive: (on: boolean) => void }} props
+ * Outside the planner (Cast psychology), `onApply` receives the merged text instead of the planner.
+ * @param {{ ctx: any, card: { topic: string, question: string, problem?: string }, onActive: (on: boolean) => void, onApply?: (value: string) => void }} props
  */
-export default function Brainstorm({ ctx, card, onActive }) {
+export default function Brainstorm({ ctx, card, onActive, onApply }) {
   const { job, notify, settings, saveSettings } = ctx;
   const [d, setD] = useState(null);
   const [wild, setWild] = useState('bold');
@@ -147,7 +148,7 @@ export default function Brainstorm({ ctx, card, onActive }) {
         {d.merged.contradictions?.length > 0 && <div className="warn small"><b>Contradicts what is already decided</b> (kept on purpose; settle it later with “Check against my rules”):<ul>{d.merged.contradictions.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
         {d.blind && <p className="small">You picked blind: {d.cards.filter(c => d.picked.includes(c.id)).map(c => `card ${num(c.id)} by ${c.source === 'claude' ? 'Claude' : c.model}`).join(', ')}.{stats && ` So far you picked Claude’s ideas ${stats.claude.picked}× and the local model’s ${stats.local.picked}×.`}</p>}
         <div className="row wrap">
-          <button className="primary" disabled={busy || !value.trim()} onClick={() => run(call('brainstorm.apply', card.topic, d.id, value).then(() => { setD(null); }))}>Use this</button>
+          <button className="primary" disabled={busy || !value.trim()} onClick={() => run(onApply ? call('brainstorm.done', card.topic, d.id, value).then(v => { setD(null); onApply(v); }) : call('brainstorm.apply', card.topic, d.id, value).then(() => { setD(null); }))}>Use this</button>
           <button disabled={busy} onClick={merge}>Merge again</button>
           <button disabled={busy} onClick={() => patch({ merged: null })}>Change picks</button>
         </div>

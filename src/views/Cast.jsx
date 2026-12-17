@@ -77,7 +77,7 @@ export default function Cast({ ctx }) {
           </div>
           <div className="cast-panel" role="tabpanel" id="cast-panel" aria-labelledby={`cast-tab-${tab}`}>
             {problem && <p className="warn small">{problem}</p>}
-            {lib && <Panel tab={tab} d={draft} edit={edit} lib={lib} res={res} list={list} chapter={chapter} setChapter={setChapter} chapters={chapters} />}
+            {lib && <Panel tab={tab} d={draft} edit={edit} lib={lib} res={res} list={list} chapter={chapter} setChapter={setChapter} chapters={chapters} ctx={ctx} saved={saved && known} />}
           </div>
         </section> : <p className="muted cast-empty">Pick a character, or make a new one.</p>}
       </div>
@@ -141,8 +141,8 @@ function BodyMap({ ancestry, raceName, onAssign }) {
 
 const num = v => (v === '' || v == null ? undefined : Number(v));
 
-/** One tab of the sheet. @param {{ tab: string, d: any, edit: (p: any) => void, lib: any, res: any, list: any[], chapter: string, setChapter: (c: string) => void, chapters: number }} props */
-function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters }) {
+/** One tab of the sheet. @param {{ tab: string, d: any, edit: (p: any) => void, lib: any, res: any, list: any[], chapter: string, setChapter: (c: string) => void, chapters: number, ctx: any, saved: boolean }} props */
+function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters, ctx, saved }) {
   const raceName = useMemo(() => Object.fromEntries(lib.races.map(r => [r.id, r.name])), [lib]);
   if (tab === 'identity') return (
     <div className="cast-form">
@@ -258,7 +258,7 @@ function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters }) 
     };
     return <TraitPicker lib={lib} on={on} toggle={toggle} />;
   }
-  if (tab === 'psychology') return <CastPsych d={d} edit={edit} lib={lib.psychology} />;
+  if (tab === 'psychology') return <CastPsych d={d} edit={edit} lib={lib.psychology} ctx={ctx} saved={saved} />;
   if (tab === 'skills') return (
     <div className="cast-form">
       {(d.skills || []).length ? <ul>{d.skills.map((s, i) => <li key={i}>{s.skill} <span className="muted small">· {s.status}{s.fromChapter != null ? ` from chapter ${s.fromChapter}` : ''}</span></li>)}</ul>
