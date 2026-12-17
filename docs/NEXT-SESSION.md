@@ -1,4 +1,26 @@
-# Next session: Part C, Voice Lab: C1–C8 done (Part C complete). Ollama voices done too. Open follow-up: a real training run on the author's own books (in the app). Training tools and base weights are downloaded to E:\Inkwright-VoiceLab (check tools.log). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
+# Next session: Unreal Studio spike (PR 12) done: go (ADR 050). Next: M15 PR 13 onwards (Studio bridge in Inkwright). Voice Lab (Part C) complete; open follow-up: a real training run on the author's books (in the app). 1.4.2 not released yet (updated 2026-12-17)
+
+## Now (2026-12-17, evening): the Unreal Studio spike is done
+- **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
+  `E:\Inkwright-Studio\InkwrightStudio` (outside the repo; MetaHuman assets and renders stay there, never in the repo).
+  Its scripts and config are mirrored in the repo under `studio/` (branch `spike/unreal-studio`, not for merge as is).
+- **All seven spike days pass; the results, numbers and the changes for M15 are in ADR 050.** Highlights: real
+  MetaHuman constraint names and scales, the bridge path in `Saved/inkwright-bridge.json`, a Remote Control
+  allow-list for the five bridge functions, glb/fbx exports with skeleton (858 face shape keys once rigged), a 6 s
+  MP4 turntable, horns that follow the head bone, and VRAM: Studio + writer fit (11.7/12.3 GB) but the writer runs at
+  half speed, so keep the `studio` GPU phase.
+- **The author is signed in to Epic in MetaHuman Creator** (cloud auto-rig and texture download work). The sign-in
+  starts from *Create Full Rig*. The test elf `spike_elf_plus` is rigged and built (`/Game/Inkwright/Built/rigged_aelith`).
+- Installed on 2026-12-17 with the author's blanket OK ("download everything needed, prompt me for logins"):
+  **Blender 5.3.1** (winget) and **ffmpeg 9.1** (winget `Gyan.FFmpeg`, found under
+  `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg*`).
+- How to run Studio headless from scripts: `UnrealEditor.exe <uproject> -ExecCmds="py <script>"` (the script quits
+  with `unreal.SystemLibrary.quit_editor()`; `-ExecutePythonScript` closes the editor as soon as the script returns,
+  so tick callbacks never run). Put the window on the portrait monitor: `-WinX=-1080 -WinY=-480 -ResX=1080 -ResY=1800 -Windowed`.
+- **Next:** M15 PR 13 (HANDOFF-BUILDERS Part D): `electron/studio/bridge.cjs` (read `inkwright-bridge.json`, call
+  over Remote Control, plain-sentence errors), the `studio` GPU phase, launch/stop Studio from the Cast view, and
+  move the spike's `sheet_to_metahuman.py` fixes into the race generator (real constraint names). Then 14b (choices
+  in Studio), exports, parts. Q10 (Story Bible heading scheme) is still open for M14b.
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =

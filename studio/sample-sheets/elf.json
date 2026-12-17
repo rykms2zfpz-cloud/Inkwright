@@ -1,0 +1,216 @@
+{
+  "sheet": {
+    "schemaVersion": 1,
+    "id": "aelith",
+    "name": "Aelith Sunvale",
+    "sex": "female",
+    "age": 212,
+    "ancestry": [
+      {
+        "race": "high-elf",
+        "share": 1
+      }
+    ],
+    "body": {
+      "metahuman": {
+        "Height": 180,
+        "Chest Circumference": 89.9,
+        "Waist Circumference": 66.6,
+        "Hip Circumference": 108.9,
+        "Shoulder Width": 36.4,
+        "Arm Length": 59.4,
+        "Inseam": 85.9,
+        "Neck Circumference": 33.1,
+        "Muscularity": 0.23,
+        "Fat": 0.22
+      }
+    },
+    "parts": [
+      "long-elf-ears"
+    ],
+    "look": {
+      "skin": "porcelain",
+      "hair": "silver",
+      "eyes": "violet"
+    },
+    "outfit": "elven-finery"
+  },
+  "race": {
+    "id": "high-elf",
+    "name": "High elf",
+    "aliases": [],
+    "family": "elven",
+    "description": "Tall, slender, long-lived and proud elves of ancient cities and academies.",
+    "sizeClass": "medium",
+    "lifespan": {
+      "adultAt": 100,
+      "typical": 750,
+      "max": 1200
+    },
+    "presets": {
+      "male": {
+        "heightCm": 190,
+        "weightKg": 72,
+        "build": "slender",
+        "muscle": 0.35,
+        "bodyFat": 0.14,
+        "proportions": {
+          "headScale": 1,
+          "shoulderWidth": 1,
+          "hipWidth": 1,
+          "legLength": 1.06,
+          "armLength": 1,
+          "neckLength": 1.08,
+          "handSize": 1,
+          "footSize": 1
+        },
+        "face": [
+          "high cheekbones",
+          "narrow jaw",
+          "almond eyes"
+        ],
+        "metahuman": {
+          "Height": 190,
+          "Chest Circumference": 98.8,
+          "Waist Circumference": 79.8,
+          "Hip Circumference": 100.7,
+          "Shoulder Width": 44.6,
+          "Arm Length": 62.7,
+          "Inseam": 90.6,
+          "Neck Circumference": 39.9,
+          "Muscularity": 0.35,
+          "Fat": 0.14
+        },
+        "makehuman": {
+          "macrodetails/Gender": 1.0,
+          "macrodetails/Age": 0.5,
+          "macrodetails-universal/Muscle": 0.35,
+          "macrodetails-universal/Weight": 0.41,
+          "macrodetails-height/Height": 0.72,
+          "macrodetails-proportions/BodyProportions": 0.62
+        }
+      },
+      "female": {
+        "heightCm": 180,
+        "weightKg": 58,
+        "build": "slender",
+        "muscle": 0.23,
+        "bodyFat": 0.22,
+        "proportions": {
+          "headScale": 1,
+          "shoulderWidth": 0.94,
+          "hipWidth": 1.08,
+          "legLength": 1.06,
+          "armLength": 1,
+          "neckLength": 1.08,
+          "handSize": 1,
+          "footSize": 1
+        },
+        "face": [
+          "high cheekbones",
+          "narrow jaw",
+          "almond eyes"
+        ],
+        "metahuman": {
+          "Height": 180,
+          "Chest Circumference": 89.9,
+          "Waist Circumference": 66.6,
+          "Hip Circumference": 108.9,
+          "Shoulder Width": 36.4,
+          "Arm Length": 59.4,
+          "Inseam": 85.9,
+          "Neck Circumference": 33.1,
+          "Muscularity": 0.23,
+          "Fat": 0.22
+        },
+        "makehuman": {
+          "macrodetails/Gender": 0.0,
+          "macrodetails/Age": 0.5,
+          "macrodetails-universal/Muscle": 0.23,
+          "macrodetails-universal/Weight": 0.53,
+          "macrodetails-height/Height": 0.75,
+          "macrodetails-proportions/BodyProportions": 0.62
+        }
+      }
+    },
+    "look": {
+      "skin": [
+        "porcelain",
+        "fair",
+        "golden",
+        "pale bronze"
+      ],
+      "hair": [
+        "silver",
+        "platinum blond",
+        "gold",
+        "black"
+      ],
+      "eyes": [
+        "green",
+        "gold",
+        "violet",
+        "silver-blue"
+      ],
+      "iconic": [
+        "long pointed ears",
+        "taller than humans",
+        "slender, graceful frame",
+        "ageless faces"
+      ]
+    },
+    "parts": [
+      "long-elf-ears"
+    ],
+    "anatomy": {
+      "skeleton": "slender-elven",
+      "organs": [
+        {
+          "id": "mana-core",
+          "count": 1
+        }
+      ],
+      "manaLayout": "mana-core-veins"
+    },
+    "statMods": {
+      "AGI": 2,
+      "INT": 2,
+      "MAN": 3,
+      "STR": -2,
+      "VIT": -1
+    },
+    "traits": [
+      "long-lived",
+      "mana-sense",
+      "trance",
+      "low-light-vision"
+    ],
+    "handicaps": [
+      "slow-birth-rate",
+      "arrogant"
+    ],
+    "habitats": [
+      "ancient-forest",
+      "temperate-forest",
+      "floating-isles",
+      "urban"
+    ],
+    "affinities": [
+      "light",
+      "air",
+      "nature"
+    ],
+    "diet": "mostly vegetarian, fine foods and wine",
+    "society": "Ancient houses ruled by a council or monarch; centuries-long memories and grudges.",
+    "naming": "Long, flowing names with house names (e.g. Aelith Sunvale).",
+    "storyHooks": [
+      "A dying high-elf civilisation that refuses help",
+      "An elf who remembers the MC's ancestor",
+      "Elven academy that admits one human per century"
+    ],
+    "render": {
+      "metahuman": "parts",
+      "notes": "Human MetaHuman base with a sculpted ear morph or attached ear mesh, slender preset."
+    }
+  }
+}
