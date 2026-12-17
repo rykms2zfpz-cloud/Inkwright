@@ -1602,7 +1602,7 @@ Moved to Part E.
 
 - ~~**E-B1 (B1):** Which main-cast roles get the full profile by default: protagonist and antagonist only, or every
   entry in the `characters` list?~~ Answered 16 Dec: every main character in `characters`; supporting cast optional.
-- **E-B2 (B3):** Should plausibility warnings be on by default, or only when the author asks "check realism"?
+- ~~**E-B2 (B3):** Should plausibility warnings be on by default, or only when the author asks "check realism"?~~ Answered 17 Dec: on by default.
 
 **Voice Lab (Part C)**
 

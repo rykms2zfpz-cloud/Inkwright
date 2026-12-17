@@ -775,6 +775,9 @@ const PsychRule = z.strictObject({
   evidence: Evidence, sources: z.array(Source).default([]),
 });
 const PsychRulesFile = z.strictObject({ kind: z.literal('psych-rules'), libraryVersion: z.number().int().min(1), cues: z.array(PsychCue), rules: z.array(PsychRule) });
+// Starting psychology for a Story Setup archetype (B4): the wizard shows it, the Cast's Psychology tab can apply it.
+const PsychPreset = z.strictObject({ id: SetupId, ids: z.array(Id).min(1), dims: z.record(Id, z.number().min(0).max(100)).default({}), note: z.string().max(200).optional() });
+const PsychPresetsFile = z.strictObject({ kind: z.literal('psych-presets'), libraryVersion: z.number().int().min(1), presets: z.array(PsychPreset) });
 const PsychologyFile = z.strictObject({ kind: z.literal('psychology'), libraryVersion: z.number().int().min(1), items: z.array(PsychItem) });
 
 const TEMPLATE_KINDS = {
@@ -793,6 +796,7 @@ const TEMPLATE_KINDS = {
   outfits: OutfitsFile,
   psychology: PsychologyFile,
   'psych-rules': PsychRulesFile,
+  'psych-presets': PsychPresetsFile,
 };
 
 module.exports = {
@@ -803,5 +807,5 @@ module.exports = {
   CosmologiesFile, SpaceFile, PopulationFile, HooksFile, OutfitsFile,
   Trait, Race, Overlay, RacePart, Organ, ManaLayout, PowerSystem, Skill, Law, Cosmology, Biome, SettlementTier,
   Polity, Organization, Hook, Outfit, CharacterSheet, WorldNode, Ancestry, SkillState,
-  TEMPLATE_KINDS, PsychItem, PsychologyFile, PSYCH_KINDS, PsychProfile, PsychRule, PsychRulesFile,
+  TEMPLATE_KINDS, PsychItem, PsychologyFile, PSYCH_KINDS, PsychProfile, PsychRule, PsychRulesFile, PsychPreset, PsychPresetsFile,
 };

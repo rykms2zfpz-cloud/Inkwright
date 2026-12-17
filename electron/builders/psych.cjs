@@ -60,4 +60,25 @@ function checkPsych(sheet, lib) {
   return { checks, unknown: p.ids.filter(id => !lib.psychology.has(id)) };
 }
 
-module.exports = { profile, facts, checkPsych };
+/**
+ * What the Cast view's Psychology tab needs (B4): every item with the fields the pickers and detail line show, and
+ * the archetype presets named from the Story Setup library. @param {any} lib @param {Map<string, any>} [setupById]
+ */
+function forCast(lib, setupById) {
+  const items = [...lib.psychology.values()].map(p => ({
+    id: p.id, kind: p.kind, name: p.name, aka: p.aka, realism: p.realism, summary: p.summary, evidence: p.evidence,
+    ...(p.kind === 'dimension' ? { low: p.low, high: p.high } : {}),
+    portrayalNotes: p.portrayalNotes, misconceptions: p.misconceptions.slice(0, 2), realAnalogues: p.realAnalogues,
+  }));
+  const presets = [...(lib.psychPresets?.values() || [])].map(p => ({
+    id: p.id, name: setupById?.get(p.id)?.name || p.id, kind: p.id.split('.')[0], ids: p.ids, dims: p.dims, note: p.note || '',
+  }));
+  return { items, presets };
+}
+
+/** For the wizard's People step: archetype id → the names of its preset's items. @param {any} lib @returns {Record<string, string[]>} */
+function presetNames(lib) {
+  return Object.fromEntries([...(lib.psychPresets?.values() || [])].map(p => [p.id, p.ids.map((/** @type {string} */ id) => lib.psychology.get(id)?.name || id)]));
+}
+
+module.exports = { profile, facts, checkPsych, forCast, presetNames };

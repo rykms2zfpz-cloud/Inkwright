@@ -1,4 +1,4 @@
-# Next session: Part B, cast psychology (B4, the Psychology tab). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
+# Next session: Part B, cast psychology (B5, profile output). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -124,7 +124,18 @@
   `cast.checkPsych`): item conflicts (ids `<item>#<n>`) + rules, dismissed skipped, warn first, a supernatural
   cause turns everything into info "explained by" the note. `setupRules` knows the psych facts (`known()`).
   Antisocial PD with high affective empathy is info, not warn (ASPD is not psychopathy; psychopathy still warns).
-  **Next: B4** (Psychology tab; `cast.library` must expose the psychology items; ask E-B2: checks on by default?).
+- Author answer 2026-12-17 (E-B2): realism checks are **on by default**.
+- **Done: PR B4**: Cast view **Psychology** tab (`src/components/CastPsych.jsx`, helpers in `src/psych.js`):
+  completeness meter over the ten B.5 parts, live realism checks (`cast.checkPsych`, 150 ms after each change; "Keep it
+  anyway" dismisses, "Show … again" restores), "Start from a story type" (archetype presets, never overwrites),
+  chosen types with badges ("clinical · rough description, not a diagnosis", "fiction type") and real analogues, pickers
+  by kind with search (attachment is one choice), 15 sliders with "not set" and what the value looks like, supernatural
+  cause + note, seven profile text fields. `resources/templates/psych-presets.json` (kind `psych-presets`, 38 hero and
+  villain archetypes; the non-person ones like eldritch or the System have none). `cast.library` sends
+  `psychology: { items, presets }`; `blueprint.library` sends `psychPresets` (names) and the People step shows
+  "Typical psychology" for the chosen hero and opposition. E2E `castPsych.e2e.mjs`. "Brainstorm this" per gap is B5.
+  **Next: B5** (codex note section, Story Bible seeding into empty `characters` fields, writer portrayal card ≤ 250
+  tokens per present character, "Brainstorm this" per gap).
 - **Done: PR A16** (ADR 058): the author's own templates, **shared by all novels** in
   `<userData>/story-setup/templates.json` (author's answer to Q4: templates shared, decisions per novel).
   `storySetup.cjs` `loadUser` / `withUser` / `saveUser` / `removeUser`; "Save as my template", "Update my template"

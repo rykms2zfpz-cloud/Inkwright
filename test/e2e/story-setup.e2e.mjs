@@ -282,6 +282,10 @@ test('story setup people (A15): hero, villain, wanted and avoided tropes; Show a
     const hero = sheet.getByRole('group', { name: /^Your hero/ });
     await card(hero, 'Underdog / Trash-to-Genius').click();
     await card(sheet.getByRole('group', { name: /^The opposition/ }), 'Arrogant Young Master').click();
+    // cast psychology (B4): the chosen types show their typical psychology as a starting point
+    const typical = sheet.getByRole('region', { name: 'Typical psychology' });
+    await expect(typical).toContainText('Underdog / Trash-to-Genius: Resilience and grit, Perfectionism (self-oriented)');
+    await expect(typical).toContainText('Arrogant young master');
     const want = sheet.getByRole('group', { name: /^Tropes you want/ });
     const avoid = sheet.getByRole('group', { name: /^Tropes to avoid/ });
     await card(want, 'Face-slapping').click();

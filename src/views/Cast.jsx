@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { call } from '../api.js';
+import CastPsych from '../components/CastPsych.jsx';
 import { assignRegion, baseIndex, isChimera, setChimera, sourceOf, STAT_REGIONS } from '../castRegions.js';
 
 /**
@@ -84,7 +85,7 @@ export default function Cast({ ctx }) {
   );
 }
 
-const TABS = [['identity', 'Identity'], ['ancestry', 'Ancestry'], ['body', 'Body'], ['look', 'Look'], ['anatomy', 'Anatomy'], ['stats', 'Stats'], ['traits', 'Traits & handicaps'], ['skills', 'Skills'], ['relations', 'Relations'], ['notes', 'Notes']];
+const TABS = [['identity', 'Identity'], ['ancestry', 'Ancestry'], ['body', 'Body'], ['look', 'Look'], ['anatomy', 'Anatomy'], ['stats', 'Stats'], ['traits', 'Traits & handicaps'], ['skills', 'Skills'], ['relations', 'Relations'], ['psychology', 'Psychology'], ['notes', 'Notes']];
 const STAT_NAMES = { STR: 'Strength', AGI: 'Agility', VIT: 'Vitality', INT: 'Intelligence', WIS: 'Wisdom', PER: 'Perception', CHA: 'Charisma', MAN: 'Mana' };
 const BUILDS = ['frail', 'slender', 'lean', 'average', 'athletic', 'stocky', 'heavy', 'massive'];
 const SWATCH = ['#b5651d', '#3f7cac', '#5a9a4a', '#9b59b6', '#c0392b', '#d4a017'];
@@ -257,6 +258,7 @@ function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters }) 
     };
     return <TraitPicker lib={lib} on={on} toggle={toggle} />;
   }
+  if (tab === 'psychology') return <CastPsych d={d} edit={edit} lib={lib.psychology} />;
   if (tab === 'skills') return (
     <div className="cast-form">
       {(d.skills || []).length ? <ul>{d.skills.map((s, i) => <li key={i}>{s.skill} <span className="muted small">· {s.status}{s.fromChapter != null ? ` from chapter ${s.fromChapter}` : ''}</span></li>)}</ul>

@@ -31,6 +31,9 @@ say when a combination would not appear together in reality, without forbidding 
 - B3 adds 24 fiction types, `psych-rules.json` (cross-item rules plus "cues": phrases in the author's own profile
   text, so a rule can see "cured after one talk"), a loose `psych` block on the character sheet and
   `cast.checkPsych`. A supernatural cause turns every warning into info with "explained by …".
+- B4: the Cast view's Psychology tab runs the checks live, **on by default** (author, 17 Dec 2026). Archetype
+  presets (`psych-presets.json`) link the wizard's hero and villain types to a starting psychology; applying one never
+  overwrites what the author set.
 
 ## Consequences
 - One evaluator serves both the wizard and the cast checks.
