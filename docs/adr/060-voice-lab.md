@@ -68,8 +68,16 @@ fine-tune the writer with a LoRA adapter, compare side by side, and save the res
   removes its adapter, and its Ollama model only if the name starts with `inkwright-voice-`.
 - **Training base** (author, 17 Dec, E-C3 by "start the downloads"): the writer the author uses,
   TheDrummer/Rocinante-X-12B-v1 (Mistral Nemo 12B), its original safetensors as the base.
-- Later steps (GGUF + `ollama create`,
-  the preset picker) follow C2–C8 of the plan.
+- **Using a voice (C8)**: Story Bible › Voice has a "Preset voice" picker (plus a strength, 30–100 %). The choice is
+  `.margin/inkwright/voice.json` (`{schemaVersion: 1, preset, strength, used}`); "Preset voice: <name>" goes into
+  `style.voice` only when it is empty. `novelVoice.resolve` decides per draft: KoboldCpp started by Inkwright loads the
+  writer with `--lora <adapter.gguf>` (and `--loramult` below 100 %); an Ollama writer uses the preset's own Ollama model
+  when one exists. Otherwise (adapter missing, preset not on this PC, another base model = "needs retraining", an Ollama
+  writer with no voice model, a KoboldCpp the author runs themselves) the plain writer writes and the job says why.
+  "preset voice: no" in a scene card or the chapter note writes that scene (or chapter) without the voice — KoboldCpp
+  restarts without `--lora` for it. After a voiced draft, the copying check (`stylo.overlap`) runs against the source
+  books and warns on a hit, and the use is recorded; the Book page then shows a reminder naming the voice, its books and
+  the drafts, before export. The staged draft keeps `voice`.
 
 ## Consequences
 - Imported books are untrusted data and are fuzz-tested (random bytes, damaged archives, zip bombs).

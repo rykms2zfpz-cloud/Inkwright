@@ -151,7 +151,7 @@ function cardText(s, i, n) {
  * @param {{ note?: string, pending?: any[] }} opts
  * @param {{ direct: (o: any) => Promise<any>, write: (req: any) => Promise<string>, helper?: (t: string) => Promise<any>, model: string,
  *   template?: string, signal?: AbortSignal, onStage?: (msg: string) => void, onContext?: (c: any) => void, checkpoint?: { load: () => any, save: (s: any) => void },
- *   phase?: (role: 'writer' | 'helper' | 'director') => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
+ *   voice?: string, phase?: (role: 'writer' | 'helper' | 'director', o?: { voice?: boolean }) => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
  */
 async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   const { direct, write, helper, model, signal, onStage } = deps;
@@ -222,10 +222,14 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   const swaps = [];
   // One model at a time (HANDOFF Part 4 P0 item 4): only switch when the role changes.
   let role = '';
+  // "preset voice: no" in the chapter note or a scene's card: that scene is written without the voice (C8)
+  const { optOut } = require('../voice/novelVoice.cjs');
+  let plainVoice = false;
   const switchTo = async (/** @type {'writer' | 'helper'} */ want) => {
-    if (role === want) return;
-    role = want;
-    const r = await deps.phase?.(want);
+    const key = want === 'writer' && plainVoice ? 'writer:plain' : want;
+    if (role === key) return;
+    role = key;
+    const r = await deps.phase?.(want, want === 'writer' && deps.voice ? { voice: !plainVoice } : {});
     if (r?.swapped) swaps.push({ role: want, model: r.model, ms: r.ms });
   };
   let recent = state.recent;
@@ -234,6 +238,8 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
     if (i < state.scenes.length) continue;   // finished before a restart
     const level = s.mature;
     const card = cardText(s, i, plan.scenes.length);
+    plainVoice = !!deps.voice && (optOut(note) || optOut([card, ...(s.beats || []).map((/** @type {any} */ b) => b?.goal || '')].join('\n')));
+    if (plainVoice) onStage?.(`Scene ${i + 1}: written without the preset voice, as asked`);
     const picked = require('./codex.cjs').select(ctx.codex, { text: [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal), pb.tail(recent, 2500)].join('\n'), chapter: ctx.nextNumber, budget: pb.LIMITS.codex });
     const codex = picked.filter(r => r.included).map(r => ({ name: r.name, text: r.text.replace(/^### .*\n/, '') }));
     const isPrivate = level !== 'none' && level !== 'violence';
@@ -303,7 +309,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   const isKnown = (/** @type {string} */ n) => known.some((/** @type {string} */ k) => k === n.toLowerCase() || k.split(' ')[0] === n.toLowerCase().split(' ')[0]);
   const newNames = [...new Set(plan.scenes.flatMap((/** @type {any} */ s) => s.cast || []).map(String).filter((/** @type {string} */ n) => n.trim() && !isKnown(n)))];
   const canonRisks = [...(Array.isArray(plan.inventions) ? plan.inventions.map(String) : []), ...newNames.map(n => `new character: ${n}`)];
-  return { title: String(plan.title || `Chapter ${ctx.nextNumber}`), scenes, text, words: countWords(text), model, swaps, cardId: state.cardId ?? ctx.card?.id ?? null, canonRisks, canonFixed: plan.canonFixed || [] };
+  return { title: String(plan.title || `Chapter ${ctx.nextNumber}`), scenes, text, words: countWords(text), model, voice: deps.voice || '', swaps, cardId: state.cardId ?? ctx.card?.id ?? null, canonRisks, canonFixed: plan.canonFixed || [] };
   }
 }
 
@@ -365,9 +371,12 @@ function chatPrompt(template, system, prompt) {
  * The inject object is for tests.
  * @param {any} s settings
  * `kobold` is the KoboldCpp runner (ADR 036); `localDirector` says the director runs on this PC's Ollama (not Claude).
- * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, unloadAll?: (host: string) => Promise<string[]>, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: (t: string) => void, onContext?: (c: any) => void, signal?: AbortSignal, kobold?: any, localDirector?: boolean }} [inject]
+ * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, unloadAll?: (host: string) => Promise<string[]>, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: (t: string) => void, onContext?: (c: any) => void, signal?: AbortSignal, kobold?: any, localDirector?: boolean, voice?: { active: boolean, name: string, lora: string, loramult: number, ollamaModel: string } | null }} [inject]
  */
-function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStage, onSwap, onToken, onContext, signal, kobold, localDirector } = {}) {
+function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStage, onSwap, onToken, onContext, signal, kobold, localDirector, voice } = {}) {
+  // a preset voice (ADR 060, C8): KoboldCpp loads the adapter with --lora; an Ollama voice is its own model
+  const v = voice?.active ? voice : null;
+  if (v?.ollamaModel && s.writerBackend !== 'koboldcpp') s = { ...s, ollamaModel: v.ollamaModel };
   const host = s.ollamaHost;
   const dir = directorOf(s);
   const onLocal = localDirector ?? (dir.via === 'local' && !dir.kobold);
@@ -387,12 +396,13 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
     const name = managed ? require('path').basename(String(s.koboldModel)) : 'KoboldCpp';
     const stopKobold = async () => { if (kr && await kr.stop(kHost)) { onStage?.('Stopped KoboldCpp to free the graphics card'); return true; } return false; };
     return {
-      model: managed ? `KoboldCpp (${name})` : 'KoboldCpp', template: s.koboldTemplate === 'chatml' ? 'chatml' : 'mistral', signal, onStage, onContext,
-      phase: async (/** @type {'writer'|'helper'|'director'} */ role) => {
+      model: managed ? `KoboldCpp (${name}${v?.lora ? ` + ${v.name}` : ''})` : 'KoboldCpp', voice: v?.lora ? v.name : '', template: s.koboldTemplate === 'chatml' ? 'chatml' : 'mistral', signal, onStage, onContext,
+      phase: async (/** @type {'writer'|'helper'|'director'} */ role, /** @type {{ voice?: boolean }} */ po = {}) => {
+        const lora = v?.lora && po.voice !== false ? { lora: v.lora, loramult: v.loramult } : {};
         const t = Date.now();
         if (role === 'director') {
           // KoboldCpp plans too: it is started (no swap later); a director on this PC's Ollama needs the card; Claude doesn't
-          if (dir.kobold) { await free(host); const k = kr ? await kr.ensure({ exe: s.koboldExe, model: s.koboldModel, host: kHost, contextsize: Number(s.koboldContext) || NUM_CTX, gpu: s.koboldGpu || 'cuda', onStage, signal }) : null; return { swapped: !!k?.started, ms: Date.now() - t, role, model: 'KoboldCpp', gpu: null }; }
+          if (dir.kobold) { await free(host); const k = kr ? await kr.ensure({ exe: s.koboldExe, model: s.koboldModel, ...lora, host: kHost, contextsize: Number(s.koboldContext) || NUM_CTX, gpu: s.koboldGpu || 'cuda', onStage, signal }) : null; return { swapped: !!k?.started, ms: Date.now() - t, role, model: 'KoboldCpp', gpu: null }; }
           const stopped = onLocal ? await stopKobold() : false;
           return { swapped: stopped, ms: Date.now() - t, role, model: dir.via === 'local' ? String(dir.model) : 'Claude', gpu: null };
         }
@@ -403,8 +413,8 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
         }
         const gone = await free(host);
         if (gone.length) onStage?.(`Freed the card for KoboldCpp (unloaded ${gone.join(', ')})`);
-        const k = kr ? await kr.ensure({ exe: s.koboldExe, model: s.koboldModel, host: kHost, contextsize: Number(s.koboldContext) || NUM_CTX, gpu: s.koboldGpu || 'cuda', onStage, signal }) : null;
-        return { swapped: gone.length > 0 || !!k?.started, ms: Date.now() - t, role, model: 'KoboldCpp', gpu: null };
+        const k = kr ? await kr.ensure({ exe: s.koboldExe, model: s.koboldModel, ...lora, host: kHost, contextsize: Number(s.koboldContext) || NUM_CTX, gpu: s.koboldGpu || 'cuda', onStage, signal }) : null;
+        return { swapped: gone.length > 0 || !!k?.started, ms: Date.now() - t, role, model: lora.lora ? `KoboldCpp with the voice “${v?.name}”` : 'KoboldCpp', gpu: null };
       },
       direct: dir.kobold ? async (/** @type {any} */ o) => {
         const k = require('../ai/providers/koboldcpp.cjs');
@@ -424,7 +434,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
   if (!s.ollamaModel) throw new Error('Pick a writer model in Settings › AI (Ollama) first: the local model writes the prose.');
   const models = { writer: s.ollamaModel, helper: s.helperModel || s.ollamaModel, ...(dir.via === 'local' ? { director: dir.model } : {}) };
   return {
-    model: models.writer, signal, onStage, onContext,
+    model: models.writer, voice: v?.ollamaModel ? v.name : '', signal, onStage, onContext,
     phase: require('../ai/residency.cjs').phases(host, models, { ensure, onStage, onSwap }),
     direct: directLLM,
     write: localWriter({ host, model: models.writer, generate, tags, onToken }),

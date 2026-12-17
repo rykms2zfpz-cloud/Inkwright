@@ -676,17 +676,42 @@ async function renderEbookCover(n, forExport) {
   });
 }
 
+/**
+ * The novel's preset voice as the writer can load it now (ADR 060, C8); a chosen voice that can't be used is said on
+ * the job and the plain writer writes. @param {any} n @param {any} job
+ */
+function voiceFor(n, job) {
+  const nv = require('./voice/novelVoice.cjs');
+  const s = settings.get();
+  const choice = nv.get(n);
+  if (!choice.preset) return null;
+  const r = nv.resolve(choice, require('./voice/preset.cjs').list(app.getPath('userData'), s.writerBackend === 'koboldcpp' ? s.koboldModel : s.ollamaModel), s);
+  if (r.notice) job.say(r.notice, 'warn');
+  return r.active ? r : null;
+}
+/** After a draft written with a preset voice: no copying from the source books (HANDOFF C.1), and the use is recorded. @param {any} n @param {any} job @param {any} voice @param {any} draft */
+function afterVoiceDraft(n, job, voice, draft) {
+  if (!voice || !draft?.voice) return;
+  require('./voice/novelVoice.cjs').recordUse(n, { preset: voice.preset.id, name: voice.name, chapter: String(draft.title || '') });
+  const books = require('./voice/books.cjs');
+  const texts = (voice.preset.books || []).flatMap((/** @type {any} */ b) => { try { return books.get(app.getPath('userData'), b.sha256).chapters.map((/** @type {any} */ c) => c.text); } catch { return []; } });
+  if (!texts.length) return;
+  const o = require('./voice/stylo.cjs').overlap(String(draft.text || ''), texts);
+  if (o.fail) job.say(`Careful: this draft repeats the voice's source book word for word (${o.longestRun} words in a row: “${o.example}…”). Rewrite that passage before you publish.`, 'warn');
+}
+
 /** Runs (or resumes) the overnight run of this novel as the background job. @param {any} n */
 function nightJob(n) {
   return jobs.start('overnight', async job => {
     settings.set({ overnightNovel: n.root });   // a crash or restart before the end: the next start resumes it
+    const voice = voiceFor(n, job);
     const deps = require('./core/director.cjs').realDeps(withKoboldExe(settings.get()), {
-      signal: job.signal, onToken: t => job.token(t),
+      voice, signal: job.signal, onToken: t => job.token(t),
       onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
     });
     try {
       const r = await require('./core/overnight.cjs').run(n, { draft: deps, temperature: hardware.gpuTemperature, signal: job.signal, onStage: m => job.setStage(m),
-        onChapter: d => job.say(`Chapter ready for review: “${d.title}”`, 'headline'),
+        onChapter: d => { if (voice) { const sd = require('./core/staging.cjs').get(n, d.draftId); afterVoiceDraft(n, job, voice, sd && { ...sd, text: sd.scenes.map((/** @type {any} */ s) => s.beats.map((/** @type {any} */ b) => b.text).join('')).join('\n\n') }); } job.say(`Chapter ready for review: “${d.title}”`, 'headline'); },
         // then the queued clips (ADR 022): ComfyUI takes the card after the writer is unloaded by the GPU queue
         clips: async ({ beforeEach }) => require('./comfy/video.cjs').runQueue(n, {
           ...gpuDeps(job, await comfyBase(m => job.setStage(m))), beforeEach,
@@ -1055,13 +1080,15 @@ const api = {
   // Claude directs, local writes (M4): the draft is staged, the author accepts or rejects each beat, then it lands.
   'draft.start': (/** @type {{ note?: string }} */ o = {}) => jobs.start('draft', async job => {
     const n = need();
+    const voice = voiceFor(n, job);
     const deps = require('./core/director.cjs').realDeps(withKoboldExe(settings.get()), {
-      signal: job.signal, onStage: m => job.setStage(m), onToken: t => job.token(t),
+      voice, signal: job.signal, onStage: m => job.setStage(m), onToken: t => job.token(t),
       // Context Inspector: the last 60 calls are kept with the novel (block names, tokens, reasons; no prose)
       onContext: c => { const log = [...n.load('inkwright/context-log.json', []), { ...c, at: new Date().toISOString() }].slice(-60); n.store('inkwright/context-log.json', log); },
       onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
     });
     const draft = await require('./core/director.cjs').draftChapter(n, { note: o.note || '' }, deps);
+    afterVoiceDraft(n, job, voice, draft);
     const id = require('./core/staging.cjs').stage(n, draft);
     if (draft.canonFixed?.length) job.say(`The canon check fixed ${draft.canonFixed.length} contradiction(s) in the scene plan before writing.`, 'info');
     job.result = { draft: id, title: draft.title, words: draft.words };
@@ -1552,6 +1579,27 @@ const api = {
     if (!run) throw new Error('That training run is no longer there.');
     const mark = change?.mark === 'good' || change?.mark === 'not-yet' ? change.mark : null;
     return require('./voice/evaluate.cjs').review(path.join(tr.runsDir(app.getPath('userData')), run.id), { ...(change?.id ? { id: String(change.id), mark } : {}), ...(change && 'accepted' in change ? { accepted: change.accepted === null ? null : !!change.accepted } : {}) });
+  },
+  // C8: the novel's preset voice (voice.json), with what the writer can load right now
+  'novelVoice.get': () => {
+    const n = need(); const s = settings.get(); const nv = require('./voice/novelVoice.cjs');
+    const list = require('./voice/preset.cjs').list(app.getPath('userData'), s.writerBackend === 'koboldcpp' ? s.koboldModel : s.ollamaModel);
+    const choice = nv.get(n);
+    return { choice, presets: list.map(p => ({ id: p.id, name: p.name, baseModel: p.baseModel, books: p.books, ready: p.ready, matches: p.matches, ollamaModel: p.ollamaModel })), status: nv.resolve(choice, list, s) };
+  },
+  // Book export reminder (HANDOFF C.1): chapters drafted with a preset voice, and the books it was learned from
+  'novelVoice.used': () => {
+    const n = need(); const used = require('./voice/novelVoice.cjs').get(n).used;
+    if (!used.length) return null;
+    const all = require('./voice/preset.cjs').list(app.getPath('userData'));
+    const names = [...new Set(used.map(u => u.name))];
+    const books = [...new Set(used.flatMap(u => (all.find(p => p.id === u.preset)?.books || []).map((/** @type {any} */ b) => `${b.title}${b.author ? ` (${b.author})` : ''}`)))];
+    return { names, books, chapters: [...new Set(used.map(u => u.chapter).filter(Boolean))] };
+  },
+  'novelVoice.set': (/** @type {{ preset: string | null, strength?: number }} */ c) => {
+    const n = need(); const r = require('./voice/novelVoice.cjs').set(n, app.getPath('userData'), { preset: c?.preset || null, ...(c?.strength != null ? { strength: Number(c.strength) } : {}) });
+    if (r.filled) planner.writeDocs(n, n.load('setup.json'));
+    return r;
   },
   // C7: an accepted voice becomes a preset (GGUF adapter, Ollama model, KoboldCpp --lora)
   'voiceLab.savePreset': (/** @type {string} */ id, /** @type {{ name?: string }} */ o) => voicePresetJob(String(id), String(o?.name || '')).snapshot(),

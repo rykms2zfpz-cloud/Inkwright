@@ -6,6 +6,7 @@ import Brainstorm from '../components/Brainstorm.jsx';
 import Reconcile from '../components/Reconcile.jsx';
 
 const StorySetup = lazy(() => import('../components/StorySetup.jsx'));
+const VoicePicker = lazy(() => import('../components/VoicePicker.jsx'));
 
 function FieldEditor({ field, value, onSave }) {
   const [v, setV] = useState(value || '');
@@ -207,6 +208,7 @@ export default function Planner({ ctx }) {
         <Resizer panel={panel} />
         <h2>{topic.title}</h2>
         <p className="muted">{topic.blurb}</p>
+        {topic.id === 'voice' && <Suspense fallback={null}><VoicePicker onPlan={() => call('plan.state').then(setSt)} /></Suspense>}
         {topic.keys.map(k => fieldOf(k) && <FieldEditor key={k} field={fieldOf(k)} value={s.values[k]} onSave={v => run(call('plan.setField', k, v).then(setSt))} />)}
         {topic.lists.map(id => {
           const l = listOf(id); if (!l) return null;

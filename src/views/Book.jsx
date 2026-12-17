@@ -9,7 +9,8 @@ export default function Book({ ctx }) {
   const [trims, setTrims] = useState({});
   const [busy, setBusy] = useState('');
   const [preview, setPreview] = useState(null);
-  useEffect(() => { call('book.settings').then(setB); call('book.trims').then(setTrims); }, []);
+  const [voiceUsed, setVoiceUsed] = useState(null);
+  useEffect(() => { call('book.settings').then(setB); call('book.trims').then(setTrims); call('novelVoice.used').then(setVoiceUsed).catch(() => {}); }, []);
   if (!b) return <div className="page">Loading…</div>;
   const set = patch => { setB({ ...b, ...patch }); call('book.settings', patch); };
   const run = async (what, fn) => { setBusy(what); try { const r = await fn(); if (r) notify(`Saved ${r.file}${r.chapters ? ` (${r.chapters} chapters, ${fmt(r.words)} words)` : ''}.`); } catch (e) { notify(e.message, 'error'); } setBusy(''); };
@@ -20,6 +21,7 @@ export default function Book({ ctx }) {
   return (
     <div className="page">
       <h1>Book</h1>
+      {voiceUsed && <p className="notice warn" role="note" aria-label="Preset voice reminder">Some chapters were drafted with the preset voice {voiceUsed.names.map(n => `“${n}”`).join(', ')}{voiceUsed.books.length ? <>, learned from {voiceUsed.books.join(', ')}</> : null}. A voice learned from someone else’s books is for private drafting: before you publish, make sure you own those books’ rights or have rewritten the chapters in your own words.{voiceUsed.chapters.length ? <> Drafts: {voiceUsed.chapters.join(', ')}.</> : null}</p>}
       <div className="book-grid">
         <section className="card">
           <h2>Details</h2>
