@@ -1,4 +1,4 @@
-# Next session: Part B (cast psychology) is done; next is Part C, Voice Lab (C1). Ask E-C2/E-C3 before C4. The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
+# Next session: Part C, Voice Lab: C1 done, next C2 (segmentation + scene classification). Training tools and base weights are downloaded to E:\Inkwright-VoiceLab (check tools.log). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -143,6 +143,19 @@
   `brainstorm.done` (outside the planner); `Brainstorm.jsx` takes `onApply`; a `psych-*` topic reads the Blueprint's
   cast slice. The tab shows "What the writer gets", "Fill empty Story Bible fields" and "Brainstorm this" per empty part.
   **Part B is complete.**
+- **Done: PR C1** (ADR 060): `electron/voice/epub.cjs` (bounded unpacking counted while it unpacks, links resolved inside
+  the archive only, BOM / XML-declaration / UTF-8 / Windows-1252 decoding, paragraphs kept, `<hr>` and ornaments →
+  `* * *`, front/back matter dropped by guide, `epub:type`, `linear="no"`, headings and file names; A/N and Patreon
+  lines removed), `corpus` (author check warns), `electron/voice/books.cjs` (`<userData>/voice-lab/books/<sha256>.json`),
+  IPC `voiceLab.books` / `voiceLab.import` (main's own dialog) / `voiceLab.remove`, claudeGuard refuses purpose
+  `voice-lab`. Fuzz tests in `test/epub.test.mjs`. No UI yet (the Voice Lab view comes in C3).
+- Author 2026-12-17: "start the downloads now" = approval for E-C2 (training stack) and E-C3 (tune the writer in use).
+  In `E:\Inkwright-VoiceLab\` (outside the repo, not in AppData because of the MSIX sandbox): `venv` (Python 3.10,
+  PyTorch cu128, Unsloth, triton-windows, gguf; log `tools.log`), `llama.cpp` (shallow clone, for
+  `convert_lora_to_gguf.py`), `models/Rocinante-X-12B-v1` (TheDrummer/Rocinante-X-12B-v1 safetensors, 24.5 GB, bf16;
+  Unsloth quantizes to 4-bit on load; log `models/download.log`). The writer runs it in KoboldCpp
+  (`E:\KoboldCpp\models\Rocinante-X-12B-v1-Q5_K_M.gguf`) and Ollama. GPU: RTX 3080 Ti, 12 GB: a 12B QLoRA is tight;
+  plan for sequence length below 4,096 if it runs out of memory.
 - **Done: PR A16** (ADR 058): the author's own templates, **shared by all novels** in
   `<userData>/story-setup/templates.json` (author's answer to Q4: templates shared, decisions per novel).
   `storySetup.cjs` `loadUser` / `withUser` / `saveUser` / `removeUser`; "Save as my template", "Update my template"

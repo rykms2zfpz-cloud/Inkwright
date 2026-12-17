@@ -14,6 +14,8 @@ const path = require('path');
 const { appError } = require('../storage/atomic.cjs');
 
 const N = 8;
+/** The purpose of every call that carries imported book text (Voice Lab): never allowed to reach Claude. */
+const VOICE_LAB = 'voice-lab';
 const STORE = 'inkwright/mature.json';
 const LEVELS = ['none', 'violence', 'sexual'];
 
@@ -108,6 +110,8 @@ class Firewall {
    */
   check({ purpose, sceneIds = [], text }) {
     if (!purpose) throw appError('CLAUDE_BLOCKED', 'Internal error: a Claude call without a declared purpose was stopped (claudeGuard).');
+    // Voice Lab (ADR 060): imported books stay on this PC; only scores and the author's own text may go to Claude
+    if (purpose === VOICE_LAB) throw appError('CLAUDE_BLOCKED', 'Stopped before anything was sent to Claude: text from books imported into the Voice Lab stays on this PC. The Voice Lab uses your local model for it.');
     const named = sceneIds.find(s => this.paths.has(s));
     const hit = named ?? this.match(text);
     if (hit == null) return;
@@ -149,4 +153,4 @@ function current() {
   }
 }
 
-module.exports = { Firewall, fingerprints, words, load, setLevel, registerExplicit, setSource, current, STORE, LEVELS };
+module.exports = { VOICE_LAB, Firewall, fingerprints, words, load, setLevel, registerExplicit, setSource, current, STORE, LEVELS };
