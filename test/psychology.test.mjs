@@ -21,7 +21,41 @@ test('part 1 is complete: OCEAN + honesty-humility + story dimensions, Dark Tetr
   assert.deepEqual(ids('attachment').sort(), ['anxious-preoccupied', 'dismissive-avoidant', 'fearful-avoidant', 'secure']);
   assert.equal(ids('defence').length, 9);
   assert.deepEqual(ids('stress').sort(), ['fawn', 'fight', 'flight', 'freeze']);
-  assert.equal(ids('condition').length + ids('fiction').length, 0, 'conditions come in B2, fiction types in B3');
+  assert.equal(ids('fiction').length, 0, 'fiction types come in B3');
+});
+
+// PR B2: clinical conditions, rough plain-English descriptions with sources and respectful-portrayal notes.
+const CONDITIONS = ['antisocial-pd', 'borderline-pd', 'narcissistic-pd', 'histrionic-pd', 'paranoid-pd', 'schizoid-pd', 'schizotypal-pd', 'avoidant-pd',
+  'dependent-pd', 'ocpd', 'ptsd', 'complex-ptsd', 'major-depression', 'persistent-depressive', 'bipolar-1', 'bipolar-2', 'generalised-anxiety',
+  'social-anxiety', 'panic-disorder', 'ocd', 'adhd', 'autism', 'did', 'depersonalisation', 'intermittent-explosive', 'conduct-disorder', 'tourette',
+  'anorexia', 'bulimia', 'substance-use', 'prolonged-grief', 'schizophrenia', 'insomnia'];
+
+test('part 2 has every clinical condition from the seed list, each a rough description with sources, onset and a portrayal note', () => {
+  const conds = [...psy.values()].filter(p => p.kind === 'condition');
+  assert.deepEqual(conds.map(p => p.id).sort(), [...CONDITIONS].sort());
+  for (const p of conds) {
+    assert.equal(p.realism, 'clinical', p.id);
+    assert.equal(p.evidence, 'research', p.id);
+    assert.ok(p.sources.some((/** @type {any} */ s) => /DSM-5-TR|ICD-11/.test(s.title)), `${p.id}: cites DSM-5-TR or ICD-11`);
+    assert.ok(p.portrayalNotes.length >= 20, `${p.id}: needs a portrayal note`);
+    assert.ok(p.onset, `${p.id}: says when it starts`);
+    assert.ok(p.strengths.length > 0 && p.misconceptions.length > 0 && p.growth.length > 0, `${p.id}: strengths, misconceptions and growth`);
+    assert.match(p.ai.snippet, /rough description, not a diagnosis/, p.id);
+  }
+  assert.match(get('schizophrenia').portrayalNotes, /not violent/);
+  assert.match(get('autism').portrayalNotes, /not lack of empathy/i);
+  assert.match(get('did').portrayalNotes, /rare and often sensationalised/);
+});
+
+test('condition checks: adult-only and under-18-only labels warn by age; opposite patterns warn', () => {
+  const when = (/** @type {string} */ id, /** @type {number} */ i = 0) => get(id).conflicts[i].when;
+  assert.equal(rules.evaluate(when('antisocial-pd'), { age: 16 }), true);
+  assert.equal(rules.evaluate(when('antisocial-pd'), { age: 30 }), false);
+  assert.equal(rules.evaluate(when('conduct-disorder'), { age: 25 }), true);
+  assert.equal(rules.evaluate(when('conduct-disorder'), { age: 14 }), false);
+  assert.equal(rules.evaluate(when('histrionic-pd', 1), { 'psych.ids': ['schizoid-pd'] }), true);
+  assert.equal(rules.evaluate(when('ocpd'), { 'psych.dims.conscientiousness': 10 }), true);
+  assert.equal(rules.evaluate(when('paranoid-pd'), { 'psych.dims.trust-baseline': 20 }), false);
 });
 
 test('every item shows behaviour a reader can see, and research items cite a source; dimensions describe both ends', () => {
