@@ -376,6 +376,50 @@ function voiceTrainJob(id) {
     if (r.status === 'done') job.say('Training finished. The voice is saved as an adapter; the next step tests it against the book.');
   });
 }
+/** Voice Lab C6: the writer writes the held-out scenes without (once per dataset) and with the voice; then scores. @param {string} id */
+function voiceEvalJob(id) {
+  return jobs.start('voice-training', async job => {
+    const userData = app.getPath('userData');
+    const tr = require('./voice/train.cjs');
+    const ev = require('./voice/evaluate.cjs');
+    const run = tr.load(userData, id);
+    if (!run?.adapter || run.status !== 'done') throw new Error('Train the voice to the end before testing it.');
+    const s = settings.get();
+    const py = path.join(s.voiceLabRoot, 'venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+    const script = path.join(path.dirname(tr.scriptPath(app)), 'evaluate.py');
+    const runDir = path.join(tr.runsDir(userData), run.id);
+    const rows = ev.evalRows(run.dataset.dir);
+    if (!rows.length) throw new Error('This training data has no scenes kept aside for testing.');
+    const meta = require('./voice/pairs.cjs').listDatasets(userData).find((/** @type {any} */ d) => d.id === run.dataset.id);
+    const books = require('./voice/books.cjs');
+    const bookTexts = (meta?.books || []).flatMap((/** @type {any} */ b) => books.get(userData, b.sha256).chapters.map((/** @type {any} */ c) => c.text));
+    let baseline = ev.loadBaseline(run.dataset.dir);
+    const gen = (/** @type {string} */ label, /** @type {string} */ adapter) => ev.generate({ python: py, script, spawn: require('child_process').spawn, signal: job.signal,
+      dataset: run.dataset.dir, base: run.base.dir, ...(adapter ? { adapter } : {}), logFile: path.join(runDir, 'train.log'),
+      onSample: (d, t) => { job.progress = t ? d / t : 0; job.setStage(`${label}: scene ${d} of ${t}…`); } });
+    const queue = require('./comfy/gpuQueue.cjs').queue();
+    job.setStage('Waiting for the graphics card…');
+    const [b, v] = await queue.run('train', async () => [
+      baseline ? null : await gen('The writer without the voice writes the test scenes', ''),
+      await gen('The writer with the voice writes the test scenes', run.adapter),
+    ]);
+    for (const r of [b, v]) if (r && r.status !== 'done') throw new Error(r.status === 'stopped' ? 'Stopped.' : r.error);
+    const model = s.helperModel || s.ollamaModel;
+    const judge = model ? async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: 'voice-lab' }, via: 'local', model, system: q.system, prompt: q.prompt, schema: q.schema, temperature: 0, maxTokens: 20, signal: job.signal })).value : undefined;
+    const references = ev.trainOriginals(run.dataset.dir);
+    const names = new Map(require('./voice/scenes.cjs').sceneTypes().map(t => [t.id, t.name]));
+    if (b) {
+      job.setStage('Scoring the writer without the voice…');
+      baseline = ev.saveBaseline(run.dataset.dir, await ev.score({ rows, samples: b.samples, bookTexts, references, judge, signal: job.signal, onJudge: (d, t) => job.setStage(`Blind judge, without the voice: ${d} of ${t}…`) }));
+    }
+    job.setStage('Scoring the voice…');
+    const voice = await ev.score({ rows, samples: /** @type {any} */ (v).samples, bookTexts, references, judge, signal: job.signal, onJudge: (d, t) => job.setStage(`Blind judge, with the voice: ${d} of ${t}…`) });
+    const verdict = ev.verdict(baseline, voice, require('./voice/stylo.cjs').profile(bookTexts.join('\n\n')), t => names.get(t) || t);
+    const tried = tr.list(userData).filter((/** @type {any} */ r) => r.dataset.id === run.dataset.id && r.id !== run.id).map((/** @type {any} */ r) => r.settings);
+    job.result = ev.saveEval(runDir, { voice, verdict, suggestions: verdict.success ? [] : ev.suggestNext(run.settings, tried) });
+    job.say(verdict.summary);
+  });
+}
 /** @param {string} topic @param {string} id @param {boolean} [youDecide] */
 function brainstormMergeJob(topic, id, youDecide = false) {
   const n = need();
@@ -1442,11 +1486,31 @@ const api = {
     if (!ds) throw new Error('That training data is no longer there.');
     const rank = [8, 16, 32, 64].includes(Number(o?.rank)) ? Number(o.rank) : 16;
     const epochs = Math.min(3, Math.max(1, Number(o?.epochs) || 2));
-    const r = require('./voice/train.cjs').create(userData, { dataset: ds, base: chk.base, settings: { rank, epochs } });
+    const lr = Number(o?.lr) >= 2e-5 && Number(o?.lr) <= 5e-4 ? Number(o.lr) : 2e-4;
+    const r = require('./voice/train.cjs').create(userData, { dataset: ds, base: chk.base, settings: { rank, epochs, lr } });
     return voiceTrainJob(r.id).snapshot();
   },
   'voiceLab.resume': (/** @type {string} */ id) => voiceTrainJob(String(id)).snapshot(),
   'voiceLab.pause': (/** @type {string} */ id) => { require('./voice/train.cjs').pause(app.getPath('userData'), String(id)); return true; },
+  // C6: test a trained voice against the book (baseline once per dataset), side-by-side review, accept or reject
+  'voiceLab.evaluate': (/** @type {string} */ id) => voiceEvalJob(String(id)).snapshot(),
+  'voiceLab.evaluation': (/** @type {string} */ id) => {
+    const userData = app.getPath('userData');
+    const tr = require('./voice/train.cjs');
+    const ev = require('./voice/evaluate.cjs');
+    const run = tr.load(userData, String(id));
+    if (!run) throw new Error('That training run is no longer there.');
+    const dir = path.join(tr.runsDir(userData), run.id);
+    const rows = fs.existsSync(path.join(run.dataset.dir, 'eval.jsonl')) ? ev.evalRows(run.dataset.dir) : [];
+    return { run, rows, baseline: ev.loadBaseline(run.dataset.dir), evaluation: ev.loadEval(dir), review: ev.loadReview(dir) };
+  },
+  'voiceLab.review': (/** @type {string} */ id, /** @type {any} */ change) => {
+    const tr = require('./voice/train.cjs');
+    const run = tr.load(app.getPath('userData'), String(id));
+    if (!run) throw new Error('That training run is no longer there.');
+    const mark = change?.mark === 'good' || change?.mark === 'not-yet' ? change.mark : null;
+    return require('./voice/evaluate.cjs').review(path.join(tr.runsDir(app.getPath('userData')), run.id), { ...(change?.id ? { id: String(change.id), mark } : {}), ...(change && 'accepted' in change ? { accepted: change.accepted === null ? null : !!change.accepted } : {}) });
+  },
   'voiceLab.removeRun': (/** @type {string} */ id) => require('./voice/train.cjs').remove(app.getPath('userData'), String(id)),
   // C3: how the author's chapters (or a pasted text) differ from the books; numbers only, nothing leaves the PC
   'voiceLab.report': (/** @type {string[]} */ shas, /** @type {{ rels?: string[], text?: string }} */ what) => {

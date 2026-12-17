@@ -63,3 +63,53 @@ test('Voice Lab: add an EPUB, compare my chapters with it, remove it', async () 
     await app.close();
   }
 });
+
+// C6: a finished, tested run (seeded into the temp profile) shows its verdict, a suggestion, and the side-by-side review
+test('Voice Lab: a tested voice shows its verdict; review side by side, mark scenes, accept the voice', async () => {
+  const novel = tempNovel();
+  const { app, page, userData } = await launch({ novel, width: 1400, height: 1000 });
+  try {
+    const vl = path.join(userData, 'voice-lab');
+    const ds = path.join(vl, 'datasets', 'ds1');
+    fs.mkdirSync(ds, { recursive: true });
+    const msg = (o) => JSON.stringify({ messages: [{ role: 'system', content: 'rules' }, { role: 'user', content: '## This scene\nScene 1 of 1: The keeper climbs.\n\nWrite the scene. Write only prose.' }, { role: 'assistant', content: o }] });
+    fs.writeFileSync(path.join(ds, 'eval.jsonl'), `${msg('The book climbs the stair.')}\n`);
+    fs.writeFileSync(path.join(ds, 'train.jsonl'), `${msg('x')}\n`);
+    fs.writeFileSync(path.join(ds, 'eval.meta.json'), JSON.stringify([{ id: 's1', type: 'action-fight', book: 'a' }]));
+    fs.writeFileSync(path.join(ds, 'meta.json'), JSON.stringify({ schemaVersion: 1, id: 'ds1', createdAt: '2026-12-17T10:00:00Z', books: [], train: 1, eval: 1, kinds: { 'action-fight': { train: 1, eval: 1 } }, skipped: [], tooFew: [] }));
+    fs.writeFileSync(path.join(ds, 'baseline.json'), JSON.stringify({ scenes: [{ id: 's1', type: 'action-fight', text: 'The plain writer climbs.', overlap: { fail: false } }] }));
+    const run = path.join(vl, 'runs', 'r1');
+    fs.mkdirSync(run, { recursive: true });
+    fs.writeFileSync(path.join(run, 'run.json'), JSON.stringify({ schemaVersion: 1, id: 'r1', createdAt: '2026-12-17T11:00:00Z', dataset: { id: 'ds1', dir: ds, train: 1 }, base: { name: 'Rocinante-X-12B-v1', dir: 'B' }, settings: { rank: 16, epochs: 2, lr: 0.0002, seqLen: 4096 }, status: 'done', step: 6, total: 6, loss: [[6, 1.2]], evalLoss: [], retries: 0, adapter: path.join(run, 'adapter'), error: '' }));
+    fs.writeFileSync(path.join(run, 'eval.json'), JSON.stringify({ voice: { scenes: [{ id: 's1', type: 'action-fight', text: 'The voice climbs the stair.', overlap: { fail: false } }] },
+      verdict: { success: false, checks: [{ id: 'delta', ok: false, text: 'Word habits 12 % closer to the book than before (needs 30 %).' }, { id: 'copy', ok: true, text: 'No scene copied the book word for word.' }], summary: 'The voice did not reach the bar yet. It is stronger in Action / fight scenes.' },
+      suggestions: [{ rank: 32, epochs: 2, lr: 0.0002, why: 'a stronger adapter (higher rank)' }] }));
+
+    await page.locator('.nav').getByRole('button', { name: 'Style & voice', exact: true }).click();
+    const lab = page.getByRole('region', { name: 'Learn a voice from books' });
+    // no books yet, so the training section is hidden: add one so it shows
+    const file = path.join(os.tmpdir(), `inkwright-voicelab-c6-${Date.now()}.epub`);
+    await makeEpub(file);
+    await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, file);
+    await lab.getByRole('button', { name: 'Add EPUB books…' }).click();
+    const test1 = lab.getByLabel('Test of run r1');
+    await expect(test1).toContainText('The voice did not reach the bar yet. It is stronger in Action / fight scenes.');
+    await expect(test1).toContainText('Word habits 12 % closer to the book');
+    await expect(test1.getByRole('button', { name: /a stronger adapter \(higher rank\)/ })).toBeVisible();
+
+    await test1.getByRole('button', { name: 'Review side by side' }).click();
+    const review = lab.getByLabel('Side-by-side review');
+    await expect(review).toContainText('The book climbs the stair.');
+    await expect(review).toContainText('The voice climbs the stair.');
+    await review.getByRole('radio', { name: 'Without the voice' }).check();
+    await expect(review).toContainText('The plain writer climbs.');
+    await review.getByRole('radio', { name: 'With the voice' }).check();
+    await review.getByRole('button', { name: 'Good' }).click();
+    await expect(review).toContainText('1 good, 0 not yet, of 1.');
+    await review.getByRole('button', { name: 'Accept this voice' }).click();
+    await expect(review).toContainText('You accepted this voice.');
+    expect(JSON.parse(fs.readFileSync(path.join(run, 'review.json'), 'utf8'))).toMatchObject({ marks: { s1: 'good' }, accepted: true });
+  } finally {
+    await app.close();
+  }
+});

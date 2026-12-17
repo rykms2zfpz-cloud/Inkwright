@@ -1,4 +1,4 @@
-# Next session: Part C, Voice Lab: C1–C5 done, next C6 (evaluate-and-iterate loop + side-by-side review). Training tools and base weights are downloaded to E:\Inkwright-VoiceLab (check tools.log). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
+# Next session: Part C, Voice Lab: C1–C6 done, next C7 (GGUF conversion + `ollama create` + preset store + KoboldCpp `--lora`). Training tools and base weights are downloaded to E:\Inkwright-VoiceLab (check tools.log). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -170,6 +170,16 @@
   `resume` / `pause` / `removeRun`; runs in the Voice Lab screen. Tests use `test/fixtures/fake-train.cjs`.
   Smoke-tested on the real RTX 3080 Ti (2026-12-17): `train.cjs` + `train.py`, 2 steps, training length 1,024, invented
   data: model load ~1 min, adapter saved (228 MB at rank 16). Not yet tried: a full run, pause/resume on the real GPU.
+- **Done: PR C6** (ADR 060): `tools/voice-train/evaluate.py`, `electron/voice/evaluate.cjs` (`generate`, `evalRows`,
+  `trainOriginals`, `score` with injected judge, `verdict`, `suggestNext`, baseline/eval/review stores), dataset export
+  now writes `eval.meta.json`; job `voiceLab.evaluate` (GPU queue `train` phase, then the judge on the local helper);
+  IPC `voiceLab.evaluation` / `voiceLab.review`; `voiceLab.train` takes `lr`. UI: test button, verdict, suggestions,
+  `src/components/VoiceReview.jsx`. Tests `test/voiceEval.test.mjs` (fake `test/fixtures/fake-evaluate.cjs`), E2E in
+  `voiceLab.e2e.mjs`.
+  Smoke-tested on the real GPU (2026-12-17): `evaluate.py` baseline and with the C5 smoke adapter, 1 scene each, ~68 s
+  per pass including the model load; perplexity of the original 1.73 → 1.40. The tokenizer warns about an "incorrect
+  regex pattern" (`fix_mistral_regex`); checked: for Rocinante-X-12B-v1 both give identical tokens on varied text
+  (quotes, contractions, numbers, accents, CJK, whitespace), so the flag is not needed.
 - Author 2026-12-17: "start the downloads now" = approval for E-C2 (training stack) and E-C3 (tune the writer in use).
   In `E:\Inkwright-VoiceLab\` (outside the repo, not in AppData because of the MSIX sandbox): `venv` (Python 3.10,
   PyTorch cu128, Unsloth, triton-windows, gguf; log `tools.log`), `llama.cpp` (shallow clone, for

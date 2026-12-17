@@ -48,9 +48,19 @@ fine-tune the writer with a LoRA adapter, compare side by side, and save the res
   kills the process and keeps the last checkpoint; both resume with `--resume`. Out of memory → one retry from the
   checkpoint with half the training length. The GPU queue has a `train` phase that unloads Ollama, frees ComfyUI and
   stops KoboldCpp first. The script ships next to the app (`extraResources`), because Python cannot read inside asar.
+- **Evaluation and review (C6)**: `tools/voice-train/evaluate.py` has the writer (4-bit base, with or without the
+  adapter) write every held-out scene from its card with the writer's sampler, and measures the perplexity of the
+  original under the model. `electron/voice/evaluate.cjs` scores the result: mean Burrows' Delta, the traits, verbatim
+  overlap, and a blind local judge (three reference passages, original and generated in random order). The baseline is
+  measured once per dataset (`baseline.json`); the voice per run (`eval.json`). The verdict applies the plan's bar
+  (Delta ≥ 30 % closer, perplexity lower, judge ≥ 40 %, no copying) and explains it per trait and per scene kind. When
+  the bar is missed, up to three other settings are offered (higher rank, one more pass, half the learning rate), never
+  repeating one tried; the author starts each, so no hours of GPU time are spent unasked. The side-by-side review shows
+  the book and the voice (or the writer without it) per scene kind; good / not yet per scene and accept / reject are
+  stored in the run's `review.json`.
 - **Training base** (author, 17 Dec, E-C3 by "start the downloads"): the writer the author uses,
   TheDrummer/Rocinante-X-12B-v1 (Mistral Nemo 12B), its original safetensors as the base.
-- Later steps (evaluation, GGUF + `ollama create`,
+- Later steps (GGUF + `ollama create`,
   the preset picker) follow C2–C8 of the plan.
 
 ## Consequences
