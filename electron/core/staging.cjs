@@ -24,7 +24,7 @@ function stage(novel, draft) {
   const id = `${new Date().toISOString().slice(0, 10)}-${crypto.randomUUID().slice(0, 8)}`;
   novel.store(file(id), {
     version: 1, id, status: 'open', created: new Date().toISOString(), title: String(draft.title || 'Untitled'), model: String(draft.model || ''),
-    swaps: draft.swaps || [], ...(draft.night ? { night: String(draft.night) } : {}), ...(draft.cardId ? { cardId: String(draft.cardId) } : {}),
+    swaps: draft.swaps || [], ...(draft.voice ? { voice: String(draft.voice) } : {}), ...(draft.night ? { night: String(draft.night) } : {}), ...(draft.cardId ? { cardId: String(draft.cardId) } : {}),
     canonRisks: (draft.canonRisks || []).map(String).slice(0, 20), canonFixed: (draft.canonFixed || []).map(String).slice(0, 8),
     scenes: (draft.scenes || []).map((/** @type {any} */ s, i) => ({
       summary: String(s.summary || ''), mature: s.mature, cast: s.cast || [],

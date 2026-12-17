@@ -1,4 +1,4 @@
-# Next session: Part C, Voice Lab: C1–C7 done, next C8 (preset picker in the Story Bible voice section + writer switch + fallback + export reminder). Training tools and base weights are downloaded to E:\Inkwright-VoiceLab (check tools.log). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
+# Next session: Part C, Voice Lab: C1–C8 done (Part C complete). Open follow-ups: a real training run on the author's own books (in the app), and an Ollama voice (merge + quantise; needs `llama-quantize`, ask first). Training tools and base weights are downloaded to E:\Inkwright-VoiceLab (check tools.log). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -180,6 +180,11 @@
   per pass including the model load; perplexity of the original 1.73 → 1.40. The tokenizer warns about an "incorrect
   regex pattern" (`fix_mistral_regex`); checked: for Rocinante-X-12B-v1 both give identical tokens on varied text
   (quotes, contractions, numbers, accents, CJK, whitespace), so the flag is not needed.
+- **Done: PR C8** (ADR 060): `electron/voice/novelVoice.cjs` (`get`/`set` voice.json, `resolve`, `optOut`, `recordUse`),
+  `realDeps({voice})` (KoboldCpp `--lora`/`--loramult`, Ollama voice model), per-scene "preset voice: no" in
+  `draftChapter`, `voiceFor`/`afterVoiceDraft` in main (draft + overnight: notice, copy check, record), IPC
+  `novelVoice.get`/`set`/`used`; `VoicePicker.jsx` in Plan › Voice; reminder on the Book page. E2E
+  `presetVoice.e2e.mjs` (fake Ollama).
 - **Done: PR C7** (ADR 060): `electron/voice/preset.cjs` (`convert`, `ollamaCreate` + `uploadBlob` over the HTTP API,
   `ollamaDelete` (inkwright-voice-* only), `ollamaBaseFor`, `save`/`list` with `ready` and `matches`, `remove`),
   `koboldRun` `args`/`ensure` take `lora` (restart when the voice changes; `KOBOLD_LORA` when the file is missing), job

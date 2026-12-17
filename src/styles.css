@@ -891,3 +891,9 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .voice-lab .vl-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .voice-lab .vl-prose { white-space: pre-wrap; max-height: 320px; overflow: auto; font-family: var(--prose-font, Georgia, serif); font-size: 0.95em; }
 .voice-lab .vl-review pre { white-space: pre-wrap; }
+
+/* Story Bible › Voice: preset voice picker (ADR 060, C8) */
+.voice-picker { margin: 8px 0 16px; padding: 10px 12px; border: 1px solid var(--line, #8884); border-radius: 6px; }
+.voice-picker h3 { margin: 0 0 6px; }
+.voice-picker label.row { gap: 8px; align-items: center; margin: 4px 0; }
+p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--warn, #c80); background: var(--panel2); }
