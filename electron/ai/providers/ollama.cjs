@@ -27,7 +27,13 @@ function request(host, pathName, body, { signal, timeout = 3600000, onLine } = {
         }
       });
       res.on('end', () => {
-        if ((res.statusCode ?? 0) >= 400) return reject(new Error(`Ollama error ${res.statusCode}: ${all.slice(0, 300)}`));
+        if ((res.statusCode ?? 0) >= 400) {
+          // a streamed request's error body lands in the line buffer; Ollama's {"error": …} is said as its text
+          const raw = (all || buf).trim();
+          let msg = raw;
+          try { msg = JSON.parse(raw).error || raw; } catch { /* plain text */ }
+          return reject(new Error(`Ollama error ${res.statusCode}: ${String(msg).slice(0, 300)}`));
+        }
         if (onLine) { if (buf.trim()) { try { onLine(JSON.parse(buf)); } catch { /* tail */ } } return resolve(undefined); }
         try { resolve(JSON.parse(all)); } catch { resolve(all); }
       });

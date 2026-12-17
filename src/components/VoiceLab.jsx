@@ -225,7 +225,9 @@ export default function VoiceLab({ ctx }) {
                 <button className="icon" aria-label={`Remove preset ${p.name}`} onClick={() => confirm(`Remove the preset voice “${p.name}”? Its Ollama model is removed too.`) && call('voiceLab.removePreset', p.id).then(setPresets).catch(err)}>×</button></div>
               <span className="muted">{p.books.map(b => b.title).join(', ')} · {p.baseModel} · rank {p.adapter.rank}</span>
               <ul className="vl-setup">
-                <li className={p.ollamaModel ? 'ok' : 'missing'}><b>{p.ollamaModel ? '✓' : '✗'} Ollama:</b> {p.ollamaModel || 'not saved there'}</li>
+                <li className={p.ollamaModel ? 'ok' : 'missing'}><b>{p.ollamaModel ? '✓' : '✗'} Ollama:</b> {p.ollamaModel ? `${p.ollamaModel}${p.ollamaQuant ? ` (${p.ollamaQuant})` : ''}` : 'not saved there'}
+                  {!p.ollamaModel && p.matches && <> <button className="link" disabled={busy} onClick={() => call('voiceLab.ollamaVoice', p.id).catch(err)}>Make an Ollama version</button>
+                    <span className="muted"> — folds the voice into the writer model and compresses it like your writer (Q5_K_M). Takes several minutes and needs about twice the model’s size free on disk while it works.</span></>}</li>
                 <li className={p.koboldModel ? 'ok' : 'missing'}><b>{p.koboldModel ? '✓' : '✗'} KoboldCpp:</b> {p.koboldModel ? 'loads it with --lora' : 'its model is a different one'}</li>
                 {!p.ready && <li className="missing"><b>✗</b> The adapter file is missing on this PC.</li>}
                 {!p.matches && <li className="missing"><b>✗</b> Needs retraining: your writer now uses a different model.</li>}
@@ -233,7 +235,7 @@ export default function VoiceLab({ ctx }) {
               {p.metrics?.final && p.metrics?.baseline && <span className="muted">Word-habit distance {p.metrics.baseline.delta} → {p.metrics.final.delta}{p.metrics.final.judge != null ? ` · judge ${Math.round(p.metrics.final.judge * 100)} %` : ''}</span>}
             </div>
           ))}
-          <p className="small muted">Picking a preset voice for your novel comes next (Story Bible › Voice).</p>
+          <p className="small muted">Pick a preset voice for a novel in Plan › Voice.</p>
         </div>}
 
         <h3>Training tools</h3>

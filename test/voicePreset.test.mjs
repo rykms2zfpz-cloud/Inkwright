@@ -103,6 +103,8 @@ test('the preset store: the HANDOFF shape, ready and needs-retraining flags, rem
   const [l] = preset.list(userData, 'hf.co/bartowski/TheDrummer_Rocinante-X-12B-v1-GGUF:Q5_K_M');
   assert.deepEqual([l.ready, l.matches], [true, true]);
   assert.equal(preset.list(userData, 'mistral-nemo:12b')[0].matches, false, 'another writer base: needs retraining');
+  assert.deepEqual([preset.update(userData, slug, { ollamaModel: 'inkwright-voice-x', ollamaQuant: 'q5_K_M', id: 'evil' }).id, preset.list(userData)[0].ollamaQuant], [slug, 'q5_K_M']);
+  assert.throws(() => preset.update(userData, 'nope', {}), { code: 'VOICE_ID' });
   fs.rmSync(gguf);
   assert.equal(preset.list(userData)[0].ready, false, 'adapter missing (another PC)');
   assert.equal(preset.remove(userData, slug).id, slug);

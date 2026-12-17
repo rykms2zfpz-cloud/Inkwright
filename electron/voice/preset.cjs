@@ -153,6 +153,15 @@ function list(userData, writerModel = '') {
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 }
 
+/** Changes fields of a saved preset (e.g. its Ollama model). @param {string} userData @param {string} slug @param {Record<string, any>} patch */
+function update(userData, slug, patch) {
+  const v = readJSON(fileOf(userData, slug), null);
+  if (!v) throw Object.assign(new Error('That preset voice is not in the Voice Lab on this PC.'), { code: 'VOICE_ID' });
+  const next = { ...v, ...patch, id: v.id };
+  storeJSON(fileOf(userData, slug), next);
+  return next;
+}
+
 /** Deletes a preset and its adapter file; the Ollama model is removed by the caller. @param {string} userData @param {string} slug */
 function remove(userData, slug) {
   const v = readJSON(fileOf(userData, slug), null);
@@ -161,4 +170,4 @@ function remove(userData, slug) {
   return v;
 }
 
-module.exports = { ollamaDelete, slugify, freeSlug, convert, ollamaCreate, uploadBlob, ollamaBaseFor, isLocal, save, list, remove, voicesDir, sha256File };
+module.exports = { update, ollamaDelete, slugify, freeSlug, convert, ollamaCreate, uploadBlob, ollamaBaseFor, isLocal, save, list, remove, voicesDir, sha256File };
