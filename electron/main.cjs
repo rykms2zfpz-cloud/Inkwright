@@ -1329,6 +1329,14 @@ const api = {
   'style.saveRule': rule => { style.saveCustom(need(), rule); return style.checks(need()); },
   'style.removeRule': id => { style.removeCustom(need(), id); return style.checks(need()); },
   'style.canon': text => { const n = need(); const c = checks.canonFrom(n.load('setup.json', null), roadmap.normalize(n.load('roadmap.json', null))); return checks.canonHits(text, c); },
+  // Voice Lab (ADR 060, C1): books are picked in main's own dialog and stored in <userData>/voice-lab, never in a novel
+  'voiceLab.books': () => require('./voice/books.cjs').list(app.getPath('userData')),
+  'voiceLab.import': async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Add EPUB books by one author', properties: ['openFile', 'multiSelections'], filters: [{ name: 'EPUB books', extensions: ['epub'] }] });
+    if (r.canceled || !r.filePaths.length) return null;
+    return require('./voice/books.cjs').importFiles(app.getPath('userData'), r.filePaths);
+  },
+  'voiceLab.remove': (/** @type {string} */ sha) => require('./voice/books.cjs').remove(app.getPath('userData'), String(sha)),
   'voice.summary': () => voice.summary(need()),
   'voice.createFromFiles': async (name, files) => { const sources = []; for (const f of files) sources.push({ name: path.basename(f), text: await voice.readSample(f) }); const p = voice.create(need(), name, sources); return { ...voice.summary(need()), created: p.id }; },
   'voice.createFromChapters': (name, rels) => { const n = need(); const p = voice.create(n, name, rels.map(r => ({ name: r, text: n.read(r) }))); return { ...voice.summary(n), created: p.id }; },

@@ -1,0 +1,30 @@
+# ADR 060: Voice Lab: learn an author's voice from EPUBs, locally
+
+- Date: 2026-12-17
+- Status: accepted (Part C of docs/HANDOFF-BUILDERS.md; author answers of 16–17 Dec 2026)
+
+## Context
+The author wants the local writer to sound like the books of one author: import EPUBs, mine scenes of every kind,
+fine-tune the writer with a LoRA adapter, compare side by side, and save the result as a preset voice.
+
+## Decision
+- **Local only.** Book text never leaves the PC. Every AI call that carries book text uses the purpose `voice-lab`,
+  which claudeGuard refuses for Claude outright; only numbers (stylometric scores) and the author's own text may go
+  to Claude.
+- **Private use** (author, E-C1): imported books and adapters live in `<userData>/voice-lab/`, never in a novel
+  folder, the repo or an export. The UI says the author must own the books; exports written with a preset voice show
+  a reminder; generated text is checked for verbatim copying.
+- **Import (C1)**: `electron/voice/epub.cjs` reads an EPUB with bounded unpacking (file size, entry count, bytes
+  counted while unpacking, total), resolves package links inside the archive only, decodes by BOM, XML declaration,
+  UTF-8, then Windows-1252, keeps paragraphs and turns `<hr>` and ornament lines into one `* * *` marker. Front and
+  back matter is dropped by the package's labels (guide, `epub:type`, `linear="no"`) and then by headings and file
+  names; author's-note and Patreon lines inside chapters are removed. `electron/voice/books.cjs` stores one JSON per
+  book keyed by the EPUB's SHA-256. Several books form one corpus; different authors warn, not refuse.
+- **Training base** (author, 17 Dec, E-C3 by "start the downloads"): the writer the author uses,
+  TheDrummer/Rocinante-X-12B-v1 (Mistral Nemo 12B), its original safetensors as the base.
+- Later steps (segmentation, stylometry, training pairs, QLoRA with Unsloth, evaluation, GGUF + `ollama create`,
+  the preset picker) follow C2–C8 of the plan.
+
+## Consequences
+- Imported books are untrusted data and are fuzz-tested (random bytes, damaged archives, zip bombs).
+- A preset voice is tied to its base model; switching the writer's base marks presets "needs retraining".
