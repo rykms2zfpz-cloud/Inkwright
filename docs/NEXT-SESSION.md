@@ -1,4 +1,4 @@
-# Next session: Part C, Voice Lab: C1–C3 done, next C4 (training pairs + dataset export + setup check). Training tools and base weights are downloaded to E:\Inkwright-VoiceLab (check tools.log). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
+# Next session: Part C, Voice Lab: C1–C4 done, next C5 (tools/voice-train runner + GPU-queue phase + pause/resume). Training tools and base weights are downloaded to E:\Inkwright-VoiceLab (check tools.log). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -158,6 +158,12 @@
   `sourceGrams`, `report` in plain English), IPC `voiceLab.report(shas, {rels | text})`, `src/components/VoiceLab.jsx`
   ("Learn a voice from books", lazy in Style & voice). Scenes are now 400–3,000 words (the plan's range). Tests
   `test/stylo.test.mjs`, `test/e2e/voiceLab.e2e.mjs`.
+- **Done: PR C4** (ADR 060): `electron/voice/pairs.cjs` (`pickSamples`, `buildPairs` with injected helper and
+  optional stand-in names, `exportDataset` → JSONL chat format, `listDatasets`), `electron/voice/trainSetup.cjs`
+  (`check` with injected exec, `modelKey`, `shardComplete`), setting `voiceLabRoot`, job `voiceLab.dataset`, IPC
+  `voiceLab.datasets` / `voiceLab.setupCheck` / `voiceLab.chooseRoot`; Training section in the Voice Lab. Tried the
+  check on the real `E:\Inkwright-VoiceLab`: all green except the base weights (still downloading, correctly seen as
+  incomplete). In the app, the author still has to pick that folder once ("Choose tools folder…").
 - Author 2026-12-17: "start the downloads now" = approval for E-C2 (training stack) and E-C3 (tune the writer in use).
   In `E:\Inkwright-VoiceLab\` (outside the repo, not in AppData because of the MSIX sandbox): `venv` (Python 3.10,
   PyTorch cu128, Unsloth, triton-windows, gguf; log `tools.log`), `llama.cpp` (shallow clone, for

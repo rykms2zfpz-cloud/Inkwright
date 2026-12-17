@@ -46,6 +46,15 @@ test('Voice Lab: add an EPUB, compare my chapters with it, remove it', async () 
     await lab.getByRole('button', { name: 'Compare' }).click();
     await expect(report).toContainText('repeats the book word for word');
 
+    // C4: training data needs labelled scenes first; the tools check never runs anything without a folder
+    const train = lab.getByLabel('Training');
+    await expect(train.getByRole('button', { name: 'Build training data from the chosen books' })).toBeDisabled();
+    await expect(train).toContainText('Label the scenes of “The Quiet Keeper” first.');
+    await train.getByRole('button', { name: 'Check training tools' }).click();
+    const check = lab.getByLabel('Training tools check');
+    await expect(check).toContainText('Training tools folder: Not chosen yet.');
+    await expect(check).toContainText('Not ready to train yet. Inkwright never installs anything on its own.');
+
     page.once('dialog', d => d.accept());
     await lab.getByRole('button', { name: 'Remove The Quiet Keeper' }).click();
     await expect(lab).toContainText('No books yet.');

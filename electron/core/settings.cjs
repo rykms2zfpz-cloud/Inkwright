@@ -13,6 +13,7 @@ const DEFAULTS = {
   ollamaHost: 'http://127.0.0.1:11434',
   ollamaModel: '',                // the writer model (prose)
   helperModel: '',                // checks and summaries; '' = the writer model does both (no swaps)
+  voiceLabRoot: '',               // Voice Lab training tools folder (venv, llama.cpp, models); '' = not set up (ADR 060)
   writeWith: '',                  // 'claude' (Claude writes whole chapters) | 'local' (the local writer drafts) | '' = from the backend (ADR 037)
   director: 'auto',               // who plans the scene cards: 'auto' (follows the backend) | 'claude' | 'local'
   directorModel: '',              // the local director's Ollama model ('' = the writer model) or 'koboldcpp'
