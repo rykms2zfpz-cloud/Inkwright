@@ -60,9 +60,10 @@ function convert(o) {
     child.stderr?.on('data', keep.push);
     const kill = () => { try { child.kill(); } catch { /* gone */ } };
     o.signal?.addEventListener('abort', kill, { once: true });
-    child.on('error', e => { log.end(); reject(new Error(`The converter could not start: ${e.message}`)); });
+    child.on('error', e => { log.end(() => reject(new Error(`The converter could not start: ${e.message}`))); });
     child.on('close', async code => {
-      keep.end(); log.end();
+      keep.end();
+      await new Promise(r => log.end(r));   // the log is on disk before anyone reads it
       o.signal?.removeEventListener('abort', kill);
       if (o.signal?.aborted) return reject(Object.assign(new Error('Stopped.'), { code: 'ABORTED' }));
       if (code !== 0 || !fs.existsSync(o.out)) return reject(new Error(`Converting the voice to GGUF failed (exit code ${code}). ${tail.trim().split('\n').at(-1) || ''}`.trim()));

@@ -57,11 +57,11 @@ function generate(o) {
     const finish = (/** @type {number | null} */ code, /** @type {string} */ spawnError = '') => {
       if (settled) return;
       settled = true;
-      out.end(); err.end(); log.end();
+      out.end(); err.end();
       o.signal?.removeEventListener('abort', kill);
       const status = o.signal?.aborted ? 'stopped' : last?.event === 'done' ? 'done' : last?.event === 'error' && last.code === 'OOM' ? 'oom' : 'failed';
       const error = spawnError ? `The evaluation could not start: ${spawnError}` : status === 'failed' ? (last?.message || `The evaluation stopped unexpectedly (exit code ${code}).`) : status === 'oom' ? 'The graphics card ran out of memory while testing the voice.' : '';
-      resolve({ samples, status, error });
+      log.end(() => resolve({ samples, status, error }));   // after the log is on disk
     };
     child.on('error', e => finish(null, e.message));
     child.on('close', code => finish(code));
