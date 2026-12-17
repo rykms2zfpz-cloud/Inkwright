@@ -31,7 +31,16 @@
       "resources/**",
       "package.json"
     ],
-    "extraResources": [],
+    "extraResources": [
+      {
+        "from": "tools/voice-train",
+        "to": "voice-train",
+        "filter": [
+          "*.py",
+          "*.md"
+        ]
+      }
+    ],
     "directories": {
       "output": "release"
     },

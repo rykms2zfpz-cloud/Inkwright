@@ -61,12 +61,22 @@ export default function VoiceLab({ ctx }) {
   const [checking, setChecking] = useState(false);
   const [datasets, setDatasets] = useState([]);
   const [standIns, setStandIns] = useState(false);
+  const [runs, setRuns] = useState([]);
+  const [rank, setRank] = useState(16);
+  const [epochs, setEpochs] = useState(2);
   const err = e => notify(e.message, 'error');
   const loadScenes = list => Promise.all(list.map(b => call('voiceLab.scenes', b.sha256).then(s => [b.sha256, s]))).then(x => setScenes(Object.fromEntries(x)));
   const refresh = () => call('voiceLab.books').then(l => { setBooks(l); loadScenes(l); }).catch(err);
-  useEffect(() => { refresh(); call('voiceLab.sceneTypes').then(setTypes).catch(() => {}); call('voiceLab.datasets').then(setDatasets).catch(() => {}); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { refresh(); call('voiceLab.sceneTypes').then(setTypes).catch(() => {}); call('voiceLab.datasets').then(setDatasets).catch(() => {}); call('voiceLab.runs').then(setRuns).catch(() => {}); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (job?.kind === 'voice-lab' && job.status !== 'running') { if (job.status === 'error') notify(job.error, 'error'); refresh(); call('voiceLab.datasets').then(setDatasets).catch(() => {}); } }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  // training: the runs list follows the job (its stage changes every step)
+  useEffect(() => {
+    if (job?.kind !== 'voice-training') return;
+    call('voiceLab.runs').then(setRuns).catch(() => {});
+    if (job.status === 'error') notify(job.error, 'error');
+  }, [job?.kind, job?.status, job?.stage]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const training = job?.kind === 'voice-training' && job.status === 'running';
   const running = job?.kind === 'voice-lab' && job.status === 'running';
   const busy = job?.status === 'running';
   const chosen = pick ?? (books || []).map(b => b.sha256);
@@ -140,8 +150,39 @@ export default function VoiceLab({ ctx }) {
             {d.tooFew.length > 0 && <p className="muted">Too few scenes to count: {d.tooFew.map(t => `${typeName(t.type)} (${t.scenes})`).join(', ')}.</p>}
             {d.skipped.length > 0 && <p className="muted">{d.skipped.length} scenes left out (too long, or the helper could not plan them).</p>}
             <p className="muted">Saved in {d.dir}</p>
+            <div className="row">
+              <label>Strength (rank) <select value={rank} onChange={e => setRank(Number(e.target.value))} aria-label="Rank">{[8, 16, 32, 64].map(r => <option key={r} value={r}>{r}</option>)}</select></label>
+              <label>Passes over the data <select value={epochs} onChange={e => setEpochs(Number(e.target.value))} aria-label="Epochs">{[1, 2, 3].map(r => <option key={r} value={r}>{r}</option>)}</select></label>
+              <button disabled={busy} onClick={() => call('voiceLab.train', d.id, { rank, epochs }).catch(err)}>Train a voice from this</button>
+            </div>
           </details>
         ))}
+
+        {runs.length > 0 && <div className="vl-runs" aria-label="Training runs">
+          <h3>Training runs</h3>
+          {runs.map(r => {
+            const live = training && r.status === 'running';
+            const loss = r.loss.at(-1)?.[1];
+            const label = { new: 'not started', running: live ? 'training' : 'interrupted', paused: 'paused', stopped: 'stopped', done: 'finished', failed: 'failed', oom: 'out of memory' }[r.status] || r.status;
+            return (
+              <div key={r.id} className="vl-run small">
+                <div className="row">
+                  <b>{r.base.name}</b><span className="muted">rank {r.settings.rank} · {r.settings.epochs} passes · {r.dataset.train} pairs · {label}</span>
+                  <span className="grow" />
+                  {live && <button onClick={() => call('voiceLab.pause', r.id).catch(err)}>Pause</button>}
+                  {!live && ['paused', 'stopped', 'failed', 'running', 'new'].includes(r.status) && <button disabled={busy} onClick={() => call('voiceLab.resume', r.id).catch(err)}>Resume</button>}
+                  {!live && <button className="icon" aria-label={`Remove run ${r.id}`} onClick={() => confirm('Remove this training run and its checkpoints?') && call('voiceLab.removeRun', r.id).then(setRuns).catch(err)}>×</button>}
+                </div>
+                {r.total > 0 && <progress max={r.total} value={r.step} aria-label={`Step ${r.step} of ${r.total}`} />}
+                {r.total > 0 && <span className="muted"> step {r.step} of {r.total}{loss != null ? ` · loss ${loss}` : ''}{r.evalLoss.length ? ` · test loss ${r.evalLoss.at(-1)[1]}` : ''}</span>}
+                {(r.notes || []).map(n => <p key={n} className="muted">{n}</p>)}
+                {r.error && r.status === 'failed' && <p className="warn">{r.error}</p>}
+                {r.adapter && <p className="muted">Adapter saved in {r.adapter}</p>}
+              </div>
+            );
+          })}
+          {training && <p className="muted small"><span className="spinner" /> {job.stage} <button onClick={() => call('job.cancel')}>Stop</button> (Stop keeps the last checkpoint.)</p>}
+        </div>}
 
         <h3>Training tools</h3>
         <div className="row">
