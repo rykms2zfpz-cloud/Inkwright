@@ -2,6 +2,7 @@
 // chapters differ from the books. Lazy-loaded from Style & voice. Books stay on this PC (<userData>/voice-lab).
 import { useEffect, useState } from 'react';
 import { call, fmt } from '../api.js';
+import VoiceReview from './VoiceReview.jsx';
 
 const pct = (/** @type {number} */ x) => `${Math.round(x * 100)} %`;
 const SENT = ['≤5', '6–10', '11–15', '16–20', '21–25', '26–30', '31–40', '41+'];
@@ -64,19 +65,25 @@ export default function VoiceLab({ ctx }) {
   const [runs, setRuns] = useState([]);
   const [rank, setRank] = useState(16);
   const [epochs, setEpochs] = useState(2);
+  const [evals, setEvals] = useState({});
+  const [reviewing, setReviewing] = useState(null);
   const err = e => notify(e.message, 'error');
   const loadScenes = list => Promise.all(list.map(b => call('voiceLab.scenes', b.sha256).then(s => [b.sha256, s]))).then(x => setScenes(Object.fromEntries(x)));
   const refresh = () => call('voiceLab.books').then(l => { setBooks(l); loadScenes(l); }).catch(err);
-  useEffect(() => { refresh(); call('voiceLab.sceneTypes').then(setTypes).catch(() => {}); call('voiceLab.datasets').then(setDatasets).catch(() => {}); call('voiceLab.runs').then(setRuns).catch(() => {}); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { refresh(); call('voiceLab.sceneTypes').then(setTypes).catch(() => {}); call('voiceLab.datasets').then(setDatasets).catch(() => {}); call('voiceLab.runs').then(l => { setRuns(l); loadEvals(l); }).catch(() => {}); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (job?.kind === 'voice-lab' && job.status !== 'running') { if (job.status === 'error') notify(job.error, 'error'); refresh(); call('voiceLab.datasets').then(setDatasets).catch(() => {}); } }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // training: the runs list follows the job (its stage changes every step)
   useEffect(() => {
     if (job?.kind !== 'voice-training') return;
-    call('voiceLab.runs').then(setRuns).catch(() => {});
+    call('voiceLab.runs').then(l => { setRuns(l); loadEvals(l); }).catch(() => {});
     if (job.status === 'error') notify(job.error, 'error');
   }, [job?.kind, job?.status, job?.stage]);   // eslint-disable-line react-hooks/exhaustive-deps
   const training = job?.kind === 'voice-training' && job.status === 'running';
+  function loadEvals(list) {
+    Promise.all(list.filter(r => r.status === 'done').map(r => call('voiceLab.evaluation', r.id).then(x => [r.id, x]).catch(() => [r.id, null])))
+      .then(x => setEvals(Object.fromEntries(x)));
+  }
   const running = job?.kind === 'voice-lab' && job.status === 'running';
   const busy = job?.status === 'running';
   const chosen = pick ?? (books || []).map(b => b.sha256);
@@ -178,6 +185,25 @@ export default function VoiceLab({ ctx }) {
                 {(r.notes || []).map(n => <p key={n} className="muted">{n}</p>)}
                 {r.error && r.status === 'failed' && <p className="warn">{r.error}</p>}
                 {r.adapter && <p className="muted">Adapter saved in {r.adapter}</p>}
+                {r.status === 'done' && (() => {
+                  const e = evals[r.id]?.evaluation;
+                  const rv = evals[r.id]?.review;
+                  return <div className="vl-eval" aria-label={`Test of run ${r.id}`}>
+                    <div className="row">
+                      <button disabled={busy} onClick={() => call('voiceLab.evaluate', r.id).catch(err)}>{e ? 'Test again' : 'Test the voice against the book'}</button>
+                      {e && <button onClick={() => setReviewing(reviewing === r.id ? null : r.id)}>Review side by side</button>}
+                      {rv?.accepted === true && <b>Accepted</b>}{rv?.accepted === false && <b>Rejected</b>}
+                    </div>
+                    {e && <>
+                      <p>{e.verdict.summary}</p>
+                      <ul className="vl-setup">{e.verdict.checks.map(c => <li key={c.id} className={c.ok ? 'ok' : 'missing'}><b>{c.ok ? '✓' : '✗'}</b> {c.text}</li>)}</ul>
+                      {e.suggestions.length > 0 && <div className="small">Try another setting (the best run is kept):
+                        {e.suggestions.map(x => <button key={x.why} disabled={busy} onClick={() => call('voiceLab.train', r.dataset.id, x).catch(err)}>{x.why} (rank {x.rank}, {x.epochs} passes, rate {x.lr})</button>)}</div>}
+                      {!e.verdict.success && e.suggestions.length === 0 && <p className="small muted">Three settings were tried and none reached the bar; the run closest to the book is still yours to use or reject.</p>}
+                    </>}
+                    {reviewing === r.id && <VoiceReview runId={r.id} typeName={typeName} notify={notify} onClose={() => { setReviewing(null); loadEvals(runs); }} />}
+                  </div>;
+                })()}
               </div>
             );
           })}

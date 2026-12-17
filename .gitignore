@@ -11,3 +11,6 @@ lefthook-local.yml
 test-results/
 playwright-report/
 tools/prose-eval/results/
+
+# Unsloth writes compiled kernels into the working directory (Voice Lab smoke tests)
+unsloth_compiled_cache/

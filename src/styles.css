@@ -885,3 +885,9 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .voice-lab .vl-setup li.missing b { color: var(--warn, #b26a00); }
 .voice-lab .vl-run { border-top: 1px solid var(--line, #ddd); padding: 4px 0; }
 .voice-lab .vl-run progress { width: 220px; vertical-align: middle; }
+.voice-lab .vl-eval { margin-top: 4px; }
+.voice-lab .vl-review { border: 1px solid var(--line, #ddd); border-radius: 6px; padding: 8px; margin-top: 8px; }
+.voice-lab .vl-pair { border-top: 1px solid var(--line, #ddd); padding: 6px 0; }
+.voice-lab .vl-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.voice-lab .vl-prose { white-space: pre-wrap; max-height: 320px; overflow: auto; font-family: var(--prose-font, Georgia, serif); font-size: 0.95em; }
+.voice-lab .vl-review pre { white-space: pre-wrap; }

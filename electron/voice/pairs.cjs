@@ -147,6 +147,8 @@ function exportDataset(userData, d) {
   const lines = (/** @type {string} */ split) => d.pairs.filter(p => p.split === split).map(p => JSON.stringify({ messages: p.messages })).join('\n') + '\n';
   atomicWrite(path.join(dir, 'train.jsonl'), lines('train'));
   atomicWrite(path.join(dir, 'eval.jsonl'), lines('eval'));
+  // which scene and kind each eval line is (same order), for the evaluation and the side-by-side review (C6)
+  storeJSON(path.join(dir, 'eval.meta.json'), d.pairs.filter(p => p.split === 'eval').map(p => ({ id: p.id, type: p.type, book: p.book })));
   /** @type {Record<string, { train: number, eval: number }>} */
   const kinds = {};
   for (const p of d.pairs) { const k = (kinds[p.type] ??= { train: 0, eval: 0 }); k[/** @type {'train' | 'eval'} */ (p.split)]++; }

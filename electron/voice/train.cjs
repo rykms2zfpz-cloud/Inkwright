@@ -80,7 +80,7 @@ function runOnce(userData, id, deps) {
   save(userData, run);
   deps.onUpdate?.(run);
   return new Promise(resolve => {
-    const child = deps.spawn(deps.python, args, { windowsHide: true, env: { ...process.env, PYTHONIOENCODING: 'utf-8', ...(deps.env || {}) } });
+    const child = deps.spawn(deps.python, args, { cwd: dir, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: 'utf-8', ...(deps.env || {}) } });
     /** @type {any} */
     let last = null;
     const onEvent = (/** @type {any} */ e) => {
@@ -153,4 +153,4 @@ function scriptPath(app) {
   return app.isPackaged && app.resourcesPath ? path.join(app.resourcesPath, 'voice-train', 'train.py') : path.join(__dirname, '..', '..', 'tools', 'voice-train', 'train.py');
 }
 
-module.exports = { DEFAULTS, create, load, list, pause, run, runOnce, remove, scriptPath, runsDir };
+module.exports = { lines, DEFAULTS, create, load, list, pause, run, runOnce, remove, scriptPath, runsDir };
