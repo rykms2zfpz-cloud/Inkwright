@@ -1,0 +1,177 @@
+{
+  "kind": "scene-types",
+  "version": 1,
+  "types": [
+    {
+      "id": "chapter-opening-hook",
+      "name": "Chapter-opening hook",
+      "description": "The first scene of a chapter that pulls the reader in with a question, danger or striking image."
+    },
+    {
+      "id": "cliffhanger",
+      "name": "Cliffhanger ending",
+      "description": "A chapter that ends on an unresolved danger, reveal or decision."
+    },
+    {
+      "id": "action-fight",
+      "name": "Action / fight",
+      "description": "A physical fight between a few people or creatures, blow by blow."
+    },
+    {
+      "id": "duel",
+      "name": "Duel",
+      "description": "A formal or one-on-one fight with rules, an audience or honour at stake."
+    },
+    {
+      "id": "battle",
+      "name": "Battle (mass)",
+      "description": "Many fighters: armies, sieges, monster waves; the scene shifts between scale and individuals."
+    },
+    {
+      "id": "aftermath",
+      "name": "Aftermath",
+      "description": "Right after violence or disaster: wounds, losses, counting the cost."
+    },
+    {
+      "id": "training",
+      "name": "Training / grinding",
+      "description": "Practising a skill, cultivating, repeating fights or tasks to grow stronger."
+    },
+    {
+      "id": "level-up",
+      "name": "Level-up / system message",
+      "description": "Status screens, notifications, new skills or stats appearing."
+    },
+    {
+      "id": "power-reveal",
+      "name": "Power reveal / face-slap",
+      "description": "Someone looked down on reveals their strength and the doubters are shocked or humiliated."
+    },
+    {
+      "id": "tournament",
+      "name": "Tournament",
+      "description": "A competition with rounds, brackets, spectators and judges."
+    },
+    {
+      "id": "dungeon",
+      "name": "Dungeon / exploration",
+      "description": "Exploring a dangerous place: traps, monsters, loot, the unknown."
+    },
+    {
+      "id": "travel",
+      "name": "Travel",
+      "description": "Getting from one place to another; the journey, roads, ships, landscapes."
+    },
+    {
+      "id": "worldbuilding",
+      "name": "Worldbuilding / exposition",
+      "description": "Explaining how the world, magic, history or society works."
+    },
+    {
+      "id": "lore-reveal",
+      "name": "Lore reveal",
+      "description": "A hidden truth about the world or its past comes out."
+    },
+    {
+      "id": "mystery-clue",
+      "name": "Mystery / clue",
+      "description": "Investigating: noticing clues, questioning, deducing."
+    },
+    {
+      "id": "horror-dread",
+      "name": "Horror / dread",
+      "description": "Building fear: wrongness, threat, the unseen."
+    },
+    {
+      "id": "banter-comedy",
+      "name": "Banter / comedy",
+      "description": "Playful talk, jokes, comic situations between characters."
+    },
+    {
+      "id": "slice-of-life",
+      "name": "Everyday / slice of life",
+      "description": "Ordinary days: meals, chores, small moments, routines."
+    },
+    {
+      "id": "crafting",
+      "name": "Crafting / cooking / shop",
+      "description": "Making or selling things: forging, alchemy, cooking, running a shop."
+    },
+    {
+      "id": "negotiation",
+      "name": "Negotiation / politics",
+      "description": "Bargaining, court politics, diplomacy, debates over power."
+    },
+    {
+      "id": "scheming",
+      "name": "Scheming",
+      "description": "Plotting in secret: plans, traps, manipulation."
+    },
+    {
+      "id": "villain-pov",
+      "name": "Villain POV",
+      "description": "The antagonist's point of view."
+    },
+    {
+      "id": "interlude",
+      "name": "Interlude / side POV",
+      "description": "A side character's point of view away from the main plot."
+    },
+    {
+      "id": "emotional-grief",
+      "name": "Emotional / grief",
+      "description": "Loss, mourning, heartbreak, strong feelings on the page."
+    },
+    {
+      "id": "romance",
+      "name": "Confession / romance",
+      "description": "Attraction, confessions, dates, romantic tension."
+    },
+    {
+      "id": "intimate",
+      "name": "Intimate (adults only)",
+      "description": "Sexual content between adults. Only used when every character is clearly an adult.",
+      "adultOnly": true
+    },
+    {
+      "id": "flashback",
+      "name": "Flashback",
+      "description": "A scene set in the past, remembered or shown."
+    },
+    {
+      "id": "introspection",
+      "name": "Introspection",
+      "description": "A character thinking through their feelings, choices or past, mostly inside their head."
+    },
+    {
+      "id": "letter-document",
+      "name": "Letter / document",
+      "description": "The text of a letter, diary, report, notice or other document."
+    },
+    {
+      "id": "strategy-meeting",
+      "name": "Group strategy meeting",
+      "description": "Several characters planning together: maps, roles, plans."
+    },
+    {
+      "id": "reunion",
+      "name": "Reunion",
+      "description": "Characters meeting again after separation."
+    },
+    {
+      "id": "betrayal",
+      "name": "Betrayal",
+      "description": "Someone trusted turns on another; the reveal and the reaction."
+    },
+    {
+      "id": "death-scene",
+      "name": "Death scene",
+      "description": "A character dies on the page."
+    },
+    {
+      "id": "victory-feast",
+      "name": "Victory / feast",
+      "description": "Celebration after success: feasts, rewards, rest."
+    }
+  ]
+}

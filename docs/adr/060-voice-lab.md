@@ -20,9 +20,15 @@ fine-tune the writer with a LoRA adapter, compare side by side, and save the res
   back matter is dropped by the package's labels (guide, `epub:type`, `linear="no"`) and then by headings and file
   names; author's-note and Patreon lines inside chapters are removed. `electron/voice/books.cjs` stores one JSON per
   book keyed by the EPUB's SHA-256. Several books form one corpus; different authors warn, not refuse.
+- **Scenes (C2)**: `electron/voice/scenes.cjs` splits chapters at the book's scene breaks (short pieces join a
+  neighbour, long ones are cut at paragraph ends, 150–2,500 words) and labels each scene with the local helper model
+  (Settings' helper, else the writer): one to three kinds from `resources/voice/scene-types.json` (34 kinds), point of
+  view, tense. A cliffhanger must end a chapter and a hook open one. An `intimate` label is kept only when the minor
+  gate's word scan is clean and the helper answers minorRisk "none"; otherwise the scene is left out of training.
+  Labels are stored in `<userData>/voice-lab/scenes/<sha256>.json` with a tally per kind.
 - **Training base** (author, 17 Dec, E-C3 by "start the downloads"): the writer the author uses,
   TheDrummer/Rocinante-X-12B-v1 (Mistral Nemo 12B), its original safetensors as the base.
-- Later steps (segmentation, stylometry, training pairs, QLoRA with Unsloth, evaluation, GGUF + `ollama create`,
+- Later steps (stylometry, training pairs, QLoRA with Unsloth, evaluation, GGUF + `ollama create`,
   the preset picker) follow C2–C8 of the plan.
 
 ## Consequences
