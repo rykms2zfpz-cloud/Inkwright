@@ -1,4 +1,4 @@
-# Next session: Part B, cast psychology (B2, clinical conditions). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-16)
+# Next session: Part B, cast psychology (B3, fiction types and cast checks). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -110,8 +110,12 @@
 - **Done: PR B1** (ADR 059): `resources/templates/psychology.json` part 1 (15 dimensions, 16 research traits,
   4 attachment styles, 9 defences, 4 stress responses), strict `PsychItem` schema, cross-checks in
   `templates.cjs` (`psychCheck`), `test/psychology.test.mjs`. Generator in the scratchpad was throwaway; the JSON
-  is the source of truth. **Next: B2** (clinical conditions with sources and portrayal notes; pure data, may exceed
-  400 lines, say so in the PR). B3 must add the `psych.*` facts to `setupRules` `KNOWN` (dev warns otherwise).
+  is the source of truth.
+- **Done: PR B2**: 33 clinical conditions in `psychology.json` (10 personality disorders + 23 others from the B.3
+  seed list), each with onset, sources (DSM-5-TR / ICD-11, NIMH/NHS titles), strengths, misconceptions and a
+  `portrayalNotes` line; AI snippet says "rough description, not a diagnosis". Age checks: antisocial PD warns under
+  18, conduct disorder informs at 18+. Generator in the scratchpad was throwaway. **Next: B3** (fiction types,
+  `psych-rules.json`, `cast.checkPsych`). B3 must add the `psych.*` facts to `setupRules` `KNOWN` (dev warns otherwise).
 - **Done: PR A16** (ADR 058): the author's own templates, **shared by all novels** in
   `<userData>/story-setup/templates.json` (author's answer to Q4: templates shared, decisions per novel).
   `storySetup.cjs` `loadUser` / `withUser` / `saveUser` / `removeUser`; "Save as my template", "Update my template"

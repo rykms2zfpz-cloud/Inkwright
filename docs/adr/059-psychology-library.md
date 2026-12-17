@@ -26,6 +26,8 @@ say when a combination would not appear together in reality, without forbidding 
 - B1 ships part 1 (48 items: 15 dimensions, 16 traits, 4 attachment styles, 9 defences, 4 stress responses).
   Clinical conditions (B2), fiction types and cross-item rules (B3), the Psychology tab (B4) and the profile output
   (B5) follow.
+- B2 adds 33 clinical conditions (kind `condition`, realism `clinical`), each with onset, sources and a
+  respectful-portrayal note; the AI snippet always says "rough description, not a diagnosis".
 
 ## Consequences
 - One evaluator serves both the wizard and the cast checks.
