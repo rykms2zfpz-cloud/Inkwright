@@ -1,0 +1,47 @@
+import { useEffect, useState } from 'react';
+import { call } from '../api.js';
+
+/**
+ * Inkwright Studio in the Cast view (M15 PR 13, ADR 050): open or close the Unreal Engine + MetaHuman window and
+ * send the open character to it. Studio takes a few minutes to start; the bar checks every few seconds until its
+ * bridge answers. `id` is the saved character to send, or null while the sheet has unsaved changes.
+ * @param {{ id: string | null, notify: (m: string, kind?: string) => void }} p
+ */
+export default function CastStudio({ id, notify }) {
+  const [st, setSt] = useState(null);
+  const [busy, setBusy] = useState('');
+  const refresh = () => call('studio.status').then(setSt).catch(() => setSt(null));
+  useEffect(() => { refresh(); }, []);
+  const waiting = !!st?.started && !st?.bridge;
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const t = setInterval(refresh, 5000);
+    return () => clearInterval(t);
+  }, [waiting]);
+
+  const act = (name, label, ...args) => {
+    setBusy(label);
+    return call(name, ...args).then(r => { if (r && 'engine' in r) setSt(r); return r; })
+      .catch(e => { notify(e.message, 'error'); return null; }).finally(() => setBusy(''));
+  };
+  const send = () => act('studio.apply', 'Sending…', id).then(r => {
+    if (!r) return;
+    const n = r.report?.applied?.length || 0;
+    notify(`Sent to Studio: ${n} body ${n === 1 ? 'value' : 'values'} applied${r.report?.clamped?.length ? `, ${r.report.clamped.length} kept inside MetaHuman's limits` : ''}.`);
+  });
+
+  if (!st) return null;
+  if (!st.engine) return <p className="muted small studio-bar">3D in Inkwright Studio needs Unreal Engine 5 with MetaHuman (free, from the Epic Games Launcher).</p>;
+  return (
+    <div className="row studio-bar" aria-label="Inkwright Studio">
+      <span className="muted small">
+        Studio (Unreal {st.engine.version || '5'}): {st.bridge ? 'ready' : waiting ? 'starting… this takes a few minutes' : st.project ? 'closed' : 'no project folder picked'}
+      </span>
+      {!st.project && <button className="small" disabled={!!busy} onClick={() => act('studio.chooseProject', 'Picking…')}>Pick Studio folder…</button>}
+      {st.project && !st.bridge && !st.started && <button className="small" disabled={!!busy} onClick={() => act('studio.open', 'Opening…')} title="Frees the graphics card (unloads the writer model), then opens Studio in its own window">Open Studio</button>}
+      {st.bridge && <button className="small" disabled={!!busy || !id} onClick={send} title={id ? 'Shape this character in Studio from the sheet' : 'Save the sheet first'}>Show in Studio</button>}
+      {st.started && <button className="small" disabled={!!busy} onClick={() => act('studio.close', 'Closing…')}>Close Studio</button>}
+      {busy && <span className="muted small">{busy}</span>}
+    </div>
+  );
+}

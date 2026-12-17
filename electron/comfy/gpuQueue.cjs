@@ -2,6 +2,8 @@
 // card holds one heavy job at a time. Before ComfyUI work every Ollama model is unloaded (keep_alive 0); after it,
 // ComfyUI's /free unloads its models, even when the job failed, so the writer can load again. Voice training (ADR 060,
 // C5) needs the whole card: Ollama's models are unloaded, ComfyUI frees its memory and KoboldCpp is stopped first.
+// Opening Inkwright Studio (ADR 050) frees the card the same way: the spike measured Studio and the writer together at
+// 11.7 of 12 GB, with the writer at half speed.
 
 /**
  * @param {{ unloadOllama: () => Promise<string[]>, comfyBase: () => string, free?: (base: string) => Promise<void>, stopKobold?: () => Promise<unknown>, onStage?: (m: string) => void }} deps
@@ -12,17 +14,17 @@ function createQueue({ unloadOllama, comfyBase, free = require('./client.cjs').f
   let waiting = 0;
   /**
    * Runs `fn` when the card is free. @template T
-   * @param {'comfy' | 'ollama' | 'train'} kind @param {() => Promise<T>} fn @returns {Promise<T>}
+   * @param {'comfy' | 'ollama' | 'train' | 'studio'} kind @param {() => Promise<T>} fn @returns {Promise<T>}
    */
   function run(kind, fn) {
     waiting++;
     const job = tail.then(async () => {
       waiting--;
-      if (kind === 'train') {
+      if (kind === 'train' || kind === 'studio') {
         const gone = await unloadOllama().catch(() => []);
         try { await free(comfyBase()); } catch { /* ComfyUI not running */ }
         await stopKobold?.().catch(() => undefined);
-        onStage?.(`Freed the graphics card for voice training${gone.length ? ` (unloaded ${gone.join(', ')})` : ''}`);
+        onStage?.(`Freed the graphics card for ${kind === 'train' ? 'voice training' : 'Inkwright Studio'}${gone.length ? ` (unloaded ${gone.join(', ')})` : ''}`);
         return fn();
       }
       if (kind !== 'comfy') return fn();

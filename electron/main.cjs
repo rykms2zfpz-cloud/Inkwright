@@ -102,6 +102,23 @@ function outlineCanon(n, plan, via) {
   const ctx = Number(settings.get().numCtx) || 16384;
   return { bible: docs.join('\n\n'), budget: via === 'claude' ? 400000 : Math.max(12000, (ctx - 6000 - 400) * 3) };
 }
+/** The Studio Inkwright started, so it closes only that one. @type {import('child_process').ChildProcess | null} */
+let studioChild = null;
+function studioClient() {
+  const dir = settings.get().studioProject;
+  if (!dir) throw new Error('Pick the Inkwright Studio project folder first.');
+  return require('./studio/bridge.cjs').createClient({ projectDir: dir });
+}
+/** What the Cast view shows about Studio: engine, project, whether Inkwright started it, whether the bridge answers. */
+async function studioStatus() {
+  const B = require('./studio/bridge.cjs');
+  const s = settings.get();
+  const engine = B.findEngine({ configured: s.studioEngine });
+  const project = s.studioProject && B.findProject(s.studioProject) ? s.studioProject : '';
+  /** @type {any} */ let bridge = null; let error = '';
+  if (project) { try { bridge = await studioClient().ping(); } catch (e) { error = /** @type {Error} */ (e).message; } }
+  return { engine, project, started: !!studioChild, bridge, error };
+}
 /** The shipped builder templates (ADR 049), read once on first use: they never change while the app runs. */
 let templateLib = /** @type {any} */ (null);
 function templateLibrary() { return (templateLib ??= require('./builders/templates.cjs').loadAll()); }
@@ -1561,6 +1578,36 @@ const api = {
   'voiceLab.classify': (/** @type {string} */ sha) => voiceLabClassifyJob(String(sha)).snapshot(),
   // C4: training data and the training-tools check (it only looks; nothing is installed)
   'voiceLab.dataset': (/** @type {string[]} */ shas, /** @type {{ standIns?: boolean }} */ o) => voiceLabDatasetJob((shas || []).map(String), !!o?.standIns).snapshot(),
+  // Inkwright Studio (M15 PR 13, ADR 050): Unreal Engine + MetaHuman in its own window, reached over Remote Control
+  'studio.status': async () => studioStatus(),
+  'studio.chooseProject': async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'The Inkwright Studio project folder', properties: ['openDirectory'] });
+    if (!r.canceled && r.filePaths[0]) {
+      if (!require('./studio/bridge.cjs').findProject(r.filePaths[0])) throw new Error('That folder has no Unreal project (.uproject) in it. Pick the Inkwright Studio folder.');
+      settings.set({ studioProject: r.filePaths[0] });
+    }
+    return studioStatus();
+  },
+  'studio.open': async () => {
+    const st = await studioStatus();
+    if (st.bridge || st.started) return st;
+    if (!st.engine) throw new Error('Unreal Engine 5 was not found on this PC. Install it with MetaHuman from the Epic Games Launcher (see docs/UNREAL-STUDIO.md).');
+    if (!st.project) throw new Error('Pick the Inkwright Studio project folder first.');
+    const B = require('./studio/bridge.cjs');
+    const uproject = /** @type {string} */ (B.findProject(st.project));
+    await require('./comfy/gpuQueue.cjs').queue().run('studio', async () => {
+      studioChild = B.launch({ exe: st.engine.exe, uproject });
+      studioChild.on('exit', () => { studioChild = null; });
+    });
+    return studioStatus();
+  },
+  // Stops only the Studio Inkwright started; a Studio the author opened by hand is theirs to close
+  'studio.close': async () => { studioChild?.kill(); studioChild = null; return studioStatus(); },
+  'studio.apply': async (/** @type {string} */ id) => {
+    const B = require('./studio/bridge.cjs');
+    const sheet = require('./builders/sheets.cjs').get(need(), String(id));
+    return studioClient().call('apply_sheet', B.applyPayload(sheet, templateLibrary()), { timeoutMs: 180000 });
+  },
   'voiceLab.datasets': () => require('./voice/pairs.cjs').listDatasets(app.getPath('userData')),
   'voiceLab.setupCheck': () => {
     const s = settings.get();
@@ -1877,4 +1924,4 @@ app.on('child-process-gone', (_e, d) => {
 app.on('window-all-closed', () => { jobs.cancelAll(); keepAwake(false); app.quit(); });
 // Never leave Claude Code (or anything else we started) running after Inkwright closes.
 app.on('before-quit', () => { if (jobs.current?.kind === 'overnight' && jobs.current.status === 'running') jobs.current.cancel('quit'); });
-app.on('will-quit', () => { claude.killAll(); require('./ai/koboldRun.cjs').shared().stopNow(); require('./comfy/client.cjs').stopAll(); releaseLock(); });
+app.on('will-quit', () => { studioChild?.kill(); claude.killAll(); require('./ai/koboldRun.cjs').shared().stopNow(); require('./comfy/client.cjs').stopAll(); releaseLock(); });
