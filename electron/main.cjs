@@ -1362,6 +1362,17 @@ const api = {
   'voiceLab.sceneTypes': () => require('./voice/scenes.cjs').sceneTypes(),
   'voiceLab.scenes': (/** @type {string} */ sha) => require('./voice/scenes.cjs').load(app.getPath('userData'), String(sha)),
   'voiceLab.classify': (/** @type {string} */ sha) => voiceLabClassifyJob(String(sha)).snapshot(),
+  // C3: how the author's chapters (or a pasted text) differ from the books; numbers only, nothing leaves the PC
+  'voiceLab.report': (/** @type {string[]} */ shas, /** @type {{ rels?: string[], text?: string }} */ what) => {
+    const userData = app.getPath('userData');
+    const books = require('./voice/books.cjs');
+    const texts = (shas || []).flatMap(sha => books.get(userData, String(sha)).chapters.map((/** @type {any} */ c) => c.text));
+    if (!texts.length) throw new Error('Pick at least one book to compare with.');
+    const text = what?.rels?.length ? what.rels.slice(0, 200).map(r => need().read(r)).join('\n\n') : String(what?.text || '');
+    if (!text.trim()) throw new Error('There is no text to compare: pick chapters or paste a passage.');
+    const stylo = require('./voice/stylo.cjs');
+    return { ...stylo.report(texts, text), overlap: stylo.overlap(text, texts) };
+  },
   'voice.summary': () => voice.summary(need()),
   'voice.createFromFiles': async (name, files) => { const sources = []; for (const f of files) sources.push({ name: path.basename(f), text: await voice.readSample(f) }); const p = voice.create(need(), name, sources); return { ...voice.summary(need()), created: p.id }; },
   'voice.createFromChapters': (name, rels) => { const n = need(); const p = voice.create(n, name, rels.map(r => ({ name: r, text: n.read(r) }))); return { ...voice.summary(n), created: p.id }; },
