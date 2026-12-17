@@ -85,6 +85,11 @@ test('Voice Lab: a tested voice shows its verdict; review side by side, mark sce
       verdict: { success: false, checks: [{ id: 'delta', ok: false, text: 'Word habits 12 % closer to the book than before (needs 30 %).' }, { id: 'copy', ok: true, text: 'No scene copied the book word for word.' }], summary: 'The voice did not reach the bar yet. It is stronger in Action / fight scenes.' },
       suggestions: [{ rank: 32, epochs: 2, lr: 0.0002, why: 'a stronger adapter (higher rank)' }] }));
 
+    // C7: a saved preset voice for another writer model (needs retraining), its adapter missing on this PC
+    fs.mkdirSync(path.join(vl, 'voices'), { recursive: true });
+    fs.writeFileSync(path.join(vl, 'voices', 'old-voice.json'), JSON.stringify({ schemaVersion: 1, id: 'old-voice', name: 'Old Voice — Cydonia-24B', books: [{ title: 'Old Book', author: 'A', sha256: 'c'.repeat(64) }], baseModel: 'Cydonia-24B-v4.3',
+      adapter: { path: path.join(vl, 'voices', 'old-voice', 'adapter.gguf'), sha256: 'd'.repeat(64), rank: 32, epochs: 2 }, ollamaModel: null, koboldModel: null, sceneTypes: [], metrics: { baseline: { delta: 1.5 }, final: { delta: 0.9, judge: 0.45 } }, runId: 'old', createdAt: '2026-12-01T00:00:00Z', accepted: true }));
+
     await page.locator('.nav').getByRole('button', { name: 'Style & voice', exact: true }).click();
     const lab = page.getByRole('region', { name: 'Learn a voice from books' });
     // no books yet, so the training section is hidden: add one so it shows
@@ -109,6 +114,20 @@ test('Voice Lab: a tested voice shows its verdict; review side by side, mark sce
     await review.getByRole('button', { name: 'Accept this voice' }).click();
     await expect(review).toContainText('You accepted this voice.');
     expect(JSON.parse(fs.readFileSync(path.join(run, 'review.json'), 'utf8'))).toMatchObject({ marks: { s1: 'good' }, accepted: true });
+    await review.getByRole('button', { name: 'Close' }).click();
+    await expect(test1.getByRole('button', { name: 'Save as preset voice' })).toBeVisible();
+    await expect(test1.getByLabel('Preset voice name')).toBeVisible();
+
+    const presets = lab.getByLabel('Preset voices');
+    await expect(presets).toContainText('Old Voice — Cydonia-24B');
+    await expect(presets).toContainText('Ollama: not saved there');
+    await expect(presets).toContainText('KoboldCpp: its model is a different one');
+    await expect(presets).toContainText('The adapter file is missing on this PC.');
+    await expect(presets).toContainText('Word-habit distance 1.5 → 0.9 · judge 45 %');
+    page.once('dialog', d => d.accept());
+    await presets.getByRole('button', { name: 'Remove preset Old Voice — Cydonia-24B' }).click();
+    await expect(lab.getByLabel('Preset voices')).toHaveCount(0);
+    expect(fs.existsSync(path.join(vl, 'voices', 'old-voice.json'))).toBe(false);
   } finally {
     await app.close();
   }

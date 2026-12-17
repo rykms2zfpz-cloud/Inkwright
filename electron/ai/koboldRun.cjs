@@ -140,10 +140,10 @@ function templateFor(name) { return /qwen|chatml|hermes|dolphin|yi-/i.test(Strin
 function portOf(host) { try { const u = new URL(host); return Number(u.port) || (u.protocol === 'https:' ? 443 : 80); } catch { return 5001; } }
 
 /**
- * The command line for one start. @param {{ model: string, port?: number, contextsize?: number, gpu?: 'cuda' | 'vulkan' | 'cpu' }} o
+ * The command line for one start; `lora` is a preset voice's adapter (ADR 060, C7). @param {{ model: string, lora?: string, port?: number, contextsize?: number, gpu?: 'cuda' | 'vulkan' | 'cpu' }} o
  */
-function args({ model, port = 5001, contextsize = 16384, gpu = 'cuda' }) {
-  return ['--model', model, '--port', String(port), '--contextsize', String(contextsize), '--gpulayers', gpu === 'cpu' ? '0' : '-1',
+function args({ model, lora = '', port = 5001, contextsize = 16384, gpu = 'cuda' }) {
+  return ['--model', model, ...(lora ? ['--lora', lora] : []), '--port', String(port), '--contextsize', String(contextsize), '--gpulayers', gpu === 'cpu' ? '0' : '-1',
     ...(gpu === 'cuda' ? ['--usecuda'] : gpu === 'vulkan' ? ['--usevulkan'] : []), '--skiplauncher', '--quiet'];
 }
 
@@ -161,7 +161,7 @@ function runner(deps = {}) {
     if (process.platform === 'win32') execFile('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }, () => {});
     else try { process.kill(pid); } catch { /* already gone */ }
   });
-  /** @type {{ proc: any, model: string, host: string, exited: boolean, log: string } | null} */
+  /** @type {{ proc: any, model: string, lora?: string, host: string, exited: boolean, log: string } | null} */
   let cur = null;
 
   /** @param {string} host */
@@ -177,19 +177,20 @@ function runner(deps = {}) {
     /**
      * Makes sure KoboldCpp answers at `host` with `model`: starts it if nothing runs, restarts ours if it has another
      * model. An external KoboldCpp is used as it is.
-     * @param {{ exe: string, model: string, host: string, contextsize?: number, gpu?: 'cuda' | 'vulkan' | 'cpu', onStage?: (m: string) => void, signal?: AbortSignal }} o
+     * @param {{ exe: string, model: string, lora?: string, host: string, contextsize?: number, gpu?: 'cuda' | 'vulkan' | 'cpu', onStage?: (m: string) => void, signal?: AbortSignal }} o
      */
-    async ensure({ exe, model, host, contextsize, gpu, onStage, signal }) {
+    async ensure({ exe, model, lora = '', host, contextsize, gpu, onStage, signal }) {
       const running = await version(host);
-      if (running && cur && !cur.exited && cur.host === host && cur.model === model) return { started: false, ms: 0, external: false };
+      if (running && cur && !cur.exited && cur.host === host && cur.model === model && (cur.lora || '') === lora) return { started: false, ms: 0, external: false };
       if (running && !(cur && !cur.exited && cur.host === host)) return { started: false, ms: 0, external: true };
       if (running) await this.stop(host);
       if (!exe || !fs.existsSync(exe)) throw appError('KOBOLD_MISSING', 'KoboldCpp isn’t installed yet. Get it in Settings › AI › KoboldCpp.');
       if (!model || !fs.existsSync(model)) throw appError('KOBOLD_MODEL', 'Pick the model KoboldCpp should run in Settings › AI › KoboldCpp.');
+      if (lora && !fs.existsSync(lora)) throw appError('KOBOLD_LORA', 'The preset voice’s adapter file is missing on this PC.');
       const t = now();
-      onStage?.(`Starting KoboldCpp with ${path.basename(model)}`);
-      const proc = spawn(exe, args({ model, port: portOf(host), contextsize, gpu }), { cwd: path.dirname(exe), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-      const me = { proc, model, host, exited: false, log: '' };
+      onStage?.(`Starting KoboldCpp with ${path.basename(model)}${lora ? ' and the preset voice' : ''}`);
+      const proc = spawn(exe, args({ model, lora, port: portOf(host), contextsize, gpu }), { cwd: path.dirname(exe), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      const me = { proc, model, lora, host, exited: false, log: '' };
       cur = me;
       const keep = (/** @type {any} */ d) => { me.log = (me.log + String(d)).slice(-4000); };
       proc.stdout?.on('data', keep); proc.stderr?.on('data', keep);
