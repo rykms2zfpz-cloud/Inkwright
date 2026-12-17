@@ -1,4 +1,4 @@
-# Next session: Part C, Voice Lab: C1 done, next C2 (segmentation + scene classification). Training tools and base weights are downloaded to E:\Inkwright-VoiceLab (check tools.log). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
+# Next session: Part C, Voice Lab: C1–C2 done, next C3 (stylometry + the Voice Lab view). Training tools and base weights are downloaded to E:\Inkwright-VoiceLab (check tools.log). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -149,6 +149,11 @@
   lines removed), `corpus` (author check warns), `electron/voice/books.cjs` (`<userData>/voice-lab/books/<sha256>.json`),
   IPC `voiceLab.books` / `voiceLab.import` (main's own dialog) / `voiceLab.remove`, claudeGuard refuses purpose
   `voice-lab`. Fuzz tests in `test/epub.test.mjs`. No UI yet (the Voice Lab view comes in C3).
+- **Done: PR C2** (ADR 060): `electron/voice/scenes.cjs` (`segment`, `classify` with an injected helper, `tally`,
+  store in `<userData>/voice-lab/scenes/`), `resources/voice/scene-types.json` (34 kinds; only `intimate` is adults-only
+  and fails closed through `minorGate.scan` + helper minorRisk). Job `voiceLab.classify` (kind `voice-lab`, purpose
+  `voice-lab`, via local, helper model, temperature 0.1); IPC `voiceLab.sceneTypes`, `voiceLab.scenes`; removing a book
+  removes its labels. Tests `test/voiceScenes.test.mjs`. Not yet tried on a real book with the real helper (C3's view).
 - Author 2026-12-17: "start the downloads now" = approval for E-C2 (training stack) and E-C3 (tune the writer in use).
   In `E:\Inkwright-VoiceLab\` (outside the repo, not in AppData because of the MSIX sandbox): `venv` (Python 3.10,
   PyTorch cu128, Unsloth, triton-windows, gguf; log `tools.log`), `llama.cpp` (shallow clone, for

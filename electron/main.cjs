@@ -301,6 +301,28 @@ function brainstormJob(mode, o) {
     if (r.warnings.length) job.say(r.warnings.join(' '), 'warn');
   });
 }
+/** Voice Lab C2 (ADR 060): split a book into scenes and label them with the local helper; book text stays local. @param {string} sha */
+function voiceLabClassifyJob(sha) {
+  return jobs.start('voice-lab', async job => {
+    const userData = app.getPath('userData');
+    const scenes = require('./voice/scenes.cjs');
+    const book = require('./voice/books.cjs').get(userData, sha);
+    const s = settings.get();
+    const model = s.helperModel || s.ollamaModel;
+    if (!model) throw new Error('Pick a helper model in Settings › AI first: the Voice Lab labels scenes with a model on this PC.');
+    const parts = scenes.segment(book);
+    job.setStage(`Labelling ${parts.length} scenes of “${book.title}” with ${model}…`);
+    const labelled = await scenes.classify(parts, {
+      signal: job.signal,
+      onProgress: (d, t) => job.setStage(`Labelling scenes of “${book.title}”: ${d} of ${t}…`),
+      helper: async q => (await llm.complete({ guard: { purpose: 'voice-lab' }, via: 'local', model, system: q.system, prompt: q.prompt, schema: q.schema, temperature: 0.1, maxTokens: 200, signal: job.signal })).value,
+    });
+    const r = scenes.save(userData, sha, { model, scenes: labelled });
+    const failed = labelled.filter(x => x.error).length;
+    if (failed) job.say(`${failed} of ${labelled.length} scenes could not be labelled and are marked “unlabelled”.`, 'warn');
+    job.result = { sha256: sha, scenes: labelled.length, tally: r.tally, excluded: labelled.filter(x => x.excluded).length };
+  });
+}
 /** @param {string} topic @param {string} id @param {boolean} [youDecide] */
 function brainstormMergeJob(topic, id, youDecide = false) {
   const n = need();
@@ -1336,7 +1358,10 @@ const api = {
     if (r.canceled || !r.filePaths.length) return null;
     return require('./voice/books.cjs').importFiles(app.getPath('userData'), r.filePaths);
   },
-  'voiceLab.remove': (/** @type {string} */ sha) => require('./voice/books.cjs').remove(app.getPath('userData'), String(sha)),
+  'voiceLab.remove': (/** @type {string} */ sha) => { require('./voice/scenes.cjs').remove(app.getPath('userData'), String(sha)); return require('./voice/books.cjs').remove(app.getPath('userData'), String(sha)); },
+  'voiceLab.sceneTypes': () => require('./voice/scenes.cjs').sceneTypes(),
+  'voiceLab.scenes': (/** @type {string} */ sha) => require('./voice/scenes.cjs').load(app.getPath('userData'), String(sha)),
+  'voiceLab.classify': (/** @type {string} */ sha) => voiceLabClassifyJob(String(sha)).snapshot(),
   'voice.summary': () => voice.summary(need()),
   'voice.createFromFiles': async (name, files) => { const sources = []; for (const f of files) sources.push({ name: path.basename(f), text: await voice.readSample(f) }); const p = voice.create(need(), name, sources); return { ...voice.summary(need()), created: p.id }; },
   'voice.createFromChapters': (name, rels) => { const n = need(); const p = voice.create(n, name, rels.map(r => ({ name: r, text: n.read(r) }))); return { ...voice.summary(n), created: p.id }; },
