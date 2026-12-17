@@ -1182,7 +1182,7 @@ const api = {
   'cast.list': () => require('./builders/sheets.cjs').list(need()),
   'cast.get': (/** @type {string} */ id) => require('./builders/sheets.cjs').get(need(), id),
   // Story Setup Wizard (ADR 057): the Blueprint lives in .margin/inkwright/blueprint.json, never in setup.json
-  'blueprint.library': () => require('./core/blueprint.cjs').library(setupLib()),
+  'blueprint.library': () => ({ ...require('./core/blueprint.cjs').library(setupLib()), psychPresets: require('./builders/psych.cjs').presetNames(templateLibrary()) }),
   'blueprint.get': () => { const b = require('./core/blueprint.cjs'); return { ...b.load(need()), fresh: b.fresh(setupLib()) }; },
   'blueprint.save': (/** @type {any} */ bp) => require('./core/blueprint.cjs').save(need(), bp, setupLib()),
   'blueprint.templates': () => require('./core/storySetup.cjs').loadUser(app.getPath('userData')),
@@ -1211,6 +1211,7 @@ const api = {
       outfits: pick(l.outfits, o => ({ id: o.id, name: o.name, removable: o.removable })),
       skeletons: pick(l.skeletons, s => ({ id: s.id, name: s.name })),
       relations: pick(l.relations, r => ({ id: r.id, name: r.name })),
+      psychology: require('./builders/psych.cjs').forCast(l, setupLib().byId),
     };
   },
   // Cast psychology (ADR 059): advisory realism checks for one sheet, run on every change like blueprint.check

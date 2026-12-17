@@ -146,7 +146,7 @@ export default function StorySetup({ ctx, onClose, onStart }) {
         </>}
 
         {step.id === 'step.people' && <>
-          <SetupPeople bp={bp} byId={byId} kind={kind} scores={scores} onChange={change} onFocusItem={setFocus} />
+          <SetupPeople bp={bp} byId={byId} kind={kind} scores={scores} onChange={change} onFocusItem={setFocus} psychPresets={lib.psychPresets || {}} />
           <div className="row wrap"><button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button></div>
         </>}
 

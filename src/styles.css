@@ -773,6 +773,20 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .cast-chips .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .cast-chips .chip.handicap { border-style: dashed; }
 .cast-empty { padding: 40px 0; }
+/* Cast psychology (ADR 059, B4) */
+.cast-psych h4 { margin: 6px 0 4px; }
+.psych-meter meter { height: 10px; }
+.psych-checks { display: grid; gap: 6px; }
+.psych-check { border: 1px solid var(--line); border-left-width: 4px; border-radius: 6px; padding: 6px 10px; }
+.psych-check.warn { border-left-color: var(--warn); } .psych-check.info { border-left-color: var(--accent); }
+.psych-check p, .psych-check ul { margin: 4px 0 0; }
+.tag.warn { color: var(--warn); } .tag.clinical { color: var(--warn); }
+.psych-chosen { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.psych-groups { flex-wrap: wrap; }
+.psych-dim { display: grid; gap: 2px; }
+.psych-dim input.unset { opacity: .45; }
+.setup-psych-hint { border: 1px dashed var(--line); border-radius: 6px; padding: 6px 10px; }
+.setup-psych-hint ul { margin: 4px 0; padding-left: 18px; }
 @media (max-width: 1100px) { .cast-body { grid-template-columns: 1fr; } .cast-list { position: static; } }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* Chimera region editor (Builders M13 item 5) */

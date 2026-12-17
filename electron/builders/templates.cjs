@@ -86,6 +86,7 @@ function index(byKind) {
       cues: map(one('psych-rules').flatMap(f => f.cues), 'psychology cue'),
       rules: map(one('psych-rules').flatMap(f => f.rules), 'psychology rule'),
     },
+    psychPresets: map(one('psych-presets').flatMap(f => f.presets), 'psychology preset'),
   };
   const problems = [...dupes, ...crossCheck(lib)];
   if (problems.length) throw new Error(`Template library has ${problems.length} problem(s):\n- ${problems.join('\n- ')}`);
@@ -169,6 +170,10 @@ function crossCheck(lib) {
   for (const t of lib.traits.values()) for (const c of t.conflictsWith) need(lib.traits, c, `trait ${t.id}`, 'trait');
   out.push(...psychCheck(lib.psychology));
   if (lib.psychRules) out.push(...psychRulesCheck(lib.psychRules, lib.psychology));
+  for (const p of lib.psychPresets?.values() || []) {
+    for (const id of p.ids) { const it = lib.psychology.get(id); if (!it) out.push(`psychology preset ${p.id}: unknown psychology item "${id}"`); else if (it.kind === 'dimension') out.push(`psychology preset ${p.id}: "${id}" is a dimension, set it under dims`); }
+    for (const d of Object.keys(p.dims)) if (lib.psychology.get(d)?.kind !== 'dimension') out.push(`psychology preset ${p.id}: unknown dimension "${d}"`);
+  }
   for (const g of lib.organs.values()) for (const r of g.typicalFor) need(lib.races, r, `organ ${g.id}`, 'race');
   for (const s of lib.skeletons.values()) for (const r of s.typicalFor) need(lib.races, r, `skeleton ${s.id}`, 'race');
   for (const l of lib.manaLayouts.values()) {
