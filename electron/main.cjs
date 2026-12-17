@@ -353,6 +353,29 @@ function voiceLabDatasetJob(shas, standIns) {
     if (r.skipped.length) job.say(`${r.skipped.length} scenes were left out (too long or the helper could not plan them).`, 'warn');
   });
 }
+/** Voice Lab C5: one training run in the GPU queue's "voice training" phase. @param {string} id */
+function voiceTrainJob(id) {
+  return jobs.start('voice-training', async job => {
+    const userData = app.getPath('userData');
+    const train = require('./voice/train.cjs');
+    const s = settings.get();
+    const py = path.join(s.voiceLabRoot, 'venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+    job.setStage('Waiting for the graphics card…');
+    const queue = require('./comfy/gpuQueue.cjs').queue();
+    const r = await queue.run('train', () => train.run(userData, id, {
+      python: py, script: train.scriptPath(app), spawn: require('child_process').spawn, signal: job.signal,
+      onUpdate: run => {
+        job.progress = run.total ? run.step / run.total : 0;
+        const loss = run.loss.at(-1)?.[1];
+        job.setStage(run.status === 'running' ? (run.total ? `Training the voice: step ${run.step} of ${run.total}${loss != null ? ` (loss ${loss})` : ''}` : 'Loading the model for training…') : `Training ${run.status}`);
+      },
+    }));
+    job.result = r;
+    if (r.status === 'failed') throw new Error(r.error);
+    if (r.status === 'paused') job.say('Training paused. Resume it any time; it continues from the last checkpoint.');
+    if (r.status === 'done') job.say('Training finished. The voice is saved as an adapter; the next step tests it against the book.');
+  });
+}
 /** @param {string} topic @param {string} id @param {boolean} [youDecide] */
 function brainstormMergeJob(topic, id, youDecide = false) {
   const n = need();
@@ -1407,6 +1430,24 @@ const api = {
     if (r.canceled || !r.filePaths[0]) return settings.get().voiceLabRoot;
     return settings.set({ voiceLabRoot: r.filePaths[0] }).voiceLabRoot;
   },
+  // C5: training runs (a GPU-queue phase; pause saves a checkpoint, stop keeps the last one; both resume)
+  'voiceLab.runs': () => require('./voice/train.cjs').list(app.getPath('userData')),
+  'voiceLab.train': async (/** @type {string} */ datasetId, /** @type {any} */ o) => {
+    const userData = app.getPath('userData');
+    const s = settings.get();
+    const exec = (/** @type {string} */ c, /** @type {string[]} */ a) => new Promise(res => require('child_process').execFile(c, a, { timeout: 180000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (e, out) => res({ code: e ? 1 : 0, stdout: String(out || '') })));
+    const chk = await require('./voice/trainSetup.cjs').check({ root: s.voiceLabRoot, writerModel: s.writerBackend === 'koboldcpp' ? s.koboldModel : s.ollamaModel, exec });
+    if (!chk.ready || !chk.base) throw new Error(`The training tools are not ready: ${chk.steps.filter(x => !x.ok).map(x => x.label).join(', ')}. Use “Check training tools” for details.`);
+    const ds = require('./voice/pairs.cjs').listDatasets(userData).find((/** @type {any} */ d) => d.id === datasetId);
+    if (!ds) throw new Error('That training data is no longer there.');
+    const rank = [8, 16, 32, 64].includes(Number(o?.rank)) ? Number(o.rank) : 16;
+    const epochs = Math.min(3, Math.max(1, Number(o?.epochs) || 2));
+    const r = require('./voice/train.cjs').create(userData, { dataset: ds, base: chk.base, settings: { rank, epochs } });
+    return voiceTrainJob(r.id).snapshot();
+  },
+  'voiceLab.resume': (/** @type {string} */ id) => voiceTrainJob(String(id)).snapshot(),
+  'voiceLab.pause': (/** @type {string} */ id) => { require('./voice/train.cjs').pause(app.getPath('userData'), String(id)); return true; },
+  'voiceLab.removeRun': (/** @type {string} */ id) => require('./voice/train.cjs').remove(app.getPath('userData'), String(id)),
   // C3: how the author's chapters (or a pasted text) differ from the books; numbers only, nothing leaves the PC
   'voiceLab.report': (/** @type {string[]} */ shas, /** @type {{ rels?: string[], text?: string }} */ what) => {
     const userData = app.getPath('userData');

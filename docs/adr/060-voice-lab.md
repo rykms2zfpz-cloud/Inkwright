@@ -41,9 +41,16 @@ fine-tune the writer with a LoRA adapter, compare side by side, and save the res
   with CUDA and the GPU, Unsloth, llama.cpp's converter, and the base weights in `models/`, which must be the writer's
   own model (names compared without vendor prefix and quantisation suffix) and complete (each safetensors shard as
   long as its header says). Settings `voiceLabRoot` names the tools folder.
+- **Training runs (C5)**: `tools/voice-train/train.py` (Unsloth QLoRA, 4-bit base, rank 16 by default, 2 passes,
+  lr 2e-4, training length 4,096, loss on the scene only, checkpoints every 10 steps, offline: `HF_HUB_OFFLINE`,
+  `local_files_only`) prints one JSON event per line. `electron/voice/train.cjs` runs it as a child process: state in
+  `<userData>/voice-lab/runs/<id>/run.json`, other output in `train.log`. Pause = a PAUSE file (checkpoint, stop); Stop
+  kills the process and keeps the last checkpoint; both resume with `--resume`. Out of memory → one retry from the
+  checkpoint with half the training length. The GPU queue has a `train` phase that unloads Ollama, frees ComfyUI and
+  stops KoboldCpp first. The script ships next to the app (`extraResources`), because Python cannot read inside asar.
 - **Training base** (author, 17 Dec, E-C3 by "start the downloads"): the writer the author uses,
   TheDrummer/Rocinante-X-12B-v1 (Mistral Nemo 12B), its original safetensors as the base.
-- Later steps (QLoRA with Unsloth, evaluation, GGUF + `ollama create`,
+- Later steps (evaluation, GGUF + `ollama create`,
   the preset picker) follow C2–C8 of the plan.
 
 ## Consequences

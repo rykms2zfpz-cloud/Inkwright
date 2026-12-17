@@ -883,3 +883,5 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .voice-lab .vl-setup { list-style: none; padding-left: 0; }
 .voice-lab .vl-setup li.ok b { color: var(--ok, #2e7d32); }
 .voice-lab .vl-setup li.missing b { color: var(--warn, #b26a00); }
+.voice-lab .vl-run { border-top: 1px solid var(--line, #ddd); padding: 4px 0; }
+.voice-lab .vl-run progress { width: 220px; vertical-align: middle; }
