@@ -3,12 +3,13 @@
 // checks are advice: any can be dismissed, and a supernatural cause turns warnings into notes.
 import { useEffect, useMemo, useState } from 'react';
 import { call } from '../api.js';
+import Brainstorm from './Brainstorm.jsx';
 import { PSYCH_GROUPS, PSYCH_TEXT, applyPreset, completeness, dimReading, dismiss, findItems, restoreDismissed, setCause, setDim, setText, toggleItem } from '../psych.js';
 
 const BADGE = { clinical: 'clinical · rough description, not a diagnosis', 'research-trait': 'research', folk: 'folk idea', fiction: 'fiction type' };
 
-/** @param {{ d: any, edit: (patch: any) => void, lib: { items: any[], presets: any[] } }} props */
-export default function CastPsych({ d, edit, lib }) {
+/** @param {{ d: any, edit: (patch: any) => void, lib: { items: any[], presets: any[] }, ctx: any, saved: boolean }} props */
+export default function CastPsych({ d, edit, lib, ctx, saved }) {
   const p = d.psych || {};
   const byId = useMemo(() => new Map(lib.items.map(it => [it.id, it])), [lib]);
   const kindOf = (/** @type {string} */ id) => byId.get(id)?.kind;
@@ -17,10 +18,15 @@ export default function CastPsych({ d, edit, lib }) {
   const [q, setQ] = useState('');
   const [checks, setChecks] = useState(/** @type {any[] | null} */ (null));
   const [failed, setFailed] = useState('');
+  const [portrayal, setPortrayal] = useState('');
+  const [bs, setBs] = useState(/** @type {{ part: string, card: any } | null} */ (null));
 
   // live checks: a short pause after each change, like the stat preview
   useEffect(() => {
-    const t = setTimeout(() => call('cast.checkPsych', d).then(r => { setChecks(r.checks); setFailed(''); }).catch(e => setFailed(e.message)), 150);
+    const t = setTimeout(() => {
+      call('cast.checkPsych', d).then(r => { setChecks(r.checks); setFailed(''); }).catch(e => setFailed(e.message));
+      call('cast.portrayal', d).then(setPortrayal).catch(() => setPortrayal(''));
+    }, 150);
     return () => clearTimeout(t);
   }, [d]);
 
@@ -113,8 +119,25 @@ export default function CastPsych({ d, edit, lib }) {
 
       <section aria-label="Profile in your words">
         <h4>Profile</h4>
-        {PSYCH_TEXT.map(t => <label key={t.key}>{t.label}
-          <textarea rows={3} value={p.text?.[t.key] || ''} onChange={e => set(setText(p, t.key, e.target.value))} placeholder={t.hint} /></label>)}
+        {PSYCH_TEXT.map(t => <div key={t.key} className="psych-part">
+          <label>{t.label}
+            <textarea rows={3} value={p.text?.[t.key] || ''} onChange={e => set(setText(p, t.key, e.target.value))} placeholder={t.hint} /></label>
+          {!p.text?.[t.key]?.trim() && bs?.part !== t.key && <button className="link small" onClick={() => call('cast.brainstormCard', d, t.key).then(card => setBs({ part: t.key, card })).catch(e => ctx.notify(e.message, 'error'))}>Brainstorm this</button>}
+          {bs?.part === t.key && <div className="psych-brainstorm">
+            <Brainstorm ctx={ctx} card={bs.card} onActive={() => {}} onApply={v => { set(setText(p, t.key, v)); setBs(null); }} />
+            <button className="link small" onClick={() => setBs(null)}>Close the brainstorm</button>
+          </div>}
+        </div>)}
+      </section>
+
+      <section aria-label="What the writer gets">
+        <h4>What the writer gets</h4>
+        {portrayal ? <pre className="cast-block psych-card">{portrayal}</pre> : <p className="muted small">Nothing yet: pick types or write the profile.</p>}
+        <p className="muted small">This card goes into the scene prompt whenever {d.name} is in the scene (up to 250 tokens). Saving the sheet also puts the full profile into {d.name}&apos;s codex entry.</p>
+        <div className="row">
+          <button className="small" disabled={!saved || !portrayal} title={saved ? '' : 'Save the sheet first'} onClick={() => call('cast.seedBible', d.id).then(f => ctx.notify(f.length ? `Filled in the Story Bible: ${f.join(', ')}.` : 'Nothing to fill: those Story Bible fields already have text.', f.length ? 'ok' : undefined)).catch(e => ctx.notify(e.message, 'error'))}>Fill empty Story Bible fields</button>
+          <span className="muted small">Personality, voice, want, need, wound, never and arc, only where they are empty. Write “Want: …” lines in Core to fill want, need, wound and never.</span>
+        </div>
       </section>
     </div>
   );

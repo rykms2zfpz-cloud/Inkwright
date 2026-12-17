@@ -106,6 +106,10 @@ function syncCodex(novel, sheet, lib) {
   if (final.appearance !== mine.appearance) sheet.look = { ...(sheet.look || {}), description: final.appearance };
   entry.fromSheet = { ...(final.age !== undefined ? { age: final.age } : {}), appearance: final.appearance };
   entry.sheetId = sheet.id;
+  // Cast psychology (ADR 059, B5): a generated profile section and the writer's portrayal card; never the author's text
+  const psych = require('./psych.cjs');
+  const portrayal = psych.card(sheet, lib), profile = psych.profileMarkdown(sheet, lib);
+  if (portrayal) { entry.portrayal = portrayal; entry.psychology = profile; } else { delete entry.portrayal; delete entry.psychology; }
   entry.aliases = [...new Set([...(entry.aliases || []), ...(sheet.aliases || [])])];
   sheet.codexId = entry.id;
   novel.store(CODEX, entries);

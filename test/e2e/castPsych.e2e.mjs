@@ -3,10 +3,18 @@
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
+import { createRequire } from 'module';
 import { launch, tempNovel } from './app.mjs';
+const require = createRequire(import.meta.url);
+const planner = require('../../electron/core/planner.cjs');
 
 test('cast psychology: pick types, see live realism checks, keep one anyway, explain one by a curse, save', async () => {
   const dir = tempNovel();
+  // planning has started: the Story Bible has Kael with a voice the author wrote
+  const s = planner.fresh('Test', { spark: '' });
+  planner.upsert(s, 'characters', 'Kael', undefined, { role: 'protagonist', voice: 'Written by the author.' });
+  fs.mkdirSync(path.join(dir, '.margin'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.margin', 'setup.json'), JSON.stringify(s));
   const { app, page } = await launch({ novel: dir, width: 1500, height: 1000 });
   try {
     await page.locator('.nav').getByRole('button', { name: 'Cast', exact: true }).click();
@@ -47,6 +55,13 @@ test('cast psychology: pick types, see live realism checks, keep one anyway, exp
     await expect(aspd).toContainText('Explained by: a regression curse');
 
     await tab.getByLabel('Snapshot').fill('A boy who has already lived this life once.');
+    // B5: brainstorm offered only for empty parts; the writer's card follows the picks
+    await expect(tab.locator('.psych-part').filter({ hasText: 'Snapshot' }).getByRole('button', { name: 'Brainstorm this' })).toHaveCount(0);
+    await expect(tab.locator('.psych-part').filter({ hasText: 'Speech' }).getByRole('button', { name: 'Brainstorm this' })).toBeVisible();
+    await tab.getByLabel('Core').fill('Want: to undo the first life\nNever: abandons a child');
+    await expect(tab.locator('.psych-card')).toContainText('Antisocial personality disorder');
+    await expect(tab.locator('.psych-card')).toContainText('Never: abandons a child');
+    await expect(tab.getByRole('button', { name: 'Fill empty Story Bible fields' })).toBeDisabled();
     await expect(tab).toContainText(/[3-9] of 10 parts filled/);
     await view.getByRole('button', { name: 'Save', exact: true }).click();
     const file = path.join(dir, '.margin', 'inkwright', 'cast', 'kael.json');
@@ -56,5 +71,16 @@ test('cast psychology: pick types, see live realism checks, keep one anyway, exp
     expect(sheet.psych.dims['need-for-control']).toBe(75);
     expect(sheet.psych.cause).toEqual({ kind: 'supernatural', note: 'a regression curse' });
     expect(sheet.psych.text.snapshot).toMatch(/lived this life once/);
+    const entry = JSON.parse(fs.readFileSync(path.join(dir, '.margin', 'inkwright', 'codex.json'), 'utf8')).find(e => e.name === 'Kael');
+    expect(entry.portrayal).toMatch(/^Portrayal: /);
+    expect(entry.psychology).toMatch(/#### Snapshot/);
+
+    // fill the empty Story Bible fields: want and never come from Core, the author's voice stays
+    await tab.getByRole('button', { name: 'Fill empty Story Bible fields' }).click();
+    await expect(page.getByText(/Filled in the Story Bible: .*Want/)).toBeVisible();
+    const bible = JSON.parse(fs.readFileSync(path.join(dir, '.margin', 'setup.json'), 'utf8')).lists.characters.find(e => e.name === 'Kael');
+    expect(bible.fields.voice).toBe('Written by the author.');
+    expect(bible.fields.want).toBe('to undo the first life');
+    expect(bible.fields.never).toBe('abandons a child');
   } finally { await app.close(); }
 });

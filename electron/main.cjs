@@ -285,7 +285,8 @@ function topicFields(topic) {
 function brainstormJob(mode, o) {
   const n = need();
   return jobs.start('brainstorm', async job => {
-    const c = brainstormContext(n, o.topic);
+    // a Cast psychology brainstorm keeps its own history (psych-<id>) but reads the Blueprint's cast slice
+    const c = brainstormContext(n, String(o.topic).startsWith('psych-') ? 'cast' : o.topic);
     const d0 = mode === 'more' ? brainstorm.get(n, o.topic, o.id) : null;
     const q = { topic: o.topic, question: d0?.question || o.question, problem: d0?.problem || o.problem || '', premise: c.premise, decisions: c.decisions,
       wildness: o.wildness || d0?.wildness || 'bold', rejected: d0 ? brainstorm.rejectedMemory(d0) : [], direction: String(o.direction || '').trim().slice(0, 600),
@@ -843,6 +844,15 @@ const api = {
   'brainstorm.merge': (/** @type {string} */ topic, /** @type {string} */ id) => brainstormMergeJob(topic, id).snapshot(),
   'brainstorm.decide': (/** @type {string} */ topic, /** @type {string} */ id) => brainstormMergeJob(topic, id, true).snapshot(),
   'brainstorm.history': (/** @type {string} */ topic) => brainstorm.list(need(), topic),
+  // Outside the planner (Cast psychology, B5): the merged text goes back to the caller, nothing is sent to the planner
+  'brainstorm.done': (/** @type {string} */ topic, /** @type {string} */ id, /** @type {string} */ value) => {
+    const n = need();
+    const d = brainstorm.get(n, topic, id);
+    if (!d.merged) throw new Error('Merge the picked cards first.');
+    const v = String(value ?? d.merged.value).trim();
+    brainstorm.update(n, topic, id, { merged: { ...d.merged, value: v }, applied: new Date().toISOString() });
+    return v;
+  },
   'brainstorm.stats': () => brainstorm.stats(need()),
   'brainstorm.apply': (/** @type {string} */ topic, /** @type {string} */ id, /** @type {string | undefined} */ value) => {
     const n = need();
@@ -1216,6 +1226,18 @@ const api = {
   },
   // Cast psychology (ADR 059): advisory realism checks for one sheet, run on every change like blueprint.check
   'cast.checkPsych': (/** @type {any} */ sheet) => require('./builders/psych.cjs').checkPsych(sheet, templateLibrary()),
+  // B5: what the writer gets, the empty Story Bible fields the profile fills, and the question for "Brainstorm this"
+  'cast.portrayal': (/** @type {any} */ sheet) => require('./builders/psych.cjs').card(sheet, templateLibrary()),
+  'cast.seedBible': (/** @type {string} */ id) => {
+    const n = need();
+    const s = n.load('setup.json', null);
+    if (!s) throw new Error('Start planning first: the Story Bible is made there.');
+    const sheet = require('./builders/sheets.cjs').get(n, id);
+    const filled = require('./builders/psych.cjs').seedBible(s, sheet, templateLibrary(), planner);
+    if (filled.length) { s.reviewed = false; n.store('setup.json', s); planner.writeDocs(n, s); planner.syncRoadmap(n, s); }
+    return filled;
+  },
+  'cast.brainstormCard': (/** @type {any} */ sheet, /** @type {string} */ part) => require('./builders/psych.cjs').brainstormCard(sheet, templateLibrary(), String(part)),
   'cast.resolve': (/** @type {string} */ id, /** @type {number | null} */ chapter) => require('./builders/sheets.cjs').resolve(need(), id, chapter == null ? null : Number(chapter), templateLibrary()),
   'codex.list': () => require('./core/director.cjs').context(need()).codex,
   'codex.save': (/** @type {any} */ entry) => {

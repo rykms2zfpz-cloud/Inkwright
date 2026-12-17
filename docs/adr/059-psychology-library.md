@@ -34,6 +34,10 @@ say when a combination would not appear together in reality, without forbidding 
 - B4: the Cast view's Psychology tab runs the checks live, **on by default** (author, 17 Dec 2026). Archetype
   presets (`psych-presets.json`) link the wizard's hero and villain types to a starting psychology; applying one never
   overwrites what the author set.
+- B5: the profile reaches the writing. The writer gets a portrayal card (≤ 250 tokens) with each present character's
+  codex entry; the codex entry gets the full profile as a generated, read-only section; the Story Bible's `characters`
+  fields are filled from it only where empty and only when the author asks; "Brainstorm this" works per empty part
+  with its own history per character.
 
 ## Consequences
 - One evaluator serves both the wizard and the cast checks.
