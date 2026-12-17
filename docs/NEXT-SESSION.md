@@ -1,4 +1,4 @@
-# Next session: M15 PR 13 (Studio bridge in Inkwright) done; next PR 14 (sheet → MetaHuman). 1.5.0 released 17 Dec. Voice Lab open follow-up: a real training run on the author's books (in the app). (updated 2026-12-17)
+# Next session: M15 PR 14 (sheet → MetaHuman) done; next: see the skin colours in a render, then 14b. 1.5.0 released 17 Dec. (updated 2026-12-17)
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
@@ -24,9 +24,14 @@
   saved sheet (`apply_sheet`). Checked live: bridge ready 24 s after launch, the elf's 12 values applied in 9 s.
   Not in PR 13 (later): moving `studio/` to its own repo, the WebSocket (30020) and Studio → Inkwright edits
   (`poll_changes` is there, nothing calls it yet; 14b), passing the novel's sheet folder to Studio.
-- **Next:** M15 PR 14 (sheet → MetaHuman: real constraint names in `races.json` presets from the spike's
-  `sheet_to_metahuman.py`, face/skin/eyes maps, coverage outfit), then 14b (choices in Studio), parts.
-  Q10 (Story Bible heading scheme) is still open for M14b.
+- **M15 PR 14 done** (`electron/studio/metahuman.cjs`): `races.json` presets use the real MetaHuman constraint names
+  (schema checks them: `METAHUMAN_BODY`); Inkwright works out the body (preset scaled to the sheet, muscle/fat/sex
+  converted), skin and iris palette positions (`resources/studio/metahuman-colours.json`, made by
+  `studio/tools/colour_map.cjs` from palettes exported with `export_palettes.py`) and sends them; Studio sets them and
+  keeps the base layer on (`show_top_underwear`). The Look tab has skin/eyes/hair fields. Checked live: values set
+  and read back; **not yet seen in a render** (the preview kept pale skin for applied characters: textures not
+  synthesized in time; check with a longer wait or a build). Hair and face shapes: later.
+- **Next:** check the skin colour in a render, then 14b (choices in Studio), 15 (parts). Q10 is still open for M14b.
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =

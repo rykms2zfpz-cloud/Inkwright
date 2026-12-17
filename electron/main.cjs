@@ -1451,7 +1451,7 @@ const api = {
     const l = templateLibrary();
     const pick = (/** @type {Map<string, any>} */ m, /** @type {(x: any) => any} */ f) => [...m.values()].map(f).sort((a, b) => a.name.localeCompare(b.name));
     return {
-      races: pick(l.races, r => ({ id: r.id, name: r.name, family: r.family, statMods: r.statMods, presets: Object.fromEntries(['male', 'female'].map(x => [x, (({ heightCm, weightKg, build, muscle, bodyFat }) => ({ heightCm, weightKg, build, muscle, bodyFat }))(r.presets[x])])) })),
+      races: pick(l.races, r => ({ id: r.id, name: r.name, family: r.family, statMods: r.statMods, colours: { skin: r.look.skin, eyes: r.look.eyes, hair: r.look.hair }, presets: Object.fromEntries(['male', 'female'].map(x => [x, (({ heightCm, weightKg, build, muscle, bodyFat }) => ({ heightCm, weightKg, build, muscle, bodyFat }))(r.presets[x])])) })),
       overlays: pick(l.overlays, o => ({ id: o.id, name: o.name })),
       traits: pick(l.traits, t => ({ id: t.id, name: t.name, kind: t.kind, category: t.category, description: t.description })),
       outfits: pick(l.outfits, o => ({ id: o.id, name: o.name, removable: o.removable })),
@@ -1606,7 +1606,9 @@ const api = {
   'studio.apply': async (/** @type {string} */ id) => {
     const B = require('./studio/bridge.cjs');
     const sheet = require('./builders/sheets.cjs').get(need(), String(id));
-    return studioClient().call('apply_sheet', B.applyPayload(sheet, templateLibrary()), { timeoutMs: 180000 });
+    const payload = B.applyPayload(sheet, templateLibrary());
+    const r = await studioClient().call('apply_sheet', payload, { timeoutMs: 180000 });
+    return { ...r, notes: payload.metahuman.notes };
   },
   'voiceLab.datasets': () => require('./voice/pairs.cjs').listDatasets(app.getPath('userData')),
   'voiceLab.setupCheck': () => {

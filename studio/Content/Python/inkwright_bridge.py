@@ -34,10 +34,11 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
 
     @unreal.ufunction(static=True, params=[str], ret=str)
     def apply_sheet(payload):
-        """payload: {"sheet": <CharacterSheet>, "race": <Race template>, "asset": "/Game/Inkwright/Characters/<id>"}"""
+        """payload: {"sheet": <CharacterSheet>, "race": <Race template>, "asset": "/Game/Inkwright/Characters/<id>",
+        "metahuman": <values Inkwright worked out, PR 14>}"""
         try:
             req = json.loads(payload)
-            character, report = sheet_to_metahuman.apply(req['sheet'], req.get('race'), req.get('asset'))
+            character, report = sheet_to_metahuman.apply(req['sheet'], req.get('race'), req.get('asset'), req.get('metahuman'))
             _state['character'] = character
             _state['sheet'] = req['sheet']
             _state['last_values'] = sheet_to_metahuman.read_values(character)

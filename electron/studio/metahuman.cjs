@@ -1,0 +1,107 @@
+// Character sheet → MetaHuman values (M15 PR 14, ADR 050). Pure: Inkwright works the values out and Studio only sets
+// them, so the mapping is tested here without Unreal.
+// - Body: the base race's preset for the sex (constraint targets in cm, real MetaHuman names), scaled to the sheet's
+//   height and weight; the sheet's own body.metahuman values win. Muscle and body fat (0..1 on the sheet) become
+//   MetaHuman's Muscularity and Fat (about -2.7..2.7, 0 = average); the sex sets Masculine/Feminine.
+// - Skin and eyes: the sheet's look.skin / look.eyes word (or the race's first one) → a palette position from
+//   resources/studio/metahuman-colours.json. Words MetaHuman cannot paint are reported, and eyes get a tint.
+// - Coverage: the base clothing layer (MetaHuman's top underwear) is always on (HANDOFF-BUILDERS Part 0).
+const { METAHUMAN_BODY } = require('../builders/schemas.cjs');
+
+/** @type {{ skin: Record<string, { u: number, v: number, out?: boolean, rgb?: string }>, eyes: Record<string, { u: number, v: number, out?: boolean, rgb?: string }> }} */
+const COLOURS = require('../../resources/studio/metahuman-colours.json');
+
+// Spike day 2 (ADR 050): 0.25 body fat and 0.35 muscle are MetaHuman's average; one step of the sheet's 0..1 scale is
+// this many MetaHuman units. Tuned by eye in Studio.
+const FAT_AVG = 0.25, FAT_STEP = 8;
+const MUSCLE_AVG = 0.35, MUSCLE_STEP = 6;
+const SEX_AXIS = { female: 1.5, male: -1.5 };
+const LENGTHS = new Set(['Height', 'Inseam', 'Upper Arm Length', 'Lower Arm Length', 'Across Shoulder', 'Neck Length', 'Rise', 'Neck to Waist', 'Shoulder Height', 'Front Interscye Length', 'Shoulder to Apex', 'Bust Span']);
+
+const round = (/** @type {number} */ x, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
+const clamp = (/** @type {number} */ x, /** @type {number} */ lo, /** @type {number} */ hi) => Math.min(hi, Math.max(lo, x));
+
+/** The ancestry entry with the largest share (the Cast view's base body). @param {any} sheet */
+function baseRace(sheet) {
+  const a = Array.isArray(sheet.ancestry) ? sheet.ancestry : [];
+  let best = a[0];
+  for (const x of a) if ((x.share || 0) > (best.share || 0)) best = x;
+  return best?.race || null;
+}
+
+/**
+ * Body constraint targets by real MetaHuman name. @param {any} sheet @param {any} race (template, or null)
+ * @returns {Record<string, number>}
+ */
+function bodyConstraints(sheet, race) {
+  const body = sheet.body || {};
+  const preset = race?.presets?.[sheet.sex === 'male' ? 'male' : 'female'] || null;
+  /** @type {Record<string, number>} */ const out = {};
+  if (preset) {
+    const hr = body.heightCm && preset.heightCm ? body.heightCm / preset.heightCm : 1;
+    const wr = body.weightKg && preset.weightKg ? body.weightKg / preset.weightKg : hr ** 3;
+    // A taller body scales every length; circumferences follow the weight for that height (∝ √(weight / height)).
+    for (const [k, v] of Object.entries(/** @type {Record<string, number>} */ (preset.metahuman || {})))
+      out[k] = round(k === 'Height' ? (body.heightCm || v) : LENGTHS.has(k) ? v * hr : v * Math.sqrt(wr / hr), 1);
+  } else if (body.heightCm) out.Height = body.heightCm;
+  const muscle = body.muscle ?? preset?.muscle, fat = body.bodyFat ?? preset?.bodyFat;
+  if (typeof muscle === 'number') out.Muscularity = round(clamp((muscle - MUSCLE_AVG) * MUSCLE_STEP, -2.3, 2.3));
+  if (typeof fat === 'number') out.Fat = round(clamp((fat - FAT_AVG) * FAT_STEP, -2.7, 2.7));
+  const axis = /** @type {Record<string, number>} */ (SEX_AXIS)[sheet.sex];
+  if (axis !== undefined) out['Masculine/Feminine'] = axis;
+  for (const [k, v] of Object.entries(/** @type {Record<string, number>} */ (body.metahuman || {})))
+    if (METAHUMAN_BODY.includes(k) && typeof v === 'number') out[k] = v;
+  return out;
+}
+
+/** sRGB hex → linear 0..1, brightest channel 1 (an iris tint). @param {string} hex */
+function tintOf(hex) {
+  const c = [1, 3, 5].map(i => { const s = parseInt(hex.slice(i, i + 2), 16) / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+  const m = Math.max(...c, 1e-6);
+  return { r: round(c[0] / m, 3), g: round(c[1] / m, 3), b: round(c[2] / m, 3) };
+}
+
+/**
+ * The colour word to use: the sheet's own, else the race's first that MetaHuman knows. @param {string | undefined} own
+ * @param {string[] | undefined} raceWords @param {Record<string, unknown>} known
+ */
+function pickWord(own, raceWords, known) {
+  const w = String(own || '').trim().toLowerCase();
+  if (w) return w;
+  return (raceWords || []).map(x => x.toLowerCase()).find(x => x in known) || '';
+}
+
+/**
+ * Everything Studio sets for one character. @param {any} sheet @param {{ races: Map<string, any> }} lib
+ * @returns {{ constraints: Record<string, number>, skin: { u: number, v: number } | null, iris: { u: number, v: number, tint?: { r: number, g: number, b: number } } | null,
+ *   coverage: true, notes: string[] }}
+ */
+function toMetaHuman(sheet, lib) {
+  const id = baseRace(sheet);
+  const race = id ? lib.races.get(id) ?? null : null;
+  /** @type {string[]} */ const notes = [];
+  if (id && !race) notes.push(`The race "${id}" is not in the library, so the body is MetaHuman's average.`);
+  if (race?.render?.metahuman === 'custom-body' || race?.render?.metahuman === 'not-supported')
+    notes.push(`${race.name} bodies are not humanoid enough for MetaHuman alone; Studio shows the nearest humanoid body.`);
+  const look = sheet.look || {};
+
+  const skinWord = pickWord(look.skin, race?.look?.skin, COLOURS.skin);
+  const s = skinWord ? COLOURS.skin[skinWord] : undefined;
+  if (skinWord && !s) notes.push(`Skin "${skinWord}" is not a colour Studio knows yet; it keeps the default tone.`);
+  if (s?.out) notes.push(`MetaHuman paints human skin tones only: "${skinWord}" skin needs a material layer (a later step), so Studio uses the nearest tone.`);
+
+  const eyeWord = pickWord(look.eyes, race?.look?.eyes, COLOURS.eyes);
+  const e = eyeWord ? COLOURS.eyes[eyeWord] : undefined;
+  if (eyeWord && !e) notes.push(`Eyes "${eyeWord}" are not a colour Studio knows yet; they keep the default.`);
+  if (look.hair) notes.push('Hair comes in a later step (MetaHuman hair needs groom assets).');
+
+  return {
+    constraints: bodyConstraints(sheet, race),
+    skin: s ? { u: s.u, v: s.v } : null,
+    iris: e ? { u: e.u, v: e.v, ...(e.out && e.rgb ? { tint: tintOf(e.rgb) } : {}) } : null,
+    coverage: true,
+    notes,
+  };
+}
+
+module.exports = { toMetaHuman, bodyConstraints, baseRace, pickWord, tintOf, COLOURS, FAT_AVG, MUSCLE_AVG };

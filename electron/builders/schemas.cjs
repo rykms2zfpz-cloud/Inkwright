@@ -92,8 +92,18 @@ const TraitsFile = z.strictObject({
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
- * One body preset. `metahuman` holds MetaHuman body-constraint targets (centimetres, by constraint name as the
- * MetaHuman Creator Python API lists them; checked on build day, ADR 050). `makehuman` holds modifier values for the
+ * MetaHuman Creator's body constraints (UE 5.9, read from get_body_constraints in the spike, ADR 050). Lengths and
+ * circumferences are centimetres; Fat, Muscularity and Masculine/Feminine are about -2.7..2.7 with 0 = average.
+ */
+const METAHUMAN_BODY = ['Height', 'Chest', 'Bust Span', 'Underbust', 'Waist', 'Rise', 'Inseam', 'Hip', 'High Hip',
+  'Neck Base', 'Neck', 'Thigh', 'Knee', 'Calf', 'Front Interscye Length', 'Upper Arm Length', 'Lower Arm Length', 'Bicep',
+  'Elbow', 'Wrist', 'Neck to Waist', 'Across Shoulder', 'Shoulder Height', 'Shoulder to Apex', 'Neck Length', 'Forearm',
+  'Hand Circumference', 'Fat', 'Muscularity', 'Masculine/Feminine'];
+const MetaHumanName = z.string().refine(k => METAHUMAN_BODY.includes(k), { error: iss => `"${String(iss.input)}" is not a MetaHuman body constraint` });
+
+/**
+ * One body preset. `metahuman` holds MetaHuman body-constraint targets by their real names (METAHUMAN_BODY); muscle
+ * and fat come from `muscle` and `bodyFat`, so presets leave Fat and Muscularity out. `makehuman` holds modifier values for the
  * three.js fallback (MakeHuman modifier names, -1…1 or 0…1).
  */
 const BodyPreset = z.strictObject({
@@ -113,7 +123,7 @@ const BodyPreset = z.strictObject({
     footSize: z.number().positive().default(1),
   }),
   face: z.array(Text).default([]),
-  metahuman: z.record(z.string(), z.number()).default({}),
+  metahuman: z.record(MetaHumanName, z.number()).default({}),
   makehuman: z.record(z.string(), z.number()).default({}),
 });
 
@@ -800,6 +810,7 @@ const TEMPLATE_KINDS = {
 };
 
 module.exports = {
+  METAHUMAN_BODY,
   SetupId, StoryItem, StoryStep, StoryRule, Cond, StoryItemsFile, StoryStepsFile, StoryRulesFile, Blueprint,
   STORY_ITEM_KINDS, STORY_FILE_KINDS,
   SCHEMA_VERSION, STAT_IDS, PART_SLOTS, Id, StatId, StatMap, Effect,
