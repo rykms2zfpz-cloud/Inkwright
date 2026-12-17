@@ -420,6 +420,48 @@ function voiceEvalJob(id) {
     job.say(verdict.summary);
   });
 }
+/** Voice Lab C7: converts an accepted run's adapter and saves it as a preset voice. @param {string} id @param {string} name */
+function voicePresetJob(id, name) {
+  return jobs.start('voice-lab', async job => {
+    const userData = app.getPath('userData');
+    const tr = require('./voice/train.cjs');
+    const ev = require('./voice/evaluate.cjs');
+    const preset = require('./voice/preset.cjs');
+    const run = tr.load(userData, id);
+    if (!run?.adapter || run.status !== 'done') throw new Error('Train the voice to the end first.');
+    const runDir = path.join(tr.runsDir(userData), run.id);
+    if (ev.loadReview(runDir).accepted !== true) throw new Error('Accept the voice in the side-by-side review first.');
+    const evaluation = ev.loadEval(runDir);
+    const meta = require('./voice/pairs.cjs').listDatasets(userData).find((/** @type {any} */ d) => d.id === run.dataset.id);
+    const books = (meta?.books || []).map((/** @type {any} */ b) => ({ title: b.title, author: b.author, sha256: b.sha256 }));
+    const title = name.trim() || `${books[0]?.title || 'Voice'} — ${run.base.name}`;
+    const slug = preset.freeSlug(userData, title);
+    const s = settings.get();
+    const py = path.join(s.voiceLabRoot, 'venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+    job.setStage('Converting the voice for Ollama and KoboldCpp…');
+    const gguf = await preset.convert({ python: py, llamaCpp: path.join(s.voiceLabRoot, 'llama.cpp'), base: run.base.dir, adapter: run.adapter,
+      out: path.join(preset.voicesDir(userData), slug, 'adapter.gguf'), spawn: require('child_process').spawn, logFile: path.join(runDir, 'train.log'), signal: job.signal });
+    const ollama = require('./ai/providers/ollama.cjs');
+    const installed = (await ollama.tags(s.ollamaHost)).map(m => m.name);
+    const from = preset.ollamaBaseFor(run.base.name, installed, s.ollamaModel);
+    /** @type {string | null} */
+    let ollamaModel = null;
+    const notes = [];
+    // only when the writer runs in Ollama: a refused attempt would leave the upload in the author's Ollama
+    if (from && s.writerBackend !== 'koboldcpp') {
+      try { ollamaModel = await preset.ollamaCreate({ host: s.ollamaHost, name: `inkwright-voice-${slug}`, from, file: gguf.file, sha256: gguf.sha256, request: ollama.request, signal: job.signal, onStage: m => job.setStage(m) }); }
+      catch (e) { if (job.signal.aborted) throw e; notes.push(`Ollama: ${/** @type {Error} */ (e).message}`); }
+    } else if (!from) notes.push(`Ollama has no model for ${run.base.name}, so the voice is not in Ollama.`);
+    const { modelKey } = require('./voice/trainSetup.cjs');
+    const koboldModel = s.koboldModel && modelKey(s.koboldModel) === modelKey(run.base.name) ? s.koboldModel : null;
+    if (!koboldModel) notes.push(`KoboldCpp’s model is not ${run.base.name}, so the voice can’t be used with KoboldCpp yet.`);
+    const summary = (/** @type {any} */ x) => x && { delta: x.delta, ppl: x.ppl, judge: x.judge, overlapFails: x.overlapFails };
+    job.result = preset.save(userData, { slug, name: title, books, baseModel: run.base.name,
+      adapter: { path: gguf.file, sha256: gguf.sha256, rank: run.settings.rank, epochs: run.settings.epochs }, ollamaModel, koboldModel,
+      sceneTypes: Object.keys(evaluation?.voice?.byType || {}), metrics: { baseline: summary(ev.loadBaseline(run.dataset.dir)), final: summary(evaluation?.voice) }, runId: run.id });
+    job.say(`Saved the preset voice “${title}”.${notes.length ? ` ${notes.join(' ')}` : ''}`, notes.length ? 'warn' : 'info');
+  });
+}
 /** @param {string} topic @param {string} id @param {boolean} [youDecide] */
 function brainstormMergeJob(topic, id, youDecide = false) {
   const n = need();
@@ -1510,6 +1552,16 @@ const api = {
     if (!run) throw new Error('That training run is no longer there.');
     const mark = change?.mark === 'good' || change?.mark === 'not-yet' ? change.mark : null;
     return require('./voice/evaluate.cjs').review(path.join(tr.runsDir(app.getPath('userData')), run.id), { ...(change?.id ? { id: String(change.id), mark } : {}), ...(change && 'accepted' in change ? { accepted: change.accepted === null ? null : !!change.accepted } : {}) });
+  },
+  // C7: an accepted voice becomes a preset (GGUF adapter, Ollama model, KoboldCpp --lora)
+  'voiceLab.savePreset': (/** @type {string} */ id, /** @type {{ name?: string }} */ o) => voicePresetJob(String(id), String(o?.name || '')).snapshot(),
+  'voiceLab.presets': () => { const s = settings.get(); return require('./voice/preset.cjs').list(app.getPath('userData'), s.writerBackend === 'koboldcpp' ? s.koboldModel : s.ollamaModel); },
+  'voiceLab.removePreset': async (/** @type {string} */ slug) => {
+    const preset = require('./voice/preset.cjs');
+    const v = preset.remove(app.getPath('userData'), String(slug));
+    if (v?.ollamaModel) await preset.ollamaDelete(settings.get().ollamaHost, v.ollamaModel);
+    const s = settings.get();
+    return preset.list(app.getPath('userData'), s.writerBackend === 'koboldcpp' ? s.koboldModel : s.ollamaModel);
   },
   'voiceLab.removeRun': (/** @type {string} */ id) => require('./voice/train.cjs').remove(app.getPath('userData'), String(id)),
   // C3: how the author's chapters (or a pasted text) differ from the books; numbers only, nothing leaves the PC

@@ -108,7 +108,6 @@ function runOnce(userData, id, deps) {
       settled = true;
       out.end(); err.end();
       deps.signal?.removeEventListener('abort', kill);
-      log.end();
       run.status = deps.signal?.aborted ? 'stopped' : last?.event === 'done' ? 'done' : last?.event === 'paused' ? 'paused'
         : last?.event === 'error' && last.code === 'OOM' ? 'oom' : 'failed';
       if (spawnError) run.error = spawnError;
@@ -116,7 +115,7 @@ function runOnce(userData, id, deps) {
       try { fs.rmSync(path.join(dir, 'PAUSE'), { force: true }); } catch { /* none */ }
       save(userData, run);
       deps.onUpdate?.(run);
-      resolve(run);
+      log.end(() => resolve(run));   // after the log is on disk
     };
     child.on('error', e => finish(null, `The trainer could not start: ${e.message}`));
     child.on('close', code => finish(code));

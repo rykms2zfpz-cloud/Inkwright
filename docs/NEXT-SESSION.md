@@ -1,4 +1,4 @@
-# Next session: Part C, Voice Lab: C1–C6 done, next C7 (GGUF conversion + `ollama create` + preset store + KoboldCpp `--lora`). Training tools and base weights are downloaded to E:\Inkwright-VoiceLab (check tools.log). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
+# Next session: Part C, Voice Lab: C1–C7 done, next C8 (preset picker in the Story Bible voice section + writer switch + fallback + export reminder). Training tools and base weights are downloaded to E:\Inkwright-VoiceLab (check tools.log). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -180,6 +180,14 @@
   per pass including the model load; perplexity of the original 1.73 → 1.40. The tokenizer warns about an "incorrect
   regex pattern" (`fix_mistral_regex`); checked: for Rocinante-X-12B-v1 both give identical tokens on varied text
   (quotes, contractions, numbers, accents, CJK, whitespace), so the flag is not needed.
+- **Done: PR C7** (ADR 060): `electron/voice/preset.cjs` (`convert`, `ollamaCreate` + `uploadBlob` over the HTTP API,
+  `ollamaDelete` (inkwright-voice-* only), `ollamaBaseFor`, `save`/`list` with `ready` and `matches`, `remove`),
+  `koboldRun` `args`/`ensure` take `lora` (restart when the voice changes; `KOBOLD_LORA` when the file is missing), job
+  `voiceLab.savePreset` (needs the review accepted), IPC `voiceLab.presets` / `voiceLab.removePreset`; Preset voices
+  list in the Voice Lab. Smoke-tested 2026-12-17 with the C5 test adapter: conversion 6 s (114 MB GGUF); KoboldCpp
+  1.x with `--lora` on port 5077 loaded it and wrote a sentence; **Ollama 0.40.22 refuses adapters** (tested on a
+  temporary Ollama on port 11499 with its own store, deleted after; the author's Ollama untouched). For C8: the writer
+  switch is KoboldCpp `--lora`; an Ollama voice needs a merged + quantised model (follow-up, needs `llama-quantize`).
 - Author 2026-12-17: "start the downloads now" = approval for E-C2 (training stack) and E-C3 (tune the writer in use).
   In `E:\Inkwright-VoiceLab\` (outside the repo, not in AppData because of the MSIX sandbox): `venv` (Python 3.10,
   PyTorch cu128, Unsloth, triton-windows, gguf; log `tools.log`), `llama.cpp` (shallow clone, for

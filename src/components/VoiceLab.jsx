@@ -67,11 +67,14 @@ export default function VoiceLab({ ctx }) {
   const [epochs, setEpochs] = useState(2);
   const [evals, setEvals] = useState({});
   const [reviewing, setReviewing] = useState(null);
+  const [presets, setPresets] = useState([]);
+  const [presetName, setPresetName] = useState('');
+  const loadPresets = () => call('voiceLab.presets').then(setPresets).catch(() => {});
   const err = e => notify(e.message, 'error');
   const loadScenes = list => Promise.all(list.map(b => call('voiceLab.scenes', b.sha256).then(s => [b.sha256, s]))).then(x => setScenes(Object.fromEntries(x)));
   const refresh = () => call('voiceLab.books').then(l => { setBooks(l); loadScenes(l); }).catch(err);
-  useEffect(() => { refresh(); call('voiceLab.sceneTypes').then(setTypes).catch(() => {}); call('voiceLab.datasets').then(setDatasets).catch(() => {}); call('voiceLab.runs').then(l => { setRuns(l); loadEvals(l); }).catch(() => {}); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (job?.kind === 'voice-lab' && job.status !== 'running') { if (job.status === 'error') notify(job.error, 'error'); refresh(); call('voiceLab.datasets').then(setDatasets).catch(() => {}); } }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { refresh(); call('voiceLab.sceneTypes').then(setTypes).catch(() => {}); call('voiceLab.datasets').then(setDatasets).catch(() => {}); call('voiceLab.runs').then(l => { setRuns(l); loadEvals(l); }).catch(() => {}); loadPresets(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (job?.kind === 'voice-lab' && job.status !== 'running') { if (job.status === 'error') notify(job.error, 'error'); refresh(); loadPresets(); call('voiceLab.runs').then(l => { setRuns(l); loadEvals(l); }).catch(() => {}); call('voiceLab.datasets').then(setDatasets).catch(() => {}); } }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // training: the runs list follows the job (its stage changes every step)
   useEffect(() => {
@@ -194,6 +197,10 @@ export default function VoiceLab({ ctx }) {
                       {e && <button onClick={() => setReviewing(reviewing === r.id ? null : r.id)}>Review side by side</button>}
                       {rv?.accepted === true && <b>Accepted</b>}{rv?.accepted === false && <b>Rejected</b>}
                     </div>
+                    {rv?.accepted === true && !presets.some(p => p.runId === r.id) && <div className="row">
+                      <input value={presetName} onChange={e => setPresetName(e.target.value)} placeholder="Name (default: book title — model)" aria-label="Preset voice name" />
+                      <button className="primary" disabled={busy} onClick={() => call('voiceLab.savePreset', r.id, { name: presetName }).then(() => setPresetName('')).catch(err)}>Save as preset voice</button>
+                    </div>}
                     {e && <>
                       <p>{e.verdict.summary}</p>
                       <ul className="vl-setup">{e.verdict.checks.map(c => <li key={c.id} className={c.ok ? 'ok' : 'missing'}><b>{c.ok ? '✓' : '✗'}</b> {c.text}</li>)}</ul>
@@ -208,6 +215,25 @@ export default function VoiceLab({ ctx }) {
             );
           })}
           {training && <p className="muted small"><span className="spinner" /> {job.stage} <button onClick={() => call('job.cancel')}>Stop</button> (Stop keeps the last checkpoint.)</p>}
+        </div>}
+
+        {presets.length > 0 && <div className="vl-presets" aria-label="Preset voices">
+          <h3>Preset voices</h3>
+          {presets.map(p => (
+            <div key={p.id} className="vl-run small">
+              <div className="row"><b>{p.name}</b><span className="grow" />
+                <button className="icon" aria-label={`Remove preset ${p.name}`} onClick={() => confirm(`Remove the preset voice “${p.name}”? Its Ollama model is removed too.`) && call('voiceLab.removePreset', p.id).then(setPresets).catch(err)}>×</button></div>
+              <span className="muted">{p.books.map(b => b.title).join(', ')} · {p.baseModel} · rank {p.adapter.rank}</span>
+              <ul className="vl-setup">
+                <li className={p.ollamaModel ? 'ok' : 'missing'}><b>{p.ollamaModel ? '✓' : '✗'} Ollama:</b> {p.ollamaModel || 'not saved there'}</li>
+                <li className={p.koboldModel ? 'ok' : 'missing'}><b>{p.koboldModel ? '✓' : '✗'} KoboldCpp:</b> {p.koboldModel ? 'loads it with --lora' : 'its model is a different one'}</li>
+                {!p.ready && <li className="missing"><b>✗</b> The adapter file is missing on this PC.</li>}
+                {!p.matches && <li className="missing"><b>✗</b> Needs retraining: your writer now uses a different model.</li>}
+              </ul>
+              {p.metrics?.final && p.metrics?.baseline && <span className="muted">Word-habit distance {p.metrics.baseline.delta} → {p.metrics.final.delta}{p.metrics.final.judge != null ? ` · judge ${Math.round(p.metrics.final.judge * 100)} %` : ''}</span>}
+            </div>
+          ))}
+          <p className="small muted">Picking a preset voice for your novel comes next (Story Bible › Voice).</p>
         </div>}
 
         <h3>Training tools</h3>

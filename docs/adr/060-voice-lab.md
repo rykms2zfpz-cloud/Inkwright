@@ -58,6 +58,14 @@ fine-tune the writer with a LoRA adapter, compare side by side, and save the res
   repeating one tried; the author starts each, so no hours of GPU time are spent unasked. The side-by-side review shows
   the book and the voice (or the writer without it) per scene kind; good / not yet per scene and accept / reject are
   stored in the run's `review.json`.
+- **Preset voices (C7)**: an accepted run is converted with llama.cpp's `convert_lora_to_gguf.py` (run with `-s`, not
+  `-I`: it imports modules from its own folder) to `<userData>/voice-lab/voices/<slug>/adapter.gguf` (f16) and saved
+  as `voices/<slug>.json` (HANDOFF C.2 step 10, plus `koboldModel` and `runId`). **KoboldCpp** loads it with `--lora`
+  next to the writer's GGUF (checked on the author's PC: loads and writes). **Ollama**: the plan's `FROM` + `ADAPTER`
+  route is refused by Ollama 0.40 ("LoRA adapters are no longer supported", checked 2026-12-17 on a temporary Ollama),
+  so it is tried only when the writer runs in Ollama and reports that plainly; an Ollama voice would need the adapter
+  merged into the base and re-quantised (llama.cpp's `llama-quantize`, not installed; asks first). Deleting a preset
+  removes its adapter, and its Ollama model only if the name starts with `inkwright-voice-`.
 - **Training base** (author, 17 Dec, E-C3 by "start the downloads"): the writer the author uses,
   TheDrummer/Rocinante-X-12B-v1 (Mistral Nemo 12B), its original safetensors as the base.
 - Later steps (GGUF + `ollama create`,
