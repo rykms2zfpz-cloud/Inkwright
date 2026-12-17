@@ -1,4 +1,4 @@
-# Next session: Part B, cast psychology (B3, fiction types and cast checks). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
+# Next session: Part B, cast psychology (B4, the Psychology tab). The Story Setup Wizard (A1–A16) is done. Then Voice Lab; Studio when Unreal is installed. 1.4.2 not released yet (updated 2026-12-17)
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
@@ -114,8 +114,17 @@
 - **Done: PR B2**: 33 clinical conditions in `psychology.json` (10 personality disorders + 23 others from the B.3
   seed list), each with onset, sources (DSM-5-TR / ICD-11, NIMH/NHS titles), strengths, misconceptions and a
   `portrayalNotes` line; AI snippet says "rough description, not a diagnosis". Age checks: antisocial PD warns under
-  18, conduct disorder informs at 18+. Generator in the scratchpad was throwaway. **Next: B3** (fiction types,
-  `psych-rules.json`, `cast.checkPsych`). B3 must add the `psych.*` facts to `setupRules` `KNOWN` (dev warns otherwise).
+  18, conduct disorder informs at 18+. Generator in the scratchpad was throwaway.
+- **Done: PR B3**: 24 fiction types in `psychology.json` (the 14 -dere types plus chuunibyou, genki, ojou-sama,
+  onee-san, cold and arrogant young master, battle maniac, smiling villain, hidden-power slacker, OP-but-humble MC),
+  each with real analogues and what fiction exaggerates. `resources/templates/psych-rules.json` (kind
+  `psych-rules`): 6 cues (regex phrases found in the author's profile text, e.g. "cured after one talk") and 8
+  cross-item rules. Sheets get a loose `psych` block (`ids`, `dims` 0–100, `cause` natural/supernatural + note,
+  `text` profile parts, `dismissed`); old sheets stay valid. `electron/builders/psych.cjs` `checkPsych` (IPC
+  `cast.checkPsych`): item conflicts (ids `<item>#<n>`) + rules, dismissed skipped, warn first, a supernatural
+  cause turns everything into info "explained by" the note. `setupRules` knows the psych facts (`known()`).
+  Antisocial PD with high affective empathy is info, not warn (ASPD is not psychopathy; psychopathy still warns).
+  **Next: B4** (Psychology tab; `cast.library` must expose the psychology items; ask E-B2: checks on by default?).
 - **Done: PR A16** (ADR 058): the author's own templates, **shared by all novels** in
   `<userData>/story-setup/templates.json` (author's answer to Q4: templates shared, decisions per novel).
   `storySetup.cjs` `loadUser` / `withUser` / `saveUser` / `removeUser`; "Save as my template", "Update my template"

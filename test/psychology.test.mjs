@@ -21,7 +21,6 @@ test('part 1 is complete: OCEAN + honesty-humility + story dimensions, Dark Tetr
   assert.deepEqual(ids('attachment').sort(), ['anxious-preoccupied', 'dismissive-avoidant', 'fearful-avoidant', 'secure']);
   assert.equal(ids('defence').length, 9);
   assert.deepEqual(ids('stress').sort(), ['fawn', 'fight', 'flight', 'freeze']);
-  assert.equal(ids('fiction').length, 0, 'fiction types come in B3');
 });
 
 // PR B2: clinical conditions, rough plain-English descriptions with sources and respectful-portrayal notes.

@@ -82,6 +82,10 @@ function index(byKind) {
     hooks: map(one('hooks').flatMap(f => f.hooks), 'hook'),
     outfits: map(one('outfits').flatMap(f => f.outfits), 'outfit'),
     psychology: map(one('psychology').flatMap(f => f.items), 'psychology item'),
+    psychRules: {
+      cues: map(one('psych-rules').flatMap(f => f.cues), 'psychology cue'),
+      rules: map(one('psych-rules').flatMap(f => f.rules), 'psychology rule'),
+    },
   };
   const problems = [...dupes, ...crossCheck(lib)];
   if (problems.length) throw new Error(`Template library has ${problems.length} problem(s):\n- ${problems.join('\n- ')}`);
@@ -107,6 +111,30 @@ function psychCheck(psy) {
     if (p.kind !== 'fiction' && p.realism === 'fiction') out.push(`${w}: only fiction types have realism "fiction"`);
     if (p.evidence === 'research' && !p.sources.length) out.push(`${w}: research needs a source`);
     for (const c of p.conflicts) for (const f of facts(c.when)) if (!/^(psych\.|age$|cause$)/.test(f)) out.push(`${w}: a check may only use psych facts, age and cause, not "${f}"`);
+  }
+  return out;
+}
+
+/**
+ * Cross-item psychology rules (B3): facts are psych facts only, every id a rule names in `psych.ids` exists, every cue
+ * it names exists, and every cue pattern is a working regular expression.
+ * @param {{ cues: Map<string, any>, rules: Map<string, any> }} pr @param {Map<string, any>} psy @returns {string[]}
+ */
+function psychRulesCheck(pr, psy) {
+  /** @type {string[]} */
+  const out = [];
+  /** @param {any} c @returns {any[]} */
+  const leaves = c => (c.all || c.any) ? (c.all || c.any).flatMap(leaves) : c.not ? leaves(c.not) : [c];
+  const vals = (/** @type {any} */ v) => (Array.isArray(v) ? v : [v]);
+  for (const c of pr.cues.values()) for (const p of c.patterns) { try { new RegExp(p, 'i'); } catch { out.push(`psychology cue ${c.id}: "${p}" is not a valid pattern`); } }
+  for (const r of pr.rules.values()) {
+    const w = `psychology rule ${r.id}`;
+    for (const l of leaves(r.when)) {
+      if (!/^(psych\.|age$|cause$)/.test(l.fact)) out.push(`${w}: a check may only use psych facts, age and cause, not "${l.fact}"`);
+      if (l.fact === 'psych.ids') for (const v of vals(l.value)) if (!psy.has(v)) out.push(`${w}: unknown psychology item "${v}"`);
+      if (l.fact === 'psych.cues') for (const v of vals(l.value)) if (!pr.cues.has(v)) out.push(`${w}: unknown cue "${v}"`);
+      if (l.fact.startsWith('psych.dims.') && psy.get(l.fact.slice(11))?.kind !== 'dimension') out.push(`${w}: unknown dimension "${l.fact.slice(11)}"`);
+    }
   }
   return out;
 }
@@ -140,6 +168,7 @@ function crossCheck(lib) {
   }
   for (const t of lib.traits.values()) for (const c of t.conflictsWith) need(lib.traits, c, `trait ${t.id}`, 'trait');
   out.push(...psychCheck(lib.psychology));
+  if (lib.psychRules) out.push(...psychRulesCheck(lib.psychRules, lib.psychology));
   for (const g of lib.organs.values()) for (const r of g.typicalFor) need(lib.races, r, `organ ${g.id}`, 'race');
   for (const s of lib.skeletons.values()) for (const r of s.typicalFor) need(lib.races, r, `skeleton ${s.id}`, 'race');
   for (const l of lib.manaLayouts.values()) {
