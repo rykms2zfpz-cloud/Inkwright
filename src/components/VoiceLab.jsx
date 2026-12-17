@@ -57,11 +57,15 @@ export default function VoiceLab({ ctx }) {
   const [source, setSource] = useState('chapters');
   const [paste, setPaste] = useState('');
   const [report, setReport] = useState(null);
+  const [setup, setSetup] = useState(null);
+  const [checking, setChecking] = useState(false);
+  const [datasets, setDatasets] = useState([]);
+  const [standIns, setStandIns] = useState(false);
   const err = e => notify(e.message, 'error');
   const loadScenes = list => Promise.all(list.map(b => call('voiceLab.scenes', b.sha256).then(s => [b.sha256, s]))).then(x => setScenes(Object.fromEntries(x)));
   const refresh = () => call('voiceLab.books').then(l => { setBooks(l); loadScenes(l); }).catch(err);
-  useEffect(() => { refresh(); call('voiceLab.sceneTypes').then(setTypes).catch(() => {}); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (job?.kind === 'voice-lab' && job.status !== 'running') { if (job.status === 'error') notify(job.error, 'error'); refresh(); } }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { refresh(); call('voiceLab.sceneTypes').then(setTypes).catch(() => {}); call('voiceLab.datasets').then(setDatasets).catch(() => {}); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (job?.kind === 'voice-lab' && job.status !== 'running') { if (job.status === 'error') notify(job.error, 'error'); refresh(); call('voiceLab.datasets').then(setDatasets).catch(() => {}); } }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const running = job?.kind === 'voice-lab' && job.status === 'running';
   const busy = job?.status === 'running';
@@ -75,6 +79,9 @@ export default function VoiceLab({ ctx }) {
     if (r.added.length) notify(`Added ${r.added.map(b => `“${b.title}”`).join(', ')}.`);
     refresh();
   };
+  const checkSetup = () => { setChecking(true); call('voiceLab.setupCheck').then(setSetup).catch(err).finally(() => setChecking(false)); };
+  const chooseRoot = () => call('voiceLab.chooseRoot').then(() => checkSetup()).catch(err);
+  const unlabelled = (books || []).filter(b => chosen.includes(b.sha256) && !scenes[b.sha256]);
   const compare = () => {
     const what = source === 'chapters' ? { rels: (novel?.chapters || []).map(c => c.path) } : { text: paste };
     call('voiceLab.report', chosen, what).then(setReport).catch(err);
@@ -117,6 +124,35 @@ export default function VoiceLab({ ctx }) {
         {source === 'paste' && <textarea rows={6} value={paste} onChange={e => setPaste(e.target.value)} placeholder="Paste at least 500 words" aria-label="Text to compare" />}
         <button className="primary" disabled={!chosen.length || (source === 'chapters' ? !novel?.chapters?.length : !paste.trim())} onClick={compare}>Compare</button>
         {report && <Report r={report} />}
+      </div>}
+
+      {books?.length > 0 && <div className="vl-train" aria-label="Training">
+        <h3>Training data</h3>
+        <p className="small muted">Inkwright picks up to 20 scenes of each kind (at least 3 needed), spread across the books, and keeps about 1 in 10 aside to test the voice later. Your helper model writes the plan each scene was written from; the training pair is plan → the author’s scene.</p>
+        <label className="check"><input type="checkbox" checked={standIns} onChange={e => setStandIns(e.target.checked)} /> Swap character names for stand-in names (learns the voice, not the plot)</label>
+        <div className="row">
+          <button disabled={busy || !chosen.length || unlabelled.length > 0} onClick={() => call('voiceLab.dataset', chosen, { standIns }).catch(err)}>Build training data from the chosen books</button>
+          {unlabelled.length > 0 && <span className="small muted">Label the scenes of {unlabelled.map(b => `“${b.title}”`).join(', ')} first.</span>}
+        </div>
+        {datasets.map(d => (
+          <details key={d.id} className="small"><summary>{new Date(d.createdAt).toLocaleString()}: {d.train} training pairs, {d.eval} kept aside · {Object.keys(d.kinds).length} kinds of scene{d.standIns ? ' · stand-in names' : ''}</summary>
+            <ul className="vl-tally">{Object.entries(d.kinds).map(([k, v]) => <li key={k}>{typeName(k)}: {v.train} + {v.eval}</li>)}</ul>
+            {d.tooFew.length > 0 && <p className="muted">Too few scenes to count: {d.tooFew.map(t => `${typeName(t.type)} (${t.scenes})`).join(', ')}.</p>}
+            {d.skipped.length > 0 && <p className="muted">{d.skipped.length} scenes left out (too long, or the helper could not plan them).</p>}
+            <p className="muted">Saved in {d.dir}</p>
+          </details>
+        ))}
+
+        <h3>Training tools</h3>
+        <div className="row">
+          <button disabled={checking} onClick={checkSetup}>{checking ? 'Checking…' : 'Check training tools'}</button>
+          <button onClick={chooseRoot}>Choose tools folder…</button>
+        </div>
+        {setup && <ul className="vl-setup" aria-label="Training tools check">
+          {setup.steps.map(st => <li key={st.id} className={st.ok ? 'ok' : 'missing'}><b>{st.ok ? '✓' : '✗'} {st.label}:</b> {st.detail}{st.fix && <span className="muted"> {st.fix}</span>}</li>)}
+          {(setup.notes || []).map(n => <li key={n} className="muted">{n}</li>)}
+          <li><b>{setup.ready ? 'Ready to train.' : 'Not ready to train yet.'}</b> Inkwright never installs anything on its own.</li>
+        </ul>}
       </div>}
     </section>
   );

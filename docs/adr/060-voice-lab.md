@@ -32,9 +32,18 @@ fine-tune the writer with a LoRA adapter, compare side by side, and save the res
   narration, and the verbatim-overlap check (a shared run of 12+ words or more than 2 % of 8-grams fails). The "Learn a
   voice from books" section (lazy, in Style & voice) imports books, labels scenes, and compares the open novel's
   chapters or pasted text with the chosen books. It states that the author must own the books and that they stay local.
+- **Training data and setup check (C4)**: `electron/voice/pairs.cjs` picks up to 20 scenes per kind (3 needed),
+  round-robin over books and early/middle/late chapters, deterministic, about 10 % held out ("eval"). The local helper
+  writes each scene's card in the director's format; a pair is the director's writer rules + the card + the scene kind
+  → the original scene, as chat messages (`train.jsonl`, `eval.jsonl`, `meta.json` in
+  `<userData>/voice-lab/datasets/<id>/`). Pairs over 4,096 estimated tokens are left out and reported. Optional stand-in
+  names swap the cast in card and scene alike. `electron/voice/trainSetup.cjs` only looks: Python in `venv/`, PyTorch
+  with CUDA and the GPU, Unsloth, llama.cpp's converter, and the base weights in `models/`, which must be the writer's
+  own model (names compared without vendor prefix and quantisation suffix) and complete (each safetensors shard as
+  long as its header says). Settings `voiceLabRoot` names the tools folder.
 - **Training base** (author, 17 Dec, E-C3 by "start the downloads"): the writer the author uses,
   TheDrummer/Rocinante-X-12B-v1 (Mistral Nemo 12B), its original safetensors as the base.
-- Later steps (training pairs, QLoRA with Unsloth, evaluation, GGUF + `ollama create`,
+- Later steps (QLoRA with Unsloth, evaluation, GGUF + `ollama create`,
   the preset picker) follow C2–C8 of the plan.
 
 ## Consequences

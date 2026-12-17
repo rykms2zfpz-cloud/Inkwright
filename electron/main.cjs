@@ -323,6 +323,36 @@ function voiceLabClassifyJob(sha) {
     job.result = { sha256: sha, scenes: labelled.length, tally: r.tally, excluded: labelled.filter(x => x.excluded).length };
   });
 }
+/** Voice Lab C4: samples → training pairs (local helper writes each scene's card) → JSONL. @param {string[]} shas @param {boolean} standIns */
+function voiceLabDatasetJob(shas, standIns) {
+  return jobs.start('voice-lab', async job => {
+    const userData = app.getPath('userData');
+    const pairs = require('./voice/pairs.cjs');
+    const scenes = require('./voice/scenes.cjs');
+    const store = require('./voice/books.cjs');
+    const s = settings.get();
+    const model = s.helperModel || s.ollamaModel;
+    if (!model) throw new Error('Pick a helper model in Settings › AI first: the Voice Lab works with a model on this PC.');
+    const books = shas.map(sha => {
+      const b = store.get(userData, sha);
+      const l = scenes.load(userData, sha);
+      if (!l) throw new Error(`Label the scenes of “${b.title}” first.`);
+      return { sha256: sha, title: b.title, author: b.author, chapters: b.chapters.length, scenes: l.scenes };
+    });
+    if (!books.length) throw new Error('Pick at least one book.');
+    const picked = pairs.pickSamples(books);
+    if (!picked.kinds.length) throw new Error('No kind of scene has the 3 scenes it needs. Add more books by the author, or label their scenes again.');
+    const names = new Map(scenes.sceneTypes().map(t => [t.id, t.name]));
+    const r = await pairs.buildPairs(picked, {
+      standIns, signal: job.signal, typeName: id => names.get(id) || id,
+      onProgress: (d, t) => job.setStage(`Writing scene plans for the training data: ${d} of ${t}…`),
+      helper: async q => (await llm.complete({ guard: { purpose: 'voice-lab' }, via: 'local', model, system: q.system, prompt: q.prompt, schema: q.schema, temperature: 0.2, maxTokens: 400, signal: job.signal })).value,
+    });
+    if (!r.pairs.length) throw new Error('No training pairs could be made (the helper model could not plan any scene).');
+    job.result = pairs.exportDataset(userData, { books: books.map(b => ({ sha256: b.sha256, title: b.title, author: store.get(userData, b.sha256).author })), pairs: r.pairs, skipped: r.skipped, tooFew: picked.tooFew, standIns, helperModel: model });
+    if (r.skipped.length) job.say(`${r.skipped.length} scenes were left out (too long or the helper could not plan them).`, 'warn');
+  });
+}
 /** @param {string} topic @param {string} id @param {boolean} [youDecide] */
 function brainstormMergeJob(topic, id, youDecide = false) {
   const n = need();
@@ -1362,6 +1392,21 @@ const api = {
   'voiceLab.sceneTypes': () => require('./voice/scenes.cjs').sceneTypes(),
   'voiceLab.scenes': (/** @type {string} */ sha) => require('./voice/scenes.cjs').load(app.getPath('userData'), String(sha)),
   'voiceLab.classify': (/** @type {string} */ sha) => voiceLabClassifyJob(String(sha)).snapshot(),
+  // C4: training data and the training-tools check (it only looks; nothing is installed)
+  'voiceLab.dataset': (/** @type {string[]} */ shas, /** @type {{ standIns?: boolean }} */ o) => voiceLabDatasetJob((shas || []).map(String), !!o?.standIns).snapshot(),
+  'voiceLab.datasets': () => require('./voice/pairs.cjs').listDatasets(app.getPath('userData')),
+  'voiceLab.setupCheck': () => {
+    const s = settings.get();
+    const { execFile } = require('child_process');
+    /** @type {(c: string, a: string[]) => Promise<{ code: number, stdout: string }>} */
+    const exec = (c, a) => new Promise(res => execFile(c, a, { timeout: 180000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (e, out) => res({ code: e ? 1 : 0, stdout: String(out || '') })));
+    return require('./voice/trainSetup.cjs').check({ root: s.voiceLabRoot, writerModel: s.writerBackend === 'koboldcpp' ? s.koboldModel : s.ollamaModel, exec });
+  },
+  'voiceLab.chooseRoot': async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'The Voice Lab training tools folder', properties: ['openDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return settings.get().voiceLabRoot;
+    return settings.set({ voiceLabRoot: r.filePaths[0] }).voiceLabRoot;
+  },
   // C3: how the author's chapters (or a pasted text) differ from the books; numbers only, nothing leaves the PC
   'voiceLab.report': (/** @type {string[]} */ shas, /** @type {{ rels?: string[], text?: string }} */ what) => {
     const userData = app.getPath('userData');

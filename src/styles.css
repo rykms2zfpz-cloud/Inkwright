@@ -879,3 +879,7 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .vl-bar { grid-column: 2; height: 6px; border-radius: 3px; display: block; }
 .vl-bar.book { background: var(--muted, #999); }
 .vl-bar.you { background: var(--accent, #3b6ea5); margin-bottom: 3px; }
+.voice-lab .vl-train { margin-top: 12px; }
+.voice-lab .vl-setup { list-style: none; padding-left: 0; }
+.voice-lab .vl-setup li.ok b { color: var(--ok, #2e7d32); }
+.voice-lab .vl-setup li.missing b { color: var(--warn, #b26a00); }
