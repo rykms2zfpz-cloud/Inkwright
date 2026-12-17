@@ -168,6 +168,8 @@
   `electron/voice/train.cjs` (`create`, `run` with OOM retry, `runOnce`, `pause`, `list`, `remove`, `scriptPath`),
   GPU queue kind `train` (`stopKobold` dep), job kind `voice-training` (main lane), IPC `voiceLab.runs` / `train` /
   `resume` / `pause` / `removeRun`; runs in the Voice Lab screen. Tests use `test/fixtures/fake-train.cjs`.
+  Smoke-tested on the real RTX 3080 Ti (2026-12-17): `train.cjs` + `train.py`, 2 steps, training length 1,024, invented
+  data: model load ~1 min, adapter saved (228 MB at rank 16). Not yet tried: a full run, pause/resume on the real GPU.
 - Author 2026-12-17: "start the downloads now" = approval for E-C2 (training stack) and E-C3 (tune the writer in use).
   In `E:\Inkwright-VoiceLab\` (outside the repo, not in AppData because of the MSIX sandbox): `venv` (Python 3.10,
   PyTorch cu128, Unsloth, triton-windows, gguf; log `tools.log`), `llama.cpp` (shallow clone, for
