@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { call } from '../api.js';
+import { call, on } from '../api.js';
 import CastPsych from '../components/CastPsych.jsx';
 import CastStudio from '../components/CastStudio.jsx';
 import { assignRegion, baseIndex, isChimera, setChimera, sourceOf, STAT_REGIONS } from '../castRegions.js';
@@ -30,6 +30,16 @@ export default function Cast({ ctx }) {
     const t = setTimeout(() => call('cast.preview', draft, chapter === '' ? null : Number(chapter)).then(r => { setRes(r); setProblem(''); }).catch(e => setProblem(e.message)), 120);
     return () => clearTimeout(t);
   }, [draft, chapter]);
+
+  // A choice made in Studio's panel was saved (14b): show it, unless the author has unsaved edits here
+  useEffect(() => on('studio', e => {
+    if (e?.stopped) notify(e.stopped, 'warn');
+    if (!e?.saved) return;
+    loadList();
+    if (draft?.id !== e.saved) return;
+    if (saved) call('cast.get', e.saved).then(s => setDraft(s)).catch(() => {});
+    else notify(`${draft.name} was changed in Studio. Your unsaved edits here are kept; Save would replace the Studio change.`, 'warn');
+  }), [draft?.id, draft?.name, saved]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const edit = patch => { setDraft(d => ({ ...d, ...patch })); setSaved(false); };
   const leave = () => saved || window.confirm('Leave this character without saving your changes?');

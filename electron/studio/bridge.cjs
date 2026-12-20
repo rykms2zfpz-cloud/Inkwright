@@ -1,5 +1,5 @@
 // Inkwright Studio bridge (M15 PR 13, ADR 050): finds Unreal Engine and the Studio project, starts and stops Studio,
-// and calls the five InkwrightBridge functions over Unreal's Remote Control API (PUT /remote/object/call on
+// and calls the allowed InkwrightBridge functions over Unreal's Remote Control API (PUT /remote/object/call on
 // 127.0.0.1:30010). Studio writes the bridge's real object path to <project>/Saved/inkwright-bridge.json when it
 // starts; the spike found it is not the documented /Engine/PythonTypes path. Every failure becomes one plain sentence.
 // Studio never writes novel files: Inkwright reads what it returns and saves through CharacterSheet itself.
@@ -9,7 +9,7 @@ const { appError } = require('../storage/atomic.cjs');
 
 const HOST = 'http://127.0.0.1:30010';
 /** The functions Studio's Remote Control allow-list (studio/Config/DefaultRemoteControl.ini) lets through. */
-const FUNCTIONS = ['ping', 'apply_sheet', 'poll_changes', 'export', 'render_turntable'];
+const FUNCTIONS = ['ping', 'apply_sheet', 'poll_changes', 'export', 'render_turntable', 'poll_choices', 'show_stats'];
 
 /**
  * Unreal Editor on this PC: the configured one first, then UE 5.x folders in the usual Epic install places,

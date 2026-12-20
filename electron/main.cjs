@@ -104,6 +104,8 @@ function outlineCanon(n, plan, via) {
 }
 /** The Studio Inkwright started, so it closes only that one. @type {import('child_process').ChildProcess | null} */
 let studioChild = null;
+/** The character linked to Studio's Choices panel (14b). @type {ReturnType<typeof import('./studio/link.cjs').createLink> | null} */
+let studioLink = null;
 function studioClient() {
   const dir = settings.get().studioProject;
   if (!dir) throw new Error('Pick the Inkwright Studio project folder first.');
@@ -1595,6 +1597,11 @@ const api = {
     if (!st.project) throw new Error('Pick the Inkwright Studio project folder first.');
     const B = require('./studio/bridge.cjs');
     const uproject = /** @type {string} */ (B.findProject(st.project));
+    // The Choices panel's lists (races, overlays, parts), read by Studio when it starts
+    try {
+      fs.mkdirSync(path.join(st.project, 'Saved'), { recursive: true });
+      fs.writeFileSync(path.join(st.project, 'Saved', 'inkwright-library.json'), JSON.stringify(require('./studio/choices.cjs').panelLibrary(templateLibrary())));
+    } catch { /* the panel falls back to the races it already knows */ }
     await require('./comfy/gpuQueue.cjs').queue().run('studio', async () => {
       studioChild = B.launch({ exe: st.engine.exe, uproject });
       studioChild.on('exit', () => { studioChild = null; });
@@ -1602,14 +1609,30 @@ const api = {
     return studioStatus();
   },
   // Stops only the Studio Inkwright started; a Studio the author opened by hand is theirs to close
-  'studio.close': async () => { studioChild?.kill(); studioChild = null; return studioStatus(); },
+  'studio.close': async () => { studioLink?.stop(''); studioChild?.kill(); studioChild = null; return studioStatus(); },
+  // Show in Studio: shapes the character and links it to Studio's Choices panel (14b, ADR 056). Choices made there are
+  // checked and saved here, like the Cast view's Save; the window hears about each save ('studio' event).
   'studio.apply': async (/** @type {string} */ id) => {
     const B = require('./studio/bridge.cjs');
-    const sheet = require('./builders/sheets.cjs').get(need(), String(id));
-    const payload = B.applyPayload(sheet, templateLibrary());
-    const r = await studioClient().call('apply_sheet', payload, { timeoutMs: 180000 });
-    return { ...r, notes: payload.metahuman.notes };
+    const sheets = require('./builders/sheets.cjs');
+    const lib = templateLibrary();
+    const n = need();
+    const own = () => { if (novel !== n) { studioLink?.stop('Another novel is open, so the Studio character is no longer linked.'); throw new Error('Another novel is open now.'); } return n; };
+    studioLink?.stop('');
+    studioLink = require('./studio/link.cjs').createLink({
+      call: (fn, p, o) => studioClient().call(fn, p, o),
+      load: x => sheets.get(own(), x),
+      save: sh => sheets.save(own(), sh, lib),
+      preview: sh => sheets.preview(own(), sh, null, lib),
+      payload: sh => B.applyPayload(sh, lib),
+      onSaved: x => send('studio', { saved: x }),
+      onStop: reason => send('studio', { stopped: reason }),
+    });
+    const sheet = sheets.get(n, String(id));
+    const r = await studioLink.start(String(id));
+    return { ...r, notes: B.applyPayload(sheet, lib).metahuman.notes, linked: String(id) };
   },
+  'studio.unlink': () => { studioLink?.stop(''); return null; },
   'voiceLab.datasets': () => require('./voice/pairs.cjs').listDatasets(app.getPath('userData')),
   'voiceLab.setupCheck': () => {
     const s = settings.get();
@@ -1926,4 +1949,4 @@ app.on('child-process-gone', (_e, d) => {
 app.on('window-all-closed', () => { jobs.cancelAll(); keepAwake(false); app.quit(); });
 // Never leave Claude Code (or anything else we started) running after Inkwright closes.
 app.on('before-quit', () => { if (jobs.current?.kind === 'overnight' && jobs.current.status === 'running') jobs.current.cancel('quit'); });
-app.on('will-quit', () => { studioChild?.kill(); claude.killAll(); require('./ai/koboldRun.cjs').shared().stopNow(); require('./comfy/client.cjs').stopAll(); releaseLock(); });
+app.on('will-quit', () => { studioLink?.stop(''); studioChild?.kill(); claude.killAll(); require('./ai/koboldRun.cjs').shared().stopNow(); require('./comfy/client.cjs').stopAll(); releaseLock(); });

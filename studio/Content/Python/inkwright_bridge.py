@@ -13,6 +13,12 @@ import sheet_to_metahuman
 import export_character
 import turntable
 
+try:  # the Choices panel (14b); a problem there must not take the bridge down
+    import choices_panel
+except Exception:
+    choices_panel = None
+    unreal.log_error('[Inkwright] Choices panel not loaded:\n' + traceback.format_exc())
+
 _state = {'character': None, 'sheet': None, 'last_values': {}}
 
 
@@ -35,13 +41,20 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
     @unreal.ufunction(static=True, params=[str], ret=str)
     def apply_sheet(payload):
         """payload: {"sheet": <CharacterSheet>, "race": <Race template>, "asset": "/Game/Inkwright/Characters/<id>",
-        "metahuman": <values Inkwright worked out, PR 14>}"""
+        "metahuman": <values Inkwright worked out, PR 14>,
+        "panel": {"open": bool, "choices": {...}, "stats": "<text>"} (14b: fill the Choices panel; open it and the character)}"""
         try:
             req = json.loads(payload)
             character, report = sheet_to_metahuman.apply(req['sheet'], req.get('race'), req.get('asset'), req.get('metahuman'))
             _state['character'] = character
             _state['sheet'] = req['sheet']
             _state['last_values'] = sheet_to_metahuman.read_values(character)
+            panel = req.get('panel')
+            if panel and choices_panel is not None:
+                choices_panel.show(req['sheet']['id'], panel)
+                report['panel'] = True
+            if panel and panel.get('open'):
+                unreal.get_editor_subsystem(unreal.AssetEditorSubsystem).open_editor_for_assets([character])
             return _ok(report=report)
         except Exception as e:  # report every failure as JSON; Inkwright shows a plain sentence
             unreal.log_error(traceback.format_exc())
@@ -86,3 +99,24 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
         except Exception as e:
             unreal.log_error(traceback.format_exc())
             return _err(f'Turntable failed: {e}')
+
+    @unreal.ufunction(static=True, params=[str], ret=str)
+    def poll_choices(payload):
+        """payload: {"id": "<character id>"} -> {"choices": <newest change on the Choices panel> or null} (14b)"""
+        try:
+            if choices_panel is None:
+                return _err('The Choices panel did not load in Studio; see its Output Log.')
+            return _ok(choices=choices_panel.take(json.loads(payload).get('id')))
+        except Exception as e:
+            return _err(f'Could not read the Choices panel: {e}')
+
+    @unreal.ufunction(static=True, params=[str], ret=str)
+    def show_stats(payload):
+        """payload: {"id", "stats"?: "<text>", "error"?: "<why not saved>", "choices"?: {...}} (14b)"""
+        try:
+            if choices_panel is not None:
+                req = json.loads(payload)
+                choices_panel.set_stats(req.get('id'), req)
+            return _ok()
+        except Exception as e:
+            return _err(f'Could not show the stats: {e}')
