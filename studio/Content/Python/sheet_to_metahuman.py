@@ -71,6 +71,9 @@ def apply(sheet, race=None, asset_path=None, mh=None):
     character = load_or_create(asset_path)
     sub = _subsystem()
     report = {'applied': [], 'skipped': [], 'constraintNames': []}
+    # Show the real skin: without this MetaHuman previews the grey clay material and no skin or eye colour shows
+    # (checked by render, 20 Dec 2026). Set before the character opens for editing.
+    _show_skin(character)
     added = sub.try_add_object_to_edit(character)
     try:
         if mh:
@@ -106,6 +109,13 @@ def apply(sheet, race=None, asset_path=None, mh=None):
             sub.remove_object_to_edit(character)
     unreal.EditorAssetLibrary.save_loaded_asset(character)
     return character, report
+
+
+def _show_skin(character):
+    try:
+        character.set_editor_property('preview_material_type', unreal.MetaHumanCharacterSkinPreviewMaterial.EDITABLE)
+    except Exception as e:  # an older MetaHuman without the setting: the colours are still stored
+        unreal.log_warning(f'[Inkwright] could not switch the preview to the skin material: {e}')
 
 
 SKIN_MAP = {}  # e.g. {'tone': 'skin_tone_u'}: fill in the spike from dir(character.skin_settings)
