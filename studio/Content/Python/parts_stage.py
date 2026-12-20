@@ -45,6 +45,20 @@ for _pid, _mat in (('long-elf-ears', 'skin'), ('short-elf-ears', 'skin'), ('gobl
 for _pid, _mat in (('cat-ears', 'fur'), ('wolf-ears', 'fur'), ('fox-ears', 'fur'), ('rabbit-ears', 'fur'), ('round-beast-ears', 'fur'),
                    ('dog-ears', 'fur'), ('deer-ears', 'fur'), ('bat-ears', 'skin')):
     PLACEMENT[_pid] = {'anchor': FOREHEAD, 'bone': HEAD, 'material': _mat}
+# Tails and wings (step 15c): skeletal meshes with a bone chain (posed at rest for now), on the pelvis and upper back,
+# scaled to the body. Skin tails: mouse, demon, lizard, dragon; the rest are furred.
+PELVIS = ('Body', 'pelvis')
+UPPER_BACK = ('Body', 'spine_05')
+for _pid in ('cat-tail', 'tiger-tail', 'lion-tail', 'monkey-tail', 'wolf-tail', 'dog-tail', 'fox-tail', 'horse-tail', 'bear-tail',
+             'deer-tail', 'rabbit-tail', 'fox-tails-multiple'):
+    PLACEMENT[_pid] = {'anchor': PELVIS, 'bone': PELVIS, 'material': 'fur', 'skeletal': True, 'body': True}
+for _pid in ('mouse-tail', 'demon-tail', 'lizard-tail', 'dragon-tail'):
+    PLACEMENT[_pid] = {'anchor': PELVIS, 'bone': PELVIS, 'material': 'skin', 'skeletal': True, 'body': True}
+for _pid, _mat in (('bat-wings', 'skin'), ('dragon-wings', 'skin'), ('feathered-wings', 'fur'), ('angelic-wings', 'feather'),
+                   ('insect-wings', 'insect')):
+    PLACEMENT[_pid] = {'anchor': UPPER_BACK, 'bone': UPPER_BACK, 'material': _mat, 'skeletal': True, 'body': True}
+HEIGHT_CM = 154.7  # head bone height of the body the tails and wings are made for
+
 SUPPORTED = sorted(PLACEMENT)
 TINTED = {'skin': 0.55, 'fur': 0.9}  # painted in the character's colours (Inkwright sends them): roughness
 
@@ -59,6 +73,8 @@ MATERIALS = {
     'claw': ((0.06, 0.05, 0.05), 0.3, None),
     'fin': ((0.08, 0.40, 0.42), 0.35, None),
     'core': ((0.2, 0.8, 1.0), 0.2, (1.0, 6.0, 9.0)),
+    'feather': ((0.92, 0.9, 0.86), 0.7, (0.25, 0.22, 0.12)),
+    'insect': ((0.55, 0.75, 0.8), 0.15, (0.05, 0.12, 0.14)),
 }
 
 LAST = {'actor': None}  # the character last put on the stage (tests and the camera use it)
@@ -74,7 +90,7 @@ def _parts_dir():
     return os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), 'Parts')
 
 
-def mesh_for(pid):
+def mesh_for(pid, skeletal=False):
     """The part's static mesh, imported from <project>/Parts/<id>.fbx (again whenever that file changes). None when
     there is no model."""
     path = f'{FOLDER}/{_asset_name(pid)}'
@@ -88,11 +104,16 @@ def mesh_for(pid):
         return None
     ui = unreal.FbxImportUI()
     ui.set_editor_property('import_mesh', True)
-    ui.set_editor_property('import_as_skeletal', False)
+    ui.set_editor_property('import_as_skeletal', skeletal)
+    if skeletal:  # tails and wings: keep their bones
+        ui.set_editor_property('mesh_type_to_import', unreal.FBXImportType.FBXIT_SKELETAL_MESH)
+        ui.set_editor_property('import_animations', False)
+        ui.set_editor_property('create_physics_asset', False)
     ui.set_editor_property('import_materials', False)
     ui.set_editor_property('import_textures', False)
-    ui.static_mesh_import_data.set_editor_property('combine_meshes', True)
-    ui.static_mesh_import_data.set_editor_property('auto_generate_collision', False)
+    if not skeletal:
+        ui.static_mesh_import_data.set_editor_property('combine_meshes', True)
+        ui.static_mesh_import_data.set_editor_property('auto_generate_collision', False)
     task = unreal.AssetImportTask()
     for k, v in (('filename', fbx), ('destination_path', FOLDER), ('destination_name', _asset_name(pid)),
                  ('automated', True), ('replace_existing', True), ('save', True), ('options', ui)):
@@ -104,6 +125,18 @@ def mesh_for(pid):
     unreal.EditorAssetLibrary.set_metadata_tag(mesh, 'InkwrightModel', stamp)  # re-import when make_parts.py remakes it
     unreal.EditorAssetLibrary.save_loaded_asset(mesh)
     return mesh
+
+
+def _skeletal_ok(mat):
+    """Materials on tails and wings must be marked for skeletal meshes, or Unreal draws its default grey."""
+    base = mat
+    while isinstance(base, unreal.MaterialInstance):
+        base = base.get_editor_property('parent')
+    if base is not None and not base.get_editor_property('used_with_skeletal_mesh'):
+        base.set_editor_property('used_with_skeletal_mesh', True)
+        unreal.MaterialEditingLibrary.recompile_material(base)
+        unreal.EditorAssetLibrary.save_loaded_asset(base)
+    return mat
 
 
 def material_for(kind):
@@ -169,13 +202,20 @@ def _components(actor):
 
 
 def _spawn_part(mesh, material, label):
-    a = _eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0))
+    if isinstance(mesh, unreal.SkeletalMesh):
+        a = _eas.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0, 0, 0))
+        comp = a.skeletal_mesh_component
+        comp.set_skeletal_mesh_asset(mesh)
+        _skeletal_ok(material)
+    else:
+        a = _eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0))
+        comp = a.static_mesh_component
+        comp.set_static_mesh(mesh)
     a.tags = [TAG]
     a.set_actor_label(label)
-    comp = a.static_mesh_component
     comp.set_mobility(unreal.ComponentMobility.MOVABLE)
-    comp.set_static_mesh(mesh)
-    comp.set_material(0, material)
+    for i in range(max(1, comp.get_num_materials())):
+        comp.set_material(i, material)
     comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     return a
 
@@ -208,6 +248,7 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
         return report
     eye_l, eye_r = face.get_socket_location('FACIAL_L_Eye'), face.get_socket_location('FACIAL_R_Eye')
     scale = max(0.5, min(2.0, (eye_l - eye_r).length() / EYES_CM))
+    body_scale = max(0.4, min(2.5, (body.get_socket_location('head').z - actor.get_actor_location().z) / HEIGHT_CM))
     rot = actor.get_actor_rotation()
     fwd = actor.get_actor_right_vector()  # a preview MetaHuman faces its +Y
     for pid in parts:
@@ -215,7 +256,7 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
         if how is None:
             report['later'].append(pid)
             continue
-        mesh = mesh_for(pid)
+        mesh = mesh_for(pid, skeletal=how.get('skeletal', False))
         if mesh is None:
             report['missing'].append(pid)
             continue
@@ -246,7 +287,8 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
             at = comps[acomp].get_socket_location(abone) + fwd * how.get('forward_cm', 0.0) * scale
             a = _spawn_part(mesh, mat, pid)
             a.set_actor_location_and_rotation(at, rot, False, False)
-            a.set_actor_scale3d(unreal.Vector(scale, scale, scale))
+            k = body_scale if how.get('body') else scale
+            a.set_actor_scale3d(unreal.Vector(k, k, k))
             bcomp, bbone = how['bone']
             a.root_component.attach_to_component(comps[bcomp], bbone, unreal.AttachmentRule.KEEP_WORLD,
                                                  unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, False)

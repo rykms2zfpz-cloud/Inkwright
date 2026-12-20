@@ -108,7 +108,7 @@ describe('parts a character has (M15 step 15)', () => {
     const r = ids({ ancestry: [{ race: 'oni', share: 1 }] });
     expect(r.parts).toEqual(['oni-horns', 'tusks']);
     expect(r.studio).toEqual(['oni-horns', 'tusks']);
-    expect(ids({ ancestry: [{ race: 'kobold', share: 1 }] }).later).toEqual(['lizard-tail', 'partial-scales', 'muzzle', 'slit-pupils']);
+    expect(ids({ ancestry: [{ race: 'kobold', share: 1 }] }).later).toEqual(['partial-scales', 'muzzle', 'slit-pupils']);
     expect(ids({ ancestry: [{ race: 'high-elf', share: 1 }] }).studio).toEqual(['long-elf-ears']);
   });
   it('a hybrid without regions has the base race parts only', () => {
@@ -122,7 +122,7 @@ describe('parts a character has (M15 step 15)', () => {
       { race: 'dragonkin', share: 0.2, regions: ['arms', 'hands', 'horns'] },
       { race: 'beastkin-cat', share: 0.2, regions: ['legs', 'tail'] }] });
     expect(r.parts).toEqual(['graft-seams', 'rune-seams', 'long-elf-ears', 'dragon-horns', 'claws', 'cat-tail']); // the seams: skin, from the base body
-    expect(r.studio).toEqual(['long-elf-ears', 'dragon-horns', 'claws']);
+    expect(r.studio).toEqual(['long-elf-ears', 'dragon-horns', 'claws', 'cat-tail']);
   });
   it('the sheet’s own parts replace race parts in the same slot', () => {
     expect(ids({ ancestry: [{ race: 'fiend', share: 1 }], parts: ['ram-horns', 'halo', 'no-such-part'] }).parts)
