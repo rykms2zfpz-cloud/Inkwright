@@ -1,0 +1,200 @@
+"""Inkwright Studio's stage with fantasy parts (M15 step 15).
+
+Each time Inkwright sends a character with its parts, Studio puts the character on the stage (a preview actor in the
+level, which follows every change to the MetaHuman Character) and attaches the parts it can build: the easy static
+parts of parts.json. Their models come from studio/tools/make_parts.py (Blender) as <project>/Parts/<id>.fbx and are
+imported once to /Game/Inkwright/Parts. Parts that need more (ears, tails, wings, scales …) come in later steps;
+Inkwright tells the author which.
+
+Placement: models are made in the character's frame around an anchor (the forehead, the lower lip, the chest), sized
+for an average head; here they are scaled to the character's head (the distance between the eyes) and attached to a
+bone, so they move with the head, jaw or chest. Claws and fins are made in their bone's own frame."""
+import os
+import re
+
+import unreal
+
+TAG = 'InkwrightStage'
+FOLDER = '/Game/Inkwright/Parts'
+EYES_CM = 6.0  # eye distance of the head the models are made for
+
+# part id -> how it is placed. 'anchor': (component, bone) the model's origin sits on; 'bone': what it follows.
+# 'frame': models made in the bone's own frame, attached to each listed bone.
+FOREHEAD = ('Face', 'FACIAL_C_Forehead')
+HEAD = ('Body', 'head')
+PLACEMENT = {
+    'ram-horns': {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'horn'},
+    'bull-horns': {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'ivory'},
+    'demon-horns': {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'horn'},
+    'dragon-horns': {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'horn'},
+    'oni-horns': {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'ivory'},
+    'antlers': {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'antler'},
+    'unicorn-horn': {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'pearl'},
+    'halo': {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'halo'},
+    'mushroom-cap': {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'mushroom'},
+    'tusks': {'anchor': ('Face', 'FACIAL_C_LipLower'), 'bone': ('Face', 'FACIAL_C_Jaw'), 'material': 'ivory'},
+    'visible-core': {'anchor': ('Body', 'spine_05'), 'forward_cm': 11.0, 'bone': ('Body', 'spine_05'), 'material': 'core'},
+    'claws': {'frame': [('Body', f'{f}_03_{s}') for s in 'lr' for f in ('thumb', 'index', 'middle', 'ring', 'pinky')], 'material': 'claw'},
+    'fins': {'frame': [('Body', 'lowerarm_l'), ('Body', 'lowerarm_r')], 'material': 'fin'},
+}
+SUPPORTED = sorted(PLACEMENT)
+
+# material kind -> (base colour, roughness, emissive colour or None)
+MATERIALS = {
+    'horn': ((0.12, 0.10, 0.08), 0.45, None),
+    'ivory': ((0.72, 0.66, 0.52), 0.4, None),
+    'antler': ((0.28, 0.20, 0.13), 0.7, None),
+    'pearl': ((0.85, 0.83, 0.88), 0.25, None),
+    'halo': ((1.0, 0.85, 0.4), 0.3, (6.0, 4.8, 1.8)),
+    'mushroom': ((0.55, 0.07, 0.04), 0.6, None),
+    'claw': ((0.06, 0.05, 0.05), 0.3, None),
+    'fin': ((0.08, 0.40, 0.42), 0.35, None),
+    'core': ((0.2, 0.8, 1.0), 0.2, (1.0, 6.0, 9.0)),
+}
+
+LAST = {'actor': None}  # the character last put on the stage (tests and the camera use it)
+_eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+_sub = unreal.get_editor_subsystem(unreal.MetaHumanCharacterEditorSubsystem)
+
+
+def _asset_name(pid):
+    return 'SM_' + re.sub(r'[^A-Za-z0-9]', '_', pid)
+
+
+def _parts_dir():
+    return os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), 'Parts')
+
+
+def mesh_for(pid):
+    """The part's static mesh, imported from <project>/Parts/<id>.fbx (again whenever that file changes). None when
+    there is no model."""
+    path = f'{FOLDER}/{_asset_name(pid)}'
+    fbx = os.path.join(_parts_dir(), pid + '.fbx')
+    stamp = str(int(os.path.getmtime(fbx))) if os.path.isfile(fbx) else None
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        mesh = unreal.load_asset(path)
+        if stamp is None or unreal.EditorAssetLibrary.get_metadata_tag(mesh, 'InkwrightModel') == stamp:
+            return mesh  # up to date (or the model file is gone: keep what was imported)
+    if stamp is None:
+        return None
+    ui = unreal.FbxImportUI()
+    ui.set_editor_property('import_mesh', True)
+    ui.set_editor_property('import_as_skeletal', False)
+    ui.set_editor_property('import_materials', False)
+    ui.set_editor_property('import_textures', False)
+    ui.static_mesh_import_data.set_editor_property('combine_meshes', True)
+    ui.static_mesh_import_data.set_editor_property('auto_generate_collision', False)
+    task = unreal.AssetImportTask()
+    for k, v in (('filename', fbx), ('destination_path', FOLDER), ('destination_name', _asset_name(pid)),
+                 ('automated', True), ('replace_existing', True), ('save', True), ('options', ui)):
+        task.set_editor_property(k, v)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    if not unreal.EditorAssetLibrary.does_asset_exist(path):
+        return None
+    mesh = unreal.load_asset(path)
+    unreal.EditorAssetLibrary.set_metadata_tag(mesh, 'InkwrightModel', stamp)  # re-import when make_parts.py remakes it
+    unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+    return mesh
+
+
+def material_for(kind):
+    path = f'{FOLDER}/M_Part_{kind}'
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        return unreal.load_asset(path)
+    base, rough, glow = MATERIALS[kind]
+    mel = unreal.MaterialEditingLibrary
+    mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(f'M_Part_{kind}', FOLDER, unreal.Material, unreal.MaterialFactoryNew())
+    col = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -300, 0)
+    col.set_editor_property('constant', unreal.LinearColor(*base, 1.0))
+    mel.connect_material_property(col, '', unreal.MaterialProperty.MP_BASE_COLOR)
+    r = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -300, 200)
+    r.set_editor_property('r', rough)
+    mel.connect_material_property(r, '', unreal.MaterialProperty.MP_ROUGHNESS)
+    if glow:
+        e = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -300, 400)
+        e.set_editor_property('constant', unreal.LinearColor(*glow, 1.0))
+        mel.connect_material_property(e, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(mat)
+    unreal.EditorAssetLibrary.save_loaded_asset(mat)
+    return mat
+
+
+def _components(actor):
+    return {c.get_name(): c for c in actor.get_components_by_class(unreal.SkeletalMeshComponent)}
+
+
+def _spawn_part(mesh, material, label):
+    a = _eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0))
+    a.tags = [TAG]
+    a.set_actor_label(label)
+    comp = a.static_mesh_component
+    comp.set_mobility(unreal.ComponentMobility.MOVABLE)
+    comp.set_static_mesh(mesh)
+    comp.set_material(0, material)
+    comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    return a
+
+
+def clear():
+    for a in _eas.get_all_level_actors():
+        if TAG in [str(t) for t in a.tags]:
+            _eas.destroy_actor(a)
+
+
+def stage(character, parts, frame_camera=False, location=None, clear_first=True):
+    """Puts `character` on the stage with `parts` (ids). Returns {'attached': [...], 'missing': [...], 'later': [...]}.
+    `location` and `clear_first` let a test stand several characters side by side."""
+    if clear_first:
+        clear()
+    _sub.try_add_object_to_edit(character)  # stays open, so the stage actor follows every later change
+    _sub.assemble_for_preview(character)
+    actor = _sub.spawn_meta_human_actor(character, True)
+    actor.tags = [TAG]
+    actor.set_actor_label('Inkwright character')
+    LAST['actor'] = actor
+    actor.set_actor_location(location or unreal.Vector(0, 0, 0), False, False)
+    actor.set_actor_rotation(unreal.Rotator(0, 0, 0), False)
+    comps = _components(actor)
+    face, body = comps.get('Face'), comps.get('Body')
+    report = {'attached': [], 'missing': [], 'later': []}
+    if face is None or body is None:
+        report['error'] = 'The stage character has no Body or Face mesh.'
+        return report
+    eye_l, eye_r = face.get_socket_location('FACIAL_L_Eye'), face.get_socket_location('FACIAL_R_Eye')
+    scale = max(0.5, min(2.0, (eye_l - eye_r).length() / EYES_CM))
+    rot = actor.get_actor_rotation()
+    fwd = actor.get_actor_right_vector()  # a preview MetaHuman faces its +Y
+    for pid in parts:
+        how = PLACEMENT.get(pid)
+        if how is None:
+            report['later'].append(pid)
+            continue
+        mesh = mesh_for(pid)
+        if mesh is None:
+            report['missing'].append(pid)
+            continue
+        mat = material_for(how['material'])
+        if 'frame' in how:
+            for cname, bone in how['frame']:
+                comp = comps.get(cname)
+                if comp is None or comp.get_bone_index(bone) < 0:
+                    continue
+                a = _spawn_part(mesh, mat, f'{pid} {bone}')
+                a.root_component.attach_to_component(comp, bone, unreal.AttachmentRule.SNAP_TO_TARGET,
+                                                     unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.KEEP_WORLD, False)
+                a.root_component.set_relative_scale3d(unreal.Vector(scale, scale, scale))
+        else:
+            acomp, abone = how['anchor']
+            at = comps[acomp].get_socket_location(abone) + fwd * how.get('forward_cm', 0.0) * scale
+            a = _spawn_part(mesh, mat, pid)
+            a.set_actor_location_and_rotation(at, rot, False, False)
+            a.set_actor_scale3d(unreal.Vector(scale, scale, scale))
+            bcomp, bbone = how['bone']
+            a.root_component.attach_to_component(comps[bcomp], bbone, unreal.AttachmentRule.KEEP_WORLD,
+                                                 unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, False)
+        report['attached'].append(pid)
+    if frame_camera:
+        head = body.get_socket_location('head')
+        unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(
+            head + fwd * 160 + unreal.Vector(0, 0, 5), unreal.Rotator(0, -3, rot.yaw - 90))
+    return report

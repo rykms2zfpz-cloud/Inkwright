@@ -101,3 +101,33 @@ describe('sheet → MetaHuman (M15 PR 14)', () => {
     expect(m.a).toEqual({ u: 0.125, v: 0.1 });
   });
 });
+
+describe('parts a character has (M15 step 15)', () => {
+  const ids = (over) => M.partsOf(sheet(over), lib);
+  it('takes the race parts, and says which Studio can build now', () => {
+    const r = ids({ ancestry: [{ race: 'oni', share: 1 }] });
+    expect(r.parts).toEqual(['oni-horns', 'tusks']);
+    expect(r.studio).toEqual(['oni-horns', 'tusks']);
+    expect(ids({ ancestry: [{ race: 'high-elf', share: 1 }] })).toEqual({ parts: ['long-elf-ears'], studio: [], later: ['long-elf-ears'] });
+  });
+  it('a hybrid without regions has the base race parts only', () => {
+    expect(ids({ ancestry: [{ race: 'human', share: 0.4 }, { race: 'satyr', share: 0.6 }] }).parts).toEqual(['ram-horns', 'hooves', 'digitigrade-legs']);
+    expect(ids({ ancestry: [{ race: 'human', share: 0.6 }, { race: 'satyr', share: 0.4 }] }).parts).toEqual([]);
+  });
+  it('a chimera takes each part from the race that supplies its body region', () => {
+    const r = ids({ ancestry: [
+      { race: 'homunculus', share: 0.4, regions: ['torso'] },
+      { race: 'high-elf', share: 0.2, regions: ['head', 'eyes', 'ears'] },
+      { race: 'dragonkin', share: 0.2, regions: ['arms', 'hands', 'horns'] },
+      { race: 'beastkin-cat', share: 0.2, regions: ['legs', 'tail'] }] });
+    expect(r.parts).toEqual(['graft-seams', 'rune-seams', 'long-elf-ears', 'dragon-horns', 'claws', 'cat-tail']); // the seams: skin, from the base body
+    expect(r.studio).toEqual(['dragon-horns', 'claws']);
+  });
+  it('the sheet’s own parts replace race parts in the same slot', () => {
+    expect(ids({ ancestry: [{ race: 'fiend', share: 1 }], parts: ['ram-horns', 'halo', 'no-such-part'] }).parts)
+      .toEqual(['demon-tail', 'glowing-eyes', 'fangs', 'ram-horns', 'halo']);
+  });
+  it('the Studio list names real parts', () => {
+    for (const p of M.STUDIO_PARTS) expect(lib.parts.has(p), p).toBe(true);
+  });
+});
