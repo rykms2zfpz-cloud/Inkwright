@@ -1,4 +1,4 @@
-# Next session: M15 15a–b (horns, static parts and ears in Studio) done; next: tails and wings. 1.5.0 released 17 Dec. (updated 2026-12-20)
+# Next session: M15 15a–c (horns, static parts, ears, tails and wings in Studio) done; next: skin layers. 1.5.0 released 17 Dec. (updated 2026-12-20)
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
@@ -49,8 +49,12 @@
   `FUR` in `metahuman.cjs`), and `metahuman-colours.json` now keeps every word's own colour (`rgb`). Checked by
   render (`Spike/p15c_*.png`, `p15d_g0.png`). Known limits: the human ears stay under animal ears (hiding them needs
   MetaHuman face sculpting); the ears do not move yet (no bones).
-- **Next:** tails and wings (skeletal: bones and animation), then skin layers (scales, bark, stone).
-  Q10 is still open for M14b.
+- **15c tails and wings done** (20 Dec): all 16 tails (fox-tails-multiple: three) and 5 wings (bat, dragon,
+  feathered, angelic, insect) are skeletal meshes with bone chains (`rig()` in `make_parts.py`), attached to the
+  pelvis and upper back and scaled to the body; skeletal materials are marked `used_with_skeletal_mesh`. They stand
+  in their rest pose: no animation yet. Checked by render (`Spike/p15e_*.png`). arm-wings (harpies) is a custom body.
+- **Next:** skin layers (scales, bark, stone, crystal …: material layers), then idle animation for tails, wings and
+  ears, then the custom bodies (centaur, lamia, arachne, mermaid). Q10 is still open for M14b.
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =

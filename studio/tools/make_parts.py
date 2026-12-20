@@ -82,9 +82,50 @@ def write(name, build):
         bpy.ops.object.modifier_apply(modifier=mod.name)
     for poly in mesh.polygons:
         poly.use_smooth = True
+    if extra.get('bones'):
+        rig(obj, extra['bones'])
     bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, name + '.fbx'), use_selection=False,
-                             apply_scale_options='FBX_SCALE_UNITS', axis_forward='-Y', axis_up='Z', mesh_smooth_type='FACE')
+                             apply_scale_options='FBX_SCALE_UNITS', axis_forward='-Y', axis_up='Z', mesh_smooth_type='FACE',
+                             add_leaf_bones=False, bake_anim=False, use_armature_deform_only=True)
     print('wrote', name)
+
+
+def rig(obj, chains):
+    """Tails and wings get bones (so Studio can pose and animate them later): a root at the anchor and one chain of
+    bones per entry of `chains` ({name: [joint points]}). Each vertex follows its two nearest bones."""
+    arm_data = bpy.data.armatures.new(obj.name + '_rig')
+    arm = bpy.data.objects.new(obj.name + '_rig', arm_data)
+    bpy.context.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='EDIT')
+    root = arm_data.edit_bones.new('root')
+    root.head, root.tail = Vector((0, 0, 0)), Vector((0, 0, 0.02))
+    segs = []
+    for cname, joints in chains.items():
+        parent = root
+        for i in range(len(joints) - 1):
+            b = arm_data.edit_bones.new(f'{cname}_{i + 1:02d}')
+            b.head, b.tail = Vector(joints[i]), Vector(joints[i + 1])
+            b.parent = parent
+            b.use_connect = i > 0
+            parent = b
+            segs.append((b.name, Vector(joints[i]), Vector(joints[i + 1])))
+    bpy.ops.object.mode_set(mode='OBJECT')
+    groups = {n: obj.vertex_groups.new(name=n) for n, _, _ in segs}
+
+    def dist(p, a, b):
+        ab = b - a
+        t = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.length_squared, 1e-12)))
+        return (a + ab * t - p).length
+
+    for v in obj.data.vertices:
+        near = sorted(((dist(v.co, a, b), n) for n, a, b in segs))[:2]
+        w = [1.0 / max(d, 1e-4) ** 2 for d, _ in near]
+        for (d, n), wi in zip(near, w):
+            groups[n].add([v.index], wi / sum(w), 'REPLACE')
+    obj.parent = arm
+    mod = obj.modifiers.new('rig', 'ARMATURE')
+    mod.object = arm
 
 
 # --- horns and head parts (anchor: forehead centre) -----------------------------------------------------------------
@@ -254,11 +295,200 @@ EARS = {
 }
 
 
+# --- tails (anchor: pelvis bone; +Y is back) and wings (anchor: spine_05, the upper back) -------------------------
+
+TAIL_BASE = Vector((0, 0.11, -0.01))
+
+
+def sample(f, n):
+    return [Vector(f(i / n)) for i in range(n + 1)]
+
+
+def tail(path, radius, length_bones=6, extra=None, steps=40):
+    """A tail along path(t) (offsets from the tail base), thickness radius(t, a); bones along the same path."""
+    def build(bm):
+        tube(bm, [TAIL_BASE + p for p in sample(path, steps)], radius, segments=14)
+        if extra:
+            extra(bm, lambda t: TAIL_BASE + Vector(path(t)))
+        return {'bones': {'tail': [TAIL_BASE + p for p in sample(path, length_bones)]}}
+    return build
+
+
+def bushy(r0, rmax, rtip, peak=0.45):
+    return lambda t, a: rtip + (rmax - rtip) * math.sin(math.pi * min(1.0, t / (2 * peak))) ** 0.8 if t < peak else \
+        rtip + (rmax - rtip) * math.cos(math.pi / 2 * (t - peak) / (1 - peak)) ** 0.7 if t < 1 else rtip
+
+
+def thin(r0, r1):
+    return lambda t, a: r1 + (r0 - r1) * (1 - t)
+
+
+def tuft(r, at=1.0):
+    def add(bm, p):
+        c = p(at)
+        m = bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=r)
+        for v in m['verts']:
+            v.co.z *= 1.4
+            v.co += c
+    return add
+
+
+def spade(size):
+    def add(bm, p):
+        c, d = p(1.0), (p(1.0) - p(0.97)).normalized()
+        side = d.cross(Vector((0, 0, 1))).normalized() if abs(d.z) < 0.9 else Vector((1, 0, 0))
+        tip, l, r = c + d * size * 1.4, c + side * size * 0.6 - d * size * 0.2, c - side * size * 0.6 - d * size * 0.2
+        up = d.cross(side).normalized() * 0.004
+        vs = [bm.verts.new(x) for x in (c - d * size * 0.1, l, tip, r)]
+        top = [bm.verts.new(v.co + up) for v in vs]
+        bm.faces.new(vs)
+        bm.faces.new(list(reversed(top)))
+        for i in range(4):
+            bm.faces.new((vs[i], vs[(i + 1) % 4], top[(i + 1) % 4], top[i]))
+    return add
+
+
+def ridges(n, size):
+    def add(bm, p):
+        for i in range(1, n + 1):
+            t = i / (n + 1)
+            c = p(t)
+            h = size * (1 - t * 0.7)
+            m = bmesh.ops.create_cone(bm, cap_ends=True, segments=4, radius1=h * 0.5, radius2=0.0, depth=h * 1.6)
+            for v in m['verts']:
+                v.co = c + Vector((v.co.x * 0.4, v.co.y, v.co.z + h * 0.9 + 0.03 * (1 - t)))
+    return add
+
+
+TAILS = {
+    'cat-tail': tail(lambda t: (0, 0.22 * t + 0.08 * t * t, -0.16 * t + 0.5 * t ** 2.2), thin(0.02, 0.011)),
+    'tiger-tail': tail(lambda t: (0, 0.3 * t + 0.05 * t * t, -0.3 * t + 0.42 * t ** 2.4), thin(0.03, 0.016)),
+    'lion-tail': tail(lambda t: (0, 0.3 * t, -0.42 * t + 0.25 * t ** 2.5), thin(0.022, 0.01), extra=tuft(0.035)),
+    'monkey-tail': tail(lambda t: (0.06 * math.sin(t * 3), 0.25 * t + 0.1 * math.sin(t * math.pi), -0.2 * t + 0.55 * t ** 2 - 0.25 * max(0, t - 0.8) * 5 * (t - 0.8)), thin(0.016, 0.008)),
+    'mouse-tail': tail(lambda t: (0.04 * math.sin(t * 4), 0.35 * t, -0.45 * t + 0.2 * t * t), thin(0.011, 0.003)),
+    'wolf-tail': tail(lambda t: (0, 0.18 * t, -0.38 * t + 0.08 * t * t), bushy(0.03, 0.055, 0.015)),
+    'dog-tail': tail(lambda t: (0, 0.12 * t + 0.05 * math.sin(t * math.pi), 0.12 * t + 0.25 * t * t), bushy(0.025, 0.04, 0.012)),
+    'fox-tail': tail(lambda t: (0, 0.3 * t + 0.1 * t * t, -0.3 * t + 0.2 * t * t), bushy(0.035, 0.075, 0.02, 0.55)),
+    'horse-tail': tail(lambda t: (0, 0.1 * t + 0.08 * math.sin(t * math.pi), -0.55 * t), bushy(0.03, 0.055, 0.03, 0.6)),
+    'bear-tail': tail(lambda t: (0, 0.06 * t, 0.02 * t), thin(0.032, 0.02), length_bones=2, steps=6),
+    'deer-tail': tail(lambda t: (0, 0.07 * t, 0.03 * t), thin(0.03, 0.012), length_bones=2, steps=8),
+    'rabbit-tail': tail(lambda t: (0, 0.02 * t, 0), thin(0.01, 0.01), length_bones=1, steps=2, extra=tuft(0.04, 0.5)),
+    'demon-tail': tail(lambda t: (0.08 * math.sin(t * 5), 0.45 * t, -0.5 * t + 0.4 * t ** 2), thin(0.014, 0.006), extra=spade(0.045)),
+    'lizard-tail': tail(lambda t: (0.05 * math.sin(t * 3), 0.85 * t, -0.86 * (1 - (1 - min(t * 1.25, 1)) ** 2)), thin(0.075, 0.008), length_bones=8),
+    'dragon-tail': tail(lambda t: (0.08 * math.sin(t * 3), 1.15 * t, -0.86 * (1 - (1 - min(t * 1.4, 1)) ** 2)), thin(0.1, 0.01),
+                        length_bones=10, extra=ridges(9, 0.05)),
+}
+
+
+def fox_tails(count=3):
+    def build(bm):
+        chains = {}
+        for k in range(count):
+            a = (k - (count - 1) / 2) * (2.2 / max(count, 2))  # fanned out behind
+            path = lambda t, a=a: Vector((0.32 * t * math.sin(a), 0.3 * t * math.cos(a) + 0.08, -0.15 * t + 0.35 * t * t))
+            tube(bm, [TAIL_BASE + p for p in sample(path, 30)], bushy(0.03, 0.06, 0.018, 0.55), segments=12)
+            chains[f'tail{k + 1}'] = [TAIL_BASE + p for p in sample(path, 5)]
+        return {'bones': chains}
+    return build
+
+
+TAILS['fox-tails-multiple'] = fox_tails(3)
+
+WING_BASE = 0.11  # the back surface, behind spine_05
+
+
+def wing_frame(s, k):
+    """The joints of one wing (s = 1 left, -1 right; k = size): shoulder, elbow, wrist, four finger tips, body point."""
+    S = Vector((s * 0.06, WING_BASE, 0.03))
+    E = S + Vector((s * 0.22, 0.07, 0.14)) * k
+    W = E + Vector((s * 0.24, 0.03, -0.02)) * k
+    tips = [W + Vector((s * x, y, z)) * k for x, y, z in ((0.32, 0.04, 0.3), (0.42, 0.07, 0.02), (0.3, 0.09, -0.25), (0.12, 0.09, -0.42))]
+    B = Vector((s * 0.05, WING_BASE + 0.01, -0.28 * k))
+    return S, E, W, tips, B
+
+
+def membrane(k, scallop=0.22):
+    def build(bm):
+        chains = {}
+        for s in SIDES:
+            S, E, W, tips, B = wing_frame(s, k)
+            outline = []
+            pts = tips + [B]
+            for i in range(len(pts) - 1):
+                outline.append(pts[i])
+                mid = (pts[i] + pts[i + 1]) / 2
+                outline.append(mid + (W - mid) * scallop)  # the scalloped trailing edge
+            outline.append(B)
+            vw = bm.verts.new(W)
+            ring = [bm.verts.new(p) for p in outline]
+            for i in range(len(ring) - 1):
+                bm.faces.new((vw, ring[i], ring[i + 1]))
+            vs, ve = bm.verts.new(S), bm.verts.new(E)
+            vb = ring[-1]
+            bm.faces.new((vs, ve, vw))
+            bm.faces.new((vs, vw, vb))
+            for a, b, r in ((S, E, 0.018), (E, W, 0.014)) + tuple((W, t, 0.008) for t in tips):  # the bones show as struts
+                tube(bm, [a + (b - a) * (i / 6) for i in range(7)], taper(r * k, r * k * 0.5), segments=8)
+            side = 'l' if s > 0 else 'r'
+            chains[f'arm_{side}'] = [S, E, W]
+            for j, t in enumerate(tips):
+                chains[f'finger{j + 1}_{side}'] = [W, t]
+        return {'bones': chains, 'solidify': 0.004}
+    return build
+
+
+def feathered(k):
+    def build(bm):
+        chains = {}
+        for s in SIDES:
+            S, E, W, tips, B = wing_frame(s, k)
+            arm = sample(lambda t: S + (E - S) * min(1, t * 2) + (W - E) * max(0, t * 2 - 1), 14)
+            hand_tip = tips[1]
+            n = 22
+            for i in range(n):  # flight feathers along the arm and hand, longest at the tip
+                t = i / (n - 1)
+                root = arm[min(int(t * 14), 14)] if t < 0.7 else W + (hand_tip - W) * ((t - 0.7) / 0.3) * 0.5
+                length = (0.22 + 0.42 * t ** 1.3) * k
+                direction = Vector((s * (0.15 + 1.1 * t ** 2), 0.25, -1.0 + 0.9 * t ** 2))
+                blade(bm, root, direction, (0, 1, 0.2), length, 0.035 * k, LEAF, cup=0.1)
+            for i in range(14):  # coverts: a shorter row on top
+                t = i / 13
+                blade(bm, arm[min(int(t * 14), 14)] + Vector((0, -0.005, 0)), Vector((s * (0.1 + 0.6 * t), 0.2, -1)), (0, 1, 0.2),
+                      (0.1 + 0.08 * t) * k, 0.03 * k, LEAF, cup=0.1)
+            side = 'l' if s > 0 else 'r'
+            chains[f'arm_{side}'] = [S, E, W]
+            chains[f'hand_{side}'] = [W, hand_tip]
+        return {'bones': chains, 'solidify': 0.003}
+    return build
+
+
+def insect(bm):
+    chains = {}
+    for s in SIDES:
+        base = Vector((s * 0.04, WING_BASE, 0.05))
+        for j, (d, length, width) in enumerate((((s * 1, 0.1, 0.55), 0.42, 0.075), ((s * 1, 0.15, -0.35), 0.33, 0.065))):
+            blade(bm, base - Vector((0, 0, 0.06 * j)), d, (0, 1, 0), length, width, LEAF, cup=0.02)
+            tipp = base - Vector((0, 0, 0.06 * j)) + Vector(d).normalized() * length
+            chains[f'wing{j + 1}_{"l" if s > 0 else "r"}'] = [base - Vector((0, 0, 0.06 * j)), tipp]
+    return {'bones': chains, 'solidify': 0.0015}
+
+
+WINGS = {
+    'bat-wings': membrane(1.0),
+    'dragon-wings': membrane(1.45, 0.16),
+    'feathered-wings': feathered(1.0),
+    'angelic-wings': feathered(1.3),
+    'insect-wings': insect,
+}
+
+
 PARTS = {
     'ram-horns': ram, 'bull-horns': bull, 'demon-horns': demon, 'dragon-horns': dragon, 'oni-horns': oni,
     'antlers': antlers, 'unicorn-horn': unicorn, 'halo': halo, 'mushroom-cap': mushroom, 'tusks': tusks,
     'claws': claw, 'fins': fin, 'visible-core': core,
     **EARS,
+    **TAILS,
+    **WINGS,
 }
 
 for pid, build in PARTS.items():

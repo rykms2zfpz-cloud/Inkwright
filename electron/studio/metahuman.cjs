@@ -109,7 +109,10 @@ function toMetaHuman(sheet, lib) {
 const STUDIO_PARTS = new Set(['ram-horns', 'bull-horns', 'demon-horns', 'dragon-horns', 'oni-horns', 'antlers', 'unicorn-horn',
   'halo', 'mushroom-cap', 'tusks', 'claws', 'fins', 'visible-core',
   'long-elf-ears', 'short-elf-ears', 'goblin-ears', 'cat-ears', 'wolf-ears', 'fox-ears', 'rabbit-ears', 'round-beast-ears',
-  'dog-ears', 'deer-ears', 'bat-ears', 'fin-ears']);
+  'dog-ears', 'deer-ears', 'bat-ears', 'fin-ears',
+  'cat-tail', 'tiger-tail', 'lion-tail', 'monkey-tail', 'mouse-tail', 'wolf-tail', 'dog-tail', 'fox-tail', 'horse-tail',
+  'bear-tail', 'deer-tail', 'rabbit-tail', 'demon-tail', 'lizard-tail', 'dragon-tail', 'fox-tails-multiple',
+  'bat-wings', 'dragon-wings', 'feathered-wings', 'angelic-wings', 'insect-wings']);
 
 // The body region a part slot belongs to (chimeras: a part comes from the race that supplies its region).
 const SLOT_REGION = /** @type {Record<string, string>} */ ({
