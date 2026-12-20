@@ -113,15 +113,21 @@ function createClient({ projectDir, host = HOST, fetch = globalThis.fetch, info 
 
 /**
  * The request for apply_sheet: the sheet, its base race's template, where Studio keeps the character, and the
- * MetaHuman values Inkwright worked out (electron/studio/metahuman.cjs), which Studio sets as they are.
- * @param {any} sheet @param {{ races: Map<string, any> }} lib
+ * MetaHuman values Inkwright worked out (electron/studio/metahuman.cjs), which Studio sets as they are, and the parts Studio can attach (step 15).
+ * @param {any} sheet @param {{ races: Map<string, any>, parts?: Map<string, any>, overlays?: Map<string, any> }} lib
  */
 function applyPayload(sheet, lib) {
   const M = require('./metahuman.cjs');
   const main = M.baseRace(sheet);
   const race = main ? lib.races.get(main) ?? null : null;
   const id = String(sheet.id || 'character').replace(/[^A-Za-z0-9_]/g, '_');
-  return { sheet, race, asset: `/Game/Inkwright/Characters/${id}`, metahuman: M.toMetaHuman(sheet, lib) };
+  const metahuman = M.toMetaHuman(sheet, lib);
+  const parts = M.partsOf(sheet, lib);
+  if (parts.later.length) {
+    const names = parts.later.map(p => lib.parts?.get(p)?.name.toLowerCase() ?? p);
+    metahuman.notes.push(`Studio cannot build ${names.join(', ')} yet (a later step).`);
+  }
+  return { sheet, race, asset: `/Game/Inkwright/Characters/${id}`, metahuman, parts: parts.studio };
 }
 
 /**

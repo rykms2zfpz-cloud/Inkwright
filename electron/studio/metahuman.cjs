@@ -104,4 +104,50 @@ function toMetaHuman(sheet, lib) {
   };
 }
 
-module.exports = { toMetaHuman, bodyConstraints, baseRace, pickWord, tintOf, COLOURS, FAT_AVG, MUSCLE_AVG };
+// M15 step 15: the parts Studio builds now (static models from studio/tools/make_parts.py, placed by
+// studio/Content/Python/parts_stage.py). Keep the two lists the same.
+const STUDIO_PARTS = new Set(['ram-horns', 'bull-horns', 'demon-horns', 'dragon-horns', 'oni-horns', 'antlers', 'unicorn-horn',
+  'halo', 'mushroom-cap', 'tusks', 'claws', 'fins', 'visible-core']);
+
+// The body region a part slot belongs to (chimeras: a part comes from the race that supplies its region).
+const SLOT_REGION = /** @type {Record<string, string>} */ ({
+  ears: 'ears', horns: 'horns', tail: 'tail', wings: 'wings', skin: 'skin', fur: 'skin', glow: 'skin', hair: 'head',
+  head: 'head', eyes: 'eyes', teeth: 'face', hands: 'hands', feet: 'feet', legs: 'legs', 'lower-body': 'legs',
+  arms: 'arms', back: 'torso', extra: 'torso',
+});
+
+/**
+ * The parts a character has: each race's parts for the body regions it supplies (a hybrid without regions: the base
+ * race's), then the overlays' parts, then the sheet's own parts, which replace race parts in the same slot.
+ * @param {any} sheet @param {{ races: Map<string, any>, overlays?: Map<string, any>, parts?: Map<string, any> }} lib
+ * @returns {{ parts: string[], studio: string[], later: string[] }}
+ */
+function partsOf(sheet, lib) {
+  const P = lib.parts ?? new Map(), O = lib.overlays ?? new Map();
+  const anc = Array.isArray(sheet.ancestry) ? sheet.ancestry : [];
+  const base = baseRace(sheet);
+  const chimera = anc.some((/** @type {any} */ a) => (a.regions || []).length);
+  /** @param {string} region */
+  const supplier = region => anc.find((/** @type {any} */ a) => (a.regions || []).includes(region))?.race ?? base;
+  /** @type {string[]} */ const out = [];
+  for (const a of anc) {
+    if (!chimera && a.race !== base) continue;
+    for (const pid of lib.races.get(a.race)?.parts ?? []) {
+      const slot = P.get(pid)?.slot;
+      if (!chimera || supplier(SLOT_REGION[slot] ?? 'torso') === a.race) out.push(pid);
+    }
+  }
+  const removed = new Set();
+  for (const oid of sheet.overlays || []) {
+    const o = O.get(oid);
+    if (!o) continue;
+    out.push(...o.partsAdd);
+    for (const pid of o.partsRemove) removed.add(pid);
+  }
+  const own = (sheet.parts || []).filter((/** @type {string} */ pid) => P.has(pid));
+  const ownSlots = new Set(own.map((/** @type {string} */ pid) => P.get(pid).slot));
+  const parts = [...new Set([...out.filter(pid => !removed.has(pid) && !ownSlots.has(P.get(pid)?.slot)), ...own])];
+  return { parts, studio: parts.filter(p => STUDIO_PARTS.has(p)), later: parts.filter(p => !STUDIO_PARTS.has(p)) };
+}
+
+module.exports = { toMetaHuman, bodyConstraints, baseRace, pickWord, tintOf, partsOf, COLOURS, FAT_AVG, MUSCLE_AVG, STUDIO_PARTS };

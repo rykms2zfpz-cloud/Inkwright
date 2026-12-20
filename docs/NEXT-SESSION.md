@@ -1,4 +1,4 @@
-# Next session: M15 14b (choices in Studio) done; next: 15 (fantasy parts in Unreal). 1.5.0 released 17 Dec. (updated 2026-12-20)
+# Next session: M15 15a (horns and other static parts in Studio) done; next: ears, tails, wings. 1.5.0 released 17 Dec. (updated 2026-12-20)
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
@@ -37,8 +37,14 @@
   there are saved by Inkwright with the Cast rules, stats go back, the body reshapes. Live-checked with the chimera
   example (same sheet and numbers as the Cast e2e test). Still open: clicking body parts on the 3D model, and the
   Creator's own sliders flowing back (`poll_changes`).
-- **Next:** 15 (fantasy parts in Unreal: ears, horns, tails …; the horn test from the spike is the start).
-  Q10 is still open for M14b.
+- **M15 step 15, first part done** (20 Dec): Studio attaches the 13 easy static parts (ram, bull, demon, dragon and
+  oni horns, antlers, unicorn horn, halo, mushroom cap, tusks, claws, fins, visible core). Models are made from code
+  by `studio/tools/make_parts.py` (Blender) into `<Studio project>/Parts`; `parts_stage.py` scales them to the head
+  and attaches them to head, jaw, chest, finger or forearm bones. Inkwright works out the parts
+  (`metahuman.cjs` `partsOf`: race parts by chimera region, overlays, the sheet's own) and names those Studio cannot
+  build yet. Checked by render (`E:/Inkwright-Studio/InkwrightStudio/Spike/p15*.png`) and through the real bridge.
+- **Next:** step 15 continued: ears (morph or skeletal: elf, cat, wolf …), then tails and wings (skeletal, need
+  bones and animation), then skin layers (scales, bark, stone). Q10 is still open for M14b.
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =

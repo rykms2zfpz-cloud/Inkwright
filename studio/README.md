@@ -11,8 +11,11 @@ spike (PR 12). Not tested yet: they follow the UE 5.8 MetaHuman Python docs and 
    **Remote Control API**, **glTF Exporter**, **Movie Render Queue**. Restart.
 4. Copy `Content/Python/` from this folder into the project's `Content/Python/`.
 5. Project Settings → Plugins → Python → enable *Developer Mode* (gives Python type hints).
-6. Restart the editor; the Output Log shows `[Inkwright] Studio bridge ready`.
-7. Start the Remote Control server (console: `WebControl.StartServer`) and test from a terminal:
+6. Fantasy parts (M15 step 15): with Blender installed, make the part models into the project's `Parts` folder:
+   `blender -b --factory-startup --python tools/make_parts.py -- <project>/Parts`. Studio imports them the first time
+   a character needs them, and again when the file changes.
+7. Restart the editor; the Output Log shows `[Inkwright] Studio bridge ready`.
+8. Start the Remote Control server (console: `WebControl.StartServer`) and test from a terminal:
 
 ```powershell
 curl -X PUT http://127.0.0.1:30010/remote/object/call -H "Content-Type: application/json" `
@@ -24,7 +27,10 @@ curl -X PUT http://127.0.0.1:30010/remote/object/call -H "Content-Type: applicat
 | File | Purpose |
 | --- | --- |
 | `Content/Python/init_unreal.py` | Registers the bridge when the project opens |
-| `Content/Python/inkwright_bridge.py` | `ping`, `apply_sheet`, `poll_changes`, `export`, `render_turntable` |
+| `Content/Python/inkwright_bridge.py` | `ping`, `apply_sheet`, `poll_changes`, `export`, `render_turntable`, `poll_choices`, `show_stats` |
+| `Content/Python/choices_panel.py` | The Choices panel (14b, ADR 056) |
+| `Content/Python/parts_stage.py` | Puts the character on the stage and attaches its parts (step 15) |
+| `tools/make_parts.py` | Blender: the 13 easy static part models (horns, antlers, halo, tusks, claws, fins …), made from code |
 | `Content/Python/sheet_to_metahuman.py` | Sheet → body constraints, skin, eyes (fill `SKIN_MAP`/`EYE_MAP` in the spike) |
 | `Content/Python/export_character.py` | Build, export geometry, `.glb` and `.fbx` |
 | `Content/Python/turntable.py` | Stills and turntable frames with Movie Render Queue |

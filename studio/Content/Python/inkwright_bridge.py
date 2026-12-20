@@ -13,6 +13,8 @@ import sheet_to_metahuman
 import export_character
 import turntable
 
+import parts_stage
+
 try:  # the Choices panel (14b); a problem there must not take the bridge down
     import choices_panel
 except Exception:
@@ -42,6 +44,7 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
     def apply_sheet(payload):
         """payload: {"sheet": <CharacterSheet>, "race": <Race template>, "asset": "/Game/Inkwright/Characters/<id>",
         "metahuman": <values Inkwright worked out, PR 14>,
+        "parts": [part ids Studio can build, step 15],
         "panel": {"open": bool, "choices": {...}, "stats": "<text>"} (14b: fill the Choices panel; open it and the character)}"""
         try:
             req = json.loads(payload)
@@ -49,6 +52,11 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
             _state['character'] = character
             _state['sheet'] = req['sheet']
             _state['last_values'] = sheet_to_metahuman.read_values(character)
+            try:  # step 15: the character on the stage with the parts Studio can build
+                report['parts'] = parts_stage.stage(character, req.get('parts') or [], frame_camera=bool((req.get('panel') or {}).get('open')))
+            except Exception as e:
+                unreal.log_error(traceback.format_exc())
+                report['parts'] = {'error': f'Could not attach the parts: {e}'}
             panel = req.get('panel')
             if panel and choices_panel is not None:
                 choices_panel.show(req['sheet']['id'], panel)

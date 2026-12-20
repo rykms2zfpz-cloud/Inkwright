@@ -33,6 +33,10 @@ export default function CastStudio({ id, notify }) {
     const looks = ['skin', 'eyes'].filter(k => r.report?.applied?.includes(k));
     const values = (r.report?.applied || []).filter(k => k !== 'skin' && k !== 'eyes').length;
     notify(`Sent to Studio: ${values} body ${values === 1 ? 'value' : 'values'}${looks.length ? ` and ${looks.join(' and ')}` : ''}${r.report?.clamped?.length ? `, ${r.report.clamped.length} kept inside MetaHuman's limits` : ''}.${looks.includes('skin') ? ' The skin shows in Studio after a minute or two, while MetaHuman makes its textures.' : ''}`);
+    const parts = r.report?.parts;
+    if (parts?.attached?.length) notify(`Parts in Studio: ${parts.attached.join(', ')}.`);
+    if (parts?.missing?.length) notify(`Studio has no model for ${parts.missing.join(', ')}: run studio/tools/make_parts.py (Blender) into the Studio folder's Parts folder.`, 'warn');
+    if (parts?.error) notify(parts.error, 'warn');
     for (const note of r.notes || []) notify(note, 'warn');
   });
 
