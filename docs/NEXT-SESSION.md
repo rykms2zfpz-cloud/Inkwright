@@ -1,4 +1,4 @@
-# Next session: M15 PR 14 (sheet → MetaHuman) done; next: 14b (choices in Studio). 1.5.0 released 17 Dec. (updated 2026-12-17)
+# Next session: M15 14b (choices in Studio) done; next: 15 (fantasy parts in Unreal). 1.5.0 released 17 Dec. (updated 2026-12-20)
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
@@ -33,7 +33,12 @@
   colours right, the violet tint works. Studio must set `preview_material_type = EDITABLE` (else MetaHuman shows
   grey clay), and skin textures take 1–3 minutes to appear after a change. Render lighting in test scripts must be
   dim (sun 0.25, sky 0.08): exposure overrides have no effect. Hair and face shapes: later.
-- **Next:** 14b (choices in Studio), 15 (parts). Q10 is still open for M14b.
+- **M15 14b done** (20 Dec, ADR 056 "Built"): Show in Studio links the character to Studio's Choices panel; changes
+  there are saved by Inkwright with the Cast rules, stats go back, the body reshapes. Live-checked with the chimera
+  example (same sheet and numbers as the Cast e2e test). Still open: clicking body parts on the 3D model, and the
+  Creator's own sliders flowing back (`poll_changes`).
+- **Next:** 15 (fantasy parts in Unreal: ears, horns, tails …; the horn test from the spike is the start).
+  Q10 is still open for M14b.
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =

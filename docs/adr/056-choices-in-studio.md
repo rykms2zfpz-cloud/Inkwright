@@ -34,3 +34,21 @@ in Studio.
   Epic account and licence, so it is on the author's to-do list.
 - If the spike fails (a) or (b) (ADR 050), the choices stay in the Cast view and the three.js viewer shows them.
 - The chimera rules in `src/castRegions.js` and `stats.cjs` are shared: Studio sends regions; Inkwright resolves.
+
+## Built (M15 14b, 2026-12-20)
+- **Show in Studio** (Cast view) shapes the character, opens it in MetaHuman Creator and opens its **Choices panel**,
+  and links the character. The panel is a data asset (`/Game/Inkwright/Choices/<id>`, Python class
+  `InkwrightChoices`, `studio/Content/Python/choices_panel.py`) shown in Unreal's details editor: sex, races and
+  shares, the race of each body part (chimeras), the soul's race, integration, overlays and parts, and the stats
+  Inkwright sends back. Its dropdowns come from `Saved/inkwright-library.json`, which Inkwright writes before it
+  starts Studio.
+- **Inkwright asks, Studio answers**: while a character is linked, Inkwright polls the panel once a second
+  (`poll_choices`, the newest snapshot only), applies it to the sheet (`electron/studio/choices.cjs`), saves it with
+  `sheets.save` (the Cast view's rules), and answers with `show_stats`, or reshapes the body with `apply_sheet` when
+  sex, races, body parts or parts changed (`electron/studio/link.cjs`). A refused change is not saved: the panel
+  shows why and gets the saved choices back. Studio opens no port and writes no novel file; both new functions are
+  on Studio's Remote Control allow-list. The Cast view reloads a sheet Studio changed (or warns about unsaved edits).
+- **Checked live** (UE 5.9): the chimera example of `test/e2e/chimera.e2e.mjs`, picked on the panel, saved the same
+  sheet as the Cast view test, and the panel showed the same stats at integration 0 and 1.
+- **Not yet**: painting body parts by clicking the 3D body (the panel has one race dropdown per body part); the
+  body and face sliders of MetaHuman Creator flowing back into the sheet (`poll_changes`).

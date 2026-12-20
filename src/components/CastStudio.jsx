@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
-import { call } from '../api.js';
+import { call, on } from '../api.js';
 
 /**
  * Inkwright Studio in the Cast view (M15 PR 13, ADR 050): open or close the Unreal Engine + MetaHuman window and
- * send the open character to it. Studio takes a few minutes to start; the bar checks every few seconds until its
+ * send the open character to it. Sending links the character to Studio's Choices panel (14b): choices made there
+ * are checked and saved by Inkwright. Studio takes a few minutes to start; the bar checks every few seconds until its
  * bridge answers. `id` is the saved character to send, or null while the sheet has unsaved changes.
  * @param {{ id: string | null, notify: (m: string, kind?: string) => void }} p
  */
 export default function CastStudio({ id, notify }) {
   const [st, setSt] = useState(null);
   const [busy, setBusy] = useState('');
+  const [linked, setLinked] = useState(null);   // the character linked to Studio's Choices panel
+  useEffect(() => on('studio', e => { if (e?.stopped) setLinked(null); }), []);
   const refresh = () => call('studio.status').then(setSt).catch(() => setSt(null));
   useEffect(() => { refresh(); }, []);
   const waiting = !!st?.started && !st?.bridge;
@@ -26,6 +29,7 @@ export default function CastStudio({ id, notify }) {
   };
   const send = () => act('studio.apply', 'Sending…', id).then(r => {
     if (!r) return;
+    setLinked(r.linked || null);
     const looks = ['skin', 'eyes'].filter(k => r.report?.applied?.includes(k));
     const values = (r.report?.applied || []).filter(k => k !== 'skin' && k !== 'eyes').length;
     notify(`Sent to Studio: ${values} body ${values === 1 ? 'value' : 'values'}${looks.length ? ` and ${looks.join(' and ')}` : ''}${r.report?.clamped?.length ? `, ${r.report.clamped.length} kept inside MetaHuman's limits` : ''}.${looks.includes('skin') ? ' The skin shows in Studio after a minute or two, while MetaHuman makes its textures.' : ''}`);
@@ -43,6 +47,8 @@ export default function CastStudio({ id, notify }) {
       {st.project && !st.bridge && !st.started && <button className="small" disabled={!!busy} onClick={() => act('studio.open', 'Opening…')} title="Frees the graphics card (unloads the writer model), then opens Studio in its own window">Open Studio</button>}
       {st.bridge && <button className="small" disabled={!!busy || !id} onClick={send} title={id ? 'Shape this character in Studio from the sheet' : 'Save the sheet first'}>Show in Studio</button>}
       {st.started && <button className="small" disabled={!!busy} onClick={() => act('studio.close', 'Closing…')}>Close Studio</button>}
+      {st.bridge && linked && <span className="muted small" title="Choices you make in Studio's Choices panel are checked and saved here">Linked: choices in Studio save here</span>}
+      {st.bridge && linked && <button className="small" disabled={!!busy} onClick={() => act('studio.unlink', 'Unlinking…').then(() => setLinked(null))}>Unlink</button>}
       {busy && <span className="muted small">{busy}</span>}
     </div>
   );
