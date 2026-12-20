@@ -8,7 +8,7 @@
 // - Coverage: the base clothing layer (MetaHuman's top underwear) is always on (HANDOFF-BUILDERS Part 0).
 const { METAHUMAN_BODY } = require('../builders/schemas.cjs');
 
-/** @type {{ skin: Record<string, { u: number, v: number, out?: boolean, rgb?: string }>, eyes: Record<string, { u: number, v: number, out?: boolean, rgb?: string }> }} */
+/** @type {{ skin: Record<string, { u: number, v: number, out?: boolean, rgb: string }>, eyes: Record<string, { u: number, v: number, out?: boolean, rgb: string }> }} */
 const COLOURS = require('../../resources/studio/metahuman-colours.json');
 
 // Spike day 2 (ADR 050): 0.25 body fat and 0.35 muscle are MetaHuman's average; one step of the sheet's 0..1 scale is
@@ -107,7 +107,9 @@ function toMetaHuman(sheet, lib) {
 // M15 step 15: the parts Studio builds now (static models from studio/tools/make_parts.py, placed by
 // studio/Content/Python/parts_stage.py). Keep the two lists the same.
 const STUDIO_PARTS = new Set(['ram-horns', 'bull-horns', 'demon-horns', 'dragon-horns', 'oni-horns', 'antlers', 'unicorn-horn',
-  'halo', 'mushroom-cap', 'tusks', 'claws', 'fins', 'visible-core']);
+  'halo', 'mushroom-cap', 'tusks', 'claws', 'fins', 'visible-core',
+  'long-elf-ears', 'short-elf-ears', 'goblin-ears', 'cat-ears', 'wolf-ears', 'fox-ears', 'rabbit-ears', 'round-beast-ears',
+  'dog-ears', 'deer-ears', 'bat-ears', 'fin-ears']);
 
 // The body region a part slot belongs to (chimeras: a part comes from the race that supplies its region).
 const SLOT_REGION = /** @type {Record<string, string>} */ ({
@@ -115,6 +117,27 @@ const SLOT_REGION = /** @type {Record<string, string>} */ ({
   head: 'head', eyes: 'eyes', teeth: 'face', hands: 'hands', feet: 'feet', legs: 'legs', 'lower-body': 'legs',
   arms: 'arms', back: 'torso', extra: 'torso',
 });
+
+// Fur colour by hair word (animal ears take the hair colour). Words not here: the skin colour.
+const FUR = /** @type {Record<string, string>} */ ({
+  black: '#1c1816', 'jet black': '#121010', brown: '#5a3a24', 'dark brown': '#3a2618', 'stringy brown': '#4e3626',
+  'chestnut': '#6a3a20', auburn: '#7a3420', red: '#8a3218', ginger: '#b0582a', orange: '#c0642a', copper: '#a0522d',
+  blond: '#c8a868', blonde: '#c8a868', 'platinum blond': '#e0d4b4', gold: '#c89a48', golden: '#c89a48', tawny: '#a8783c',
+  sandy: '#b89a6a', cream: '#e6dcc4', white: '#eeeae4', silver: '#c4c4c8', grey: '#8a8886', 'ash grey': '#9a9692',
+  tabby: '#7a6248', calico: '#a8784a', spotted: '#9a7a50', striped: '#a0683a',
+});
+
+/**
+ * Colours for fantasy parts: skin parts take the skin word's colour, furred ones the hair word's (else the skin's).
+ * @param {any} sheet @param {any} race @returns {{ skin: string, fur: string }}
+ */
+function tonesOf(sheet, race) {
+  const look = sheet.look || {};
+  const skinWord = pickWord(look.skin, race?.look?.skin, COLOURS.skin);
+  const skin = COLOURS.skin[skinWord]?.rgb ?? '#c8a088';
+  const hairWord = pickWord(look.hair, race?.look?.hair, FUR);
+  return { skin, fur: FUR[hairWord] ?? skin };
+}
 
 /**
  * The parts a character has: each race's parts for the body regions it supplies (a hybrid without regions: the base
@@ -150,4 +173,4 @@ function partsOf(sheet, lib) {
   return { parts, studio: parts.filter(p => STUDIO_PARTS.has(p)), later: parts.filter(p => !STUDIO_PARTS.has(p)) };
 }
 
-module.exports = { toMetaHuman, bodyConstraints, baseRace, pickWord, tintOf, partsOf, COLOURS, FAT_AVG, MUSCLE_AVG, STUDIO_PARTS };
+module.exports = { toMetaHuman, bodyConstraints, baseRace, pickWord, tintOf, partsOf, tonesOf, FUR, COLOURS, FAT_AVG, MUSCLE_AVG, STUDIO_PARTS };

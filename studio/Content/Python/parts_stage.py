@@ -37,7 +37,16 @@ PLACEMENT = {
     'claws': {'frame': [('Body', f'{f}_03_{s}') for s in 'lr' for f in ('thumb', 'index', 'middle', 'ring', 'pinky')], 'material': 'claw'},
     'fins': {'frame': [('Body', 'lowerarm_l'), ('Body', 'lowerarm_r')], 'material': 'fin'},
 }
+# Ears (step 15b). Side ears are made for the left ear and mirrored for the right; animal ears sit on top of the head
+# (the human ears stay: hiding them needs MetaHuman face sculpting, a later step).
+EAR_BONES = [('Face', 'FACIAL_L_Ear'), ('Face', 'FACIAL_R_Ear')]
+for _pid, _mat in (('long-elf-ears', 'skin'), ('short-elf-ears', 'skin'), ('goblin-ears', 'skin'), ('fin-ears', 'fin')):
+    PLACEMENT[_pid] = {'pair': EAR_BONES, 'bone': HEAD, 'material': _mat}
+for _pid, _mat in (('cat-ears', 'fur'), ('wolf-ears', 'fur'), ('fox-ears', 'fur'), ('rabbit-ears', 'fur'), ('round-beast-ears', 'fur'),
+                   ('dog-ears', 'fur'), ('deer-ears', 'fur'), ('bat-ears', 'skin')):
+    PLACEMENT[_pid] = {'anchor': FOREHEAD, 'bone': HEAD, 'material': _mat}
 SUPPORTED = sorted(PLACEMENT)
+TINTED = {'skin': 0.55, 'fur': 0.9}  # painted in the character's colours (Inkwright sends them): roughness
 
 # material kind -> (base colour, roughness, emissive colour or None)
 MATERIALS = {
@@ -119,6 +128,42 @@ def material_for(kind):
     return mat
 
 
+def _hex(h):
+    h = h.lstrip('#')
+    return tuple((int(h[i:i + 2], 16) / 255.0) ** 2.2 for i in (0, 2, 4))  # sRGB -> linear
+
+
+def tinted_for(kind, hexcol):
+    """A material instance in the character's skin or fur colour (one per colour, kept for next time)."""
+    hexcol = (hexcol or '#c8a088').lower()
+    path = f'{FOLDER}/MI_Part_{kind}_{hexcol.lstrip("#")}'
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        return unreal.load_asset(path)
+    parent_path = f'{FOLDER}/M_Part_Tinted_{kind}'
+    mel = unreal.MaterialEditingLibrary
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    if unreal.EditorAssetLibrary.does_asset_exist(parent_path):
+        parent = unreal.load_asset(parent_path)
+    else:
+        parent = tools.create_asset(f'M_Part_Tinted_{kind}', FOLDER, unreal.Material, unreal.MaterialFactoryNew())
+        col = mel.create_material_expression(parent, unreal.MaterialExpressionVectorParameter, -300, 0)
+        col.set_editor_property('parameter_name', 'Color')
+        mel.connect_material_property(col, '', unreal.MaterialProperty.MP_BASE_COLOR)
+        r = mel.create_material_expression(parent, unreal.MaterialExpressionConstant, -300, 200)
+        r.set_editor_property('r', TINTED[kind])
+        mel.connect_material_property(r, '', unreal.MaterialProperty.MP_ROUGHNESS)
+        parent.set_editor_property('two_sided', True)  # thin ears: both faces show
+        mel.recompile_material(parent)
+        unreal.EditorAssetLibrary.save_loaded_asset(parent)
+    folder, name = path.rsplit('/', 1)
+    mi = tools.create_asset(name, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mel.set_material_instance_parent(mi, parent)
+    mel.set_material_instance_vector_parameter_value(mi, 'Color', unreal.LinearColor(*_hex(hexcol), 1.0))
+    mel.update_material_instance(mi)
+    unreal.EditorAssetLibrary.save_loaded_asset(mi)
+    return mi
+
+
 def _components(actor):
     return {c.get_name(): c for c in actor.get_components_by_class(unreal.SkeletalMeshComponent)}
 
@@ -141,8 +186,9 @@ def clear():
             _eas.destroy_actor(a)
 
 
-def stage(character, parts, frame_camera=False, location=None, clear_first=True):
+def stage(character, parts, frame_camera=False, location=None, clear_first=True, tones=None):
     """Puts `character` on the stage with `parts` (ids). Returns {'attached': [...], 'missing': [...], 'later': [...]}.
+    `tones`: {'skin': '#hex', 'fur': '#hex'} for ears and other parts in the character's colours.
     `location` and `clear_first` let a test stand several characters side by side."""
     if clear_first:
         clear()
@@ -173,8 +219,20 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True)
         if mesh is None:
             report['missing'].append(pid)
             continue
-        mat = material_for(how['material'])
-        if 'frame' in how:
+        kind = how['material']
+        mat = tinted_for(kind, (tones or {}).get(kind)) if kind in TINTED else material_for(kind)
+        if 'pair' in how:  # made for the left side; mirrored (x scale -1) on the right
+            bcomp, bbone = how['bone']
+            for (cname, bone), sign in zip(how['pair'], (1, -1)):
+                comp = comps.get(cname)
+                if comp is None or comp.get_bone_index(bone) < 0:
+                    continue
+                a = _spawn_part(mesh, mat, f'{pid} {bone}')
+                a.set_actor_location_and_rotation(comp.get_socket_location(bone), rot, False, False)
+                a.set_actor_scale3d(unreal.Vector(sign * scale, scale, scale))
+                a.root_component.attach_to_component(comps[bcomp], bbone, unreal.AttachmentRule.KEEP_WORLD,
+                                                     unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, False)
+        elif 'frame' in how:
             for cname, bone in how['frame']:
                 comp = comps.get(cname)
                 if comp is None or comp.get_bone_index(bone) < 0:
