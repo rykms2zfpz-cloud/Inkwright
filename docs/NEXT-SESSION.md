@@ -1,4 +1,4 @@
-# Next session: M15 15a (horns and other static parts in Studio) done; next: ears, tails, wings. 1.5.0 released 17 Dec. (updated 2026-12-20)
+# Next session: M15 15a–b (horns, static parts and ears in Studio) done; next: tails and wings. 1.5.0 released 17 Dec. (updated 2026-12-20)
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
@@ -43,8 +43,14 @@
   and attaches them to head, jaw, chest, finger or forearm bones. Inkwright works out the parts
   (`metahuman.cjs` `partsOf`: race parts by chimera region, overlays, the sheet's own) and names those Studio cannot
   build yet. Checked by render (`E:/Inkwright-Studio/InkwrightStudio/Spike/p15*.png`) and through the real bridge.
-- **Next:** step 15 continued: ears (morph or skeletal: elf, cat, wolf …), then tails and wings (skeletal, need
-  bones and animation), then skin layers (scales, bark, stone). Q10 is still open for M14b.
+- **15b ears done** (20 Dec): all 12 ear parts. Elf, goblin and fin ears sit on the ear bones (made for the left,
+  mirrored for the right); cat, wolf, fox, rabbit, round, dog (floppy), deer and bat ears sit on top of the head.
+  They are painted in the character's colours: Inkwright sends `tones` (skin word colour; fur = hair word colour,
+  `FUR` in `metahuman.cjs`), and `metahuman-colours.json` now keeps every word's own colour (`rgb`). Checked by
+  render (`Spike/p15c_*.png`, `p15d_g0.png`). Known limits: the human ears stay under animal ears (hiding them needs
+  MetaHuman face sculpting); the ears do not move yet (no bones).
+- **Next:** tails and wings (skeletal: bones and animation), then skin layers (scales, bark, stone).
+  Q10 is still open for M14b.
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =

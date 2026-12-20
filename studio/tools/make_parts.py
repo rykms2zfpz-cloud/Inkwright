@@ -6,7 +6,8 @@ Writes <part id>.fbx per part.
 Each model sits in the character's frame around its anchor point (origin), sized for an average head (6 cm between
 the eyes); Studio scales it to the character's head and attaches it to the bone named in parts_stage.py.
 Frame: +Z up, -Y the way the character faces, +X the character's left. Metres.
-Anchors: forehead (FACIAL_C_Forehead) for horns, antlers, halo and cap; lower lip for tusks; the chest front for the
+Anchors: forehead (FACIAL_C_Forehead) for horns, antlers, halo, cap and animal ears; the left ear bone for side ears
+(elf, goblin, fin: Studio mirrors them for the right); lower lip for tusks; the chest front for the
 core; claws and fins are in their bone's own frame (+X along the finger or forearm)."""
 import math
 import os
@@ -67,12 +68,18 @@ def write(name, build):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
-    build(bm)
+    extra = build(bm) or {}
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(mesh)
     bm.free()
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
+    if extra.get('solidify'):  # thin shells (ears) get their thickness here
+        bpy.context.view_layer.objects.active = obj
+        mod = obj.modifiers.new('thick', 'SOLIDIFY')
+        mod.thickness = extra['solidify']
+        mod.offset = 0
+        bpy.ops.object.modifier_apply(modifier=mod.name)
     for poly in mesh.polygons:
         poly.use_smooth = True
     bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, name + '.fbx'), use_selection=False,
@@ -182,10 +189,76 @@ def core(bm):  # anchor: chest front
     bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.025)
 
 
+# --- ears ------------------------------------------------------------------------------------------------------------
+
+def blade(bm, base, along, out, length, width, shape, cup=0.3, ripple=0.0, nu=18, nv=9):
+    """A thin curved surface from `base` towards `along` (an ear): half-width width*shape(u) at 0..1 along it, hollowed
+    by `cup` (the hollow faces `out`), optionally rippled (fins). Thickness comes from write()'s solidify."""
+    along = Vector(along).normalized()
+    out = Vector(out)
+    out = (out - along * out.dot(along)).normalized()
+    side = along.cross(out).normalized()
+    grid = []
+    for i in range(nu + 1):
+        u = i / nu
+        hw = max(width * shape(u), 0.0004)
+        row = []
+        for j in range(nv + 1):
+            v = -1 + 2 * j / nv
+            p = Vector(base) + along * length * u + side * hw * v
+            p -= out * cup * hw * (1 - v * v)          # hollow in the middle
+            p += out * ripple * math.sin(v * math.pi * 3) * u
+            row.append(bm.verts.new(p))
+        grid.append(row)
+    for i in range(nu):
+        for j in range(nv):
+            bm.faces.new((grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]))
+    return {'solidify': 0.003}
+
+
+POINTED = lambda u: (1 - u) ** 0.9 * (0.75 + 0.25 * math.sin(math.pi * min(1.0, u * 2)))
+TRIANGLE = lambda u: (1 - u) ** 1.05
+LEAF = lambda u: math.sin(math.pi * min(u, 0.999)) ** 0.6 * (1 - 0.35 * u)
+ROUND = lambda u: math.sqrt(max(0.0, 1 - u * u))
+FAN = lambda u: math.sin(math.pi * min(u, 0.999)) ** 0.45
+
+
+def top_pair(length, width, shape, lean=0.35, back=0.1, x=0.045, y=0.055, z=0.055, cup=0.35, up=1.0):
+    """Animal ears on top of the head (forehead anchor): both made here."""
+    def build(bm):
+        r = None
+        for s in SIDES:
+            r = blade(bm, (s * x, y, z), (s * lean, back, up), (0, -1, 0.15), length, width, shape, cup)
+        return r
+    return build
+
+
+def side_ear(length, width, shape, along, out=(1, -0.5, 0), base=(0.006, 0.008, 0.012), cup=0.3, ripple=0.0):
+    """One ear on the side of the head, the left one (+X out); Studio mirrors it for the right. Origin: the ear bone."""
+    return lambda bm: blade(bm, base, along, out, length, width, shape, cup, ripple)
+
+
+EARS = {
+    'long-elf-ears': side_ear(0.095, 0.016, POINTED, (0.3, 0.55, 0.8)),
+    'short-elf-ears': side_ear(0.05, 0.014, POINTED, (0.25, 0.5, 0.85)),
+    'goblin-ears': side_ear(0.11, 0.03, POINTED, (1, 0.3, 0.3), out=(0.2, -1, 0.2), base=(0.006, 0.004, 0.004)),
+    'fin-ears': side_ear(0.075, 0.038, FAN, (0.6, 0.6, 0.5), base=(0.006, 0.006, 0.0), cup=0.1, ripple=0.004),
+    'cat-ears': top_pair(0.065, 0.028, TRIANGLE),
+    'wolf-ears': top_pair(0.085, 0.026, TRIANGLE, lean=0.25),
+    'fox-ears': top_pair(0.095, 0.033, TRIANGLE, lean=0.4),
+    'rabbit-ears': top_pair(0.16, 0.024, LEAF, lean=0.15, back=0.2, x=0.035),
+    'round-beast-ears': top_pair(0.045, 0.032, ROUND, lean=0.5, x=0.05, z=0.05),
+    'dog-ears': top_pair(0.09, 0.032, LEAF, lean=0.9, back=0.1, x=0.06, z=0.045, cup=0.2, up=-0.8),  # floppy: hanging down the sides
+    'deer-ears': top_pair(0.09, 0.027, LEAF, lean=3.0, back=0.5, x=0.055, z=0.035),
+    'bat-ears': top_pair(0.115, 0.046, TRIANGLE, lean=0.45, x=0.05, z=0.045),
+}
+
+
 PARTS = {
     'ram-horns': ram, 'bull-horns': bull, 'demon-horns': demon, 'dragon-horns': dragon, 'oni-horns': oni,
     'antlers': antlers, 'unicorn-horn': unicorn, 'halo': halo, 'mushroom-cap': mushroom, 'tusks': tusks,
     'claws': claw, 'fins': fin, 'visible-core': core,
+    **EARS,
 }
 
 for pid, build in PARTS.items():
