@@ -76,6 +76,9 @@ CUT_ABOVE_KNEE_CM = 6.0
 KNEE_REF_CM = 46.0  # knee height the goat leg is made for (make_parts.KNEE_REF)
 PLACEMENT['digitigrade-legs'] = {'pair': [('Body', 'calf_l'), ('Body', 'calf_r')], 'bone': None, 'material': 'fur',
                                  'second': 'hoof', 'legs': True}
+# Leaf hair (dryad, treefolk) and a second pair of arms (insectkin), step 15j.
+PLACEMENT['leaf-hair'] = {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'leaf', 'second': 'blossom'}
+PLACEMENT['extra-arms'] = {'anchor': ('Body', 'spine_03'), 'bone': ('Body', 'spine_03'), 'material': 'chitin', 'body': True}
 # Arm wings (harpy): three feather pieces per arm, each following its own bone and stretched along its segment.
 ARM_SEGMENTS = [('upperarm', 'lowerarm', 'arm-wings-upper', 28.0), ('lowerarm', 'hand', 'arm-wings-lower', 25.0),
                 ('hand', 'middle_03', 'arm-wings-hand', 17.0)]
@@ -122,6 +125,8 @@ MATERIALS = {
     'whisker': ((0.86, 0.84, 0.8), 0.45, None),
     'talon': ((0.36, 0.28, 0.12), 0.55, None),
     'root': ((0.17, 0.11, 0.06), 0.85, None),
+    'leaf': ((0.02, 0.07, 0.012), 0.6, None),
+    'blossom': ((0.9, 0.55, 0.65), 0.55, None),
 }
 
 LAST = {'actor': None}  # the character last put on the stage (tests and the camera use it)
