@@ -31,7 +31,7 @@ curl -X PUT http://127.0.0.1:30010/remote/object/call -H "Content-Type: applicat
 | `Content/Python/choices_panel.py` | The Choices panel (14b, ADR 056) |
 | `Content/Python/parts_stage.py` | Puts the character on the stage and attaches its parts (step 15) |
 | `Content/Python/skin_layers.py` | Scales, bark, stone, seams, markings, slit pupils … drawn over the skin (step 15d) |
-| `tools/make_parts.py` | Blender: the static part models (horns, antlers, halo, tusks, claws, fins, 12 kinds of ears) and tails and wings with bones, made from code |
+| `tools/make_parts.py` | Blender: the static part models (horns, antlers, halo, tusks, claws, fins, 12 kinds of ears) and tails, wings and ears with bones and a looping idle motion, made from code |
 | `Content/Python/sheet_to_metahuman.py` | Sheet → body constraints, skin, eyes (fill `SKIN_MAP`/`EYE_MAP` in the spike) |
 | `Content/Python/export_character.py` | Build, export geometry, `.glb` and `.fbx` |
 | `Content/Python/turntable.py` | Stills and turntable frames with Movie Render Queue |

@@ -41,11 +41,11 @@ PLACEMENT = {
 # (the human ears stay: hiding them needs MetaHuman face sculpting, a later step).
 EAR_BONES = [('Face', 'FACIAL_L_Ear'), ('Face', 'FACIAL_R_Ear')]
 for _pid, _mat in (('long-elf-ears', 'skin'), ('short-elf-ears', 'skin'), ('goblin-ears', 'skin'), ('fin-ears', 'fin')):
-    PLACEMENT[_pid] = {'pair': EAR_BONES, 'bone': HEAD, 'material': _mat}
+    PLACEMENT[_pid] = {'pair': EAR_BONES, 'bone': HEAD, 'material': _mat, 'skeletal': True}
 for _pid, _mat in (('cat-ears', 'fur'), ('wolf-ears', 'fur'), ('fox-ears', 'fur'), ('rabbit-ears', 'fur'), ('round-beast-ears', 'fur'),
                    ('dog-ears', 'fur'), ('deer-ears', 'fur'), ('bat-ears', 'skin')):
-    PLACEMENT[_pid] = {'anchor': FOREHEAD, 'bone': HEAD, 'material': _mat}
-# Tails and wings (step 15c): skeletal meshes with a bone chain (posed at rest for now), on the pelvis and upper back,
+    PLACEMENT[_pid] = {'anchor': FOREHEAD, 'bone': HEAD, 'material': _mat, 'skeletal': True}
+# Tails and wings (step 15c): skeletal meshes with a bone chain and an idle loop (15e), on the pelvis and upper back,
 # scaled to the body. Skin tails: mouse, demon, lizard, dragon; the rest are furred.
 PELVIS = ('Body', 'pelvis')
 UPPER_BACK = ('Body', 'spine_05')
@@ -99,16 +99,18 @@ def mesh_for(pid, skeletal=False):
     stamp = str(int(os.path.getmtime(fbx))) if os.path.isfile(fbx) else None
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         mesh = unreal.load_asset(path)
-        if stamp is None or unreal.EditorAssetLibrary.get_metadata_tag(mesh, 'InkwrightModel') == stamp:
+        kind_ok = isinstance(mesh, unreal.SkeletalMesh) == skeletal
+        if kind_ok and (stamp is None or unreal.EditorAssetLibrary.get_metadata_tag(mesh, 'InkwrightModel') == stamp):
             return mesh  # up to date (or the model file is gone: keep what was imported)
     if stamp is None:
         return None
+    _forget(_asset_name(pid))  # a remade model: the old mesh, skeleton and idle loop go, so the new bones fit
     ui = unreal.FbxImportUI()
     ui.set_editor_property('import_mesh', True)
     ui.set_editor_property('import_as_skeletal', skeletal)
     if skeletal:  # tails and wings: keep their bones
         ui.set_editor_property('mesh_type_to_import', unreal.FBXImportType.FBXIT_SKELETAL_MESH)
-        ui.set_editor_property('import_animations', False)
+        ui.set_editor_property('import_animations', True)   # the idle loop (step 15e)
         ui.set_editor_property('create_physics_asset', False)
     ui.set_editor_property('import_materials', False)
     ui.set_editor_property('import_textures', False)
@@ -123,9 +125,63 @@ def mesh_for(pid, skeletal=False):
     if not unreal.EditorAssetLibrary.does_asset_exist(path):
         return None
     mesh = unreal.load_asset(path)
+    if skeletal and idle_for(mesh) is None:
+        _import_idle(fbx, mesh)
     unreal.EditorAssetLibrary.set_metadata_tag(mesh, 'InkwrightModel', stamp)  # re-import when make_parts.py remakes it
     unreal.EditorAssetLibrary.save_loaded_asset(mesh)
     return mesh
+
+
+def _forget(name):
+    """Deletes the imported assets of one part (mesh, skeleton, idle loop) before it is imported again."""
+    for p in unreal.EditorAssetLibrary.list_assets(FOLDER, recursive=False):
+        leaf = p.rsplit('/', 1)[-1].split('.')[0]
+        if leaf == name or leaf.startswith(name + '_'):
+            unreal.EditorAssetLibrary.delete_asset(p.split('.')[0])
+
+
+def idle_for(mesh):
+    """The idle loop imported with a skeletal part, or None."""
+    name = mesh.get_name()
+    for p in unreal.EditorAssetLibrary.list_assets(FOLDER, recursive=False):
+        leaf = p.rsplit('/', 1)[-1].split('.')[0]
+        if leaf.startswith(name + '_Anim'):
+            a = unreal.load_asset(p.split('.')[0])
+            if isinstance(a, unreal.AnimSequence):
+                return a
+    return None
+
+
+def _import_idle(fbx, mesh):
+    """The importer sometimes brings in a part's mesh without its idle loop: import the loop on its own, onto the
+    part's skeleton."""
+    ui = unreal.FbxImportUI()
+    ui.set_editor_property('import_mesh', False)
+    ui.set_editor_property('import_animations', True)
+    ui.set_editor_property('import_materials', False)
+    ui.set_editor_property('import_textures', False)
+    ui.set_editor_property('mesh_type_to_import', unreal.FBXImportType.FBXIT_ANIMATION)
+    ui.set_editor_property('skeleton', mesh.get_editor_property('skeleton'))
+    task = unreal.AssetImportTask()
+    for k, v in (('filename', fbx), ('destination_path', FOLDER), ('destination_name', mesh.get_name() + '_Anim'),
+                 ('automated', True), ('replace_existing', True), ('save', True), ('options', ui)):
+        task.set_editor_property(k, v)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+
+
+def _play_idle(comp, mesh):
+    """Plays the part's idle loop, in the editor too (Studio is the editor), so tails sway and ears flick."""
+    anim = idle_for(mesh)
+    if anim is None:
+        return False
+    comp.set_update_animation_in_editor(True)
+    # refresh the bones every frame, not only when the editor viewport draws the part (renders and stills need it)
+    comp.set_editor_property('visibility_based_anim_tick_option',
+                             unreal.VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES)
+    comp.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+    comp.set_editor_property('animation_data', unreal.SingleAnimationPlayData(anim_to_play=anim, saved_looping=True, saved_playing=True))
+    comp.play_animation(anim, True)
+    return True
 
 
 def _skeletal_ok(mat):
@@ -208,6 +264,7 @@ def _spawn_part(mesh, material, label):
         comp = a.skeletal_mesh_component
         comp.set_skeletal_mesh_asset(mesh)
         _skeletal_ok(material)
+        _play_idle(comp, mesh)
     else:
         a = _eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0))
         comp = a.static_mesh_component

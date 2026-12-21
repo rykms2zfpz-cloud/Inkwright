@@ -1,4 +1,4 @@
-# Next session: M15 15a–d (static parts, ears, tails, wings, skin layers in Studio) done; next: idle animation. 1.5.0 released 17 Dec. (updated 2026-12-20)
+# Next session: M15 15a–e (static parts, ears, tails, wings, skin layers, idle animation in Studio) done; next: custom bodies. 1.5.0 released 17 Dec. (updated 2026-12-21)
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
@@ -60,8 +60,15 @@
   clothing is painted into MetaHuman's skin, so the shader leaves it clear: near the top and briefs (from the spine
   and pelvis bones) it skips any grey or white pixel underneath (HANDOFF-BUILDERS Part 0). Bump `MASTER`'s version
   when the shader changes. Checked by render (`Spike/p15f_*.png`).
-- **Next:** idle animation for tails, wings and ears; then the custom bodies (centaur, lamia, arachne, mermaid,
-  harpy); full fur and feathers need grooms. Q10 is still open for M14b.
+- **15e idle animation done** (21 Dec): `make_parts.py` bakes a 4-second loop into every tail, wing and ear (ears
+  now have three bones each): tails sway with a wave running down them, wings rise and settle, ears flick now and
+  then. Chains that start where another ends (wing fingers at the wrist) hang from it, so the membrane moves with
+  the arm. Studio imports the loop with the model (and imports it on its own if Unreal's importer skips it) and
+  plays it in the editor. Like any animation in the Unreal editor, it plays while the viewport is realtime (the
+  default with the window in use); a headless test run pauses it after a while, so checks read bone positions,
+  not pictures.
+- **Next:** the custom bodies (centaur, lamia, arachne, mermaid, harpy); full fur and feathers need grooms. Q10 is
+  still open for M14b.
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
