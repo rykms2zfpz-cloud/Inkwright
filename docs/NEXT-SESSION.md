@@ -1,4 +1,4 @@
-# Next session: M15 15a–f (parts, ears, tails, wings, skin layers, idle animation, custom bodies in Studio) done; next: arm-wings. 1.5.0 released 17 Dec. (updated 2026-12-21)
+# Next session: M15 15a–g (parts, ears, tails, wings, skin layers, idle animation, custom bodies, arm-wings in Studio) done; next: grooms. 1.5.0 released 17 Dec. (updated 2026-12-21)
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
@@ -75,8 +75,13 @@
   body; a lower body brings its own tail and feet, so separate tails and hooves are skipped (`covered` in the
   report). Fish and snake tails wear full scales in the skin colour and sway at the tip. Checked by render
   (`Spike/p15h_*.png`).
-- **Next:** harpy arm-wings and digitigrade legs; full fur and feathers need grooms; the waist ring is sized for an
-  average body (wide hips show a little at the sides). Q10 is still open for M14b.
+- **15g arm-wings and goat legs done** (21 Dec): a harpy's arms carry rows of feathers in three pieces (upper arm,
+  forearm, hand), each following its bone and stretched to the arm's length. A satyr's legs are cut just above the
+  knee and continue as furred goat legs that bend back to a cloven hoof, stretched so the hoof meets the floor
+  (separate hooves are then `covered`). Checked by render (`Spike/p15h_*.png`).
+- **Next:** full fur and feathers need grooms; then the smaller faces parts (muzzle, beak, whiskers, mandibles,
+  antennae) and effects (aura, flame hair). The waist ring is sized for an average body (wide hips show a little at
+  the sides); the goat legs read a little like boots. Q10 is still open for M14b.
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =

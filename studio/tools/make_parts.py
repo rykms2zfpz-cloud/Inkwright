@@ -684,8 +684,51 @@ def root_feet(bm):
         tube(bm, sample(root, 12), lambda t, a: 0.022 * (1 - t) ** 0.8 + 0.003, segments=8)
 
 
+# Arm wings (harpy): rows of feathers along each arm, in three pieces that each follow their own bone. Each piece is
+# made in its segment's frame: +X from the joint to the next one (ARM_REF metres long; Studio stretches X to the real
+# segment), +Y behind the arm, +Z up. Made for the left arm; Studio mirrors it for the right.
+ARM_REF = {'upper': 0.28, 'lower': 0.25, 'hand': 0.17}
+FEATHER = lambda u: math.sin(math.pi * min(0.999, 0.08 + u * 0.92)) ** 0.5 * (1 - 0.45 * u)
+
+
+def feathers(seg, count, length, width, spread):
+    """`count` feathers rooted along the segment's back edge; length(x) and direction spread(x) vary along it."""
+    L = ARM_REF[seg]
+
+    def build(bm):
+        for i in range(count):
+            x = L * (i + 0.5) / count
+            d = Vector(spread(x / L)).normalized()
+            blade(bm, (x, 0.03 + 0.004 * (i % 2), -0.012), d, (0, 1, 0), length(x / L), width, FEATHER, cup=0.06, nu=8, nv=4)
+        return {'solidify': 0.002}
+    return build
+
+
+# Goat legs (satyr): from just above the knee, a furred leg bending backwards at the hock down to a hoof (slot 1).
+# Origin: the knee; made for the left leg; Studio stretches Z so the hoof meets the floor (the floor is KNEE_REF down).
+KNEE_REF = 0.46
+
+
+def goat_leg(bm):
+    fl = -KNEE_REF
+    leg = smooth([(0, 0.0, 0.1), (0, -0.06, -0.05), (0, 0.05, -0.16), (0, 0.15, -0.24), (0, 0.075, fl + 0.12), (0, 0.04, fl + 0.07)])
+    tube(bm, sample(leg, 30), lambda t, a: 0.095 * (1 - t) ** 2.6 + 0.026 + 0.012 * math.exp(-((t - 0.62) / 0.06) ** 2),
+         segments=16)  # the lid sits inside the thigh, so no gap shows from above
+    fur = set(bm.faces)
+    for sx in SIDES:  # cloven hoof
+        tube(bm, [Vector((sx * 0.017, 0.03, fl + 0.075)), Vector((sx * 0.019, 0.015, fl + 0.03)), Vector((sx * 0.021, -0.015, fl + 0.003))],
+             ellipse(lambda t: 0.022 + 0.008 * t, lambda t: 0.03 + 0.016 * t), segments=12)
+    for f in bm.faces:
+        f.material_index = 0 if f in fur else 1
+    return {'slots': 2}
+
+
 BODIES = {'fish-tail': fish_tail, 'snake-body': snake_body, 'horse-body': horse_body, 'spider-body': spider_body,
-          'hooves': hoof, 'talons': talon, 'root-feet': root_feet}
+          'hooves': hoof, 'talons': talon, 'root-feet': root_feet, 'digitigrade-legs': goat_leg,
+          # coverts on the upper arm, secondaries on the forearm, long primaries past the hand
+          'arm-wings-upper': feathers('upper', 11, lambda u: 0.15 + 0.08 * u, 0.05, lambda u: (0.12, 0.35, -1.0)),
+          'arm-wings-lower': feathers('lower', 11, lambda u: 0.26 + 0.08 * u, 0.055, lambda u: (0.2 + 0.3 * u, 0.35, -1.0)),
+          'arm-wings-hand': feathers('hand', 8, lambda u: 0.34 + 0.1 * u, 0.05, lambda u: (0.6 + 1.4 * u, 0.3, -1.0))}
 
 
 PARTS = {
