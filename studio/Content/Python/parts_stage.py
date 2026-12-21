@@ -57,6 +57,7 @@ for _pid in ('mouse-tail', 'demon-tail', 'lizard-tail', 'dragon-tail'):
 for _pid, _mat in (('bat-wings', 'skin'), ('dragon-wings', 'skin'), ('feathered-wings', 'fur'), ('angelic-wings', 'feather'),
                    ('insect-wings', 'insect')):
     PLACEMENT[_pid] = {'anchor': UPPER_BACK, 'bone': UPPER_BACK, 'material': _mat, 'skeletal': True, 'body': True}
+import skin_layers  # noqa: E402  (scales, bark, stone, slit pupils … are drawn over the skin, not attached)
 HEIGHT_CM = 154.7  # head bone height of the body the tails and wings are made for
 
 SUPPORTED = sorted(PLACEMENT)
@@ -228,7 +229,8 @@ def clear():
 
 def stage(character, parts, frame_camera=False, location=None, clear_first=True, tones=None):
     """Puts `character` on the stage with `parts` (ids). Returns {'attached': [...], 'missing': [...], 'later': [...]}.
-    `tones`: {'skin': '#hex', 'fur': '#hex'} for ears and other parts in the character's colours.
+    `tones`: {'skin', 'fur', 'eyes', 'mark': '#hex'} for parts in the character's colours (mark: glowing markings and
+    rune seams).
     `location` and `clear_first` let a test stand several characters side by side."""
     if clear_first:
         clear()
@@ -251,7 +253,15 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
     body_scale = max(0.4, min(2.5, (body.get_socket_location('head').z - actor.get_actor_location().z) / HEIGHT_CM))
     rot = actor.get_actor_rotation()
     fwd = actor.get_actor_right_vector()  # a preview MetaHuman faces its +Y
+    try:
+        drawn = skin_layers.apply(comps, parts, tones)
+    except Exception as e:
+        drawn = []
+        report['layer_error'] = f'Could not draw the skin layers: {e}'
+    report['attached'].extend(drawn)
     for pid in parts:
+        if pid in drawn:
+            continue
         how = PLACEMENT.get(pid)
         if how is None:
             report['later'].append(pid)

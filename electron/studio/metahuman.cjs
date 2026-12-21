@@ -112,7 +112,10 @@ const STUDIO_PARTS = new Set(['ram-horns', 'bull-horns', 'demon-horns', 'dragon-
   'dog-ears', 'deer-ears', 'bat-ears', 'fin-ears',
   'cat-tail', 'tiger-tail', 'lion-tail', 'monkey-tail', 'mouse-tail', 'wolf-tail', 'dog-tail', 'fox-tail', 'horse-tail',
   'bear-tail', 'deer-tail', 'rabbit-tail', 'demon-tail', 'lizard-tail', 'dragon-tail', 'fox-tails-multiple',
-  'bat-wings', 'dragon-wings', 'feathered-wings', 'angelic-wings', 'insect-wings']);
+  'bat-wings', 'dragon-wings', 'feathered-wings', 'angelic-wings', 'insect-wings',
+  // 15d: drawn over the skin (studio/Content/Python/skin_layers.py) and eye discs
+  'partial-scales', 'full-scales', 'bark-skin', 'stone-skin', 'crystal-skin', 'rune-seams', 'graft-seams',
+  'glowing-markings', 'gills', 'water-body', 'slime-body', 'mechanical-joints', 'slit-pupils', 'glowing-eyes']);
 
 // The body region a part slot belongs to (chimeras: a part comes from the race that supplies its region).
 const SLOT_REGION = /** @type {Record<string, string>} */ ({
@@ -130,16 +133,22 @@ const FUR = /** @type {Record<string, string>} */ ({
   tabby: '#7a6248', calico: '#a8784a', spotted: '#9a7a50', striped: '#a0683a',
 });
 
+const MARK = '#7fd0ff', RUNES = '#ffc860';
+
 /**
- * Colours for fantasy parts: skin parts take the skin word's colour, furred ones the hair word's (else the skin's).
- * @param {any} sheet @param {any} race @returns {{ skin: string, fur: string }}
+ * Colours for fantasy parts: skin parts take the skin word's colour, furred ones the hair word's (else the skin's),
+ * glowing eyes the eye word's; marks (glowing markings, rune seams) the markings' colour, else rune gold.
+ * @param {any} sheet @param {any} race @param {{ parts?: Map<string, any> }} [lib] @returns {{ skin: string, fur: string, eyes: string, mark: string }}
  */
-function tonesOf(sheet, race) {
+function tonesOf(sheet, race, lib) {
   const look = sheet.look || {};
   const skinWord = pickWord(look.skin, race?.look?.skin, COLOURS.skin);
   const skin = COLOURS.skin[skinWord]?.rgb ?? '#c8a088';
   const hairWord = pickWord(look.hair, race?.look?.hair, FUR);
-  return { skin, fur: FUR[hairWord] ?? skin };
+  const eyeWord = pickWord(look.eyes, race?.look?.eyes, COLOURS.eyes);
+  const parts = lib ? partsOf(sheet, /** @type {any} */ (lib)).parts : [];
+  const mark = parts.includes('glowing-markings') ? String(lib?.parts?.get('glowing-markings')?.params?.colour || MARK) : RUNES;
+  return { skin, fur: FUR[hairWord] ?? skin, eyes: COLOURS.eyes[eyeWord]?.rgb ?? '#e8d070', mark };
 }
 
 /**

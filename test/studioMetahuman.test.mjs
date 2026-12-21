@@ -108,7 +108,7 @@ describe('parts a character has (M15 step 15)', () => {
     const r = ids({ ancestry: [{ race: 'oni', share: 1 }] });
     expect(r.parts).toEqual(['oni-horns', 'tusks']);
     expect(r.studio).toEqual(['oni-horns', 'tusks']);
-    expect(ids({ ancestry: [{ race: 'kobold', share: 1 }] }).later).toEqual(['partial-scales', 'muzzle', 'slit-pupils']);
+    expect(ids({ ancestry: [{ race: 'kobold', share: 1 }] }).later).toEqual(['muzzle']);
     expect(ids({ ancestry: [{ race: 'high-elf', share: 1 }] }).studio).toEqual(['long-elf-ears']);
   });
   it('a hybrid without regions has the base race parts only', () => {
@@ -122,7 +122,7 @@ describe('parts a character has (M15 step 15)', () => {
       { race: 'dragonkin', share: 0.2, regions: ['arms', 'hands', 'horns'] },
       { race: 'beastkin-cat', share: 0.2, regions: ['legs', 'tail'] }] });
     expect(r.parts).toEqual(['graft-seams', 'rune-seams', 'long-elf-ears', 'dragon-horns', 'claws', 'cat-tail']); // the seams: skin, from the base body
-    expect(r.studio).toEqual(['long-elf-ears', 'dragon-horns', 'claws', 'cat-tail']);
+    expect(r.studio).toEqual(r.parts); expect(r.later).toEqual([]);
   });
   it('the sheet’s own parts replace race parts in the same slot', () => {
     expect(ids({ ancestry: [{ race: 'fiend', share: 1 }], parts: ['ram-horns', 'halo', 'no-such-part'] }).parts)
@@ -136,10 +136,14 @@ describe('parts a character has (M15 step 15)', () => {
 describe('part colours (M15 step 15b)', () => {
   it('skin parts take the skin word, fur the hair word', () => {
     const elf = lib.races.get('high-elf');
-    expect(M.tonesOf(sheet({ look: { skin: 'fair', hair: 'red' } }), elf)).toEqual({ skin: M.COLOURS.skin.fair.rgb, fur: M.FUR.red });
+    expect(M.tonesOf(sheet({ look: { skin: 'fair', hair: 'red', eyes: 'blue' } }), elf)).toEqual({ skin: M.COLOURS.skin.fair.rgb, fur: M.FUR.red, eyes: M.COLOURS.eyes.blue.rgb, mark: '#ffc860' });
     const cat = lib.races.get('beastkin-cat');
     expect(M.tonesOf(sheet({ ancestry: [{ race: 'beastkin-cat', share: 1 }], look: {} }), cat).fur).toBe(M.FUR.black);   // the race's first hair word
     expect(M.tonesOf(sheet({ look: { skin: 'fair', hair: 'rainbow' } }), null).fur).toBe(M.COLOURS.skin.fair.rgb);      // unknown hair: skin colour
+  });
+  it('marks take the glowing markings colour when the character has them, else rune gold', () => {
+    const fairy = sheet({ ancestry: [{ race: 'fairy', share: 1 }] });
+    expect(M.tonesOf(fairy, lib.races.get('fairy'), lib).mark).toBe(lib.parts.get('glowing-markings').params.colour);
   });
   it('every colour word has its own colour', () => {
     for (const k of ['skin', 'eyes']) for (const [w, c] of Object.entries(M.COLOURS[k])) expect(c.rgb, w).toMatch(/^#[0-9a-f]{6}$/);

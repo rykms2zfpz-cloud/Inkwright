@@ -1,4 +1,4 @@
-# Next session: M15 15a–c (horns, static parts, ears, tails and wings in Studio) done; next: skin layers. 1.5.0 released 17 Dec. (updated 2026-12-20)
+# Next session: M15 15a–d (static parts, ears, tails, wings, skin layers in Studio) done; next: idle animation. 1.5.0 released 17 Dec. (updated 2026-12-20)
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
@@ -53,8 +53,15 @@
   feathered, angelic, insect) are skeletal meshes with bone chains (`rig()` in `make_parts.py`), attached to the
   pelvis and upper back and scaled to the body; skeletal materials are marked `used_with_skeletal_mesh`. They stand
   in their rest pose: no animation yet. Checked by render (`Spike/p15e_*.png`). arm-wings (harpies) is a custom body.
-- **Next:** skin layers (scales, bark, stone, crystal …: material layers), then idle animation for tails, wings and
-  ears, then the custom bodies (centaur, lamia, arachne, mermaid). Q10 is still open for M14b.
+- **15d skin layers done** (21 Dec): partial and full scales, bark, stone, crystal, rune and graft seams, glowing
+  markings, gills, water and slime bodies, metal joints, slit pupils and glowing eyes are drawn by one shader
+  (`studio/Content/Python/skin_layers.py`) as Unreal's overlay material on the Body and Face meshes, from the rest-pose
+  position, so MetaHuman's skin stays untouched. Colours come from Inkwright's `tones` (skin, mark, eyes). The base
+  clothing is painted into MetaHuman's skin, so the shader leaves it clear: near the top and briefs (from the spine
+  and pelvis bones) it skips any grey or white pixel underneath (HANDOFF-BUILDERS Part 0). Bump `MASTER`'s version
+  when the shader changes. Checked by render (`Spike/p15f_*.png`).
+- **Next:** idle animation for tails, wings and ears; then the custom bodies (centaur, lamia, arachne, mermaid,
+  harpy); full fur and feathers need grooms. Q10 is still open for M14b.
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =

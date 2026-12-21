@@ -127,7 +127,7 @@ function applyPayload(sheet, lib) {
     const names = parts.later.map(p => lib.parts?.get(p)?.name.toLowerCase() ?? p);
     metahuman.notes.push(`Studio cannot build ${names.join(', ')} yet (a later step).`);
   }
-  return { sheet, race, asset: `/Game/Inkwright/Characters/${id}`, metahuman, parts: parts.studio, tones: M.tonesOf(sheet, race) };
+  return { sheet, race, asset: `/Game/Inkwright/Characters/${id}`, metahuman, parts: parts.studio, tones: M.tonesOf(sheet, race, lib) };
 }
 
 /**
