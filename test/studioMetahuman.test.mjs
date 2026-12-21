@@ -108,7 +108,8 @@ describe('parts a character has (M15 step 15)', () => {
     const r = ids({ ancestry: [{ race: 'oni', share: 1 }] });
     expect(r.parts).toEqual(['oni-horns', 'tusks']);
     expect(r.studio).toEqual(['oni-horns', 'tusks']);
-    expect(ids({ ancestry: [{ race: 'kobold', share: 1 }] }).later).toEqual(['muzzle']);
+    expect(ids({ ancestry: [{ race: 'kobold', share: 1 }] }).studio).toContain('muzzle');
+    expect(ids({ ancestry: [{ race: 'insectkin', share: 1 }] }).later).toEqual(['extra-arms']);
     expect(ids({ ancestry: [{ race: 'high-elf', share: 1 }] }).studio).toEqual(['long-elf-ears']);
   });
   it('a hybrid without regions has the base race parts only', () => {
@@ -142,7 +143,17 @@ describe('custom bodies (M15 step 15f)', () => {
     expect(ids('merfolk').studio).toContain('fish-tail');
     expect(ids('satyr').studio).toEqual(['ram-horns', 'hooves', 'digitigrade-legs']);
     expect(ids('harpy').studio).toEqual(['arm-wings', 'talons', 'feathers']);
-    expect(ids('minotaur').studio).toEqual(['bull-horns', 'hooves', 'full-fur']);
+    expect(ids('minotaur').studio).toEqual(['muzzle', 'bull-horns', 'hooves', 'full-fur']);
+  });
+});
+
+describe('face parts (M15 step 15i)', () => {
+  const ids = (race) => M.partsOf(sheet({ ancestry: [{ race, share: 1 }] }), lib);
+  it('sends muzzles, fangs, insect and spider faces to Studio', () => {
+    expect(ids('insectkin').studio).toEqual(expect.arrayContaining(['antennae', 'compound-eyes', 'mandibles']));
+    expect(ids('arachne').studio).toEqual(expect.arrayContaining(['extra-eyes', 'fangs']));
+    expect(ids('lizardfolk').studio).toContain('muzzle');
+    for (const p of ['beak', 'whiskers']) expect(M.STUDIO_PARTS.has(p), p).toBe(true);
   });
 });
 

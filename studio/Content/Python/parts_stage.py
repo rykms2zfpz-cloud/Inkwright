@@ -80,6 +80,17 @@ PLACEMENT['digitigrade-legs'] = {'pair': [('Body', 'calf_l'), ('Body', 'calf_r')
 ARM_SEGMENTS = [('upperarm', 'lowerarm', 'arm-wings-upper', 28.0), ('lowerarm', 'hand', 'arm-wings-lower', 25.0),
                 ('hand', 'middle_03', 'arm-wings-hand', 17.0)]
 PLACEMENT['arm-wings'] = {'segments': ARM_SEGMENTS, 'material': 'fur'}
+# Face parts (step 15i): around a face bone, following the head (fangs and the muzzle too: the face rests closed).
+NOSE_TIP = ('Face', 'FACIAL_C_NoseTip')
+PLACEMENT['muzzle'] = {'anchor': NOSE_TIP, 'bone': HEAD, 'material': 'skin'}
+PLACEMENT['beak'] = {'anchor': NOSE_TIP, 'bone': HEAD, 'material': 'talon'}
+PLACEMENT['whiskers'] = {'anchor': NOSE_TIP, 'bone': HEAD, 'material': 'whisker'}
+PLACEMENT['mandibles'] = {'anchor': ('Face', 'FACIAL_C_LipLower'), 'bone': ('Face', 'FACIAL_C_Jaw'), 'material': 'chitin'}
+PLACEMENT['antennae'] = {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'chitin', 'skeletal': True}
+PLACEMENT['compound-eyes'] = {'pair': [('Face', 'FACIAL_L_Eye'), ('Face', 'FACIAL_R_Eye')], 'bone': HEAD,
+                              'material': 'compound'}
+PLACEMENT['extra-eyes'] = {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'insect-eyes'}
+PLACEMENT['fangs'] = {'anchor': ('Face', 'FACIAL_C_LipUpper'), 'bone': HEAD, 'material': 'ivory'}
 # Grooms: strands grown on the character's own body (groom_parts), tinted with a colour word.
 PLACEMENT['full-fur'] = {'groom': True, 'tone': 'fur'}
 PLACEMENT['feathers'] = {'groom': True, 'tone': 'fur'}
@@ -105,7 +116,10 @@ MATERIALS = {
     'feather': ((0.92, 0.9, 0.86), 0.7, (0.25, 0.22, 0.12)),
     'insect': ((0.55, 0.75, 0.8), 0.15, (0.05, 0.12, 0.14)),
     'hoof': ((0.05, 0.04, 0.035), 0.35, None),
-    'chitin': ((0.025, 0.022, 0.03), 0.3, None),
+    'chitin': ((0.012, 0.01, 0.014), 0.38, None),
+    'insect-eyes': ((0.004, 0.004, 0.004), 0.45, None),  # dark, dull-shining eyes
+    'compound': ((0.012, 0.003, 0.0015), 0.55, None),  # faceted insect eyes: matte, or the facets mirror the room
+    'whisker': ((0.86, 0.84, 0.8), 0.45, None),
     'talon': ((0.36, 0.28, 0.12), 0.55, None),
     'root': ((0.17, 0.11, 0.06), 0.85, None),
 }
@@ -229,9 +243,15 @@ def _skeletal_ok(mat):
 
 
 def material_for(kind):
+    """The part material for a kind, made once and remade when its MATERIALS entry changes (a tag holds it)."""
     path = f'{FOLDER}/M_Part_{kind}'
-    if unreal.EditorAssetLibrary.does_asset_exist(path):
-        return unreal.load_asset(path)
+    made_from = repr(MATERIALS[kind])
+    eal = unreal.EditorAssetLibrary
+    if eal.does_asset_exist(path):
+        old = unreal.load_asset(path)
+        if eal.get_metadata_tag(old, 'InkwrightDef') == made_from:
+            return old
+        eal.delete_asset(path)
     base, rough, glow = MATERIALS[kind]
     mel = unreal.MaterialEditingLibrary
     mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(f'M_Part_{kind}', FOLDER, unreal.Material, unreal.MaterialFactoryNew())
@@ -246,7 +266,8 @@ def material_for(kind):
         e.set_editor_property('constant', unreal.LinearColor(*glow, 1.0))
         mel.connect_material_property(e, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     mel.recompile_material(mat)
-    unreal.EditorAssetLibrary.save_loaded_asset(mat)
+    eal.set_metadata_tag(mat, 'InkwrightDef', made_from)
+    eal.save_loaded_asset(mat)
     return mat
 
 

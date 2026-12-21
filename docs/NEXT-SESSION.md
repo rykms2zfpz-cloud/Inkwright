@@ -1,4 +1,4 @@
-# Next session: M15 15a–h (parts, ears, tails, wings, skin layers, idle animation, custom bodies, arm-wings, fur and feathers in Studio) done; next: face parts. 1.5.0 released 17 Dec. (updated 2026-12-21)
+# Next session: M15 15a–i (parts, ears, tails, wings, skin layers, idle animation, custom bodies, arm-wings, fur, feathers, face parts in Studio) done; next: leaf hair, extra arms, effects. 1.5.0 released 17 Dec. (updated 2026-12-21)
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
@@ -88,8 +88,13 @@
   bodies use 1..2. A USD file (Unreal's USD importer reads hair) could drop Blender later. The project now turns on
   the HairStrands and AlembicHairImporter plugins. Fur stops at the neck (the head is a separate mesh) and covers
   the painted underwear. Checked by render.
-- **Next:** the smaller face parts (muzzle, beak, whiskers, mandibles, antennae), leaf hair, and effects (aura,
-  flame hair). The waist ring is sized for an average body (wide hips show a little at
+- **15i face parts done** (21 Dec): muzzle (kobold, lizardfolk, minotaur), beak, whiskers, mandibles, antennae
+  (with bones; the tips sway), compound eyes, extra eyes (small spider eyes on the forehead) and fangs, each a
+  model on a face bone (`make_parts.py` FACE), scaled to the head. Part materials are now remade when their entry
+  in `MATERIALS` changes (a tag on the asset); before, an old material was kept by name. The muzzle is a snout put
+  over the face, not an animal head: that would need a custom head mesh. Checked by render with head close-ups.
+- **Next:** leaf hair (dryad, treefolk), extra arms (insectkin), then the effects: flame hair and the elemental
+  aura (Niagara). The waist ring is sized for an average body (wide hips show a little at
   the sides); the goat legs read a little like boots. Q10 is still open for M14b.
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15

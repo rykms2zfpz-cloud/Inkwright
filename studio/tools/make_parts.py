@@ -84,7 +84,7 @@ def write(name, build):
         mod.offset = 0
         bpy.ops.object.modifier_apply(modifier=mod.name)
     for poly in mesh.polygons:
-        poly.use_smooth = True
+        poly.use_smooth = not extra.get('flat')  # flat: facets show (compound eyes)
     moving = bool(extra.get('bones'))
     if moving:
         rig(obj, extra['bones'], extra.get('idle', 'tail'))
@@ -723,6 +723,74 @@ def goat_leg(bm):
     return {'slots': 2}
 
 
+# --- face parts (M15 15i): made around a face bone, -Y forward, for a head with eyes 6 cm apart --------------------
+
+def muzzle(bm):  # anchor: nose tip. An animal snout: an egg shape narrowing to the front, its back sunk into the face
+    cy, cz, ax, ay, az = -0.022, -0.026, 0.032, 0.052, 0.036
+    made = bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=20, radius=1.0)
+    for v in made['verts']:
+        x, y, z = v.co
+        narrow = 1 - 0.38 * max(0.0, -y)  # the front half narrows towards the tip
+        top = 1 - 0.12 * max(0.0, -y) * (1 if z > 0 else 0)  # and its top slopes down a little
+        v.co = Vector((x * ax * narrow, cy + y * ay, cz + z * az * narrow * top))
+    for s in SIDES:  # nostrils: small bumps on the front
+        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.0042,
+                                   matrix=Matrix.Translation((s * 0.008, cy - ay + 0.004, cz + 0.008)))
+
+
+def beak(bm):  # anchor: nose tip. A hooked upper beak and a shorter lower one
+    tube(bm, sample(smooth([(0, 0.03, -0.008), (0, -0.01, -0.006), (0, -0.045, -0.016), (0, -0.058, -0.036)]), 20),
+         ellipse(lambda t: 0.026 * (1 - t) ** 0.9 + 0.002, lambda t: 0.022 * (1 - t) ** 0.9 + 0.002), segments=18)
+    tube(bm, sample(smooth([(0, 0.025, -0.04), (0, -0.01, -0.042), (0, -0.04, -0.044)]), 14),
+         ellipse(lambda t: 0.021 * (1 - t) ** 0.9 + 0.0015, lambda t: 0.012 * (1 - t) + 0.0015), segments=16)
+
+
+def whiskers(bm):  # anchor: nose tip. Three long whiskers on each cheek
+    for s in SIDES:
+        for k, (dz, droop) in enumerate(((0.002, -0.004), (-0.006, -0.012), (-0.014, -0.022))):
+            pts = [(s * 0.016, 0.006, -0.012 + dz), (s * 0.05, 0.004 - 0.004 * k, -0.012 + dz + droop * 0.3),
+                   (s * 0.095, 0.014, -0.012 + dz + droop)]
+            tube(bm, sample(smooth(pts), 14), taper(0.0008, 0.0002), segments=6)
+
+
+def mandibles(bm):  # anchor: lower lip. Two insect pincers at the corners of the mouth, curving in
+    for s in SIDES:
+        pts = [(s * 0.022, 0.01, 0.004), (s * 0.033, -0.012, -0.002), (s * 0.024, -0.034, -0.006), (s * 0.008, -0.04, -0.006)]
+        tube(bm, sample(smooth(pts), 18), taper(0.007, 0.0012, 0.8), segments=12)
+
+
+def antennae(bm):  # anchor: forehead. Two feelers with bones; the tips sway
+    chains = {}
+    for s, name in ((1, 'antL'), (-1, 'antR')):
+        pts = [(s * 0.012, 0.004, 0.012), (s * 0.02, -0.004, 0.06), (s * 0.042, -0.022, 0.115), (s * 0.06, -0.05, 0.14)]
+        path = sample(smooth(pts), 24)
+        tube(bm, path, lambda t, a: 0.0028 * (1 - t) + 0.0011 + 0.0016 * math.exp(-((t - 0.97) / 0.03) ** 2), segments=10)
+        chains[name] = sample(smooth(pts), 5)
+    return {'bones': chains, 'idle': 'tip'}
+
+
+def compound_eye(bm):  # pair on the eye bone (left; mirrored): a faceted dome over the eye
+    bmesh.ops.create_icosphere(bm, subdivisions=3, radius=0.0175,
+                               matrix=Matrix.Translation((0.002, -0.008, 0.001)) @ Matrix.Diagonal((1.25, 0.95, 1.15, 1.0)))
+    return {'flat': True}
+
+
+def spider_eyes(bm):  # anchor: forehead. Small glossy eyes above the brows, in two pairs
+    for x, y, z, r in ((0.011, -0.01, 0.006, 0.0068), (0.027, -0.006, -0.001, 0.0052)):
+        for s in SIDES:
+            bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r, matrix=Matrix.Translation((s * x, y, z)))
+
+
+def fangs(bm):  # anchor: upper lip. Long canines over the lower lip
+    for s in SIDES:
+        tube(bm, sample(smooth([(s * 0.0125, 0.001, 0.002), (s * 0.0128, -0.004, -0.009), (s * 0.0115, -0.004, -0.02)]), 12),
+             taper(0.0036, 0.0004, 1.2), segments=10)
+
+
+FACE = {'muzzle': muzzle, 'beak': beak, 'whiskers': whiskers, 'mandibles': mandibles, 'antennae': antennae,
+        'compound-eyes': compound_eye, 'extra-eyes': spider_eyes, 'fangs': fangs}
+
+
 BODIES = {'fish-tail': fish_tail, 'snake-body': snake_body, 'horse-body': horse_body, 'spider-body': spider_body,
           'hooves': hoof, 'talons': talon, 'root-feet': root_feet, 'digitigrade-legs': goat_leg,
           # coverts on the upper arm, secondaries on the forearm, long primaries past the hand
@@ -739,6 +807,7 @@ PARTS = {
     **TAILS,
     **WINGS,
     **BODIES,
+    **FACE,
 }
 
 for pid, build in PARTS.items():
