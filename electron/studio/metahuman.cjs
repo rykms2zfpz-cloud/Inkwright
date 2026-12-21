@@ -118,7 +118,7 @@ const STUDIO_PARTS = new Set(['ram-horns', 'bull-horns', 'demon-horns', 'dragon-
   'glowing-markings', 'gills', 'water-body', 'slime-body', 'mechanical-joints', 'slit-pupils', 'glowing-eyes',
   // 15f: lower bodies in place of the legs (studio/Content/Python/body_cut.py) and feet
   'fish-tail', 'snake-body', 'horse-body', 'spider-body', 'hooves', 'talons', 'root-feet', 'arm-wings', 'digitigrade-legs',
-  'full-fur', 'feathers', 'muzzle', 'beak', 'whiskers', 'mandibles', 'antennae', 'compound-eyes', 'extra-eyes', 'fangs']);
+  'full-fur', 'feathers', 'muzzle', 'beak', 'whiskers', 'mandibles', 'antennae', 'compound-eyes', 'extra-eyes', 'fangs', 'leaf-hair', 'extra-arms']);
 
 // The body region a part slot belongs to (chimeras: a part comes from the race that supplies its region).
 const SLOT_REGION = /** @type {Record<string, string>} */ ({

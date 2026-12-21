@@ -10,6 +10,7 @@ Anchors: forehead (FACIAL_C_Forehead) for horns, antlers, halo, cap and animal e
 (elf, goblin, fin: Studio mirrors them for the right); lower lip for tusks; the chest front for the
 core; claws and fins are in their bone's own frame (+X along the finger or forearm)."""
 import math
+import random
 import os
 import sys
 
@@ -787,8 +788,58 @@ def fangs(bm):  # anchor: upper lip. Long canines over the lower lip
              taper(0.0036, 0.0004, 1.2), segments=10)
 
 
+def leaf_hair(bm):  # anchor: forehead. Leaves laid over the scalp down to the hairline, with a few blossoms (slot 1)
+    rnd = random.Random(7)
+    centre, rad = Vector((0, 0.08, 0.02)), Vector((0.08, 0.1, 0.1))
+    n = 760
+    roots = []
+    for i in range(n):  # even spread over a sphere (golden angle), mapped onto the skull
+        z = 1 - 2 * (i + 0.5) / n
+        r = math.sqrt(1 - z * z)
+        a = i * math.pi * (3 - math.sqrt(5))
+        d = Vector((r * math.cos(a), r * math.sin(a), z))
+        p = Vector((centre.x + d.x * rad.x, centre.y + d.y * rad.y, centre.z + d.z * rad.z))
+        back = d.y  # -1 at the face, +1 at the back of the head
+        hairline = 0.06 - 0.09 * (back + 1) if back < 0 else -0.03 - 0.08 * back
+        if p.z - 0.0 < hairline:
+            continue
+        normal = Vector((d.x / rad.x, d.y / rad.y, d.z / rad.z)).normalized()
+        roots.append((p + normal * 0.004, normal))
+    for p, normal in roots:
+        down = Vector((rnd.uniform(-0.25, 0.25), 0.45, -1.0))
+        along = (down - normal * down.dot(normal)).normalized() if abs(normal.z) < 0.97 else Vector((0, 1, 0))
+        along = (along + normal * 0.1).normalized()
+        blade(bm, p, along, normal, rnd.uniform(0.05, 0.075), rnd.uniform(0.014, 0.019), LEAF, cup=0.25, nu=8, nv=4)
+    leaves = set(bm.faces)
+    for k in range(14):  # blossoms: five petals round a point, here and there
+        p, normal = roots[(k * 53 + 11) % len(roots)]
+        side = normal.orthogonal().normalized()
+        for j in range(5):
+            ang = j * 2 * math.pi / 5
+            dirn = (side * math.cos(ang) + normal.cross(side) * math.sin(ang)).normalized()
+            blade(bm, p + normal * 0.006, dirn, normal, 0.014, 0.007, ROUND, cup=0.3, nu=5, nv=3)
+    for f in bm.faces:
+        f.material_index = 0 if f in leaves else 1
+    return {'solidify': 0.0012, 'slots': 2}
+
+
+def extra_arms(bm):  # anchor: spine_03 (lower ribs). A second, thinner pair of insect arms, bent forward
+    for s in SIDES:
+        shoulder = Vector((s * 0.12, 0.01, 0.09))
+        elbow = Vector((s * 0.27, -0.03, -0.08))
+        wrist = Vector((s * 0.2, -0.27, -0.04))
+        tip = Vector((s * 0.12, -0.34, 0.0))
+        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.04, matrix=Matrix.Translation(shoulder))
+        tube(bm, sample(lambda t: shoulder.lerp(elbow, t), 8), taper(0.034, 0.024), segments=12)
+        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.028, matrix=Matrix.Translation(elbow))
+        tube(bm, sample(lambda t: elbow.lerp(wrist, t), 8), taper(0.024, 0.016), segments=12)
+        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.019, matrix=Matrix.Translation(wrist))
+        tube(bm, sample(smooth([wrist, wrist.lerp(tip, 0.5) + Vector((0, 0, 0.014)), tip]), 10), taper(0.016, 0.002), segments=10)
+
+
 FACE = {'muzzle': muzzle, 'beak': beak, 'whiskers': whiskers, 'mandibles': mandibles, 'antennae': antennae,
-        'compound-eyes': compound_eye, 'extra-eyes': spider_eyes, 'fangs': fangs}
+        'compound-eyes': compound_eye, 'extra-eyes': spider_eyes, 'fangs': fangs, 'leaf-hair': leaf_hair,
+        'extra-arms': extra_arms}
 
 
 BODIES = {'fish-tail': fish_tail, 'snake-body': snake_body, 'horse-body': horse_body, 'spider-body': spider_body,
