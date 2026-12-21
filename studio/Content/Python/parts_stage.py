@@ -79,6 +79,8 @@ PLACEMENT['digitigrade-legs'] = {'pair': [('Body', 'calf_l'), ('Body', 'calf_r')
 # Leaf hair (dryad, treefolk) and a second pair of arms (insectkin), step 15j.
 PLACEMENT['leaf-hair'] = {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'leaf', 'second': 'blossom'}
 PLACEMENT['extra-arms'] = {'anchor': ('Body', 'spine_03'), 'bone': ('Body', 'spine_03'), 'material': 'chitin', 'body': True}
+# Effects (step 15k). Flame hair is a glowing model; the aura is a glowing layer drawn over the body (glow.py).
+PLACEMENT['flame-hair'] = {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'flame'}
 # Arm wings (harpy): three feather pieces per arm, each following its own bone and stretched along its segment.
 ARM_SEGMENTS = [('upperarm', 'lowerarm', 'arm-wings-upper', 28.0), ('lowerarm', 'hand', 'arm-wings-lower', 25.0),
                 ('hand', 'middle_03', 'arm-wings-hand', 17.0)]
@@ -98,6 +100,7 @@ PLACEMENT['fangs'] = {'anchor': ('Face', 'FACIAL_C_LipUpper'), 'bone': HEAD, 'ma
 PLACEMENT['full-fur'] = {'groom': True, 'tone': 'fur'}
 PLACEMENT['feathers'] = {'groom': True, 'tone': 'fur'}
 import body_cut  # noqa: E402
+import glow  # noqa: E402
 import groom_parts  # noqa: E402
 import skin_layers  # noqa: E402  (scales, bark, stone, slit pupils … are drawn over the skin, not attached)
 HEIGHT_CM = 154.7  # head bone height of the body the tails and wings are made for
@@ -127,6 +130,7 @@ MATERIALS = {
     'root': ((0.17, 0.11, 0.06), 0.85, None),
     'leaf': ((0.02, 0.07, 0.012), 0.6, None),
     'blossom': ((0.9, 0.55, 0.65), 0.55, None),
+    'flame': ((0.5, 0.06, 0.0), 0.6, (3.2, 0.42, 0.02)),  # glows by itself; little green, or it burns white  # glows by itself
 }
 
 LAST = {'actor': None}  # the character last put on the stage (tests and the camera use it)
@@ -436,6 +440,14 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
     report['attached'].extend(drawn)
     for pid in parts:
         if pid in drawn:
+            continue
+        if pid == 'elemental-aura':
+            try:
+                glow.aura_on(comps, (tones or {}).get('aura'))
+                report['attached'].append(pid)
+            except Exception as e:
+                report['missing'].append(pid)
+                report['aura_error'] = str(e)
             continue
         how = PLACEMENT.get(pid)
         if how is None:
