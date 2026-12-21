@@ -34,7 +34,7 @@ curl -X PUT http://127.0.0.1:30010/remote/object/call -H "Content-Type: applicat
 | `Content/Python/body_cut.py` | Leaves out the legs (or feet) where a horse, snake, spider or fish body (or hooves) takes their place (step 15f) |
 | `Content/Python/groom_parts.py` | Fur and feathers: grows strands on the character's own body with Blender and binds them as an Unreal groom (step 15h; needs Blender 4.2+) |
 | `Content/Python/make_grooms.py` | The Blender script `groom_parts.py` runs: grows fur or feathers on a body and saves them as Alembic |
-| `tools/make_parts.py` | Blender: the static part models (horns, antlers, halo, tusks, claws, fins, 12 kinds of ears), tails, wings and ears with bones and a looping idle motion, the lower bodies and feet, harpy arm feathers and goat legs, made from code |
+| `tools/make_parts.py` | Blender: the static part models (horns, antlers, halo, tusks, claws, fins, 12 kinds of ears), tails, wings and ears with bones and a looping idle motion, the lower bodies and feet, harpy arm feathers, goat legs and face parts, made from code |
 | `Content/Python/sheet_to_metahuman.py` | Sheet → body constraints, skin, eyes (fill `SKIN_MAP`/`EYE_MAP` in the spike) |
 | `Content/Python/export_character.py` | Build, export geometry, `.glb` and `.fbx` |
 | `Content/Python/turntable.py` | Stills and turntable frames with Movie Render Queue |
