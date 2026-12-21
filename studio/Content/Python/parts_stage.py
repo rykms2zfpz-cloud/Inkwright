@@ -71,6 +71,15 @@ PLACEMENT['spider-body'] = {'anchor': PELVIS, 'bone': PELVIS, 'material': 'chiti
 FEET = [('Body', 'foot_l'), ('Body', 'foot_r')]
 for _pid, _mat in (('hooves', 'hoof'), ('talons', 'talon'), ('root-feet', 'root')):
     PLACEMENT[_pid] = {'pair': FEET, 'bone': None, 'material': _mat, 'feet': True}
+# Goat legs: from just above the knee (the body is cut there), stretched so the hoof meets the floor.
+CUT_ABOVE_KNEE_CM = 6.0
+KNEE_REF_CM = 46.0  # knee height the goat leg is made for (make_parts.KNEE_REF)
+PLACEMENT['digitigrade-legs'] = {'pair': [('Body', 'calf_l'), ('Body', 'calf_r')], 'bone': None, 'material': 'fur',
+                                 'second': 'hoof', 'legs': True}
+# Arm wings (harpy): three feather pieces per arm, each following its own bone and stretched along its segment.
+ARM_SEGMENTS = [('upperarm', 'lowerarm', 'arm-wings-upper', 28.0), ('lowerarm', 'hand', 'arm-wings-lower', 25.0),
+                ('hand', 'middle_03', 'arm-wings-hand', 17.0)]
+PLACEMENT['arm-wings'] = {'segments': ARM_SEGMENTS, 'material': 'fur'}
 import body_cut  # noqa: E402
 import skin_layers  # noqa: E402  (scales, bark, stone, slit pupils … are drawn over the skin, not attached)
 HEIGHT_CM = 154.7  # head bone height of the body the tails and wings are made for
@@ -285,6 +294,30 @@ def _part_component(a):
     return a.skeletal_mesh_component if isinstance(a, unreal.SkeletalMeshActor) else a.static_mesh_component
 
 
+def _arm_wings(comps, how, mat, k, report):
+    """Feathers along each arm: one piece per segment (upper arm, forearm, hand), its X along the segment (stretched to
+    its length), its Z up, following the segment's bone; the right arm mirrors the left (Y scale -1 keeps them behind)."""
+    body = comps['Body']
+    up = unreal.Vector(0, 0, 1)
+    for side, mirror in (('l', 1), ('r', -1)):
+        for bone, nxt, model, ref_cm in how['segments']:
+            b, n = f'{bone}_{side}', f'{nxt}_{side}'
+            if body.get_bone_index(b) < 0 or body.get_bone_index(n) < 0:
+                continue
+            mesh = mesh_for(model)
+            if mesh is None:
+                report['missing'].append(model)
+                return
+            start, end = body.get_socket_location(b), body.get_socket_location(n)
+            seg = end - start
+            a = _spawn_part(mesh, mat, f'arm-wings {b}')
+            a.set_actor_location_and_rotation(start, unreal.MathLibrary.make_rot_from_xz(seg, up), False, False)
+            a.set_actor_scale3d(unreal.Vector(seg.length() / ref_cm, mirror * k, k))
+            a.root_component.attach_to_component(body, b, unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD,
+                                                 unreal.AttachmentRule.KEEP_WORLD, False)
+    report['attached'].append('arm-wings')
+
+
 def _spawn_part(mesh, material, label):
     if isinstance(mesh, unreal.SkeletalMesh):
         a = _eas.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0, 0, 0))
@@ -339,7 +372,11 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
         report['covered'] = [p for p in parts if p != lower and (p in LOWER or p.endswith('-tail') or p == 'fox-tails-multiple'
                                                                   or PLACEMENT.get(p, {}).get('feet'))]
         parts = [p for p in parts if p not in report['covered']]
+    if 'digitigrade-legs' in parts:  # goat legs end in their own hooves
+        report.setdefault('covered', []).extend(p for p in parts if PLACEMENT.get(p, {}).get('feet'))
+        parts = [p for p in parts if not PLACEMENT.get(p, {}).get('feet')]
     feet = any(PLACEMENT.get(p, {}).get('feet') for p in parts)
+    legs = 'digitigrade-legs' in parts
     try:
         if lower:
             k = max(0.4, min(2.5, (body.get_socket_location('head').z - actor.get_actor_location().z) / HEIGHT_CM))
@@ -347,6 +384,8 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
             lift = LOWER[lower] * 100.0 * k - pelvis
             actor.set_actor_location(actor.get_actor_location() + unreal.Vector(0, 0, lift), False, False)
             body_cut.apply(body, pelvis - CUT_BELOW_PELVIS_CM)
+        elif legs:
+            body_cut.apply(body, max(_local(body, 'calf_l').z, _local(body, 'calf_r').z) + CUT_ABOVE_KNEE_CM)
         elif feet:
             body_cut.apply(body, max(_local(body, 'foot_l').z, _local(body, 'foot_r').z) + CUT_ABOVE_ANKLE_CM)
     except Exception as e:
@@ -369,22 +408,31 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
         if how is None:
             report['later'].append(pid)
             continue
+        if 'segments' in how:
+            kind = how['material']
+            _arm_wings(comps, how, tinted_for(kind, (tones or {}).get(kind)) if kind in TINTED else material_for(kind), body_scale, report)
+            continue
         mesh = mesh_for(pid, skeletal=how.get('skeletal', False))
         if mesh is None:
             report['missing'].append(pid)
             continue
         kind = how['material']
         mat = tinted_for(kind, (tones or {}).get(kind)) if kind in TINTED else material_for(kind)
+        if how.get('second'):  # a second material on the model's second slot (hooves)
+            mat = [mat, material_for(how['second'])]
         if 'pair' in how:  # made for the left side; mirrored (x scale -1) on the right
             for (cname, bone), sign in zip(how['pair'], (1, -1)):
                 comp = comps.get(cname)
                 if comp is None or comp.get_bone_index(bone) < 0:
                     continue
                 bcomp, bbone = how['bone'] or (cname, bone)  # no bone given: the part follows its own (feet)
-                k = body_scale if how.get('feet') else scale
+                k = body_scale if how.get('feet') or how.get('legs') else scale
+                kz = k
+                if how.get('legs'):  # stretched so the hoof meets the floor
+                    kz = (comp.get_socket_location(bone).z - actor.get_actor_location().z) / KNEE_REF_CM
                 a = _spawn_part(mesh, mat, f'{pid} {bone}')
                 a.set_actor_location_and_rotation(comp.get_socket_location(bone), rot, False, False)
-                a.set_actor_scale3d(unreal.Vector(sign * k, k, k))
+                a.set_actor_scale3d(unreal.Vector(sign * k, k, kz))
                 a.root_component.attach_to_component(comps[bcomp], bbone, unreal.AttachmentRule.KEEP_WORLD,
                                                      unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, False)
         elif 'frame' in how:
@@ -399,8 +447,6 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
         else:
             acomp, abone = how['anchor']
             at = comps[acomp].get_socket_location(abone) + fwd * how.get('forward_cm', 0.0) * scale
-            if how.get('second'):  # a second material on the model's second slot (a horse's hooves)
-                mat = [mat, material_for(how['second'])]
             a = _spawn_part(mesh, mat, pid)
             if how.get('scales'):
                 skin_layers.scales_on(_part_component(a), tones)
