@@ -25,7 +25,7 @@ os.makedirs(OUT, exist_ok=True)
 SIDES = (1, -1)  # left (+X), right (-X)
 
 
-def tube(bm, path, radius, segments=16, cap=True):
+def tube(bm, path, radius, segments=16, cap=True, open_start=False):
     """Sweeps circles along `path` (Vector list); radius(t, angle) gives the radius at 0..1 along the path."""
     n = len(path)
     rings = []
@@ -50,7 +50,8 @@ def tube(bm, path, radius, segments=16, cap=True):
             c, d = rings[i + 1][(k + 1) % segments], rings[i + 1][k]
             bm.faces.new((a, b, c, d))
     if cap:
-        bm.faces.new(list(reversed(rings[0])))
+        if not open_start:  # an open start: the ring round a waist has no lid
+            bm.faces.new(list(reversed(rings[0])))
         tip = bm.verts.new(path[-1] + (path[-1] - path[-2]).normalized() * radius(1.0, 0) * 0.5)
         for k in range(segments):
             bm.faces.new((rings[-1][k], rings[-1][(k + 1) % segments], tip))
@@ -72,6 +73,8 @@ def write(name, build):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(mesh)
     bm.free()
+    for k in range(extra.get('slots', 1) if extra.get('slots', 1) > 1 else 0):  # faces carry their slot (hooves on a horse)
+        mesh.materials.append(bpy.data.materials.new(f'{name}_slot{k}'))
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
     if extra.get('solidify'):  # thin shells (ears) get their thickness here
@@ -100,6 +103,7 @@ IDLE = {
     'tail': [('Z', 7.0, 1, 0.7, False), ('X', 3.0, 2, 0.5, False)],   # a slow side sway that runs down the tail
     'wing': [('X', 3.5, 1, 0.3, False)],                              # breathing: wings rise and settle
     'ear': [('X', 9.0, 1, 0.0, True)],                                # a flick now and then
+    'tip': [('Z', 9.0, 1, 0.7, False)],                               # long bodies: only the last bones sway
 }
 
 
@@ -118,6 +122,11 @@ def idle(arm, kind):
             continue
         cname, idx = pb.name.rsplit('_', 1)
         i = int(idx) - 1
+        if kind == 'tip':  # snake and fish tails: the body on the ground stays put, the end sways
+            count = sum(1 for q in arm.pose.bones if q.name.rsplit('_', 1)[0] == cname)
+            if i < count - 3:
+                continue
+            i -= count - 3
         offset = 0.0 if kind == 'wing' else chains.index(cname) * 1.9   # ears and fox tails each on their own beat; wings together
         pb.rotation_mode = 'XYZ'
         for f in range(0, LOOP + 1, 3):
@@ -530,6 +539,155 @@ WINGS = {
 
 
 
+# --- custom bodies (step 15f; anchor: the pelvis bone; Studio cuts the body below the hips and lifts the character so
+# its pelvis sits at the model's waist height: the floor is at z = -WAIST[...]) -------------------------------------
+WAIST = {'fish-tail': 0.94, 'snake-body': 0.94, 'horse-body': 1.30, 'spider-body': 1.05}
+HIP_W, HIP_D = 0.162, 0.118  # half width and depth of the ring that covers the cut (about the hips)
+
+
+def ellipse(rx, ry):
+    """radius(t, a) for tube(): an ellipse rx (first ring axis) by ry, each a function of t."""
+    def r(t, a):
+        x, y = rx(t), ry(t)
+        return x * y / max(1e-6, math.sqrt((y * math.cos(a)) ** 2 + (x * math.sin(a)) ** 2))
+    return r
+
+
+def lerp_pts(pts, t):
+    """A point on the smooth path through `pts` (Catmull-Rom), t in 0..1."""
+    pts = [Vector(p) for p in pts]
+    n = len(pts) - 1
+    f = min(t * n, n - 1e-6)
+    i = int(f)
+    u = f - i
+    p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, n)]
+    return 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u ** 3)
+
+
+def smooth(pts):
+    return lambda t: lerp_pts(pts, t)
+
+
+def blend(a, b, t0, t1):
+    """a(t) before t0, b(t) after t1, eased in between."""
+    def f(t):
+        u = max(0.0, min(1.0, (t - t0) / max(1e-6, t1 - t0)))
+        u = u * u * (3 - 2 * u)
+        return a(t) * (1 - u) + b(t) * u
+    return f
+
+
+def fish_tail(bm):
+    """A mermaid's tail: from the hips down to the floor, curving back, ending in a two-lobed fluke."""
+    fl = -WAIST['fish-tail']
+    pts = [(0, 0, 0.0), (0, 0.0, -0.25), (0, 0.04, -0.52), (0, 0.16, fl + 0.16), (0, 0.48, fl + 0.07), (0, 0.82, fl + 0.12)]
+    path = smooth(pts)
+    rx = blend(lambda t: HIP_W - 0.02 * t / 0.25, lambda t: 0.16 * (1 - t) ** 0.9 + 0.03, 0.15, 0.45)
+    ry = blend(lambda t: HIP_D, lambda t: 0.12 * (1 - t) ** 0.9 + 0.022, 0.15, 0.45)
+    tube(bm, sample(path, 48), ellipse(rx, ry), segments=20, open_start=True)
+    end = path(1.0)
+    for sx in SIDES:  # flat lobes, spreading sideways and back
+        lobe = smooth([end - Vector((0, 0.03, 0)), end + Vector((sx * 0.12, 0.12, 0.01)), end + Vector((sx * 0.3, 0.2, 0.03))])
+        tube(bm, sample(lobe, 12), ellipse(lambda t: 0.012, lambda t: 0.1 * math.sin(math.pi * min(0.999, 0.15 + t * 0.85)) ** 0.7 + 0.005),
+             segments=12)
+    return {'bones': {'tail': sample(path, 6)}, 'idle': 'tip'}
+
+
+def snake_body(bm):
+    """A lamia's snake body: down from the hips to the floor, then a long S-curve along it ending in a thin tip."""
+    fl = -WAIST['snake-body']
+    pts = [(0, 0, 0.0), (0, 0.0, -0.3), (0, 0.06, -0.6), (0, 0.24, fl + 0.13), (0.05, 0.62, fl + 0.12), (0.42, 0.98, fl + 0.1),
+           (0.25, 1.45, fl + 0.08), (-0.28, 1.62, fl + 0.06), (-0.62, 1.3, fl + 0.05), (-0.55, 0.92, fl + 0.06)]
+    path = smooth(pts)
+    rx = blend(lambda t: HIP_W - 0.02 * t / 0.12, lambda t: 0.155 * (1 - t) ** 0.75 + 0.012, 0.06, 0.2)
+    ry = blend(lambda t: HIP_D, lambda t: 0.13 * (1 - t) ** 0.75 + 0.012, 0.06, 0.2)
+    tube(bm, sample(path, 90), ellipse(rx, ry), segments=20, open_start=True)
+    return {'bones': {'tail': sample(path, 10)}, 'idle': 'tip'}
+
+
+def horse_body(bm):
+    """A centaur's horse body: the human waist rises from the top of the horse's chest, which reaches out in front;
+    barrel, four legs with hooves (slot 1), a long tail."""
+    fl = -WAIST['horse-body']
+    tube(bm, sample(smooth([(0, 0, 0.0), (0, 0.0, -0.08), (0, 0.02, -0.16)]), 6),
+         ellipse(lambda t: HIP_W + 0.03 * t, lambda t: HIP_D + 0.04 * t), segments=20, open_start=True)  # waist into the back
+    prof = lambda t: (math.sin(math.pi * min(1.0, 0.04 + t * 0.92)) ** 0.42)
+    tube(bm, sample(smooth([(0, -0.38, -0.36), (0, 0.05, -0.31), (0, 0.55, -0.29), (0, 0.98, -0.27)]), 30),
+         ellipse(lambda t: 0.3 * prof(t), lambda t: 0.25 * prof(t) * (1 - 0.08 * t)), segments=22)  # chest and barrel
+    spots = ((0.12, -0.16, False), (-0.12, -0.16, False), (0.13, 0.8, True), (-0.13, 0.8, True))
+    for x, y, hind in spots:
+        if hind:
+            leg = [(x, y, -0.4), (x, y - 0.06, -0.72), (x, y + 0.1, fl + 0.42), (x, y + 0.04, fl + 0.12)]
+        else:
+            leg = [(x, y, -0.48), (x, y - 0.03, -0.82), (x, y + 0.0, fl + 0.32), (x, y - 0.01, fl + 0.12)]
+        r = lambda t, a: 0.1 * (1 - t) ** 1.6 + 0.032 + 0.01 * max(0.0, (t - 0.85) / 0.15)
+        tube(bm, sample(smooth(leg), 20), r, segments=12)
+    legs = set(bm.faces)
+    for x, y, hind in spots:  # hooves
+        yy = y + 0.04 if hind else y - 0.01
+        tube(bm, [Vector((x, yy, fl + 0.12)), Vector((x, yy - 0.005, fl + 0.05)), Vector((x, yy - 0.01, fl + 0.004))],
+             lambda t, a: 0.045 + 0.018 * t, segments=12)
+    for f in bm.faces:
+        f.material_index = 1 if f not in legs else 0
+    tube(bm, sample(smooth([(0, 1.02, -0.14), (0, 1.15, -0.27), (0, 1.22, -0.57), (0, 1.2, -0.87)]), 20),
+         bushy(0.03, 0.085, 0.02, peak=0.4), segments=12)                                    # tail (slot 0)
+    return {'slots': 2}
+
+
+def spider_body(bm):
+    """An arachne's spider half: the hips flow into the front body; a large abdomen behind; eight jointed legs."""
+    fl = -WAIST['spider-body']
+    tube(bm, sample(smooth([(0, 0, 0.0), (0, 0.03, -0.1), (0, 0.1, -0.2)]), 8),
+         ellipse(lambda t: HIP_W + 0.04 * t, lambda t: HIP_D + 0.05 * t), segments=20, open_start=True)
+    prof = lambda t: math.sin(math.pi * min(1.0, 0.03 + t * 0.94)) ** 0.5
+    tube(bm, sample(smooth([(0, -0.02, -0.26), (0, 0.3, -0.27), (0, 0.6, -0.25)]), 20),
+         ellipse(lambda t: 0.2 * prof(t), lambda t: 0.26 * prof(t)), segments=20)               # front body
+    tube(bm, sample(smooth([(0, 0.58, -0.2), (0, 0.95, -0.1), (0, 1.45, 0.0)]), 24),
+         ellipse(lambda t: 0.36 * prof(t), lambda t: 0.4 * prof(t)), segments=22)               # abdomen
+    for sx in SIDES:
+        for k, (y0, yk, yf) in enumerate(((0.05, -0.2, -0.75), (0.18, 0.05, -0.25), (0.32, 0.42, 0.55), (0.46, 0.8, 1.15))):
+            x0, xk, xf = sx * 0.22, sx * (0.6 + 0.05 * (k in (1, 2))), sx * (1.0 + 0.1 * (k in (1, 2)))
+            leg = [(x0, y0, -0.28), (xk * 0.8, (y0 + yk) / 2, 0.05), (xk, yk, 0.28), (xf * 0.92, yf * 0.95, fl + 0.35), (xf, yf, fl + 0.01)]
+            tube(bm, sample(smooth(leg), 30), lambda t, a: 0.048 * (1 - t) ** 0.8 + 0.01, segments=10)
+    return {}
+
+
+def hoof(bm):
+    """A cloven hoof in place of the foot (origin: the ankle; the floor is 8.5 cm below)."""
+    for sx in SIDES:  # two toes
+        tube(bm, [Vector((sx * 0.018, -0.01, 0.05)), Vector((sx * 0.02, -0.03, -0.02)), Vector((sx * 0.022, -0.06, -0.082))],
+             ellipse(lambda t: 0.024 + 0.008 * t, lambda t: 0.034 + 0.016 * t), segments=12)
+    tube(bm, [Vector((0, 0.0, 0.07)), Vector((0, -0.01, 0.0))], lambda t, a: 0.05, segments=16)  # pastern over the cut
+
+
+def talon(bm):
+    """A bird's foot: scaly shank, three toes forward and one back, each with a hooked claw."""
+    tube(bm, [Vector((0, 0, 0.07)), Vector((0, -0.005, 0.0)), Vector((0, -0.01, -0.06))], lambda t, a: 0.042 - 0.012 * t, segments=14)
+    for d in ((0.06, -0.15), (0.0, -0.18), (-0.06, -0.15), (0.0, 0.09)):
+        tip = Vector((d[0], d[1], -0.08))
+        toe = smooth([(0, -0.01, -0.062), (d[0] * 0.5, d[1] * 0.5, -0.074), tip])
+        tube(bm, sample(toe, 8), lambda t, a: 0.016 - 0.006 * t, segments=10)
+        out = (tip - Vector((0, 0, -0.08))).normalized() if tip.xy.length > 0 else Vector((0, -1, 0))
+        claw = smooth([tip, tip + out * 0.025 + Vector((0, 0, 0.004)), tip + out * 0.04 - Vector((0, 0, 0.004))])
+        tube(bm, sample(claw, 6), lambda t, a: 0.009 * (1 - t) + 0.001, segments=8)
+
+
+def root_feet(bm):
+    """Roots in place of the feet: a woody stump from the ankle splitting into roots that spread over the floor."""
+    tube(bm, [Vector((0, 0, 0.07)), Vector((0, -0.01, -0.03))], lambda t, a: 0.048 + 0.012 * t, segments=14)
+    for k in range(7):
+        ang = 2 * math.pi * k / 7 + 0.3
+        d = Vector((math.cos(ang), math.sin(ang) - 0.25, 0))
+        reach = 0.16 + 0.07 * ((k * 37) % 5) / 4
+        root = smooth([(0, -0.01, -0.02), tuple(d * 0.05 + Vector((0, 0, -0.06))), tuple(d * reach * 0.6 + Vector((0, 0, -0.08))),
+                       tuple(d * reach + Vector((0, 0, -0.083)))])
+        tube(bm, sample(root, 12), lambda t, a: 0.022 * (1 - t) ** 0.8 + 0.003, segments=8)
+
+
+BODIES = {'fish-tail': fish_tail, 'snake-body': snake_body, 'horse-body': horse_body, 'spider-body': spider_body,
+          'hooves': hoof, 'talons': talon, 'root-feet': root_feet}
+
+
 PARTS = {
     'ram-horns': ram, 'bull-horns': bull, 'demon-horns': demon, 'dragon-horns': dragon, 'oni-horns': oni,
     'antlers': antlers, 'unicorn-horn': unicorn, 'halo': halo, 'mushroom-cap': mushroom, 'tusks': tusks,
@@ -537,6 +695,7 @@ PARTS = {
     **EARS,
     **TAILS,
     **WINGS,
+    **BODIES,
 }
 
 for pid, build in PARTS.items():

@@ -133,6 +133,19 @@ describe('parts a character has (M15 step 15)', () => {
   });
 });
 
+describe('custom bodies (M15 step 15f)', () => {
+  const ids = (race) => M.partsOf(sheet({ ancestry: [{ race, share: 1 }] }), lib);
+  it('sends the lower bodies and feet Studio can now build', () => {
+    expect(ids('centaur').studio).toEqual(['horse-body', 'horse-tail', 'hooves']);
+    expect(ids('lamia').studio).toContain('snake-body');
+    expect(ids('arachne').studio).toContain('spider-body');
+    expect(ids('merfolk').studio).toContain('fish-tail');
+    expect(ids('satyr').studio).toEqual(['ram-horns', 'hooves']);
+    expect(ids('harpy').studio).toContain('talons');
+    expect(ids('harpy').later).toContain('arm-wings');
+  });
+});
+
 describe('part colours (M15 step 15b)', () => {
   it('skin parts take the skin word, fur the hair word', () => {
     const elf = lib.races.get('high-elf');

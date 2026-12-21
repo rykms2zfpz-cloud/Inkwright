@@ -57,6 +57,21 @@ for _pid in ('mouse-tail', 'demon-tail', 'lizard-tail', 'dragon-tail'):
 for _pid, _mat in (('bat-wings', 'skin'), ('dragon-wings', 'skin'), ('feathered-wings', 'fur'), ('angelic-wings', 'feather'),
                    ('insect-wings', 'insect')):
     PLACEMENT[_pid] = {'anchor': UPPER_BACK, 'bone': UPPER_BACK, 'material': _mat, 'skeletal': True, 'body': True}
+# Custom bodies (step 15f): a lower body takes the place of the legs. Studio cuts MetaHuman's body below the hips
+# (body_cut.py) and lifts the character so its pelvis sits at the model's waist height ('waist', metres, for the
+# body the models are made for), then attaches the model to the pelvis. A lower body brings its own tail and feet.
+# Hooves, talons and root feet take the place of the feet: the body is cut just above the ankles.
+CUT_BELOW_PELVIS_CM = 8.0
+CUT_ABOVE_ANKLE_CM = 4.0
+LOWER = {'fish-tail': 0.94, 'snake-body': 0.94, 'horse-body': 1.30, 'spider-body': 1.05}
+PLACEMENT['fish-tail'] = {'anchor': PELVIS, 'bone': PELVIS, 'material': 'skin', 'skeletal': True, 'body': True, 'scales': True}
+PLACEMENT['snake-body'] = {'anchor': PELVIS, 'bone': PELVIS, 'material': 'skin', 'skeletal': True, 'body': True, 'scales': True}
+PLACEMENT['horse-body'] = {'anchor': PELVIS, 'bone': PELVIS, 'material': 'fur', 'second': 'hoof', 'body': True}
+PLACEMENT['spider-body'] = {'anchor': PELVIS, 'bone': PELVIS, 'material': 'chitin', 'body': True}
+FEET = [('Body', 'foot_l'), ('Body', 'foot_r')]
+for _pid, _mat in (('hooves', 'hoof'), ('talons', 'talon'), ('root-feet', 'root')):
+    PLACEMENT[_pid] = {'pair': FEET, 'bone': None, 'material': _mat, 'feet': True}
+import body_cut  # noqa: E402
 import skin_layers  # noqa: E402  (scales, bark, stone, slit pupils … are drawn over the skin, not attached)
 HEIGHT_CM = 154.7  # head bone height of the body the tails and wings are made for
 
@@ -76,6 +91,10 @@ MATERIALS = {
     'core': ((0.2, 0.8, 1.0), 0.2, (1.0, 6.0, 9.0)),
     'feather': ((0.92, 0.9, 0.86), 0.7, (0.25, 0.22, 0.12)),
     'insect': ((0.55, 0.75, 0.8), 0.15, (0.05, 0.12, 0.14)),
+    'hoof': ((0.05, 0.04, 0.035), 0.35, None),
+    'chitin': ((0.025, 0.022, 0.03), 0.3, None),
+    'talon': ((0.36, 0.28, 0.12), 0.55, None),
+    'root': ((0.17, 0.11, 0.06), 0.85, None),
 }
 
 LAST = {'actor': None}  # the character last put on the stage (tests and the camera use it)
@@ -258,12 +277,21 @@ def _components(actor):
     return {c.get_name(): c for c in actor.get_components_by_class(unreal.SkeletalMeshComponent)}
 
 
+def _local(comp, bone):
+    return comp.get_socket_transform(bone, unreal.RelativeTransformSpace.RTS_COMPONENT).translation
+
+
+def _part_component(a):
+    return a.skeletal_mesh_component if isinstance(a, unreal.SkeletalMeshActor) else a.static_mesh_component
+
+
 def _spawn_part(mesh, material, label):
     if isinstance(mesh, unreal.SkeletalMesh):
         a = _eas.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0, 0, 0))
         comp = a.skeletal_mesh_component
         comp.set_skeletal_mesh_asset(mesh)
-        _skeletal_ok(material)
+        for m in (material if isinstance(material, list) else [material]):
+            _skeletal_ok(m)
         _play_idle(comp, mesh)
     else:
         a = _eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0))
@@ -272,8 +300,9 @@ def _spawn_part(mesh, material, label):
     a.tags = [TAG]
     a.set_actor_label(label)
     comp.set_mobility(unreal.ComponentMobility.MOVABLE)
+    mats = material if isinstance(material, list) else [material]
     for i in range(max(1, comp.get_num_materials())):
-        comp.set_material(i, material)
+        comp.set_material(i, mats[min(i, len(mats) - 1)])
     comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     return a
 
@@ -305,6 +334,23 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
     if face is None or body is None:
         report['error'] = 'The stage character has no Body or Face mesh.'
         return report
+    lower = next((p for p in parts if p in LOWER), None)
+    if lower:  # its own tail and feet: other tails and feet would hang in the air
+        report['covered'] = [p for p in parts if p != lower and (p in LOWER or p.endswith('-tail') or p == 'fox-tails-multiple'
+                                                                  or PLACEMENT.get(p, {}).get('feet'))]
+        parts = [p for p in parts if p not in report['covered']]
+    feet = any(PLACEMENT.get(p, {}).get('feet') for p in parts)
+    try:
+        if lower:
+            k = max(0.4, min(2.5, (body.get_socket_location('head').z - actor.get_actor_location().z) / HEIGHT_CM))
+            pelvis = _local(body, 'pelvis').z
+            lift = LOWER[lower] * 100.0 * k - pelvis
+            actor.set_actor_location(actor.get_actor_location() + unreal.Vector(0, 0, lift), False, False)
+            body_cut.apply(body, pelvis - CUT_BELOW_PELVIS_CM)
+        elif feet:
+            body_cut.apply(body, max(_local(body, 'foot_l').z, _local(body, 'foot_r').z) + CUT_ABOVE_ANKLE_CM)
+    except Exception as e:
+        report['body_error'] = f'Could not shape the body: {e}'
     eye_l, eye_r = face.get_socket_location('FACIAL_L_Eye'), face.get_socket_location('FACIAL_R_Eye')
     scale = max(0.5, min(2.0, (eye_l - eye_r).length() / EYES_CM))
     body_scale = max(0.4, min(2.5, (body.get_socket_location('head').z - actor.get_actor_location().z) / HEIGHT_CM))
@@ -330,14 +376,15 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
         kind = how['material']
         mat = tinted_for(kind, (tones or {}).get(kind)) if kind in TINTED else material_for(kind)
         if 'pair' in how:  # made for the left side; mirrored (x scale -1) on the right
-            bcomp, bbone = how['bone']
             for (cname, bone), sign in zip(how['pair'], (1, -1)):
                 comp = comps.get(cname)
                 if comp is None or comp.get_bone_index(bone) < 0:
                     continue
+                bcomp, bbone = how['bone'] or (cname, bone)  # no bone given: the part follows its own (feet)
+                k = body_scale if how.get('feet') else scale
                 a = _spawn_part(mesh, mat, f'{pid} {bone}')
                 a.set_actor_location_and_rotation(comp.get_socket_location(bone), rot, False, False)
-                a.set_actor_scale3d(unreal.Vector(sign * scale, scale, scale))
+                a.set_actor_scale3d(unreal.Vector(sign * k, k, k))
                 a.root_component.attach_to_component(comps[bcomp], bbone, unreal.AttachmentRule.KEEP_WORLD,
                                                      unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, False)
         elif 'frame' in how:
@@ -352,7 +399,11 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
         else:
             acomp, abone = how['anchor']
             at = comps[acomp].get_socket_location(abone) + fwd * how.get('forward_cm', 0.0) * scale
+            if how.get('second'):  # a second material on the model's second slot (a horse's hooves)
+                mat = [mat, material_for(how['second'])]
             a = _spawn_part(mesh, mat, pid)
+            if how.get('scales'):
+                skin_layers.scales_on(_part_component(a), tones)
             a.set_actor_location_and_rotation(at, rot, False, False)
             k = body_scale if how.get('body') else scale
             a.set_actor_scale3d(unreal.Vector(k, k, k))
