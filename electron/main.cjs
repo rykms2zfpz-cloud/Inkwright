@@ -111,6 +111,10 @@ function studioClient() {
   if (!dir) throw new Error('Pick the Inkwright Studio project folder first.');
   return require('./studio/bridge.cjs').createClient({ projectDir: dir });
 }
+/** The registered models Studio may import (ADR 061); a damaged registry sends none rather than blocking Show in Studio. */
+function studioAssets() {
+  try { return require('./studio/assets.cjs').forStudio(app.getPath('userData')); } catch { return []; }
+}
 /** What the Cast view shows about Studio: engine, project, whether Inkwright started it, whether the bridge answers. */
 async function studioStatus() {
   const B = require('./studio/bridge.cjs');
@@ -1624,7 +1628,7 @@ const api = {
       load: x => sheets.get(own(), x),
       save: sh => sheets.save(own(), sh, lib),
       preview: sh => sheets.preview(own(), sh, null, lib),
-      payload: sh => B.applyPayload(sh, lib),
+      payload: sh => B.applyPayload(sh, lib, studioAssets()),
       onSaved: x => send('studio', { saved: x }),
       onStop: reason => send('studio', { stopped: reason }),
     });
@@ -1633,6 +1637,13 @@ const api = {
     return { ...r, notes: B.applyPayload(sheet, lib).metahuman.notes, linked: String(id) };
   },
   'studio.unlink': () => { studioLink?.stop(''); return null; },
+  // Registered models for races and parts (M15 15a, ADR 061): kept in the profile, imported by Studio
+  'studio.assets': () => require('./studio/assets.cjs').list(app.getPath('userData')),
+  'studio.addAsset': (/** @type {any} */ entry) => {
+    const lib = templateLibrary();
+    return require('./studio/assets.cjs').add(app.getPath('userData'), entry, { races: [...lib.races.keys()], parts: [...(lib.parts?.keys() || [])] });
+  },
+  'studio.removeAsset': (/** @type {string} */ id) => require('./studio/assets.cjs').remove(app.getPath('userData'), String(id)),
   'voiceLab.datasets': () => require('./voice/pairs.cjs').listDatasets(app.getPath('userData')),
   'voiceLab.setupCheck': () => {
     const s = settings.get();

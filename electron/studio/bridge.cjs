@@ -114,20 +114,33 @@ function createClient({ projectDir, host = HOST, fetch = globalThis.fetch, info 
 /**
  * The request for apply_sheet: the sheet, its base race's template, where Studio keeps the character, and the
  * MetaHuman values Inkwright worked out (electron/studio/metahuman.cjs), which Studio sets as they are, and the parts Studio can attach (step 15).
+ * Registered models (step 15a, ADR 061; `assets.forStudio`) go along when they are for one of the character's parts
+ * or its race, with the reference rigs they take their idle from; a part with a registered model is built even when
+ * Studio has no model of its own for it.
  * @param {any} sheet @param {{ races: Map<string, any>, parts?: Map<string, any>, overlays?: Map<string, any> }} lib
+ * @param {ReturnType<typeof import('./assets.cjs').forStudio>} [registered]
  */
-function applyPayload(sheet, lib) {
+function applyPayload(sheet, lib, registered = []) {
   const M = require('./metahuman.cjs');
   const main = M.baseRace(sheet);
   const race = main ? lib.races.get(main) ?? null : null;
   const id = String(sheet.id || 'character').replace(/[^A-Za-z0-9_]/g, '_');
   const metahuman = M.toMetaHuman(sheet, lib);
   const parts = M.partsOf(sheet, lib);
-  if (parts.later.length) {
-    const names = parts.later.map(p => lib.parts?.get(p)?.name.toLowerCase() ?? p);
+  const all = [...parts.studio, ...parts.later];
+  const assets = registered.filter(a => (a.kind === 'part' && a.for.part && all.includes(a.for.part)) || (a.kind !== 'part' && a.for.race && a.for.race === main));
+  for (const a of [...assets]) {
+    const rig = a.idleFrom && registered.find(r => r.id === a.idleFrom);
+    if (rig && !assets.includes(rig)) assets.push(rig);
+  }
+  const has = new Set(assets.map(a => a.for.part).filter(Boolean));
+  const later = parts.later.filter(p => !has.has(p));
+  if (later.length) {
+    const names = later.map(p => lib.parts?.get(p)?.name.toLowerCase() ?? p);
     metahuman.notes.push(`Studio cannot build ${names.join(', ')} yet (a later step).`);
   }
-  return { sheet, race, asset: `/Game/Inkwright/Characters/${id}`, metahuman, parts: parts.studio, tones: M.tonesOf(sheet, race, lib) };
+  return { sheet, race, asset: `/Game/Inkwright/Characters/${id}`, metahuman, parts: [...parts.studio, ...parts.later.filter(p => has.has(p))],
+    tones: M.tonesOf(sheet, race, lib), assets };
 }
 
 /**
