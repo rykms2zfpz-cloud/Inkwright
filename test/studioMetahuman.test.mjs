@@ -159,10 +159,23 @@ describe('face parts (M15 step 15i)', () => {
   });
 });
 
+describe('effects (M15 step 15k)', () => {
+  const of = (race) => sheet({ ancestry: [{ race, share: 1 }] });
+  it('sends flame hair and the aura, coloured by element', () => {
+    const ember = M.partsOf(of('ember-kin'), lib);
+    expect(ember.studio).toEqual(expect.arrayContaining(['flame-hair', 'elemental-aura']));
+    expect(ember.later).toEqual([]);
+    const aura = (race) => M.tonesOf(of(race), lib.races.get(race), lib).aura;
+    expect(aura('ember-kin')).toBe('#ff6a10');
+    expect(aura('tide-kin')).toBe('#2a9cff');
+    expect(aura('human')).toMatch(/^#[0-9a-f]{6}$/);
+  });
+});
+
 describe('part colours (M15 step 15b)', () => {
   it('skin parts take the skin word, fur the hair word', () => {
     const elf = lib.races.get('high-elf');
-    expect(M.tonesOf(sheet({ look: { skin: 'fair', hair: 'red', eyes: 'blue' } }), elf)).toEqual({ skin: M.COLOURS.skin.fair.rgb, fur: M.FUR.red, eyes: M.COLOURS.eyes.blue.rgb, mark: '#ffc860' });
+    expect(M.tonesOf(sheet({ look: { skin: 'fair', hair: 'red', eyes: 'blue' } }), elf)).toEqual({ skin: M.COLOURS.skin.fair.rgb, fur: M.FUR.red, eyes: M.COLOURS.eyes.blue.rgb, mark: '#ffc860', aura: '#ffc860' });
     const cat = lib.races.get('beastkin-cat');
     expect(M.tonesOf(sheet({ ancestry: [{ race: 'beastkin-cat', share: 1 }], look: {} }), cat).fur).toBe(M.FUR.black);   // the race's first hair word
     expect(M.tonesOf(sheet({ look: { skin: 'fair', hair: 'rainbow' } }), null).fur).toBe(M.COLOURS.skin.fair.rgb);      // unknown hair: skin colour

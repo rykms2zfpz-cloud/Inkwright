@@ -1,4 +1,4 @@
-# Next session: M15 15a–j (parts, ears, tails, wings, skin layers, idle animation, custom bodies, arm-wings, fur, feathers, face parts, leaf hair, extra arms in Studio) done; next: flame hair and aura. 1.5.0 released 17 Dec. (updated 2026-12-21)
+# Next session: M15 15a–k (every race part in Studio: parts, ears, tails, wings, skin layers, idle animation, custom bodies, arm-wings, fur, feathers, face parts, leaf hair, extra arms, flame hair, aura) done. 1.5.0 released 17 Dec. (updated 2026-12-21)
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
@@ -96,7 +96,13 @@
 - **15j leaf hair and extra arms done** (21 Dec): `leaf-hair` (dryad, treefolk) is a cap of about 600 leaves laid
   over the scalp with a few blossoms (second material); `extra-arms` (insectkin) is a second, thinner pair of chitin
   arms from the lower ribs (spine_03), bent forward. Both are still models: the arms do not move yet.
-- **Next:** the effects: flame hair (ember-kin) and the elemental aura (Niagara). The waist ring is sized for an average body (wide hips show a little at
+- **15k effects done** (21 Dec): `flame-hair` (ember-kin) is a glowing model of fire tongues on the scalp;
+  `elemental-aura` is an overlay material on every mesh of the character (`glow.py`): unlit, additive, pushed
+  0.8 cm out, brightest at the edges, in the element's colour (`tonesOf().aura`: ember orange, tide blue, stone
+  amber, wind white; other races their marking colour). Not Niagara: particle systems can't be built from Python,
+  so nothing moves yet. The aura also lights the inner face meshes a little (eyes, mouth).
+- **Every race part now reaches Studio.** Next: open ends of M15 (moving flames and arms, an animal head instead of
+  a snout over the face) or the next milestone in HANDOFF. The waist ring is sized for an average body (wide hips show a little at
   the sides); the goat legs read a little like boots. Q10 is still open for M14b.
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15

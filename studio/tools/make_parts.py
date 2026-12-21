@@ -837,9 +837,32 @@ def extra_arms(bm):  # anchor: spine_03 (lower ribs). A second, thinner pair of 
         tube(bm, sample(smooth([wrist, wrist.lerp(tip, 0.5) + Vector((0, 0, 0.014)), tip]), 10), taper(0.016, 0.002), segments=10)
 
 
+def flame_hair(bm):  # anchor: forehead. Tongues of fire rising from the scalp, swept up and back, longest at the crown
+    rnd = random.Random(3)
+    centre, rad = Vector((0, 0.08, 0.02)), Vector((0.075, 0.095, 0.095))
+    n = 150
+    for i in range(n):
+        z = 1 - 2 * (i + 0.5) / n
+        r = math.sqrt(1 - z * z)
+        a = i * math.pi * (3 - math.sqrt(5))
+        d = Vector((r * math.cos(a), r * math.sin(a), z))
+        back = d.y
+        if z < (0.35 if back < 0 else 0.05):  # only the scalp
+            continue
+        p = Vector((centre.x + d.x * rad.x, centre.y + d.y * rad.y, centre.z + d.z * rad.z))
+        normal = Vector((d.x / rad.x, d.y / rad.y, d.z / rad.z)).normalized()
+        length = rnd.uniform(0.07, 0.11) * (0.6 + 0.7 * z)
+        up = (normal * 0.6 + Vector((0, 0.35, 1.0))).normalized()
+        sway = Vector((rnd.uniform(-1, 1), rnd.uniform(-0.5, 0.5), 0)) * 0.012
+        pts = [p - normal * 0.006, p + up * length * 0.35 + sway, p + up * length * 0.7 - sway,
+               p + up * length + Vector((0, 0.02, 0)) + sway * 1.5]
+        tube(bm, sample(smooth(pts), 10), taper(rnd.uniform(0.011, 0.016), 0.0004, 0.7), segments=8)
+    return {}
+
+
 FACE = {'muzzle': muzzle, 'beak': beak, 'whiskers': whiskers, 'mandibles': mandibles, 'antennae': antennae,
         'compound-eyes': compound_eye, 'extra-eyes': spider_eyes, 'fangs': fangs, 'leaf-hair': leaf_hair,
-        'extra-arms': extra_arms}
+        'extra-arms': extra_arms, 'flame-hair': flame_hair}
 
 
 BODIES = {'fish-tail': fish_tail, 'snake-body': snake_body, 'horse-body': horse_body, 'spider-body': spider_body,

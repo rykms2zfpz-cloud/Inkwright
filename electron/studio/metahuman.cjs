@@ -118,7 +118,8 @@ const STUDIO_PARTS = new Set(['ram-horns', 'bull-horns', 'demon-horns', 'dragon-
   'glowing-markings', 'gills', 'water-body', 'slime-body', 'mechanical-joints', 'slit-pupils', 'glowing-eyes',
   // 15f: lower bodies in place of the legs (studio/Content/Python/body_cut.py) and feet
   'fish-tail', 'snake-body', 'horse-body', 'spider-body', 'hooves', 'talons', 'root-feet', 'arm-wings', 'digitigrade-legs',
-  'full-fur', 'feathers', 'muzzle', 'beak', 'whiskers', 'mandibles', 'antennae', 'compound-eyes', 'extra-eyes', 'fangs', 'leaf-hair', 'extra-arms']);
+  'full-fur', 'feathers', 'muzzle', 'beak', 'whiskers', 'mandibles', 'antennae', 'compound-eyes', 'extra-eyes', 'fangs', 'leaf-hair', 'extra-arms', 'flame-hair',
+  'elemental-aura']);
 
 // The body region a part slot belongs to (chimeras: a part comes from the race that supplies its region).
 const SLOT_REGION = /** @type {Record<string, string>} */ ({
@@ -137,11 +138,13 @@ const FUR = /** @type {Record<string, string>} */ ({
 });
 
 const MARK = '#7fd0ff', RUNES = '#ffc860';
+/** The elemental aura's colour, by race (others: their marking colour). */
+const AURA = { 'ember-kin': '#ff6a10', 'tide-kin': '#2a9cff', 'stone-kin': '#d89a3a', 'wind-kin': '#c8f0ff' };
 
 /**
  * Colours for fantasy parts: skin parts take the skin word's colour, furred ones the hair word's (else the skin's),
  * glowing eyes the eye word's; marks (glowing markings, rune seams) the markings' colour, else rune gold.
- * @param {any} sheet @param {any} race @param {{ parts?: Map<string, any> }} [lib] @returns {{ skin: string, fur: string, eyes: string, mark: string }}
+ * @param {any} sheet @param {any} race @param {{ parts?: Map<string, any> }} [lib] @returns {{ skin: string, fur: string, eyes: string, mark: string, aura: string }}
  */
 function tonesOf(sheet, race, lib) {
   const look = sheet.look || {};
@@ -151,7 +154,8 @@ function tonesOf(sheet, race, lib) {
   const eyeWord = pickWord(look.eyes, race?.look?.eyes, COLOURS.eyes);
   const parts = lib ? partsOf(sheet, /** @type {any} */ (lib)).parts : [];
   const mark = parts.includes('glowing-markings') ? String(lib?.parts?.get('glowing-markings')?.params?.colour || MARK) : RUNES;
-  return { skin, fur: FUR[hairWord] ?? skin, eyes: COLOURS.eyes[eyeWord]?.rgb ?? '#e8d070', mark };
+  const aura = /** @type {Record<string, string>} */ (AURA)[race?.id] ?? mark;
+  return { skin, fur: FUR[hairWord] ?? skin, eyes: COLOURS.eyes[eyeWord]?.rgb ?? '#e8d070', mark, aura };
 }
 
 /**
