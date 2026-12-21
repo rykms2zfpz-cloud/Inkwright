@@ -1,4 +1,4 @@
-# Next session: M15 15a–g (parts, ears, tails, wings, skin layers, idle animation, custom bodies, arm-wings in Studio) done; next: grooms. 1.5.0 released 17 Dec. (updated 2026-12-21)
+# Next session: M15 15a–h (parts, ears, tails, wings, skin layers, idle animation, custom bodies, arm-wings, fur and feathers in Studio) done; next: face parts. 1.5.0 released 17 Dec. (updated 2026-12-21)
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
@@ -79,8 +79,17 @@
   forearm, hand), each following its bone and stretched to the arm's length. A satyr's legs are cut just above the
   knee and continue as furred goat legs that bend back to a cloven hoof, stretched so the hoof meets the floor
   (separate hooves are then `covered`). Checked by render (`Spike/p15h_*.png`).
-- **Next:** full fur and feathers need grooms; then the smaller faces parts (muzzle, beak, whiskers, mandibles,
-  antennae) and effects (aura, flame hair). The waist ring is sized for an average body (wide hips show a little at
+- **15h fur and feathers done** (21 Dec): `full-fur` (minotaur) and `feathers` (harpy, avian-folk, siren) are
+  Unreal grooms (hair strands) grown on each character's own body: Studio saves the body, Blender grows the strands
+  on it (`studio/Content/Python/make_grooms.py`), Unreal imports them and binds them to the body
+  (`groom_parts.py`), in MetaHuman's hair material, tinted by the fur colour, and only above any body cut. **Studio
+  now needs Blender 4.2+ on the author's PC for these two parts** (`INKWRIGHT_BLENDER` or Program Files). Why not
+  one groom moved onto every body: Unreal's transfer matches bodies by texture coordinates in 0..1 and MetaHuman
+  bodies use 1..2. A USD file (Unreal's USD importer reads hair) could drop Blender later. The project now turns on
+  the HairStrands and AlembicHairImporter plugins. Fur stops at the neck (the head is a separate mesh) and covers
+  the painted underwear. Checked by render.
+- **Next:** the smaller face parts (muzzle, beak, whiskers, mandibles, antennae), leaf hair, and effects (aura,
+  flame hair). The waist ring is sized for an average body (wide hips show a little at
   the sides); the goat legs read a little like boots. Q10 is still open for M14b.
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
