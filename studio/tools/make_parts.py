@@ -82,17 +82,59 @@ def write(name, build):
         bpy.ops.object.modifier_apply(modifier=mod.name)
     for poly in mesh.polygons:
         poly.use_smooth = True
-    if extra.get('bones'):
-        rig(obj, extra['bones'])
+    moving = bool(extra.get('bones'))
+    if moving:
+        rig(obj, extra['bones'], extra.get('idle', 'tail'))
     bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, name + '.fbx'), use_selection=False,
                              apply_scale_options='FBX_SCALE_UNITS', axis_forward='-Y', axis_up='Z', mesh_smooth_type='FACE',
-                             add_leaf_bones=False, bake_anim=False, use_armature_deform_only=True)
+                             add_leaf_bones=False, use_armature_deform_only=True, bake_anim=moving,
+                             bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False,
+                             bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0.0)
     print('wrote', name)
 
 
-def rig(obj, chains):
-    """Tails and wings get bones (so Studio can pose and animate them later): a root at the anchor and one chain of
-    bones per entry of `chains` ({name: [joint points]}). Each vertex follows its two nearest bones."""
+# Idle loops (step 15e): 4 seconds at 30 fps, every wave a whole number of times so the loop has no jump.
+# kind -> [(local axis, degrees, waves per loop, phase step along the chain, sharp)]; sharp: a short twitch, not a sway.
+LOOP = 120
+IDLE = {
+    'tail': [('Z', 7.0, 1, 0.7, False), ('X', 3.0, 2, 0.5, False)],   # a slow side sway that runs down the tail
+    'wing': [('X', 3.5, 1, 0.3, False)],                              # breathing: wings rise and settle
+    'ear': [('X', 9.0, 1, 0.0, True)],                                # a flick now and then
+}
+
+
+def idle(arm, kind):
+    """Keys a looping idle motion on every bone but the root; chains (by name) start at different moments."""
+    scene = bpy.context.scene
+    scene.render.fps = 30
+    scene.frame_start, scene.frame_end = 0, LOOP
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='POSE')
+    arm.animation_data_create()
+    arm.animation_data.action = bpy.data.actions.new(arm.name + '_idle')
+    chains = sorted({pb.name.rsplit('_', 1)[0] for pb in arm.pose.bones if pb.name != 'root'})
+    for pb in arm.pose.bones:
+        if pb.name == 'root':
+            continue
+        cname, idx = pb.name.rsplit('_', 1)
+        i = int(idx) - 1
+        offset = 0.0 if kind == 'wing' else chains.index(cname) * 1.9   # ears and fox tails each on their own beat; wings together
+        pb.rotation_mode = 'XYZ'
+        for f in range(0, LOOP + 1, 3):
+            t = 2 * math.pi * f / LOOP
+            rot = [0.0, 0.0, 0.0]
+            for axis, deg, waves, step, sharp in IDLE[kind]:
+                w = math.sin(waves * t - step * i + offset)
+                w = max(0.0, w) ** 12 if sharp else w
+                rot['XYZ'.index(axis)] += math.radians(deg) * w * (1 if kind != 'tail' else 1 + 0.25 * i)
+            pb.rotation_euler = rot
+            pb.keyframe_insert('rotation_euler', frame=f)
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+
+def rig(obj, chains, kind='tail'):
+    """Tails, wings and ears get bones and a looping idle motion: a root at the anchor and one chain of bones per entry
+    of `chains` ({name: [joint points]}). Each vertex follows its two nearest bones."""
     arm_data = bpy.data.armatures.new(obj.name + '_rig')
     arm = bpy.data.objects.new(obj.name + '_rig', arm_data)
     bpy.context.collection.objects.link(arm)
@@ -101,8 +143,9 @@ def rig(obj, chains):
     root = arm_data.edit_bones.new('root')
     root.head, root.tail = Vector((0, 0, 0)), Vector((0, 0, 0.02))
     segs = []
+    ends = {}  # where each chain ends: a chain that starts there (fingers at a wrist) hangs from it and moves with it
     for cname, joints in chains.items():
-        parent = root
+        parent = next((bone for end, bone in ends.items() if (Vector(end) - Vector(joints[0])).length < 1e-3), root)
         for i in range(len(joints) - 1):
             b = arm_data.edit_bones.new(f'{cname}_{i + 1:02d}')
             b.head, b.tail = Vector(joints[i]), Vector(joints[i + 1])
@@ -110,6 +153,7 @@ def rig(obj, chains):
             b.use_connect = i > 0
             parent = b
             segs.append((b.name, Vector(joints[i]), Vector(joints[i + 1])))
+        ends[tuple(joints[-1])] = parent
     bpy.ops.object.mode_set(mode='OBJECT')
     groups = {n: obj.vertex_groups.new(name=n) for n, _, _ in segs}
 
@@ -126,6 +170,7 @@ def rig(obj, chains):
     obj.parent = arm
     mod = obj.modifiers.new('rig', 'ARMATURE')
     mod.object = arm
+    idle(arm, kind)
 
 
 # --- horns and head parts (anchor: forehead centre) -----------------------------------------------------------------
@@ -254,7 +299,8 @@ def blade(bm, base, along, out, length, width, shape, cup=0.3, ripple=0.0, nu=18
     for i in range(nu):
         for j in range(nv):
             bm.faces.new((grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]))
-    return {'solidify': 0.003}
+    joints = [Vector(base) + along * length * k / 3 for k in range(4)]  # three bones from base to tip (ears)
+    return {'solidify': 0.003, 'bones': {'ear': joints}, 'idle': 'ear'}
 
 
 POINTED = lambda u: (1 - u) ** 0.9 * (0.75 + 0.25 * math.sin(math.pi * min(1.0, u * 2)))
@@ -267,10 +313,11 @@ FAN = lambda u: math.sin(math.pi * min(u, 0.999)) ** 0.45
 def top_pair(length, width, shape, lean=0.35, back=0.1, x=0.045, y=0.055, z=0.055, cup=0.35, up=1.0):
     """Animal ears on top of the head (forehead anchor): both made here."""
     def build(bm):
-        r = None
+        bones = {}
         for s in SIDES:
             r = blade(bm, (s * x, y, z), (s * lean, back, up), (0, -1, 0.15), length, width, shape, cup)
-        return r
+            bones['ear' + ('L' if s > 0 else 'R')] = r['bones']['ear']
+        return {**r, 'bones': bones}
     return build
 
 
@@ -433,7 +480,7 @@ def membrane(k, scallop=0.22):
             chains[f'arm_{side}'] = [S, E, W]
             for j, t in enumerate(tips):
                 chains[f'finger{j + 1}_{side}'] = [W, t]
-        return {'bones': chains, 'solidify': 0.004}
+        return {'bones': chains, 'solidify': 0.004, 'idle': 'wing'}
     return build
 
 
@@ -458,7 +505,7 @@ def feathered(k):
             side = 'l' if s > 0 else 'r'
             chains[f'arm_{side}'] = [S, E, W]
             chains[f'hand_{side}'] = [W, hand_tip]
-        return {'bones': chains, 'solidify': 0.003}
+        return {'bones': chains, 'solidify': 0.003, 'idle': 'wing'}
     return build
 
 
@@ -470,7 +517,7 @@ def insect(bm):
             blade(bm, base - Vector((0, 0, 0.06 * j)), d, (0, 1, 0), length, width, LEAF, cup=0.02)
             tipp = base - Vector((0, 0, 0.06 * j)) + Vector(d).normalized() * length
             chains[f'wing{j + 1}_{"l" if s > 0 else "r"}'] = [base - Vector((0, 0, 0.06 * j)), tipp]
-    return {'bones': chains, 'solidify': 0.0015}
+    return {'bones': chains, 'solidify': 0.0015, 'idle': 'wing'}
 
 
 WINGS = {
