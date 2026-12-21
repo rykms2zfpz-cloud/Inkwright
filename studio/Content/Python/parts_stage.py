@@ -80,7 +80,11 @@ PLACEMENT['digitigrade-legs'] = {'pair': [('Body', 'calf_l'), ('Body', 'calf_r')
 ARM_SEGMENTS = [('upperarm', 'lowerarm', 'arm-wings-upper', 28.0), ('lowerarm', 'hand', 'arm-wings-lower', 25.0),
                 ('hand', 'middle_03', 'arm-wings-hand', 17.0)]
 PLACEMENT['arm-wings'] = {'segments': ARM_SEGMENTS, 'material': 'fur'}
+# Grooms: strands grown on the character's own body (groom_parts), tinted with a colour word.
+PLACEMENT['full-fur'] = {'groom': True, 'tone': 'fur'}
+PLACEMENT['feathers'] = {'groom': True, 'tone': 'fur'}
 import body_cut  # noqa: E402
+import groom_parts  # noqa: E402
 import skin_layers  # noqa: E402  (scales, bark, stone, slit pupils … are drawn over the skin, not attached)
 HEIGHT_CM = 154.7  # head bone height of the body the tails and wings are made for
 
@@ -377,17 +381,20 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
         parts = [p for p in parts if not PLACEMENT.get(p, {}).get('feet')]
     feet = any(PLACEMENT.get(p, {}).get('feet') for p in parts)
     legs = 'digitigrade-legs' in parts
+    cut_z = None  # where the body is cut (its own space, cm): grooms grow only above it
     try:
         if lower:
             k = max(0.4, min(2.5, (body.get_socket_location('head').z - actor.get_actor_location().z) / HEIGHT_CM))
             pelvis = _local(body, 'pelvis').z
             lift = LOWER[lower] * 100.0 * k - pelvis
             actor.set_actor_location(actor.get_actor_location() + unreal.Vector(0, 0, lift), False, False)
-            body_cut.apply(body, pelvis - CUT_BELOW_PELVIS_CM)
+            cut_z = pelvis - CUT_BELOW_PELVIS_CM
         elif legs:
-            body_cut.apply(body, max(_local(body, 'calf_l').z, _local(body, 'calf_r').z) + CUT_ABOVE_KNEE_CM)
+            cut_z = max(_local(body, 'calf_l').z, _local(body, 'calf_r').z) + CUT_ABOVE_KNEE_CM
         elif feet:
-            body_cut.apply(body, max(_local(body, 'foot_l').z, _local(body, 'foot_r').z) + CUT_ABOVE_ANKLE_CM)
+            cut_z = max(_local(body, 'foot_l').z, _local(body, 'foot_r').z) + CUT_ABOVE_ANKLE_CM
+        if cut_z is not None:
+            body_cut.apply(body, cut_z)
     except Exception as e:
         report['body_error'] = f'Could not shape the body: {e}'
     eye_l, eye_r = face.get_socket_location('FACIAL_L_Eye'), face.get_socket_location('FACIAL_R_Eye')
@@ -407,6 +414,17 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
         how = PLACEMENT.get(pid)
         if how is None:
             report['later'].append(pid)
+            continue
+        if how.get('groom'):  # strands grown on this very body (Blender), above any cut
+            try:
+                _, why = groom_parts.attach(body, pid, character.get_name(), (tones or {}).get(how['tone']), cut_z)
+            except Exception as e:
+                why = str(e)
+            if why:
+                report['missing'].append(pid)
+                report.setdefault('groom_error', {})[pid] = why
+            else:
+                report['attached'].append(pid)
             continue
         if 'segments' in how:
             kind = how['material']

@@ -10,6 +10,8 @@
 		{ "Name": "EditorScriptingUtilities", "Enabled": true },
 		{ "Name": "RemoteControl", "Enabled": true },
 		{ "Name": "GLTFExporter", "Enabled": true },
-		{ "Name": "MovieRenderPipeline", "Enabled": true }
+		{ "Name": "MovieRenderPipeline", "Enabled": true },
+		{ "Name": "HairStrands", "Enabled": true },
+		{ "Name": "AlembicHairImporter", "Enabled": true }
 	]
 }

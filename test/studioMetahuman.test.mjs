@@ -141,7 +141,8 @@ describe('custom bodies (M15 step 15f)', () => {
     expect(ids('arachne').studio).toContain('spider-body');
     expect(ids('merfolk').studio).toContain('fish-tail');
     expect(ids('satyr').studio).toEqual(['ram-horns', 'hooves', 'digitigrade-legs']);
-    expect(ids('harpy').studio).toEqual(['arm-wings', 'talons']);
+    expect(ids('harpy').studio).toEqual(['arm-wings', 'talons', 'feathers']);
+    expect(ids('minotaur').studio).toEqual(['bull-horns', 'hooves', 'full-fur']);
   });
 });
 
