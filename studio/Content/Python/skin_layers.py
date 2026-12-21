@@ -276,3 +276,14 @@ def apply(comps, layer_ids, tones=None, coverage=0.35):
         if comp is not None:
             comp.set_overlay_material(mi)
     return want
+
+
+def scales_on(comp, tones=None):
+    """Full scales in the character's skin colour over a part of its own (a fish or snake tail): no joints, eyes or
+    clothing to keep clear there."""
+    tones = tones or {}
+    far = [100000.0] * 4
+    values = {'Sk': _lin(tones.get('skin'), '#c8a088') + [1.0], 'Mk': _lin(tones.get('mark'), '#7fd0ff') + [1.0],
+              'Ey': _lin(tones.get('eyes'), '#e8d070') + [1.0], 'A': [1.0, 1.0, 0.0, 0.0], 'B': [0.0] * 4,
+              'C': [0.0] * 4, 'D': [0.0] * 4, 'Y': far, 'J': far, 'E': far, 'K': [-100000.0, -100000.0, -100000.0, 0.0]}
+    comp.set_overlay_material(_instance(values))

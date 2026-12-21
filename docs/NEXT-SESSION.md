@@ -1,4 +1,4 @@
-# Next session: M15 15a–e (static parts, ears, tails, wings, skin layers, idle animation in Studio) done; next: custom bodies. 1.5.0 released 17 Dec. (updated 2026-12-21)
+# Next session: M15 15a–f (parts, ears, tails, wings, skin layers, idle animation, custom bodies in Studio) done; next: arm-wings. 1.5.0 released 17 Dec. (updated 2026-12-21)
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
@@ -67,8 +67,16 @@
   plays it in the editor. Like any animation in the Unreal editor, it plays while the viewport is realtime (the
   default with the window in use); a headless test run pauses it after a while, so checks read bone positions,
   not pictures.
-- **Next:** the custom bodies (centaur, lamia, arachne, mermaid, harpy); full fur and feathers need grooms. Q10 is
-  still open for M14b.
+- **15f custom bodies done** (21 Dec): horse body (centaur), snake body (lamia), spider body (arachne) and fish tail
+  (merfolk) take the place of the legs; hooves, talons and root feet the place of the feet. MetaHuman's own legs are
+  left out by `studio/Content/Python/body_cut.py`: a copy of the skin material chain (`/Game/Inkwright/Parts/BodyCut`)
+  whose see-through mask drops everything below a height on the body at rest (hiding bones needs the editor to keep
+  refreshing the body, which it pauses in the background). The character is lifted so its hips sit on the lower
+  body; a lower body brings its own tail and feet, so separate tails and hooves are skipped (`covered` in the
+  report). Fish and snake tails wear full scales in the skin colour and sway at the tip. Checked by render
+  (`Spike/p15h_*.png`).
+- **Next:** harpy arm-wings and digitigrade legs; full fur and feathers need grooms; the waist ring is sized for an
+  average body (wide hips show a little at the sides). Q10 is still open for M14b.
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =
