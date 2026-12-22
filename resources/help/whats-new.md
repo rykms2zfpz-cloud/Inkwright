@@ -3,6 +3,7 @@
 ## 1.8.0
 - **The outline remembers the whole book**: in a book of more than 40 chapters, working out the story, the arcs or the chapters now also uses the story memory of the early chapters. The outline chat knows what is already written, too.
 - **Stat blocks are checked**: a sum that is wrong in a status window (such as “Gold: 120 + 30 = 160”) is flagged in the Continuity box, and a block with a “Name:” row is compared with that character instead of your main character.
+- **Fade to black**: Settings › AI › **Sexual scenes** lets the local writer close such scenes before they become explicit. Writing them out stays the default, and the checks for minors run either way.
 
 ## 1.7.1
 - **Blind comparison** (Settings › AI): find out by reading whether a setting really helps: Fresh or Classic word choice, ideas with or without scene notes, and how passages from your books are found. You see two texts, pick the better one, and learn at the end which was which and whether it could be luck.

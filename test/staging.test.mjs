@@ -152,3 +152,13 @@ test('a staged scene keeps which reference passages were shown, never their text
   assert.deepEqual(d.scenes[0].references, [ref]);
   assert.ok(!('references' in d.scenes[1]));
 });
+
+test('a scene that fades to black keeps that in the review, and its chapter is still marked explicit', () => {
+  const novel = createNovel(fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-fade-')));
+  const scene = { summary: 'S', mature: 'sexual', fade: true, cast: [], beats: [{ goal: 'g', text: 'She closed the door.', words: 4 }] };
+  const id = staging.stage(novel, { title: 'Night', scenes: [scene, { ...scene, fade: undefined }] });
+  assert.deepEqual(staging.get(novel, id).scenes.map(s => s.fade), [true, undefined]);
+  staging.decideAll(novel, id, 'accepted');
+  const { file } = staging.land(novel, id);
+  assert.equal(require('../electron/ai/guard.cjs').load(novel).files[file], 'sexual');
+});

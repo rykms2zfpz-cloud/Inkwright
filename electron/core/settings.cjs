@@ -22,6 +22,7 @@ const DEFAULTS = {
   claudeLimit: 'wait',            // an overnight run at Claude's usage limit: 'wait' for the reset | 'local' = the local director goes on (ADR 065)
   references: true,               // the local writer sees passages from the reference library (ADR 063)
   referenceTokens: 1500,          // the most tokens those passages may take per scene
+  matureScenes: 'explicit',       // sexual scenes by the local writer: 'explicit' | 'fade' = fade to black (ADR 069)
   writerBackend: 'ollama',        // 'ollama' or 'koboldcpp' (optional: DRY, XTC and the slop-phrase ban)
   koboldHost: 'http://127.0.0.1:5001',
   koboldTemplate: 'mistral',      // the chat template of the GGUF KoboldCpp runs

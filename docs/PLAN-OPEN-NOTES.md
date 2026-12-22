@@ -154,7 +154,7 @@ ADR 063 measured no reliable gain from passages, notes or labels, and found the 
     Building them (HANDOFF Part 6) would be a new feature: ask the author.
 - [x] **3.2 Stat checks read stat blocks** `[note]`. The arithmetic checks in `continuity.cjs` use the rows from
   `statblock.parse` (ADR 042). Tests: wrong sum flagged, right sum quiet, unknown layout ignored.
-- [ ] **3.3 Mature-scene setting** `[note]`. Explicit-local stays the default (author, 6 Dec); add fade-to-black. Gates unchanged.
+- [x] **3.3 Mature-scene setting** `[note]`. Explicit-local stays the default (author, 6 Dec); add fade-to-black. Gates unchanged.
 - [ ] **3.4 Story Setup leftovers** `[note]`, after D4–D6 and D8.
   - Group the 27 genres on the genre step if the screen needs it (look first).
   - Per-genre default ending tone (Grimdark: ambiguous).

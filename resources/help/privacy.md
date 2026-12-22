@@ -15,7 +15,7 @@ Claude's rules don't allow sexually explicit content, and it is your own Claude 
 ## Minors are never in sexual scenes
 Changes by the Claude agent get the same check when you accept them, if their text is sexual; a blocked change stays in the review.
 
-Before and after a sexual scene is written, Inkwright checks three ways that no character in it is, or could be, under 18: the ages in your Story Bible, the words in the scene card and the text, and a check by the local helper model. If anything is unclear (a missing age, for example) it stops and tells you what to fix. The same check runs again before an export. This check cannot be turned off.
+Before and after a sexual scene is written, Inkwright checks three ways that no character in it is, or could be, under 18: the ages in your Story Bible, the words in the scene card and the text, and a check by the local helper model. If anything is unclear (a missing age, for example) it stops and tells you what to fix. The same check runs again before an export. This check cannot be turned off, and it also runs when you let sexual scenes [fade to black](write.md).
 
 See also: [Setting up the AI](ai-setup.md).
 

@@ -27,7 +27,7 @@ function stage(novel, draft) {
     swaps: draft.swaps || [], ...(draft.voice ? { voice: String(draft.voice) } : {}), ...(draft.night ? { night: String(draft.night) } : {}), ...(draft.cardId ? { cardId: String(draft.cardId) } : {}),
     canonRisks: (draft.canonRisks || []).map(String).slice(0, 20), canonFixed: (draft.canonFixed || []).map(String).slice(0, 8),
     scenes: (draft.scenes || []).map((/** @type {any} */ s, i) => ({
-      summary: String(s.summary || ''), mature: s.mature, cast: s.cast || [],
+      summary: String(s.summary || ''), mature: s.mature, ...(s.fade ? { fade: true } : {}), cast: s.cast || [],
       // which reference passages the writer saw (ADR 063): where they stand in the library, never their text
       ...(s.references?.length ? { references: s.references.map((/** @type {any} */ r) => ({ id: Number(r.id), title: String(r.title || ''), author: String(r.author || ''), tokens: Number(r.tokens) || 0,
         why: String(r.why || ''), at: Number(r.at), length: Number(r.length), mark: String(r.mark || '') })) } : {}),

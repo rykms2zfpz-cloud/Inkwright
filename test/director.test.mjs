@@ -522,3 +522,55 @@ test('the names of a scene\'s cast are not searched for in the reference books',
   await director.draftChapter(novelFixture(), {}, deps);
   assert.ok(asked[0].includes('Wren'), 'also when the codex does not know the name');
 });
+
+// ---------- fade to black (step 3.3, ADR 069) ----------
+
+test('explicit scenes are the default; only the setting "fade" turns fading on', () => {
+  const { DEFAULTS } = require('../electron/core/settings.cjs');
+  assert.equal(DEFAULTS.matureScenes, 'explicit');
+  const fade = m => director.realDeps({ ...DEFAULTS, ollamaModel: 'w', ...(m === undefined ? {} : { matureScenes: m }) }).fade;
+  assert.deepEqual([fade(undefined), fade('explicit'), fade('fade')], [false, false, true]);
+  assert.equal(director.realDeps({ ...DEFAULTS, writerBackend: 'koboldcpp', matureScenes: 'fade' }).fade, true, 'with KoboldCpp too');
+});
+
+test('fade to black: the planner and the writer are told, and every gate stays as it is', async () => {
+  const asked = [], refs = [];
+  const run = async (/** @type {boolean} */ fade) => {
+    const novel = novelFixture();
+    novel.saveSettings({ chapterMin: 1000, chapterMax: 1000 });
+    const { calls, deps } = stubs({ plan: SEXUAL, deps: { fade, helper: async t => { asked.push(t); return { minorRisk: 'none' }; }, references: { forScene: s => { refs.push(s.adult); return []; } } } });
+    return { novel, calls, r: await director.draftChapter(novel, {}, deps) };
+  };
+  const on = await run(true);
+  assert.match(on.calls.direct[0].prompt, /fade to black/i);
+  assert.match(on.calls.direct[0].prompt, /still "sexual"/, 'the scene keeps its mark, so the gates still see it');
+  assert.ok(on.calls.write.every(w => w.private === true && /FADE TO BLACK/.test(w.prompt)));
+  assert.equal(asked.length, 2, 'the helper checks before and after the scene, as always');
+  assert.ok(guard.Firewall.forNovel(on.novel).match(on.r.scenes[0].beats[0].text) != null, 'fenced off from Claude, as always');
+  assert.equal(on.r.scenes[0].mature, 'sexual');
+  assert.equal(on.r.scenes[0].fade, true);
+  const off = await run(false);
+  assert.ok(![...off.calls.direct, ...off.calls.write].some(c => /fade to black/i.test(c.prompt)));
+  assert.equal(off.r.scenes[0].fade, undefined);
+  assert.deepEqual(refs, [false, true], 'no explicit example passages when it fades');
+});
+
+test('fade to black: a writer that goes on anyway is cut at the paragraph where it becomes explicit, and is not asked to carry on', async () => {
+  const novel = novelFixture();
+  novel.saveSettings({ chapterMin: 1000, chapterMax: 1000 });
+  const text = `She closed the door. ${words(60)}\n\nHe took her hand. ${words(60)}\n\nThey made love until dawn. ${words(300)}\n\nMorning came. ${words(30)}`;
+  const said = [];
+  const { calls, deps } = stubs({ plan: SEXUAL, write: () => text, deps: { fade: true, onStage: m => said.push(m) } });
+  const r = await director.draftChapter(novel, {}, deps);
+  assert.equal(calls.write.length, 2, 'one call for each beat');
+  for (const b of r.scenes[0].beats) assert.ok(b.text.includes('He took her hand.') && !/made love|Morning came/.test(b.text));
+  assert.ok(said.some(m => /faded to black/i.test(m)));
+  const { deps: plain } = stubs({ plan: SEXUAL, write: () => text });
+  assert.ok((await director.draftChapter(novelFixture(), {}, plain)).text.includes('They made love'), 'not cut by default');
+});
+
+test('fade to black: text that signals a minor still stops the draft, also in the part that would be cut', async () => {
+  const novel = novelFixture();
+  const { deps } = stubs({ plan: SEXUAL, write: () => `She closed the door. ${words(100)}\n\nThey made love. She remembered being a teenager. ${words(300)}`, deps: { fade: true } });
+  await assert.rejects(director.draftChapter(novel, {}, deps), e => e.code === 'MINOR_GATE');
+});
