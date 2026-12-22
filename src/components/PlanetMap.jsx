@@ -7,9 +7,9 @@ const W = 1200, KNOBS = [['water', 'Water, % of the surface', 0, 100], ['plates'
 
 /**
  * A planet made from its seed, as a flat map (M16, ADR 079). A click tells what is there.
- * @param {{ node: any, stamp: number, change: (p: any) => void, notify: any }} props
+ * @param {{ node: any, stamp: number, change: (p: any) => void, notify: any, regions: any[], onOpen: (id: string) => void, onRegion: (at: { lat: number, lon: number, km: number }) => void }} props
  */
-export default function PlanetMap({ node, stamp, change, notify }) {
+export default function PlanetMap({ node, stamp, change, notify, regions, onOpen, onRegion }) {
   const [r, setR] = useState(/** @type {any} */ (null));
   const [layer, setLayer] = useState('biome');
   const [spot, setSpot] = useState(-1);
@@ -47,6 +47,7 @@ export default function PlanetMap({ node, stamp, change, notify }) {
   const pick = (/** @type {any} */ e) => { const b = e.currentTarget.getBoundingClientRect(), d = direction((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height, r.disc); setSpot(d ? nearest(p, d[0], d[1], d[2]) : -1); };
   const set = (/** @type {string} */ path, /** @type {any} */ value) => change({ edits: [...node.edits.filter((/** @type {any} */ x) => x.path !== path), ...(value === null ? [] : [{ path, value }])] });
   const own = (/** @type {string} */ path) => node.edits.find((/** @type {any} */ x) => x.path === path)?.value;
+  const here = () => { const d = 180 / Math.PI; onRegion({ lat: Math.asin(Math.max(-1, Math.min(1, p.points[spot * 3 + 1]))) * d, lon: Math.atan2(p.points[spot * 3 + 2], p.points[spot * 3]) * d, km: 1200 }); };
   const biome = spot >= 0 ? r.biomes[p.biome[spot]] : null;
   return (
     <div className="planet">
@@ -60,6 +61,7 @@ export default function PlanetMap({ node, stamp, change, notify }) {
       {globe ? <><Globe planet={p} colour={/** @type {any} */ (colour)} spot={spot} onPick={setSpot} label={`Globe of ${node.name}: ${Math.round(r.summary.water * 100)}% water`} /><p className="muted small globe-hint">Drag to turn, scroll to come closer. Arrow keys, + and − work too.</p></>
         : <canvas ref={canvas} width={W} height={H} className={r.disc ? 'disc' : ''} onClick={pick} role="img" aria-label={`Map of ${node.name}: ${Math.round(r.summary.water * 100)}% water; mostly ${r.summary.biomes.slice(0, 4).map((/** @type {any} */ b) => b.name).join(', ')}`} />}
       <p className="small" role="status">{biome ? <><b>{biome.name}</b>: {biome.description} {Math.round(p.temperature[spot])} °C{p.elevation[spot] < 0 ? '' : `, ${p.rain[spot] < 0.12 ? 'almost no rain' : p.rain[spot] < 0.27 ? 'little rain' : p.rain[spot] < 0.5 ? 'some rain' : 'much rain'}`}. Magic: {r.density[Math.max(0, r.density.findLastIndex((/** @type {any} */ d) => d.value <= p.energy[spot] + 0.12))].name.toLowerCase()}.</> : <span className="muted">Click the map to see what is there.</span>}</p>
+      <div className="row wrap"><button className="small" disabled={spot < 0} title={spot < 0 ? 'Click the map first' : undefined} onClick={here}>Make a map of the region here</button>{regions.map(n => <button key={n.id} className="chip" onClick={() => onOpen(n.id)}>{n.name}</button>)}</div>
       <div className="planet-knobs">{KNOBS.map(([path, label, min, max]) => (
         <label key={path} className="small">{label}<span className="row"><input type="range" min={min} max={max} value={own(/** @type {string} */ (path)) ?? Math.round(r.input[path])} onChange={e => set(/** @type {string} */ (path), Number(e.target.value))} /><output>{own(/** @type {string} */ (path)) ?? Math.round(r.input[path])}</output>
           {own(/** @type {string} */ (path)) !== undefined && <button className="link small" aria-label={`${label}: back to the planet's own`} onClick={() => set(/** @type {string} */ (path), null)}>↺</button>}</span></label>))}</div>

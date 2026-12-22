@@ -71,7 +71,9 @@ The story starts her weaker than a human and lets her grow into the body.
 
 `id`, `parent`, `scale`, `name`, `seed`, `generator` (`planet@1`), `template`, `laws[]` (overrides), `edits[]`
 (`{ path, value }`), `canon`, `codexId`, `notes`; and since ADR 078 `without[]` (the parent's laws that don't hold here), `params`
-(`"seasons.tiltDeg": 40`), `kind` and `inhabitants[]` of a plane, `links[]` (`{ to, via, twoWay }`) `order` among its siblings, and `slot`, the orbit of a kept planet (ADR 080).
+(`"seasons.tiltDeg": 40`), `kind` and `inhabitants[]` of a plane, `links[]` (`{ to, via, twoWay }`), `order` among its siblings, `slot`, the
+orbit of a kept planet (ADR 080) or the number of a kept town (ADR 081), and `at` (`{ lat, lon, km }`), where a region is. `edits[]` of a planet
+has the paths `water`, `plates`, `warmth`, `rain` (ADR 079). An imported map stands in `world/maps/<id>.json` (ADR 081).
 See `UNIVERSE-GENERATOR.md`.
 
 ## Last export to the Story Bible (`.margin/inkwright/builder-base/story-bible.json`, ADR 076)

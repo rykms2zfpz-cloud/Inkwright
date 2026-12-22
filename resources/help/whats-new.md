@@ -4,6 +4,7 @@
 - **Universe** (new, in the menu): build the world of your story as a tree of places, from the whole universe down to a single tower. Start from one of 10 kinds of universe and 8 sets of laws. Laws such as gravity, magic or what happens after death come down the tree, and any place can have its own. A picture shows the planes and the ways between them.
 - **Planets from a seed**: every planet gets continents, mountains, climate, rivers and landscapes that fit its type and laws. Change water, plates, warmth and rain with sliders, and click the map to see what is where.
 - **Globe, star systems and galaxies**: turn your planet, see it on its orbit with other planets you can keep, and find your star systems in a galaxy. Distances are shortened, with a switch to real ones.
+- **Region maps**: click a planet to get a closer map with rivers, roads and towns, and keep the towns you like. Or import a map from Azgaar's Fantasy Map Generator.
 - **Fixed:** "Show" in the list "To fill in your Story Bible" now always marks the line in the editor.
 
 ## 1.8.0

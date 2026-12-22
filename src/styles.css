@@ -1004,3 +1004,5 @@ p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--w
 .orbits .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; border: 1px solid var(--line); } .orbits .on { background: var(--panel2); border-radius: 6px; }
 .galaxy { position: relative; overflow: hidden; border-radius: 8px; } .galaxy canvas { width: 100%; height: auto; display: block; cursor: grab; touch-action: none; }
 .star-name { position: absolute; transform: translate(-6px, -50%); background: rgba(7, 7, 15, .8); color: #fff; border: 1px solid #fff; border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+.region-map { position: relative; margin: 10px 0; border-radius: 8px; overflow: hidden; } .region-map canvas, .region-map svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.region-map text { fill: #14110c; paint-order: stroke; stroke: rgba(255, 252, 240, .88); stroke-width: 1.3px; stroke-linejoin: round; } .region-map .town { cursor: pointer; }

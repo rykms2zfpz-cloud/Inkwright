@@ -280,4 +280,4 @@ function summary(p, biomes) {
   return { water: water / p.count, biomes: [...n].sort((a, b) => b[1] - a[1]).map(([i, k]) => ({ id: biomes[i].id, share: k / p.count })) };
 }
 
-module.exports = { make, inputOf, summary, lookup, noise, GENERATORS };
+module.exports = { make, inputOf, summary, lookup, noise, layered, Heap, tempClass, rainClass, GENERATORS };

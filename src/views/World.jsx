@@ -4,10 +4,11 @@ import { onFlush } from '../flush.js';
 import { inside, rows, scaleName, SCALES, TYPES } from '../world.js';
 const PlaneMap = lazy(() => import('../components/PlaneMap.jsx'));
 const SpaceView = lazy(() => import('../components/SpaceView.jsx'));
+const RegionMap = lazy(() => import('../components/RegionMap.jsx'));
 const PlanetMap = lazy(() => import('../components/PlanetMap.jsx'));
 
 /** The picture of a place, by its scale: the tab's id and name. */
-const PICTURE = /** @type {Record<string, [string, string]>} */ ({ universe: ['planes', 'Picture'], galaxy: ['space', 'Picture'], system: ['space', 'Orbits'], body: ['map', 'Map'] });
+const PICTURE = /** @type {Record<string, [string, string]>} */ ({ universe: ['planes', 'Picture'], galaxy: ['space', 'Picture'], system: ['space', 'Orbits'], body: ['map', 'Map'], region: ['region', 'Map'] });
 
 /**
  * The novel's universe (Builders M16, ADR 078): a tree of places from the whole universe down to one tower, with the
@@ -48,6 +49,9 @@ export default function World({ ctx }) {
   if (!st) return <div className="page world" data-tour="world"><h2>Universe</h2><p className="muted">Loading…</p></div>;
   const node = st.nodes.find((/** @type {any} */ n) => n.id === sel);
   const add = (/** @type {any} */ o) => flush().then(() => call('world.add', { ...o, parent: node.id })).then(r => { show({ nodes: r.nodes }); setClosed(c => { const n = new Set(c); n.delete(node.id); return n; }); return r; }).catch(e => { notify(e.message, 'error'); return null; });
+  const yours = (/** @type {any} */ r) => { show({ nodes: r.nodes }); setStamp(x => x + 1); notify(`${r.node.name} is yours now. Open it to name it and change it.`); };
+  const goTo = (/** @type {any} */ r) => { if (!r) return; show({ nodes: r.nodes }); setClosed(new Set()); setSel(r.node.id); setTab('region'); };
+  const importMap = () => flush().then(() => call('world.import', node.id)).then(goTo).catch(e => notify(e.message, 'error'));
   const remove = async () => {
     const held = rows(st.nodes, new Set()), i = held.findIndex(r => r.node.id === node.id), end = held.findIndex((r, k) => k > i && r.depth <= (held[i]?.depth ?? 0));
     const more = (end < 0 ? held.length : end) - i - 1;
@@ -79,9 +83,10 @@ export default function World({ ctx }) {
               {picture?.[0] === tab && up && PICTURE[up.scale] && <button className="link small" onClick={() => enter(up.id)}>↑ Out to {up.name}</button>}
               {tab === 'laws' ? <Laws key={node.id} st={st} node={node} stamp={stamp} change={change} notify={notify} />
                 : tab === 'planes' ? <Suspense fallback={<p className="muted">Loading…</p>}><PlaneMap nodes={st.nodes} universe={node.id} onOpen={enter} /></Suspense>
-                : tab === 'space' ? <Suspense fallback={<p className="muted">Loading…</p>}><SpaceView key={node.id} node={node} stamp={stamp} onOpen={enter} notify={notify} onKeep={r => { show({ nodes: r.nodes }); setStamp(x => x + 1); notify(`${r.node.name} is yours now. Open it to name it and change it.`); }} /></Suspense>
-                : tab === 'map' ? <Suspense fallback={<p className="muted">Loading…</p>}><PlanetMap key={node.id} node={node} stamp={stamp} change={change} notify={notify} /></Suspense>
-                : <About key={node.id} st={st} node={node} change={change} onAdd={add} onOpen={open} onRemove={remove} />}
+                : tab === 'space' ? <Suspense fallback={<p className="muted">Loading…</p>}><SpaceView key={node.id} node={node} stamp={stamp} onOpen={enter} notify={notify} onKeep={yours} /></Suspense>
+                : tab === 'map' ? <Suspense fallback={<p className="muted">Loading…</p>}><PlanetMap key={node.id} node={node} stamp={stamp} change={change} notify={notify} regions={st.nodes.filter((/** @type {any} */ n) => n.parent === node.id && n.scale === 'region')} onOpen={enter} onRegion={at => add({ scale: 'region', name: `Region of ${node.name}`, at }).then(goTo)} /></Suspense>
+                : tab === 'region' ? <Suspense fallback={<p className="muted">Loading…</p>}><RegionMap key={node.id} node={node} stamp={stamp} change={change} notify={notify} onOpen={open} onKeep={yours} /></Suspense>
+                : <About key={node.id} st={st} node={node} change={change} onAdd={add} onOpen={open} onRemove={remove} onImport={importMap} />}
             </div>
           </section>}
         </div>}
@@ -112,8 +117,8 @@ function Start({ st, onStart }) {
   );
 }
 
-/** @param {{ st: any, node: any, change: (p: any) => void, onAdd: (o: any) => Promise<any>, onOpen: (id: string) => void, onRemove: () => void }} props */
-function About({ st, node, change, onAdd, onOpen, onRemove }) {
+/** @param {{ st: any, node: any, change: (p: any) => void, onAdd: (o: any) => Promise<any>, onOpen: (id: string) => void, onRemove: () => void, onImport: () => void }} props */
+function About({ st, node, change, onAdd, onOpen, onRemove, onImport }) {
   const kids = st.nodes.filter((/** @type {any} */ n) => n.parent === node.id), can = inside(node.scale);
   const [scale, setScale] = useState(/** @type {string} */ (SCALES.find(s => s.id === node.scale)?.next || ''));
   const [name, setName] = useState('');
@@ -139,6 +144,7 @@ function About({ st, node, change, onAdd, onOpen, onRemove }) {
           <label className="grow">Name<input value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} /></label>
           <button disabled={!name.trim()} onClick={add}>Add</button>
         </div>
+        {['plane', 'body'].includes(node.scale) && <p className="small"><button className="link small" onClick={onImport}>Import a map from Azgaar’s Fantasy Map Generator…</button> <span className="muted">There: Export, JSON, Full.</span></p>}
       </fieldset>}
       <div><button className="danger small" onClick={onRemove}>Remove {node.name}…</button></div>
     </div>

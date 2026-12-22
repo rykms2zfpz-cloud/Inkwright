@@ -137,6 +137,8 @@ function remove(novel, id) {
   fs.mkdirSync(to, { recursive: true });
   const abs = (/** @type {string} */ x) => path.join(novel.dir, ...fileOf(x).split('/'));
   for (const x of gone) fs.copyFileSync(abs(x), path.join(to, `${x}.json`));
+  const map = (/** @type {string} */ x) => path.join(novel.dir, ...DIR.split('/'), 'maps', `${x}.json`);   // an imported map (ADR 081)
+  for (const x of gone) if (fs.existsSync(map(x))) { fs.copyFileSync(map(x), path.join(to, `${x}.map.json`)); fs.rmSync(map(x)); }
   for (const x of [...gone].reverse()) fs.rmSync(abs(x), { force: true });   // the place itself last: an interrupted removal leaves no orphans at the top
   for (const n of nodes) if (!gone.has(n.id) && n.links?.some((/** @type {any} */ l) => gone.has(l.to))) store(novel, { ...n, links: n.links.filter((/** @type {any} */ l) => !gone.has(l.to)) });
   return { removed: gone.size };
