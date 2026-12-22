@@ -110,7 +110,7 @@ function region1({ seed, at, planet: p, water = 70, biomes, warmth = 14, rain: w
     biome[i] = beach && c >= 1 && high === 0 ? B.coast : flow[i] > river * 6 && high === 0 && c >= 1 ? B.valley : fit(c, m, high);
     if (biome[i] === B.grass && rain[i] + spot * 0.12 > 0.34) biome[i] = B.wood;
   }
-  return { w: W, h: H, km: at.km, elevation, temperature, rain, flow, down, lake, biome, river, rivers: riverLines({ elevation, flow, down, river }) };
+  return { from, w: W, h: H, km: at.km, elevation, temperature, rain, flow, down, lake, biome, river, rivers: riverLines({ elevation, flow, down, river }) };
 }
 
 /** Fills pools of the sea far from any coast and sinks specks of land: too small to mean anything on the map. @param {Float32Array} elevation */
@@ -150,10 +150,10 @@ function riverLines({ elevation, flow, down, river }) {
 
 const TIERS = /** @type {const} */ ([['city', 2, 95, 0.55], ['town', 8, 44, 0.42], ['village', 24, 20, 0.3]]);
 /**
- * `places@1`: towns where people would settle, by food, water and harbours, and roads. @param {any} g a region @param {{ seed: number, biomes: any[], sizes: Record<string, { min: number, max: number }>, given?: { name: string, x: number, y: number, tier: string, population: number }[] }} o
- *   given: towns that stand already (from the planet's peoples); no other cities are added then
+ * `places@1`: towns where people would settle, by food, water and harbours, and roads. @param {any} g a region @param {{ seed: number, biomes: any[], sizes: Record<string, { min: number, max: number }>, given?: any[], style?: (i: number) => string, state?: Uint8Array }} o
+ *   given: towns that stand already (from the planet's peoples); no other cities are added then. style: of the names at a step; state: of each step
  */
-function places1(g, { seed, biomes, sizes, given }) {
+function places1(g, { seed, biomes, sizes, given, style, state }) {
   const r = rng(childSeed(seed, 'places@1')), used = new Set(), score = new Float32Array(W * H), water = (/** @type {number} */ i) => g.elevation[i] < 0;
   /** @type {number[]} */
   const good = [];
@@ -166,10 +166,10 @@ function places1(g, { seed, biomes, sizes, given }) {
     if (score[i] > 0.3) good.push(i);
   }
   good.sort((a, b) => score[b] - score[a] || a - b);
-  /** @type {{ key: number, name: string, x: number, y: number, tier: string, population: number, port: boolean }[]} */
+  /** @type {any[]} */
   const towns = [];
-  const add = (/** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ tier, /** @type {string} */ name, /** @type {number} */ population) => { let port = false; for (const [a, b] of STEPS) if (water((y + b * 2) * W + x + a * 2)) port = true; towns.push({ key: towns.length, name, x: x + 0.5, y: y + 0.5, tier, population, port }); };
-  for (const t of given || []) add(Math.max(3, Math.min(W - 4, Math.floor(t.x))), Math.max(3, Math.min(H - 4, Math.floor(t.y))), t.tier, t.name, t.population);
+  const add = (/** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ tier, /** @type {string} */ name, /** @type {number} */ population, /** @type {any} */ more = {}) => { let port = false; for (const [a, b] of STEPS) if (water((y + b * 2) * W + x + a * 2)) port = true; towns.push({ key: towns.length, name, x: x + 0.5, y: y + 0.5, tier, population, port, ...(state ? { state: state[y * W + x] } : {}), ...more }); };
+  for (const t of given || []) add(Math.max(3, Math.min(W - 4, Math.floor(t.x))), Math.max(3, Math.min(H - 4, Math.floor(t.y))), t.tier, t.name, t.population, t.more);
   for (const [tier, most, gap, least] of TIERS) {
     if (given?.length && tier === 'city') continue;
     let left = most;
@@ -178,10 +178,36 @@ function places1(g, { seed, biomes, sizes, given }) {
       const x = i % W, y = (i - x) / W;
       if (towns.some(t => Math.hypot(t.x - x, t.y - y) < gap)) continue;
       const { min, max } = sizes[tier], f = r();
-      add(x, y, tier, placeName(r, 'plain', used), Math.round(min * (max / min) ** (0.1 + f * f * 0.75) / 10) * 10); left--;
+      add(x, y, tier, placeName(r, style?.(i) || 'plain', used), Math.round(min * (max / min) ** (0.1 + f * f * 0.75) / 10) * 10); left--;
     }
   }
   return { towns, roads: roads(g, towns, biomes) };
+}
+
+/**
+ * The region's part of the planet's peoples: its larger towns and the states with their borders; villages between them are the region's own.
+ * @param {any} g a region @param {any} o the same as for `places`, with the planet, `at`, the peoples and `from`, the planet's cell under each step
+ */
+function settle(g, o) {
+  const { people: q, planet: p, from, at } = o, state = new Uint8Array(W * H), wet = (/** @type {number} */ i) => g.elevation[i] < 0;
+  for (let i = 0; i < state.length; i++) if (!wet(i) && p.elevation[from[i]] >= 0) state[i] = q.state[from[i]];
+  // capes and islands finer than the planet's cells belong to the land beside them
+  for (let t = 0; t < 12; t++) { const was = state.slice(); for (let i = 0; i < state.length; i++) if (!was[i] && !wet(i) && p.elevation[from[i]] < 0) { const x = i % W; state[i] = (x ? was[i - 1] : 0) || (x < W - 1 ? was[i + 1] : 0) || (i >= W ? was[i - W] : 0) || (i < W * (H - 1) ? was[i + W] : 0); } }
+  const here = [...new Set(state)].filter(Boolean).sort((a, b) => a - b);
+  /** @type {any[]} */
+  const given = [];
+  q.towns.forEach((/** @type {any} */ t, /** @type {number} */ k) => {
+    const m = onMap([0, 1, 2].map(j => p.points[t.cell * 3 + j]), at), sea = p.elevation[t.cell] < 0;
+    if (!m || m[0] < 4 || m[1] < 4 || m[0] > W - 5 || m[1] > H - 5) return;
+    let best = -1, far = 16;   // the nearest fitting step: the fine coast may run elsewhere
+    for (let y = Math.max(3, Math.floor(m[1]) - 15); y < Math.min(H - 3, m[1] + 15); y++) for (let x = Math.max(3, Math.floor(m[0]) - 15); x < Math.min(W - 3, m[0] + 15); x++) { const d = Math.hypot(x - m[0], y - m[1]), i = y * W + x; if (d < far && wet(i) === sea && !g.lake[i]) { far = d; best = i; } }
+    if (best < 0) return;
+    if (t.state && !here.includes(t.state)) here.push(t.state);
+    given.push({ x: best % W, y: Math.floor(best / W), tier: t.tier, name: t.name, population: t.population, more: { key: 1000 + k, capital: t.capital, state: here.indexOf(t.state) + 1, race: q.races[t.race - 1], orgs: t.orgs } });
+  });
+  for (let i = 0; i < state.length; i++) if (state[i]) state[i] = here.indexOf(state[i]) + 1;
+  const { STYLE } = require('./populate.cjs'), style = (/** @type {number} */ i) => STYLE[q.families[q.culture[from[i]] - 1]] || 'plain';
+  return { state, states: here.map(k => ({ id: k, k: k - 1, ...q.states[k - 1] })), ...places1(g, { ...o, given, state, style }) };
 }
 
 /** Each town, the largest first, takes the easiest way to the roads there are. @param {any} g @param {any[]} towns @param {any[]} biomes */
@@ -224,4 +250,4 @@ function make(generator, input) {
   return g(input);
 }
 
-module.exports = { make, places: places1, roads, onMap, frame, W, H };
+module.exports = { make, places: places1, settle, roads, onMap, frame, W, H };

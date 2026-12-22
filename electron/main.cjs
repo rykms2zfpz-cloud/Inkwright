@@ -1628,6 +1628,8 @@ const api = {
     const made = W.add(n, { parent: id, scale: 'body', name: `${node.name} ${o.name}`, template: o.type, slot });
     return { node: made, ...W.list(n) };
   },
+  // Peoples, towns and states; realms among the stars (ADR 082)
+  'world.people': (/** @type {string} */ id) => { const n = need(); return require('./world/peoples.cjs').view(n, String(id), templateLibrary(), require('./builders/sheets.cjs').list(n).flatMap((/** @type {any} */ s) => (s.ancestry || []).map((/** @type {any} */ a) => a.race))); },
   // Region maps (ADR 081): made from the planet, or imported from Azgaar's Fantasy Map Generator
   'world.region': (/** @type {string} */ id) => require('./world/regions.cjs').view(need(), String(id), templateLibrary()),
   'world.keepTown': (/** @type {string} */ id, /** @type {number} */ key) => require('./world/regions.cjs').keep(need(), String(id), Number(key), templateLibrary()),

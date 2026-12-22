@@ -167,3 +167,11 @@ test("Reference pictures in story moments (ADR 029) are in the Images help, the 
   const { TOURS } = await import('../src/tour/tours.js');
   expect(TOURS.find(t => t.steps.some(s => s.target === 'images-moments')).steps.find(s => s.target === 'images-moments').body).toContain('reference picture');
 });
+
+test("The universe (ADR 078 to 082) is in its help page, the characters tour and What's new", async () => {
+  const h = read('world');
+  for (const f of ['## Map of a planet', '## Map of a region', '## Star systems and galaxies', '## Peoples', 'Another history', 'Azgaar']) expect(h).toContain(f);
+  for (const f of ['Planets from a seed', 'Region maps', 'Peoples, states and towns']) expect(read('whats-new')).toContain(f);
+  const { TOURS } = await import('../src/tour/tours.js');
+  expect(TOURS.find(t => t.id === 'characters').steps.map(s => s.target)).toContain('world');
+});

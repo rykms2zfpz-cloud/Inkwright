@@ -63,6 +63,19 @@ const WARMTH = ramp([[-45, '#4b2e83'], [-10, '#5fa3d9'], [8, '#e8efd0'], [22, '#
 const RAIN = ramp([[0, '#d9b36c'], [0.3, '#d8dfa8'], [0.6, '#5fae7a'], [1, '#14506e']]);
 const ENERGY = ramp([[0, '#17151f'], [1, '#3b3560'], [2, '#6d4fb0'], [4, '#c77dff'], [8, '#fff0b3']]);
 
+/** The peoples or the states over the landscapes: each in its colour, darker where they meet. @param {any} p @param {Uint8ClampedArray} base from \`colours\` @param {Uint8Array} of one number per cell, 0 for nobody @param {(n: number) => string} paint */
+export function tinted(p, base, of, paint) {
+  const out = base.slice(), c = new Map([...new Set(of)].filter(Boolean).map(k => [k, hex(paint(k))]));
+  for (let i = 0; i < p.count; i++) {
+    const t = c.get(of[i]);
+    if (!t) continue;
+    let edge = false;
+    for (let k = p.start[i]; k < p.start[i + 1]; k++) if (of[p.next[k]] < of[i]) edge = true;
+    for (let j = 0; j < 3; j++) out[i * 3 + j] = edge ? t[j] * 0.45 : base[i * 3 + j] * 0.4 + t[j] * 0.6;
+  }
+  return out;
+}
+
 /** The colour of every cell in a layer, three numbers each. @param {any} p @param {string} layer @param {any[]} biomes */
 export function colours(p, layer, biomes) {
   const out = new Uint8ClampedArray(p.count * 3), of = biomes.map(b => hex(b.colour));

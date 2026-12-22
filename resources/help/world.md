@@ -34,6 +34,14 @@ Click a spot on a planet's map and choose **Make a map of the region here**. You
 ### Import a map from Azgaar's generator
 Do you have a map from Azgaar's Fantasy Map Generator? Export it there as **JSON**, **Full**. Then open a planet or plane here, go to **About** and choose **Import a map from Azgaar’s Fantasy Map Generator…** The land, rivers, roads, towns and states come over.
 
+## Peoples
+Open **Peoples** of a planet and pick who lives there. They spread from the land they like, found states and build towns.
+
+- Click a state to give it another name or kind, and to say how it stands with its neighbours.
+- **How many states** makes larger or smaller ones. **Another history** gives the same peoples other homelands and borders. Both make new states, so the names you gave are lost; Inkwright asks first.
+- On the planet's map, **Show** has **Peoples** and **States**. A region map then shows the borders and towns as well.
+- Star systems and galaxies have **Peoples** too. There you get realms among the stars. Leave it empty if nobody travels between worlds.
+
 ## Star systems and galaxies
 - **Orbits** of a star system shows its planets. Yours stand where they fit; the others are ideas from the seed. **Keep this planet** makes one yours.
 - Distances and sizes are shortened so that you see everything. Tick **Real distances and sizes** to see how empty space is.
