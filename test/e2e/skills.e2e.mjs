@@ -9,8 +9,11 @@ const AXE = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe
 
 test('skills: from the power system to a sheet with a chapter range, plus one of the author’s own', async () => {
   const dir = tempNovel();
+  fs.mkdirSync(path.join(dir, '.margin', 'inkwright'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.margin', 'inkwright', 'outline.json'), JSON.stringify({ version: 2, story: { summary: 'A lamplighter.' }, arcs: [{ name: 'The first lamp', from: 1, to: 1, summary: '' }, { name: 'The long night', from: 2, to: 12, summary: '' }], chapters: [] }));
   const { app, page } = await launch({ novel: dir, width: 1500, height: 950 });
   try {
+    await page.emulateMedia({ reducedMotion: 'reduce' });   // else the accessibility check can catch a button half way through its colour change
     const nav = page.locator('.nav');
     await nav.getByRole('button', { name: 'Cast', exact: true }).click();
     const view = page.locator('.cast');
@@ -47,6 +50,23 @@ test('skills: from the power system to a sheet with a chapter range, plus one of
     expect(r.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(', ')}`)).toEqual([]);
     await view.getByRole('button', { name: 'Save skill' }).click();
     await expect(view.getByRole('group', { name: 'Lamplight Step' })).toBeVisible();
+    const check = async () => { const x = await page.evaluate(() => /** @type {any} */ (window).axe.run('.cast', { runOnly: ['wcag2a', 'wcag2aa'] })); expect(x.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(', ')}`)).toEqual([]); };
+    await view.getByRole('button', { name: 'Tree', exact: true }).click();
+    const tree = view.locator('.skill-flow');
+    await expect(tree.getByRole('button', { name: 'Lamplight Step · Known' })).toBeInViewport();
+    await tree.getByRole('button', { name: 'Sword Intent' }).click();
+    await page.screenshot({ path: 'test-results/skill-tree.png' });
+    await check();
+    await view.getByRole('button', { name: 'Plan it' }).click();
+    await expect(tree.getByRole('button', { name: 'Sword Intent · Planned' })).toBeVisible();
+    await view.getByRole('button', { name: 'Timeline', exact: true }).click();
+    await expect(view.locator('li.strip').filter({ hasText: 'Qi Blade' })).toContainText('Planned, chapters 2 to 9');
+    await expect(view.locator('li.strip').filter({ hasText: 'Sword Intent' })).toContainText('Planned, no chapter yet');
+    await expect(view.getByRole('region', { name: 'Growth by arc' })).toContainText('The long night (chapters 2 to 12): Qi Blade');
+    await page.screenshot({ path: 'test-results/skill-timeline.png' });
+    await check();
+    await view.getByRole('button', { name: 'List', exact: true }).click();
+    await view.getByRole('button', { name: 'Remove Sword Intent' }).click();
     await view.getByRole('button', { name: 'Save', exact: true }).click();
     const sheet = path.join(dir, '.margin', 'inkwright', 'cast', 'wren.json');
     await expect.poll(() => JSON.parse(fs.readFileSync(sheet, 'utf8')).skills).toEqual([

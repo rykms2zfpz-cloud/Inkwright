@@ -832,6 +832,14 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .powers fieldset .row select { width: 220px; flex: none; } .powers fieldset .row input { width: auto; min-width: 0; } .powers fieldset > button:not(.chip) { justify-self: start; }
 .powers-name { white-space: normal; }
 .skill-row { border-top: 1px solid var(--line); padding: 8px 0; display: grid; gap: 6px; } .skill-row > .row { gap: 8px; align-items: end; flex-wrap: wrap; } .skill-row label { display: grid; gap: 4px; } .skill-row input[type=number] { width: 90px; }
+.skill-flow { height: 440px; } .powers-graph .key.needs { border-top-color: var(--muted); }
+.skill-node button { pointer-events: all; width: 180px; white-space: normal; font-size: 14px; line-height: 1.25; padding: 6px 10px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; }
+.skill-node[class*="s-"] button { border: 2px solid var(--accent); } .skill-node.s-planned button, .skill-node.s-locked button, .skill-node.s-learning button { border-style: dashed; } .skill-node.s-lost button { border-color: var(--muted); text-decoration: line-through; }
+.skill-node.sel button { background: var(--panel2); } .skill-node .react-flow__handle { opacity: 0; pointer-events: none; }
+.skill-timeline ul { list-style: none; margin: 0; padding: 0; } .strip { display: grid; grid-template-columns: 260px 1fr; gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.strip > div { position: relative; height: 18px; background: var(--bg); border-radius: 4px; overflow: hidden; } .strip i { position: absolute; inset: 0 auto 0 0; background: var(--panel2); } .strip b { position: absolute; top: 4px; bottom: 4px; min-width: 4px; border-radius: 3px; background: var(--accent); }
+.strip b.s-planned, .strip b.s-locked, .strip b.s-learning { background: repeating-linear-gradient(135deg, var(--accent) 0 4px, transparent 4px 8px); } .strip b.s-lost { background: var(--muted); }
+.strip.arcs > div { height: 24px; background: none; } .strip.arcs > div span { position: absolute; top: 0; bottom: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; padding: 0 4px; border-left: 2px solid var(--line); }
 .skill-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; max-height: 420px; overflow: auto; margin: 8px 0; }
 .skill-pick button { text-align: left; white-space: normal; display: grid; gap: 2px; align-content: start; padding: 8px 10px; }
 .powers-check { list-style: none; margin: 0; padding: 0; } .powers-check li { gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); align-items: center; } .powers-check .tag { flex: none; margin-left: 0; }

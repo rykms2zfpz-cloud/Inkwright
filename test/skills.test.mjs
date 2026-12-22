@@ -13,6 +13,8 @@ const sheets = require('../electron/builders/sheets.cjs');
 const { createNovel } = require('../electron/core/novel.cjs');
 const lib = require('../electron/builders/templates.cjs').loadAll();
 
+const { treeLayout, timeline } = await import('../src/skillTree.js');
+
 const dirs = [];
 afterAll(() => { for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });
 const temp = (...ids) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-skills-')); dirs.push(d); const n = createNovel(d, 'Skills'); if (ids.length) powers.start(n, { ids }, lib); return n; };
@@ -75,4 +77,33 @@ test('a file this version can’t read is reported and never overwritten', () =>
   assert.match(skills.library(n, lib).problem, /newer version/);
   assert.throws(() => skills.save(n, { name: 'X' }, lib), /newer version/);
   assert.equal(JSON.parse(fs.readFileSync(file(n), 'utf8')).schemaVersion, 99);
+});
+
+test('tree: what leads to a skill always stands left of it; nothing overlaps; only the character’s trees unless asked', () => {
+  for (const sys of lib.powerSystems.keys()) {
+    const l = skills.library(temp(sys), lib), g = treeLayout(l.skills, l.ranks, new Set(), true), at = new Map(g.nodes.map(n => [n.id, n]));
+    assert.equal(new Set(g.nodes.map(n => `${n.x} ${n.y}`)).size, g.nodes.length, sys);
+    for (const k of g.links) assert.ok(at.get(k.from).x < at.get(k.to).x, `${sys}: ${k.from} → ${k.to}`);
+  }
+  const l = skills.library(temp('cultivation'), lib), g = treeLayout(l.skills, l.ranks, new Set(['qi-blade']), false);
+  assert.equal(g.trees, 1);
+  assert.ok(g.nodes.some(n => n.id === 'sword-intent') && g.links.some(k => k.from === 'qi-blade' && k.to === 'sword-intent' && k.kind === 'becomes'));
+});
+
+test('tree: a circle the author made does not hang', () => {
+  const k = (id, to) => ({ id, name: id, rank: '', evolvesInto: [to], prerequisites: { skills: ['gone'] } });
+  assert.equal(treeLayout([k('a', 'b'), k('b', 'a')], [], new Set(), true).nodes.length, 2);
+});
+
+test('timeline: bars and arcs on one scale; what an arc brings', () => {
+  const t = timeline([{ skill: 'b', status: 'planned', fromChapter: 11, untilChapter: 15 }, { skill: 'a', status: 'known' }], id => id.toUpperCase(),
+    [{ name: 'Ash', from: 1, to: 10 }, { from: 11, to: 20 }], 4);
+  assert.deepEqual([t.end, t.written], [20, 20]);
+  assert.deepEqual(t.rows.map(r => [r.name, r.left, r.width, r.open]), [['A', 0, 100, true], ['B', 50, 25, false]]);
+  assert.deepEqual(t.arcs.map(a => [a.title, a.left, a.gains]), [['Ash', 0, []], ['Arc 2', 50, ['B']]]);
+  const none = timeline([{ skill: 'z', status: 'planned' }, { skill: 'y', status: 'locked' }, { skill: 'a', status: 'known' }], x => x, [{ from: 1, to: 5 }], 0);
+  assert.deepEqual(none.rows.map(r => [r.name, r.undated]), [['a', false], ['y', true], ['z', true]]);
+  assert.deepEqual(none.arcs[0].gains, [], 'no arc brings a skill without a chapter');
+  const wrong = timeline([{ skill: 'a', status: 'known', fromChapter: 9, untilChapter: 2 }], x => x, [], 0);
+  assert.ok(wrong.rows[0].width > 0 && wrong.rows[0].left + wrong.rows[0].width <= 100);
 });
