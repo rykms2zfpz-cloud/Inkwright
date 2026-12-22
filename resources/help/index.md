@@ -7,16 +7,28 @@ Inkwright helps you plan, write and publish a novel. Your chapters are ordinary 
 - [Setting up the AI](ai-setup.md): Claude, Ollama on your PC, or both.
 - [Keyboard shortcuts](keyboard.md)
 
-## The views
+## The menu on the left
 - [Library](library.md): your novels.
+- [Reference books](references.md): your own books as examples for the AI.
+
+**Planning**
 - [Plan](plan.md): build the story bible with the AI.
-- [Write](write.md): the editor, the next chapter, style checks and history.
+- [Story outline](outline.md): the story, its arcs and chapters.
+- [Cast](cast.md): a sheet for every character.
 - [Roadmap](roadmap.md): the story as a map.
+- [Story graph](graph.md): who and what is connected.
+
+**Writing**
+- [Write](write.md): the editor, the next chapter, style checks and history.
 - [Style & voice](style.md): voice profiles, lessons and checks.
 - [Notes desk](notes.md): notes about the whole book.
-- [Publish](publish.md): release schedule and copy-ready chapters.
+
+**Publishing**
+- [Images](images.md): covers and pictures.
 - [Book](book.md): e-book and print files.
-- [Settings](settings.md)
+- [Publish](publish.md): release schedule and copy-ready chapters.
+
+[Settings](settings.md) are at the bottom of the menu.
 
 ## Safety
 - [Privacy and explicit chapters](privacy.md)

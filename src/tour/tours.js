@@ -11,7 +11,7 @@ export const TOURS = [
     id: 'basics',
     title: 'Find your way around',
     steps: [
-      { id: 'menu', target: 'nav', title: 'The main menu', body: 'Everything starts here: Plan, Write, Roadmap, Story graph, Style & voice, Notes, Images, Publish and Book. In a narrow window it shrinks to icons; hover one to see its name.' },
+      { id: 'menu', target: 'nav', title: 'The main menu', body: 'Everything starts here, in three groups: Planning (your story and its characters), Writing (chapters, style and notes) and Publishing (pictures, the book file and releases). In a narrow window it shrinks to icons; hover one to see its name.' },
       { id: 'chapters', view: 'write', target: 'binder', title: 'Your chapters', body: 'This sample novel has three short chapters. Click one to open it. Ctrl+Shift+B hides this list when you want more room.' },
       { id: 'page', view: 'write', target: 'page', title: 'The page', body: 'Write here. Everything saves by itself, and every saved step is kept in History, so nothing you write is ever lost. Try typing a sentence: this is a copy, you can’t break anything. The ▤ button inserts a LitRPG stat block.' },
       { id: 'side', view: 'write', target: 'inspector', title: 'The side panel', body: 'Write next, Style checks, Notes, History, Muse and the Agent live here. In History, click a saved step to read it or compare it side by side with the version before or with the text now. If a chapter was changed outside Inkwright while you typed, History offers a Merge. Drag its edge to make it wider. Ctrl+Alt+B hides it.' },
