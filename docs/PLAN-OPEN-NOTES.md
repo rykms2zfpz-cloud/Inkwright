@@ -107,7 +107,7 @@ Do this first: the old notes can send a new session the wrong way.
     count a failure, and try again at the reset time if the CLI reports one, otherwise at long intervals.
   - Show the wait in the job dock, with "Continue with the local director" (ADR 037) and "Stop".
   - *Tests:* fake Claude hits the limit mid-chapter; nothing is lost; the run continues; survives an app restart.
-- [ ] **1.4 Dependencies** `[found]`.
+- [x] **1.4 Dependencies** `[found]`.
   - Electron 45.6.1 → newest 45.x (45.8.2 on 22 Dec). Read the release notes; keep the exact pin; run the full E2E.
   - `npm audit`: 5 high and 6 moderate, all high ones in build tools (`tar`, `plist`). The app itself has 2 moderate
     (`semver` inside `electron-updater`). **Do not use `npm audit fix --force`**: it would downgrade the updater.

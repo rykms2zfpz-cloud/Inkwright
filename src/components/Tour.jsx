@@ -17,6 +17,7 @@ export default function Tour({ id, step, setView, onStep, onEnd }) {
   const ch = chapter(id);
   const s = ch?.steps[step];
   const [rect, setRect] = useState(/** @type {DOMRect | null} */ (null));
+  const [found, setFound] = useState(-1);   // the step `rect` belongs to: until it is found, the last step's place is still shown
   const [missing, setMissing] = useState(false);
   const [cardH, setCardH] = useState(260);   // measured after render: long steps make the card taller
   const card = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -35,7 +36,7 @@ export default function Tour({ id, step, setView, onStep, onEnd }) {
     let tries = 0, timer = 0;
     const find = () => {
       const el = visible(s.target);
-      if (el) { setRect(el.getBoundingClientRect()); setMissing(false); return; }
+      if (el) { setRect(el.getBoundingClientRect()); setFound(step); setMissing(false); return; }
       if (tries % 10 === 2) reveal();   // the view may have mounted only now (a lazy view on a slow PC takes a while)
       if (++tries < 60) timer = window.setTimeout(find, 50);   // up to 3 s: a view may load its data first (slow PCs, CI)
       else { setRect(null); setMissing(true); }
@@ -75,7 +76,7 @@ export default function Tour({ id, step, setView, onStep, onEnd }) {
 
   return (
     <div className="tour" data-testid="tour">
-      {rect ? <div className="tour-hole" style={{ left: rect.left - 4, top: rect.top - 4, width: rect.width + 8, height: rect.height + 8 }} />
+      {rect ? <div className="tour-hole" data-step={found + 1} style={{ left: rect.left - 4, top: rect.top - 4, width: rect.width + 8, height: rect.height + 8 }} />
         : <div className="tour-dim" />}
       <div className="tour-card" ref={card} tabIndex={-1} role="dialog" aria-modal="false" aria-labelledby="tour-title" onKeyDown={onKey}
         style={{ left: pos.left, top: pos.top, width: W }}>
