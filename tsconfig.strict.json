@@ -11,6 +11,6 @@
     "electron/core/voice.cjs", "electron/core/checks.cjs",
     "electron/core/roadmap.cjs", "electron/core/pipeline.cjs",
     "electron/builders/schemas.cjs", "electron/builders/stats.cjs", "electron/builders/templates.cjs",
-    "electron/builders/sheets.cjs", "electron/builders/psych.cjs", "electron/builders/describe.cjs", "electron/builders/importCast.cjs", "electron/core/storySetup.cjs", "electron/core/setupRules.cjs", "electron/core/blueprint.cjs",
+    "electron/builders/sheets.cjs", "electron/builders/psych.cjs", "electron/builders/describe.cjs", "electron/builders/importCast.cjs", "electron/builders/powers.cjs", "electron/core/storySetup.cjs", "electron/core/setupRules.cjs", "electron/core/blueprint.cjs",
     "electron/studio/assets.cjs", "electron/library/weigh.cjs", "electron/library/store.cjs"]
 }

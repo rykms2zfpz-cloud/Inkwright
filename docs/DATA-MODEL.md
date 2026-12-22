@@ -25,6 +25,12 @@ author's data uses loose objects (keys from newer versions survive). Every file 
 | `skills[]` | `{ skill, status: known/learning/planned/locked/lost, fromChapter, untilChapter, level, note }` |
 | `relations[]` | `{ to, type, strength −5…5, fromChapter }` |
 
+## Power system (`.margin/inkwright/powers/system.json`, ADR 074)
+
+One per novel, made when the author starts it from templates. The fields of a power system template (`energy`, `conduits`,
+`ranks`, `affinities`, `rules`, `statLinks`, `growth`, `costs`, …) plus `from[]` (the template ids) and `ladder` (the template
+whose ranks it uses). Unknown keys are kept, texts may be empty.
+
 ## Stat resolution order (`stats.resolve`)
 
 1. Baseline 10 in each of STR AGI VIT INT WIS PER CHA MAN.

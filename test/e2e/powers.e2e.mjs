@@ -1,0 +1,52 @@
+// The power system editor (Builders M14 item 8, ADR 074): combine templates, edit, and find it all again.
+import { test, expect } from '@playwright/test';
+import fs from 'fs';
+import path from 'path';
+import { createRequire } from 'node:module';
+import { launch, tempNovel } from './app.mjs';
+
+const AXE = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+const axe = async page => {
+  await page.evaluate(AXE);
+  const r = await page.evaluate(() => /** @type {any} */ (window).axe.run('.powers', { runOnly: ['wcag2a', 'wcag2aa'] }));
+  expect(r.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(', ')}`)).toEqual([]);
+};
+
+test('power system: LitRPG on top of cultivation, edited, saved while typing, still there after a restart of the view', async () => {
+  const dir = tempNovel();
+  const file = path.join(dir, '.margin', 'inkwright', 'powers', 'system.json');
+  const read = () => JSON.parse(fs.readFileSync(file, 'utf8'));
+  const { app, page } = await launch({ novel: dir, width: 1500, height: 950 });
+  try {
+    const nav = page.locator('.nav');
+    await nav.getByRole('button', { name: 'Power system', exact: true }).click();
+    const view = page.locator('.powers');
+    await view.getByRole('button', { name: /^Cultivation/ }).click();
+    await view.getByRole('button', { name: /^LitRPG system/ }).click();
+    await view.getByLabel(/Whose ranks/).selectOption('litrpg-system');
+    await page.screenshot({ path: 'test-results/powers-start.png' });
+    await axe(page);
+    expect(await view.evaluate(e => e.scrollWidth <= e.clientWidth), 'nothing sticks out of the page').toBe(true);
+    expect(fs.existsSync(file)).toBe(false);
+    await view.getByRole('button', { name: 'Start with Cultivation + LitRPG system' }).click();
+    await expect.poll(() => fs.existsSync(file)).toBe(true);
+    expect(read()).toMatchObject({ from: ['cultivation', 'litrpg-system'], ladder: 'litrpg-system' });
+
+    await view.getByLabel('Name', { exact: true }).fill('The Lamplit Way');
+    await view.getByRole('tab', { name: /^Ranks/ }).click();
+    const first = read().ranks[0].name, second = read().ranks[1].name;
+    await view.getByRole('button', { name: `Move ${first} down` }).click();
+    await view.getByRole('button', { name: 'Add a rank' }).click();
+    await view.getByLabel('Name', { exact: true }).fill('Lantern');
+    await view.getByRole('tab', { name: /^Affinities/ }).click();
+    await view.locator('.powers-name').first().click();
+    await page.screenshot({ path: 'test-results/powers-edit.png' });
+    await axe(page);
+    await nav.getByRole('button', { name: 'Cast', exact: true }).click();   // leaving saves at once
+    await expect.poll(() => read().ranks.at(-1).name).toBe('Lantern');
+    expect([read().name, read().ranks[0].name, read().ranks[1].name]).toEqual(['The Lamplit Way', second, first]);
+
+    await nav.getByRole('button', { name: 'Power system', exact: true }).click();
+    await expect(view.getByLabel('Name', { exact: true })).toHaveValue('The Lamplit Way');
+  } finally { await app.close(); }
+});

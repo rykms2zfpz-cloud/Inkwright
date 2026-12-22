@@ -316,6 +316,30 @@ const PowerSystem = z.strictObject({
   pitfalls: z.array(Text).min(1),
 });
 
+/**
+ * A novel's own power system (M14, ADR 074): the template's shape, but loose and with every text allowed to be empty,
+ * because the author edits it line by line. `from` names the templates it was started from, `ladder` the one that gave the ranks.
+ */
+const FreeText = z.string().default('');
+const FreeLines = z.array(z.string()).default([]);
+const NovelPowerSystem = z.looseObject({
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  name: FreeText, summary: FreeText, feel: FreeLines,
+  from: z.array(Id).default([]), ladder: Id.optional(),
+  energy: z.array(z.looseObject({ id: Id, name: FreeText, sources: FreeLines, storage: FreeText, regeneration: FreeText, description: FreeText })).default([]),
+  conduits: z.array(z.looseObject({ id: Id, name: FreeText, description: FreeText })).default([]),
+  manaLayout: Id.optional(),
+  ranks: z.array(z.looseObject({ id: Id, name: FreeText, order: z.number().int().min(0).default(0), description: FreeText, threshold: FreeText, powerScale: FreeText,
+    lifespanFactor: z.number().positive().default(1), population: FreeText })).default([]),
+  affinities: z.array(z.looseObject({ id: Id, name: FreeText, description: FreeText, opposes: z.array(Id).default([]),
+    combines: z.array(z.looseObject({ with: Id, result: FreeText })).default([]) })).default([]),
+  rules: z.array(z.looseObject({ id: Id, kind: z.enum(['hard', 'soft']).default('hard'), text: FreeText, checkHint: FreeText })).default([]),
+  statLinks: z.array(z.looseObject({ stat: StatId, effect: FreeText })).default([]),
+  growth: z.looseObject({ method: FreeText, bottlenecks: FreeLines, accelerators: FreeLines }).default({ method: '', bottlenecks: [], accelerators: [] }),
+  costs: FreeLines, skillTypes: z.array(z.string()).default([]), storyHooks: FreeLines, pitfalls: FreeLines,
+  updatedAt: z.string().optional(),
+});
+
 const PowerSystemsFile = z.strictObject({
   schemaVersion: z.literal(SCHEMA_VERSION),
   kind: z.literal('power-systems'),
@@ -812,7 +836,7 @@ const TEMPLATE_KINDS = {
 };
 
 module.exports = {
-  BodyPreset,
+  BodyPreset, NovelPowerSystem,
   METAHUMAN_BODY,
   SetupId, StoryItem, StoryStep, StoryRule, Cond, StoryItemsFile, StoryStepsFile, StoryRulesFile, Blueprint,
   STORY_ITEM_KINDS, STORY_FILE_KINDS,

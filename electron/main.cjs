@@ -1590,6 +1590,13 @@ const api = {
     job.setStage('The description is sorted into the sheet. Take what you want.');
   }).snapshot(),
   // "Import cast" (ADR 073): who the novel knows without a sheet, and draft sheets for those picked
+  // The novel's power system (M14, ADR 074)
+  'powers.state': () => {
+    const P = require('./builders/powers.cjs'), n = need();
+    return { ...P.get(n), ...P.choices(templateLibrary(), require('./core/blueprint.cjs').load(n).blueprint, setupLib()) };
+  },
+  'powers.start': (/** @type {any} */ o) => require('./builders/powers.cjs').start(need(), { ids: (Array.isArray(o?.ids) ? o.ids : []).map(String), ladder: o?.ladder ? String(o.ladder) : undefined, replace: o?.replace === true }, templateLibrary()),
+  'powers.save': (/** @type {any} */ system) => require('./builders/powers.cjs').save(need(), system),
   'cast.known': () => require('./builders/importCast.cjs').known(need(), templateLibrary()),
   'cast.import': (/** @type {any[]} */ picks) => require('./builders/importCast.cjs').make(need(), (Array.isArray(picks) ? picks : []).map(p => ({ name: String(p?.name), ...(p?.race ? { race: String(p.race) } : {}) })), templateLibrary()).length,
   'cast.newId': (/** @type {string} */ name) => require('./builders/sheets.cjs').newId(need(), name),
