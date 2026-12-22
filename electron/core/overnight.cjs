@@ -4,10 +4,12 @@
 //   (atomic writes after every beat), so a crash, a forced restart or a Windows update loses at most one beat.
 // - Thermal guard: the GPU temperature is checked at most every 30 s; above the limit the run pauses until the card
 //   is 5 °C cooler.
+// - Claude's usage limit is not a failure (ADR 065): the run waits for the reset, or the local director takes over.
 // - Stops after 3 failures in a row. A minor-gate block drops the chapter in progress completely.
 const crypto = require('crypto');
 const director = require('./director.cjs');
 const staging = require('./staging.cjs');
+const limit = require('../ai/claudeLimit.cjs');
 const { appError } = require('../storage/atomic.cjs');
 
 const RUN = 'inkwright/overnight.json';
@@ -47,7 +49,7 @@ function start(novel, { chapters = 3, note = '', tempLimit = 83, clips = false }
 }
 
 /** True when a run was going when the app stopped: the next start resumes it. @param {any} novel */
-function needsResume(novel) { const r = load(novel); return !!r && (r.status === 'running' || r.status === 'paused'); }
+function needsResume(novel) { const r = load(novel); return !!r && ['running', 'paused', 'waiting'].includes(r.status); }
 
 /** Marks a run stopped without running it (the author said no to resuming). @param {any} novel */
 function stop(novel) { const r = load(novel); if (!r) return null; if (needsResume(novel)) { r.status = 'stopped'; say(r, 'Stopped by the author'); } return save(novel, r); }
@@ -72,6 +74,7 @@ function pending(novel, run) {
  * @param {any} novel
  * @param {{ draft: any, temperature?: () => Promise<number | null>, sleep?: (ms: number) => Promise<void>, now?: () => number,
  *   signal?: AbortSignal, onStage?: (m: string) => void, onChapter?: (d: { draftId: string, title: string }) => void,
+ *   waitLimit?: (e: any) => Promise<string>, localDirector?: () => any, onLimit?: string,
  *   clips?: (o: { beforeEach: () => Promise<void> }) => Promise<string[]> }} deps
  */
 async function run(novel, deps) {
@@ -79,6 +82,7 @@ async function run(novel, deps) {
   if (!r) throw appError('NIGHT_NONE', 'There is no overnight run to continue.');
   if (!needsResume(novel)) return r;
   const { signal } = deps;
+  if (r.status === 'waiting') { r.status = 'running'; delete r.waitUntil; }
   const sleep = deps.sleep || (ms => new Promise(res => setTimeout(res, ms)));
   const now = deps.now || Date.now;
   const stage = (/** @type {string} */ m, level = 'stage') => { say(r, m, level); save(novel, r); deps.onStage?.(m); };
@@ -104,6 +108,35 @@ async function run(novel, deps) {
     stage(`GPU cooled to ${t ?? '?'} °C, going on`);
   }
 
+  // Claude's usage limit, at any call of the director: the call is made again after the wait, so no plan is lost.
+  // Once the author (or the setting) picks the local director, it plans the rest of this run.
+  /** @type {any} */
+  let local = null;
+  const direct = async (/** @type {any} */ req) => {
+    for (;;) {
+      if (r.localDirector && deps.localDirector) {
+        local ||= deps.localDirector();
+        await local.phase?.('director');
+        return local.direct(req);
+      }
+      try { return await deps.draft.direct(req); }
+      catch (e) {
+        const err = /** @type {any} */ (e);
+        if (err.code !== 'CLAUDE_LIMIT') throw e;
+        let next = deps.localDirector && deps.onLimit === 'local' ? 'local' : '';
+        if (!next) {
+          const until = limit.nextTry(err.resetAt);
+          r.status = 'waiting'; r.waitUntil = new Date(until).toISOString();
+          say(r, 'Claude’s usage limit is reached: waiting', 'warn'); save(novel, r);
+          next = await (deps.waitLimit ? deps.waitLimit(err) : limit.wait({ until, signal, now, sleep }));
+          r.status = 'running'; delete r.waitUntil;
+        }
+        if (next === 'local') { r.localDirector = true; stage('Claude’s usage limit is reached: the local director plans the rest of this run', 'warn'); }
+        else stage('Asking Claude again');
+      }
+    }
+  };
+
   const cp = checkpoint(novel);
   const write = async (/** @type {any} */ req) => {
     await cool();
@@ -121,7 +154,7 @@ async function run(novel, deps) {
       try {
         await cool();
         const draft = await director.draftChapter(novel, { note: r.note, pending: pending(novel, r) },
-          { ...deps.draft, write, signal, checkpoint: cp, onStage: (/** @type {string} */ m) => { deps.onStage?.(`Chapter ${n} of ${r.chapters}: ${m}`); deps.draft.onStage?.(m); } });
+          { ...deps.draft, direct, write, signal, checkpoint: cp, onStage: (/** @type {string} */ m) => { deps.onStage?.(`Chapter ${n} of ${r.chapters}: ${m}`); deps.draft.onStage?.(m); } });
         // staged once, even if the app dies between staging and saving the run
         const existing = staging.list(novel).find((/** @type {any} */ d) => d.night === key);
         const draftId = existing ? existing.id : staging.stage(novel, { ...draft, night: key });

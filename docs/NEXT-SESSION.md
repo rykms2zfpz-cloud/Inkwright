@@ -7,8 +7,8 @@
 - **1.7.0 is released** (22 Dec, unsigned, built by the release workflow). M0–M12, M13 items 4–5, the Story Setup
   Wizard, cast psychology, Voice Lab, the reference library (ADR 063) and M15 up to step 15a (ADR 061) are done.
 - **All open work is in [`PLAN-OPEN-NOTES.md`](PLAN-OPEN-NOTES.md)**, in order, with the author's answers of 22 Dec.
-  **Phase 0** (clean up the notes) is done. **1.1** (keep the last words typed, ADR 064) and **1.2** (age check on accepted agent text) are done.
-  Next: **1.3, pause at Claude's usage limit**.
+  **Phase 0** (clean up the notes) is done. **1.1** (keep the last words typed, ADR 064), **1.2** (age check on accepted agent text) and
+  **1.3** (wait at Claude's usage limit, ADR 065) are done. Next: **1.4, dependencies**.
 - **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
 
 ## Prompt for the next chat
@@ -30,7 +30,9 @@
   gate, a release. Signing in anywhere is the author's to do.
 - Build and check features with the real programs on this PC. Unit tests and CI use fake servers.
 - Claude may see scene notes from the reference library (no names or wording), never book text (author, 22 Dec).
-- Don't raise "Start with Windows" (postponed). E2E windows go on the portrait monitor so the main one stays free.
+- Don't raise "Start with Windows" (postponed). E2E windows are invisible so the author can
+  keep working (22 Dec); `INKWRIGHT_E2E_SHOW=1` shows them on the portrait monitor. Run the suite in parts at the same time:
+  `npx vite build`, then `npx playwright test --shard=1/3 --output=<own temp folder>` and so on.
 
 ## This PC
 - RTX 3080 Ti, 12 GB. Monitors: main 3440×1440 at x 0; portrait 1080×1920 at x −1080, y −480.

@@ -1,6 +1,7 @@
 // Long-running work (writing chapters, overnight runs, downloads) as observable jobs: one main job at a time, plus one
 // download or install next to it.
 const crypto = require('crypto');
+const limit = require('../ai/claudeLimit.cjs');
 
 class Job {
   constructor(kind, emit) {
@@ -16,6 +17,8 @@ class Job {
     this.loop = false;
     this.stopAfter = false;
     this.chapters = [];
+    this.waiting = null;         // { until, local }: waiting for Claude's usage limit to reset (ADR 065)
+    this._local = null;
     this.started = Date.now();
     this.lane = 'main';          // 'main' (one at a time) or 'background' (downloads and installs)
     this.controller = new AbortController();
@@ -27,11 +30,26 @@ class Job {
   say(msg, level = 'info') { this.events.push({ t: (Date.now() - this.started) / 1000, msg, level }); this.changed(true); }
   setStage(stage) { this.stage = stage; this.text = ''; this.say(stage, 'stage'); }
   token(t) { this.text += t; this.changed(); }
+  /**
+   * Waits until Claude can be asked again. `local`: the author may choose a local model instead.
+   * @param {any} e the CLAUDE_LIMIT error @param {{ local?: boolean }} [o] @returns {Promise<string>} 'again' or 'local'
+   */
+  async waitLimit(e, { local = false } = {}) {
+    const stage = this.stage, until = limit.nextTry(e.resetAt);
+    this.waiting = { until, local };
+    this.stage = `Waiting for Claude until ${limit.when(until)}`;
+    this.say(`Claude’s usage limit is reached. Nothing is lost; the next try is at ${limit.when(until)}.`, 'warn');
+    const choice = new Promise(res => { this._local = local ? () => res('local') : null; });
+    try { return await limit.wait({ until, signal: this.signal, choice }); }
+    finally { this.waiting = null; this._local = null; this.stage = stage; this.changed(true); }
+  }
+  /** "Continue with the local director" while waiting. */
+  useLocal() { this._local?.(); }
   /** @param {any} [reason] 'quit' when the app is closing (an overnight run then resumes on the next start) */
   cancel(reason) { this.controller.abort(reason); }
   snapshot() {
     return { id: this.id, kind: this.kind, lane: this.lane, started: this.started, status: this.status, stage: this.stage, events: this.events, text: this.text.slice(-6000), result: this.result, error: this.error,
-      progress: this.progress, loop: this.loop, stopAfter: this.stopAfter, chapters: this.chapters, elapsed: (Date.now() - this.started) / 1000 };
+      progress: this.progress, loop: this.loop, stopAfter: this.stopAfter, waiting: this.waiting, chapters: this.chapters, elapsed: (Date.now() - this.started) / 1000 };
   }
   changed(now = false) {
     if (!this._emit) return;

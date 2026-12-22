@@ -44,6 +44,7 @@ At the top of **Write next** you pick once who writes your chapters; **Write cha
 - Each chapter takes the next card of your chapter plan and is planned with the chapters drafted earlier in the run, so the story goes on from one to the next. A draft you already put into the book counts as a normal chapter.
 - Every finished beat is saved. If the PC crashes or restarts, start Inkwright again: it opens the novel and carries on where it stopped. At most one beat is written again.
 - **GPU temperature limit** (default 83 °C): when the graphics card is that hot, the run pauses and checks every 30 seconds. It goes on when the card is 5 °C cooler. This needs an NVIDIA card.
+- **If Claude’s usage limit is reached** (when Claude plans the scenes): the run waits until the limit resets and then goes on by itself. This does not count as a failure, and it also works after a restart. The task panel shows when the next try is, with **Continue with the local director** (your local model plans the rest of this run) and **Stop**. Choose **Let my local model plan the rest** before you start if you never want to wait. When Claude writes whole chapters itself, it waits too; keep Inkwright open then.
 - If a step fails 3 times in a row (for example Ollama stopped), the run stops and says why. Chapters finished before that are kept.
 - **Stop the overnight run** keeps the finished chapters; a stopped run is not continued after a restart.
 - Nothing goes into your book by itself: in the morning every chapter is a draft waiting for **Review**.

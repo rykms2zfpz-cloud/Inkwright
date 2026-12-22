@@ -47,18 +47,23 @@ async function assertPrivate(host, model) {
  *        kind: 'plan'|'write'|'chat', temperature?, maxTokens?, onToken?, onStage?, signal?,
  *        session?: {id, resume} (Claude only), cwd?, readTools?,
  *        via?: 'claude'|'local' (this call goes there whatever the backend setting; the director choice, ADR 037),
- *        model?: the Ollama model for a local call (default: the writer model)}
+ *        model?: the Ollama model for a local call (default: the writer model),
+ *        onLimit?: waits at Claude's usage limit; when it resolves, the call is made again (ADR 065)}
  * Returns {value, session}: value is text, or the parsed object when a schema is given.
  * @typedef {{ guard: { purpose: string, sceneIds?: string[] }, system?: string, prompt: string, history?: { role: string, content: string }[],
  *   schema?: any, kind?: string, temperature?: number, maxTokens?: number, onToken?: (t: string) => void, onStage?: (m: string) => void,
- *   signal?: AbortSignal, session?: { id?: string, resume?: boolean }, cwd?: string, readTools?: boolean, via?: 'claude' | 'local', model?: string }} CompleteOpts
+ *   signal?: AbortSignal, session?: { id?: string, resume?: boolean }, cwd?: string, readTools?: boolean, via?: 'claude' | 'local', model?: string,
+ *   onLimit?: (e: any) => Promise<unknown> }} CompleteOpts
  * @param {CompleteOpts} opts @returns {Promise<{ value: any, session?: any }>}
  */
 async function complete(opts) {
   if (!opts.guard?.purpose) throw appError('CLAUDE_BLOCKED', 'Internal error: an AI call without a declared purpose was stopped (claudeGuard).');
   if (replay.active()) return replay.once(opts);   // the tour's sample novel: recorded answers only
   const via = opts.via === 'claude' || opts.via === 'local' ? opts.via : backend() === 'claude' ? 'claude' : 'local';
-  if (via === 'claude') return claude.once(opts);
+  while (via === 'claude') {
+    try { return await claude.once(opts); }
+    catch (e) { if (!opts.onLimit || /** @type {any} */ (e).code !== 'CLAUDE_LIMIT') throw e; await opts.onLimit(e); }
+  }
   const s = settings.get();
   const model = opts.model || s.ollamaModel;
   if (!model) throw new Error('Pick an Ollama model in Settings first.');

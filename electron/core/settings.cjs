@@ -19,6 +19,7 @@ const DEFAULTS = {
   writeWith: '',                  // 'claude' (Claude writes whole chapters) | 'local' (the local writer drafts) | '' = from the backend (ADR 037)
   director: 'auto',               // who plans the scene cards: 'auto' (follows the backend) | 'claude' | 'local'
   directorModel: '',              // the local director's Ollama model ('' = the writer model) or 'koboldcpp'
+  claudeLimit: 'wait',            // an overnight run at Claude's usage limit: 'wait' for the reset | 'local' = the local director goes on (ADR 065)
   references: true,               // the local writer sees passages from the reference library (ADR 063)
   referenceTokens: 1500,          // the most tokens those passages may take per scene
   writerBackend: 'ollama',        // 'ollama' or 'koboldcpp' (optional: DRY, XTC and the slop-phrase ban)

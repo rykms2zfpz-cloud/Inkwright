@@ -2,8 +2,9 @@
 
 ## 1.7.1
 - **Fixed: the last words you typed could get lost.** Closing the window or the novel, or "Restart and update", right after typing now saves the page first. If Inkwright crashes or a save fails, it offers the unsaved text when you open that page again; you decide whether it goes back in.
-- **Fixed: History after a sync copy**: if a sync program left a second copy of the history log, a chapter renamed twice at the same moment could show up under the wrong name.
+- **Claude’s usage limit no longer ends a night.** When it is reached, the overnight run and the chapters Claude writes wait until it resets and then go on by themselves. For the overnight run you can also let your local model plan the rest: click it in the task panel, or choose it under **Write several chapters**.
 - **Safety:** when you accept a change by the Claude agent, sexual text now passes the check for minors before it is written, not only at export.
+- **Fixed: History after a sync copy**: if a sync program left a second copy of the history log, a chapter renamed twice at the same moment could show up under the wrong name.
 
 ## 1.7.0
 - **Find scenes** (Reference books): search the passages of your own books yourself, for example first-person duels from the best-rated books. Filter by genre, lead and who tells it, read a whole passage, and bring back passages you hid before.
