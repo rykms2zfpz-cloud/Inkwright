@@ -37,6 +37,7 @@ export default function JobDock({ job, ctx, open, setOpen }) {
           {job.events.filter(e => e.level !== 'stage' || running).slice(-14).map((e, i) => <div key={i} className={`ev ${e.level}`}><span>{Math.round(e.t)}s</span>{e.msg}</div>)}
         </div>
         {running && job.text && <pre ref={live} className="live">{job.text.slice(-2500)}</pre>}
+        {running && job.waiting && <p className="warn">Claude’s usage limit is reached. Your work so far is safe, and Inkwright goes on by itself {job.waiting.local ? 'when Claude is available again. You can also let your local model plan the scenes for the rest of this run.' : 'when Claude is available again. Keep Inkwright open.'}</p>}
         {job.status === 'error' && <p className="bad">{job.error}</p>}
         {chapterResult(job) && (
           <div className="result">
@@ -54,8 +55,9 @@ export default function JobDock({ job, ctx, open, setOpen }) {
         {job.kind === 'agent' && r?.text && !running && <div className="result"><p>{r.text}</p></div>}
         {job.kind === 'image' && job.status === 'done' && <div className="result"><button className="primary" onClick={() => ctx.setView('images')}>Open the gallery</button></div>}
         <div className="row">
+          {running && job.waiting?.local && <button className="primary" onClick={() => call('job.useLocal')}>Continue with the local director</button>}
           {running && job.loop && !job.stopAfter && <button onClick={() => call('job.stopAfter')}>Stop after this chapter</button>}
-          {running && <button className="danger" onClick={() => call('job.cancel', job.id)}>{job.loop ? 'Stop now' : 'Cancel'}</button>}
+          {running && <button className="danger" onClick={() => call('job.cancel', job.id)}>{job.loop ? 'Stop now' : job.waiting ? 'Stop' : 'Cancel'}</button>}
         </div>
       </div>}
     </div>

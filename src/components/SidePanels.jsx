@@ -121,7 +121,8 @@ export function WriteNextPanel({ ctx, rel }) {
 
 /** Overnight run (M10): several chapters drafted in a row while you sleep, each waiting for your review. */
 function OvernightBox({ ctx, disabled }) {
-  const { job, notify, settings } = ctx;
+  const { job, notify, settings, saveSettings } = ctx;
+  const claudePlans = settings?.director === 'claude' || (settings?.director !== 'local' && settings?.backend !== 'ollama');
   const [st, setSt] = useState(null);
   const [chapters, setChapters] = useState(3);
   const [note, setNote] = useState('');
@@ -137,7 +138,7 @@ function OvernightBox({ ctx, disabled }) {
       <summary>Write several chapters (overnight)</summary>
       <p className="muted small">The local writer drafts several chapters in a row, one plan card after another, each waiting for your review. It starts right away; leave the PC on overnight. It keeps the PC awake, pauses when the graphics card gets too hot, and carries on after a crash or a Windows restart once Inkwright is open again.</p>
       {running ? <>
-        <p><b>Running:</b> {r ? `${r.done.length} of ${r.chapters} chapters drafted` : 'starting'}{r?.status === 'paused' ? ' · paused (graphics card too hot)' : ''}</p>
+        <p><b>Running:</b> {r ? `${r.done.length} of ${r.chapters} chapters drafted` : 'starting'}{r?.status === 'paused' ? ' · paused (graphics card too hot)' : job?.waiting ? ' · waiting for Claude’s usage limit to reset' : ''}</p>
         <button onClick={() => call('night.stop').then(load).catch(e => notify(e.message, 'error'))}>Stop the overnight run</button>
       </> : <>
         {st?.resumable && <p className="warn small">The last overnight run stopped early ({r.done.length} of {r.chapters} chapters). <button className="link" disabled={busy} onClick={() => call('night.resume').catch(e => notify(e.message, 'error'))}>Continue it</button> · <button className="link" onClick={() => call('night.stop').then(load)}>Forget it</button></p>}
@@ -147,6 +148,10 @@ function OvernightBox({ ctx, disabled }) {
           <label>Pause above (°C)<input type="number" min={60} max={95} value={limit} onChange={e => setLimit(Number(e.target.value) || 83)} aria-label="GPU temperature limit" /></label>
         </div>
         <label>Note for every chapter of this run (optional; for one chapter use “Write chapter”)<textarea rows={2} value={note} onChange={e => setNote(e.target.value)} aria-label="Overnight note" /></label>
+        {claudePlans && <label>If Claude’s usage limit is reached<select value={settings?.claudeLimit || 'wait'} onChange={e => saveSettings({ claudeLimit: e.target.value })}>
+          <option value="wait">Wait until it resets</option>
+          <option value="local">Let my local model plan the rest</option>
+        </select></label>}
         <label className="row small"><input type="checkbox" checked={clips} onChange={e => setClips(e.target.checked)} />Then make the queued clips (Images › Clips)</label>
         <button disabled={disabled || busy} onClick={() => call('night.start', { chapters, note, tempLimit: limit, clips }).then(load).catch(e => notify(e.message, 'error'))}>Start overnight run</button>
       </>}

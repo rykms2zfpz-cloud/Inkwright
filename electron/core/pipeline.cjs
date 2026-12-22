@@ -360,7 +360,7 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
   const words = info.interlude ? [Number(ns.interludeMin || 1000), Number(ns.interludeMax || 2000)] : [Number(ns.chapterMin || 2500), Number(ns.chapterMax || 3500)];
   const target = Math.round((words[0] + words[1]) / 2);
   /** @type {(system: string, prompt: string, o?: Partial<import('../ai/llm.cjs').CompleteOpts>) => Promise<any>} */
-  const call = (system, prompt, o = {}) => llm.complete({ guard: { purpose: 'write.next', sceneIds: chapters.slice(-1).map(c => c.path) }, system, prompt, kind: 'write', signal: job.signal, onToken: t => job.token(t), ...o }).then(r => r.value);
+  const call = (system, prompt, o = {}) => llm.complete({ guard: { purpose: 'write.next', sceneIds: chapters.slice(-1).map(c => c.path) }, system, prompt, kind: 'write', signal: job.signal, onToken: t => job.token(t), onLimit: e => job.waitLimit(e), ...o }).then(r => r.value);
 
   // 1. context
   job.setStage('Reading the brief, chapter log, ledger and roadmap');
@@ -640,7 +640,7 @@ async function mapChapter(novel, rel, job) {
   const packet = roadmap.packet(map, novel.chapterPaths(), { includeProposed: true });
   const info = { label: (rel.split('/').pop() ?? '').replace(/\.md$/i, ''), pov: '' };
   const ledger = novel.load('ledger.json', null) || { current: {}, perChapter: [], items: [] };
-  const r = await llm.complete({ guard: { purpose: 'roadmap.map', sceneIds: [rel] }, system: BOOK_SYSTEM, prompt: bookTask(info, info.label, ledger, packet, text, Object.keys(ENDINGS).join(', ')), schema: BOOK_SCHEMA, kind: 'write', temperature: 0.2, maxTokens: 4000, ...(job?.signal ? { signal: job.signal } : {}) });
+  const r = await llm.complete({ guard: { purpose: 'roadmap.map', sceneIds: [rel] }, system: BOOK_SYSTEM, prompt: bookTask(info, info.label, ledger, packet, text, Object.keys(ENDINGS).join(', ')), schema: BOOK_SCHEMA, kind: 'write', temperature: 0.2, maxTokens: 4000, ...(job?.signal ? { signal: job.signal, onLimit: e => job.waitLimit(e) } : {}) });
   const book = r.value;
   const add = toAdditions(map, book, rel);
   const counts = roadmap.mergeAdditions(map, add, novel.chapterPaths(), p => novel.read(p));

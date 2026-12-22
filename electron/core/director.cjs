@@ -375,6 +375,9 @@ function directorOf(s) {
   return { via: 'local', model: (s.directorModel !== 'koboldcpp' && s.directorModel) || s.ollamaModel, kobold: false };
 }
 
+/** The same settings with a director on this PC, for when Claude's usage limit is reached (ADR 065). @param {any} s */
+const localDirectorSettings = s => ({ ...s, director: 'local', directorModel: s.directorModel || (s.writerBackend === 'koboldcpp' && !s.ollamaModel ? 'koboldcpp' : '') });
+
 /** A chat prompt in the model's template, for KoboldCpp's raw completion. @param {string} template @param {string} system @param {string} prompt */
 function chatPrompt(template, system, prompt) {
   return template === 'chatml'
@@ -459,4 +462,4 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
   };
 }
 
-module.exports = { draftChapter, localWriter, koboldWriter, realDeps, directorOf, chatPrompt, context, CARD_SCHEMA, SAMPLER };
+module.exports = { draftChapter, localWriter, koboldWriter, realDeps, directorOf, localDirectorSettings, chatPrompt, context, CARD_SCHEMA, SAMPLER };

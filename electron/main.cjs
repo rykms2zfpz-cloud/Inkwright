@@ -816,12 +816,16 @@ function nightJob(n) {
     settings.set({ overnightNovel: n.root });   // a crash or restart before the end: the next start resumes it
     const voice = voiceFor(n, job);
     const references = require('./library/service.cjs').forDraft(app.getPath('userData'), settings.get());
-    const deps = require('./core/director.cjs').realDeps(withKoboldExe(settings.get()), {
+    const director = require('./core/director.cjs');
+    const depsFor = (/** @type {any} */ s) => director.realDeps(withKoboldExe(s), {
       voice, references, craft: sceneNotes, signal: job.signal, onToken: t => job.token(t),
       onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
     });
+    const deps = depsFor(settings.get());
     try {
-      const r = await require('./core/overnight.cjs').run(n, { draft: deps, temperature: hardware.gpuTemperature, signal: job.signal, onStage: m => job.setStage(m),
+      const r = await require('./core/overnight.cjs').run(n, { draft: deps,
+        waitLimit: e => job.waitLimit(e, { local: true }), localDirector: () => depsFor(director.localDirectorSettings(settings.get())), onLimit: settings.get().claudeLimit,
+        temperature: hardware.gpuTemperature, signal: job.signal, onStage: m => job.setStage(m),
         onChapter: d => { if (voice || references) { const sd = require('./core/staging.cjs').get(n, d.draftId); const text = sd ? sd.scenes.map((/** @type {any} */ s) => s.beats.map((/** @type {any} */ b) => b.text).join('')).join('\n\n') : ''; if (voice) afterVoiceDraft(n, job, voice, sd && { ...sd, text }); afterReferences(job, references, text); } job.say(`Chapter ready for review: “${d.title}”`, 'headline'); },
         // then the queued clips (ADR 022): ComfyUI takes the card after the writer is unloaded by the GPU queue
         clips: async ({ beforeEach }) => require('./comfy/video.cjs').runQueue(n, {
@@ -1580,6 +1584,7 @@ const api = {
   'job.background': () => jobs.background?.snapshot() || null,
   'job.cancel': (/** @type {string | undefined} */ id) => { if (id) jobs.cancel(id); else jobs.current?.cancel(); return true; },
   'job.stopAfter': () => { if (jobs.current) { jobs.current.stopAfter = true; jobs.current.say('Will stop after this chapter.', 'warn'); } return true; },
+  'job.useLocal': () => { jobs.current?.useLocal(); return true; },
   'stream.cancel': id => { streams.get(id)?.abort(); return true; },
   'agent.run': prompt => jobs.start('agent', async job => {
     if (replay.active()) throw new Error(replay.NONE);

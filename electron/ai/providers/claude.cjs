@@ -7,6 +7,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
 const settings = require('../../core/settings.cjs');
+const limit = require('../claudeLimit.cjs');
 
 const isWin = process.platform === 'win32';
 const exeName = isWin ? 'claude.exe' : 'claude';
@@ -155,9 +156,12 @@ function model(kind) {
 function friendly(msg) {
   const m = String(msg || '');
   if (/not logged in|\/login|no_credential/i.test(m)) return 'Claude is not signed in. Use “Sign in with Claude” on the start screen (or in Settings).';
-  if (/usage limit|rate limit|limit reached/i.test(m)) return 'Your Claude plan’s usage limit is reached. It resets after a while; try again later, or switch to Ollama in Settings.';
+  if (limit.isLimit(m)) return limit.limitError(m).message;
   return m.slice(0, 600);
 }
+
+/** The error for what Claude said; the usage limit has a code and, when known, the reset time (ADR 065). @param {unknown} msg @returns {Error} */
+const failure = msg => (limit.isLimit(msg) ? limit.limitError(msg) : new Error(friendly(msg)));
 
 /** Everything a call would send to Claude, for the firewall. @param {{ system?: string, prompt?: string, history?: { content?: string }[] }} opts */
 function payloadText(opts) {
@@ -240,8 +244,8 @@ function search(opts) {
           if (o.type === 'user' && c.type === 'tool_result' && queries.has(c.tool_use_id)) searches.push({ query: queries.get(c.tool_use_id) ?? '', text: toolResultText({ message: { content: [c] } }) });
         }
       }
-      if (!final) return reject(new Error(friendly(err || `Claude stopped (exit ${code}).`)));
-      if (final.is_error) return reject(new Error(friendly(final.result || err)));
+      if (!final) return reject(failure(err || `Claude stopped (exit ${code}).`));
+      if (final.is_error) return reject(failure(final.result || err));
       if (!final.structured_output) return reject(new Error('Claude did not return the expected JSON.'));
       resolve({ value: final.structured_output, searches });
     });
@@ -298,8 +302,8 @@ function once(opts) {
       if (opts.signal?.aborted) return reject(Object.assign(new Error('Cancelled'), { cancelled: true }));
       let o = final;
       if (!stream) { try { o = JSON.parse(out.trim().split('\n').filter(Boolean).pop() ?? ''); } catch { o = null; } }
-      if (!o) return reject(new Error(friendly(err || out || `Claude stopped (exit ${code}).`)));
-      if (o.is_error) return reject(new Error(friendly(o.result || o.api_error || err)));
+      if (!o) return reject(failure(err || out || `Claude stopped (exit ${code}).`));
+      if (o.is_error) return reject(failure(o.result || o.api_error || err));
       if (opts.schema) {
         if (o.structured_output) return resolve({ value: o.structured_output, session: o.session_id });
         try { return resolve({ value: JSON.parse(o.result), session: o.session_id }); } catch { return reject(new Error('Claude did not return the expected JSON.')); }
@@ -390,8 +394,8 @@ function agent(opts) {
       try { fs.unlinkSync(sysFile); } catch { /* gone */ }
       if (blocked) return reject(blocked);
       if (opts.signal?.aborted) return reject(Object.assign(new Error('Cancelled'), { cancelled: true }));
-      if (!result) return reject(new Error(friendly(err || `Claude stopped (exit ${code}).`)));
-      if (result.is_error) return reject(new Error(friendly(result.result)));
+      if (!result) return reject(failure(err || `Claude stopped (exit ${code}).`));
+      if (result.is_error) return reject(failure(result.result));
       resolve({ text: result.result || '', seconds: (result.duration_ms || 0) / 1000 });
     });
   });
