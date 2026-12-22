@@ -113,7 +113,7 @@ Do this first: the old notes can send a new session the wrong way.
     (`semver` inside `electron-updater`). **Do not use `npm audit fix --force`**: it would downgrade the updater.
   - Add weekly Renovate with a 3-day minimum age (decided in HANDOFF 0.3, missing in the repo). The author must install the Renovate app.
 - [ ] **1.5 Harden the window** `[note]`. Two PRs.
-  - (a) Accept IPC calls only from the main window's own frame (`ipcMain.handle('call')` ignores the sender today), and
+  - (a) **Done (ADR 066).** Accept IPC calls only from the main window's own frame (`ipcMain.handle('call')` ignores the sender today), and
     check the input of calls that take paths or write files.
   - (b) Serve the app from `app://` instead of `file:`, tighten the CSP, set Electron Fuses. Test images, covers, PDF
     export, the feedback browser and a packaged build: these depend on `file:` today.
