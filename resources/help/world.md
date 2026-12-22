@@ -1,0 +1,21 @@
+# Universe
+
+Build the world your story happens in, from the whole universe down to a single tower.
+
+## Start
+Pick how the universe is built (one world with heavens and hells, stacked realms, a world tree and so on) and which laws hold in it. You get its planes, one star system and a first world. Everything can be changed.
+
+## Places
+The list on the left shows every place inside the one it belongs to. Click one to open it.
+
+- **About:** name, type, notes and what is inside it. Add planets, regions, towns and single places here.
+- **This place is in the story** marks what your story uses, so you can tell it from ideas.
+- **Remove** also removes everything inside. Copies go to the novel's backups.
+
+## Laws
+A place has the laws of the place it is in. On the **Laws** tab you can switch one off, add one or change its numbers, such as the gravity or the hours in a day. That holds there and in everything inside. Two laws that can't both be true, such as low and high gravity, replace each other.
+
+## Picture
+Open the universe itself and choose **Picture** to see its planes and the ways between them. Click one to open it.
+
+The AI doesn't read this page. Everything is saved while you type, in your novel's folder.

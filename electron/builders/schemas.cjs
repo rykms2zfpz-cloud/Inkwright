@@ -629,6 +629,12 @@ const WorldNode = z.looseObject({
   generator: z.string(),               // generator id + version, so a regenerate gives the same result
   template: Id.optional(),
   laws: z.array(Id).default([]),       // overrides on top of the parent's
+  without: z.array(Id).default([]),    // the parent's laws that don't hold here (ADR 078)
+  params: z.record(z.string(), z.union([z.number(), z.string(), z.boolean()])).default({}),   // "seasons.tiltDeg": 40
+  kind: z.string().optional(),         // a plane's kind: heaven, void …
+  inhabitants: z.array(z.string()).default([]),
+  links: z.array(z.looseObject({ to: Id, via: z.string(), twoWay: z.boolean().default(true) })).default([]),   // ways to other planes
+  order: z.number().int().optional(),
   edits: z.array(z.looseObject({ path: z.string(), value: z.unknown() })).default([]),
   canon: z.boolean().default(false),
   codexId: z.string().optional(),

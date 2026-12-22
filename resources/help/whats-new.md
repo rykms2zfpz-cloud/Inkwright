@@ -1,5 +1,8 @@
 # What's new
 
+## 1.9.0
+- **Universe** (new, in the menu): build the world of your story as a tree of places, from the whole universe down to a single tower. Start from one of 10 kinds of universe and 8 sets of laws. Laws such as gravity, magic or what happens after death come down the tree, and any place can have its own. A picture shows the planes and the ways between them.
+
 ## 1.8.0
 - **The outline remembers the whole book**: in a book of more than 40 chapters, working out the story, the arcs or the chapters now also uses the story memory of the early chapters. The outline chat knows what is already written, too.
 - **Stat blocks are checked**: a sum that is wrong in a status window (such as “Gold: 120 + 30 = 160”) is flagged in the Continuity box, and a block with a “Name:” row is compared with that character instead of your main character.

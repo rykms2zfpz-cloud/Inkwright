@@ -4,7 +4,7 @@
 `docs/archive/SESSIONS-2026-12.md` (history, not instructions) and to the ADRs.
 
 ## Now
-- **1.7.1 is released** (22 Dec, unsigned, built by the release workflow). M0–M12, M13 items 4–5, the Story Setup
+- **1.8.0 is released** (23 Dec, unsigned, built by the release workflow). M0–M12, M13 items 4–5, the Story Setup
   Wizard, cast psychology, Voice Lab, the reference library (ADR 063) and M15 up to step 15a (ADR 061) are done.
 - **All open work is in [`PLAN-OPEN-NOTES.md`](PLAN-OPEN-NOTES.md)**, in order, with the author's answers of 22 Dec.
   **Phase 0** (clean up the notes) is done. **1.1** (keep the last words typed, ADR 064), **1.2** (age check on accepted agent text) and
@@ -15,13 +15,14 @@
   **Phase 2**: 2.1 (blind comparison, ADR 068) is done. Next: **2.2** (the author reads about 20 pairs per question; ask for GPU time). 2.3 (filler words in the passage search) is done.
   **Phase 3**: 3.1 (outline reads the story memory), 3.2 (stat checks read stat blocks) and 3.3 (fade to black, ADR 069) are done.
   3.4: genre groups, the ending tone, "Edit story setup" (ADR 070, D4) and the LitRPG E2E (D8) are done; chosen genre modules (D5) were compared and not done. 3.5 is done (ADR 071). **Phase 3 is
-  finished**; release 1.8.0, D9 (before 4.5) and D10 (before 4.3) were asked on 22 Dec.
+  finished**.
   **Phase 4**: 4.1 (a character from a description, ADR 072) and 4.2 (import the cast, ADR 073) are done. 4.3: the power system
   editor with picture and rule check (ADR 074, new `powers/` folder approved 22 Dec) is done. 4.4: skills, tree,
   timeline, suggestions and the "used too early" check are done (ADR 075). 4.6: tour and help
   are done. 4.5: Export to Story Bible with a review per line (ADR 076; D9 answered: numbered headings), and the "To fill"
-  lines with checklist and brainstorm (ADR 077) are done. **Phase 4 is finished.** Next: **Phase 6**, which needs D12 and a
-  short plan the author approves. Release 1.8.0 and D10 are still open.
+  lines with checklist and brainstorm (ADR 077) are done. **Phase 4 is finished.**
+  **Phase 6** (approved 22 Dec; D10: by hand; D12: one star system, shortened distances with a switch): 6.1 in five parts. Part 1, the world
+  tree with laws (ADR 078, Universe page), is done. Next: the planet generator.
 - **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
 
 ## Prompt for the next chat
