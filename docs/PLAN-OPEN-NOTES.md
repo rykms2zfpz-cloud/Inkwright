@@ -136,7 +136,7 @@ ADR 063 measured no reliable gain from passages, notes or labels, and found the 
   - Results stay on the PC: counts, not prose, in any report. Show how sure the result is; few answers prove nothing.
   - **Done (ADR 068)**: Settings › AI › *Blind comparison*. Rarity weights exist only inside the comparison.
 - [ ] **2.2 Prepare and run the comparisons** `[ASK]` (GPU time, about 20 pairs each to read).
-- [ ] **2.3 Filler words in passage search** `[note]`. In `electron/library/pick.cjs`, words such as "first" and "whether"
+- [x] **2.3 Filler words in passage search** `[note]`. In `electron/library/pick.cjs`, words such as "first" and "whether"
   count as much as "lighthouse".
   - Rarity weights showed no gain, so do not add them again without a win in 2.1. Extending the `STOP` list with plainly
     empty words is fine; test that telling words stay.

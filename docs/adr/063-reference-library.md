@@ -70,7 +70,7 @@ model would take weeks. Royal Road, NovelUpdates and Webnovel refuse automated l
   It showed four faults. Fixed: notices of copy sites stood in 22 % of the passages (`clean.cjs` cuts the notice, at import and whenever a passage is
   read, so older libraries need no new import); names of the scene's cast that the codex does not know were searched for; a word was
   found inside another one; one book served all three scenes (a book already used in the draft now counts 0.6).
-- **Weighting words by rarity: tried and left out.** The fourth fault, filler such as "first" and "whether" counting like "lighthouse", is still open. Weights by
+- **Weighting words by rarity: tried and left out.** The fourth fault, filler such as "first" and "whether" counting like "lighthouse": plainly empty words are on the stop list since step 2.3. Weights by
   rarity gave no measurable gain: Cydonia graded 48 passages for 24 scenes 2.06 with and 2.04 without (1.52 for the wrong scene). Asked to
   choose between two sets, it took the second one shown in 92 of 96 cases, also against the wrong scene, so that test says nothing. A better judge is needed first: people, not this model.
 - **Scene labels: tried and left out** (22 Dec 2026). qwen3:14b labelled the 15 best passages of each of 44 books by what

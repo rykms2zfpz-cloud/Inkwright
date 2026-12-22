@@ -3,7 +3,11 @@
 const crypto = require('crypto');
 const { estTokens } = require('../ai/promptBuilder.cjs');
 
-const STOP = new Set(('about above after again against along also although always among another around back because been before behind being below between both came cannot come could does doing done down during each even ever every from gets give goes going good have having here hers herself himself into itself just keep know like little long look made make many more most much must myself never next only onto other over part past same scene shall should show since some something still such take tell than that their them then there these they thing this those though through time together told took turn under until upon very want ways well were what when where which while will with within without words would your yours').split(' '));
+const STOP = new Set(('about above after again against along also although always among another around back because been before behind being below between both came cannot come could does doing done down during each even ever every from gets give goes going good have having here hers herself himself into itself just keep know like little long look made make many more most much must myself never next only onto other over part past same scene shall should show since some something still such take tell than that their them then there these they thing this those though through time together told took turn under until upon very want ways well were what when where which while will with within without words would your yours '
+  // plainly empty too (step 2.3): they say nothing about what happens in a scene
+  + 'able actually almost already anybody anyone anything anywhere aren became become becomes begin begins began certain couldn didn different doesn either else enough everybody everyone everything everywhere first '
+  + 'hadn happen happened happens hasn haven however including instead isn last later least less maybe might neither nobody nothing often once perhaps quite rather really seem seemed seems several shouldn simply '
+  + 'somebody somehow someone sometimes somewhere soon start started starts then toward towards usually wasn weren whatever whenever wherever whether whose whom wouldn').split(' '));
 const MAX_WORDS = 24, FINALISTS = 16, SAME_BOOK = 0.6;
 
 /** The words worth searching for, most frequent first, without the novel's own names. @param {string} text @param {string[]} [names] */
