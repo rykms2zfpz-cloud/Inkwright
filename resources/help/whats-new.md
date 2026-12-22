@@ -2,6 +2,7 @@
 
 ## 1.9.0
 - **Universe** (new, in the menu): build the world of your story as a tree of places, from the whole universe down to a single tower. Start from one of 10 kinds of universe and 8 sets of laws. Laws such as gravity, magic or what happens after death come down the tree, and any place can have its own. A picture shows the planes and the ways between them.
+- **Planets from a seed**: every planet gets continents, mountains, climate, rivers and landscapes that fit its type and laws. Change water, plates, warmth and rain with sliders, and click the map to see what is where.
 
 ## 1.8.0
 - **The outline remembers the whole book**: in a book of more than 40 chapters, working out the story, the arcs or the chapters now also uses the story memory of the early chapters. The outline chat knows what is already written, too.

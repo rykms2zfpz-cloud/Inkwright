@@ -28,7 +28,7 @@ astronomical units, kilometres, metres), so no single 3D space needs to span 10Â
 - Edits are stored as `{ path, value }` patches applied after generation (rename a city, move a border, change a
   biome cell). Regenerating keeps edits.
 
-## 3. Planet generator (`planet@1`)
+## 3. Planet generator (`planet@1`): done, with a divided icosahedron instead of steps 1â€“2 and no cache file (ADR 079)
 
 Following Red Blob Games' sphere method:
 

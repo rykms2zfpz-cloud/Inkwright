@@ -63,3 +63,49 @@ test('universe: start it, add a place, switch a law off, see the planes, and rem
     expect(await view.evaluate(e => e.scrollWidth <= e.clientWidth), 'nothing sticks out of the page').toBe(true);
   } finally { await app.close(); }
 });
+
+test('a planet: made from its seed, changed with the sliders, the same again after leaving the page (ADR 079)', async () => {
+  const dir = tempNovel(), folder = path.join(dir, '.margin', 'inkwright', 'world');
+  const read = id => JSON.parse(fs.readFileSync(path.join(folder, `${id}.json`), 'utf8'));
+  const { app, page } = await launch({ novel: dir, width: 1500, height: 1150 });
+  try {
+    const nav = page.locator('.nav'), view = page.locator('.world'), map = view.getByRole('img', { name: /^Map of Saltmere/ });
+    const pixels = () => map.evaluate(c => { const d = /** @type {HTMLCanvasElement} */ (c).getContext('2d').getImageData(0, 0, 1200, 600).data; let h = 0; for (let i = 0; i < d.length; i += 41) h = (h * 31 + d[i]) >>> 0; return h; });
+    const open = async () => {
+      await nav.getByRole('button', { name: 'Universe', exact: true }).click();
+      await view.getByRole('navigation', { name: 'Places' }).getByRole('button', { name: 'Saltmere', exact: true }).click();
+      await view.getByRole('tab', { name: 'Map' }).click();
+      await expect(map).toBeVisible();
+    };
+    await nav.getByRole('button', { name: 'Universe', exact: true }).click();
+    await expect(view.getByRole('button', { name: 'Pick one of each' })).toBeVisible();
+    expect((await page.evaluate(() => /** @type {any} */ (window).inkwright.invoke('world.start', [{ cosmology: 'single-world', preset: 'classic-high-fantasy', world: 'Saltmere' }]))).ok).toBe(true);
+    await nav.getByRole('button', { name: 'Cast', exact: true }).click();
+    await expect(page.locator('.cast')).toBeVisible();
+    await open();
+    await expect(view).toContainText('70% water');
+    const first = await pixels();
+    await map.click({ position: { x: 300, y: 200 } });
+    await expect(view.locator('.planet [role=status]')).toContainText('°C');
+    await page.screenshot({ path: 'test-results/world-map.png' });
+    await axe(page);
+    await view.getByLabel('Show').selectOption('height');
+    await expect.poll(pixels).not.toBe(first);
+
+    await view.getByLabel(/^Water/).fill('30');
+    await expect(view).toContainText('30% water');
+    await expect.poll(() => read('saltmere').edits).toEqual([{ path: 'water', value: 30 }]);
+    await nav.getByRole('button', { name: 'Cast', exact: true }).click();
+    await expect(page.locator('.cast')).toBeVisible();
+    await open();
+    await expect(view).toContainText('30% water');
+    await view.getByRole('button', { name: /^Water.*back to/ }).click();
+    await expect(view).toContainText('70% water');
+    await expect.poll(pixels).not.toBe(0);
+    page.once('dialog', d => d.accept());
+    const seed = read('saltmere').seed;
+    await view.getByRole('button', { name: 'Another planet' }).click();
+    await expect.poll(() => read('saltmere').seed).not.toBe(seed);
+    expect(fs.readdirSync(folder).every(f => fs.statSync(path.join(folder, f)).size < 5000), 'nothing generated is stored').toBe(true);
+  } finally { await app.close(); }
+});
