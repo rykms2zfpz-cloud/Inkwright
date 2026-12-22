@@ -1045,6 +1045,7 @@ const api = {
     if (isOpen) { releaseLock(); try { watcher?.close(); } catch { /* closed */ } novel = null; }
     let r;
     try { r = renameNovel(abs, title); } finally { if (isOpen && !r) openNovel(abs); }
+    try { recovery.moveNovel(app.getPath('userData'), abs, r.root); } catch { /* locked: the copies stay under the old folder */ }
     const s = new Novel(r.root).load('setup.json', null);
     // the plan's documents carry the title in their headings
     if (s?.started) planner.writeDocs(new Novel(r.root), s, { summary: 'New title' });
@@ -1067,7 +1068,8 @@ const api = {
   },
   'update.state': () => updateState,
   'update.check': () => checkForUpdates(true),
-  'update.install': () => { if (updateState.state === 'ready') { jobs.cancelAll(); claude.killAll(); require('./comfy/client.cjs').stopAll(); setTimeout(() => require('electron-updater').autoUpdater.quitAndInstall(), 300); } return true; },
+  // The installer closes Inkwright, so the open page is saved before it starts (ADR 064).
+  'update.install': async () => { if (updateState.state === 'ready') { await savePageFirst(); jobs.cancelAll(); claude.killAll(); require('./comfy/client.cjs').stopAll(); setTimeout(() => { const fake = /** @type {any} */ (globalThis).inkwrightTest?.install; if (fake) fake(); else require('electron-updater').autoUpdater.quitAndInstall(); }, 300); } return true; },
   'library.close': () => { releaseLock(); novel = null; replay.use(null); try { watcher?.close(); } catch { /* closed */ } return true; },
 
   // novel & chapters
@@ -1076,10 +1078,29 @@ const api = {
   // The editor loads a chapter with its hash and saves with that hash, so a change made meanwhile in Margin, by sync
   // or by the agent is never overwritten (FS_CONFLICT: the author's text is kept in History). Returns the new hash.
   'novel.load': rel => { const text = need().read(rel); return { text, hash: sha(text) }; },
-  'novel.save': (rel, text, kind = 'edit', baseHash) => { ownWrites.set(rel, Date.now()); need().write(rel, text, kind, undefined, { baseHash }); return sha(text); },
+  // Recovery copies (ADR 064): typed text that is not saved yet, kept in Inkwright's own folder until it is.
+  'recovery.keep': (/** @type {string} */ rel, /** @type {string} */ text, /** @type {string} */ baseHash) => { recovery.keep(app.getPath('userData'), need().root, rel, text, baseHash); return true; },
+  'recovery.offer': (/** @type {string} */ rel) => { const n = need(); return recovery.offer(app.getPath('userData'), n.root, rel, n.read(rel)); },
+  'recovery.restore': (/** @type {string} */ rel, /** @type {string} */ id) => {
+    const n = need(), dir = app.getPath('userData');
+    const c = recovery.take(dir, n.root, rel, id);
+    ownWrites.set(rel, Date.now());
+    try { n.write(rel, c.text, 'edit', 'Recovered: typed before Inkwright stopped', { baseHash: c.baseHash }); }
+    catch (e) { if (inHistory(e)) recovery.drop(dir, n.root, rel, id); throw e; }
+    recovery.drop(dir, n.root, rel, id);
+    return true;
+  },
+  'recovery.drop': (/** @type {string} */ rel, /** @type {string} */ id) => { recovery.drop(app.getPath('userData'), need().root, rel, id); return true; },
+  'window.flushed': (/** @type {number} */ id) => { flushWaits.get(id)?.(); return true; },
+  'novel.save': (rel, text, kind = 'edit', baseHash) => { 
+    const n = need(); ownWrites.set(rel, Date.now());
+    const done = () => recovery.clear(app.getPath('userData'), n.root, rel);
+    try { n.write(rel, text, kind, undefined, { baseHash }); } catch (e) { if (inHistory(e)) done(); throw e; }
+    done(); return sha(text);
+  },
   'novel.newChapter': title => { const n = need(); const rel = n.nextChapterPath(title || 'Untitled'); ownWrites.set(rel, Date.now()); n.write(rel, `# ${title || 'Untitled'}\n\n`, 'edit', 'New chapter'); return rel; },
   'novel.newReference': name => { const n = need(); const rel = `Reference Material/${name.replace(/[\\/:*?"<>|]/g, '-')}.md`; if (!n.exists(rel)) n.write(rel, `# ${name}\n\n`, 'edit', 'New note'); return rel; },
-  'novel.rename': (rel, title) => { const n = need(); ownWrites.set(rel, Date.now()); return n.renameChapter(rel, title); },
+  'novel.rename': (rel, title) => { const n = need(); ownWrites.set(rel, Date.now()); const to = n.renameChapter(rel, title); try { recovery.movePage(app.getPath('userData'), n.root, rel, to); } catch { /* locked: the copies stay under the old name */ } return to; },
   'novel.remove': rel => need().removeChapter(rel),
   // Marks a chapter as explicit ('sexual'): its text then never goes to Claude, only to Ollama on this PC.
   'novel.mature': (rel, level) => guard.setLevel(need(), rel, level),
@@ -1879,7 +1900,7 @@ const api = {
 };
 
 // E2E tests can slow down one call to reproduce races between the window's requests (test/e2e/reload.e2e.mjs).
-if (process.env.INKWRIGHT_E2E) /** @type {any} */ (globalThis).inkwrightTest.api = api;
+if (process.env.INKWRIGHT_E2E) Object.assign(/** @type {any} */ (globalThis).inkwrightTest, { api, updateReady: () => setUpdate({ state: 'ready', version: '9.9.9' }) });
 
 ipcMain.handle('call', async (_e, name, args) => {
   const fn = api[name];
@@ -1913,6 +1934,25 @@ function rememberBounds() {
   settings.set({ windowState: state });
 }
 
+// Asks the page to save what is typed and waits for its answer, at most 3 s: a page that hangs must not keep the window
+// open, and its recovery copy holds the text (ADR 064).
+const recovery = require('./storage/recovery.cjs');
+/** After these errors of a save the author's text is in History. */
+const inHistory = (/** @type {any} */ e) => e?.code === 'FS_CONFLICT' || e?.code === 'FS_MERGED';
+/** @type {Map<number, () => void>} */
+const flushWaits = new Map();
+let flushId = 0, quitting = false;
+function savePageFirst(ms = 3000) {
+  if (!win || win.isDestroyed() || win.webContents.isCrashed() || win.webContents.isLoadingMainFrame()) return Promise.resolve();
+  const id = ++flushId;
+  return new Promise(resolve => {
+    const done = () => { clearTimeout(timer); flushWaits.delete(id); resolve(undefined); };
+    const timer = setTimeout(done, ms);
+    flushWaits.set(id, done);
+    win.webContents.send('flush', id);
+  });
+}
+
 function createWindow() {
   startBackground();
   // E2E runs open on the second monitor without taking the focus, so the author can keep working on the main one.
@@ -1933,7 +1973,17 @@ function createWindow() {
   const later = () => { clearTimeout(boundsTimer); boundsTimer = setTimeout(rememberBounds, 500); };
   win.on('resize', later); win.on('move', later);
   win.on('maximize', rememberBounds); win.on('unmaximize', rememberBounds);
-  win.on('close', () => { clearTimeout(boundsTimer); rememberBounds(); });
+  let saved = false, saving = false;
+  win.on('close', e => {
+    if (!saved) {
+      e.preventDefault();   // this also stops a quit, so the quit is started again afterwards
+      if (saving) return;
+      saving = true;
+      savePageFirst().finally(() => { saved = true; if (quitting) app.quit(); else win?.close(); });
+      return;
+    }
+    clearTimeout(boundsTimer); rememberBounds();
+  });
   // Links open in the user's browser, never inside Inkwright.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('http://localhost:5199') && !url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
@@ -1953,8 +2003,8 @@ function createWindow() {
     if (p.isEditable || p.selectionText) items.push({ role: 'cut', enabled: p.isEditable }, { role: 'copy' }, { role: 'paste', enabled: p.isEditable });
     if (items.length) Menu.buildFromTemplate(items).popup();
   });
-  // A crashed or killed renderer reloads instead of leaving a white window. (Unsaved text is lost today; the
-  // crash buffer in the roadmap fixes that.)
+  // A crashed or killed renderer reloads instead of leaving a white window. Text that was not
+  // saved yet is offered when its page opens again (ADR 064).
   win.webContents.on('render-process-gone', (_e, d) => {
     console.error('[inkwright] renderer gone:', d.reason, d.exitCode);
     if (d.reason !== 'clean-exit') recordCrash('window', { message: `The window stopped (${d.reason}, exit code ${d.exitCode}) and was reloaded` });
@@ -2047,5 +2097,5 @@ app.on('child-process-gone', (_e, d) => {
 });
 app.on('window-all-closed', () => { jobs.cancelAll(); keepAwake(false); app.quit(); });
 // Never leave Claude Code (or anything else we started) running after Inkwright closes.
-app.on('before-quit', () => { if (jobs.current?.kind === 'overnight' && jobs.current.status === 'running') jobs.current.cancel('quit'); });
+app.on('before-quit', () => { quitting = true; if (jobs.current?.kind === 'overnight' && jobs.current.status === 'running') jobs.current.cancel('quit'); });
 app.on('will-quit', () => { studioLink?.stop(''); studioChild?.kill(); claude.killAll(); require('./ai/koboldRun.cjs').shared().stopNow(); require('./comfy/client.cjs').stopAll(); releaseLock(); });

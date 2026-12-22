@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import { marked } from 'marked';
 import { call, streamCall, fmt } from '../api.js';
+import { onFlush } from '../flush.js';
+import Recovered from '../components/Recovered.jsx';
 import Editor from '../components/Editor.jsx';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { WriteNextPanel, StylePanel, NotesPanel, HistoryPanel, MusePanel, AgentPanel } from '../components/SidePanels.jsx';
@@ -79,16 +81,20 @@ export default function Write({ ctx }) {
   useEffect(() => { relRef.current = rel; }, [rel]);
   const timer = useRef(null);
   const checkTimer = useRef(null);
+  const keepTimer = useRef(null);
+  const [recovered, setRecovered] = useState(null);   // { rel, id, at, text }: typed but not saved before a crash (ADR 064)
+
+  const keepCopy = useCallback(p => (p ? call('recovery.keep', p.rel, p.text, p.hash).catch(() => { /* the save itself reports a full or locked disk */ }) : null), []);
 
   const flush = useCallback(async () => {
-    clearTimeout(timer.current);
+    clearTimeout(timer.current); clearTimeout(keepTimer.current); keepTimer.current = null;
     const p = pending.current;
     if (!p) return;
     pending.current = null;
     setSaveState('saving');
     try {
       const b = base.current;
-      const hash = await call('novel.save', p.rel, p.text, 'edit', b?.rel === p.rel ? b.hash : undefined);
+      const hash = await call('novel.save', p.rel, p.text, 'edit', b?.rel === p.rel ? b.hash : p.hash);
       base.current = { rel: p.rel, hash };
       setSaveState('saved');
     } catch (e) {
@@ -99,31 +105,52 @@ export default function Write({ ctx }) {
         const now = await call('novel.load', p.rel).catch(() => null);
         if (now) { base.current = { rel: p.rel, hash: now.hash }; if (relRef.current === p.rel && !pending.current) { setText(now.text); setLoaded(p.rel + ':' + Date.now()); } }
         setSaveState('saved');
-      } else { setSaveState('error'); notify('Couldn’t save: ' + e.message, 'error'); }
+      } else {
+        // Still unsaved: the next key, chapter switch or closing tries again, and the copy survives until one works.
+        if (!pending.current && relRef.current === p.rel) pending.current = p;
+        await keepCopy(p);
+        setSaveState('error'); notify('Couldn’t save: ' + e.message, 'error');
+      }
     }
   }, []);
 
   const open = useCallback(async r => {
     await flush();
+    pending.current = null;   // a save that failed is kept as a recovery copy and offered when its page opens again
+    setRecovered(null);
     if (!r) { setRel(null); setText(''); setLoaded(null); return; }
     const { text: t, hash } = await call('novel.load', r);
     base.current = { rel: r, hash };
     setRel(r); setText(t); setLoaded(r + ':' + Date.now());
+    const found = await call('recovery.offer', r).catch(() => null);
+    if (found) setRecovered({ rel: r, ...found });
   }, [flush]);
+  const decide = async how => {
+    const o = recovered;
+    await flush();
+    try { await call(how, o.rel, o.id); setRecovered(null); }
+    catch (e) {
+      notify(e.message, e.code === 'FS_MERGED' ? 'info' : 'error');
+      if (e.code !== 'FS_MERGED' && e.code !== 'FS_CONFLICT') return;   // nothing written: the text stays on offer
+    }
+    await open(o.rel);
+  };
 
   useEffect(() => {
     const target = openFile || rel || novel.chapters[novel.chapters.length - 1]?.path || null;
     if (openFile) setOpenFile(null);
     if (target !== rel || openFile) open(target);
   }, [openFile]);
-  useEffect(() => () => { flush(); }, []);
+  useEffect(() => { const off = onFlush(flush); return () => { off(); flush(); }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // Reload when the file changed outside (AI wrote it, revision finished) and there's nothing unsaved. The answer is
   // dropped if the author opened another chapter meanwhile: it would put this chapter's text under the other's name.
   useEffect(() => { if (rel && !pending.current && job?.status !== 'running') call('novel.load', rel).then(({ text: t, hash }) => { if (pending.current || relRef.current !== rel) return; base.current = { rel, hash }; if (t !== text) { setText(t); setLoaded(rel + ':' + Date.now()); } }).catch(() => {}); }, [novel, job?.status]);
 
   const onChange = md => {
     setText(md);
-    pending.current = { rel, text: md };
+    pending.current = { rel, text: md, hash: base.current?.rel === rel ? base.current.hash : undefined };
+    // Every 0.3 s while typing, not after a pause: someone who never pauses is never saved by the timer below.
+    keepTimer.current ??= setTimeout(() => { keepTimer.current = null; keepCopy(pending.current); }, 300);
     setSaveState('unsaved');
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, 1200);
@@ -246,6 +273,7 @@ export default function Write({ ctx }) {
           <span className={`save ${saveState}`}>{saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Not saved!' : '•'}</span>
         </div>
 
+        {recovered && recovered.rel === rel && <Recovered offer={recovered} current={text} onRestore={() => decide('recovery.restore')} onDelete={() => decide('recovery.drop')} />}
         {!rel ? <div className="empty-editor"><p>Pick a chapter, create one, or let the AI write the next chapter.</p></div>
           : mode === 'write' && !(unsafe?.key === loaded && unsafe.diff) ? <div className={`editor-scroll${isChapter ? '' : ' ref-doc'}`}><Editor key={loaded} ref={editor} markdown={text} onChange={onChange} flags={shownFlags} settings={settings} onFidelity={diff => { if (diff && !(unsafe?.key === loaded && unsafe.override)) setUnsafe({ key: loaded, diff }); }} /></div>
           : mode === 'markdown' || (mode === 'write' && unsafe?.key === loaded) ? <>{mode === 'write' && <div className="md-kept" role="status"><p className="small"><b>Shown as Markdown so nothing changes.</b> This file has formatting the Write view would change when saving (line {unsafe.diff.line}: <code>{unsafe.diff.file.slice(0, 80) || '(empty)'}</code>). Edit it here; it is saved exactly as you type.</p><button className="small" onClick={() => setUnsafe({ key: loaded, override: true })}>Use the Write view anyway</button></div>}<textarea ref={area} className="md-area" value={text} onChange={e => onChange(e.target.value)} spellCheck style={{ fontSize: settings.editorSize - 2 }} /></>

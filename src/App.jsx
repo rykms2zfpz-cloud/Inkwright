@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef, lazy, Suspense } from 'react';
 import { asButton, nextRegion, REGIONS } from './keyboard.js';
 import { call, on } from './api.js';
+import { answerFlush, flushAll } from './flush.js';
 import Home from './views/Home.jsx';
 const Planner = lazy(() => import('./views/Planner.jsx'));
 const Write = lazy(() => import('./views/Write.jsx'));
@@ -141,6 +142,7 @@ export default function App() {
     window.addEventListener('keydown', onF1);
     return () => window.removeEventListener('keydown', onF1);
   }, []);
+  useEffect(() => answerFlush(), []);
   useEffect(() => { call('window.info').then(i => document.documentElement.classList.toggle('mica', !!i.mica)).catch(() => {}); }, []);
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   useEffect(() => {
@@ -201,7 +203,7 @@ export default function App() {
     if (novel) sessionStorage.setItem('open.novel', JSON.stringify({ root: novel.root, view }));
     else if (!restoring.current) sessionStorage.removeItem('open.novel');
   }, [novel?.root, view]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const close = async () => { await call('library.close'); setNovel(null); setView('home'); if (focus) setFocusMode({ focus: false, fullscreen: false }); };
+  const close = async () => { await flushAll(); await call('library.close'); setNovel(null); setView('home'); if (focus) setFocusMode({ focus: false, fullscreen: false }); };
   const ultrawide = !!settings && isUltrawide(settings.ultrawide, size.w, size.h);
   const title = windowTitle(novel);
   useEffect(() => { document.title = title; call('window.title', title).catch(() => {}); }, [title]);
