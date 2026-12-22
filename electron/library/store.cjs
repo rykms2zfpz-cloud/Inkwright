@@ -1,0 +1,110 @@
+// Reference library store (ADR 063): one SQLite file in <userData>/library. Lists and searches never load book text;
+// `text` reads single passages. The full-text table holds the passages themselves, so nothing is stored twice.
+const fs = require('fs');
+const path = require('path');
+const { DatabaseSync } = require('node:sqlite');
+const weigh = require('./weigh.cjs');
+
+const VERSION = 1;
+const fail = (/** @type {string} */ m, /** @type {string} */ code) => Object.assign(new Error(m), { code });
+/** @param {string} userData */
+const fileOf = userData => path.join(userData, 'library', 'library.db');
+
+/** @typedef {{ sha256: string, title: string, author: string, language?: string, genre?: string, lead?: string, words: number, chapters: number, file?: string }} BookInfo */
+/** @typedef {{ chapter: number, position: string, words: number, dialogue: number, adult: boolean, prose: number, text: string }} Passage */
+/** @typedef {{ id: number, sha256: string, title: string, author: string, genre: string, lead: string, words: number, prose: number, weight: number, rank: number }} Hit */
+
+/** @param {string} userData */
+function open(userData) {
+  const file = fileOf(userData);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const db = new DatabaseSync(file);
+  try {
+    db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA cache_size = -16000; PRAGMA foreign_keys = ON;');
+    const v = Number(db.prepare('PRAGMA user_version').get()?.['user_version'] ?? 0);
+    if (v > VERSION) throw fail('The reference library was made by a newer Inkwright. Update Inkwright to use it.', 'LIBRARY_NEWER');
+    if (v === 0) {
+      db.exec(`BEGIN;
+        CREATE TABLE IF NOT EXISTS books (sha256 TEXT PRIMARY KEY, title TEXT NOT NULL, author TEXT NOT NULL, language TEXT NOT NULL, genre TEXT NOT NULL,
+          lead TEXT NOT NULL, words INTEGER NOT NULL, chapters INTEGER NOT NULL, file TEXT NOT NULL, ratings TEXT NOT NULL DEFAULT '[]',
+          stars REAL NOT NULL, prose REAL NOT NULL, weight REAL NOT NULL, added TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS passages (id INTEGER PRIMARY KEY, sha256 TEXT NOT NULL REFERENCES books(sha256), chapter INTEGER NOT NULL, position TEXT NOT NULL,
+          words INTEGER NOT NULL, dialogue REAL NOT NULL, adult INTEGER NOT NULL, prose REAL NOT NULL, blocked INTEGER NOT NULL DEFAULT 0);
+        CREATE INDEX IF NOT EXISTS passages_book ON passages(sha256);
+        CREATE VIRTUAL TABLE IF NOT EXISTS passage_text USING fts5(text, tokenize = 'porter unicode61');
+        PRAGMA user_version = ${VERSION}; COMMIT;`);
+    }
+  } catch (e) {
+    db.close();
+    if (/** @type {any} */ (e).code === 'LIBRARY_NEWER') throw e;
+    throw fail(`The reference library could not be opened (${/** @type {Error} */ (e).message}). Your books are not affected.`, 'LIBRARY_DAMAGED');
+  }
+
+  /** All or nothing. @template T @param {() => T} fn @returns {T} */
+  const tx = fn => { db.exec('BEGIN IMMEDIATE'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
+  const clear = (/** @type {string} */ sha) => {
+    db.prepare('DELETE FROM passage_text WHERE rowid IN (SELECT id FROM passages WHERE sha256 = ?)').run(sha);
+    db.prepare('DELETE FROM passages WHERE sha256 = ?').run(sha);
+  };
+  const book = (/** @type {string} */ sha) => db.prepare('SELECT * FROM books WHERE sha256 = ?').get(sha);
+
+  return {
+    close: () => db.close(),
+
+    /** Adds a book, or replaces its passages; ratings the author has are kept. @param {BookInfo} b @param {Passage[]} passages */
+    addBook(b, passages) {
+      return tx(() => {
+        clear(b.sha256);
+        const ratings = String(book(b.sha256)?.['ratings'] ?? '[]');
+        const stars = weigh.rating(JSON.parse(ratings));
+        const prose = passages.length ? passages.reduce((n, p) => n + p.prose, 0) / passages.length : 0;
+        db.prepare(`INSERT INTO books (sha256, title, author, language, genre, lead, words, chapters, file, ratings, stars, prose, weight, added)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT (sha256) DO UPDATE SET title = excluded.title, author = excluded.author, language = excluded.language, genre = excluded.genre, lead = excluded.lead,
+            words = excluded.words, chapters = excluded.chapters, file = excluded.file, stars = excluded.stars, prose = excluded.prose, weight = excluded.weight`)
+          .run(b.sha256, b.title, b.author, b.language ?? '', b.genre ?? '', b.lead ?? '', b.words, b.chapters, b.file ?? '', ratings, stars, prose, weigh.weight(stars, prose), new Date().toISOString());
+        const meta = db.prepare('INSERT INTO passages (sha256, chapter, position, words, dialogue, adult, prose) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        const text = db.prepare('INSERT INTO passage_text (rowid, text) VALUES (?, ?)');
+        for (const p of passages) {
+          const { lastInsertRowid } = meta.run(b.sha256, p.chapter, p.position, p.words, p.dialogue, p.adult ? 1 : 0, p.prose);
+          text.run(lastInsertRowid, p.text);
+        }
+        return passages.length;
+      });
+    },
+
+    /** @param {string} sha @param {{ source: string, value: number, max?: number, count: number }[]} ratings */
+    setRatings(sha, ratings) {
+      const b = book(sha);
+      if (!b) throw fail('That book is no longer in the reference library.', 'LIBRARY_MISSING');
+      const stars = weigh.rating(ratings);
+      db.prepare('UPDATE books SET ratings = ?, stars = ?, weight = ? WHERE sha256 = ?').run(JSON.stringify(ratings), stars, weigh.weight(stars, Number(b['prose'])), sha);
+    },
+
+    /** @param {string} sha */
+    removeBook(sha) { tx(() => { clear(sha); db.prepare('DELETE FROM books WHERE sha256 = ?').run(sha); }); },
+
+    /** @param {number} id @param {boolean} on */
+    block(id, on) { db.prepare('UPDATE passages SET blocked = ? WHERE id = ?').run(on ? 1 : 0, id); },
+
+    /** Every book, best first, without text. */
+    list() {
+      return db.prepare('SELECT b.*, (SELECT count(*) FROM passages p WHERE p.sha256 = b.sha256) AS passages FROM books b ORDER BY weight DESC, title').all()
+        .map(b => ({ ...b, ratings: JSON.parse(String(b['ratings'])) }));
+    },
+
+    /** Passages with any of the words, closest first, without text. @param {string[]} words @param {{ adult?: boolean, limit?: number }} [o] @returns {Hit[]} */
+    search(words, o = {}) {
+      const q = words.map(w => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean).map(w => `"${w}"`).join(' OR ');
+      if (!q) return [];
+      return /** @type {any} */ (db.prepare(`SELECT p.id, p.sha256, b.title, b.author, b.genre, b.lead, p.words, p.prose, b.weight, -bm25(passage_text) AS rank
+        FROM passage_text JOIN passages p ON p.id = passage_text.rowid JOIN books b ON b.sha256 = p.sha256
+        WHERE passage_text MATCH ? AND p.blocked = 0 AND p.adult <= ? ORDER BY bm25(passage_text) LIMIT ?`).all(q, o.adult ? 1 : 0, o.limit ?? 200));
+    },
+
+    /** One passage's text. @param {number} id */
+    text(id) { return String(db.prepare('SELECT text FROM passage_text WHERE rowid = ?').get(id)?.['text'] ?? ''); },
+  };
+}
+
+module.exports = { open, fileOf };
