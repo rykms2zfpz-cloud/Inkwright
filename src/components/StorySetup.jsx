@@ -7,6 +7,7 @@ import SetupLadder from './SetupLadder.jsx';
 import SetupArcs from './SetupArcs.jsx';
 import SetupPeople from './SetupPeople.jsx';
 import SetupTemplate from './SetupTemplate.jsx';
+import SetupChanges from './SetupChanges.jsx';
 import { LengthDetails, UniverseDetails } from './SetupScale.jsx';
 import { SLOT_OF, backLabel, chosen, deepOf, genreGroups, inGroup, setSlot, slotValue, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre, TEMPLATE_KINDS, acceptUpdates } from '../storySetup.js';
 
@@ -16,27 +17,29 @@ const typing = (/** @type {any} */ el) => el && (el.tagName === 'TEXTAREA' || el
 /**
  * The Story Setup Wizard (ADR 057): a large sheet over the Planner. Left the steps, centre the step, right the preview
  * and the advice. Everything is saved as you go (about 400 ms after the last change); Esc closes without losing anything.
- * @param {{ ctx: any, onClose: () => void, onStart: (bp: any) => void }} props
+ * With `editing` it changes a setup after planning has started (ADR 070): on a draft, and the last step shows what would change.
+ * @param {{ ctx: any, onClose: () => void, onStart: (bp: any) => void, editing?: boolean, onApplied?: (plan: any) => void }} props
  */
-export default function StorySetup({ ctx, onClose, onStart }) {
+export default function StorySetup({ ctx, onClose, onStart, editing = false, onApplied }) {
   const { notify } = ctx;
   const [lib, setLib] = useState(/** @type {any} */ (null));
   const [bp, setBp] = useState(/** @type {any} */ (null));
   const [chk, setChk] = useState(/** @type {any} */ (null));
   const [focus, setFocus] = useState(/** @type {any} */ (null));
+  const [base, setBase] = useState(/** @type {any} */ (null));   // editing: the setup in use
   const [group, setGroup] = useState('');   // the genre step shows one group of genres, or all
   const undo = useRef(history());
   const heading = useRef(/** @type {HTMLHeadingElement | null} */ (null));
-  const save = useMemo(() => debounce((/** @type {any} */ b) => call('blueprint.save', b).catch(e => notify(e.message, 'error')), 400), [notify]);
+  const save = useMemo(() => debounce((/** @type {any} */ b) => call(editing ? 'blueprint.editSave' : 'blueprint.save', b).catch(e => notify(e.message, 'error')), 400), [notify, editing]);
   const byId = useMemo(() => new Map((lib?.items || []).map((/** @type {any} */ it) => [it.id, it])), [lib]);
   const kind = (/** @type {string} */ k) => (lib?.items || []).filter((/** @type {any} */ it) => it.kind === k);
   // after saving or deleting a template of the author's: the cards again, and the ids for picking the new one
   const reloadLibrary = () => call('blueprint.library').then(l => { setLib(l); return new Map(l.items.map((/** @type {any} */ it) => [it.id, it])); });
 
   useEffect(() => {
-    Promise.all([call('blueprint.library'), call('blueprint.get')]).then(([l, g]) => {
+    Promise.all([call('blueprint.library'), call(editing ? 'blueprint.editOpen' : 'blueprint.get')]).then(([l, g]) => {
       if (g.problem) notify(g.problem, 'error');
-      setLib(l); setBp(g.blueprint || g.fresh);
+      setLib(l); setBase(g.base || null); setBp(g.blueprint || g.fresh);
     }).catch(e => { notify(e.message, 'error'); onClose(); });
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // the advice and scores follow every change; a step then opens with its best card already chosen (never genres)
@@ -94,6 +97,12 @@ export default function StorySetup({ ctx, onClose, onStart }) {
   const cardKind = step.pick.find((/** @type {string} */ k) => k in SLOT_OF);
   const chosenItem = cardKind ? byId.get(chosen(bp, cardKind, step.id)) : null;
   const start = () => { save.flush(); onStart({ ...bp, deep: deepOf(bp, chk?.warnings || []) }); };
+
+  const apply = (/** @type {string[]} */ approved) => {
+    save.flush();
+    call('blueprint.editApply', bp, approved).then(p => { notify('Your story setup is updated.', 'info'); onApplied?.(p); }).catch(e => notify(e.message, 'error'));
+  };
+  const discard = () => { save.cancel(); call('blueprint.editDiscard').then(onClose).catch(e => notify(e.message, 'error')); };
 
   return (
     <div className="setup-sheet" role="dialog" aria-label="Story setup">
@@ -167,7 +176,8 @@ export default function StorySetup({ ctx, onClose, onStart }) {
           <button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button>
         </div>}
 
-        {step.id === 'step.review' && <SetupReview bp={bp} byId={byId} onSpark={t => change({ ...bp, spark: t }, false)} onChange={change} onStart={start} onRestore={() => change({ ...bp, dismissed: [] })} busy={ctx.job?.status === 'running'} />}
+        {step.id === 'step.review' && <SetupReview bp={bp} byId={byId} onSpark={t => change({ ...bp, spark: t }, false)} onChange={change} onStart={start} onRestore={() => change({ ...bp, dismissed: [] })} busy={ctx.job?.status === 'running'}
+          changes={editing ? <SetupChanges bp={bp} base={base} byId={byId} busy={ctx.job?.status === 'running'} onApply={apply} onDiscard={discard} /> : null} />}
 
         <footer className="row setup-footer">
           {where.prev && <button onClick={() => go(where.prev)}>{backLabel(stepOf(where.prev))}</button>}

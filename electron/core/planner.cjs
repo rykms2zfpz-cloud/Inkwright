@@ -534,7 +534,7 @@ function writeDocs(novel, s, { final = false, summary = 'Updated by the planning
     const rel = `${doc}.md`;
     const text = render(doc, s);
     // An adopted novel's own documents stay untouched until planning finishes; then they move to Reference Material.
-    if (s.adopted && !final) { novel.writeData(`planning-preview/${rel}`, text); continue; }
+    if (s.adopted && !final && !s.done) { novel.writeData(`planning-preview/${rel}`, text); continue; }
     if (s.adopted && final && novel.exists(rel) && !novel.exists(`Reference Material/Before Inkwright/${rel}`)) novel.writeRaw(`Reference Material/Before Inkwright/${rel}`, novel.read(rel));
     novel.write(rel, keepAuthorEdits(novel, rel, text, s.adopted && final), 'planning', summary);
   }

@@ -67,9 +67,9 @@ export default function Planner({ ctx }) {
 
   const load = () => call('plan.state').then(setSt).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, [novel.root]);
-  // Story Setup Wizard (ADR 057): only for new novels; a draft Blueprint offers Resume
+  // Story Setup Wizard (ADR 057): before planning starts; a draft Blueprint offers Resume
   const loadDraft = () => call('blueprint.get').then(g => setDraft(g.blueprint?.status === 'draft' && g.blueprint.step !== 'step.start' ? g.blueprint : null)).catch(() => setDraft(null));
-  useEffect(() => { if (st === null && !novel.chapters.length) loadDraft(); }, [st, novel.root]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (st === null) loadDraft(); }, [st, novel.root]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (job?.kind === 'plan' && job.status !== 'running') { if (job.result) setSt(job.result); else load(); if (job.status === 'error') notify(job.error, 'error'); } }, [job?.status, job?.id]);
   // the first card starts with the idea given before planning (setup wizard or form), so answering keeps it
   useEffect(() => { setPicked([]); setComment(st?.setup?.card?.first ? (st.setup.spark || '') : ''); }, [st?.setup?.card?.question]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -82,13 +82,18 @@ export default function Planner({ ctx }) {
 
   if (!st) {
     const hasChapters = novel.chapters.length > 0;
+    const setupSheet = setupOpen && <Suspense fallback={null}><StorySetup ctx={ctx} onClose={() => { setSetupOpen(false); loadDraft(); }}
+      onStart={bp => { setSetupOpen(false); const o = { spark: bp.spark, deep: !!bp.deep, blueprint: true }; run(hasChapters ? call('plan.start', { ...o, adopt: true }) : call('plan.start', o).then(setSt)); }} /></Suspense>;
     return (
       <div className="page narrow">
         <h1>Plan {novel.title}</h1>
         {hasChapters ? <>
           <p>This novel already has {novel.chapters.length} chapters{novel.hasBible ? ' and a story bible' : ''}. The planning session can read them and your documents, fill in what they settle, and ask you only about the gaps and contradictions. Your own documents stay untouched until you finish (then they move to Reference Material/Before Inkwright).</p>
           <div className="row"><button className="primary" disabled={busyElsewhere} onClick={() => run(call('plan.start', { adopt: true }))}>Read my novel and start planning</button>
+          <button disabled={busyElsewhere} onClick={() => setSetupOpen(true)}>{draft ? 'Resume story setup' : 'Choose genre, size and power system first'}</button>
           <button onClick={() => setView('write')}>Skip: just write</button></div>
+          <p className="small muted">The story setup is optional here. What your chapters and documents say wins over it.</p>
+          {setupSheet}
         </> : <>
           <div className="card inset">
             <p>Answer a few big questions first (genre, size, System, power ladder, universe) and the planning session starts with them already settled.</p>
@@ -96,7 +101,7 @@ export default function Planner({ ctx }) {
               <button className="primary" onClick={() => setSetupOpen(true)}>{draft ? 'Resume story setup' : 'Set up my story (recommended)'}</button>
             </div>
           </div>
-          {setupOpen && <Suspense fallback={null}><StorySetup ctx={ctx} onClose={() => { setSetupOpen(false); loadDraft(); }} onStart={bp => { setSetupOpen(false); run(call('plan.start', { spark: bp.spark, deep: !!bp.deep, blueprint: true }).then(setSt)); }} /></Suspense>}
+          {setupSheet}
           <p>Or skip the setup: a brainstorming partner asks one decision at a time, offers ideas, and writes everything into your Story Bible, Style Guide and Series Planning as you go. At the end the plan is checked against a craft reference.</p>
           <label>Your idea (optional)<textarea rows={6} value={spark} onChange={e => setSpark(e.target.value)} /></label>
           <label className="check"><input type="checkbox" checked={deep} onChange={e => setDeep(e.target.checked)} /> Plan the complete series up front</label>
@@ -128,6 +133,7 @@ export default function Planner({ ctx }) {
             {t.open.length > 0 && t.id !== s.topic && !s.done && <button className="link small" disabled={thinking} onClick={e => { e.stopPropagation(); action(`[JUMP] topic ${t.id}`); }}>Go here next</button>}
           </div>
         ))}
+        <button className="link" onClick={() => setSetupOpen(true)}>Edit story setup</button>
         <div className="docs">
           <h3>Documents</h3>
           {['Story Bible', 'Style Guide', 'Series Planning'].map(d => <button key={d} className="link" onClick={() => call('plan.preview', d).then(t => setDoc({ name: d, text: t }))}>{d}</button>)}
@@ -224,6 +230,7 @@ export default function Planner({ ctx }) {
         })}
       </aside>
 
+      {setupOpen && <Suspense fallback={null}><StorySetup ctx={ctx} editing onClose={() => setSetupOpen(false)} onStart={() => {}} onApplied={p => { setSetupOpen(false); setSt(p); refreshNovel(); }} /></Suspense>}
       {doc && <div className="modal" onClick={() => setDoc(null)}><div className="modal-body doc" onClick={e => e.stopPropagation()}><header><h2>{doc.name}</h2><button className="icon" onClick={() => setDoc(null)}>×</button></header><pre>{doc.text}</pre></div></div>}
     </div>
   );

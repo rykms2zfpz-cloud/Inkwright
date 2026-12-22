@@ -14,7 +14,7 @@
   are tested automatically; the installer test in Windows Sandbox waits for the author.
   **Phase 2**: 2.1 (blind comparison, ADR 068) is done. Next: **2.2** (the author reads about 20 pairs per question; ask for GPU time). 2.3 (filler words in the passage search) is done.
   **Phase 3**: 3.1 (outline reads the story memory), 3.2 (stat checks read stat blocks) and 3.3 (fade to black, ADR 069) are done.
-  3.4: genre groups and the ending tone are done; "Edit blueprint" (D4), chosen genre modules (D5) and the LitRPG E2E (D8) are next.
+  3.4: genre groups, the ending tone, "Edit story setup" (ADR 070, D4) and the LitRPG E2E (D8) are done; chosen genre modules (D5) are next.
 - **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
 
 ## Prompt for the next chat

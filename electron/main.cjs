@@ -272,6 +272,13 @@ function info() {
   };
 }
 
+/** A Blueprint from the window, checked. @param {any} bp */
+function validBlueprint(bp) {
+  const r = require('./builders/schemas.cjs').Blueprint.safeParse(bp);
+  if (!r.success) throw new Error('The story setup is not complete enough to preview yet.');
+  return r.data;
+}
+
 function plannerState() {
   const n = need();
   const s = n.load('setup.json', null);
@@ -1145,7 +1152,6 @@ const api = {
   'plan.start': ({ spark, deep, adopt, blueprint: fromSetup }) => {
     const n = need();
     if (!n.load('setup.json', null) || adopt) n.store('setup.json', planner.fresh(n.title(), { spark: spark || '', deep: !!deep, adopted: !!adopt || n.chapters().length > 0, chapterOffset: n.chapters().length }));
-    if (adopt) return plannerTurn(planner.adoptMessage(n)).snapshot();
     // Story Setup Wizard (ADR 057): seed the empty fields from the Blueprint, write the documents, mark it applied
     if (fromSetup) {
       const b = require('./core/blueprint.cjs');
@@ -1156,9 +1162,12 @@ const api = {
         n.store('setup.json', s);
         planner.writeDocs(n, s);
         planner.syncRoadmap(n, s);
-        b.save(n, { ...blueprint, status: 'applied', filled, spark: spark ?? blueprint.spark }, setupLib());
+        const applied = b.save(n, { ...blueprint, status: 'applied', filled, spark: spark ?? blueprint.spark }, setupLib());
+        // a novel with chapters (ADR 070): the setup goes along with the documents and chapters, which win
+        if (adopt) return plannerTurn(`${planner.adoptMessage(n)}\n\n${b.startBlock(applied, setupLib())}\nWhere the chapters or the author's documents say something else, they win: correct the field and flag it.`).snapshot();
       }
     }
+    if (adopt) return plannerTurn(planner.adoptMessage(n)).snapshot();
     return plannerState();
   },
   'plan.answer': (picked, comment) => {
@@ -1538,6 +1547,19 @@ const api = {
   'blueprint.library': () => ({ ...require('./core/blueprint.cjs').library(setupLib()), psychPresets: require('./builders/psych.cjs').presetNames(templateLibrary()) }),
   'blueprint.get': () => { const b = require('./core/blueprint.cjs'); return { ...b.load(need()), fresh: b.fresh(setupLib()) }; },
   'blueprint.save': (/** @type {any} */ bp) => require('./core/blueprint.cjs').save(need(), bp, setupLib()),
+  // "Edit blueprint" (ADR 070): a draft of its own; nothing in the plan changes until the author approves
+  'blueprint.editOpen': () => require('./core/blueprintEdit.cjs').open(need(), setupLib()),
+  'blueprint.editSave': (/** @type {any} */ bp) => require('./core/blueprintEdit.cjs').save(need(), bp, setupLib()),
+  'blueprint.editDiscard': () => { require('./core/blueprintEdit.cjs').discard(need()); return true; },
+  'blueprint.editChanges': (/** @type {any} */ bp) => {
+    const n = need(), e = require('./core/blueprintEdit.cjs');
+    return e.changes(n.load('setup.json', null) || {}, e.inUse(n), validBlueprint(bp), setupLib());
+  },
+  'blueprint.editApply': (/** @type {any} */ bp, /** @type {string[]} */ approved) => {
+    if (jobs.current?.kind === 'plan' && jobs.current.status === 'running') throw new Error('The planning session is thinking. Wait until it has answered, then apply your changes.');
+    require('./core/blueprintEdit.cjs').apply(need(), validBlueprint(bp), Array.isArray(approved) ? approved.map(String) : [], setupLib(), planner);
+    return plannerState();
+  },
   'blueprint.templates': () => require('./core/storySetup.cjs').loadUser(app.getPath('userData')),
   'blueprint.saveTemplate': (/** @type {any} */ item) => require('./core/storySetup.cjs').saveUser(app.getPath('userData'), item, storySetupLibrary()),
   'blueprint.deleteTemplate': (/** @type {string} */ id) => require('./core/storySetup.cjs').removeUser(app.getPath('userData'), String(id)),
@@ -1545,9 +1567,8 @@ const api = {
   // "What the AI sees" on the review step: the planner's section for both backends and the [START] block
   'blueprint.preview': (/** @type {any} */ bp) => {
     const b = require('./core/blueprint.cjs'); const lib = setupLib();
-    const r = require('./builders/schemas.cjs').Blueprint.safeParse(bp);
-    if (!r.success) throw new Error('The story setup is not complete enough to preview yet.');
-    return { claude: b.compile(r.data, lib, { audience: 'claude' }), local: b.compile(r.data, lib, { audience: 'local' }), start: b.startBlock(r.data, lib, []), seeds: b.seeds(r.data, lib) };
+    const v = validBlueprint(bp);
+    return { claude: b.compile(v, lib, { audience: 'claude' }), local: b.compile(v, lib, { audience: 'local' }), start: b.startBlock(v, lib, []), seeds: b.seeds(v, lib) };
   },
   'cast.save': (/** @type {any} */ sheet) => require('./builders/sheets.cjs').save(need(), sheet, templateLibrary()),
   'cast.delete': (/** @type {string} */ id) => require('./builders/sheets.cjs').remove(need(), id),

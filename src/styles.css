@@ -847,6 +847,10 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .setup-footer { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
 .setup-footer .grow, .setup-cards + .row .grow { flex: 1; }
 .setup-groups { margin-bottom: 10px; }
+.setup-change { display: flex; flex-direction: row; gap: 10px; align-items: flex-start; border-top: 1px solid var(--line); padding: 8px 0; }
+.setup-change > input { width: auto; margin-top: 4px; }
+.setup-change > span > span { display: block; font-size: 14px; }
+
 .setup-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
 .setup-card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; background: var(--panel); display: flex; flex-direction: column; gap: 6px; }
 .setup-card:hover { border-color: var(--accent); }

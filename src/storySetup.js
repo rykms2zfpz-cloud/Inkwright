@@ -137,6 +137,7 @@ export function debounce(/** @type {(...a: any[]) => any} */ fn, ms = 400) {
   const run = () => { t = null; const a = args; args = null; if (a) fn(...a); };
   const d = (/** @type {any[]} */ ...a) => { args = a; clearTimeout(t); t = setTimeout(run, ms); };
   d.flush = () => { clearTimeout(t); run(); };
+  d.cancel = () => { clearTimeout(t); t = null; args = null; };
   return d;
 }
 
@@ -148,6 +149,7 @@ export function summary(bp, byId) {
     ['Size', `${name(bp.length.tier) || 'Custom'}, ${(bp.length.words / 1e6).toLocaleString('en', { maximumFractionDigits: 2 })}M words`],
     ['System', name(chosen(bp, 'system', 'step.system'))],
     ['Power ladder', bp.ladder ? `${name(bp.ladder.fromTemplate?.id) || 'Custom'}: ${bp.ladder.tiers.map((/** @type {any} */ t) => t.name).join(' → ')}` : null],
+    ['Arcs', bp.arcs.map((/** @type {any} */ a) => a.name).join(' → ') || null],
     ['Universe', name(bp.universe?.fromTemplate?.id)],
     ['Ending', ENDINGS.find(([k]) => k === endingOf(bp))?.[1] || null],
     ['Characters and themes', bp.people.map((/** @type {any} */ p) => name(p.fromTemplate?.id)).filter(Boolean).join(', ') || null],
@@ -155,6 +157,12 @@ export function summary(bp, byId) {
     ['Tropes to avoid', bp.tropes.filter((/** @type {any} */ t) => t.stance === 'avoid').map((/** @type {any} */ t) => name(t.fromTemplate.id)).filter(Boolean).join(', ') || null],
   ];
   return rows.filter(([, v]) => v).map(([label, value]) => ({ label, value }));
+}
+
+/** The summary rows that differ. @param {{ label: string, value: string }[]} before @param {{ label: string, value: string }[]} after */
+export function summaryDiff(before, after) {
+  const of = (/** @type {{ label: string, value: string }[]} */ rows, /** @type {string} */ label) => rows.find(r => r.label === label)?.value || '';
+  return [...new Set([...after, ...before].map(r => r.label))].map(label => ({ label, now: of(before, label), next: of(after, label) })).filter(r => r.now !== r.next);
 }
 
 /** Step slots whose key names a Blueprint field (same list as electron/core/storySetup.cjs BP_FIELDS). */

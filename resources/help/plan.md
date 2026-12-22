@@ -25,5 +25,7 @@ A new novel can start with **Set up my story**: pick genres and a size, then a S
 
 - **Show genres** narrows the 27 genres to one group. The first genre you pick is the main one.
 - **How should it end?** on the last step tells the planner the ending tone. Grimdark starts as *Ambiguous*; for other genres it stays open until you choose.
+- **Edit story setup** (left, while planning) changes these choices later. You work on a draft; the last step lists every field of your plan that would change, now and new, and only what you tick is changed. Lines you or the planner have worked on are not ticked. **Throw this edit away** forgets the draft.
+- A novel that already has chapters can use the setup too, before **Read my novel and start planning**. What your chapters and documents say wins over it.
 
 See also: [Write](write.md), [Setting up the AI](ai-setup.md).
