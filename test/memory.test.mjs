@@ -179,3 +179,32 @@ test('the director sees the story so far through the reference blocks', async ()
   const log = blocks.find(b => b.label.startsWith('Chapter log'));
   assert.match(log.text, /Summary of arc \(1\)/);
 });
+
+// ---------- the outline reads it too (step 3.1) ----------
+
+test('chapters older than the last 40: an arc summary where it is up to date, one line per chapter where it is not', async () => {
+  const novel = novelFixture(50, 17);   // arcs of 3; the last 40 chapters are 11 to 50
+  assert.equal(memory.older(novelFixture(40, 14), 40), '', 'nothing is older: prompts stay as they were');
+  await memory.refresh(novel, { summarize: async q => `About ${q.text.match(/Chapter (\d+)/)[1]}. Things happened.` });
+  let t = memory.older(novel, 40);
+  assert.match(t, /Arc 1 – Arc 1 name \(chapters 1–3\): About 1\./);
+  assert.match(t, /Arc 4 .*\(chapters 10–12\)/, 'an arc that reaches into the last 40 is there whole');
+  assert.ok(!/Arc 5|Event of chapter/.test(t));
+  const log = novel.load('chapter-log.json', []);
+  log[1].summary = 'Something else happened. And more.';
+  novel.store('chapter-log.json', log);
+  t = memory.older(novel, 40);
+  assert.ok(!t.includes('Arc 1 –'), 'an outdated summary is not used');
+  assert.match(t, /2\. C2: Something else happened\.$/m);
+  assert.ok(t.indexOf('2. C2') < t.indexOf('Arc 2'), 'in story order');
+});
+
+test('a chapter marked explicit later: its arc summary is no longer used, and its own summary stays on this PC', async () => {
+  const guard = require('../electron/ai/guard.cjs');
+  const novel = novelFixture(50, 17);
+  await memory.refresh(novel, { summarize: async () => 'They reached the secret harbour together.' });
+  guard.setLevel(novel, 'Chapters/Chapter 002 - C2.md', 'sexual');
+  const t = memory.older(novel, 40);
+  assert.ok(!t.includes('Arc 1 –') && !t.includes('Event of chapter 2'), t);
+  assert.match(t, /1\. C1: Event of chapter 1\./);
+});

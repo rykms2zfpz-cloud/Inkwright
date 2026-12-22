@@ -4,15 +4,16 @@
 `docs/archive/SESSIONS-2026-12.md` (history, not instructions) and to the ADRs.
 
 ## Now
-- **1.7.0 is released** (22 Dec, unsigned, built by the release workflow). M0–M12, M13 items 4–5, the Story Setup
+- **1.7.1 is released** (22 Dec, unsigned, built by the release workflow). M0–M12, M13 items 4–5, the Story Setup
   Wizard, cast psychology, Voice Lab, the reference library (ADR 063) and M15 up to step 15a (ADR 061) are done.
 - **All open work is in [`PLAN-OPEN-NOTES.md`](PLAN-OPEN-NOTES.md)**, in order, with the author's answers of 22 Dec.
   **Phase 0** (clean up the notes) is done. **1.1** (keep the last words typed, ADR 064), **1.2** (age check on accepted agent text) and
   **1.3** (wait at Claude's usage limit, ADR 065) are done, and **1.4** (Electron 45.8.2, updater's `semver` patched, `renovate.json`).
   Renovate starts once the author installs its GitHub app. **1.5** (calls only from our own page, ADR 066; `app://`,
   strict page rules and Electron Fuses, ADR 067) is done. **1.6**: novels from five old versions
-  are tested automatically; the installer test in Windows Sandbox waits for the author. Release 1.7.1: ask.
+  are tested automatically; the installer test in Windows Sandbox waits for the author.
   **Phase 2**: 2.1 (blind comparison, ADR 068) is done. Next: **2.2** (the author reads about 20 pairs per question; ask for GPU time). 2.3 (filler words in the passage search) is done.
+  **Phase 3**: 3.1 (outline reads the story memory) is done. Next: 3.2.
 - **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
 
 ## Prompt for the next chat

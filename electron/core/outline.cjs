@@ -123,6 +123,17 @@ function save(novel, o) { const { status: _s, ...rest } = o; novel.store(FILE, {
 
 /** What is already written, as outline lines. @param {any[]} written */
 const writtenLines = written => (written || []).map((/** @type {any} */ e) => `${e.number}. ${e.title}: ${e.summary || ''}`);
+/** Written chapters listed one by one; older ones come from the story memory (`earlier`, ADR 039). */
+const RECENT = 40;
+/**
+ * What is already written, as prompt parts. The memory of the early chapters is the first thing to go when space is short,
+ * so nothing a prompt had before is lost to it. @param {any} input { written, earlier } @param {string} label @param {number} keep
+ * @returns {{ label: string, text: string, keep: number, cut: 'start' }[]}
+ */
+const writtenParts = (input, label, keep) => [
+  { label: 'THE CHAPTERS BEFORE THAT, IN SHORT (already written, canon):', text: String(input.earlier || ''), keep: 0.5, cut: 'start' },
+  { label, text: writtenLines(input.written).slice(-RECENT).join('\n'), keep, cut: 'start' },
+];
 
 /**
  * Level 1: the whole story. input: { plan, written, total, note }. The arcs and chapters below are kept, marked as
@@ -133,9 +144,8 @@ async function makeStory(novel, input, deps) {
   const total = count(input.total);
   if (!total) throw err('Say how many chapters the whole book has.', 'OUTLINE_LENGTH');
   deps.onStage?.('Working out the whole story');
-  const written = writtenLines(input.written);
   const prompt = fitPrompt([{ label: 'THE PLAN:', text: String(input.plan || ''), keep: 2, cut: 'end' }, biblePart(input),
-    { label: 'ALREADY WRITTEN (canon; the story goes on from here):', text: written.slice(-40).join('\n'), keep: 3, cut: 'start' },
+    ...writtenParts(input, 'ALREADY WRITTEN (canon; the story goes on from here):', 3),
     { text: input.note ? `THE AUTHOR'S WISHES: ${input.note}` : '' },
     { text: `The book has ${total} chapters. Write the summary of the whole story, from the first chapter to the last, in ${Math.min(1500, 300 + Math.round(total / 2))}–${Math.min(3000, 900 + total)} words (a long book needs more): the setup, every major turning point in order, the climax and the ending. Say who does what and why. Return JSON: {"summary": "..."}.` }], (input.budget || DEFAULT_BUDGET) - STORY_SYSTEM.length);
   const r = await deps.ask({ purpose: 'outline', system: STORY_SYSTEM, prompt, schema: STORY_SCHEMA, signal: deps.signal });
@@ -180,10 +190,9 @@ async function makeArcs(novel, input, deps) {
   if (!total) throw err('Say how many chapters the whole book has.', 'OUTLINE_LENGTH');
   deps.onStage?.('Working out the arcs');
   const own = planArcs(input.setup).filter((/** @type {any} */ a) => a.span);
-  const written = writtenLines(input.written);
   const prompt = fitPrompt([{ label: 'THE PLAN:', text: String(input.plan || ''), keep: 2, cut: 'end' }, biblePart(input),
     { label: 'THE WHOLE STORY:', text: o.story.text, keep: 6, cut: 'end' },
-    { label: 'ALREADY WRITTEN (canon):', text: written.slice(-40).join('\n'), keep: 3, cut: 'start' },
+    ...writtenParts(input, 'ALREADY WRITTEN (canon):', 3),
     { text: own.length ? `THE PLAN'S ARCS (keep these names and chapter spans):\n${own.map((/** @type {any} */ a) => `- ${a.text}`).join('\n')}` : `Split the ${total} chapters into ${Math.max(3, Math.ceil(total / 150))}–${Math.max(8, Math.ceil(total / 50))} arcs.` },
     { text: input.note ? `THE AUTHOR'S WISHES: ${input.note}` : '' },
     { text: `The arcs cover chapters 1 to ${total} in order, without gaps. For each arc give its name, its first and last chapter, and a summary of 150–600 words (a longer arc needs more; name its main events in order): where it starts, what drives it, its turns, its climax and how it ends. Together the arcs tell the whole story above. Return JSON: {"arcs": [{"name", "from", "to", "summary"}]}.` }], (input.budget || DEFAULT_BUDGET) - ARCS_SYSTEM.length);
@@ -268,7 +277,6 @@ async function generate(novel, input, deps) {
   /** @type {string[]} */
   const warnings = [];
   const parts = batches(input.setup, from, to, cur?.arcs);
-  const written = writtenLines(input.written);
   const budget = (input.budget || DEFAULT_BUDGET) - SYSTEM.length;
   for (const [i, b] of parts.entries()) {
     if (deps.signal?.aborted) throw cancelled();
@@ -289,7 +297,7 @@ async function generate(novel, input, deps) {
       { label: 'THE PLAN:', text: String(input.plan || ''), keep: 1, cut: 'end' },
       biblePart(input),
       { label: 'THE WHOLE STORY (follow it):', text: cur?.story?.text || '', keep: 5, cut: 'end' },
-      { label: 'ALREADY WRITTEN (canon; continue from here):', text: written.slice(-40).join('\n'), keep: 2, cut: 'start' },
+      ...writtenParts(input, 'ALREADY WRITTEN (canon; continue from here):', 2),
       { label: 'THE OUTLINE BEFORE THIS PART (continue it; do not repeat it):', text: before.join('\n'), keep: 3, cut: 'start' },
       { label: 'THE OUTLINE AFTER THIS PART (lead into it):', text: after.join('\n'), keep: 2, cut: 'end' },
       { text: input.note ? `THE AUTHOR'S WISHES FOR THE OUTLINE: ${input.note}` : '' },
@@ -397,5 +405,5 @@ function restore(novel) {
   return save(novel, { ...o, replaced: null });
 }
 
-module.exports = { MAX_CHAPTERS, generate, makeStory, setStory, makeArcs, editArc, removeArc, load, edit, setFollow, stale, guide, guideText, restore,
+module.exports = { RECENT, writtenParts, MAX_CHAPTERS, generate, makeStory, setStory, makeArcs, editArc, removeArc, load, edit, setFollow, stale, guide, guideText, restore,
   batches, plannedChapters, parseSpan, synopsis, fitArcs, fitPrompt, SCHEMA, CHECK_SCHEMA, FILE };

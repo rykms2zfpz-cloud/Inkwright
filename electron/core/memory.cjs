@@ -150,6 +150,30 @@ function logText(novel, log) {
   return [...lines, compressLog(rest, KEEP_FULL)].join('\n');
 }
 
+/**
+ * The chapters before the last `recent` ones, for the outline (which lists the recent ones itself): one paragraph per
+ * arc where its summary is up to date, else one line per chapter. Made from the log as Claude may see it, so it is safe
+ * for every backend. '' when nothing is older. @param {any} novel @param {number} recent
+ */
+function older(novel, recent) {
+  const safe = safeLog(novel);
+  const old = new Set(safe.slice(0, -recent));
+  if (!old.size) return '';
+  const mem = load(novel);
+  const all = arcs(novel, safe);
+  const lines = [];
+  const done = new Set();
+  for (const e of old) {
+    if (done.has(e)) continue;
+    const a = all.find(x => x.entries.includes(e)), m = a && mem.arcs[a.arc];
+    if (a?.closed && m?.summary && !m.withheld && m.hash === sha(arcInput(a))) {
+      for (const x of a.entries) done.add(x);
+      lines.push(`- Arc ${a.arc} – ${a.name} (chapters ${a.from}–${a.to}): ${m.summary}`);
+    } else lines.push(`- ${e.number}. ${e.title}: ${(e.summary || '').split(/(?<=[.!?])\s/)[0]}`);
+  }
+  return lines.join('\n');
+}
+
 /** For the app: every arc with its summary state, and the book summary. @param {any} novel */
 function view(novel) {
   const mem = load(novel);
@@ -183,4 +207,4 @@ function localSummarizer({ host, model, chat = require('../ai/providers/ollama.c
   };
 }
 
-module.exports = { load, arcs, refresh, logText, view, localSummarizer, clean, WITHHELD, ARC_WORDS, BOOK_WORDS };
+module.exports = { load, arcs, refresh, logText, older, view, localSummarizer, clean, WITHHELD, ARC_WORDS, BOOK_WORDS };

@@ -213,3 +213,33 @@ test('drift: editing a flagged chapter by hand clears its flags', () => {
   novel.store(outline.FILE, { version: 2, total: 3, chapters: [{ number: 2, title: 'Two', happens: ['a'], flags: ['Mara is 19.'] }] });
   assert.equal(outline.edit(novel, 2, { summary: 'Mara, 34, lies.' }).chapters[0].flags, undefined);
 });
+
+test('a long book: every level and the outline chat see the early chapters through the story memory, and it goes first when space is short', async () => {
+  const chat = require('../electron/core/outlineChat.cjs');
+  const written = Array.from({ length: 60 }, (_, i) => ({ number: i + 1, title: `W${i + 1}`, summary: `Written ${i + 1}.` }));
+  const earlier = '- Arc 1 – The Wreck (chapters 1–20): EARLY-MEMORY.';
+  const plan = 'PLAN-START ' + 'p'.repeat(3000);
+  const run = async (/** @type {any} */ extra) => {
+    const novel = novelFixture();
+    const seen = [];
+    const ask = async o => { seen.push(o.prompt); return /Outline chapters/.test(o.prompt) ? { chapters: [] } : { summary: 'S', arcs: [{ name: 'A', from: 1, to: 61, summary: 'x' }], reply: 'ok' }; };
+    const input = { plan, setup: {}, written, earlier, from: 61, total: 61, check: false, ...extra };
+    await outline.makeStory(novel, input, { ask, by: 'x' });
+    await outline.makeArcs(novel, input, { ask, by: 'x' });
+    await outline.generate(novel, input, { ask, by: 'x' });
+    await chat.send(novel, { target: 'story', message: 'Hi', ...input }, { ask, by: 'x' });
+    assert.equal(seen.length, 4);
+    return seen;
+  };
+  for (const p of await run({})) {
+    assert.ok(p.includes('EARLY-MEMORY') && p.includes('Written 60.') && p.includes('Written 21.') && !p.includes('Written 20.'));
+    assert.ok(p.indexOf('EARLY-MEMORY') < p.indexOf('Written 21.'), 'early before recent');
+  }
+  // a budget that fits everything except the memory: only the memory goes
+  const full = await run({ earlier: '' });
+  const budget = Math.max(...full.map(p => p.length)) + 2100;
+  for (const p of await run({ earlier: `${'m'.repeat(9000)} EARLY-END`, budget })) {
+    assert.ok(p.includes(plan) && p.includes('Written 21.'), 'nothing else was shortened');
+    assert.ok(!p.includes('m'.repeat(3000)));
+  }
+});

@@ -103,6 +103,10 @@ function outlineCanon(n, plan, via) {
   const ctx = Number(settings.get().numCtx) || 16384;
   return { bible: docs.join('\n\n'), budget: via === 'claude' ? 400000 : Math.max(12000, (ctx - 6000 - 400) * 3) };
 }
+/** What is already written, for the outline: the log as Claude may see it, and the early chapters from the story memory. @param {any} n */
+function outlineWritten(n) {
+  return { written: require('./core/summary.cjs').forClaude(n, n.load('chapter-log.json', []) || []), earlier: require('./core/memory.cjs').older(n, require('./core/outline.cjs').RECENT) };
+}
 /** The Studio Inkwright started, so it closes only that one. @type {import('child_process').ChildProcess | null} */
 let studioChild = null;
 /** The character linked to Studio's Choices panel (14b). @type {ReturnType<typeof import('./studio/link.cjs').createLink> | null} */
@@ -1273,11 +1277,10 @@ const api = {
     const setup = n.load('setup.json', null);
     const plan = outlinePlan(n, setup);
     if (!plan.trim()) throw new Error('Plan the novel first (or add a Story Bible.md): the outline grows from the plan.');
-    const written = require('./core/summary.cjs').forClaude(n, n.load('chapter-log.json', []) || []);
     const via = o.by === 'claude' ? 'claude' : 'local';
     const ask = async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: 'outline' }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.8, maxTokens: 6000,
       signal: q.signal, onStage: m => job.setStage(m), via, ...(via === 'local' ? { model: o.by } : {}) })).value;
-    const input = { plan, setup, written, from: n.chapters().length + 1, total: o.total, note: o.note, ...(o.arc != null ? { arc: o.arc } : {}), ...outlineCanon(n, plan, via) };
+    const input = { plan, setup, ...outlineWritten(n), from: n.chapters().length + 1, total: o.total, note: o.note, ...(o.arc != null ? { arc: o.arc } : {}), ...outlineCanon(n, plan, via) };
     const deps = { ask, by: o.by, signal: job.signal, onStage: (/** @type {string} */ m) => { job.setStage(m); } };
     if (o.level === 'story') { job.result = await ol.makeStory(n, input, deps); job.setStage('The whole story is worked out. Check it, then work out the arcs.'); }
     else if (o.level === 'arcs') { job.result = await ol.makeArcs(n, input, deps); job.setStage(`${job.result.arcs.length} arcs worked out. Check them, then work out the chapters.`); }
@@ -1292,7 +1295,7 @@ const api = {
     job.setStage(via === 'claude' ? 'Claude is thinking it over' : `${o.by} is thinking it over`);
     const ask = async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: 'outline' }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.7, maxTokens: 6000,
       signal: q.signal, onStage: m => job.setStage(m), via, ...(via === 'local' ? { model: o.by } : {}) })).value;
-    const thread = await require('./core/outlineChat.cjs').send(n, { target: o.target, message: o.message, plan, ...outlineCanon(n, plan, via) }, { ask, by: o.by, signal: job.signal });
+    const thread = await require('./core/outlineChat.cjs').send(n, { target: o.target, message: o.message, plan, ...outlineWritten(n), ...outlineCanon(n, plan, via) }, { ask, by: o.by, signal: job.signal });
     job.result = { target: o.target, thread };
     job.setStage('Answered.');
   }).snapshot(),
