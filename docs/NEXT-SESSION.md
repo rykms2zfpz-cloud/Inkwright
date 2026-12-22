@@ -1,4 +1,4 @@
-# Next session: M15 step 15 (every race part in Studio) and 15a (asset registry, own skeletons, retargeted idles, ADR 061) done. 1.5.0 released 17 Dec. (updated 2026-12-22)
+# Next session: M15 step 15 (every race part in Studio) and 15a (asset registry, own skeletons, retargeted idles, ADR 061) done. 1.6.0 released 22 Dec. (updated 2026-12-22)
 
 ## Now (2026-12-22): a break from Studio, usability first (author)
 - **Reference library, parts 1 and 2 done** (ADR 063): `electron/library/`, view *Reference books* (`src/views/References.jsx`).
@@ -11,7 +11,7 @@
 - **Scene labels tried, not built** (ADR 063): no better passages than word search (blind grade 1.02 against 1.00 of 3).
 - Open: the author's own blind verdict on ideas with and without notes.
 - **Menu grouped** (`NAV_GROUPS` in `src/App.jsx`): Planning, Writing, Publishing; Library and Reference books stay on top. Help, Settings and the theme stay in place when the views scroll.
-- **1.6.0 prepared, not released** (22 Dec): version and What's new. Built on the author's PC and 43 app tests passed against the built program. To release (ask first): tag `v1.6.0`, sign `latest.yml` (ADR 034), publish the draft.
+- **Released 1.6.0** (22 Dec, tag `v1.6.0`, built by the release workflow, unsigned; no update key exists yet, ADR 034). The draft's app was compared with the tag and passed 20 app tests before publishing. Not tested by us: the installer over an installed 1.5.0.
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
