@@ -104,3 +104,10 @@ test('text from an explicit chapter pasted into the description is stopped by th
     await assert.rejects(() => describe.describe(SHEET, text, lib, { by: 'claude', ask: async q => (await replay.once({ ...q, guard: { purpose: q.purpose } })).value }), e => e.code === 'CLAUDE_BLOCKED');
   } finally { guard.setSource(() => new guard.Firewall()); }
 });
+
+test('every field has to be answered, with null for "not said": a local model skips optional ones (22 Dec, qwen3:14b gave only the race)', () => {
+  const { SCHEMA, SYSTEM } = require('../electron/builders/describe.cjs');
+  assert.deepEqual([...SCHEMA.required].sort(), Object.keys(SCHEMA.properties).sort());
+  for (const [k, v] of Object.entries(SCHEMA.properties)) assert.ok(v.type === 'array' || v.anyOf?.some(x => x.type === 'null'), k);
+  assert.match(SYSTEM, /null/);
+});
