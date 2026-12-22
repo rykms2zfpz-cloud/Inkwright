@@ -1597,6 +1597,18 @@ const api = {
   },
   'powers.start': (/** @type {any} */ o) => require('./builders/powers.cjs').start(need(), { ids: (Array.isArray(o?.ids) ? o.ids : []).map(String), ladder: o?.ladder ? String(o.ladder) : undefined, replace: o?.replace === true }, templateLibrary()),
   'powers.save': (/** @type {any} */ system) => require('./builders/powers.cjs').save(need(), system),
+  // The novel's universe (M16, ADR 078)
+  'world.state': () => {
+    const lib = templateLibrary(), n = need(), bp = require('./core/blueprint.cjs').load(n).blueprint, pick = (/** @type {Map<string, any>} */ m, /** @type {(x: any) => string} */ more) => [...m.values()].map(x => ({ id: x.id, name: x.name, description: x.description, more: more(x) }));
+    return { ...require('./world/store.cjs').list(n), laws: [...lib.laws.values()], celestial: [...lib.celestial.values()],
+      cosmologies: pick(lib.cosmologies, c => c.layers.map((/** @type {any} */ l) => l.name).join(' · ')), presets: pick(lib.lawPresets, p => p.laws.map((/** @type {string} */ l) => lib.laws.get(l).name).join(' · ')),
+      suggested: setupLib()?.byId.get(bp?.universe?.fromTemplate?.id)?.links?.cosmologies?.[0] || '' };
+  },
+  'world.start': (/** @type {any} */ o) => require('./world/store.cjs').start(need(), { cosmology: String(o?.cosmology), preset: String(o?.preset), world: String(o?.world || '') }, templateLibrary()),
+  'world.add': (/** @type {any} */ o) => { const W = require('./world/store.cjs'), n = need(); const node = W.add(n, { parent: String(o?.parent), scale: String(o?.scale), name: String(o?.name || ''), ...(o?.template ? { template: String(o.template) } : {}) }); return { node, ...W.list(n) }; },
+  'world.save': (/** @type {any} */ node) => require('./world/store.cjs').save(need(), node, templateLibrary()),
+  'world.remove': (/** @type {string} */ id) => { const W = require('./world/store.cjs'), n = need(); W.remove(n, String(id)); return W.list(n); },
+  'world.laws': (/** @type {string} */ id) => { const W = require('./world/store.cjs'); return W.lawsAt(W.list(need()).nodes, String(id), templateLibrary()); },
   // The novel's skill library (M14 item 10, ADR 075)
   'skills.library': () => require('./builders/skills.cjs').library(need(), templateLibrary()),
   'skills.save': (/** @type {any} */ skill) => require('./builders/skills.cjs').save(need(), skill, templateLibrary()),

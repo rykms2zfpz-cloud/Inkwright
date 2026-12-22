@@ -46,7 +46,7 @@ start-up JS 305 of 600 kB. CI on PR #156 is green (Ubuntu, Windows, E2E). No ope
 | D8 | An invented LitRPG. |
 | 0.3 | Yes, delete the merged branches. |
 
-Still open: D7 (blocks nothing), D10 (chimera integration; by hand per chapter until answered), D11 (before Phase 5), D12 (before Phase 6).
+Still open: D7 (blocks nothing), D11 (before Phase 5). Answered 22 Dec: D10 (chimera integration stays by hand per chapter), D12 (one star system, shortened distances with a switch to real ones).
 
 Ask the first group before Phase 0. Ask the others only when their phase starts.
 
@@ -200,6 +200,7 @@ M13 items 6–7 waited for choices in Studio (14b). That was finished on 20 Dec,
 Comes before Phase 5, except for the parts that need Studio. Large. Start each milestone with a short plan the author approves, after D12.
 
 - [ ] **6.1 M16** items 19–23: world tree, space views, planet generator, region maps and Azgaar import, population.
+  Plan and folder approved 22 Dec, in this order: ✓ world tree with laws (ADR 078); planet generator; globe, star system and galaxy views; region maps and Azgaar; peoples, towns and states.
 - [ ] **6.2 M17** items 24–26: relationship graph, main character's path, hooks and canon places.
 - [ ] **6.3 M18** items 29–30: offline interactive map, printable maps. Items 27–28 (character files, turntable) need Phase 5.
 - [ ] **6.4 M16a**: the universe in Studio. Needs 6.1 and Phase 5.

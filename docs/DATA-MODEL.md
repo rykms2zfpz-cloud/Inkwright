@@ -70,7 +70,9 @@ The story starts her weaker than a human and lets her grow into the body.
 ## World node (`.margin/inkwright/world/<id>.json`)
 
 `id`, `parent`, `scale`, `name`, `seed`, `generator` (`planet@1`), `template`, `laws[]` (overrides), `edits[]`
-(`{ path, value }`), `canon`, `codexId`, `notes`. See `UNIVERSE-GENERATOR.md`.
+(`{ path, value }`), `canon`, `codexId`, `notes`; and since ADR 078 `without[]` (the parent's laws that don't hold here), `params`
+(`"seasons.tiltDeg": 40`), `kind` and `inhabitants[]` of a plane, `links[]` (`{ to, via, twoWay }`) and `order` among its siblings.
+See `UNIVERSE-GENERATOR.md`.
 
 ## Last export to the Story Bible (`.margin/inkwright/builder-base/story-bible.json`, ADR 076)
 `{ schemaVersion, blocks: { "<key>": { section, text } } }`: each block as it was last exported, by key (`powers`, `races`, `skills`,

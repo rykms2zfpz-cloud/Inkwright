@@ -9,6 +9,7 @@ const Roadmap = lazy(() => import('./views/Roadmap.jsx'));
 const StoryOutline = lazy(() => import('./views/StoryOutline.jsx'));
 const Cast = lazy(() => import('./views/Cast.jsx'));
 const Powers = lazy(() => import('./views/Powers.jsx'));
+const World = lazy(() => import('./views/World.jsx'));
 const StyleLab = lazy(() => import('./views/StyleLab.jsx'));
 const Notes = lazy(() => import('./views/Notes.jsx'));
 const Publish = lazy(() => import('./views/Publish.jsx'));
@@ -33,7 +34,7 @@ import { focusKey } from './focus.js';
 
 /** The views of an open novel, in the order the work happens. */
 const NAV_GROUPS = [
-  { title: 'Planning', views: [['plan', 'Plan', '✎'], ['outline', 'Story outline', '☰'], ['cast', 'Cast', '♙'], ['powers', 'Power system', '✦'], ['roadmap', 'Roadmap', '⟿'], ['graph', 'Story graph', '✺']] },
+  { title: 'Planning', views: [['plan', 'Plan', '✎'], ['outline', 'Story outline', '☰'], ['cast', 'Cast', '♙'], ['powers', 'Power system', '✦'], ['world', 'Universe', '◎'], ['roadmap', 'Roadmap', '⟿'], ['graph', 'Story graph', '✺']] },
   { title: 'Writing', views: [['write', 'Write', '¶'], ['style', 'Style & voice', '♪'], ['notes', 'Notes desk', '✉']] },
   { title: 'Publishing', views: [['images', 'Images', '◩'], ['book', 'Book', '❒'], ['publish', 'Publish', '⇪']] },
 ];
@@ -289,6 +290,7 @@ export default function App() {
         {novel && view === 'outline' && <StoryOutline ctx={ctx} />}
         {novel && view === 'cast' && <Cast ctx={ctx} />}
         {novel && view === 'powers' && <Powers ctx={ctx} />}
+        {novel && view === 'world' && <World ctx={ctx} />}
         {novel && view === 'graph' && <Graph ctx={ctx} />}
         {novel && view === 'style' && <StyleLab ctx={ctx} />}
         {novel && view === 'notes' && <Notes ctx={ctx} />}
