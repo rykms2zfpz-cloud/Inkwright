@@ -1609,6 +1609,18 @@ const api = {
   'world.save': (/** @type {any} */ node) => require('./world/store.cjs').save(need(), node, templateLibrary()),
   'world.remove': (/** @type {string} */ id) => { const W = require('./world/store.cjs'), n = need(); W.remove(n, String(id)); return W.list(n); },
   'world.laws': (/** @type {string} */ id) => { const W = require('./world/store.cjs'); return W.lawsAt(W.list(need()).nodes, String(id), templateLibrary()); },
+  // One planet from its seed (ADR 079): made in a worker, never stored
+  'world.planet': async (/** @type {string} */ id) => {
+    const W = require('./world/store.cjs'), P = require('./world/planet.cjs'), lib = templateLibrary(), { nodes } = W.list(need());
+    const node = nodes.find(n => n.id === id), type = lib.celestial.get(node?.template);
+    if (!node || node.scale !== 'body') throw new Error('This place is no longer there.');
+    const input = P.inputOf(node, W.lawsAt(nodes, id, lib).laws, lib);
+    if (!input) return { planet: null, why: `${type?.name || 'This'} has no ground to make a map of.` };
+    const planet = await require('./world/planets.cjs').planet(node.generator, input), s = P.summary(planet, input.biomes);
+    const { biomes, ...rest } = input;
+    return { planet, input: rest, biomes: biomes.map(b => ({ id: b.id, name: b.name, description: b.description, colour: b.colour })), density: lib.energyDensity.map((/** @type {any} */ d) => ({ name: d.name, value: d.value })), disc: type?.params.shape === 'disc',
+      summary: { water: s.water, biomes: s.biomes.map(b => ({ ...b, name: lib.biomes.get(b.id).name })) } };
+  },
   // The novel's skill library (M14 item 10, ADR 075)
   'skills.library': () => require('./builders/skills.cjs').library(need(), templateLibrary()),
   'skills.save': (/** @type {any} */ skill) => require('./builders/skills.cjs').save(need(), skill, templateLibrary()),

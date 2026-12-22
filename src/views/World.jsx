@@ -3,6 +3,7 @@ import { call } from '../api.js';
 import { onFlush } from '../flush.js';
 import { inside, rows, scaleName, SCALES, TYPES } from '../world.js';
 const PlaneMap = lazy(() => import('../components/PlaneMap.jsx'));
+const PlanetMap = lazy(() => import('../components/PlanetMap.jsx'));
 
 /**
  * The novel's universe (Builders M16, ADR 078): a tree of places from the whole universe down to one tower, with the
@@ -48,7 +49,7 @@ export default function World({ ctx }) {
     clearTimeout(timer.current); pending.current = null; setSaved(true);
     call('world.remove', node.id).then(r => { show(r); setSel(r.nodes.some((/** @type {any} */ n) => n.id === node.parent) ? node.parent : r.nodes[0]?.id || ''); setTab('about'); }).catch(e => notify(e.message, 'error'));
   };
-  const tabs = [['about', 'About'], ['laws', 'Laws'], ...(node?.scale === 'universe' ? [['planes', 'Picture']] : [])];
+  const tabs = [['about', 'About'], ['laws', 'Laws'], ...(node?.scale === 'universe' ? [['planes', 'Picture']] : []), ...(node?.scale === 'body' ? [['map', 'Map']] : [])];
   return (
     <div className="page world" data-tour="world">
       <header className="page-head"><h2>Universe</h2>{node && <span className="muted small" role="status">{saved ? 'Saved' : 'Saving…'}</span>}</header>
@@ -70,6 +71,7 @@ export default function World({ ctx }) {
             <div className="cast-panel" role="tabpanel" id="world-panel" aria-labelledby={`world-tab-${tab}`}>
               {tab === 'laws' ? <Laws key={node.id} st={st} node={node} stamp={stamp} change={change} notify={notify} />
                 : tab === 'planes' ? <Suspense fallback={<p className="muted">Loading…</p>}><PlaneMap nodes={st.nodes} universe={node.id} onOpen={open} /></Suspense>
+                : tab === 'map' ? <Suspense fallback={<p className="muted">Loading…</p>}><PlanetMap key={node.id} node={node} stamp={stamp} change={change} notify={notify} /></Suspense>
                 : <About key={node.id} st={st} node={node} change={change} onAdd={add} onOpen={open} onRemove={remove} />}
             </div>
           </section>}
