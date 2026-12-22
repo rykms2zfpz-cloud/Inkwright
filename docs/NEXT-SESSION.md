@@ -22,7 +22,8 @@
   are done. 4.5: Export to Story Bible with a review per line (ADR 076; D9 answered: numbered headings), and the "To fill"
   lines with checklist and brainstorm (ADR 077) are done. **Phase 4 is finished.**
   **Phase 6** (approved 22 Dec; D10: by hand; D12: one star system, shortened distances with a switch): 6.1 in five parts. Done: 1, the world
-  tree with laws (ADR 078, Universe page), and 2, the planet generator with its map (ADR 079). Next: 3, globe, star system and galaxy.
+  tree with laws (ADR 078, Universe page), and 2, the planet generator with its map (ADR 079), and 3, globe, star system
+  and galaxy (ADR 080). Next: 4, region maps and the Azgaar import.
 - **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
 
 ## Prompt for the next chat

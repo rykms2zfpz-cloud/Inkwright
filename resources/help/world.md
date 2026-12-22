@@ -16,13 +16,19 @@ The list on the left shows every place inside the one it belongs to. Click one t
 A place has the laws of the place it is in. On the **Laws** tab you can switch one off, add one or change its numbers, such as the gravity or the hours in a day. That holds there and in everything inside. Two laws that can't both be true, such as low and high gravity, replace each other.
 
 ## Map of a planet
-Open a planet or moon and choose **Map**. Inkwright makes it from the planet's own seed: continents, mountains, climate, rivers and landscapes. The same planet comes back every time.
+Open a planet or moon and choose **Map**. You see a globe: drag to turn it, scroll to come closer, or choose **Flat map**. Inkwright makes it from the planet's own seed: continents, mountains, climate, rivers and landscapes. The same planet comes back every time.
 
 - **Show** switches between landscapes, heights, warmth, rain, magic and plates.
 - Click the map to see what is there.
 - The sliders change the share of water, the number of plates, the warmth and the rain. ↺ goes back to the planet's own value.
 - **Another planet** keeps your settings and makes a different one.
 - The type and the laws count too: a desert world is dry, the tilt of the axis changes the climate near the poles, and ley lines show in the layer **Magic**.
+
+## Star systems and galaxies
+- **Orbits** of a star system shows its planets. Yours stand where they fit; the others are ideas from the seed. **Keep this planet** makes one yours.
+- Distances and sizes are shortened so that you see everything. Tick **Real distances and sizes** to see how empty space is.
+- Add a galaxy inside a plane, and star systems inside it: **Picture** shows them in the galaxy.
+- Click a place in a picture to go in; **↑ Out to …** goes back.
 
 ## Picture
 Open the universe itself and choose **Picture** to see its planes and the ways between them. Click one to open it.
