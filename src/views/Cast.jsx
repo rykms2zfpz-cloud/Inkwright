@@ -5,6 +5,7 @@ import CastStudio from '../components/CastStudio.jsx';
 import CastModels from '../components/CastModels.jsx';
 import CastDescribe from '../components/CastDescribe.jsx';
 import CastImport from '../components/CastImport.jsx';
+import CastSkills from '../components/CastSkills.jsx';
 import { applyChanges } from '../castDescribe.js';
 import { assignRegion, baseIndex, isChimera, setChimera, sourceOf, STAT_REGIONS } from '../castRegions.js';
 
@@ -299,12 +300,7 @@ function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters, ct
     return <TraitPicker lib={lib} on={on} toggle={toggle} />;
   }
   if (tab === 'psychology') return <CastPsych d={d} edit={edit} lib={lib.psychology} ctx={ctx} saved={saved} />;
-  if (tab === 'skills') return (
-    <div className="cast-form">
-      {(d.skills || []).length ? <ul>{d.skills.map((s, i) => <li key={i}>{s.skill} <span className="muted small">· {s.status}{s.fromChapter != null ? ` from chapter ${s.fromChapter}` : ''}</span></li>)}</ul>
-        : <p className="muted small">No skills yet. Skills and skill trees come with the power systems.</p>}
-    </div>
-  );
+  if (tab === 'skills') return <CastSkills d={d} edit={edit} ctx={ctx} chapters={chapters} />;
   if (tab === 'relations') {
     const others = list.filter(s => s.id !== d.id);
     const rel = d.relations || [];
