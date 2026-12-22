@@ -12,6 +12,7 @@
 // lines (no tables), AO3 monospaced text, and a narrated variant for an audiobook script.
 
 const KINDS = ['status', 'skill', 'item', 'quest', 'notice'];
+/** @type {Record<string, string>} */
 const NAMES = { status: 'Status window', skill: 'Skill', item: 'Item', quest: 'Quest', notice: 'Notice' };
 
 /** @typedef {{ label: string, value: string } | { text: string } | { divider: true }} Row */
@@ -41,6 +42,21 @@ function parse(body, info) {
     else rows.push({ text: l });
   }
   return { kind, title, rows };
+}
+
+/**
+ * The stat blocks of a chapter, and the chapter without them. @param {string} md
+ * @returns {{ blocks: (Block & { body: string })[], rest: string }}
+ */
+function split(md) {
+  /** @type {(Block & { body: string })[]} */
+  const blocks = [];
+  const rest = String(md || '').replace(/\r\n?/g, '\n').replace(/^[ \t]*```[ \t]*(\S+)[ \t]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gm, (all, info, body) => {
+    if (!kindOf(info)) return all;
+    blocks.push({ ...parse(body, info), body });
+    return '';
+  });
+  return { blocks, rest };
 }
 
 /** @param {string} s */
@@ -127,4 +143,4 @@ function template(kind) {
   return '```stat-' + (KINDS.includes(kind) ? kind : 'status') + '\n' + t + '\n```';
 }
 
-module.exports = { KINDS, NAMES, kindOf, parse, render, aside, table, plain, narrate, narrateMarkdown, template };
+module.exports = { KINDS, NAMES, kindOf, parse, split, render, aside, table, plain, narrate, narrateMarkdown, template };

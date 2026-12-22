@@ -22,5 +22,7 @@ an audiobook. Until now System windows were box-drawing lines or plain ``` fence
 - Old System windows (box lines, fences without `stat`) render as before.
 
 ## Consequences
-- Stat arithmetic checks (item 9) can later read the same parsed rows.
+- Stat arithmetic checks (item 9) read the same parsed rows (step 3.2, 22 Dec 2026): `a + b = c`, `a → b (+c)` and `c (a + b)` must add
+  up, and the numbers are compared with the ledger of the character in the `Name:` row (else the main character). Skill, item and quest
+  blocks are not compared with a character. Experience may start again at a new level. Every other layout is ignored.
 - A custom node view with form fields is not needed now; it can come later on the same file format.

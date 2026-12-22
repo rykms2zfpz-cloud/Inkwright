@@ -56,6 +56,9 @@ a name that is almost right ("Firebolt" instead of "Fire Bolt"), and days out of
 
 - Changes to the ledger (someone gains a level, loses gold, dies) wait in the box until you **Approve** or **Reject**
   them. Each shows the sentence from the chapter that proves it.
+- **Stat blocks** are read row by row. `Gold: 120 + 30 = 160`, `Strength: 12 → 15 (+2)` and `Agility: 15 (12 + 2)` are flagged
+  because the sum is wrong. The numbers are compared with the ledger of the character in the block's `Name:` row, or of your main
+  character when there is none. A row written in another way is left alone.
 - **Check the open chapter** runs the checks on the chapter you are reading. Tick "flashback" for a chapter set in
   the past, so the day order is not checked.
 - **Characters and things** lists everyone the ledger knows, with their status and numbers. **Main** marks your
