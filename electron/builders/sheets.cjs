@@ -236,9 +236,12 @@ function ledgerAt(novel, sheet, chapter) {
   return { ledger: out, ...(integration !== undefined ? { integration } : {}) };
 }
 
+/** The rank's name in the novel's power system (the sheet keeps its id). @param {any} novel @param {any} sheet */
+const rankName = (novel, sheet) => (sheet.rank ? require('./powers.cjs').get(novel).system?.ranks.find((/** @type {any} */ r) => r.id === sheet.rank)?.name || sheet.rank : undefined);
+
 /** The resolved stats as a stat-status block (ADR 042), fenced. @param {any} sheet @param {Record<string, number>} values @param {any} lib */
-function statusBlock(sheet, values, lib) {
-  const extra = [`Race: ${raceLabel(sheet, lib)}`, ...(sheet.rank ? [`Rank: ${sheet.rank}`] : [])];
+function statusBlock(sheet, values, lib, rank = sheet.rank) {
+  const extra = [`Race: ${raceLabel(sheet, lib)}`, ...(sheet.rank ? [`Rank: ${rank}`] : [])];
   return `\`\`\`stat-status\n${stats.statBlock(sheet.name, values, extra)}\n\`\`\``;
 }
 
@@ -251,7 +254,7 @@ function resolve(novel, id, chapter, lib) {
   if (!sheet) throw err(`There is no character with the id "${id}".`, 'CAST_NONE');
   const at = ledgerAt(novel, sheet, chapter);
   const r = stats.resolve(sheet, lib, at);
-  return { ...r, chapter, block: statusBlock(sheet, r.stats, lib) };
+  return { ...r, chapter, block: statusBlock(sheet, r.stats, lib, rankName(novel, sheet)) };
 }
 
 /**
@@ -263,7 +266,7 @@ function preview(novel, input, chapter, lib) {
   if (!r.success) throw err(`This character can't be shown yet: ${problem(r.error)}.`, 'CAST_INVALID');
   const sheet = /** @type {any} */ (r.data);
   const out = stats.resolve(sheet, lib, ledgerAt(novel, sheet, chapter));
-  return { ...out, chapter, block: statusBlock(sheet, out.stats, lib) };
+  return { ...out, chapter, block: statusBlock(sheet, out.stats, lib, rankName(novel, sheet)) };
 }
 
 /** An id for a new character, from its name, that no other sheet has. @param {any} novel @param {string} name */

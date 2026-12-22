@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
 
-const KIND_LABEL = { arithmetic: 'Numbers', rule: 'Rule', window: 'Status window', name: 'Spelling', timeline: 'Timeline', dead: 'Dead character', absent: 'Absent character', evidence: 'Quote' };
+const KIND_LABEL = { arithmetic: 'Numbers', rule: 'Rule', window: 'Status window', name: 'Spelling', timeline: 'Timeline', dead: 'Dead character', absent: 'Absent character', evidence: 'Quote', skill: 'Skill' };
 const show = v => v === null || v === undefined || v === '' ? '—' : String(v);
 
 /**

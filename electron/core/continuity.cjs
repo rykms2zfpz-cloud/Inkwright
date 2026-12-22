@@ -172,10 +172,10 @@ function blockStats(b) {
 
 /**
  * Deterministic checks of one chapter against the ledger. Pending diffs for this chapter count as the expected state.
- * @param {any} s @param {{ chapter: number, text: string, flashback?: boolean }} o
+ * @param {any} s @param {{ chapter: number, text: string, flashback?: boolean, skills?: { skill: string, owner: string, names: string[], from: number, until: number }[] }} o
  * @returns {{ kind: string, severity: 'error'|'warn', message: string, entityId?: string, quote?: string, found?: string, canonical?: string }[]}
  */
-function validate(s, { chapter, text, flashback = false }) {
+function validate(s, { chapter, text, flashback = false, skills = [] }) {
   /** @type {any[]} */
   const issues = [];
   const t = String(text || '');
@@ -262,7 +262,42 @@ function validate(s, { chapter, text, flashback = false }) {
       break;
     }
   }
+
+  // 6. a skill used before the character has it, or after they lost it (chapter ranges on the sheet, ADR 075)
+  if (!flashback) issues.push(...skillIssues(s, chapter, t, skills));
   return issues;
+}
+
+/** Wanting, fearing or lacking a skill is not using it. */
+const NOT_YET = /\b(will|would|could|someday|one day|not yet|never|without|wish(?:ed|es)?|want(?:ed|s)?|hope[ds]?|if only|learn(?:ed|s|ing)? (?:to|of|about)|heard of|teach|taught|lost)\b/i;
+
+/**
+ * Names a skill in a paragraph with its owner, outside its chapters. For the main character the paragraph need not name
+ * them (first person), unless it names someone who does have the skill by now. One issue per skill and owner.
+ * @param {any} s @param {number} chapter @param {string} text
+ * @param {{ skill: string, owner: string, names: string[], from: number, until: number }[]} skills
+ */
+function skillIssues(s, chapter, text, skills) {
+  /** @type {any[]} */
+  const out = [];
+  const word = (/** @type {string[]} */ xs) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${xs.filter(x => x.length >= 2).map(esc).join('|')})(?![\\p{L}\\p{N}])`, 'u');
+  for (const k of skills) {
+    if ((k.from <= chapter && k.until >= chapter) || !k.names.some(n => n.length >= 2)) continue;
+    const rx = word([k.skill]), who = word(k.names), single = !/\s/.test(k.skill.trim());
+    if (!rx.test(text)) continue;
+    const able = skills.filter(x => x.skill === k.skill && x !== k && x.from <= chapter && x.until >= chapter);
+    const isMain = !!s.main && resolve(s, k.owner)?.id === s.main;
+    const hit = text.split(/\n+/).filter(p => (who.test(p) || isMain) && !able.some(x => word(x.names).test(p))).flatMap(p => p.split(/(?<=[.!?])\s+/)).find(sentence => {
+      const m = rx.exec(sentence);
+      // one common word at the start of a sentence ("Dash across!") is only a skill when it stands in brackets
+      return !!m && !MEMORY.test(sentence) && !NOT_YET.test(sentence) && !(single && !/[[(]\s*$/.test(sentence.slice(0, m.index)) && /^[^\p{L}\p{N}]*$/u.test(sentence.slice(0, m.index)));
+    });
+    if (!hit) continue;
+    const id = resolve(s, k.owner)?.id;
+    out.push({ kind: 'skill', severity: 'warn', quote: hit.trim(), ...(id ? { entityId: id } : {}),
+      message: chapter < k.from ? `${k.owner} seems to use ${k.skill} here, but gets it in chapter ${k.from} (Cast, Skills).` : `${k.owner} seems to use ${k.skill} here, but has it only until chapter ${k.until} (Cast, Skills).` });
+  }
+  return out;
 }
 
 /**
@@ -275,7 +310,10 @@ function afterChapter(novel, { number, text, reported = [], flashback = false })
   const diffs = propose(s, number, reported, text);
   const day = dayOf(text);
   if (day !== null && !flashback) s.days[String(number)] = day;
-  const issues = validate(s, { chapter: number, text, flashback });
+  /** @type {any[]} */
+  let skills = [];
+  try { skills = require('../builders/skillAdvice.cjs').timed(novel); } catch (e) { console.warn('[inkwright] the skill check was skipped:', /** @type {any} */ (e).code || 'error'); }   // the other checks still run
+  const issues = validate(s, { chapter: number, text, flashback, skills });
   s.issues = { ...(s.issues || {}), [String(number)]: issues };
   save(novel, s);
   return { diffs, issues };

@@ -55,7 +55,7 @@ function library(novel, lib) {
   skills.sort((a, b) => Number(order.get(a.rank) ?? 999) - Number(order.get(b.rank) ?? 999) || a.name.localeCompare(b.name));
   return {
     system: system ? system.name || 'Your power system' : null, problem: broken || mine.problem, locked: mine.locked, ranks,
-    affinities: (system?.affinities || []).map((/** @type {any} */ a) => ({ id: a.id, name: a.name })), types: system?.skillTypes?.length ? system.skillTypes : ['skill'], skills,
+    affinities: (system?.affinities || []).map((/** @type {any} */ a) => ({ id: a.id, name: a.name, opposes: a.opposes })), types: system?.skillTypes?.length ? system.skillTypes : ['skill'], skills,
   };
 }
 

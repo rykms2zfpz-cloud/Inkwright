@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { call } from '../api.js';
+import { clashes } from '../skillRules.js';
+import SkillAdvice from './SkillAdvice.jsx';
 import SkillTimeline from './SkillTimeline.jsx';
 const SkillTree = lazy(() => import('./SkillTree.jsx'));
 
@@ -17,9 +19,11 @@ export default function CastSkills({ d, edit, ctx, chapters }) {
   const [lib, setLib] = useState(/** @type {any} */ (null));
   const [form, setForm] = useState(/** @type {any} */ (null));   // the own skill being made or changed
   const [show, setShow] = useState('list');
+  const [advice, setAdvice] = useState(false);
   const load = () => call('skills.library').then(setLib).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const byId = useMemo(() => new Map((lib?.skills || []).map((/** @type {any} */ k) => [k.id, k])), [lib]);
+  const wrongs = useMemo(() => (lib ? clashes(d, lib) : []), [d, lib]);
   if (!lib) return <p className="muted">Loading…</p>;
   const mine = d.skills || [];
   const set = (/** @type {number} */ i, /** @type {any} */ patch) => edit({ skills: mine.map((/** @type {any} */ s, /** @type {number} */ j) => (j === i ? { ...s, ...patch } : s)) });
@@ -38,6 +42,12 @@ export default function CastSkills({ d, edit, ctx, chapters }) {
     <div className="cast-skills">
       {lib.problem && <p className="warn small">{lib.problem}</p>}
       {!lib.system && <p className="muted small">Ready-made skills come with a power system. <button className="link" onClick={() => setView('powers')}>Choose one</button>, or add skills of your own.</p>}
+      {lib.ranks.length > 0 && <div className="row wrap skill-place">
+        <label>Rank now<select value={d.rank || ''} onChange={e => edit({ rank: e.target.value || undefined })}><option value="">Not set</option>{lib.ranks.map((/** @type {any} */ r) => <option key={r.id} value={r.id}>{r.name || 'Unnamed'}</option>)}
+          {d.rank && !lib.ranks.some((/** @type {any} */ r) => r.id === d.rank) && <option value={d.rank}>{d.rank} (not on your ladder)</option>}</select></label>
+        <details><summary>Affinities: {(d.affinities || []).map((/** @type {string} */ a) => lib.affinities.find((/** @type {any} */ x) => x.id === a)?.name || a).join(', ') || 'none chosen'}</summary>
+          <div className="cast-chips" role="group" aria-label="Affinities">{lib.affinities.map((/** @type {any} */ a) => { const on = (d.affinities || []).includes(a.id); return <button key={a.id} className={`chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => edit({ affinities: on ? d.affinities.filter((/** @type {string} */ x) => x !== a.id) : [...(d.affinities || []), a.id] })}>{a.name || 'Unnamed'}</button>; })}</div></details>
+      </div>}
       <div className="seg" role="group" aria-label="Show skills as">{[['list', 'List'], ['tree', 'Tree'], ['timeline', 'Timeline']].map(([id, label]) => <button key={id} className={show === id ? 'on' : ''} aria-pressed={show === id} onClick={() => setShow(id)}>{label}</button>)}</div>
       {show === 'tree' && <Suspense fallback={<p className="muted">Loading…</p>}><SkillTree lib={lib} mine={mine} labels={LABELS} rank={rank} onAdd={(id, status) => edit({ skills: [...mine, { skill: id, status }] })} /></Suspense>}
       {show === 'timeline' && <SkillTimeline mine={mine} nameOf={id => byId.get(id)?.name || id} labels={LABELS} chapters={chapters} />}
@@ -59,9 +69,12 @@ export default function CastSkills({ d, edit, ctx, chapters }) {
             <label className="grow">Note<input value={s.note || ''} onChange={e => set(i, { note: e.target.value || undefined })} /></label>
           </div>
           {wrong && <p className="warn small">It ends before it begins.</p>}
+          {wrongs.filter(w => w.skill === s.skill).map(w => <p key={w.text} className="warn small">{w.text}</p>)}
           {s.status === 'planned' && s.fromChapter != null && s.fromChapter <= chapters && <p className="muted small">Chapter {s.fromChapter} is written. Is it known by now?</p>}
         </div>;
       })}
+      {advice ? <SkillAdvice sheet={d} ctx={ctx} ready={!lib.ranks.length || lib.ranks.some((/** @type {any} */ r) => r.id === d.rank)} onClose={() => setAdvice(false)} onPlan={(id, chapter) => edit({ skills: [...mine, { skill: id, status: 'planned', fromChapter: chapter }] })} />
+        : lib.skills.length > 0 && <button className="small" onClick={() => setAdvice(true)}>Suggest skills…</button>}
       {form ? <SkillForm form={form} setForm={setForm} lib={lib} onSave={saveOwn} onRemove={form.own ? () => removeOwn(form) : null} />
         : !lib.locked && <button className="small" onClick={() => setForm({ name: '', type: lib.types[0], rank: '', effect: '', limits: [], affinities: [], evolvesInto: [], prerequisites: { stats: {}, traits: [], skills: [] } })}>New skill of your own…</button>}
       {lib.skills.length > 0 && <Picker lib={lib} rank={rank} have={new Set(mine.map((/** @type {any} */ s) => s.skill))} onPick={id => edit({ skills: [...mine, { skill: id, status: 'known' }] })} />}

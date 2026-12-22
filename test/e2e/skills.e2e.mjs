@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'node:module';
 import { launch, tempNovel } from './app.mjs';
+import { fakeOllama } from '../fakes/ollama.mjs';
 
 const AXE = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 
@@ -74,4 +75,45 @@ test('skills: from the power system to a sheet with a chapter range, plus one of
     const own = JSON.parse(fs.readFileSync(path.join(dir, '.margin', 'inkwright', 'powers', 'skills.json'), 'utf8'));
     expect(own.skills).toMatchObject([{ id: 'own-lamplight-step', rank: 'body-tempering', prerequisites: { skills: ['qi-blade'] } }]);
   } finally { await app.close(); }
+});
+
+test('skills: a suggestion is planned for a chapter; the Continuity box notices when it is used before', async () => {
+  const ollama = await fakeOllama({ plan: () => ({ cards: [{ skill: 'qi-blade', why: 'It turns her lamp hook into a weapon.', chapter: 6, risk: 'Fights could get too easy.' }, { skill: 'sword-domain', why: 'Far above her.', risk: '' }] }) });
+  const dir = tempNovel(), cast = path.join(dir, '.margin', 'inkwright', 'cast');
+  fs.mkdirSync(cast, { recursive: true });
+  fs.writeFileSync(path.join(cast, 'wren.json'), JSON.stringify({ schemaVersion: 1, id: 'wren', name: 'Wren', ancestry: [{ race: 'human', share: 1 }] }));
+  const chapter = fs.readdirSync(path.join(dir, 'Chapters')).filter(f => f.endsWith('.md')).sort()[0];
+  fs.appendFileSync(path.join(dir, 'Chapters', chapter), '\n\nWren raised the lamp hook and let Qi Blade run along the iron.\n');
+  const { app, page } = await launch({ novel: dir, width: 1500, height: 950, settings: { backend: 'ollama', ollamaHost: ollama.host, ollamaModel: 'fake-writer:12b' } });
+  try {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const nav = page.locator('.nav'), view = page.locator('.cast');
+    await nav.getByRole('button', { name: 'Power system', exact: true }).click();
+    await page.locator('.powers').getByRole('button', { name: /^Cultivation/ }).click();
+    await page.locator('.powers').getByRole('button', { name: 'Start with Cultivation' }).click();
+    await expect(page.locator('.powers').getByRole('tab', { name: /^Ranks/ })).toBeVisible();
+    await nav.getByRole('button', { name: 'Cast', exact: true }).click();
+    await view.locator('.cast-list').getByRole('button', { name: 'Wren' }).click();
+    await view.getByRole('tab', { name: 'Skills' }).click();
+    await view.getByRole('button', { name: 'Suggest skills…' }).click();
+    const box = view.getByRole('region', { name: 'Suggest skills' });
+    await expect(box).toContainText('Choose Wren\'s rank above first');
+    await view.getByLabel('Rank now').selectOption('qi-condensation');
+    await box.getByLabel('Who chooses').selectOption('fake-writer:12b');
+    await box.getByRole('button', { name: 'Suggest', exact: true }).click();
+    const cards = box.getByRole('listitem');
+    await expect(page.locator('body')).toContainText('Choosing skills');
+    await expect(cards).toHaveCount(1, { timeout: 20000 });   // the one above her rank is not shown
+    await page.screenshot({ path: 'test-results/skill-advice.png' });
+    await page.evaluate(AXE);
+    const r = await page.evaluate(() => /** @type {any} */ (window).axe.run('.cast', { runOnly: ['wcag2a', 'wcag2aa'] }));
+    expect(r.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(', ')}`)).toEqual([]);
+    await cards.getByRole('button', { name: 'Plan it for chapter 6' }).click();
+    await expect(cards).toContainText('on the sheet');
+    await view.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect.poll(() => JSON.parse(fs.readFileSync(path.join(cast, 'wren.json'), 'utf8')).skills).toEqual([{ skill: 'qi-blade', status: 'planned', fromChapter: 6 }]);
+
+    const issues = await page.evaluate(rel => /** @type {any} */ (window).inkwright.invoke('continuity.check', [rel, false]), `Chapters/${chapter}`);
+    expect(issues.value.issues.map(i => i.message)).toContain('Wren seems to use Qi Blade here, but gets it in chapter 6 (Cast, Skills).');
+  } finally { await app.close(); await ollama.close(); }
 });
