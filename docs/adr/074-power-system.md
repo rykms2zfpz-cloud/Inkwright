@@ -16,5 +16,8 @@ Story Bible export (4.4, 4.5) all need one.
    combinations; anything else with the same id and other content is kept twice. **Ranks are not joined**: a character stands on one
    ladder, so the author picks whose it is. The order of picking decides what comes first.
 4. **Starting over asks first** and leaves a dated copy in the novel's backups.
-5. **It does not go into prompts yet.** Telling the writer about it changes drafts and prompt budgets, so that is a decision of its own.
+5. **Picture and check are computed in the page** (`src/powersCheck.js`), from the data only, without AI, so they follow the typing. The
+   picture draws only lines the data has: the climb, opposites, combinations. The check separates likely mistakes from questions; an
+   opposed pair that combines (yin and yang in the shipped template) is a question.
+6. **It does not go into prompts yet.** Telling the writer about it changes drafts and prompt budgets, so that is a decision of its own.
    The view and the help page say so.

@@ -17,7 +17,7 @@
   3.4: genre groups, the ending tone, "Edit story setup" (ADR 070, D4) and the LitRPG E2E (D8) are done; chosen genre modules (D5) were compared and not done. 3.5 is done (ADR 071). **Phase 3 is
   finished**; release 1.8.0, D9 (before 4.5) and D10 (before 4.3) were asked on 22 Dec.
   **Phase 4**: 4.1 (a character from a description, ADR 072) and 4.2 (import the cast, ADR 073) are done. 4.3: the power system
-  editor (ADR 074, new `powers/` folder approved 22 Dec) is done; its graph view and rule check are next. 1.8.0 and D9 are still open.
+  editor with picture and rule check (ADR 074, new `powers/` folder approved 22 Dec) is done. Next: 4.4 skills. 1.8.0 and D9 are still open.
 - **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
 
 ## Prompt for the next chat

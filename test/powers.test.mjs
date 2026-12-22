@@ -13,6 +13,9 @@ const lib = require('../electron/builders/templates.cjs').loadAll();
 const setupLib = require('../electron/core/storySetup.cjs').load();
 const LITRPG = JSON.parse(fs.readFileSync('test/fixtures/litrpg-blueprint.json', 'utf8'));
 
+const { checkSystem, layout } = await import('../src/powersCheck.js');
+const { addEntry } = await import('../src/powers.js');
+
 const dirs = [];
 afterAll(() => { for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });
 const temp = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-powers-')); dirs.push(d); return createNovel(d, 'Powers'); };
@@ -101,4 +104,48 @@ test('suggestions come from the story setup', () => {
   assert.equal(c.templates.length, 12);
   assert.deepEqual(c.suggested, ['litrpg-system']);
   assert.deepEqual(powers.choices(lib, null, setupLib).suggested, []);
+});
+
+const { templates } = powers.choices(lib, null, setupLib);
+const texts = s => checkSystem(s, templates).map(f => f.text).join('\n');
+
+test('rule check: the templates have nothing to settle; opposed affinities that combine are a question, asked once', () => {
+  for (const p of lib.powerSystems.values()) assert.deepEqual(checkSystem(powers.combine([p.id], undefined, lib), templates).filter(f => f.level === 'fix'), [], p.id);
+  assert.equal(texts(powers.combine(['cultivation'], undefined, lib)).match(/Yin and Yang are opposed/g).length, 1);
+});
+
+test('rule check: rank order, doubles, empty entries, no price, no hard rule', () => {
+  const s = powers.combine(['cultivation'], undefined, lib);
+  const swapped = structuredClone(s); [swapped.ranks[5], swapped.ranks[6]] = [swapped.ranks[6], swapped.ranks[5]];
+  const f = checkSystem(swapped, templates).find(x => x.level === 'fix');
+  assert.deepEqual([f.part, f.index], ['ranks', 6]);
+  assert.match(f.text, /Nascent Soul stands above Soul Transformation but lives shorter/);
+  const t = texts({ ...s, energy: [], costs: [' '], rules: [{ id: 'r', kind: 'soft', text: '' }], ranks: [...s.ranks, { ...s.ranks[8], id: 'x', threshold: '' }] });
+  for (const re of [/Nothing powers/, /costs nothing/, /no hard rule/, /A rule is empty/, /“Immortal Ascension” is there twice/, /what it takes to reach Immortal Ascension/]) assert.match(t, re);
+});
+
+test('a rank added on top is not reported as out of order', () => {
+  const s = addEntry(powers.combine(['cultivation'], undefined, lib), 'ranks');
+  assert.doesNotMatch(texts(s), /lives shorter/);
+  assert.match(texts(s), /A rank has no name/);
+});
+
+test('rule check: ready-made skills whose rank the ladder does not have', () => {
+  const count = lib.skills.get('cultivation').length;
+  assert.match(texts(powers.combine(['litrpg-system', 'cultivation'], undefined, lib)), new RegExp(`The ${count} ready-made skills of Cultivation belong to ranks`));
+  assert.doesNotMatch(texts(powers.combine(['cultivation'], undefined, lib)), /ready-made/);
+  assert.match(texts({ ...powers.combine(['cultivation'], undefined, lib), from: [] }), /no ready-made skills/);
+});
+
+test('picture: every entry has its place, no two on top of each other; lines only for what the data says', () => {
+  for (const ids of [['cultivation'], ['cultivation', 'litrpg-system'], ['aura']]) {
+    const s = powers.combine(ids, undefined, lib), g = layout(s);
+    assert.equal(g.nodes.length, 5 + ['energy', 'conduits', 'ranks', 'affinities', 'rules'].reduce((n, k) => n + s[k].length, 0));
+    assert.equal(new Set(g.nodes.map(n => n.x + ' ' + n.y)).size, g.nodes.length);
+    const have = new Set(g.nodes.map(n => n.id));
+    assert.ok(g.edges.every(e => have.has(e.from) && have.has(e.to)));
+    assert.equal(new Set(g.edges.map(e => e.id)).size, g.edges.length);
+    assert.equal(g.edges.filter(e => e.kind === 'climb').length, s.ranks.length - 1);
+  }
+  assert.deepEqual(layout({ energy: [], conduits: [], ranks: [], affinities: [], rules: [] }), { nodes: [], edges: [] });
 });

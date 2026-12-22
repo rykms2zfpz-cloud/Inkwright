@@ -172,7 +172,7 @@ M13 items 6–7 waited for choices in Studio (14b). That was finished on 20 Dec,
 
 - [x] **4.1 Create a character from a description** (M13 item 6): `electron/builders/describe.cjs`, checked patch, each field accepted or rejected.
 - [x] **4.2 Import the cast** from Story Bible and codex (M13 item 7). Drafts only; the author's codex text wins.
-- [ ] **4.3 Power systems** (M14 items 8–9): editor, then graph view and rule check. `[ASK]` first: it adds
+- [x] **4.3 Power systems** (M14 items 8–9): editor, then graph view and rule check. `[ASK]` first: it adds
   `.margin/inkwright/powers/`. Bring in D10 here.
 - [ ] **4.4 Skills** (M14 items 10–11): skill trees with chapter ranges, then recommendations and the "used too early" check.
 - [ ] **4.5 Export to Story Bible** (M14b, `docs/STORY-BIBLE-EXPORT.md`), after D9. Two PRs: export with review per section

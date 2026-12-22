@@ -21,7 +21,8 @@ const freshId = part => `${part.toLowerCase().replace(/s$/, '')}-${Date.now().to
 
 /** @param {any} system @param {string} part */
 export function addEntry(system, part) {
-  const e = part === 'statLinks' ? { stat: 'STR', effect: '' } : { id: freshId(part), ...(part === 'rules' ? { kind: 'hard', text: '' } : { name: '' }), ...(part === 'affinities' ? { opposes: [], combines: [] } : {}) };
+  const e = part === 'statLinks' ? { stat: 'STR', effect: '' } : { id: freshId(part), ...(part === 'rules' ? { kind: 'hard', text: '' } : { name: '' }), ...(part === 'affinities' ? { opposes: [], combines: [] } : {}),
+    ...(part === 'ranks' ? { lifespanFactor: system.ranks.at(-1)?.lifespanFactor ?? 1 } : {}) };   // a new top rank lives at least as long as the one below
   return { ...system, [part]: [...system[part], e] };
 }
 /** @param {any} system @param {string} part @param {number} i @param {any} patch */

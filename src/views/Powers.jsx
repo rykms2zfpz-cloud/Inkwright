@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '../api.js';
 import { onFlush } from '../flush.js';
 import { addEntry, editEntry, moveEntry, PARTS, removeEntry, setOpposed } from '../powers.js';
+import { checkSystem } from '../powersCheck.js';
+const PowerGraph = lazy(() => import('../components/PowerGraph.jsx'));
 
 const STATS = [['STR', 'Strength'], ['AGI', 'Agility'], ['VIT', 'Vitality'], ['INT', 'Intelligence'], ['WIS', 'Wisdom'], ['PER', 'Perception'], ['CHA', 'Charisma'], ['MAN', 'Mana']];
-const TABS = [['overview', 'Overview'], ...PARTS.map(p => [p.id, p.title]), ['growth', 'Growth and costs']];
+const TABS = [['overview', 'Overview'], ...PARTS.map(p => [p.id, p.title]), ['growth', 'Growth and costs'], ['graph', 'Picture'], ['check', 'Check']];
 
 /**
  * The novel's power system (Builders M14 item 8, ADR 074): started from one or more templates, then edited in tabs. It
@@ -16,6 +18,7 @@ export default function Powers({ ctx }) {
   const [st, setSt] = useState(/** @type {any} */ (null));       // { problem, templates, suggested }
   const [sys, setSys] = useState(/** @type {any} */ (null));
   const [tab, setTab] = useState('overview');
+  const [at, setAt] = useState(-1);   // the entry to open when a tab is reached from the picture or the check
   const [starting, setStarting] = useState(false);
   const [saved, setSaved] = useState(true);
   const pending = useRef(/** @type {any} */ (null));
@@ -31,6 +34,9 @@ export default function Powers({ ctx }) {
   }, [notify]);
   useEffect(() => { const off = onFlush(flush); return () => { off(); flush(); }; }, [flush]);
   const change = (/** @type {any} */ s) => { setSys(s); setSaved(false); pending.current = s; clearTimeout(timer.current); timer.current = setTimeout(flush, 600); };
+
+  const findings = useMemo(() => (sys && st ? checkSystem(sys, st.templates) : []), [sys, st]);
+  const open = useCallback((/** @type {string} */ part, /** @type {number} */ index = -1) => { setAt(index); setTab(part); }, []);
 
   const start = async (/** @type {string[]} */ ids, /** @type {string} */ ladder) => {
     if (sys && !window.confirm('Replace your power system with the templates you picked? A copy of yours goes to the novel\'s backups.')) return;
@@ -50,10 +56,12 @@ export default function Powers({ ctx }) {
       {st.locked ? null
         : !sys || starting ? <Start st={st} onStart={start} /> : <div className="cast-sheet">
           <div className="tabs" role="tablist" aria-label="Parts of the power system">
-            {TABS.map(([id, label]) => <button key={id} role="tab" id={`powers-tab-${id}`} aria-controls="powers-panel" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}{Array.isArray(sys[id]) ? ` (${sys[id].length})` : ''}</button>)}
+            {TABS.map(([id, label]) => <button key={id} role="tab" id={`powers-tab-${id}`} aria-controls="powers-panel" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => open(id)}>{label}{Array.isArray(sys[id]) ? ` (${sys[id].length})` : id === 'check' && findings.length ? ` (${findings.length})` : ''}</button>)}
           </div>
           <div className="cast-panel" role="tabpanel" id="powers-panel" aria-labelledby={`powers-tab-${tab}`}>
-            {part ? <Entries key={part.id} part={part} sys={sys} change={change} />
+            {part ? <Entries key={part.id} at={at} part={part} sys={sys} change={change} />
+              : tab === 'graph' ? <Suspense fallback={<p className="muted">Loading…</p>}><PowerGraph sys={sys} findings={findings} onOpen={open} /></Suspense>
+              : tab === 'check' ? <Check findings={findings} onOpen={open} />
               : tab === 'growth' ? <Growth sys={sys} change={change} /> : <Overview sys={sys} change={change} names={Object.fromEntries(st.templates.map((/** @type {any} */ t) => [t.id, t.name]))} />}
           </div>
         </div>}
@@ -99,9 +107,9 @@ function Field({ kind, label, value, onChange }) {
   return <label>{label}<textarea rows={lines ? 4 : 2} value={lines ? (value || []).join('\n') : value || ''} onChange={e => onChange(lines ? e.target.value.split('\n') : e.target.value)} /></label>;
 }
 
-/** The entries of one part, each folded to its name. @param {{ part: any, sys: any, change: (s: any) => void }} props */
-function Entries({ part, sys, change }) {
-  const [open, setOpen] = useState(-1);
+/** The entries of one part, each folded to its name. @param {{ part: any, at: number, sys: any, change: (s: any) => void }} props */
+function Entries({ part, at, sys, change }) {
+  const [open, setOpen] = useState(at);
   const list = sys[part.id];
   const nameOf = (/** @type {any} */ e) => (part.id === 'rules' ? e.text : part.id === 'statLinks' ? `${STATS.find(s => s[0] === e.stat)?.[1]}: ${e.effect}` : e.name) || `Unnamed ${part.one}`;
   const move = (/** @type {number} */ i, /** @type {number} */ by) => { change(moveEntry(sys, part.id, i, by)); if (open === i) setOpen(i + by); else if (open === i + by) setOpen(i); };
@@ -149,6 +157,15 @@ function Affinity({ sys, i, change }) {
       <button className="small" onClick={() => set([...a.combines, { with: others[0].id, result: '' }])}>Add a combination</button>
     </fieldset>
   </>;
+}
+
+/** What the rule check found. @param {{ findings: import('../powersCheck.js').Finding[], onOpen: (part: string, index?: number) => void }} props */
+function Check({ findings, onOpen }) {
+  if (!findings.length) return <p className="ok">Nothing to settle: the ranks climb, the affinities fit together, and there are rules and a price.</p>;
+  return <ul className="powers-check">
+    {findings.map((f, i) => <li key={i} className="row"><span className={`tag${f.level === 'fix' ? ' warn' : ''}`}>{f.level === 'fix' ? 'Settle this' : 'Is this meant?'}</span><span className="grow">{f.text}</span>
+      <button className="small" aria-label={`Open: ${f.text}`} onClick={() => onOpen(f.part, f.index)}>Open</button></li>)}
+  </ul>;
 }
 
 /** @param {{ sys: any, change: (s: any) => void, names: Record<string, string> }} props */

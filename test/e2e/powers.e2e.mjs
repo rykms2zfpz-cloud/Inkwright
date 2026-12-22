@@ -48,5 +48,28 @@ test('power system: LitRPG on top of cultivation, edited, saved while typing, st
 
     await nav.getByRole('button', { name: 'Power system', exact: true }).click();
     await expect(view.getByLabel('Name', { exact: true })).toHaveValue('The Lamplit Way');
+
+    // the picture: everything in it, and a click opens the entry
+    await view.getByRole('tab', { name: 'Picture' }).click();
+    const flow = view.locator('.powers-flow');
+    await expect(flow.getByRole('button', { name: 'Metal (phase)' })).toBeInViewport();
+    await expect(flow.locator('.e-opposed').first()).toBeAttached();
+    await flow.getByRole('button', { name: 'Metal (phase)' }).hover();
+    await expect(flow).toContainText('Treasure refinement');
+    await page.screenshot({ path: 'test-results/powers-graph.png' });
+    await axe(page);
+    await flow.getByRole('button', { name: 'Lantern' }).click();
+    await expect(view.getByRole('tab', { name: /^Ranks/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(view.getByLabel('Name', { exact: true })).toHaveValue('Lantern');
+
+    // the check: Lantern says nothing about how to reach it; saying it settles that
+    await view.getByRole('tab', { name: /^Check/ }).click();
+    const missing = view.getByRole('listitem').filter({ hasText: 'what it takes to reach Lantern' });
+    await page.screenshot({ path: 'test-results/powers-check.png' });
+    await axe(page);
+    await missing.getByRole('button').click();
+    await view.getByLabel('What it takes to get there').fill('Carry a light through one whole night');
+    await view.getByRole('tab', { name: /^Check/ }).click();
+    await expect(missing).toHaveCount(0);
   } finally { await app.close(); }
 });
