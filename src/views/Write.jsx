@@ -3,6 +3,7 @@ import { asButton } from '../keyboard.js';
 import { marked } from 'marked';
 import { call, streamCall, fmt } from '../api.js';
 import { onFlush } from '../flush.js';
+import { forgetJump, jumpTo } from '../jump.js';
 import Recovered from '../components/Recovered.jsx';
 import Editor from '../components/Editor.jsx';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
@@ -136,6 +137,12 @@ export default function Write({ ctx }) {
     await open(o.rel);
   };
 
+  useEffect(() => {   // a line another page asked for (ADR 077): the editor needs a moment to appear
+    if (!rel) return undefined;
+    let tries = 0;
+    const t = setInterval(() => { if (jumpTo(rel, document) || ++tries > 20) { clearInterval(t); forgetJump(); } }, 100);
+    return () => clearInterval(t);
+  }, [loaded]);   // eslint-disable-line react-hooks/exhaustive-deps
   const opening = useRef(/** @type {string | null} */ (null));   // asked for from another page and still loading
   useEffect(() => {
     if (!openFile && opening.current) return;   // this run only follows from clearing openFile below

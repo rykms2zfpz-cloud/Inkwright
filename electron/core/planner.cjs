@@ -607,7 +607,7 @@ function adoptMessage(novel) {
   const refs = novel.references().filter(r => !/^(Proofreading|Upload|Reference Material\/Deleted)/.test(r.path));
   let m = '[ADOPT] The author\'s documents and chapters (read them; fill what they settle; flag guesses and contradictions):\n\n';
   let budget = 60000;
-  for (const r of refs) { const t = novel.read(r.path).slice(0, 12000); if (budget - t.length < 0) break; budget -= t.length; m += `===== ${r.path} =====\n${t}\n\n`; }
+  for (const r of refs) { const t = require('./canon.cjs').known(novel.read(r.path)).slice(0, 12000); if (budget - t.length < 0) break; budget -= t.length; m += `===== ${r.path} =====\n${t}\n\n`; }
   const ch = novel.chapters();
   for (const c of [...ch.slice(0, 3), ...ch.slice(-3)].filter((x, i, a) => a.indexOf(x) === i)) {
     const t = novel.read(c.path).slice(0, 6000); if (budget - t.length < 0) break; budget -= t.length;

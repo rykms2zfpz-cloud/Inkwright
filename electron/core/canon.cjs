@@ -3,6 +3,10 @@
 // those edits, so the director and the writers see them, and they win over the brief.
 const DOCS = ['Story Bible.md', 'Series Planning.md'];
 const MAX = 4000;
+/** A gap the export marked (ADR 077): "- **To fill:** Want: …". It says what is missing, so no AI may read it as a fact. */
+const GAP = /^\s*(?:[-*+]\s+)?\*\*To fill:\*\*\s*(.*)$/;
+/** The text without the marked gaps. @param {string} text */
+const known = text => String(text).split('\n').filter(l => !GAP.test(l)).join('\n');
 
 /** The planning session's last rendering of a document (the base the author edited). @param {any} novel @param {string} rel */
 function baseOf(novel, rel) {
@@ -26,7 +30,7 @@ function facts(text) {
     const h = raw.match(/^(#{1,4})\s+(.*)$/);
     if (h) { const depth = (h[1] || '#').length; path.length = depth - 1; path[depth - 1] = norm(h[2] || ''); continue; }
     const line = norm(raw);
-    if (skip(line)) continue;
+    if (skip(line) || GAP.test(raw)) continue;
     out.push({ key: line.toLowerCase(), where: path.filter(Boolean).slice(1).join(' › '), line });
   }
   return out;
@@ -60,4 +64,4 @@ function changes(novel) {
   return text.length > MAX ? `${text.slice(0, text.lastIndexOf('\n', MAX))}\n- (more changes: see the Story Bible)` : text;
 }
 
-module.exports = { changes, facts, DOCS };
+module.exports = { changes, facts, known, GAP, DOCS };

@@ -91,7 +91,7 @@ function koboldExe(s) {
 }
 /** Settings with the KoboldCpp exe filled in, for the writing pipelines. @param {any} s */
 /** The plan the outline grows from: the Planner digest, else the brief, else the Story Bible. @param {any} n @param {any} setup */
-function outlinePlan(n, setup) { return setup ? planner.digest(setup) : (n.readData('brief.md') || (n.exists('Story Bible.md') ? n.read('Story Bible.md') : '')); }
+function outlinePlan(n, setup) { return setup ? planner.digest(setup) : (n.readData('brief.md') || (n.exists('Story Bible.md') ? require('./core/canon.cjs').known(n.read('Story Bible.md')) : '')); }
 /**
  * What the outline treats as canon besides the plan: the Story Bible and Series Planning as the author last saved them
  * (the plan digest alone missed their edits), and how many characters a prompt may use so a local model's context
@@ -99,7 +99,7 @@ function outlinePlan(n, setup) { return setup ? planner.digest(setup) : (n.readD
  * @param {any} n @param {string} plan @param {'claude' | 'local'} via
  */
 function outlineCanon(n, plan, via) {
-  const docs = ['Story Bible.md', 'Series Planning.md'].filter(f => n.exists(f)).map(f => n.read(f)).filter(t => t.trim() && !plan.includes(t.trim().slice(0, 400)));
+  const docs = ['Story Bible.md', 'Series Planning.md'].filter(f => n.exists(f)).map(f => require('./core/canon.cjs').known(n.read(f))).filter(t => t.trim() && !plan.includes(t.trim().slice(0, 400)));
   const ctx = Number(settings.get().numCtx) || 16384;
   return { bible: docs.join('\n\n'), budget: via === 'claude' ? 400000 : Math.max(12000, (ctx - 6000 - 400) * 3) };
 }
@@ -300,11 +300,11 @@ function plannerTurn(action, keep = null) {
 
 // ---------- brainstorm (M5, ADR 009) ----------
 /** The planning question as the brainstorm sees it: premise and decisions as inspiration, the rules only for labels. */
-/** @param {any} n @param {string} [topic] adds the applied story setup for this topic (ADR 057, §5.3) */
-function brainstormContext(/** @type {any} */ n, topic = '') {
-  const s = n.load('setup.json', null);
+/** @param {any} n @param {string} [topic] adds the applied story setup for this topic (ADR 057, §5.3) @param {boolean} [gap] a gap in the Story Bible: works without a plan */
+function brainstormContext(/** @type {any} */ n, topic = '', gap = false) {
+  const s = n.load('setup.json', null) || (gap ? { title: n.title() } : null);
   if (!s) throw new Error('Start planning first: the brainstorm answers the planning questions.');
-  const lines = planner.digest(s).split('\n').filter(l => l && !/^(Title|Spark):/.test(l));
+  const lines = (s.lists ? planner.digest(s) : require('./builders/storyBible.cjs').facts(n)).split('\n').filter(l => l && !/^(Title|Spark):/.test(l));
   const b = require('./core/blueprint.cjs');
   const setup = topic ? b.forBrainstorm(b.load(n).blueprint, setupLib(), topic) : { claude: '', local: '', open: false, checks: [] };
   // the labels compare cards with the setup's choices too; its rule messages go only there, never into card prompts
@@ -321,7 +321,8 @@ function brainstormJob(mode, o) {
   const n = need();
   return jobs.start('brainstorm', async job => {
     // a Cast psychology brainstorm keeps its own history (psych-<id>) but reads the Blueprint's cast slice
-    const c = brainstormContext(n, String(o.topic).startsWith('psych-') ? 'cast' : o.topic);
+    const gap = String(o.topic).startsWith('gap-');
+    const c = brainstormContext(n, String(o.topic).startsWith('psych-') ? 'cast' : gap ? '' : o.topic, gap);
     const d0 = mode === 'more' ? brainstorm.get(n, o.topic, o.id) : null;
     const q = { topic: o.topic, question: d0?.question || o.question, problem: d0?.problem || o.problem || '', premise: c.premise, decisions: c.decisions,
       wildness: o.wildness || d0?.wildness || 'bold', rejected: d0 ? brainstorm.rejectedMemory(d0) : [], direction: String(o.direction || '').trim().slice(0, 600),
@@ -533,7 +534,7 @@ function voiceOllamaJob(slug) {
 function brainstormMergeJob(topic, id, youDecide = false) {
   const n = need();
   return jobs.start('brainstorm', async job => {
-    const c = brainstormContext(n);
+    const c = brainstormContext(n, '', topic.startsWith('gap-'));
     const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
     let d = brainstorm.get(n, topic, id);
     if (youDecide) {
@@ -1615,6 +1616,10 @@ const api = {
     ownWrites.set('Story Bible.md', Date.now());
     return require('./builders/storyBible.cjs').apply(need(), templateLibrary(), { stamp: String(o?.stamp), take: o?.take || {} }, planner.blank);
   },
+  // What the Story Bible still lacks (ADR 077): the list, the brainstorm question of one gap, and the author's answer
+  'bible.gaps': () => require('./builders/storyBible.cjs').gaps(need()),
+  'bible.gapCard': (/** @type {any} */ gap) => require('./builders/storyBible.cjs').gapCard(need(), gap),
+  'bible.fill': (/** @type {any} */ gap, /** @type {string} */ value) => { ownWrites.set('Story Bible.md', Date.now()); return require('./builders/storyBible.cjs').fill(need(), gap, String(value ?? '')); },
   // "Import cast" (ADR 073): who the novel knows without a sheet, and draft sheets for those picked
   'cast.known': () => require('./builders/importCast.cjs').known(need(), templateLibrary()),
   'cast.import': (/** @type {any[]} */ picks) => require('./builders/importCast.cjs').make(need(), (Array.isArray(picks) ? picks : []).map(p => ({ name: String(p?.name), ...(p?.race ? { race: String(p.race) } : {}) })), templateLibrary()).length,

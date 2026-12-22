@@ -42,6 +42,7 @@ Press **Fill from a description…**, describe the character in your own words, 
 - Lines you changed in the Story Bible stay. If the sheet has something new for such a line, you see both, and yours is kept unless you tick the other.
 - The AI reads the Story Bible when it plans and writes, so it will know what you export, including the power system.
 - Drafts, and lines with sexual wording, are left out; the window names them.
+- What is still missing, such as what a character wants, is marked **To fill:**. The [Plan](plan.md) page lists those lines, with a brainstorm for each.
 - The version before is in the Story Bible's History. An export doesn't count as words written today.
 
 ## Chimeras

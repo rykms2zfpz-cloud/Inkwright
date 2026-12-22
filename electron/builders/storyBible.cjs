@@ -9,6 +9,8 @@ const { isSexual } = require('../ai/minorGate.cjs');
 const sheets = require('./sheets.cjs');
 const powers = require('./powers.cjs');
 const skills = require('./skills.cjs');
+const { bibleSeeds } = require('./psych.cjs');
+const { GAP, facts: factsOf } = require('../core/canon.cjs');
 
 const FILE = 'Story Bible.md';
 const BASE = 'inkwright/builder-base/story-bible.json';
@@ -29,6 +31,15 @@ const say = (...parts) => parts.map(p => stop(one(p || ''))).filter(Boolean).joi
 const item = (/** @type {string} */ label, /** @type {string} */ text) => (text ? [`- **${one(label)}:** ${text}`] : []);
 const list = (/** @type {any[]} */ xs) => xs.map(x => one(x || '')).filter(Boolean).join(', ');
 
+/** Gaps (ADR 077): what the builders can't know, under the labels of the template, so an answer reads like any other line. */
+const TO_FILL = /** @type {Record<string, [string, string]>} */ ({
+  want: ['Want (conscious goal)', 'what are they after, and know it?'],
+  need: ['Need', 'what do they really have to learn or get?'],
+  wound: ['Wound / lie they believe', 'what happened to them, and what false idea did it leave?'],
+  power: ['What makes it yours', 'what does this system have that no other story has?'],
+});
+const gapLine = (/** @type {string} */ k) => `- **To fill:** ${(TO_FILL[k] || []).join(': ')}`;
+
 /** @typedef {{ key: string, section: number, title: string, lines: string[] }} Block */
 
 /** @param {any} system @returns {string[]} */
@@ -43,6 +54,7 @@ function powerLines(system) {
     ...system.rules.flatMap((/** @type {any} */ r) => item(r.kind === 'soft' ? 'Usually' : 'Always', say(r.text))),
     ...system.costs.flatMap((/** @type {string} */ c) => item('Cost', say(c))),
     ...item('Getting stronger', say(system.growth.method)), ...item('What holds people back', list(system.growth.bottlenecks)), ...item('What speeds it up', list(system.growth.accelerators)),
+    ...(system.from.length ? [gapLine('power')] : []),
   ];
 }
 
@@ -62,6 +74,7 @@ function characterLines(s, lib, known, names) {
     ...item('Skills / power level', say(rank && `Rank: ${rank}`, s.affinities.length && `Affinities: ${list(s.affinities.map((/** @type {string} */ id) => known.affinities.find((/** @type {any} */ a) => a.id === id)?.name || id))}`,
       s.skills.length && `Skills: ${list(s.skills.map(skill))}`)),
     ...item('Relationships', list(s.relations.filter((/** @type {any} */ r) => names.has(r.to)).map((/** @type {any} */ r) => `${names.get(r.to)} (${list([lib.relations.get(r.type)?.name || r.type, r.fromChapter && `from chapter ${r.fromChapter}`])})`))),
+    ...['want', 'need', 'wound'].filter(k => !(/** @type {Record<string, string>} */ (bibleSeeds(s, lib))[k])).map(gapLine),   // not what the Psychology tab already says
   ];
 }
 
@@ -187,6 +200,9 @@ function hunks(a, b) {
   return out.flatMap(h => (h.del.length > 1 && h.del.length === h.add.length ? h.del.map((d, n) => ({ at: h.at + n, del: [d], add: [h.add[n] ?? ''] })) : [h]));
 }
 
+/** A gap is not asked for when the block already has a line with its label. @param {string[]} next @param {string[]} mine */
+const open = (next, mine) => next.filter(l => { const g = l.match(GAP); return !g || !mine.some(x => label(x) === label(`- **${(g[1] || '').split(': ')[0]}**`)); });
+
 /** @param {any} novel @returns {Record<string, { section: number, text: string }>} the blocks as they were last exported */
 function loadBase(novel) { const b = novel.load(BASE, null)?.blocks; return b && typeof b === 'object' ? b : {}; }
 
@@ -206,11 +222,11 @@ function current(novel, blank) {
 function preview(novel, lib, blank) {
   const { text, exists } = current(novel, blank), base = loadBase(novel), lines = text.split('\n'), now = render(novel, lib);
   const blocks = now.blocks.map(b => {
-    const next = textOf(b).split('\n'), last = base[b.key];
+    const all = textOf(b).split('\n'), last = base[b.key];
     const at = blockOf(lines, b.section, [...(last ? [last.text.split('\n')[0] || ''] : []), b.title]);
     const head = { key: b.key, title: b.title, section: b.section };
-    if (!at) return { ...head, state: last ? 'deleted' : 'new', changes: [{ at: 0, del: /** @type {string[]} */ ([]), add: next, clash: false }] };
-    const mine = lines.slice(at.from, at.to);
+    if (!at) return { ...head, state: last ? 'deleted' : 'new', changes: [{ at: 0, del: /** @type {string[]} */ ([]), add: all, clash: false }] };
+    const mine = lines.slice(at.from, at.to), next = open(all, mine);
     let { safe, full } = adopt(mine, next);
     if (last) {
       const r = merge3(last.text, mine.join('\n'), next.join('\n'), { lines: true });
@@ -280,12 +296,54 @@ function apply(novel, lib, { stamp, take }, blank) {
     if (b.state === 'gone') { if (touched.includes(b)) delete base[b.key]; } else if (n && (b.state === 'same' || touched.includes(b))) base[b.key] = n;
   }
   novel.store(BASE, { schemaVersion: 1, blocks: base });
-  return { written, blocks: touched.length };
+  return { written, blocks: touched.length, gaps: gaps(novel).length };
 }
+
+/** @typedef {{ line: number, raw: string, section: string, title: string, label: string, text: string }} Gap */
+/**
+ * What the Story Bible still lacks: the marked gaps, and, while there is no plan (the planning session asks for them
+ * itself), the template's empty lines of sections 1 and 2. @param {any} novel @returns {Gap[]}
+ */
+function gaps(novel) {
+  if (!novel.exists(FILE)) return [];
+  const lines = String(novel.read(FILE)).replace(/\r\n/g, '\n').split('\n'), hs = headings(lines), planned = !!novel.load('setup.json', null);
+  const power = !!blockOf(lines, 2, ['Power system']);
+  return lines.flatMap((raw, line) => {
+    const above = hs.filter(h => h.at < line), h2 = above.findLast(h => h.depth <= 2), h3 = above.findLast(h => h.depth === 3 && h.at > (h2?.at ?? -1));
+    const section = (h2?.text || '').replace(/^#+\s*(\d+\.\s*)?/, ''), title = h3 ? plainTitle(h3.text) : section;
+    const g = raw.match(GAP);
+    if (g) { const [, name = '', rest = ''] = (g[1] || '').match(/^([^:]{1,60}):\s+(.*)$/) || []; return [{ line, raw, section, title, label: name, text: rest || g[1] || '' }]; }
+    const e = planned ? null : raw.match(/^- \*\*([^*]+)\*\*\s*(?:\((.*)\))?:\s*$/);
+    if (!e || !/^## [12]\. /.test(h2?.text || '') || (power && /^(power|progression)/i.test(e[1] || ''))) return [];
+    return [{ line, raw, section, title, label: e[1] || '', text: e[2] || '' }];
+  });
+}
+
+/** The question and context for "Brainstorm" on one gap: the block it stands in. @param {any} novel @param {Gap} gap */
+function gapCard(novel, gap) {
+  const lines = String(novel.read(FILE)).replace(/\r\n/g, '\n').split('\n'), up = headings(lines).findLast(h => h.at < gap.line)?.at ?? 0;
+  const end = headings(lines).find(h => h.at > gap.line)?.at ?? lines.length;
+  const about = lines.slice(up + 1, end).filter(l => l.trim() && !GAP.test(l) && !isSexual(l) && !/:\s*$/.test(l)).map(l => l.replace(/^\s*[-*+]\s+|\*\*/g, '')).join('\n');
+  return { topic: `gap-${gap.title}-${gap.label}`.slice(0, 120), question: `${gap.title}: ${[gap.label, gap.text].filter(Boolean).join(': ')}`, problem: about.slice(0, 1200) };
+}
+
+/** Puts the author's answer where the gap was. @param {any} novel @param {Gap} gap @param {string} value */
+function fill(novel, gap, value) {
+  const v = one(value);
+  if (!v) throw err('Write an answer first.');
+  const text = String(novel.read(FILE)).replace(/\r\n/g, '\n'), lines = text.split('\n');
+  if (lines[gap.line] !== gap.raw) throw err('The Story Bible changed since this list was made. The list is new now: please try again.', 'BIBLE_STALE');
+  lines[gap.line] = gap.label ? `- **${gap.label}:** ${v}` : `- ${v}`;
+  novel.write(FILE, lines.join('\n'), 'edit', `Filled in: ${gap.title}, ${gap.label || 'a gap'}`.slice(0, 120), { baseHash: sha(novel.read(FILE)) });
+  return gaps(novel);
+}
+
+/** The Story Bible as facts for a brainstorm in a novel without a plan; lines with sexual wording stay out. @param {any} novel */
+const facts = novel => factsOf(novel.exists(FILE) ? novel.read(FILE) : '').filter(f => !isSexual(f.line) && !/:$/.test(f.line)).map(f => (f.where ? `${f.where}: ${f.line}` : f.line)).join('\n');
 
 /** The lines of the last export, for canon.cjs. @param {any} novel */
 const exported = novel => Object.values(loadBase(novel)).map(b => b.text).join('\n');
 /** The plan has just replaced the whole file: every block counts as new again. @param {any} novel */
 function forget(novel) { if (Object.keys(loadBase(novel)).length) novel.store(BASE, { schemaVersion: 1, blocks: {} }); }
 
-module.exports = { FILE, BASE, render, preview, apply, exported, forget };
+module.exports = { FILE, BASE, render, preview, apply, gaps, gapCard, fill, facts, exported, forget };

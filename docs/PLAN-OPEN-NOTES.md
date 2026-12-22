@@ -175,9 +175,9 @@ M13 items 6–7 waited for choices in Studio (14b). That was finished on 20 Dec,
 - [x] **4.3 Power systems** (M14 items 8–9): editor, then graph view and rule check. `[ASK]` first: it adds
   `.margin/inkwright/powers/`. Bring in D10 here.
 - [x] **4.4 Skills** (M14 items 10–11): skill trees with chapter ranges, then recommendations and the "used too early" check.
-- [ ] **4.5 Export to Story Bible** (M14b, `docs/STORY-BIBLE-EXPORT.md`), after D9. Two PRs: export with review per section
-  through the ADR 043 merge; then "To fill" lines, checklist and a brainstorm button per gap. Update the spec's headings to D9 first. ✓ first PR (ADR 076).
-- [ ] **4.6 Tour and help** for M13–M14b. ✓ M13–M14 (tour chapter "Build your characters and their powers"). M14b follows with 4.5.
+- [x] **4.5 Export to Story Bible** (M14b, `docs/STORY-BIBLE-EXPORT.md`), after D9. Two PRs: export with review per section
+  through the ADR 043 merge; then "To fill" lines, checklist and a brainstorm button per gap. Update the spec's headings to D9 first. ✓ both (ADR 076, 077).
+- [x] **4.6 Tour and help** for M13–M14b. ✓ M13–M14 (tour chapter "Build your characters and their powers"). ✓ M14b (tour step "Into the Story Bible").
 
 *Stop: report, and offer a release.*
 

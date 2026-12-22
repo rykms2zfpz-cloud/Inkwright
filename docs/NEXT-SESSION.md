@@ -19,9 +19,9 @@
   **Phase 4**: 4.1 (a character from a description, ADR 072) and 4.2 (import the cast, ADR 073) are done. 4.3: the power system
   editor with picture and rule check (ADR 074, new `powers/` folder approved 22 Dec) is done. 4.4: skills, tree,
   timeline, suggestions and the "used too early" check are done (ADR 075). 4.6: tour and help
-  for the cast, power system and skills are done. 4.5, first part: Export to Story Bible with a
-  review per line (ADR 076; D9 answered: numbered headings) is done. Next: its second part, "To fill" lines, checklist and
-  brainstorm per gap, with the tour step. 1.8.0 is still open.
+  are done. 4.5: Export to Story Bible with a review per line (ADR 076; D9 answered: numbered headings), and the "To fill"
+  lines with checklist and brainstorm (ADR 077) are done. **Phase 4 is finished.** Next: **Phase 6**, which needs D12 and a
+  short plan the author approves. Release 1.8.0 and D10 are still open.
 - **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
 
 ## Prompt for the next chat
