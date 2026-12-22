@@ -41,9 +41,10 @@ class Job {
   }
 }
 
+// Reading books into the reference library (`refs`) has a thread of its own and doesn't need the graphics card either.
 // Downloads and installs only wait on the network and don't use the AI or the graphics card, so they run in their own
 // lane next to the main work: an 8 GB model download must not block planning or writing for half an hour.
-const BACKGROUND = new Set(['download', 'setup']);
+const BACKGROUND = new Set(['download', 'setup', 'refs']);
 /** @param {string} kind @returns {'main' | 'background'} */
 const laneOf = kind => (BACKGROUND.has(kind) ? 'background' : 'main');
 
@@ -53,7 +54,7 @@ class Jobs {
     const lane = laneOf(kind);
     const busy = lane === 'main' ? this.current : this.background;
     if (busy && busy.status === 'running')
-      throw new Error(lane === 'main' ? 'Another task is still running. Stop it or wait.' : 'Another download or install is still running. Wait for it to finish.');
+      throw new Error(lane === 'main' ? 'Another task is still running. Stop it or wait.' : 'Another download or install, or a book import, is still running. Wait for it to finish.');
     const job = new Job(kind, this.emit);
     job.lane = lane;
     if (lane === 'main') this.current = job; else this.background = job;

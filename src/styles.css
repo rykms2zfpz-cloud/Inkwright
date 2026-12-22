@@ -902,3 +902,13 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .voice-picker h3 { margin: 0 0 6px; }
 .voice-picker label.row { gap: 8px; align-items: center; margin: 4px 0; }
 p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--warn, #c80); background: var(--panel2); }
+/* Reference books (ADR 063) */
+.references > .row { margin: 12px 0 18px; }
+.references .ref-prose { margin-top: 8px; }
+.references .ref-books { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.references .ref-books th, .references .ref-books td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; border-top: 1px solid var(--line, #ddd); }
+.references .ref-books input { width: 64px; }
+.references .ref-books input.wide { width: 90px; }
+.references article { border-top: 1px solid var(--line, #ddd); margin-top: 10px; padding-top: 8px; }
+.references .ref-prose { white-space: pre-wrap; max-height: 260px; overflow: auto; font-family: var(--prose-font, Georgia, serif); }
+.references label.block, .references label.block textarea { display: block; width: 100%; }

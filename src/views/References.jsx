@@ -1,0 +1,94 @@
+// Reference books (ADR 063): the author's own books as examples for the local writer. Needs no open novel.
+import { useEffect, useState } from 'react';
+import { call, fmt } from '../api.js';
+
+const SHOWN = 100;
+
+/** One book's rating, as stars out of 5 and the number of people who rated. */
+function Rating({ book, onSave }) {
+  const r = book.ratings[0];
+  const [value, setValue] = useState(r ? String(r.value) : '');
+  const [count, setCount] = useState(r ? String(r.count) : '');
+  const changed = value !== (r ? String(r.value) : '') || count !== (r ? String(r.count) : '');
+  return (
+    <form className="row" onSubmit={e => { e.preventDefault(); onSave(value === '' ? 0 : Number(value), value === '' ? 0 : Number(count)); }}>
+      <input type="number" min="0" max="5" step="0.01" aria-label={`Rating of ${book.title}`} placeholder="–" value={value} onChange={e => setValue(e.target.value)} />
+      <span className="small muted">of 5, from</span>
+      <input type="number" min="0" step="1" className="wide" aria-label={`Number of ratings of ${book.title}`} placeholder="–" value={count} onChange={e => setCount(e.target.value)} />
+      {changed && <button className="small">Save</button>}
+    </form>
+  );
+}
+
+export default function References({ ctx }) {
+  const { bgJob, notify, saveSettings } = ctx;
+  const [state, setState] = useState(null);
+  const [find, setFind] = useState('');
+  const [scene, setScene] = useState('');
+  const [got, setGot] = useState(null);
+  const err = e => notify(e.message, 'error');
+  const refresh = () => call('refs.state').then(setState).catch(err);
+  const running = bgJob?.kind === 'refs' && bgJob.status === 'running';
+  useEffect(() => { refresh(); }, [bgJob?.kind === 'refs' && bgJob.status]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  const add = what => call('refs.import', what).catch(err);
+  const tryIt = () => call('refs.try', scene).then(setGot).catch(err);
+  const save = patch => Promise.resolve(saveSettings(patch)).then(refresh);
+  if (!state) return <div className="page"><h1>Reference books</h1></div>;
+  const { books } = state;
+  const q = find.trim().toLowerCase();
+  const list = books.filter(b => !q || `${b.title} ${b.author} ${b.genre} ${b.lead}`.toLowerCase().includes(q));
+  const passages = books.reduce((n, b) => n + b.passages, 0);
+
+  return (
+    <div className="page references">
+      <h1>Reference books</h1>
+      <p className="muted">Your own books as examples. For every scene, the local writer sees one or two short passages of the same kind, so it can learn how a published scene moves. The books stay on this PC and are never sent to Claude, and each draft is checked for copied sentences.</p>
+      <div className="row wrap">
+        <button className="primary" disabled={running} onClick={() => add('folder')}>Add a folder of books…</button>
+        <button disabled={running} onClick={() => add('files')}>Add EPUB books…</button>
+        <span className="muted" role="status">{running ? bgJob.stage : books.length ? `${fmt(books.length)} ${books.length === 1 ? 'book' : 'books'}, ${fmt(passages)} ${passages === 1 ? 'passage' : 'passages'}` : 'No books yet.'}</span>
+      </div>
+
+      <section className="card" aria-label="What the writer sees">
+        <h2>What the writer sees</h2>
+        <label className="check"><input type="checkbox" checked={state.on} onChange={e => save({ references: e.target.checked })} /> Show the writer passages from these books</label>
+        <label className="row">At most<select value={state.tokens} onChange={e => save({ referenceTokens: Number(e.target.value) })}>
+          {[...new Set([700, 1500, 2500, state.tokens])].sort((a, b) => a - b).map(t => <option key={t} value={t}>{fmt(t)} tokens per scene (about {fmt(Math.round(t * 0.7 / 50) * 50)} words)</option>)}
+        </select></label>
+        {!state.local && <p className="warn small">Your writer does not run on this PC, so it gets no passages: book text never leaves this PC.</p>}
+        {books.length > 0 && <>
+          <label className="block">Try it: describe a scene
+            <textarea rows={2} value={scene} onChange={e => setScene(e.target.value)} placeholder="The final round of the tournament. She wins with a hidden technique while the elders watch." /></label>
+          <button disabled={!scene.trim()} onClick={tryIt}>Find passages</button>
+          {got && !got.length && <p className="muted">Nothing in your books fits this scene well enough.</p>}
+          {got?.map(p => (
+            <article key={p.id} aria-label={`Passage from ${p.title}`}>
+              <div className="row"><b>{p.title}</b><span className="muted small">{p.author} · {p.tokens} tokens · matches: {p.why}</span><span className="grow" />
+                <button className="small" onClick={() => call('refs.block', p.id).then(tryIt).catch(err)}>Never use this passage</button></div>
+              <div className="ref-prose">{p.text}</div>
+            </article>
+          ))}
+        </>}
+      </section>
+
+      {books.length > 0 && <section className="card" aria-label="Books">
+        <h2>Books</h2>
+        <p className="small muted">Best examples first. The prose score counts signs of clean writing (0 to 100). A rating counts more the more people gave it.</p>
+        <input type="search" aria-label="Find a book" placeholder="Find by title, author or genre" value={find} onChange={e => setFind(e.target.value)} />
+        <table className="ref-books"><thead><tr><th>Book</th><th>Genre</th><th>Prose</th><th>Rating</th><th>Weight</th><th><span className="sr-only">Remove</span></th></tr></thead>
+          <tbody>{list.slice(0, SHOWN).map(b => (
+            <tr key={b.sha256}>
+              <td><b>{b.title}</b><div className="small muted">{b.author || 'author not named'} · {fmt(b.words)} words</div></td>
+              <td className="small">{b.genre}{b.lead && <div className="muted">{b.lead} lead</div>}</td>
+              <td>{Math.round(b.prose * 100)}</td>
+              <td><Rating key={JSON.stringify(b.ratings)} book={b} onSave={(v, n) => call('refs.rate', b.sha256, v, n).then(refresh).catch(err)} /></td>
+              <td>{Math.round(b.weight * 100)}</td>
+              <td><button className="icon" aria-label={`Remove ${b.title}`} onClick={() => confirm(`Remove “${b.title}” from the reference books? The book file itself is kept.`) && call('refs.remove', b.sha256).then(refresh).catch(err)}>×</button></td>
+            </tr>
+          ))}</tbody></table>
+        {list.length > SHOWN && <p className="small muted">Showing the first {SHOWN} of {fmt(list.length)}. Search to find the others.</p>}
+      </section>}
+    </div>
+  );
+}

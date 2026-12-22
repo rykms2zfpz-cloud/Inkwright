@@ -107,6 +107,7 @@ test('the picker matches the scene, spreads authors, and keeps adult passages ou
   assert.ok(!pick(s, { ...ask, avoid: got.map(p => p.id) }).some(p => got.some(g => g.id === p.id)));
   assert.deepEqual(pick(s, { text: '' }), []);
   assert.deepEqual(terms('Mira duel duel arena with that', ['Mira']), ['duel', 'arena']);
+  assert.deepEqual(terms('A duel.\nPOV: Mira, third person, past tense'), ['duel'], 'how it is told is not searched for');
 });
 
 test('clean prose wins over a closer match in rough prose, and a chance hit is not enough', () => {

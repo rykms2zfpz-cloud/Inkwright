@@ -110,7 +110,7 @@ export function CodexPanel({ ctx }) {
   );
 }
 
-const SECTION = { rules: 'Rules and voice', card: 'Scene card', codex: 'Codex', summary: 'Story so far', exemplars: 'Your writing', recent: 'Text so far' };
+const SECTION = { rules: 'Rules and voice', card: 'Scene card', codex: 'Codex', summary: 'Story so far', exemplars: 'Your writing', references: 'Reference passages', recent: 'Text so far' };
 
 /**
  * Context Inspector (M7, ADR 014): for every call to the local writer, each block of the prompt, its tokens and why
@@ -135,6 +135,7 @@ export function ContextPanel({ ctx, getText }) {
           <p className="small">{c.model} · prompt {c.tokens} + answer {c.generate} of {total} tokens</p>
           <div className="ctx-bar" aria-hidden="true">{Object.entries(c.sections).map(([k, t]) => <span key={k} className={`ctx-${k}`} style={{ width: `${(t / total) * 100}%` }} title={`${SECTION[k] || k}: ${t}`} />)}</div>
           <table className="small ctx-table"><tbody>{Object.entries(c.sections).map(([k, t]) => <tr key={k}><th>{SECTION[k] || k}</th><td>{t} tokens</td><td className="warn">{c.dropped?.includes(k) ? 'left out: no room' : ''}</td></tr>)}</tbody></table>
+          {c.references?.length > 0 && <><h4>Reference passages</h4><ul className="ctx-codex">{c.references.map(r => <li key={r.id}>✓ <b>{r.title}</b> <span className="small">{r.author} · {r.tokens} tokens · matches: {r.why}</span></li>)}</ul></>}
           <h4>Codex</h4>
           <ul className="ctx-codex">{c.codex.map(r => <li key={r.id} className={r.included ? '' : 'muted'}>{r.included ? '✓' : '·'} <b>{r.name}</b> <span className="small">{r.included ? `${r.tokens} tokens · ` : ''}{r.reason}</span></li>)}</ul>
         </>}

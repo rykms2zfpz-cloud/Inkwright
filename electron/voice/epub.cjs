@@ -131,7 +131,7 @@ function matter({ href, html, text, title, guide, linear }) {
 
 /**
  * Reads one EPUB. Throws a plain-English error (code EPUB_*) for a file it will not read.
- * @param {Buffer | Uint8Array} bytes @param {{ name?: string, limits?: Partial<typeof LIMITS> }} [o]
+ * @param {Buffer | Uint8Array} bytes @param {{ name?: string, limits?: Partial<Record<keyof typeof LIMITS, number>> }} [o]
  * @returns {Promise<{ title: string, author: string, language: string, sha256: string, chapters: { index: number, href: string, title: string, text: string, words: number }[], dropped: { href: string, title: string, reason: string }[], removedLines: number, words: number, warnings: string[] }>}
  */
 async function readEpub(bytes, o = {}) {

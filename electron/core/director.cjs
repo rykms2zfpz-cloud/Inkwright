@@ -151,6 +151,7 @@ function cardText(s, i, n) {
  * @param {{ note?: string, pending?: any[] }} opts
  * @param {{ direct: (o: any) => Promise<any>, write: (req: any) => Promise<string>, helper?: (t: string) => Promise<any>, model: string,
  *   template?: string, signal?: AbortSignal, onStage?: (msg: string) => void, onContext?: (c: any) => void, checkpoint?: { load: () => any, save: (s: any) => void },
+ *   references?: { forScene: (s: { text: string, names: string[], adult: boolean }) => { title: string, author: string, text: string, tokens: number, why: string }[] } | null,
  *   voice?: string, phase?: (role: 'writer' | 'helper' | 'director', o?: { voice?: boolean }) => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
  */
 async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
@@ -243,6 +244,11 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
     const picked = require('./codex.cjs').select(ctx.codex, { text: [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal), pb.tail(recent, 2500)].join('\n'), chapter: ctx.nextNumber, budget: pb.LIMITS.codex });
     const codex = picked.filter(r => r.included).map(r => ({ name: r.name, text: r.text.replace(/^### .*\n/, '') }));
     const isPrivate = level !== 'none' && level !== 'violence';
+    // passages from the author's reference library that fit this scene, chosen once per scene (ADR 063)
+    /** @type {{ title: string, author: string, text: string, tokens: number, why: string }[]} */
+    let refs = [];
+    try { refs = deps.references?.forScene({ text: [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal)].join('\n'), names, adult: isPrivate }) || []; } catch (e) { onStage?.(`Writing without reference passages: ${/** @type {Error} */ (e).message}`); }
+    const references = refs.map(r => r.text);
     if (!state.beats.length) state.sceneStart = recent;
     const before = state.sceneStart;
     const gate = async (/** @type {'before'|'after'} */ stage, output = '', quick = false, prior = recent) => {
@@ -263,10 +269,10 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
       const next = sceneBeats[i][j + 1]?.goal || sceneBeats[i + 1]?.[0]?.goal || 'The end of the chapter.';
       const generate = Math.max(1500, Math.min(2500, Math.ceil(b.words * 2.5)));
       const built = pb.build({ rules: ctx.rules, card: `${card}\n\nThis beat (${j + 1} of ${sceneBeats[i].length}): ${b.goal}. About ${b.words} words.`, nextBeat: next,
-        codex, summary: ctx.summary, exemplars: ctx.exemplars, recent, template, numCtx: NUM_CTX, generate });
+        codex, summary: ctx.summary, exemplars: ctx.exemplars, references, recent, template, numCtx: NUM_CTX, generate });
       onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1} of ${sceneBeats[i].length}`);
       // Context Inspector (ADR 014): every block of this call, its tokens and why it is there
-      deps.onContext?.({ call: `Scene ${i + 1}, beat ${j + 1}`, model, tokens: built.tokens, generate, numCtx: NUM_CTX, sections: built.sections, dropped: built.dropped, codex: picked.map(({ text: _t, ...r }) => r) });
+      deps.onContext?.({ call: `Scene ${i + 1}, beat ${j + 1}`, model, tokens: built.tokens, generate, numCtx: NUM_CTX, sections: built.sections, dropped: built.dropped, codex: picked.map(({ text: _t, ...r }) => r), references: refs.map(({ text: _t, ...r }) => r) });
       let out = String(await write({ prompt: built.prompt, tokens: built.tokens, raw: true, private: isPrivate, signal, bans: learned, names,
         options: { num_ctx: NUM_CTX, num_predict: generate, ...SAMPLER, stop: STOP } }) || '');
       if (out.trim()) out = built.lead + out.replace(/^\s+/, built.lead ? '' : out.match(/^\s+/)?.[0] || '');
@@ -278,7 +284,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
         if (signal?.aborted) throw cancelled();
         const want = b.words - countWords(out);
         const again = pb.build({ rules: ctx.rules, card: `${card}\n\nThis beat (${j + 1} of ${sceneBeats[i].length}): ${b.goal}. About ${want} more words; carry on from where the text stops.`, nextBeat: next,
-          codex, summary: ctx.summary, exemplars: ctx.exemplars, recent: recent + out, template, numCtx: NUM_CTX, generate });
+          codex, summary: ctx.summary, exemplars: ctx.exemplars, references, recent: recent + out, template, numCtx: NUM_CTX, generate });
         onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1}: carrying on (${countWords(out)} of about ${b.words} words)`);
         const part = String(await write({ prompt: again.prompt, tokens: again.tokens, raw: true, private: isPrivate, signal, bans: learned, names,
           options: { num_ctx: NUM_CTX, num_predict: generate, ...SAMPLER, stop: STOP } }) || '');
@@ -371,9 +377,9 @@ function chatPrompt(template, system, prompt) {
  * The inject object is for tests.
  * @param {any} s settings
  * `kobold` is the KoboldCpp runner (ADR 036); `localDirector` says the director runs on this PC's Ollama (not Claude).
- * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, unloadAll?: (host: string) => Promise<string[]>, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: (t: string) => void, onContext?: (c: any) => void, signal?: AbortSignal, kobold?: any, localDirector?: boolean, voice?: { active: boolean, name: string, lora: string, loramult: number, ollamaModel: string } | null }} [inject]
+ * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, unloadAll?: (host: string) => Promise<string[]>, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: (t: string) => void, onContext?: (c: any) => void, signal?: AbortSignal, kobold?: any, localDirector?: boolean, voice?: { active: boolean, name: string, lora: string, loramult: number, ollamaModel: string } | null, references?: any }} [inject]
  */
-function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStage, onSwap, onToken, onContext, signal, kobold, localDirector, voice } = {}) {
+function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStage, onSwap, onToken, onContext, signal, kobold, localDirector, voice, references } = {}) {
   // a preset voice (ADR 060, C8): KoboldCpp loads the adapter with --lora; an Ollama voice is its own model
   const v = voice?.active ? voice : null;
   if (v?.ollamaModel && s.writerBackend !== 'koboldcpp') s = { ...s, ollamaModel: v.ollamaModel };
@@ -396,7 +402,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
     const name = managed ? require('path').basename(String(s.koboldModel)) : 'KoboldCpp';
     const stopKobold = async () => { if (kr && await kr.stop(kHost)) { onStage?.('Stopped KoboldCpp to free the graphics card'); return true; } return false; };
     return {
-      model: managed ? `KoboldCpp (${name}${v?.lora ? ` + ${v.name}` : ''})` : 'KoboldCpp', voice: v?.lora ? v.name : '', template: s.koboldTemplate === 'chatml' ? 'chatml' : 'mistral', signal, onStage, onContext,
+      model: managed ? `KoboldCpp (${name}${v?.lora ? ` + ${v.name}` : ''})` : 'KoboldCpp', voice: v?.lora ? v.name : '', template: s.koboldTemplate === 'chatml' ? 'chatml' : 'mistral', signal, onStage, onContext, references,
       phase: async (/** @type {'writer'|'helper'|'director'} */ role, /** @type {{ voice?: boolean }} */ po = {}) => {
         const lora = v?.lora && po.voice !== false ? { lora: v.lora, loramult: v.loramult } : {};
         const t = Date.now();
@@ -434,7 +440,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
   if (!s.ollamaModel) throw new Error('Pick a writer model in Settings › AI (Ollama) first: the local model writes the prose.');
   const models = { writer: s.ollamaModel, helper: s.helperModel || s.ollamaModel, ...(dir.via === 'local' ? { director: dir.model } : {}) };
   return {
-    model: models.writer, voice: v?.ollamaModel ? v.name : '', signal, onStage, onContext,
+    model: models.writer, voice: v?.ollamaModel ? v.name : '', signal, onStage, onContext, references,
     phase: require('../ai/residency.cjs').phases(host, models, { ensure, onStage, onSwap }),
     direct: directLLM,
     write: localWriter({ host, model: models.writer, generate, tags, onToken }),
