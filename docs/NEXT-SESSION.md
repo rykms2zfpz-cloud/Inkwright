@@ -4,8 +4,9 @@
 - **Reference library, parts 1 and 2 done** (ADR 063): `electron/library/`, view *Reference books* (`src/views/References.jsx`).
   The author's EPUBs give up to 100 passages each; the local writer sees one or two per scene within a hard token limit.
   Measured: no reliable gain in the prose yet (numbers in the ADR). Not checked: a whole chapter through *Draft* with the library on.
-- Open: notes from the passages for the brainstorm and scene plan (**ask the author first whether Claude may see such notes**;
-  book text itself never goes to Claude), ratings by web search (title and author only), scene labels.
+- **Part 3, scene notes, done**: `notes.cjs`, for the brainstorm and the scene plan. Author's yes (22 Dec): Claude may see notes, no names or wording;
+  book text itself never goes to Claude. Needs an instruction model as helper (qwen3:14b works, Rocinante does not).
+- Open: measure whether notes improve ideas and chapters, ratings by web search (title and author only), scene labels.
 - Other ideas offered to the author: group the 11 menu items into Plan, Write and Publish.
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done

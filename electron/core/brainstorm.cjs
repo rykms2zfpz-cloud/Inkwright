@@ -48,6 +48,7 @@ function cardPrompt(q, task, source = 'claude') {
   if (q.decisions?.length) parts.push(`DECIDED SO FAR (inspiration; you may break or twist any of it if the idea is better):\n- ${q.decisions.join('\n- ')}`);
   const bp = q.blueprint?.[source];
   if (bp) parts.push(`THE AUTHOR'S STORY SETUP (inspiration, like the decisions):\n${bp}`);
+  if (q.craft) parts.push(`HOW SCENES READERS LIKED WORK (craft notes from published web novels; use a mechanism if it makes the idea stronger, never a fence):\n${q.craft}`);
   if (q.open) parts.push('The author left this to brainstorming: invent freely within the blueprint.');
   if (q.direction) parts.push(`THE AUTHOR'S DIRECTION FOR THESE NEW IDEAS (follow it; it wins over the premise and the decisions): ${q.direction}`);
   if (q.rejected?.length) parts.push(`The author already rejected these; do not repeat these premises or close variants:\n- ${q.rejected.join('\n- ')}`);

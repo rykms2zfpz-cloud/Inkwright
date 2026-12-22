@@ -5,10 +5,13 @@ const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 const weigh = require('./weigh.cjs');
 
-const VERSION = 1;
+const VERSION = 2;
 const fail = (/** @type {string} */ m, /** @type {string} */ code) => Object.assign(new Error(m), { code });
 /** @param {string} userData */
 const fileOf = userData => path.join(userData, 'library', 'library.db');
+
+/** Search words as a full-text query that cannot be broken by what is in them. @param {string[]} words */
+const query = words => words.map(w => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean).map(w => `"${w}"`).join(' OR ');
 
 /** @typedef {{ sha256: string, title: string, author: string, language?: string, genre?: string, lead?: string, words: number, chapters: number, file?: string }} BookInfo */
 /** @typedef {{ chapter: number, position: string, words: number, dialogue: number, adult: boolean, prose: number, text: string }} Passage */
@@ -23,7 +26,7 @@ function open(userData) {
     db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA cache_size = -16000; PRAGMA foreign_keys = ON;');
     const v = Number(db.prepare('PRAGMA user_version').get()?.['user_version'] ?? 0);
     if (v > VERSION) throw fail('The reference library was made by a newer Inkwright. Update Inkwright to use it.', 'LIBRARY_NEWER');
-    if (v === 0) {
+    if (v < VERSION) {
       db.exec(`BEGIN;
         CREATE TABLE IF NOT EXISTS books (sha256 TEXT PRIMARY KEY, title TEXT NOT NULL, author TEXT NOT NULL, language TEXT NOT NULL, genre TEXT NOT NULL,
           lead TEXT NOT NULL, words INTEGER NOT NULL, chapters INTEGER NOT NULL, file TEXT NOT NULL, ratings TEXT NOT NULL DEFAULT '[]',
@@ -32,6 +35,8 @@ function open(userData) {
           words INTEGER NOT NULL, dialogue REAL NOT NULL, adult INTEGER NOT NULL, prose REAL NOT NULL, blocked INTEGER NOT NULL DEFAULT 0);
         CREATE INDEX IF NOT EXISTS passages_book ON passages(sha256);
         CREATE VIRTUAL TABLE IF NOT EXISTS passage_text USING fts5(text, tokenize = 'porter unicode61');
+        CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, sha256 TEXT NOT NULL, note TEXT NOT NULL);
+        CREATE INDEX IF NOT EXISTS notes_book ON notes(sha256);
         PRAGMA user_version = ${VERSION}; COMMIT;`);
     }
   } catch (e) {
@@ -44,6 +49,7 @@ function open(userData) {
   const tx = fn => { db.exec('BEGIN IMMEDIATE'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
   const clear = (/** @type {string} */ sha) => {
     db.prepare('DELETE FROM passage_text WHERE rowid IN (SELECT id FROM passages WHERE sha256 = ?)').run(sha);
+    db.prepare('DELETE FROM notes WHERE sha256 = ?').run(sha);
     db.prepare('DELETE FROM passages WHERE sha256 = ?').run(sha);
   };
   const book = (/** @type {string} */ sha) => db.prepare('SELECT * FROM books WHERE sha256 = ?').get(sha);
@@ -97,11 +103,38 @@ function open(userData) {
 
     /** Passages with any of the words, closest first, without text. @param {string[]} words @param {{ adult?: boolean, limit?: number }} [o] @returns {Hit[]} */
     search(words, o = {}) {
-      const q = words.map(w => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean).map(w => `"${w}"`).join(' OR ');
+      const q = query(words);
       if (!q) return [];
       return /** @type {any} */ (db.prepare(`SELECT p.id, p.sha256, b.title, b.author, b.genre, b.lead, p.words, p.prose, b.weight, -bm25(passage_text) AS rank
         FROM passage_text JOIN passages p ON p.id = passage_text.rowid JOIN books b ON b.sha256 = p.sha256
         WHERE passage_text MATCH ? AND p.blocked = 0 AND p.adult <= ? ORDER BY bm25(passage_text) LIMIT ?`).all(q, o.adult ? 1 : 0, o.limit ?? 200));
+    },
+
+    /** The best passages without a note, from all over a book, one from every book before a second. Never adult ones: notes may reach Claude. @param {number} count @returns {number[]} */
+    unnoted(count) {
+      return db.prepare(`SELECT id FROM (SELECT p.id, b.weight, p.prose, row_number() OVER (PARTITION BY p.sha256 ORDER BY (p.id * 7919) % 10007, p.id) AS n
+          FROM passages p JOIN books b ON b.sha256 = p.sha256 WHERE p.adult = 0 AND p.blocked = 0 AND p.prose >= 0.75 AND p.words >= 500 AND b.weight >= 0.5)
+        WHERE id NOT IN (SELECT id FROM notes) ORDER BY n, weight DESC LIMIT ?`).all(count).map(r => Number(r['id']));
+    },
+    /** null remembers that this passage gave no usable note. @param {number} id @param {any} note */
+    saveNote(id, note) { db.prepare('INSERT OR REPLACE INTO notes (id, sha256, note) SELECT id, sha256, ? FROM passages WHERE id = ?').run(note ? JSON.stringify(note) : '', id); },
+    /** @returns {number} */
+    noteCount() { return Number(db.prepare("SELECT count(*) AS n FROM notes WHERE note <> ''").get()?.['n']); },
+    /** Every usable note with its book's weight. Notes are short: a thousand are well under a megabyte. @returns {{ id: number, sha256: string, weight: number, note: any }[]} */
+    allNotes() {
+      return /** @type {any} */ (db.prepare("SELECT n.id, n.sha256, b.weight, n.note FROM notes n JOIN passages p ON p.id = n.id JOIN books b ON b.sha256 = n.sha256 WHERE n.note <> '' AND p.blocked = 0").all()
+        .map(r => ({ ...r, note: JSON.parse(String(r['note'])) })));
+    },
+    /** True when only one book of a library of ten or more uses this word: an invented word. @param {string} word */
+    onlyOneBook(word) {
+      const q = query([word]);
+      if (!q || Number(db.prepare('SELECT count(*) AS n FROM books').get()?.['n']) < 10) return false;
+      return db.prepare('SELECT DISTINCT p.sha256 FROM passage_text JOIN passages p ON p.id = passage_text.rowid WHERE passage_text MATCH ? LIMIT 2').all(q).length === 1;
+    },
+    /** The newest notes, for the screen. @param {number} limit */
+    notes(limit) {
+      return db.prepare("SELECT n.id, b.title, n.note FROM notes n JOIN books b ON b.sha256 = n.sha256 JOIN passages p ON p.id = n.id WHERE n.note <> '' AND p.blocked = 0 ORDER BY n.rowid DESC LIMIT ?").all(limit)
+        .map(r => ({ id: Number(r['id']), title: String(r['title']), ...JSON.parse(String(r['note'])) }));
     },
 
     /** One passage's text. @param {number} id */

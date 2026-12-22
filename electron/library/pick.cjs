@@ -77,4 +77,4 @@ function pick(store, o) {
   return out;
 }
 
-module.exports = { pick, terms, excerpt };
+module.exports = { stem, pick, terms, excerpt };

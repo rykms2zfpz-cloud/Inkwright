@@ -32,6 +32,11 @@ test('Reference books: add a folder, try a scene, rate and remove', async () => 
     await passage.getByRole('button', { name: 'Never use this passage' }).click();
     await expect(page.getByText('Nothing in your books fits this scene well enough.')).toBeVisible();
 
+    const notes = page.getByRole('region', { name: 'Scene notes' });
+    await expect(notes).toContainText('0 notes so far');
+    await expect(notes).toContainText('no names or sentences from a book');
+    await expect(notes.getByRole('button', { name: 'Study more scenes' })).toBeEnabled();
+
     await books.getByLabel('Rating of The Sand Bell', { exact: true }).fill('4.6');
     await books.getByLabel('Number of ratings of The Sand Bell').fill('9000');
     await books.getByRole('button', { name: 'Save' }).click();

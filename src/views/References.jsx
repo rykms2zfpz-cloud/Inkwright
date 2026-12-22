@@ -21,15 +21,17 @@ function Rating({ book, onSave }) {
 }
 
 export default function References({ ctx }) {
-  const { bgJob, notify, saveSettings } = ctx;
+  const { bgJob, job, notify, saveSettings } = ctx;
   const [state, setState] = useState(null);
   const [find, setFind] = useState('');
   const [scene, setScene] = useState('');
   const [got, setGot] = useState(null);
+  const [count, setCount] = useState(100);
+  const studying = job?.kind === 'refs-notes' && job.status === 'running';
   const err = e => notify(e.message, 'error');
   const refresh = () => call('refs.state').then(setState).catch(err);
   const running = bgJob?.kind === 'refs' && bgJob.status === 'running';
-  useEffect(() => { refresh(); }, [bgJob?.kind === 'refs' && bgJob.status]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { refresh(); }, [bgJob?.kind === 'refs' && bgJob.status, job?.kind === 'refs-notes' && job.status]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const add = what => call('refs.import', what).catch(err);
   const tryIt = () => call('refs.try', scene).then(setGot).catch(err);
@@ -43,7 +45,7 @@ export default function References({ ctx }) {
   return (
     <div className="page references">
       <h1>Reference books</h1>
-      <p className="muted">Your own books as examples. For every scene, the local writer sees one or two short passages of the same kind, so it can learn how a published scene moves. The books stay on this PC and are never sent to Claude, and each draft is checked for copied sentences.</p>
+      <p className="muted">Your own books as examples. For every scene, the local writer sees one or two short passages of the same kind, so it can learn how a published scene moves. The text of the books stays on this PC and is never sent to Claude, and each draft is checked for copied sentences.</p>
       <div className="row wrap">
         <button className="primary" disabled={running} onClick={() => add('folder')}>Add a folder of books…</button>
         <button disabled={running} onClick={() => add('files')}>Add EPUB books…</button>
@@ -71,6 +73,22 @@ export default function References({ ctx }) {
           ))}
         </>}
       </section>
+
+      {books.length > 0 && <section className="card" aria-label="Scene notes">
+        <h2>Scene notes</h2>
+        <p className="small muted">Your local model studies the best passages and notes how each scene works: its moves in order, and the trick worth borrowing. The brainstorm and the chapter plan get the notes that fit. Claude may see these notes, but no names or sentences from a book: a note that contains any is thrown away.</p>
+        <div className="row wrap">
+          <button disabled={job?.status === 'running'} onClick={() => call('refs.notes', count).catch(err)}>Study more scenes</button>
+          <select aria-label="How many scenes" value={count} onChange={e => setCount(Number(e.target.value))}>{[25, 100, 300].map(n => <option key={n} value={n}>{n} scenes</option>)}</select>
+          <span className="muted">{studying ? job.stage : `${fmt(state.noteCount)} notes so far`}</span>
+        </div>
+        {state.notes.length > 0 && <details><summary>The newest notes</summary>
+          {state.notes.map(n => <article key={n.id} aria-label={`Note from ${n.title}`}>
+            <div className="row"><b>{n.kind.replace(/-/g, ' ')}</b><span className="small muted">{n.title}</span><span className="grow" /><button className="small" onClick={() => call('refs.block', n.id).then(refresh).catch(err)}>Never use this note</button></div>
+            <p className="small">{n.setup}</p><ol className="small">{n.moves.map(m => <li key={m}>{m}</li>)}</ol><p className="small"><b>Trick:</b> {n.trick}</p>
+          </article>)}
+        </details>}
+      </section>}
 
       {books.length > 0 && <section className="card" aria-label="Books">
         <h2>Books</h2>
