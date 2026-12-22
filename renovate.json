@@ -1,0 +1,16 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Weekly dependency updates (HANDOFF 0.3 and 10): grouped, at least 3 days old, Electron on its own. Nothing merges by itself.",
+  "extends": ["config:recommended"],
+  "timezone": "Europe/Berlin",
+  "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "3 days",
+  "prConcurrentLimit": 4,
+  "automerge": false,
+  "packageRules": [
+    { "description": "Small updates come as one pull request", "matchUpdateTypes": ["minor", "patch"], "groupName": "small updates" },
+    { "description": "What ships and updates the app comes on its own; run the full E2E suite and read the notes", "matchPackageNames": ["electron", "electron-builder", "electron-updater"], "groupName": "electron", "rangeStrategy": "pin" },
+    { "description": "A new major version only when asked for in the dashboard issue", "matchUpdateTypes": ["major"], "dependencyDashboardApproval": true },
+    { "description": "GitHub Actions stay pinned to a commit", "matchManagers": ["github-actions"], "pinDigests": true, "groupName": "github actions" }
+  ]
+}

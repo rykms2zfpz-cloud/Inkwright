@@ -16,7 +16,7 @@ Claude (through the user's own Claude Code CLI) plans and reviews; a local model
 | `npm run lint` | ESLint (0 errors allowed; warnings are tracked for M3) |
 | `npm run typecheck` | TypeScript checks the JavaScript (`tsconfig.json` loose for old code, `tsconfig.strict.json` strict for new/converted modules) |
 | `npm run check` | lint + typecheck + tests + production build + start-up size budget (`scripts/budget.mjs`): must be green before any push |
-| `npm run e2e` | end-to-end tests of the real Electron app (Playwright, `test/e2e/`); throwaway profile and novels, never the author's folders. The windows are invisible; `INKWRIGHT_E2E_SHOW=1` shows them. Also runs in CI on Windows |
+| `npm run e2e` | end-to-end tests of the real Electron app (Playwright, `test/e2e/`); throwaway profile and novels, never the author's folders. The windows are invisible; `INKWRIGHT_E2E_SHOW=1` shows them. Also runs in CI on Windows. Never run it next to `npm run check` or a build: they rebuild `dist/` under the running app |
 | `npm run dev` | app with hot reload |
 | `npm run dist` | Windows installer in `release/` |
 

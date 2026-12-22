@@ -80,7 +80,7 @@
     "axe-core": "^4.14.1",
     "concurrently": "^10.1.0",
     "cross-env": "^10.1.0",
-    "electron": "45.6.1",
+    "electron": "45.8.2",
     "electron-builder": "26.18.0",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -116,5 +116,10 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/rykms2zfpz-cloud/Inkwright.git"
+  },
+  "overrides": {
+    "electron-updater": {
+      "semver": "7.8.6"
+    }
   }
 }

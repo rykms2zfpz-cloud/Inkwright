@@ -8,7 +8,8 @@
   Wizard, cast psychology, Voice Lab, the reference library (ADR 063) and M15 up to step 15a (ADR 061) are done.
 - **All open work is in [`PLAN-OPEN-NOTES.md`](PLAN-OPEN-NOTES.md)**, in order, with the author's answers of 22 Dec.
   **Phase 0** (clean up the notes) is done. **1.1** (keep the last words typed, ADR 064), **1.2** (age check on accepted agent text) and
-  **1.3** (wait at Claude's usage limit, ADR 065) are done. Next: **1.4, dependencies**.
+  **1.3** (wait at Claude's usage limit, ADR 065) are done, and **1.4** (Electron 45.8.2, updater's `semver` patched, `renovate.json`).
+  Renovate starts once the author installs its GitHub app. Next: **1.5, harden the window**.
 - **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
 
 ## Prompt for the next chat
