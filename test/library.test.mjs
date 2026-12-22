@@ -108,6 +108,10 @@ test('the picker matches the scene, spreads authors, and keeps adult passages ou
   assert.ok(!pick(s, { ...ask, avoid: got.map(p => p.id) }).some(p => got.some(g => g.id === p.id)));
   assert.deepEqual(pick(s, { text: '' }), []);
   assert.deepEqual(terms('Mira duel duel arena with that', ['Mira']), ['duel', 'arena']);
+  // filler is not searched for, telling words are (ADR 063: "first" and "whether" counted like "lighthouse")
+  assert.deepEqual(terms('Whether everyone really became someone different, she first seems to start; perhaps nothing happens instead.'), []);
+  const telling = 'lighthouse duel alone inside outside second third half three hundred dawn midnight silent afraid home door hand face child brother king blood promise secret letter storm trial leaves ending';
+  for (const w of telling.split(' ')) assert.deepEqual(terms(w), [w], w);
   assert.deepEqual(terms('A duel.\nPOV: Mira, third person, past tense'), ['duel'], 'how it is told is not searched for');
 });
 
