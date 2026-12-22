@@ -10,7 +10,7 @@ export const stateColour = i => { const h = (i * 137.5) % 360, f = (/** @type {n
  * @param {Uint8ClampedArray} out @param {number} zoom
  */
 export function paintRegion(m, biomes, layer, states, out, zoom) {
-  const { w, h, elevation: e } = m, of = biomes.map(b => hex(b.colour)), tint = m.states?.map((/** @type {any} */ s, /** @type {number} */ i) => hex(s.colour || stateColour(i))), W = w * zoom;
+  const { w, h, elevation: e } = m, of = biomes.map(b => hex(b.colour)), tint = m.states?.map((/** @type {any} */ s, /** @type {number} */ i) => hex(s.colour || stateColour(s.k ?? i))), W = w * zoom;
   const deep = biomes.findIndex(b => b.id === 'deep-ocean'), shallow = biomes.findIndex(b => b.id === 'coastal-sea');
   for (let y = 0; y < h * zoom; y++) for (let x = 0; x < W; x++) {
     const gx = Math.max(0, Math.min(w - 1.001, (x + 0.5) / zoom - 0.5)), gy = Math.max(0, Math.min(h - 1.001, (y + 0.5) / zoom - 0.5)), X = Math.floor(gx), Y = Math.floor(gy), a = gx - X, b = gy - Y;

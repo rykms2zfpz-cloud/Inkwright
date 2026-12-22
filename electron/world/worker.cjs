@@ -5,6 +5,7 @@ const { kind, input } = workerData;
 /** @type {Record<string, () => any>} */
 const KINDS = {
   planet: () => require('./planet.cjs').make(input.generator, input.input),
+  people: () => require('./populate.cjs').populate(require('./planet.cjs').make(input.planet.generator, input.planet.input), { ...input.people, biomes: input.planet.input.biomes }),
   region: () => {
     const R = require('./region.cjs'), { rng, childSeed } = require('./rng.cjs'), planet = input.planet && { ...require('./planet.cjs').make(input.planet.generator, input.planet.input), bare: input.planet.input.dead || input.planet.input.hot };
     let at = input.at;
@@ -14,7 +15,10 @@ const KINDS = {
       at = { lat: Math.asin(planet.points[i * 3 + 1]) * d, lon: Math.atan2(planet.points[i * 3 + 2], planet.points[i * 3]) * d, km: 1200 };
     }
     const map = R.make(input.generator, { ...input, at: at || { lat: 0, lon: 0, km: 1200 }, planet, water: input.planet?.input.water });
-    return { ...map, at, ...R.places(map, input) };
+    const { from, ...rest } = map;
+    if (!input.people || !at || planet?.bare) return { ...rest, at, ...R.places(map, input) };
+    const people = require('./populate.cjs').populate(planet, { ...input.people, biomes: input.biomes });
+    return { ...rest, at, ...R.settle(map, { ...input, at, planet, people, from }) };
   },
   azgaar: () => {
     const fs = require('fs'), A = require('./azgaar.cjs');

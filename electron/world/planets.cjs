@@ -2,7 +2,7 @@
 const path = require('path');
 const { Worker } = require('worker_threads');
 
-const KEEP = 6;
+const KEEP = 8;
 /** @type {Map<string, Promise<any>>} newest last */
 const made = new Map();
 
@@ -11,8 +11,8 @@ function planet(generator, input) {
   const key = JSON.stringify([generator, { ...input, biomes: input.biomes.map((/** @type {any} */ b) => b.id) }]);
   return once(key, 'planet', { generator, input });
 }
-/** Work whose answer is not kept, such as reading a file, or a region, which is. @param {'region' | 'azgaar'} kind @param {any} input @returns {Promise<any>} */
-function work(kind, input) { return kind === 'region' ? once(JSON.stringify([kind, { ...input, biomes: input.biomes.length }]), kind, input) : run(kind, input); }
+/** Work whose answer is not kept, such as reading a file, or of a planet, which is. @param {'region' | 'people' | 'azgaar'} kind @param {any} input @returns {Promise<any>} */
+function work(kind, input) { return kind === 'azgaar' ? run(kind, input) : once(JSON.stringify([kind, input]), kind, input); }
 
 /** @param {string} kind @param {any} input @returns {Promise<any>} */
 function run(kind, input) {

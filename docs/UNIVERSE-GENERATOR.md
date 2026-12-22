@@ -61,7 +61,7 @@ Runs in a Web Worker / worker thread; target < 2 s for 10 000 cells on the autho
 - Overlays (toggle): political borders, races, energy density heat map, MC path, travel routes.
 - Click a region to open its 2D map.
 
-## 5. Populate (`populate@1`)
+## 5. Populate (`populate@1`): done (ADR 082); step 6, the hooks, comes with M17 item 26
 
 1. **Races**: for each race in the novel's library, score each cell by `habitats` (biome match), climate tolerance
    and the author's sliders; pick homelands; spread by habitability.

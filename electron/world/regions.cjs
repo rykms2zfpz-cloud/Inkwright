@@ -3,6 +3,7 @@
 const W = require('./store.cjs');
 const P = require('./planet.cjs');
 const A = require('./azgaar.cjs');
+const N = require('./peoples.cjs');
 const { work } = require('./planets.cjs');
 
 const MAP = (/** @type {string} */ id) => `${W.DIR}/maps/${id}.json`;
@@ -16,7 +17,8 @@ function inputOf(nodes, node, lib) {
   while (up && !['body', 'plane'].includes(up.scale)) up = nodes.find(n => n.id === up.parent);
   const planet = up?.scale === 'body' ? P.inputOf(up, W.lawsAt(nodes, up.id, lib).laws, lib) : null;
   if (up?.scale === 'body' && !planet) return null;
-  return { generator: node.generator, seed: node.seed, at: node.at || null, planet: planet && { generator: up.generator, input: planet }, ...(planet ? {} : CLIMATE[up?.kind] || {}),
+  const people = planet && !planet.dead && !planet.hot ? N.inputOf(up, lib, planet.energy > 0) : null;
+  return { generator: node.generator, seed: node.seed, at: node.at || null, people, planet: planet && { generator: up.generator, input: planet }, ...(planet ? {} : CLIMATE[up?.kind] || {}),
     biomes: [...lib.biomes.values()], sizes: Object.fromEntries([...lib.settlements.values()].map((/** @type {any} */ s) => [s.id, s.population])) };
 }
 
@@ -26,10 +28,11 @@ async function view(novel, id, lib) {
   if (node?.scale !== 'region') throw gone();
   const imported = node.generator === 'azgaar@1', input = imported ? null : inputOf(nodes, node, lib);
   if (!imported && !input) return { map: null, why: 'The place this region is on has no ground to make a map of.' };
-  const map = imported ? A.unpack(novel.load(MAP(id), null), biomes) : await work('region', input);
+  const map = imported ? A.unpack(novel.load(MAP(id), null), biomes) : { ...await work('region', input) };
+  if (!imported && map.states) { let up = node; while (up.scale !== 'body') up = nodes.find(n => n.id === up.parent); map.states = N.renamed(up, map.states, lib); }
   const kids = nodes.filter(n => n.parent === id && n.scale === 'settlement'), taken = new Map(kids.filter(k => Number.isInteger(k.slot)).map(k => [k.slot, k])), rest = kids.filter(k => !Number.isInteger(k.slot));
   const towns = map.towns.map((/** @type {any} */ t) => { const k = taken.get(t.key) || (imported ? undefined : rest.shift()); return k ? { ...t, id: k.id, name: k.name } : t; });
-  return { map: { ...map, towns }, imported, biomes: biomes.map(b => ({ id: b.id, name: b.name, description: b.description, colour: b.colour })) };
+  return { map: { ...map, towns }, imported, organizations: Object.fromEntries([...lib.organizations.values()].map(o => [o.id, o.name])), biomes: biomes.map(b => ({ id: b.id, name: b.name, description: b.description, colour: b.colour })) };
 }
 
 /** A town of the map becomes a place of the author's. @param {any} novel @param {string} id @param {number} key @param {any} lib */
@@ -37,7 +40,7 @@ async function keep(novel, id, key, lib) {
   const { map } = await view(novel, id, lib), t = map?.towns.find((/** @type {any} */ x) => x.key === key);
   if (!t || t.id) throw new Error('This town is a place of yours already.');
   const size = lib.settlements.get(t.tier), state = map.states?.[t.state - 1]?.name;
-  const node = W.add(novel, { parent: id, scale: 'settlement', name: t.name, slot: key, kind: size?.name.toLowerCase() || t.tier, notes: `${size?.name || 'Town'}${t.capital ? ' and capital' : ''}${state ? ` of ${state}` : ''}, about ${t.population.toLocaleString('en')} people.${t.port ? ' It has a harbour.' : ''}` });
+  const node = W.add(novel, { parent: id, scale: 'settlement', name: t.name, slot: key, kind: size?.name.toLowerCase() || t.tier, notes: `${size?.name || 'Town'}${t.capital ? ' and capital' : ''}${state ? ` of ${state}` : ''}, about ${t.population.toLocaleString('en')} people.${t.race ? ` Mostly ${t.race.toLowerCase()}.` : ''}${t.port ? ' It has a harbour.' : ''}${t.orgs?.length ? ` Here: ${t.orgs.map((/** @type {string} */ o) => lib.organizations.get(o).name).join(', ')}.` : ''}` });
   return { node, ...W.list(novel) };
 }
 

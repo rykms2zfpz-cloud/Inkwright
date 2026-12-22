@@ -208,3 +208,51 @@ test('a region cut from the globe: the map, a kept town, another width; and a ma
     expect(fs.existsSync(path.join(folder, 'maps', 'vellmere.json'))).toBe(true);
   } finally { await app.close(); }
 });
+
+test('peoples: pick them, rename a state, change a relation, see states on the globe and in the region; realms in a star system (ADR 082)', async () => {
+  const dir = tempNovel(), { app, page } = await launch({ novel: dir, width: 1500, height: 1250 });
+  try {
+    const nav = page.locator('.nav'), view = page.locator('.world'), tree = view.getByRole('navigation', { name: 'Places' });
+    await page.evaluate(() => /** @type {any} */ (window).inkwright.invoke('world.start', [{ cosmology: 'single-world', preset: 'classic-high-fantasy', world: 'Saltmere' }]));
+    await nav.getByRole('button', { name: 'Universe', exact: true }).click();
+    await tree.getByRole('button', { name: 'Saltmere', exact: true }).click();
+    await view.getByRole('tab', { name: 'Peoples' }).click();
+    await view.getByRole('button', { name: /^Start with human/ }).click();
+    const states = view.locator('.peoples .orbits button');
+    await expect(states.nth(3)).toBeVisible();
+    await states.first().click();
+    await view.getByLabel('Name', { exact: true }).fill('Velmora');
+    await expect(states.first()).toHaveText('Velmora');
+    await expect(view.getByLabel('Name', { exact: true })).toHaveValue('Velmora');
+    const with1 = view.locator('.relations select').first();
+    if (await with1.count()) { await with1.selectOption('at-war'); await expect(with1).toHaveValue('at-war'); }
+    await page.screenshot({ path: 'test-results/world-peoples.png' });
+    await axe(page);
+    await view.getByLabel('How many states').fill('6');
+    page.once('dialog', d => d.accept());
+    await view.getByLabel('How many states').press('Enter');
+    await expect(states).toHaveCount(6);
+    await states.first().click();
+    await view.getByLabel('Name', { exact: true }).fill('Velmora');
+    await expect(states.first()).toHaveText('Velmora');
+
+    await view.getByRole('tab', { name: 'Map' }).click();
+    await expect(view.getByRole('img', { name: /^Globe of Saltmere/ })).toBeVisible();
+    await view.locator('label', { hasText: /^Show/ }).locator('select').selectOption('state');
+    await page.screenshot({ path: 'test-results/world-states.png' });
+    const where = view.locator('.planet [role=status]');
+    for (let i = 0; i < 49 && !/Here:/.test(await where.innerText()); i++) await view.getByRole('img', { name: /^Globe of Saltmere/ }).click({ position: { x: 130 + (i % 7) * 50, y: 130 + Math.floor(i / 7) * 50 } });
+    await expect(where).toContainText('Here:');
+    await view.getByRole('button', { name: 'Make a map of the region here' }).click();
+    await expect(view.getByRole('checkbox', { name: 'States' })).toBeChecked();
+    await page.screenshot({ path: 'test-results/world-region-states.png' });
+    await axe(page);
+
+    await tree.getByRole('button', { name: 'Home system', exact: true }).click();
+    await view.getByRole('tab', { name: 'Peoples' }).click();
+    await view.getByLabel('Add a people').selectOption('high-elf');
+    await expect(view.getByRole('heading', { name: /^Realms/ })).toBeVisible();
+    await view.getByRole('tab', { name: 'Orbits' }).click();
+    await expect(view.locator('.orbits').first()).toContainText('High elf');
+  } finally { await app.close(); }
+});
