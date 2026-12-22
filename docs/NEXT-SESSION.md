@@ -7,7 +7,8 @@
 - **Part 3, scene notes, done**: `notes.cjs`, for the brainstorm and the scene plan. Author's yes (22 Dec): Claude may see notes, no names or wording;
   book text itself never goes to Claude. Needs an instruction model as helper (qwen3:14b works, Rocinante does not).
 - **Part 4, ratings from the web, done**: `ratings.cjs`, `claude.search` (web search is its only tool), job `refs-ratings` in the background lane.
-- Open: measure whether notes improve ideas and chapters, scene labels.
+- **Measured** (ADR 063): scene notes gave no proven gain for ideas (56 % of blind picks, p 0.29) or chapter plans (3 to 3). Matching by question instead of premise is fixed.
+- Open: scene labels; the author's own blind verdict on ideas with and without notes.
 - Other ideas offered to the author: group the 11 menu items into Plan, Write and Publish.
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done

@@ -93,24 +93,47 @@ async function make(store, o) {
 /** One note as a line for a prompt: no title, no author. @param {Note} n */
 const line = n => `- ${sceneTypes().find(t => t.id === n.kind)?.name || n.kind}: ${n.setup} ${n.moves.map((m, i) => `(${i + 1}) ${m}`).join(' ')} Trick: ${n.trick}`;
 
+/** Words that say which kind of scene a question or a plan is about. @type {Record<string, RegExp>} */
+const ASKS = {
+  'chapter-opening-hook': /\b(opening|opens|first (scene|chapter|line)|hook)/, cliffhanger: /\bcliffhanger|\bchapter ends?\b/,
+  'action-fight': /\b(fight|brawl|ambush|attack|chase|boss|assassin)/, duel: /\b(duel|challenges?\b|one-on-one|rival)/, tournament: /\b(tournament|competition|contest|race|bracket|finals?\b)/,
+  battle: /\b(battle|siege|army|armies|war\b|invasion|horde|besieg|soldiers)/, aftermath: /\b(aftermath|after the (battle|fight|storm|war|disaster)|wounded|survivors)/,
+  training: /\b(train|practi[cs]e|cultivat|master\b|teach|learns? to|lesson|apprentice)/, 'level-up': /\b(level|system|status|class\b|quest|reward|breakthrough|skill)/,
+  'power-reveal': /\b(reveals? (his|her|their) (power|strength)|humiliat|face-slap|look(ed|s)? down|underestimat|breakthrough|hidden (power|strength))/,
+  dungeon: /\b(dungeon|ruins?\b|explor|labyrinth|trap|tomb|cave|goes down|treasure)/, travel: /\b(travel|journey|road\b|voyage|caravan)/,
+  worldbuilding: /\b(worldbuilding|how (the )?(magic|world|society) works|rules of)/, 'lore-reveal': /\b(truth about|ancient|origin|legend|lore\b|secret of the)/,
+  'mystery-clue': /\b(myster|clue|investigat|murder|finds? out|who (was|is|did)|detective|ledger)/, 'horror-dread': /\b(horror|dread|haunt|terror|nightmare|go(es)? out one after)/,
+  'banter-comedy': /\b(comedy|comic|funny|banter|joke|prank)/, 'slice-of-life': /\b(everyday|cozy|quiet|meal|tea\b|guest|domestic|rest\b)/,
+  crafting: /\b(craft|forg(e|es|ing)|alchem|cook|brew|cauldron|shop\b|smith)/, negotiation: /\b(negotiat|bargain|haggl|diploma|politic|treaty|council|court\b|hearing|auction|guild|persuad|convinc|gains? the trust)/,
+  scheming: /\b(schem|plot(s|ting)? against|manipulat|conspir|sneak|get past|smuggl)/, 'villain-pov': /\bvillain('s)? (pov|point of view)/, interlude: /\binterlude/,
+  'emotional-grief': /\b(grie[fv]|mourn|loss\b|los(e|es|t)\b|heartbreak|hurts?\b)/, romance: /\b(romance|romantic|confess|kiss|date\b|love|engagement|courtship)/,
+  flashback: /\bflashback/, introspection: /\b(introspect|doubts?\b|inner conflict|comes to terms)/, 'letter-document': /\b(letter|diary|document)\b/,
+  'strategy-meeting': /\b(strategy|plans? (the|an?) (attack|heist|defen[cs]e|raid)|war council|briefing)/, reunion: /\b(reunion|reunite|meets? again|old (friend|enemy|flame))/,
+  betrayal: /\b(betray|traitor|has lied|lied to|turns? on)/, 'death-scene': /\b(dies|death of|dying|killed)/, 'victory-feast': /\b(feast|celebrat|banquet|ball\b)/,
+};
+
 /**
- * The notes that fit a question or a chapter plan, within a hard token limit; '' when none fit. A note fits when its
- * scene kind is what was asked about, or when it shares at least two words with the question; rare words count more.
+ * The notes that fit a question or a chapter plan, within a hard token limit; '' when none fit. What is asked decides:
+ * a note fits when its scene kind is asked about, or when it shares three words with the question. `about` (the
+ * premise) only orders the notes that fit, because its words would drown out the question.
  * @param {Pick<ReturnType<typeof import('./store.cjs').open>, 'allNotes'>} store
- * @param {{ text: string, names?: string[], tokens?: number, max?: number }} o
+ * @param {{ text: string, about?: string, names?: string[], tokens?: number, max?: number }} o
  */
 function forPrompt(store, o) {
   const { terms, stem } = require('./pick.cjs');
-  const ask = [...new Set(terms(o.text, o.names).map(stem))];
-  const kindName = new Map(sceneTypes().map(t => [t.id, t.name.toLowerCase()]));
-  const all = store.allNotes().map(n => ({ ...n, low: textOf(n.note).toLowerCase(), name: kindName.get(n.note.kind) || '' }));
-  const rare = new Map(ask.map(w => [w, Math.log(1 + all.length / (1 + all.filter(n => n.low.includes(w)).length))]));
+  const stems = (/** @type {string} */ t) => [...new Set(terms(t, o.names).map(stem))];
+  const ask = stems(o.text), about = stems(o.about ?? '').filter(w => !ask.includes(w));
+  const asked = o.text.toLowerCase().replace(/’/g, "'");
+  const wanted = new Set(Object.entries(ASKS).filter(([, re]) => re.test(asked)).map(([k]) => k));
+  const all = store.allNotes().map(n => ({ ...n, low: textOf(n.note).toLowerCase() }));
+  const rare = (/** @type {string} */ w) => Math.log(1 + all.length / (1 + all.filter(n => n.low.includes(w)).length));
+  const worth = new Map([...ask.map(w => /** @type {[string, number]} */ ([w, rare(w)])), ...about.map(w => /** @type {[string, number]} */ ([w, 0.25 * rare(w)]))]);
   const max = o.max ?? 5, tokens = o.tokens ?? 900;
   const hits = all.flatMap(n => {
-    const kind = ask.some(w => n.name.includes(w));
-    const found = ask.filter(w => n.low.includes(w));
-    if (!kind && found.length < 2) return [];
-    return [{ ...n, score: ((kind ? 3 : 0) + found.reduce((a, w) => a + (rare.get(w) ?? 0), 0)) * (0.5 + 0.5 * n.weight) }];
+    const kind = wanted.has(n.note.kind);
+    if (!kind && ask.filter(w => n.low.includes(w)).length < 3) return [];
+    const shared = [...worth].reduce((a, [w, v]) => a + (n.low.includes(w) ? v : 0), 0);
+    return [{ ...n, score: ((kind ? 5 : 0) + shared) * (0.5 + 0.5 * n.weight) }];
   }).sort((a, b) => b.score - a.score);
   /** @type {string[]} */
   const out = [];
@@ -127,4 +150,4 @@ function forPrompt(store, o) {
   return out.join('\n');
 }
 
-module.exports = { problem, make, line, forPrompt, schema, system };
+module.exports = { ASKS, problem, make, line, forPrompt, schema, system };
