@@ -12,6 +12,13 @@ Press **New character**, type the name and press Enter. Fill in the tabs, then *
 - **Anatomy**: the skeleton. Organs and mana channels come with the chimera editor.
 - **Stats**, **Traits & handicaps**, **Skills**, **Relations** (to other saved characters, −5 to 5) and **Notes**.
 
+## Fill from a description
+Press **Fill from a description…**, describe the character in your own words, and pick who reads it: Claude or a model on your PC. You get one line per field, with what is there now and what would be new. Untick what you don't want, press **Take all** (or **Take these**), look at the tabs, then **Save**.
+
+- The AI only sorts what you wrote; it is told not to invent. What Inkwright doesn't know (a race that isn't on its list, for example) is left out and named.
+- Traits and other lists only grow. The races of a chimera stay as they are, because its body parts depend on them.
+- Explicit wording never goes to Claude. Together with signs of someone under 18 it is refused completely.
+
 ## Chimeras
 With two or more races, tick **Chimera: body parts from different races**. Pick a race under **Paint body parts with**, then click parts on the body outline (or the parts inside the body, such as organs and mana channels). A faded, dashed part comes from the base body: the race with the largest share.
 
