@@ -18,7 +18,7 @@ an open task. `[ASK]` = stop until the author answers. File and line hints are f
 
 1. One step = one branch = one PR, under about 400 changed lines. Split a step if it grows.
 2. Read the named ADR and code before editing. If the item is already done, tick it, say so, and move on.
-3. Bugs start with a failing test. New features need an ADR (next free number: **064**; 051–053 and 062 are reserved),
+3. Bugs start with a failing test. New features need an ADR (next free number: **065**; 051–053 and 062 are reserved),
    a help page, a tour step and a What's new entry (HANDOFF Part 16.4).
 4. `npm run check` green before every push; full `npm run e2e` if UI or tours changed. Merge only with all three CI checks green.
 5. **Never** touch `C:\Users\timlu\Documents\Novels` or the "TBD" novel. Use temp profiles and copies of the sample novel.
@@ -85,7 +85,7 @@ Do this first: the old notes can send a new session the wrong way.
 
 ## Phase 1: Protect the author's work
 
-- [ ] **1.1 Do not lose the last words typed** `[found]`, and the crash buffer from HANDOFF Part 13 #1 `[note]`.
+- [x] **1.1 Do not lose the last words typed** `[found]`, and the crash buffer from HANDOFF Part 13 #1 `[note]`.
   - *Now:* `src/views/Write.jsx` saves 1.2 s after the last key. Nothing in `src/` or `electron/` listens for the window
     closing to save first, and a comment in `main.cjs` (near `render-process-gone`) says unsaved text is lost in a crash.
     This comes from reading the code; **reproduce it first**.

@@ -1,5 +1,8 @@
 # What's new
 
+## 1.7.1
+- **Fixed: the last words you typed could get lost.** Closing the window or the novel, or "Restart and update", right after typing now saves the page first. If Inkwright crashes or a save fails, it offers the unsaved text when you open that page again; you decide whether it goes back in.
+
 ## 1.7.0
 - **Find scenes** (Reference books): search the passages of your own books yourself, for example first-person duels from the best-rated books. Filter by genre, lead and who tells it, read a whole passage, and bring back passages you hid before.
 - **Why this example?** (when you review a draft): under each scene, see the passages from your books the local writer saw and which words matched, and hide one that doesn't fit so later scenes don't get it.

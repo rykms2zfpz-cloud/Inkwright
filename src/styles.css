@@ -719,6 +719,10 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 /* ADR 043: a file the Write view can't keep opens as Markdown */
 .md-kept { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); background: var(--panel2); border-radius: 6px; padding: 6px 10px; margin: 8px 12px 0; }
 .md-kept p { margin: 0; flex: 1; }
+.recovered { flex-wrap: wrap; }
+.recovered .grow { flex: 1 1 320px; }
+.recovered-text { max-height: 30vh; overflow: auto; margin-top: 8px; padding-left: 10px; border-left: 3px solid var(--line); }
+.recovered-text p { margin: 0 0 8px; white-space: pre-wrap; }
 
 /* Headings, lists and tables in the editor and the e-book view (the Story Bible and other notes are full of them) */
 .prose h2, .ebook h2 { font-size: 1.3em; font-weight: 600; margin: 1.6em 0 .5em; padding-bottom: .15em; border-bottom: 1px solid var(--line); }

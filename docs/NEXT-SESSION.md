@@ -7,14 +7,14 @@
 - **1.7.0 is released** (22 Dec, unsigned, built by the release workflow). M0–M12, M13 items 4–5, the Story Setup
   Wizard, cast psychology, Voice Lab, the reference library (ADR 063) and M15 up to step 15a (ADR 061) are done.
 - **All open work is in [`PLAN-OPEN-NOTES.md`](PLAN-OPEN-NOTES.md)**, in order, with the author's answers of 22 Dec.
-  **Phase 0** (clean up the notes) is done. Next: **1.1, do not lose the last words typed**.
+  **Phase 0** (clean up the notes) is done. **1.1** (keep the last words typed, ADR 064) is done. Next: **1.2, the age check when agent text is accepted**.
 - **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
 
 ## Prompt for the next chat
 > Continue Inkwright (`E:\Test Programs\Inkwright`). Read `AGENTS.md`, `docs/HANDOFF.md` Part 0, `docs/NEXT-SESSION.md`
 > and `docs/PLAN-OPEN-NOTES.md`. Do the first step in the plan that is not ticked, one PR per step, and tick it when its
-> PR is merged. Ask me the open questions a phase needs before you start it. Stop at the end of each phase and tell me in
-> simple English what changed and what I should try.
+> PR is merged. Ask me the open questions a phase needs before you start it. Carry on from phase to phase (author, 22 Dec);
+> stop only when I say so or a question needs my answer. At the end of each phase, tell me in simple English what changed.
 
 ## Rules and standing approvals
 - Rules: `AGENTS.md`, HANDOFF Part 0, and "Rules for every step" in the plan. Plain, simple English to the author.
