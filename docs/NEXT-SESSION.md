@@ -30,7 +30,9 @@
   gate, a release. Signing in anywhere is the author's to do.
 - Build and check features with the real programs on this PC. Unit tests and CI use fake servers.
 - Claude may see scene notes from the reference library (no names or wording), never book text (author, 22 Dec).
-- Don't raise "Start with Windows" (postponed). E2E windows go on the portrait monitor so the main one stays free.
+- Don't raise "Start with Windows" (postponed). E2E windows are invisible so the author can
+  keep working (22 Dec); `INKWRIGHT_E2E_SHOW=1` shows them on the portrait monitor. Run the suite in parts at the same time:
+  `npx vite build`, then `npx playwright test --shard=1/3 --output=<own temp folder>` and so on.
 
 ## This PC
 - RTX 3080 Ti, 12 GB. Monitors: main 3440×1440 at x 0; portrait 1080×1920 at x −1080, y −480.

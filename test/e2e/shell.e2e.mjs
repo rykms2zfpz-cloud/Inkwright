@@ -1,6 +1,15 @@
 import { test, expect } from '@playwright/test';
 import { launch, tempNovel, fakeJob } from './app.mjs';
 
+test('test windows stay out of sight while the author works', async () => {
+  test.skip(!!process.env.INKWRIGHT_E2E_SHOW, 'the windows were asked for');
+  const { app } = await launch();
+  try {
+    expect(await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; return { opacity: w.getOpacity(), focused: w.isFocused() }; }))
+      .toEqual({ opacity: 0, focused: false });
+  } finally { await app.close(); }
+});
+
 test('title bar: novel name, save state, search; the window buttons are native', async () => {
   const { app, page } = await launch({ novel: tempNovel(), width: 1600, height: 1000 });
   try {

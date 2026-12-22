@@ -1960,12 +1960,15 @@ function savePageFirst(ms = 3000) {
 
 function createWindow() {
   startBackground();
-  // E2E runs open on the second monitor without taking the focus, so the author can keep working on the main one.
+  // E2E windows are fully transparent, let clicks through, stay off the taskbar and never take the focus, so tests run
+  // while the author works. They keep their real size and place, unlike a hidden window, so the layout and the timing are
+  // the same. INKWRIGHT_E2E_SHOW=1 shows them (on the second monitor, if there is one).
+  const unseen = !!process.env.INKWRIGHT_E2E && !process.env.INKWRIGHT_E2E_SHOW;
   const testOn = process.env.INKWRIGHT_E2E ? windowState.testDisplay(screen.getAllDisplays(), screen.getPrimaryDisplay(), process.env.INKWRIGHT_E2E_DISPLAY) : null;
   const b = testOn ? windowState.pickBounds(null, [testOn], testOn, DEFAULT_SIZE)
     : windowState.pickBounds(settings.get().windowState, screen.getAllDisplays(), screen.getPrimaryDisplay(), DEFAULT_SIZE);
   win = new BrowserWindow({
-    x: b.x, y: b.y, width: b.width, height: b.height, minWidth: 980, minHeight: 640, title: 'Inkwright', show: false,
+    x: b.x, y: b.y, width: b.width, height: b.height, minWidth: 980, minHeight: 640, title: 'Inkwright', show: false, ...(unseen ? { opacity: 0, skipTaskbar: true } : {}),
     backgroundColor: MICA ? '#00000000' : startBackground(),
     // Hidden title bar with the native window buttons drawn over the page (Snap Layouts keep working).
     titleBarStyle: 'hidden', titleBarOverlay: windowState.overlayFor(shownTheme(), MICA),
@@ -1973,6 +1976,7 @@ function createWindow() {
     icon: path.join(__dirname, '..', 'resources', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: true, spellcheck: true },
   });
+  if (unseen) win.setIgnoreMouseEvents(true);
   win.once('ready-to-show', () => { if (b.maximized) win.maximize(); if (testOn) win.showInactive(); else win.show(); });
   let boundsTimer = null;
   const later = () => { clearTimeout(boundsTimer); boundsTimer = setTimeout(rememberBounds, 500); };
