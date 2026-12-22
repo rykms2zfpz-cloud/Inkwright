@@ -17,6 +17,8 @@ A proposal is shown in the chat. Nothing changes until you press **Apply this ch
 ## Staying true to the Story Bible
 Every level reads your **Story Bible** (and Series Planning) as canon, as you last saved it, besides the plan. After each batch of chapters a second call checks them against the Story Bible, the whole story and the arc, and the batch is outlined again with the contradictions fixed. A chapter it still finds a problem in gets a **check** mark with the reason: edit it (the mark goes away) or outline its arc again. With a local model, long books are fitted into the model's memory: older chapters are kept as titles, and the Story Bible and plan are shortened before the arc and the story are.
 
+In a long book the AI sees the last 40 written chapters one by one, and the chapters before them through the story memory: one short summary per arc. If your local model has little room, that memory is left out first.
+
 ## Changing it
 - ✎ edits any part by hand. What you edit is yours: working it out again doesn't count it as out of date.
 - When a level changes, the parts below it get a **may be out of date** mark. They are never overwritten by themselves: redo them, or edit them.

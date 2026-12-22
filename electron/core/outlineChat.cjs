@@ -69,7 +69,7 @@ function subject(o, p) {
 
 /**
  * The author says something about one part; the AI answers and may propose a change. Returns the thread.
- * input: { target, message, plan, bible, budget }.
+ * input: { target, message, plan, bible, budget, written, earlier }.
  * @param {any} novel @param {any} input
  * @param {{ ask: (o: any) => Promise<any>, by: string, signal?: AbortSignal }} deps
  */
@@ -87,6 +87,7 @@ async function send(novel, input, deps) {
     { label: 'THE STORY BIBLE (canon: never contradict it):', text: String(input.bible || ''), keep: 4, cut: 'end' },
     { label: 'THE WHOLE STORY:', text: p.kind !== 'story' ? o?.story?.text || '' : '', keep: 5, cut: 'end' },
     { label: 'THE ARCS:', text: (o?.arcs || []).map((/** @type {any} */ a, /** @type {number} */ i) => `${i + 1}. "${a.name}" (chapters ${a.from}–${a.to})`).join('\n'), keep: 2, cut: 'end' },
+    ...outline.writtenParts(input, 'ALREADY WRITTEN (canon: the outline cannot change it):', 1.5),
     { text: s.text, keep: 6, cut: 'end' },
     { label: 'THE CONVERSATION SO FAR:', text: talk, keep: 3, cut: 'start' },
     { label: 'THE AUTHOR NOW SAYS:', text: message },

@@ -1,5 +1,8 @@
 # What's new
 
+## 1.8.0
+- **The outline remembers the whole book**: in a book of more than 40 chapters, working out the story, the arcs or the chapters now also uses the story memory of the early chapters. The outline chat knows what is already written, too.
+
 ## 1.7.1
 - **Blind comparison** (Settings › AI): find out by reading whether a setting really helps: Fresh or Classic word choice, ideas with or without scene notes, and how passages from your books are found. You see two texts, pick the better one, and learn at the end which was which and whether it could be luck.
 - **Fixed: the last words you typed could get lost.** Closing the window or the novel, or "Restart and update", right after typing now saves the page first. If Inkwright crashes or a save fails, it offers the unsaved text when you open that page again; you decide whether it goes back in.

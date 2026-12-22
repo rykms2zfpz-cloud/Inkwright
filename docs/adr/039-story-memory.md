@@ -32,5 +32,8 @@ memory as the next post-1.0 work on 2026-12-14.
 
 ## Consequences
 - Planning prompts for long serials shrink from one line per chapter to one paragraph per arc.
-- The outline (ADR 038) and the cover concepts can use `memory.view` later; not wired yet.
+- **The outline reads it** (step 3.1, 22 Dec 2026): the story, the arcs, the chapters and the outline chat listed only the last 40 written
+  chapters (the chat none). `memory.older` now adds the chapters before them: a paragraph per arc whose summary is up to date, else one line
+  per chapter. It is the first part to go when a local model's context is short. Books of up to 40 chapters are unchanged.
+- Cover concepts: Inkwright has none yet (the author describes the picture). When they are built (HANDOFF Part 6), they start from this.
 - The helper writes up to ~1,100 tokens for an arc; on a 12 GB card that is well under a minute per arc.
