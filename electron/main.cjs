@@ -313,7 +313,8 @@ function brainstormJob(mode, o) {
     const d0 = mode === 'more' ? brainstorm.get(n, o.topic, o.id) : null;
     const q = { topic: o.topic, question: d0?.question || o.question, problem: d0?.problem || o.problem || '', premise: c.premise, decisions: c.decisions,
       wildness: o.wildness || d0?.wildness || 'bold', rejected: d0 ? brainstorm.rejectedMemory(d0) : [], direction: String(o.direction || '').trim().slice(0, 600),
-      blueprint: { claude: c.setup.claude, local: c.setup.local }, open: c.setup.open };
+      blueprint: { claude: c.setup.claude, local: c.setup.local }, open: c.setup.open,
+      craft: sceneNotes({ text: [d0?.question || o.question, d0?.problem || o.problem, o.direction, c.premise].filter(Boolean).join('\n') }) };
     const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
     job.setStage(deps.claude && deps.local ? 'Claude and your local model are brainstorming…' : deps.claude ? 'Claude is brainstorming…' : 'Your local model is brainstorming…');
     const r = await brainstorm.generate(q, deps);
@@ -759,6 +760,30 @@ function afterReferences(job, refs, text) {
   const o = refs?.copied(text);
   if (o) job.say(`Careful: this draft repeats a reference book word for word (${o.longestRun} words in a row${o.example ? `: “${o.example}…”` : ''}). Rewrite that passage before you publish.`, 'warn');
 }
+/** Scene notes that fit a question or chapter plan (ADR 063). @param {{ text: string, names?: string[] }} o */
+const sceneNotes = o => require('./library/service.cjs').craft(app.getPath('userData'), settings.get(), o);
+/** The local model writes scene notes from the best passages. Book text only goes to a model on this PC. @param {number} count */
+function refsNotesJob(count) {
+  return jobs.start('refs-notes', async job => {
+    const s = settings.get();
+    const model = s.helperModel || s.ollamaModel;
+    if (!model) throw new Error('Pick a helper model in Settings › AI first: a model on this PC writes the scene notes.');
+    await llm.assertPrivate(s.ollamaHost, model).catch(() => { throw new Error(`Scene notes are only written by a model on this PC, because it reads your books. “${model}” isn't one, or Ollama isn't running.`); });
+    const store = require('./library/store.cjs').open(app.getPath('userData'));
+    try {
+      job.setStage(`Studying scenes with ${model}…`);
+      const r = await require('./library/notes.cjs').make(store, { count, signal: job.signal,
+        onProgress: (d, t) => { job.progress = d / t; job.stage = `Studying scenes: ${d} of ${t}…`; job.changed(); },
+        // straight to Ollama on this PC, without thinking: a thinking model would spend the budget before the answer
+        helper: async q => {
+          await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, {});
+          return llm.parseJSON(await ollama.chat(s.ollamaHost, { model, think: false, signal: job.signal, format: q.schema, messages: [{ role: 'system', content: q.system }, { role: 'user', content: q.prompt }], options: { num_ctx: 8192, temperature: 0.3, num_predict: 600 } }));
+        } });
+      job.result = r;
+      job.setStage(r.total ? `Made ${r.made} scene notes.${r.refused ? ` ${r.refused} were thrown away because they used names or wording from the book or said too little.` : ''}` : 'Every good passage has been studied already.');
+    } finally { store.close(); }
+  });
+}
 /** Reads books into the reference library in the background lane. @param {any[]} files */
 function refsImportJob(files) {
   return jobs.start('refs', async job => {
@@ -778,7 +803,7 @@ function nightJob(n) {
     const voice = voiceFor(n, job);
     const references = require('./library/service.cjs').forDraft(app.getPath('userData'), settings.get());
     const deps = require('./core/director.cjs').realDeps(withKoboldExe(settings.get()), {
-      voice, references, signal: job.signal, onToken: t => job.token(t),
+      voice, references, craft: sceneNotes, signal: job.signal, onToken: t => job.token(t),
       onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
     });
     try {
@@ -1155,7 +1180,7 @@ const api = {
     const voice = voiceFor(n, job);
     const references = require('./library/service.cjs').forDraft(app.getPath('userData'), settings.get());
     const deps = require('./core/director.cjs').realDeps(withKoboldExe(settings.get()), {
-      voice, references, signal: job.signal, onStage: m => job.setStage(m), onToken: t => job.token(t),
+      voice, references, craft: sceneNotes, signal: job.signal, onStage: m => job.setStage(m), onToken: t => job.token(t),
       // Context Inspector: the last 60 calls are kept with the novel (block names, tokens, reasons; no prose)
       onContext: c => { const log = [...n.load('inkwright/context-log.json', []), { ...c, at: new Date().toISOString() }].slice(-60); n.store('inkwright/context-log.json', log); },
       onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
@@ -1595,7 +1620,7 @@ const api = {
   // Reference library (ADR 063): the author's own books, picked in main's own dialog, stored in <userData>/library
   'refs.state': () => {
     const s = settings.get(); const sv = require('./library/service.cjs');
-    return { books: sv.using(app.getPath('userData'), st => st.list()), local: sv.writerIsLocal(s), on: s.references !== false, tokens: sv.budget(s.referenceTokens) };
+    return { ...sv.using(app.getPath('userData'), st => ({ books: st.list(), noteCount: st.noteCount(), notes: st.notes(20) })), local: sv.writerIsLocal(s), on: s.references !== false, tokens: sv.budget(s.referenceTokens) };
   },
   'refs.import': async (/** @type {'folder' | 'files'} */ what) => {
     const r = await dialog.showOpenDialog(win, what === 'folder' ? { title: 'Choose the folder with your books', properties: ['openDirectory'] }
@@ -1613,6 +1638,7 @@ const api = {
     return true;
   },
   'refs.remove': (/** @type {string} */ sha) => { require('./library/service.cjs').using(app.getPath('userData'), st => st.removeBook(String(sha))); return true; },
+  'refs.notes': (/** @type {number} */ count) => refsNotesJob(Math.max(1, Math.min(1000, Math.round(Number(count)) || 100))).snapshot(),
   'refs.block': (/** @type {number} */ id) => { require('./library/service.cjs').using(app.getPath('userData'), st => st.block(Number(id), true)); return true; },
   'refs.try': (/** @type {string} */ text) => { const sv = require('./library/service.cjs'); return sv.using(app.getPath('userData'), st => require('./library/pick.cjs').pick(st, { text: String(text || '').slice(0, 5000), tokens: sv.budget(settings.get().referenceTokens) })); },
   // Voice Lab (ADR 060, C1): books are picked in main's own dialog and stored in <userData>/voice-lab, never in a novel

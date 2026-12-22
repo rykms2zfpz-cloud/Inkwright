@@ -28,6 +28,7 @@ model would take weeks. Royal Road, NovelUpdates and Webnovel refuse automated l
 
 ## Consequences
 - The library works without labels; labels from the local helper can sharpen it later.
+- The name filter is a word check: a well-known name that is also an ordinary word ("Rose") can pass.
 - **In the app**: view *Reference books* (no open novel needed). Import runs on a worker thread in the background lane, a new
   thread every 15 books. The writer's prompt has a `references` part (at most 2,500 tokens, whole passages only), the first
   to be left out when space is short. Passages go only to a writer on this PC; for a scene marked sexual, each excerpt must
@@ -37,5 +38,12 @@ model would take weeks. Royal Road, NovelUpdates and Webnovel refuse automated l
   0.83 and 0.90, 12.8 s and 12.0 s, nothing copied. So **no reliable gain yet**: showing passages is cheap and safe, but does
   not by itself make this writer sound more human. To try next: a short "how this scene works" note made from the
   passages by the helper, used in the scene plan, and more or shorter passages.
-- Next: notes for the brainstorm, ratings by web search, labels. Whether Claude may see notes
-  made from the books (never their text) is the author's decision and still open.
+- **Scene notes** (`notes.cjs`): the local helper takes a passage apart into scene kind, setup, three to five moves and the
+  one trick worth borrowing. **The author's decision (22 Dec 2026): Claude may see these notes, never book text.** So the
+  app, not the model, refuses a note that contains a name from its passage, a word only one book of the library uses, six
+  words in a row from the passage, or explicit words (adult passages are never studied), and filler ("builds tension").
+  A refused note is asked for once more, then dropped. Notes carry no title or author into a prompt. The brainstorm cards
+  get up to five fitting notes (900 tokens) as inspiration; the scene plan gets them below canon and outline, and the canon check does not see them.
+- **Checked** with qwen3:14b on 24 real passages: 16 usable notes, 8 refused, 5.6 s each. Rocinante-X 12B kept using names
+  (0 of 14 usable), so a storytelling model is the wrong helper for this. Not measured: whether ideas or chapters get better.
+- Next: ratings by web search, labels.

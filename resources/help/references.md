@@ -9,6 +9,14 @@ Your own books as examples for the local writer. For every scene, Inkwright find
 - **Try it**: describe a scene to see what the writer would get. **Never use this passage** hides one for good.
 - **At most … tokens per scene** is a hard limit. If the writer's memory gets tight, these passages are the first thing left out.
 
-The books stay on this PC and are never sent to Claude. Passages with explicit words are only used for scenes marked as explicit. After each draft, Inkwright warns you if a sentence was copied from a passage. The Context Inspector in Write shows which passages were used.
+## Scene notes
+
+**Study more scenes** lets your local model take the best passages apart: what happens step by step, and the one trick worth borrowing. About ten notes a minute. The brainstorm and the chapter plan then get the notes that fit the question.
+
+Claude may see these notes, but never the text of a book. A note that contains a name or a sentence from the book is thrown away. If most notes are thrown away, pick another helper model in Settings › AI: general models such as qwen3 do this better than storytelling models.
+
+## Privacy
+
+The text of the books stays on this PC and is never sent to Claude. Passages with explicit words are only used for scenes marked as explicit. After each draft, Inkwright warns you if a sentence was copied from a passage. The Context Inspector in Write shows which passages were used.
 
 See also: [Style & voice](style.md), [Write](write.md), [Privacy](privacy.md).

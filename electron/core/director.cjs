@@ -152,6 +152,7 @@ function cardText(s, i, n) {
  * @param {{ direct: (o: any) => Promise<any>, write: (req: any) => Promise<string>, helper?: (t: string) => Promise<any>, model: string,
  *   template?: string, signal?: AbortSignal, onStage?: (msg: string) => void, onContext?: (c: any) => void, checkpoint?: { load: () => any, save: (s: any) => void },
  *   references?: { forScene: (s: { text: string, names: string[], adult: boolean }) => { title: string, author: string, text: string, tokens: number, why: string }[] } | null,
+ *   craft?: (o: { text: string, names: string[] }) => string,
  *   voice?: string, phase?: (role: 'writer' | 'helper' | 'director', o?: { voice?: boolean }) => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
  */
 async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
@@ -177,19 +178,23 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   const { lo, hi, total } = lengthOf(novel);
   const sc = [Math.max(1, Math.round(total / 1800)), Math.max(2, Math.ceil(total / 1100))];
   const en = (/** @type {number} */ x) => x.toLocaleString('en');
+  // how strong scenes like these work (ADR 063); not canon, so the canon check does not see it
+  const notes = deps.craft?.({ text: [ctx.guide, ctx.card && `${ctx.card.title}\n${ctx.card.synopsis || ''}`, note].filter(Boolean).join('\n'), names }) || '';
+  const craft = notes && `HOW STRONG SCENES LIKE THESE WORK (craft notes from published web novels). Use what fits in the goals, turns and beats; everything above wins:\n${notes}`;
   const prompt = [`Plan chapter ${ctx.nextNumber} of "${ctx.title}".`, `WRITING BRIEF:\n${pb.head(ctx.brief, 6000)}`, `WHAT HAS HAPPENED SO FAR:\n${ctx.logText || '(nothing yet: this is the first chapter)'}`,
     ctx.changes && `THE AUTHOR'S OWN CHANGES TO THE STORY BIBLE (newer than the brief; where they disagree, these win):\n${ctx.changes}`,
     ctx.guide && `THE AUTHOR'S STORY OUTLINE (the guideline, so the book doesn't drift). Every scene card together must make everything THIS CHAPTER AS PLANNED says must happen, happen in this chapter, in a way and order that feel natural from where the story really is (what has happened so far wins over the plan). The scenes, obstacles and details are yours. Leave the next chapter's events for the next chapter, but make them possible:\n${ctx.guide}`,
     !ctx.guide && ctx.card && `THIS CHAPTER'S PLAN CARD (follow it: the scenes must make these things happen, in this chapter): “${ctx.card.title}” — ${ctx.card.synopsis || ''}`,
     ctx.later && `PLANNED FOR LATER CHAPTERS (don't make these happen in this chapter, and don't make them impossible):\n${ctx.later}`,
     note.trim() && `AUTHOR'S NOTE FOR THIS CHAPTER: ${note.trim()}`,
+    craft,
     `LENGTH: about ${en(total)} words in total (${en(lo)}–${en(hi)}), so ${sc[0]}–${sc[1]} scenes; the beats' words must add up to that.`,
     'Return JSON: "title"; "scenes": the scene cards, each with "summary", "pov", "place", "goal", "conflict", "turn", "cast" (names as in the Story Bible), "mature" ("none", "violence" or "sexual"), "words" (target), and "beats": 2–4 beats, each {"goal": what happens in it, "words": 400–700}; and "inventions": what you invented that later chapters must remember (may be empty).'].filter(Boolean).join('\n\n');
   const first = await direct({ guard: { purpose: 'scene-cards' }, system: DIRECTOR_SYSTEM, prompt, schema: CARD_SCHEMA, kind: 'plan', signal });
   const valid = (/** @type {any} */ p) => p && Array.isArray(p.scenes) && p.scenes.length;
   if (!valid(first)) throw new Error('The director returned no scene cards. Try again, or plan the chapter by hand.');
   // The canon check (ADR 045): contradictions are sent back once to be fixed; the rest of the plan stays as it was.
-  const conflicts = await checkCanon(first, prompt);
+  const conflicts = await checkCanon(first, craft ? prompt.replace(`${craft}\n\n`, '') : prompt);
   let plan = first;
   if (conflicts.length) {
     onStage?.(`Fixing ${conflicts.length} canon conflict(s) in the scene plan`);
@@ -377,9 +382,9 @@ function chatPrompt(template, system, prompt) {
  * The inject object is for tests.
  * @param {any} s settings
  * `kobold` is the KoboldCpp runner (ADR 036); `localDirector` says the director runs on this PC's Ollama (not Claude).
- * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, unloadAll?: (host: string) => Promise<string[]>, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: (t: string) => void, onContext?: (c: any) => void, signal?: AbortSignal, kobold?: any, localDirector?: boolean, voice?: { active: boolean, name: string, lora: string, loramult: number, ollamaModel: string } | null, references?: any }} [inject]
+ * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, unloadAll?: (host: string) => Promise<string[]>, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: (t: string) => void, onContext?: (c: any) => void, signal?: AbortSignal, kobold?: any, localDirector?: boolean, voice?: { active: boolean, name: string, lora: string, loramult: number, ollamaModel: string } | null, references?: any, craft?: any }} [inject]
  */
-function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStage, onSwap, onToken, onContext, signal, kobold, localDirector, voice, references } = {}) {
+function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStage, onSwap, onToken, onContext, signal, kobold, localDirector, voice, references, craft } = {}) {
   // a preset voice (ADR 060, C8): KoboldCpp loads the adapter with --lora; an Ollama voice is its own model
   const v = voice?.active ? voice : null;
   if (v?.ollamaModel && s.writerBackend !== 'koboldcpp') s = { ...s, ollamaModel: v.ollamaModel };
@@ -402,7 +407,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
     const name = managed ? require('path').basename(String(s.koboldModel)) : 'KoboldCpp';
     const stopKobold = async () => { if (kr && await kr.stop(kHost)) { onStage?.('Stopped KoboldCpp to free the graphics card'); return true; } return false; };
     return {
-      model: managed ? `KoboldCpp (${name}${v?.lora ? ` + ${v.name}` : ''})` : 'KoboldCpp', voice: v?.lora ? v.name : '', template: s.koboldTemplate === 'chatml' ? 'chatml' : 'mistral', signal, onStage, onContext, references,
+      model: managed ? `KoboldCpp (${name}${v?.lora ? ` + ${v.name}` : ''})` : 'KoboldCpp', voice: v?.lora ? v.name : '', template: s.koboldTemplate === 'chatml' ? 'chatml' : 'mistral', signal, onStage, onContext, references, craft,
       phase: async (/** @type {'writer'|'helper'|'director'} */ role, /** @type {{ voice?: boolean }} */ po = {}) => {
         const lora = v?.lora && po.voice !== false ? { lora: v.lora, loramult: v.loramult } : {};
         const t = Date.now();
@@ -440,7 +445,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
   if (!s.ollamaModel) throw new Error('Pick a writer model in Settings › AI (Ollama) first: the local model writes the prose.');
   const models = { writer: s.ollamaModel, helper: s.helperModel || s.ollamaModel, ...(dir.via === 'local' ? { director: dir.model } : {}) };
   return {
-    model: models.writer, voice: v?.ollamaModel ? v.name : '', signal, onStage, onContext, references,
+    model: models.writer, voice: v?.ollamaModel ? v.name : '', signal, onStage, onContext, references, craft,
     phase: require('../ai/residency.cjs').phases(host, models, { ensure, onStage, onSwap }),
     direct: directLLM,
     write: localWriter({ host, model: models.writer, generate, tags, onToken }),
