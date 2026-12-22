@@ -134,3 +134,39 @@ test('editing an entity: status, aliases and the main character; unknown fields 
   assert.throws(() => ct.updateEntity(novel, 'ilse', { status: 'undead' }), /status/);
   assert.throws(() => ct.updateEntity(novel, 'nobody', { status: 'dead' }), /Unknown/);
 });
+
+// ---------- stat blocks (step 3.2, ADR 042) ----------
+
+/** The messages for one stat block, with Mara (main) and Tom in the ledger. */
+function blockIssues(/** @type {string} */ rows, kind = 'stat-status') {
+  const s = ct.fromLedger({ current: { Mara: { Strength: 14, Level: 4 }, Tom: { Strength: 9 } }, items: [] });
+  return ct.validate(s, { chapter: 3, text: `She looked at the window.\n\n\`\`\`${kind}\n${rows}\n\`\`\`\n\nThen she left.` });
+}
+
+test('stat blocks: a wrong sum is flagged, with the line and the right result', () => {
+  for (const [row, right] of [['Gold: 120 + 30 = 160', 150], ['Gold: 1,200 - 200 = 900', 1000], ['Agility: 12 → 15 (+2)', 14], ['Agility: 15 (12 + 2)', 14], ['HP: 100 -> 70 (-20)', 80]]) {
+    const issues = blockIssues(`[Status]\n${row}`);
+    assert.equal(issues.length, 1, `${row}: ${JSON.stringify(issues)}`);
+    assert.equal(issues[0].kind, 'arithmetic');
+    assert.equal(issues[0].quote, row);
+    assert.ok(issues[0].message.includes(String(right)), issues[0].message);
+  }
+  assert.equal(blockIssues('Damage: 10 + 5 = 16', 'stat-skill').length, 1, 'in every kind of block');
+});
+
+test('stat blocks: a right sum is quiet, and a layout it does not know is ignored', () => {
+  for (const row of ['Gold: 120 + 30 = 150', 'Weight: 0.1 + 0.2 = 0.3', 'Agility: 12 → 14 (+2)', 'Agility: 14 (12 + 2)', 'Strength: 12 + 2 = 14', 'Strength: 14 (+2)', 'Strength: 12 (+2)', 'HP: 120/140',
+    'XP: 900 → 50 (+150)', 'Damage: 10 x 2 = 25', 'Damage: 2d6 + 3 = 99', 'Bonus: 10% + 5% = 20%', 'Range: 5-10 m', 'Strength: about 12 + 2 = 15', 'Strength: ???', 'You gained 12 + 2 = 15 friends!'])
+    assert.deepEqual(blockIssues(`[Status]\n${row}`), [], row);
+});
+
+test('stat blocks: the numbers are checked against the ledger of the character the block names', () => {
+  const says = (/** @type {string} */ rows, /** @type {string} */ kind) => blockIssues(rows, kind).filter(i => i.kind === 'window').map(i => [i.entityId, i.quote]);
+  assert.deepEqual(says('Strength: 15'), [['mara', 'Strength: 15']], 'no name: the main character');
+  assert.deepEqual(says('Strength: 12 → 15 (+3)'), [['mara', 'Strength: 12 → 15 (+3)']], 'the number after the arrow counts');
+  assert.deepEqual(says('Name: Tom\nStrength: 9'), [], "Tom's own number is right");
+  assert.deepEqual(says('Name: Tom\nStrength:   14'), [['tom', 'Strength:   14']]);
+  assert.deepEqual(says('Name: A stranger\nStrength: 50'), [], 'nobody the ledger knows');
+  assert.deepEqual(says('[Skill: Fire Bolt]\nLevel: 2', 'stat-skill'), [], "a skill's level is not the character's");
+  assert.deepEqual(says('[Level: 5]'), [['mara', '[Level: 5]']], 'as before: a window of one line');
+});

@@ -6,6 +6,7 @@
 // and dead or absent characters acting. Stored in .margin/inkwright/continuity.json.
 const crypto = require('crypto');
 const { distance } = require('./checks.cjs');
+const statblock = require('./statblock.cjs');
 
 const STORE = 'inkwright/continuity.json';
 const ACT = 'said|says|asked|replied|answered|shouted|yelled|whispered|called|muttered|laughed|smiled|nodded|grinned|sighed|ran|walked|climbed|came|went|stepped|stood|sat|turned|looked|grabbed|took|pulled|pushed|held|opened|closed|drew|struck|spat|raised|reached|caught|threw|kissed|leaned|waved';
@@ -112,6 +113,63 @@ function windowStats(text) {
   return out;
 }
 
+const N = '[-−]?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?';
+const SUM = `${N}(?:\\s*[-+−]\\s*${N})+`;
+const LAYOUTS = {
+  plain: new RegExp(`^(${N})$`),
+  sum: new RegExp(`^(${SUM})\\s*=\\s*(${N})$`),                                        // 12 + 2 = 14
+  parts: new RegExp(`^(${N})\\s*\\(\\s*(${SUM})\\s*\\)$`),                                // 14 (12 + 2)
+  arrow: new RegExp(`^(${N})\\s*(?:→|->|=>)\\s*(${N})(?:\\s*\\(\\s*([-+−]\\s*\\d[\\d,.]*)\\s*\\))?$`), // 12 → 14 (+2)
+  bonus: new RegExp(`^(${N})\\s*\\(\\s*([-+−]\\s*\\d[\\d,.]*)\\s*\\)$`),                       // 14 (+2)
+};
+const EXPERIENCE = /\b(xp|exp|ep|experience|erfahrung)\b/i;
+/** @param {string | undefined} s */
+const plainNumber = s => Number(String(s).replace(/−/g, '-').replace(/[\s,]/g, ''));
+/** @param {string | undefined} s */
+const addUp = s => { const t = String(s).replace(/−/g, '-').replace(/[\s,]/g, ''); return round([...t.matchAll(/[-+]?\d+(?:\.\d+)?/g)].reduce((n, m) => n + Number(m[0]), 0)); };
+const round = (/** @type {number} */ n) => Math.round(n * 1e6) / 1e6;
+
+/**
+ * One value of a stat block: what it says the stat is now (`values`: more than one when it can be read in two ways),
+ * and, when the row does its own arithmetic, the result it gives and the right one. null for any other layout.
+ * @param {string} label @param {string} value @returns {{ values: number[], says?: number, right?: number } | null}
+ */
+function readValue(label, value) {
+  const v = value.trim();
+  let m = v.match(LAYOUTS.plain);
+  if (m) return { values: [plainNumber(m[1])] };
+  if ((m = v.match(LAYOUTS.sum))) return { values: [plainNumber(m[2])], says: plainNumber(m[2]), right: addUp(m[1]) };
+  if ((m = v.match(LAYOUTS.parts))) return { values: [plainNumber(m[1])], says: plainNumber(m[1]), right: addUp(m[2]) };
+  if ((m = v.match(LAYOUTS.arrow))) {
+    const to = plainNumber(m[2]);
+    // Experience starts again at a new level, so its change does not have to add up.
+    return m[3] && !EXPERIENCE.test(label) ? { values: [to], says: to, right: round(plainNumber(m[1]) + plainNumber(m[3])) } : { values: [to] };
+  }
+  // "14 (+2)" can mean 14 after a gain of 2, or 14 and a bonus of 2.
+  if ((m = v.match(LAYOUTS.bonus))) return { values: [plainNumber(m[1]), round(plainNumber(m[1]) + plainNumber(m[2]))] };
+  return null;
+}
+
+/**
+ * The stats a stat block shows (ADR 042), and the character it names with a "Name:" row.
+ * @param {ReturnType<typeof statblock.split>['blocks'][number]} b
+ */
+function blockStats(b) {
+  const lines = b.body.split('\n').map(l => l.trim());
+  /** @type {{ stat: string, line: string, values: number[], says?: number, right?: number }[]} */
+  const stats = [];
+  let name = '';
+  for (const r of [...(b.title ? [{ text: `[${b.title}]` }] : []), ...b.rows]) {
+    if ('divider' in r) continue;
+    if ('text' in r) { stats.push(...windowStats(r.text).map(w => ({ stat: w.stat, line: w.line, values: [w.value] }))); continue; }
+    const stat = r.label.replace(/^[[|]\s*/, ''), value = r.value.replace(/\s*[\]|]$/, '');
+    if (/^name$/i.test(stat)) { name = value; continue; }
+    const got = readValue(stat, value);
+    if (got) stats.push({ stat, line: lines.find(l => l.startsWith(r.label) && l.endsWith(r.value)) || `${r.label}: ${r.value}`, ...got });
+  }
+  return { name, stats };
+}
+
 /**
  * Deterministic checks of one chapter against the ledger. Pending diffs for this chapter count as the expected state.
  * @param {any} s @param {{ chapter: number, text: string, flashback?: boolean }} o
@@ -143,15 +201,27 @@ function validate(s, { chapter, text, flashback = false }) {
     if (d.evidenceQuote && d.evidenceFound === false) issues.push({ kind: 'evidence', severity: 'warn', entityId: d.entityId, message: `The quote for ${name}'s ${d.field} is not in the chapter: “${d.evidenceQuote}”.` });
   }
 
-  // 2. status windows against the main character's ledger
+  // 2. status windows against the ledger: the main character's, or in a stat block the one of the character it names
   const main = s.main && s.entities[s.main];
-  for (const w of windowStats(t)) {
-    ruleCheck(w.stat, w.value, 'in the status window');
-    if (!main) continue;
-    const key = Object.keys(main.fields).find(k => k.toLowerCase() === w.stat.toLowerCase());
-    const want = expected[main.id]?.[w.stat.toLowerCase()] ?? (key ? num(main.fields[key]) : null);
-    if (want !== null && want !== undefined && want !== w.value)
-      issues.push({ kind: 'window', severity: 'error', entityId: main.id, quote: w.line, message: `The status window says ${w.stat} ${w.value}; the ledger says ${want}.` });
+  /** @param {any} who @param {{ stat: string, values: number[], line: string }} w */
+  const windowCheck = (who, w) => {
+    ruleCheck(w.stat, w.values[0] ?? NaN, 'in the status window');
+    if (!who) return;
+    const key = Object.keys(who.fields).find(k => k.toLowerCase() === w.stat.toLowerCase());
+    const want = expected[who.id]?.[w.stat.toLowerCase()] ?? (key ? num(who.fields[key]) : null);
+    if (want !== null && want !== undefined && !w.values.includes(want))
+      issues.push({ kind: 'window', severity: 'error', entityId: who.id, quote: w.line, message: `The status window says ${w.stat} ${w.values[0]}; the ledger says ${want}${who === main ? '' : ` for ${who.name}`}.` });
+  };
+  const { blocks, rest } = statblock.split(t);
+  for (const w of windowStats(rest)) windowCheck(main, { ...w, values: [w.value] });
+  for (const b of blocks) {
+    const { name, stats } = blockStats(b);
+    // A skill's or an item's level is its own, not the character's.
+    const who = !['status', 'notice'].includes(b.kind) ? null : name ? resolve(s, name) : main;
+    for (const w of stats) {
+      if (w.right !== undefined && w.says !== w.right) issues.push({ kind: 'arithmetic', severity: 'error', quote: w.line, message: `A stat block says “${w.line}”, but that makes ${w.right}.` });
+      windowCheck(who, w);
+    }
   }
 
   // 3. near-miss spellings of canonical names (skills, items, characters, places)
