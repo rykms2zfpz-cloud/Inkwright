@@ -200,7 +200,30 @@ function record(novel, event) {
   novel.store(LOG, { version: 1, events: events.slice(-LOG_SIZE) });
 }
 
-module.exports = { check, scan, parseAge, bibleFrom, localHelper, isLocalHost, record, exportCheck, LOG, HELPER_SCHEMA };
+/**
+ * Wording that is clearly sexual, for text nobody marked (agent text). Kept to clear cases: words that ordinary scenes
+ * use too ("thrust his sword", "naked blade") would block chapters that merely have a child in them.
+ */
+const SEXUAL_TEXT = new RegExp(`${B}(?:(?:make|makes|made|making)\\s+love|(?:have|has|had|having)\\s+sex|sex\\s+with|sexual\\s+intercourse|nackte[nrs]?\\s+brüste|geschlechtsverkehr|schl(?:afen|iefen|ief|äft)\\s+miteinander)${E}`, 'iu');
+/** "Cocks her head", "cocks the pistol": harmless uses of a word on the list. */
+const HARMLESS = /\bcocks?\s+(?:his|her|their|its|my|your|one|an?|the)\s+(?:head|eyebrow|brow|ear|pistol|gun|hammer|crossbow|rifle|revolver|musket)\b/giu;
+/** @param {string} text */
+const isSexual = text => { const t = String(text || '').normalize('NFKC').replace(HARMLESS, ' '); return SEXUAL_TEXT.test(t) || require('./explicitWords.cjs').EXPLICIT.test(t); };
+
+module.exports = { check, scan, parseAge, bibleFrom, localHelper, isLocalHost, record, exportCheck, textCheck, isSexual, LOG, HELPER_SCHEMA };
+
+/**
+ * The gate for text that is about to be written into `rel` without a scene card (accepted agent text). It runs in full
+ * when the file is marked `sexual` or the text itself is; an unknown mark blocks. Throws MINOR_GATE.
+ * @param {any} novel @param {string} rel @param {string} text @param {{ helper?: (text: string) => Promise<{ minorRisk?: unknown }> }} [o]
+ */
+async function textCheck(novel, rel, text, { helper } = {}) {
+  const mark = require('./guard.cjs').load(novel).files[rel] ?? 'none';
+  const level = isSexual(text) ? 'sexual' : mark;
+  const r = await check({ level, stage: 'after', bible: bibleFrom(novel), output: text, ...(helper ? { helper } : {}) });
+  if (level !== 'none' && level !== 'violence') record(novel, r.event);
+  if (!r.ok) throw appError('MINOR_GATE', `“${rel.replace(/^.*\//, '').replace(/\.md$/i, '')}” was not accepted and stays in the review. ${r.message}`);
+}
 
 /**
  * Runs the gate again at export for every chapter in `paths` that is marked `sexual` (HANDOFF Part 4 P0 item 2).

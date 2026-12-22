@@ -119,10 +119,16 @@ function discard(work) {
 
 /**
  * Accepts or rejects one change. An accepted change is written only if the file is still as the agent saw it,
- * so an edit the author made while the agent worked is never overwritten.
+ * so an edit the author made while the agent worked is never overwritten. The text first passes the age check (ADR 005);
+ * a blocked change stays pending. That check can take seconds, so everything is read again after it.
  * @param {any} novel @param {string} changeId @param {'accept' | 'reject'} decision
+ * @param {{ helper?: (text: string) => Promise<{ minorRisk?: unknown }> }} [o] the local helper model of the age check
  */
-function decide(novel, changeId, decision) {
+async function decide(novel, changeId, decision, o = {}) {
+  if (decision === 'accept') {
+    const c = load(novel)?.changes.find(x => x.id === changeId);
+    if (c?.decision === 'pending' && c.after != null) await require('../ai/minorGate.cjs').textCheck(novel, c.path, c.after, o);
+  }
   const r = load(novel);
   const c = r?.changes.find(x => x.id === changeId);
   if (!r || !c) throw new Error('This change is no longer in the review.');
@@ -140,10 +146,10 @@ function decide(novel, changeId, decision) {
   return r;
 }
 
-/** Decides every pending change; stops at the first that can't be applied and says which. @param {any} novel @param {'accept' | 'reject'} decision */
-function decideAll(novel, decision) {
+/** Decides every pending change; stops at the first that can't be applied and says which. @param {any} novel @param {'accept' | 'reject'} decision @param {{ helper?: (text: string) => Promise<{ minorRisk?: unknown }> }} [o] */
+async function decideAll(novel, decision, o = {}) {
   let r = load(novel);
-  for (const c of r?.changes || []) if (c.decision === 'pending') r = decide(novel, c.id, decision);
+  for (const c of r?.changes || []) if (c.decision === 'pending') r = await decide(novel, c.id, decision, o);
   return r;
 }
 

@@ -7,8 +7,8 @@ const { clean } = require('./clean.cjs');
 
 /** A paragraph that opens like this starts a new scene, when the book lost its scene-break marks. */
 const SHIFT = /^(the (next|following) (morning|day|evening|night|week)|meanwhile|(a few|several|some|two|three|four|five|six|ten|many) (minutes|hours|days|weeks|months|years) (later|passed)|later that|that (night|evening|afternoon)|elsewhere|at the same time,)/i;
-/** Explicit words. One is enough: a passage marked adult by mistake is only used less. */
-const EXPLICIT = /\b(cocks?|dicks?|penis(es)?|puss(y|ies)|vagina[sl]?|clit(oris)?|nipples?|orgasm(s|ed|ic)?|cum(ming|med)?|semen|erections?|blowjobs?|masturbat\w*|fuck(ing|ed) (her|him|me|you)|ejaculat\w*|labia|genitals?|breasts?|thrust(s|ing)? (into|inside) (her|him|me))\b/i;
+/** One explicit word is enough: a passage marked adult by mistake is only used less. */
+const { EXPLICIT } = require('../ai/explicitWords.cjs');
 
 /** @param {string} text */
 function withBreaks(text) {

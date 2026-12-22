@@ -154,23 +154,23 @@ process.on('uncaughtExceptionMonitor', e => recordCrash('main', e));
 process.on('unhandledRejection', e => { console.error('[inkwright] unhandled rejection:', e); recordCrash('main', e); });
 // The minor gate runs again before any text leaves the app (HANDOFF Part 4 P0 item 2, ADR 005). Only chapters marked
 // explicit are checked; the helper is the local model, loaded alone.
-async function exportGate(n, paths) {
-  const minorGate = require('./ai/minorGate.cjs');
+const exportGate = (n, paths) => require('./ai/minorGate.cjs').exportCheck(n, paths, { helper: minorHelper() });
+function minorHelper() {
   const s = settings.get();
   const model = s.helperModel || s.ollamaModel;
-  const ask = minorGate.localHelper({ host: s.ollamaHost, model });
-  return minorGate.exportCheck(n, paths, { helper: async t => { await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model); return ask(t); } });
+  const ask = require('./ai/minorGate.cjs').localHelper({ host: s.ollamaHost, model });
+  return async (/** @type {string} */ t) => { await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model); return ask(t); };
 }
 
 // ---------- novel watching: files changed outside Inkwright (Claude agent, sync, another editor) ----------
 const ownWrites = new Map();
 
-/** Applies Claude agent review decisions; the open chapter and the file list reload afterwards. @param {(rv: any) => void} fn */
-function decideAgent(fn) {
+/** Applies Claude agent review decisions; the open chapter and the file list reload afterwards. @param {(rv: any, n: any, o: any) => Promise<any>} fn */
+async function decideAgent(fn) {
   const rv = require('./core/agentReview.cjs');
   const n = need();
   const before = new Map((rv.state(n)?.changes || []).map((/** @type {any} */ c) => [c.id, c.decision]));
-  try { fn(rv); } finally {
+  try { await fn(rv, n, { helper: minorHelper() }); } finally {
     const s = rv.state(n);
     const touched = (s?.changes || []).filter((/** @type {any} */ c) => c.decision === 'accepted' && before.get(c.id) === 'pending').map((/** @type {any} */ c) => c.path);
     for (const p of touched) ownWrites.set(p, Date.now());
@@ -1600,8 +1600,8 @@ const api = {
     job.say(rv.changes.length ? `${rv.changes.length} file${rv.changes.length === 1 ? '' : 's'} changed. Nothing is saved until you accept the changes in the Claude agent panel.` : 'Claude changed no files.', 'info');
   }).snapshot(),
   'agent.review': () => require('./core/agentReview.cjs').state(need()),
-  'agent.decide': (/** @type {string} */ id, /** @type {'accept' | 'reject'} */ how) => decideAgent(rv => rv.decide(need(), id, how === 'accept' ? 'accept' : 'reject')),
-  'agent.decideAll': (/** @type {'accept' | 'reject'} */ how) => decideAgent(rv => rv.decideAll(need(), how === 'accept' ? 'accept' : 'reject')),
+  'agent.decide': (/** @type {string} */ id, /** @type {'accept' | 'reject'} */ how) => decideAgent((rv, n, o) => rv.decide(n, id, how === 'accept' ? 'accept' : 'reject', o)),
+  'agent.decideAll': (/** @type {'accept' | 'reject'} */ how) => decideAgent((rv, n, o) => rv.decideAll(n, how === 'accept' ? 'accept' : 'reject', o)),
 
   // roadmap
   'roadmap.state': () => roadmapState(),
