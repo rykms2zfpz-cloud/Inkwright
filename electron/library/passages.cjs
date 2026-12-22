@@ -3,6 +3,7 @@ const { segment } = require('../voice/scenes.cjs');
 const { BREAK } = require('../voice/epub.cjs');
 const minorGate = require('../ai/minorGate.cjs');
 const weigh = require('./weigh.cjs');
+const { clean } = require('./clean.cjs');
 
 /** A paragraph that opens like this starts a new scene, when the book lost its scene-break marks. */
 const SHIFT = /^(the (next|following) (morning|day|evening|night|week)|meanwhile|(a few|several|some|two|three|four|five|six|ten|many) (minutes|hours|days|weeks|months|years) (later|passed)|later that|that (night|evening|afternoon)|elsewhere|at the same time,)/i;
@@ -21,7 +22,7 @@ function withBreaks(text) {
  */
 function fromBook(book, o = {}) {
   const perBook = o.perBook ?? 100, minWords = o.minWords ?? 300, maxWords = o.maxWords ?? 1500;
-  const all = segment({ ...book, chapters: book.chapters.map(c => ({ ...c, text: withBreaks(c.text) })) }, { minWords, maxWords })
+  const all = segment({ ...book, chapters: book.chapters.map(c => ({ ...c, text: withBreaks(clean(c.text)) })) }, { minWords, maxWords })
     .filter(s => s.words >= minWords);
   const step = Math.max(1, all.length / perBook);
   const out = [];

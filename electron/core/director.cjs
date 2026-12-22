@@ -252,7 +252,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
     // passages from the author's reference library that fit this scene, chosen once per scene (ADR 063)
     /** @type {{ id?: number, title: string, author: string, text: string, tokens: number, why: string }[]} */
     let refs = [];
-    try { refs = deps.references?.forScene({ text: [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal)].join('\n'), names, adult: isPrivate }) || []; } catch (e) { onStage?.(`Writing without reference passages: ${/** @type {Error} */ (e).message}`); }
+    try { refs = deps.references?.forScene({ text: [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal)].join('\n'), names: [...names, ...(s.cast || []).map(String)], adult: isPrivate }) || []; } catch (e) { onStage?.(`Writing without reference passages: ${/** @type {Error} */ (e).message}`); }
     const references = refs.map(r => r.text);
     // What the writer really saw, for the review ("Why this example?"): only passages that fitted, never their text
     /** @type {Map<any, any>} */

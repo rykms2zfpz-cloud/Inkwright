@@ -515,3 +515,10 @@ test('after a restart, a scene still lists what its first beats were written wit
   const r = await director.draftChapter(novel, {}, { ...again.deps, checkpoint: cp });
   assert.deepEqual(r.scenes.map(s => s.references.map(x => x.id)), [[1], [1, 2], [2]]);
 });
+
+test('the names of a scene\'s cast are not searched for in the reference books', async () => {
+  const asked = [];
+  const { deps } = stubs({ plan: { ...PLAN, scenes: [{ ...PLAN.scenes[0], cast: ['Mara', 'Wren'] }] }, deps: { references: { forScene: (/** @type {any} */ s) => { asked.push(s.names); return []; } } } });
+  await director.draftChapter(novelFixture(), {}, deps);
+  assert.ok(asked[0].includes('Wren'), 'also when the codex does not know the name');
+});

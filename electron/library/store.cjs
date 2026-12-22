@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 const weigh = require('./weigh.cjs');
+const { clean } = require('./clean.cjs');
 
 const VERSION = 3;
 const fail = (/** @type {string} */ m, /** @type {string} */ code) => Object.assign(new Error(m), { code });
@@ -162,8 +163,8 @@ function open(userData) {
         .map(r => ({ id: Number(r['id']), title: String(r['title']), ...JSON.parse(String(r['note'])) }));
     },
 
-    /** One passage's text. @param {number} id */
-    text(id) { return String(db.prepare('SELECT text FROM passage_text WHERE rowid = ?').get(id)?.['text'] ?? ''); },
+    /** One passage's text. Cleaned here too, for books imported before the site notices were taken out. @param {number} id */
+    text(id) { return clean(String(db.prepare('SELECT text FROM passage_text WHERE rowid = ?').get(id)?.['text'] ?? '')); },
   };
 }
 
