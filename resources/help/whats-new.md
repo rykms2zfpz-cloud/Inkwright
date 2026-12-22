@@ -6,6 +6,7 @@
 - **Fade to black**: Settings › AI › **Sexual scenes** lets the local writer close such scenes before they become explicit. Writing them out stays the default, and the checks for minors run either way.
 - **Story setup:** the 27 genres can be shown by group, and the last step asks how the story should end. Grimdark starts as ambiguous; for other genres it stays open until you choose.
 - **Edit story setup:** genre, size, System or arcs can now be changed after planning has started. You see which lines of your plan would change and tick the ones you want. Novels that already have chapters can use the story setup as well.
+- **ComfyUI add-ons:** a painting model that needs an add-on now says so, with a link, instead of offering a download that could not be used. Inkwright never installs add-ons for you.
 
 ## 1.7.1
 - **Blind comparison** (Settings › AI): find out by reading whether a setting really helps: Fresh or Classic word choice, ideas with or without scene notes, and how passages from your books are found. You see two texts, pick the better one, and learn at the end which was which and whether it could be luck.

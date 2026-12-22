@@ -1,4 +1,4 @@
-// Step 1.6: novels written by five released versions (test/fixtures/old-novels, made by their real code) open with
+// Step 1.6: novels written by six released versions (test/fixtures/old-novels, made by their real code) open with
 // today's code. Nothing is lost, nothing old is overwritten just by opening, and a backup exists after the first change.
 import { test, afterAll } from 'vitest';
 import { createRequire } from 'node:module';
@@ -29,7 +29,7 @@ function unpack(version) {
 function open(root) { const n = new Novel(root); n.ensure(); n.versions(); return n; }
 
 test('the fixtures cover the oldest and the newest format', () => {
-  assert.deepEqual(VERSIONS, ['v0.2.0', 'v1.0.1', 'v1.3.0', 'v1.5.0', 'v1.7.0']);
+  assert.deepEqual(VERSIONS, ['v0.2.0', 'v1.0.1', 'v1.3.0', 'v1.5.0', 'v1.7.0', 'v1.7.1']);
 });
 
 for (const version of VERSIONS) {

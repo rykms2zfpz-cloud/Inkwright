@@ -145,6 +145,7 @@ test('the model list for a style shows what is installed, what can be downloaded
   const list = art.modelsFor(INSTALLED, { style: 'painterly', monetizing: true });
   const byId = Object.fromEntries(list.map(m => [m.id, m]));
   assert.equal(byId['z-image-turbo-gguf'].installed, true);
+  assert.ok(list.every(m => m.addOn === null), 'ComfyUI has every node');
   assert.equal(byId['z-image-turbo'].installed, false);
   assert.equal(byId['z-image-turbo'].download, true);
   assert.ok(byId['z-image-turbo'].sizeGB > 12 && byId['z-image-turbo'].sizeGB < 12.3);
@@ -323,4 +324,11 @@ test('an upscale that freezes is stopped after its time limit; the painted pictu
   assert.equal(r.sidecar.upscaler, undefined);
   assert.match(r.sidecar.upscaleError, /too long|stopped/i);
   assert.equal(fake.calls.interrupts, 1);
+});
+
+test('add-ons (ADR 071): a missing one is named with its page, and every workflow asks only for add-ons on the list', () => {
+  const bare = { ...INSTALLED, nodes: ['KSampler'] };
+  const list = art.modelsFor(bare, { style: 'painterly', monetizing: true });
+  assert.deepEqual(list.filter(m => m.addOn).map(m => [m.id, m.addOn.name]), [['z-image-turbo-gguf', 'ComfyUI-GGUF']]);
+  for (const t of art.templates()) for (const c of t.customNodes || []) assert.ok(art.ADD_ONS[c.repo], `${t.id}: ${c.repo} is not on the allow-list`);
 });

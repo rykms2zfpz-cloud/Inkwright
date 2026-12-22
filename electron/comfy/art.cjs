@@ -92,13 +92,26 @@ function pickModel(installed, { style = 'painterly', monetizing = true, prefer =
 }
 
 /**
+ * The ComfyUI add-ons (custom nodes) a workflow may ask for. An add-on is a program that runs on the author's PC, so
+ * Inkwright never installs one: it names it, links to it, and the author decides (HANDOFF Part 5.2, ADR 071).
+ * @type {Record<string, string>} repo → name
+ */
+const ADD_ONS = { 'https://github.com/city96/ComfyUI-GGUF': 'ComfyUI-GGUF' };
+
+/** The first add-on this model needs that ComfyUI does not have, or null. @param {any} m @param {string[]} nodes the node types ComfyUI has */
+function missingAddOn(m, nodes) {
+  const c = ((m.template && templates().find(x => x.id === m.template))?.customNodes || []).find(x => !nodes.includes(x.node));
+  return c ? { name: ADD_ONS[c.repo] || c.node, url: c.repo } : null;
+}
+
+/**
  * The catalog models for a style, as the Images view lists them: installed or not, downloadable or by hand.
- * @param {{ checkpoints: string[], diffusion_models: string[] }} installed @param {{ style?: string, monetizing?: boolean }} o
+ * @param {{ checkpoints: string[], diffusion_models: string[], nodes: string[] }} installed @param {{ style?: string, monetizing?: boolean }} o
  */
 function modelsFor(installed, { style = 'painterly', monetizing = true } = {}) {
   const all = [...installed.checkpoints, ...installed.diffusion_models].map(f => f.toLowerCase());
   return catalog().filter(m => (m.styles || []).includes(style) && !(monetizing && m.nonCommercial)).map(m => ({
-    id: m.id, title: m.title, license: m.license, nonCommercial: m.nonCommercial, url: m.url, template: m.template,
+    id: m.id, title: m.title, license: m.license, nonCommercial: m.nonCommercial, url: m.url, template: m.template, addOn: missingAddOn(m, installed.nodes),
     installed: all.some(f => f.includes(m.match) && f.endsWith(m.ext)) && (m.files || []).every((/** @type {any} */ x) => x.folder !== 'diffusion_models' || all.includes(x.filename.toLowerCase())),
     download: !m.gated && (m.files || []).length > 0,
     sizeGB: Math.round((m.files || []).reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x.size, 0) / 1e8) / 10,
@@ -433,4 +446,4 @@ function setReference(novel, file) {
   return `${dir}/ref.png`;
 }
 
-module.exports = { withReferences, referencesOf, templates, catalog, modelsFor, fill, pickModel, resolve, runnable, portraitPrompt, refusal, renderPortrait, moments, momentPrompt, renderMoment, coverPrompt, renderCover, tallSize, pickUpscaler, pngSize, gallery, setReference, STYLES, NEGATIVE };
+module.exports = { ADD_ONS, missingAddOn, withReferences, referencesOf, templates, catalog, modelsFor, fill, pickModel, resolve, runnable, portraitPrompt, refusal, renderPortrait, moments, momentPrompt, renderMoment, coverPrompt, renderCover, tallSize, pickUpscaler, pngSize, gallery, setReference, STYLES, NEGATIVE };
