@@ -24,7 +24,7 @@ test('another local page can’t open in the window, and could not call if it di
     // the page tries to go there by itself: refused
     await page.evaluate(u => { location.href = u; }, pathToFileURL(other).href);
     await page.waitForTimeout(500);
-    expect(page.url()).toContain('/dist/index.html');
+    expect(page.url()).toBe('app://inkwright/index.html');
     // forced there from outside, it has the bridge but gets no answer
     await app.evaluate(({ BrowserWindow }, f) => BrowserWindow.getAllWindows()[0].loadFile(f), other);
     await expect(page.locator('p')).toHaveText('Another page');

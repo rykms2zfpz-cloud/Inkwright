@@ -1,14 +1,13 @@
 // Step 1.5a (ADR 066): the main process only answers Inkwright's own page, and calls can't name just any path on the PC.
 import { test } from 'vitest';
 import { createRequire } from 'node:module';
-import { pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url);
 const assert = require('node:assert/strict');
 const os = require('os');
 const path = require('path');
 const guard = require('../electron/core/windowGuard.cjs');
 
-const HOME = pathToFileURL(path.resolve('dist/index.html')).href;
+const HOME = 'app://inkwright/index.html';
 const mainFrame = { url: `${HOME}#x` };
 const contents = { mainFrame };
 const event = (o = {}) => ({ sender: contents, senderFrame: mainFrame, ...o });
@@ -18,7 +17,7 @@ test('only the main frame of Inkwright’s own window, showing Inkwright’s pag
   assert.equal(guard.fromApp(event({ sender: { mainFrame } }), contents, HOME), false, 'another window or a web view');
   assert.equal(guard.fromApp(event({ senderFrame: { url: HOME } }), contents, HOME), false, 'a frame inside the page');
   assert.equal(guard.fromApp(event({ senderFrame: null }), contents, HOME), false, 'a frame that is gone');
-  const other = { mainFrame: { url: pathToFileURL(path.resolve('evil.html')).href } };
+  const other = { mainFrame: { url: 'file:///C:/evil/index.html' } };
   assert.equal(guard.fromApp({ sender: other, senderFrame: other.mainFrame }, other, HOME), false, 'another local file');
   assert.equal(guard.fromApp(event(), undefined, HOME), false, 'no window');
 });
@@ -27,7 +26,6 @@ test('the window may only go to its own page', () => {
   assert.equal(guard.isHome(HOME, HOME), true);
   assert.equal(guard.isHome(`${HOME}?a#b`, HOME), true);
   for (const u of [HOME.replace('index', 'other'), `${HOME}.evil`, 'https://example.com/', 'file:///C:/evil.html', '', 'nonsense']) assert.equal(guard.isHome(u, HOME), false, u);
-  assert.equal(guard.isHome("file:///C:/J%C3%B6rg's%20[x]/index.html", 'file:///C:/J%C3%B6rg%27s%20%5Bx%5D/index.html'), true);   // one path, two spellings
   assert.equal(guard.isHome('http://localhost:5199/src/x', 'http://localhost:5199'), true);      // npm run dev
   assert.equal(guard.isHome('http://localhost:51999/', 'http://localhost:5199'), false);
 });

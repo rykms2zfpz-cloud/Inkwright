@@ -9,8 +9,8 @@
 - **All open work is in [`PLAN-OPEN-NOTES.md`](PLAN-OPEN-NOTES.md)**, in order, with the author's answers of 22 Dec.
   **Phase 0** (clean up the notes) is done. **1.1** (keep the last words typed, ADR 064), **1.2** (age check on accepted agent text) and
   **1.3** (wait at Claude's usage limit, ADR 065) are done, and **1.4** (Electron 45.8.2, updater's `semver` patched, `renovate.json`).
-  Renovate starts once the author installs its GitHub app. **1.5a** (calls only from our own page, ADR 066) is done.
-  Next: **1.5b** (`app://`, stricter page rules, Electron Fuses).
+  Renovate starts once the author installs its GitHub app. **1.5** (calls only from our own page, ADR 066; `app://`,
+  strict page rules and Electron Fuses, ADR 067) is done. Next: **1.6, update tests**.
 - **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
 
 ## Prompt for the next chat

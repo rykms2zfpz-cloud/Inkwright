@@ -68,27 +68,30 @@ test('the license block: a non-commercial or unchecked art model can\'t go on a 
 
 // ---------- layout (HANDOFF 6.1–6.3): the app sets all type; the art has none ----------
 const layout = require('../electron/core/coverLayout.cjs');
+const FONTS = 'resources/fonts';
 const SPEC = { title: 'The Keeper’s Light', series: 'Saltmere', number: 2, author: 'T. L. Writer', tagline: 'Every lamp has a keeper.', blurb: 'Wren lights forty-one lamps.\n\nTonight there are forty-two.', artUrl: 'data:image/png;base64,AAAA' };
 
 test('the eBook front is a 1600 × 2560 page with the shipped fonts, title, series badge and author', () => {
-  const html = layout.front(SPEC, { fontDir: 'C:/app/resources/fonts' });
+  const html = layout.front(SPEC, { fontDir: FONTS });
   assert.match(html, /width:\s*1600px/);
   assert.match(html, /height:\s*2560px/);
   assert.match(html, /@font-face[^}]*Cinzel/);
-  assert.match(html, /file:\/\/\/C:\/app\/resources\/fonts\/Cinzel\.ttf/);
+  assert.equal(html.match(/url\('data:font\/ttf;base64,/g).length, 2);   // built in: the packaged app can't load files into this page (ADR 067)
+  assert.doesNotMatch(html, /file:/);
+  assert.throws(() => layout.front({ ...SPEC, artUrl: 'file:///C:/x.png' }, { fontDir: FONTS }), /picture on this PC/);
   for (const s of ['The Keeper’s Light', 'Saltmere', 'Book 2', 'T. L. Writer', 'Every lamp has a keeper.']) assert.ok(html.includes(s), s);
 });
 
 test('text is escaped, never markup', () => {
-  const html = layout.front({ ...SPEC, title: '<img src=x onerror=alert(1)>' }, { fontDir: '/f' });
+  const html = layout.front({ ...SPEC, title: '<img src=x onerror=alert(1)>' }, { fontDir: FONTS });
   assert.ok(!html.includes('<img src=x'));
   assert.ok(html.includes('&lt;img'));
-  assert.throws(() => layout.front({ ...SPEC, accent: 'red;}</style><script>' }, { fontDir: '/f' }), /colou?r/i);
+  assert.throws(() => layout.front({ ...SPEC, accent: 'red;}</style><script>' }, { fontDir: FONTS }), /colou?r/i);
 });
 
 test('the paperback wrap puts back, spine and front at the calculated inches, spine text only above 79 pages', () => {
   const dims = cover.paperback({ trim: '6x9', pages: 500, paper: 'cream' });
-  const html = layout.wrap(SPEC, dims, { fontDir: '/f' });
+  const html = layout.wrap(SPEC, dims, { fontDir: FONTS });
   assert.match(html, /size:\s*13\.5in 9\.25in/);
   assert.match(html, /left:\s*6\.125in/);              // spine starts after bleed + back
   assert.match(html, /width:\s*1\.25in/);              // spine width
@@ -96,7 +99,7 @@ test('the paperback wrap puts back, spine and front at the calculated inches, sp
   assert.match(html, /text-orientation:\s*sideways/);   // punctuation like ’ turns with the letters on the spine
   assert.match(html, /class="barcode"/);
   assert.ok(html.includes('Tonight there are forty-two.'));
-  const thin = layout.wrap(SPEC, cover.paperback({ trim: '6x9', pages: 60, paper: 'white' }), { fontDir: '/f' });
+  const thin = layout.wrap(SPEC, cover.paperback({ trim: '6x9', pages: 60, paper: 'white' }), { fontDir: FONTS });
   assert.ok(!thin.includes('class="spine-text"'));
 });
 

@@ -1,5 +1,5 @@
 // Inkwright main process: window, IPC, background jobs. Everything that touches files or the AI runs here.
-const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, ClipboardItem, powerSaveBlocker, Menu, nativeTheme, screen, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, ClipboardItem, powerSaveBlocker, Menu, nativeTheme, screen, Notification, protocol } = require('electron');
 const os = require('os');
 const path = require('path');
 const fs = require('fs');
@@ -22,6 +22,7 @@ const guard = require('./ai/guard.cjs');
 const { Firewall } = guard;
 const replay = require('./ai/providers/replay.cjs');
 const sample = require('./core/sample.cjs');
+const appPage = require('./core/appPage.cjs');
 const SAMPLE_RES = path.join(__dirname, '..', 'resources', 'sample-novel');
 const planner = require('./core/planner.cjs');
 const brainstorm = require('./core/brainstorm.cjs');
@@ -601,8 +602,8 @@ async function comfyBase(/** @type {(m: string) => void} */ onStage) {
 
 // ---------- covers (M9): rendered in a hidden offscreen window with the shipped fonts ----------
 const FONT_DIR = path.join(RESOURCES, 'fonts');
-/** A file:// address the cover CSS accepts (no quotes or brackets). @param {string} abs */
-const fileHref = abs => require('url').pathToFileURL(abs).href.replace(/[()']/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+/** A picture as part of the cover page itself. @param {string} abs */
+const pictureData = abs => `data:image/${/\.jpe?g$/i.test(abs) ? 'jpeg' : 'png'};base64,${fs.readFileSync(abs).toString('base64')}`;
 
 /**
  * Loads cover HTML in a hidden offscreen window at its full size, waits for the fonts and a paint, runs `fn`.
@@ -621,6 +622,8 @@ async function coverWindow(html, { width, height }, fn) {
     dbg.attach('1.3');
     await dbg.sendCommand('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await w.webContents.executeJavaScript('document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))))');
+    // a cover in the wrong lettering must never be saved quietly
+    if (await w.webContents.executeJavaScript("[...document.fonts].some(f => f.status === 'error')")) throw new Error('The cover fonts could not be loaded. Nothing was saved. Install Inkwright again.');
     const shot = async () => Buffer.from((await dbg.sendCommand('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width, height, scale: 1 }, captureBeyondViewport: true })).data, 'base64');
     return await fn(w, shot);
   } finally { w.destroy(); try { fs.unlinkSync(tmp); } catch { /* gone */ } }
@@ -1366,7 +1369,7 @@ const api = {
     /** @type {any} */
     let wan = { ok: false, missing: [], checked: false };
     try { if ((await require('./comfy/client.cjs').probe(base)).running) wan = { ...video.findWan(await require('./comfy/client.cjs').models(base)), checked: true }; } catch { /* ComfyUI not running: checked when it is */ }
-    return { wan, clips: video.clips(n).map((/** @type {any} */ c) => ({ ...c, url: fileHref(n.abs(c.file)) })), queue: video.queue(n).items };
+    return { wan, clips: video.clips(n).map((/** @type {any} */ c) => ({ ...c, url: appPage.mediaUrl(c.file) })), queue: video.queue(n).items };
   },
   'images.clip': (/** @type {string} */ file, /** @type {string} */ motion, /** @type {number} */ seconds) => jobs.start('clip', async job => {
     const n = need();
@@ -1448,7 +1451,7 @@ const api = {
     n.writeRaw(jpg, eb.jpeg);
     const pdf = `Upload/Covers/${name} - paperback cover ${st.spec.trim} ${st.dims.pages}p ${st.spec.paper}.pdf`;
     const art = ce.coverArt(n, st.spec.art);
-    const html = require('./core/coverLayout.cjs').wrap({ ...st.spec, artUrl: art ? fileHref(art.abs) : '' }, st.dims, { fontDir: FONT_DIR });
+    const html = require('./core/coverLayout.cjs').wrap({ ...st.spec, artUrl: art ? pictureData(art.abs) : '' }, st.dims, { fontDir: FONT_DIR });
     const bytes = await coverWindow(html, { width: Math.round(st.dims.width * 96), height: Math.round(st.dims.height * 96) },
       w => w.webContents.printToPDF({ pageSize: { width: st.dims.width, height: st.dims.height }, printBackground: true, preferCSSPageSize: true }));
     problems.push(...ce.checkWrap(bytes, st.dims));
@@ -1617,8 +1620,8 @@ const api = {
     const g = vault.graph(n);
     const pictures = require('./comfy/art.cjs').gallery(n);
     return {
-      nodes: g.nodes.map(x => ({ ...x, image: x.image ? fileHref(n.abs(x.image)) : '', note: x.kind === 'chapter' ? '' : vault.notePath(x),
-        pictures: pictures.filter((/** @type {any} */ p) => p.kind === 'moment' && x.kind === 'event' && p.title === x.title).slice(0, 3).map((/** @type {any} */ p) => fileHref(n.abs(p.file))) })),
+      nodes: g.nodes.map(x => ({ ...x, image: x.image ? appPage.mediaUrl(x.image) : '', note: x.kind === 'chapter' ? '' : vault.notePath(x),
+        pictures: pictures.filter((/** @type {any} */ p) => p.kind === 'moment' && x.kind === 'event' && p.title === x.title).slice(0, 3).map((/** @type {any} */ p) => appPage.mediaUrl(p.file)) })),
       links: g.links, storyNotes: !!n.settings.storyNotes, exported: n.load(vault.MANIFEST, null)?.exported || null,
     };
   },
@@ -1909,7 +1912,7 @@ if (process.env.INKWRIGHT_E2E) Object.assign(/** @type {any} */ (globalThis).ink
 
 // Only Inkwright's own page may call, and only with pages of the novel, known folders and picked files (ADR 066).
 const windowGuard = require('./core/windowGuard.cjs');
-const HOME = DEV ? 'http://localhost:5199' : require('url').pathToFileURL(path.join(__dirname, '..', 'dist', 'index.html')).href;
+const HOME = DEV ? 'http://localhost:5199' : appPage.HOME;
 /** What the author chose in a dialog since Inkwright started. @type {Set<string>} */
 const picked = new Set();
 function callContext() {
@@ -2035,7 +2038,7 @@ function createWindow() {
     if (d.reason !== 'clean-exit' && win && !win.isDestroyed()) setTimeout(() => win.reload(), 500);
   });
   if (DEV) win.loadURL('http://localhost:5199');
-  else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  else win.loadURL(appPage.HOME);
 }
 
 // Updates: on startup the installed app looks for a newer release on GitHub, downloads it in the background,
@@ -2091,6 +2094,8 @@ async function checkForUpdates(manual) {
 // E2E tests (test/e2e) run with their own empty profile folder, so they never see or change the author's settings,
 // and their single-instance lock doesn't collide with a running Inkwright.
 if (process.env.INKWRIGHT_USER_DATA) app.setPath('userData', path.resolve(process.env.INKWRIGHT_USER_DATA));
+// The window loads from app:// instead of file: (ADR 067). Only the window's own session knows this scheme.
+protocol.registerSchemesAsPrivileged([{ scheme: appPage.SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
@@ -2098,6 +2103,7 @@ app.whenReady().then(() => {
   // The taskbar and notification id: the installer's appId when installed, another one for dev and test copies.
   if (process.platform === 'win32') app.setAppUserModelId(windowState.appUserModelId(app.isPackaged));
   settings.init(app.getPath('userData'));
+  protocol.handle(appPage.SCHEME, req => appPage.respond(req, { dist: path.join(__dirname, '..', 'dist'), novelRoot: novel?.root || '' }));
   // A fresh profile gets the setup wizard, not a "What's new" note (HANDOFF 16.3).
   if (!settings.get().onboarded && !settings.get().seenVersion) settings.set({ seenVersion: app.getVersion() });
   // The reader-comments browser may not use the camera, microphone, notifications, etc.
