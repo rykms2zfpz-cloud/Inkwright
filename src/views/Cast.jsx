@@ -3,6 +3,8 @@ import { call, on } from '../api.js';
 import CastPsych from '../components/CastPsych.jsx';
 import CastStudio from '../components/CastStudio.jsx';
 import CastModels from '../components/CastModels.jsx';
+import CastDescribe from '../components/CastDescribe.jsx';
+import { applyChanges } from '../castDescribe.js';
 import { assignRegion, baseIndex, isChimera, setChimera, sourceOf, STAT_REGIONS } from '../castRegions.js';
 
 /**
@@ -23,6 +25,7 @@ export default function Cast({ ctx }) {
   const [res, setRes] = useState(null);         // resolved stats of the draft
   const [problem, setProblem] = useState('');
   const [models, setModels] = useState(false);  // the 3D models form is open
+  const [telling, setTelling] = useState('');   // id of the sheet being filled from a description
   const chapters = novel?.chapters?.length || 0;
 
   const loadList = () => call('cast.list').then(setList).catch(e => notify(e.message, 'error'));
@@ -87,9 +90,12 @@ export default function Cast({ ctx }) {
           <div className="row cast-head">
             <h3 className="grow">{draft.name}</h3>
             {!saved && <span className="tag warn">not saved</span>}
+            <button className="small" onClick={() => setTelling(telling === draft.id ? '' : draft.id)} aria-expanded={telling === draft.id}>Fill from a description…</button>
             <button className="primary small" disabled={saved && known} onClick={save}>Save</button>
             {known && <button className="small" onClick={remove}>Delete…</button>}
           </div>
+          {telling === draft.id && <CastDescribe key={draft.id} sheet={draft} ctx={ctx} onClose={() => setTelling('')}
+            onApply={c => { edit(applyChanges(draft, c)); setTelling(''); notify(`${c.length === 1 ? 'One change is' : `${c.length} changes are`} in the sheet. Save to keep them.`, 'info'); }} />}
           <div className="tabs" role="tablist" aria-label="Sheet parts">
             {TABS.map(([id, label]) => <button key={id} role="tab" id={`cast-tab-${id}`} aria-controls="cast-panel" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
           </div>

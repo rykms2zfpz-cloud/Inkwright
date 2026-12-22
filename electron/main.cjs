@@ -1576,6 +1576,19 @@ const api = {
   'cast.save': (/** @type {any} */ sheet) => require('./builders/sheets.cjs').save(need(), sheet, templateLibrary()),
   'cast.delete': (/** @type {string} */ id) => require('./builders/sheets.cjs').remove(need(), id),
   'cast.preview': (/** @type {any} */ sheet, /** @type {number | null} */ chapter) => require('./builders/sheets.cjs').preview(need(), sheet, chapter == null ? null : Number(chapter), templateLibrary()),
+  // "Fill from a description" (ADR 072): the answer is only proposed; the Cast view applies what the author takes
+  'cast.describe': (/** @type {{ sheet: any, text: string, by: string }} */ o) => jobs.start('cast', async job => {
+    need();
+    const via = o.by === 'claude' ? 'claude' : 'local';
+    job.setStage(`${via === 'claude' ? 'Claude' : o.by} is reading the description`);
+    const ask = async (/** @type {any} */ q) => {
+      if (q.explicit) await llm.assertPrivate(settings.get().ollamaHost, o.by);   // never a cloud model or another PC
+      return (await llm.complete({ guard: { purpose: q.purpose }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.2, maxTokens: 2000,
+        signal: q.signal, onStage: m => job.setStage(m), via, ...(via === 'local' ? { model: o.by } : {}) })).value;
+    };
+    job.result = await require('./builders/describe.cjs').describe(o.sheet, o.text, templateLibrary(), { by: via, ask, signal: job.signal });
+    job.setStage('The description is sorted into the sheet. Take what you want.');
+  }).snapshot(),
   'cast.newId': (/** @type {string} */ name) => require('./builders/sheets.cjs').newId(need(), name),
   // What the Cast view's pickers offer: names and the few fields they show, not the whole library
   'cast.library': () => {

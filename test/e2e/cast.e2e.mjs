@@ -2,7 +2,11 @@
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
+import { createRequire } from 'node:module';
 import { launch, tempNovel } from './app.mjs';
+import { fakeOllama } from '../fakes/ollama.mjs';
+
+const AXE = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 
 test('cast: create a character, change the ancestry, see the stats update with their breakdown; the ledger sets them per chapter', async () => {
   const dir = tempNovel();   // three chapters written
@@ -50,4 +54,40 @@ test('cast: create a character, change the ancestry, see the stats update with t
     await view.getByLabel('Age').fill('16');
     await expect(view).toContainText('Under 18');
   } finally { await app.close(); }
+});
+
+test('cast: fill a sheet from a description, leave one change out, save (ADR 072)', async () => {
+  const answer = { age: 38, sex: 'female', races: [{ race: 'human', share: 0.5 }, { race: 'high-elf', share: 0.5 }], heightCm: 183, hair: 'copper', overlays: ['vampire', 'moon-touched'] };
+  const ollama = await fakeOllama({ plan: () => answer });
+  const novel = tempNovel();
+  const { app, page } = await launch({ novel, width: 1500, height: 950, settings: { backend: 'ollama', ollamaHost: ollama.host, ollamaModel: 'fake-writer:12b' } });
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Cast', exact: true }).click();
+    const view = page.locator('.cast');
+    await view.getByRole('button', { name: 'New character' }).click();
+    await view.getByLabel('Name of the new character').fill('Orla Finch');
+    await view.getByLabel('Name of the new character').press('Enter');
+    await view.getByRole('button', { name: 'Fill from a description…' }).click();
+    const box = view.getByRole('region', { name: 'Fill from a description' });
+    await box.getByRole('textbox').fill('A half-elf of 38, tall, with copper hair.');
+    await box.getByLabel('Who reads the description').selectOption('fake-writer:12b');
+    await box.getByRole('button', { name: 'Fill the sheet' }).click();
+    const list = box.getByRole('group', { name: 'Proposed changes' });
+    await expect(list).toContainText('Human 50%, High elf 50%', { timeout: 20000 });
+    await expect(list).toContainText('Left out, because Inkwright doesn\'t know it: overlay “moon-touched”.');
+    expect(JSON.stringify(ollama.calls.chat[0].messages)).toContain('A half-elf of 38');
+    await page.evaluate(() => document.documentElement.classList.remove('mica'));
+    await page.evaluate(AXE);
+    expect(await page.evaluate(() => window.axe.run('.cast-describe', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }).then(r => r.violations.map(v => `${v.id}: ${v.nodes[0]?.failureSummary}`)))).toEqual([]);
+    await list.getByRole('checkbox', { name: /^Overlay/ }).uncheck();
+    await page.screenshot({ path: 'test-results/cast-describe.png' });
+    await list.getByRole('button', { name: 'Take these (5)' }).click();
+    await expect(view.getByLabel('Age')).toHaveValue('38');
+    const file = path.join(novel, '.margin', 'inkwright', 'cast', 'orla-finch.json');
+    expect(fs.existsSync(file)).toBe(false);   // only Save writes
+    await view.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect.poll(() => fs.existsSync(file)).toBe(true);
+    const s = JSON.parse(fs.readFileSync(file, 'utf8'));
+    expect([s.age, s.sex, s.body.heightCm, s.look.hair, s.overlays, s.ancestry.map(a => a.race)]).toEqual([38, 'female', 183, 'copper', [], ['human', 'high-elf']]);
+  } finally { await app.close(); await ollama.close(); }
 });

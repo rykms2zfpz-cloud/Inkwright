@@ -812,6 +812,7 @@ const TEMPLATE_KINDS = {
 };
 
 module.exports = {
+  BodyPreset,
   METAHUMAN_BODY,
   SetupId, StoryItem, StoryStep, StoryRule, Cond, StoryItemsFile, StoryStepsFile, StoryRulesFile, Blueprint,
   STORY_ITEM_KINDS, STORY_FILE_KINDS,

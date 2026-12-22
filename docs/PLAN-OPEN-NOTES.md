@@ -170,7 +170,7 @@ ADR 063 measured no reliable gain from passages, notes or labels, and found the 
 
 M13 items 6–7 waited for choices in Studio (14b). That was finished on 20 Dec, so they can start. Details: HANDOFF-BUILDERS Part D §4.
 
-- [ ] **4.1 Create a character from a description** (M13 item 6): `electron/builders/describe.cjs`, checked patch, each field accepted or rejected.
+- [x] **4.1 Create a character from a description** (M13 item 6): `electron/builders/describe.cjs`, checked patch, each field accepted or rejected.
 - [ ] **4.2 Import the cast** from Story Bible and codex (M13 item 7). Drafts only; the author's codex text wins.
 - [ ] **4.3 Power systems** (M14 items 8–9): editor, then graph view and rule check. `[ASK]` first: it adds
   `.margin/inkwright/powers/`. Bring in D10 here.
