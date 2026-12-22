@@ -82,11 +82,14 @@ function forDraft(userData, s) {
   if (s.references === false || !writerIsLocal(s) || !fs.existsSync(fileOf(userData))) return null;
   /** @type {number[]} */
   const used = [];
+  /** Books this draft already learned from: others come first. @type {string[]} */
+  const books = [];
   return {
     /** @param {{ text: string, names: string[], adult: boolean }} scene */
     forScene(scene) {
-      const got = using(userData, st => pick(st, { ...scene, tokens: budget(s.referenceTokens), avoid: used, ...(scene.adult ? { allow: t => minorGate.scan(t).length === 0 } : {}) }));
+      const got = using(userData, st => pick(st, { ...scene, tokens: budget(s.referenceTokens), avoid: used, books, ...(scene.adult ? { allow: t => minorGate.scan(t).length === 0 } : {}) }));
       used.push(...got.map(g => g.id));
+      books.push(...got.map(g => g.title));
       return got;
     },
     /** The copying check against every passage this job used, whole. @param {string} text */

@@ -3,7 +3,7 @@
 ## Now (2026-12-22): a break from Studio, usability first (author)
 - **Reference library, parts 1 and 2 done** (ADR 063): `electron/library/`, view *Reference books* (`src/views/References.jsx`).
   The author's EPUBs give up to 100 passages each; the local writer sees one or two per scene within a hard token limit.
-  Measured: no reliable gain in the prose yet (numbers in the ADR). Not checked: a whole chapter through *Draft* with the library on.
+  Measured: no reliable gain in the prose yet (numbers in the ADR).
 - **Part 3, scene notes, done**: `notes.cjs`, for the brainstorm and the scene plan. Author's yes (22 Dec): Claude may see notes, no names or wording;
   book text itself never goes to Claude. Needs an instruction model as helper (qwen3:14b works, Rocinante does not).
 - **Part 4, ratings from the web, done**: `ratings.cjs`, `claude.search` (web search is its only tool), job `refs-ratings` in the background lane.
@@ -13,6 +13,8 @@
 - **Menu grouped** (`NAV_GROUPS` in `src/App.jsx`): Planning, Writing, Publishing; Library and Reference books stay on top. Help, Settings and the theme stay in place when the views scroll.
 - **Scene browser done** (22 Dec, ADR 063): *Find scenes* in Reference books (`electron/library/browse.cjs`, `src/components/SceneBrowser.jsx`).
 - **"Why this example?" done** (22 Dec, ADR 063): the draft review lists the passages the writer saw per scene (`service.seen`, `src/components/WriterExamples.jsx`).
+- **A real chapter through *Draft* with the library on: done** (22 Dec, ADR 063). Works; three picking faults fixed (site notices, cast names, one book for every scene).
+  Open: filler words still count like telling ones; no local judge could tell whether weighting them helps. **When testing on the author's books, never print book text into a Claude session**: counts and titles only.
   The usability list from 22 Dec (menu, scene browser, this) is finished. Ask the author what comes next; Studio is still on its break.
 - **Released 1.6.0** (22 Dec, tag `v1.6.0`, built by the release workflow, unsigned; no update key exists yet, ADR 034). The draft's app was compared with the tag and passed 20 app tests before publishing. Not tested by us: the installer over an installed 1.5.0.
 

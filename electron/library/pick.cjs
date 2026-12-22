@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const { estTokens } = require('../ai/promptBuilder.cjs');
 
 const STOP = new Set(('about above after again against along also although always among another around back because been before behind being below between both came cannot come could does doing done down during each even ever every from gets give goes going good have having here hers herself himself into itself just keep know like little long look made make many more most much must myself never next only onto other over part past same scene shall should show since some something still such take tell than that their them then there these they thing this those though through time together told took turn under until upon very want ways well were what when where which while will with within without words would your yours').split(' '));
-const MAX_WORDS = 24, FINALISTS = 16;
+const MAX_WORDS = 24, FINALISTS = 16, SAME_BOOK = 0.6;
 
 /** The words worth searching for, most frequent first, without the novel's own names. @param {string} text @param {string[]} [names] */
 function terms(text, names = []) {
@@ -22,6 +22,8 @@ const mark = t => crypto.createHash('sha256').update(t).digest('hex').slice(0, 1
 
 /** Word starts, so "duel" also finds "duelling". @param {string} w */
 const stem = w => w.slice(0, 6);
+/** The stem, only where a word begins: "wren" is not in "gutwrenching". @param {string} s */
+const starts = s => new RegExp(`(?<![\\p{L}\\p{N}])${s}`, 'u');
 
 /**
  * The run of whole paragraphs that covers the most different words and fits; '' when not even one paragraph fits.
@@ -29,8 +31,8 @@ const stem = w => w.slice(0, 6);
  */
 function excerpt(text, words, tokens) {
   const paras = text.split('\n\n');
-  const stems = [...new Set(words.map(stem))];
-  const found = paras.map(p => { const l = p.toLowerCase(); return stems.filter(s => l.includes(s)); });
+  const stems = [...new Set(words.map(stem))].map(s => ({ s, re: starts(s) }));
+  const found = paras.map(p => { const l = p.toLowerCase(); return stems.filter(x => x.re.test(l)).map(x => x.s); });
   const cost = paras.map(p => estTokens(`${p}\n\n`));
   let best = '', bestScore = -1;
   for (let i = 0; i < paras.length; i++) {
@@ -46,17 +48,17 @@ function excerpt(text, words, tokens) {
 
 /**
  * @param {Pick<ReturnType<typeof import('./store.cjs').open>, 'search' | 'text'>} store
- * @param {{ text: string, names?: string[], genre?: string, lead?: string, adult?: boolean, tokens?: number, max?: number, avoid?: number[], allow?: (text: string) => boolean }} o
+ * @param {{ text: string, names?: string[], genre?: string, lead?: string, adult?: boolean, tokens?: number, max?: number, avoid?: number[], books?: string[], allow?: (text: string) => boolean }} o
  * @returns {{ id: number, title: string, author: string, text: string, tokens: number, why: string, at: number, length: number, mark: string }[]} at, length: where the excerpt stands in its passage
  */
 function pick(store, o) {
   const words = terms(o.text, o.names);
   const budget = Math.max(0, Math.floor(o.tokens ?? 1500)), max = Math.max(1, o.max ?? 2);
-  const avoid = new Set(o.avoid || []);
+  const avoid = new Set(o.avoid || []), had = new Set(o.books || []);
   const hits = store.search(words, { adult: !!o.adult }).filter(h => !avoid.has(h.id));
   const top = Math.max(...hits.map(h => h.rank), 1e-9);
   // Quality scales the match instead of adding to it: a perfect match in rough prose still teaches rough prose.
-  const quality = (/** @type {(typeof hits)[number]} */ h) => h.prose ** 2 * (0.6 + 0.4 * h.weight) * (o.genre && h.genre === o.genre ? 1.1 : 1) * (o.lead && h.lead === o.lead ? 1.05 : 1);
+  const quality = (/** @type {(typeof hits)[number]} */ h) => h.prose ** 2 * (0.6 + 0.4 * h.weight) * (o.genre && h.genre === o.genre ? 1.1 : 1) * (o.lead && h.lead === o.lead ? 1.05 : 1) * (had.has(h.title) ? SAME_BOOK : 1);
   const each = Math.floor(budget / max);
   // The search ranks whole passages; what the writer reads is the excerpt, so the best few are judged again by theirs.
   const need = Math.min(2, words.length);
@@ -64,7 +66,7 @@ function pick(store, o) {
     .map(({ h, q }) => {
       const text = excerpt(store.text(h.id), words, each);
       const low = text.toLowerCase();
-      const why = words.filter(w => low.includes(stem(w)));
+      const why = words.filter(w => starts(stem(w)).test(low));
       return { h, text, why, tokens: estTokens(text), score: q * (why.length / words.length + 0.3 * (h.rank / top)) };
     })
     .filter(f => f.tokens >= 80 && f.why.length >= need && (!o.allow || o.allow(f.text)))   // a line or two, or a chance hit, teaches nothing

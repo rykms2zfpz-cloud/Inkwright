@@ -65,6 +65,14 @@ model would take weeks. Royal Road, NovelUpdates and Webnovel refuse automated l
 - **Why this example?** A staged draft keeps, per scene, the passages that really fitted into the writer's prompt: id, title, author, matching
   words, and where the excerpt stands with a short SHA-256 of it. Never the text, so no book text enters a novel folder. The review reads the text from
   the library and shows it only if the hash still fits: SQLite can give a removed passage's number to another one.
+- **A real chapter** (22 Dec 2026; sample novel, 90 books, planned by qwen3:14b, written by Rocinante-X 12B in KoboldCpp): three scenes, 2,737 words,
+  378 s including the plan and loading the models, two passages per scene (about 1,450 tokens), none dropped, nothing copied, and the review listed what was in the prompts.
+  It showed four faults. Fixed: notices of copy sites stood in 22 % of the passages (`clean.cjs` cuts the notice, at import and whenever a passage is
+  read, so older libraries need no new import); names of the scene's cast that the codex does not know were searched for; a word was
+  found inside another one; one book served all three scenes (a book already used in the draft now counts 0.6).
+- **Weighting words by rarity: tried and left out.** The fourth fault, filler such as "first" and "whether" counting like "lighthouse", is still open. Weights by
+  rarity gave no measurable gain: Cydonia graded 48 passages for 24 scenes 2.06 with and 2.04 without (1.52 for the wrong scene). Asked to
+  choose between two sets, it took the second one shown in 92 of 96 cases, also against the wrong scene, so that test says nothing. A better judge is needed first: people, not this model.
 - **Scene labels: tried and left out** (22 Dec 2026). qwen3:14b labelled the 15 best passages of each of 44 books by what
   happens in them (660 of 4,305 passages, 0.7 s each). For 24 planned scenes, the picker with labels was compared with word
   search alone; local models graded each passage blind, 0 to 3. Cydonia 24B: 1.02 with labels, 1.00 without, 0.46 for

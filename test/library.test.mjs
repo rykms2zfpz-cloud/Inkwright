@@ -13,6 +13,7 @@ const { fromBook, withBreaks } = require('../electron/library/passages.cjs');
 const { open, fileOf } = require('../electron/library/store.cjs');
 const { pick, terms, excerpt } = require('../electron/library/pick.cjs');
 const { estTokens } = require('../electron/ai/promptBuilder.cjs');
+const { clean } = require('../electron/library/clean.cjs');
 const { BREAK } = require('../electron/voice/epub.cjs');
 
 /** @type {(() => void)[]} */
@@ -126,4 +127,33 @@ test('the token budget is never exceeded', () => {
     assert.ok(got.length <= max && got.reduce((n, p) => n + estTokens(p.text), 0) <= tokens);
   }), { numRuns: 60 });
   assert.equal(excerpt('word '.repeat(5000), ['word'], 100), '', 'a paragraph that does not fit is not cut in half');
+});
+
+test('notices of copy sites are cut out, the story around them stays', () => {
+  for (const ad of ['Find the original chapter at novelping(.)com.', 'This chapter was copied from novelping dot com without permission.', 'Follow the newest chapters on nоvelping.com.', 'New chapters come out on nov\u200belping . com first.',
+    'Enjoying the story? Read on at NovelPing.', 'Remember [www.example.com] for one second, update fast, free to read!']) {
+    assert.equal(clean(`She drew the blade. ${ad}\n\nHe ran.`), 'She drew the blade.\n\nHe ran.', ad);
+    assert.equal(clean(`She drew the blade.\n${ad}\n\nHe ran.`), 'She drew the blade.\n\nHe ran.', ad);
+  }
+  assert.equal(clean('One.\n\nOceanofPDF.com\n\nTwo.'), 'One.\n\nTwo.');
+  for (const story of ['“Awwwww.” She pouted.', 'He read this novel at home. Come and see, she said.', 'Follow the road. Net the fish.', 'Анна сказала: да.', 'New chapters of her life began.']) assert.equal(clean(story), story);
+  const s = opened();
+  s.addBook(info('a'), [passage('A duel. Read this novel at novelping.com for the best experience.')]);
+  assert.equal(s.text(s.search(['duel'])[0].id), 'A duel.', 'also for books imported before');
+});
+
+test('a word is not found inside another word', () => {
+  const s = opened();
+  s.addBook(info('a'), [passage(about('It was gutwrenching to see the harbour burn.'))]);
+  assert.equal(pick(s, { text: 'The wren sees the harbour burn.' })[0].why, 'harbour, burn');
+  assert.match(excerpt('A gutwrenching night.\n\nA wren sang.', ['wren'], 9), /wren sang/);
+});
+
+test('a book this draft already learned from steps back when another one fits as well', () => {
+  const s = opened();
+  s.addBook(info('a'), [passage(about('The duel in the arena began.'), { prose: 0.95 })]);
+  s.addBook(info('b'), [passage(about('The duel in the arena began.'), { prose: 0.9 })]);
+  const ask = { text: 'a duel in the arena', max: 1 };
+  assert.equal(pick(s, ask)[0].title, 'Book a');
+  assert.equal(pick(s, { ...ask, books: ['Book a'] })[0].title, 'Book b');
 });
