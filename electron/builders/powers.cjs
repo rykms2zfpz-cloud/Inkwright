@@ -103,7 +103,9 @@ function save(novel, input) {
 function choices(lib, blueprint, setupLib) {
   const ids = blueprint ? [...(blueprint.picks || []).flatMap((/** @type {any} */ p) => p.items.map((/** @type {any} */ i) => i.fromTemplate?.id)), blueprint.ladder?.fromTemplate?.id, ...blueprint.genres.map((/** @type {any} */ g) => g.fromTemplate?.id)] : [];
   return {
-    templates: [...lib.powerSystems.values()].map(p => ({ id: p.id, name: p.name, summary: p.summary, feel: p.feel, ranks: p.ranks.map((/** @type {any} */ r) => r.name), combinesWellWith: p.combinesWellWith })),
+    templates: [...lib.powerSystems.values()].map(p => ({ id: p.id, name: p.name, summary: p.summary, feel: p.feel, ranks: p.ranks.map((/** @type {any} */ r) => r.name), combinesWellWith: p.combinesWellWith,
+      /** @type {Record<string, number>} how many ready-made skills each rank has */
+      skills: (lib.skills.get(p.id) || []).reduce((/** @type {Record<string, number>} */ m, /** @type {any} */ k) => ({ ...m, [k.rank]: (m[k.rank] || 0) + 1 }), {}) })),
     suggested: unique(ids.flatMap(id => setupLib?.byId.get(id)?.links?.powerSystems || [])),
   };
 }

@@ -831,6 +831,15 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .powers fieldset { border: 1px solid var(--line); border-radius: 6px; display: grid; gap: 6px; } .powers fieldset.powers-chips { display: flex; flex-wrap: wrap; }
 .powers fieldset .row select { width: 220px; flex: none; } .powers fieldset .row input { width: auto; min-width: 0; } .powers fieldset > button:not(.chip) { justify-self: start; }
 .powers-name { white-space: normal; }
+.powers-check { list-style: none; margin: 0; padding: 0; } .powers-check li { gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); align-items: center; } .powers-check .tag { flex: none; margin-left: 0; }
+.powers-flow { height: max(420px, calc(100vh - 290px)); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.powers-graph .key { display: inline-block; width: 26px; border-top: 2px solid var(--ok); vertical-align: middle; margin-left: 10px; } .powers-graph .key.opposed { border-top: 2px dashed var(--bad); }
+.power-node { position: relative; } .power-node b { font-size: 20px; color: var(--ink); }
+.power-node button { pointer-events: all; width: max-content; max-width: 180px; white-space: normal; font-size: 16px; line-height: 1.25; padding: 6px 10px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; }
+.power-node button:hover { border-color: var(--accent); } .power-node.p-affinities button { border-radius: 999px; } .power-node.p-rules button { max-width: 300px; font-size: 14px; text-align: left; }
+.power-node .react-flow__handle { opacity: 0; pointer-events: none; min-width: 0; min-height: 0; width: 1px; height: 1px; } .power-node .react-flow__handle.mid { left: 50%; right: auto; top: 50%; transform: none; }
+.power-edge path { stroke: var(--muted); stroke-width: 1.5; } .power-edge.e-opposed path { stroke: var(--bad); stroke-dasharray: 5 4; } .power-edge.e-combine path { stroke: var(--ok); }
+.power-edge.dim path { stroke-opacity: .15; } .power-edge.lit path { stroke-width: 3; }
 .powers .chip { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; background: var(--panel); font-size: 14px; }
 .powers .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .cast-map { display: grid; gap: 8px; }

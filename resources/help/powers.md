@@ -19,5 +19,13 @@ Each part has its own tab. Click an entry to open it. Everything is saved while 
 
 **Start again from templates…** replaces your system. A copy of the old one goes to the novel's backups.
 
+## Picture
+The **Picture** tab shows the whole system at once: energy, conduits, ranks with the strongest on top, affinities in a ring, and rules. Red dashed lines join opposed affinities, green lines those that make something together; point at one to see what. Click a box to change it.
+
+## Check
+The **Check** tab lists what doesn't fit: ranks in the wrong order, names that appear twice, a rank nobody knows how to reach, opposed affinities that still combine, no price for power. *Settle this* is likely a mistake; *Is this meant?* may be on purpose. It follows your typing and never changes anything itself.
+
+If you combined templates, it also tells you which ready-made skills belong to ranks your ladder doesn't have.
+
 ## What it does not do yet
 The AI doesn't read this page yet. What it should know belongs in your plan or Story Bible for now.
