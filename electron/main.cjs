@@ -994,6 +994,17 @@ const api = {
     const r = bo.vote(app.getPath('userData'), id, i, pick);
     return { ...bo.blind(r), standings: r.done ? bo.standings(app.getPath('userData'), r) : null };
   },
+  // Blind comparisons of settings (ADR 068): the same scene with a setting on and off, read without knowing which.
+  'compare.current': () => require('./core/compare.cjs').current(app.getPath('userData')),
+  'compare.start': (/** @type {{ topic: string, pairs?: number, claude?: boolean }} */ o) => jobs.start('compare', async job => {
+    const c = require('./core/compare.cjs'), dir = app.getPath('userData');
+    if (c.current(dir).open) throw new Error('Read the open comparison first, or throw it away.');
+    const deps = await require('./ai/compareDeps.cjs').make(o.topic, { settings: settings.get(), userData: dir, resources: RESOURCES, claude: !!o.claude, signal: job.signal, onStage: m => job.setStage(m) });   // the text is never streamed: its order would tell which side is which
+    const r = await c.run(dir, o, { ...deps, resources: RESOURCES, signal: job.signal, onStage: m => job.setStage(m) });
+    job.setStage(`Ready: ${r.pairs.length} pairs to read.`);
+  }).snapshot(),
+  'compare.vote': (/** @type {string} */ id, /** @type {number} */ i, /** @type {'a'|'b'|'tie'} */ pick) => { const c = require('./core/compare.cjs'), dir = app.getPath('userData'); c.vote(dir, id, i, pick); return c.current(dir); },
+  'compare.drop': (/** @type {string} */ id) => { const c = require('./core/compare.cjs'), dir = app.getPath('userData'); c.drop(dir, id); return c.current(dir); },
   'bakeoff.patch': (/** @type {string} */ model) => require('./core/bakeoff.cjs').winnerPatch(model, recommender.load(RESOURCES, app.getPath('userData'))),
   /** Downloads a model; afterwards it becomes the writer, or the settings in `patch` apply (a helper, a sampler preset). */
   'ollama.pull': (/** @type {string} */ model, /** @type {Record<string, any> | undefined} */ patch) => jobs.start('download', async job => {

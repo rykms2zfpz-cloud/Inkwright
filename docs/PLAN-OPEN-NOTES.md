@@ -129,11 +129,12 @@ Do this first: the old notes can send a new session the wrong way.
 
 ADR 063 measured no reliable gain from passages, notes or labels, and found the local judges unreliable. The author is the judge that is missing.
 
-- [ ] **2.1 Blind comparison for the author** `[note]`. Three open questions need the same tool: ideas with and without
+- [x] **2.1 Blind comparison for the author** `[note]`. Three open questions need the same tool: ideas with and without
   notes; Fresh against Classic word choice (ADR 044); weighting of filler words.
   - Extend the bake-off (`electron/core/bakeoff.cjs`, ADR 012); do not build a second one. Same scene card and seed,
     random sides, "no difference" allowed, settings hidden until the end.
   - Results stay on the PC: counts, not prose, in any report. Show how sure the result is; few answers prove nothing.
+  - **Done (ADR 068)**: Settings › AI › *Blind comparison*. Rarity weights exist only inside the comparison.
 - [ ] **2.2 Prepare and run the comparisons** `[ASK]` (GPU time, about 20 pairs each to read).
 - [ ] **2.3 Filler words in passage search** `[note]`. In `electron/library/pick.cjs`, words such as "first" and "whether"
   count as much as "lighthouse".

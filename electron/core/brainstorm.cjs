@@ -116,9 +116,10 @@ function dedupe(cards) {
 async function generate(/** @type {any} */ q, /** @type {any} */ deps) {
   /** @type {string[]} */
   const warnings = [];
-  const half = SHOW / 2;
+  const show = deps.show || SHOW;   // the blind comparison asks for fewer (ADR 068)
+  const half = Math.ceil(show / 2);
   const useClaude = !!deps.claude, useLocal = !!deps.local;
-  const want = { claude: useClaude && useLocal ? half : useClaude ? SHOW : 0, local: useClaude && useLocal ? half : useLocal ? SHOW : 0 };
+  const want = { claude: useClaude && useLocal ? half : useClaude ? show : 0, local: useClaude && useLocal ? half : useLocal ? show : 0 };
   const err = (/** @type {any} */ e) => { if (e?.cancelled || deps.signal?.aborted) throw e; return null; };
   const [c, l] = await Promise.all([
     want.claude ? fromClaude(q, want.claude, deps).catch(err) : Promise.resolve([]),
@@ -128,7 +129,7 @@ async function generate(/** @type {any} */ q, /** @type {any} */ deps) {
   if (useClaude && c === null) warnings.push('Claude could not brainstorm right now, so all cards come from the local model.');
   if (useLocal && !l.length) warnings.push('The local model is not available (is Ollama running?), so all cards come from Claude.');
   // top up from whichever source works
-  const missing = SHOW - cards.length;
+  const missing = show - cards.length;
   if (missing > 0) {
     const seen = cards.map(x => `${x.title} — ${x.pitch}`);
     const again = { ...q, rejected: [...(q.rejected || []), ...seen] };
@@ -137,7 +138,7 @@ async function generate(/** @type {any} */ q, /** @type {any} */ deps) {
     else if (useLocal && c?.length) { /* nothing else to ask */ }
   }
   if (!cards.length) throw new Error(useClaude || useLocal ? 'No ideas came back. Check Claude or Ollama in Settings › AI and try again.' : 'No AI is set up. Sign in to Claude or start Ollama in Settings › AI.');
-  return { cards: cards.slice(0, SHOW), warnings };
+  return { cards: cards.slice(0, show), warnings };
 }
 
 /**

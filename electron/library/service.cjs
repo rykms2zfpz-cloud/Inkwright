@@ -119,7 +119,7 @@ function seen(userData, refs) {
 /**
  * Scene notes for the brainstorm or a chapter plan (never book text); '' when the library is off or has none that fit.
  * Notes only help, so a library that cannot be read is no reason to stop.
- * @param {string} userData @param {any} s settings @param {{ text: string, names?: string[] }} o
+ * @param {string} userData @param {any} s settings @param {{ text: string, about?: string, names?: string[] }} o
  */
 function craft(userData, s, o) {
   if (s.references === false || !fs.existsSync(fileOf(userData))) return '';

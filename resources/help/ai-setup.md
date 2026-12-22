@@ -37,6 +37,15 @@ Settings › AI › **Recommend models for my PC** reads your graphics card and 
 ## Voice bake-off
 **Voice bake-off** compares 2–4 models on this PC. Each writes the same scene twice with the same settings. You read the samples in pairs without knowing which model wrote which (keys **A**, **B**, **T** for a tie). At the end the names show, with a rating that builds up over all your bake-offs and the prose-check numbers. **Use … as the writer** switches to the winner. Everything stays on your PC.
 
+## Blind comparison
+**Blind comparison: does a setting help?** (Settings › AI) lets you find out by reading. You see two texts for the same scene or question and pick the better one (keys **A**, **B**, **T** for about the same). Which setting made which shows only at the end. Three things can be compared:
+
+- **Word choice**: Fresh against Classic, written by KoboldCpp.
+- **Ideas** with or without the scene notes from your reference books. Your local model writes them, or Claude if you tick it.
+- **Finding passages** in your reference books: rare words count more, or all words count the same.
+
+The result says whether the score could just be luck. Under 10 decided pairs it says nothing, so read about 20. Several rounds add up. You can close Inkwright and go on later. Everything stays on your PC; passages from your books are deleted from the comparison after your last answer.
+
 ## KoboldCpp (optional)
 KoboldCpp is a second program that runs a model on your graphics card, like Ollama. With the same model it writes better prose, because it can stop repeated phrases (DRY), make the wording less predictable (XTC) and ban typical AI phrases while it writes. Ollama still runs the helper that checks scenes.
 

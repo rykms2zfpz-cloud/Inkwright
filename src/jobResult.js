@@ -2,7 +2,7 @@
 
 export const KIND = {
   draft: 'Drafting with the local writer', write: 'Writing a chapter', loop: 'Auto-write', plan: 'Planning', brainstorm: 'Brainstorming',
-  bakeoff: 'Voice bake-off', reconcile: 'Checking your rules', map: 'Mapping chapters', revise: 'Revising', agent: 'Claude agent', download: 'Download',
+  bakeoff: 'Voice bake-off', compare: 'Blind comparison', reconcile: 'Checking your rules', map: 'Mapping chapters', revise: 'Revising', agent: 'Claude agent', download: 'Download',
   image: 'Painting a picture', comfy: 'Starting ComfyUI', summary: 'Chapter summary', overnight: 'Overnight run', clip: 'Making a clip',
   imagebake: 'Image bake-off', setup: 'Installing a program', refs: 'Adding reference books', 'refs-notes': 'Studying scenes', 'refs-ratings': 'Looking up ratings', outline: 'Story outline', 'outline-chat': 'Talking the outline through',
 };

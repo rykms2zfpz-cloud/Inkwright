@@ -1,6 +1,7 @@
 # What's new
 
 ## 1.7.1
+- **Blind comparison** (Settings › AI): find out by reading whether a setting really helps: Fresh or Classic word choice, ideas with or without scene notes, and how passages from your books are found. You see two texts, pick the better one, and learn at the end which was which and whether it could be luck.
 - **Fixed: the last words you typed could get lost.** Closing the window or the novel, or "Restart and update", right after typing now saves the page first. If Inkwright crashes or a save fails, it offers the unsaved text when you open that page again; you decide whether it goes back in.
 - **Claude’s usage limit no longer ends a night.** When it is reached, the overnight run and the chapters Claude writes wait until it resets and then go on by themselves. For the overnight run you can also let your local model plan the rest: click it in the task panel, or choose it under **Write several chapters**.
 - **Safety:** when you accept a change by the Claude agent, sexual text now passes the check for minors before it is written, not only at export.

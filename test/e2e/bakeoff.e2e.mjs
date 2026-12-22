@@ -42,7 +42,7 @@ test('bake-off: two models, blind pairs, the preferred one becomes the writer; t
     await expect(page.getByRole('checkbox', { name: 'beta:12b' })).toBeChecked();
     await page.getByRole('button', { name: 'Start the bake-off' }).click();
     await expect(page.getByText(/Pair 1 of 2/)).toBeVisible({ timeout: 20000 });
-    await expect(page.locator('.bakeoff')).not.toContainText('alpha:12b');   // blind while judging
+    await expect(page.locator('[data-tour="bakeoff"] .bakeoff')).not.toContainText('alpha:12b');   // blind while judging
     for (let i = 0; i < 2; i++) {
       // always prefer the "Marrow counted the stairs" sample, wherever it lands; the second vote uses the key
       const aIsAlpha = (await page.getByLabel('Sample A').textContent()).includes('forty-one');
@@ -50,7 +50,7 @@ test('bake-off: two models, blind pairs, the preferred one becomes the writer; t
       else await page.keyboard.press(aIsAlpha ? 'a' : 'b');
       if (i === 0) await expect(page.getByText(/Pair 2 of 2/)).toBeVisible();
     }
-    const result = page.locator('.bakeoff-result');
+    const result = page.locator('[data-tour="bakeoff"] .bakeoff-result');
     await expect(result).toContainText('alpha:12b');
     await result.getByRole('button', { name: 'Use alpha:12b as the writer' }).click();
     await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8')).ollamaModel).toBe('alpha:12b');
