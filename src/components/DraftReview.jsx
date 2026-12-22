@@ -48,7 +48,7 @@ export default function DraftReview({ id, ctx, onClose }) {
         <div className="draft-scenes">
           {d.scenes.map((s, i) => (
             <section key={i} className="draft-scene">
-              <h3>Scene {i + 1}: {s.summary} {s.mature === 'sexual' && <span className="tag">explicit · stays on this PC</span>}</h3>
+              <h3>Scene {i + 1}: {s.summary} {s.mature === 'sexual' && <span className="tag">{s.fade ? 'fades to black' : 'explicit'} · stays on this PC</span>}</h3>
               {s.references?.length > 0 && <WriterExamples refs={s.references} onError={e => ctx.notify(e.message, 'error')} />}
               {s.beats.map(b => (
                 <div key={b.id} className={`draft-beat ${b.decision}`}>

@@ -145,6 +145,13 @@ function LocalModels({ ctx }) {
         )}
         <button onClick={recheck} disabled={busy}>{busy ? 'Checking…' : 'Check again'}</button>
       </div>
+      <label className="row" data-tour="mature-scenes">Sexual scenes
+        <select value={settings.matureScenes || 'explicit'} onChange={e => saveSettings({ matureScenes: e.target.value })}>
+          <option value="explicit">Written out by the local writer</option>
+          <option value="fade">Fade to black</option>
+        </select>
+      </label>
+      <p className="small muted">For chapters the local writer drafts. Such scenes always stay on this PC, and the checks for minors always run.</p>
       <KoboldBox ctx={ctx} />
     </div>
   );

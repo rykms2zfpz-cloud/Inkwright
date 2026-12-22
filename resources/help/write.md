@@ -36,6 +36,7 @@ At the top of **Write next** you pick once who writes your chapters; **Write cha
 - The result is a **draft**, not a chapter. It opens for review as soon as it is ready: **Accept** or **Reject** each part (or Accept all / Reject all), then **Put into a new chapter**. Close the review at any time; the draft waits. **Discard** throws it away.
 - The job shows each step and how long each model switch took.
 - Scenes marked explicit are only written by the local model and are checked for any hint of a minor before and after writing. See [Privacy](privacy.md).
+- **Fade to black:** in Settings › AI, set **Sexual scenes** to *Fade to black*. The planner and the writer then close such a scene before it becomes explicit. If the writer goes on anyway, Inkwright cuts that part at the paragraph where it does; it looks for clearly sexual words, so read the draft yourself too. The chapter is still marked with the 🔒, and all checks still run; click the 🔒 to unmark it.
 
 ## Write several chapters (overnight)
 **Write several chapters (overnight)** in the side panel lets the local writer draft several chapters one after another, for example while you sleep. It starts right away.

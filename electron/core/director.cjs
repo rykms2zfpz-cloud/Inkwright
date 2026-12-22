@@ -118,6 +118,17 @@ function trimBeat(text, max) {
   return countWords(keep) >= max / 2 ? keep.replace(/\s+$/, '') : text;
 }
 
+/** Fade to black (ADR 069): only what the planner and the local writer are told changes; the scene stays marked "sexual". */
+const FADE_PLAN = 'SEXUAL SCENES FADE TO BLACK (the author\'s wish): a scene that leads to sex closes before anything explicit happens. Its beats show what leads there, the feelings and what changes between the characters, then the moment the scene cuts away, and after it (the morning, the consequences) if the chapter needs it. The "mature" value of such a scene is still "sexual".';
+const FADE_WRITE = 'FADE TO BLACK: never describe sex or sexual touch. When the scene gets there, end it with a closing door, a cut away or the next morning.';
+
+/** The text up to the paragraph that becomes explicit, or null when nothing does. @param {string} text */
+function fadeCut(text) {
+  const parts = text.split(/(\n\s*\n)/);
+  const at = parts.findIndex(p => minorGate.isSexual(p));
+  return at < 0 ? null : parts.slice(0, at).join('').trimEnd();
+}
+
 /** The chapter length the author set in the novel's settings (default 2,500–3,500) and its middle. @param {any} novel */
 function lengthOf(novel) {
   const ns = novel.settings || {};
@@ -152,7 +163,7 @@ function cardText(s, i, n) {
  * @param {{ direct: (o: any) => Promise<any>, write: (req: any) => Promise<string>, helper?: (t: string) => Promise<any>, model: string,
  *   template?: string, signal?: AbortSignal, onStage?: (msg: string) => void, onContext?: (c: any) => void, checkpoint?: { load: () => any, save: (s: any) => void },
  *   references?: { forScene: (s: { text: string, names: string[], adult: boolean }) => { title: string, author: string, text: string, tokens: number, why: string }[] } | null,
- *   craft?: (o: { text: string, names: string[] }) => string,
+ *   fade?: boolean, craft?: (o: { text: string, names: string[] }) => string,
  *   voice?: string, phase?: (role: 'writer' | 'helper' | 'director', o?: { voice?: boolean }) => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
  */
 async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
@@ -188,6 +199,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
     ctx.later && `PLANNED FOR LATER CHAPTERS (don't make these happen in this chapter, and don't make them impossible):\n${ctx.later}`,
     note.trim() && `AUTHOR'S NOTE FOR THIS CHAPTER: ${note.trim()}`,
     craft,
+    deps.fade && FADE_PLAN,
     `LENGTH: about ${en(total)} words in total (${en(lo)}–${en(hi)}), so ${sc[0]}–${sc[1]} scenes; the beats' words must add up to that.`,
     'Return JSON: "title"; "scenes": the scene cards, each with "summary", "pov", "place", "goal", "conflict", "turn", "cast" (names as in the Story Bible), "mature" ("none", "violence" or "sexual"), "words" (target), and "beats": 2–4 beats, each {"goal": what happens in it, "words": 400–700}; and "inventions": what you invented that later chapters must remember (may be empty).'].filter(Boolean).join('\n\n');
   const first = await direct({ guard: { purpose: 'scene-cards' }, system: DIRECTOR_SYSTEM, prompt, schema: CARD_SCHEMA, kind: 'plan', signal });
@@ -249,10 +261,12 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
     const picked = require('./codex.cjs').select(ctx.codex, { text: [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal), pb.tail(recent, 2500)].join('\n'), chapter: ctx.nextNumber, budget: pb.LIMITS.codex });
     const codex = picked.filter(r => r.included).map(r => ({ name: r.name, text: r.text.replace(/^### .*\n/, '') }));
     const isPrivate = level !== 'none' && level !== 'violence';
+    const fade = !!deps.fade && isPrivate;
+    const told = fade ? `${FADE_WRITE}\n\n${card}` : card;   // the gates keep reading the card itself
     // passages from the author's reference library that fit this scene, chosen once per scene (ADR 063)
     /** @type {{ id?: number, title: string, author: string, text: string, tokens: number, why: string }[]} */
     let refs = [];
-    try { refs = deps.references?.forScene({ text: [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal)].join('\n'), names: [...names, ...(s.cast || []).map(String)], adult: isPrivate }) || []; } catch (e) { onStage?.(`Writing without reference passages: ${/** @type {Error} */ (e).message}`); }
+    try { refs = deps.references?.forScene({ text: [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal)].join('\n'), names: [...names, ...(s.cast || []).map(String)], adult: isPrivate && !fade }) || []; } catch (e) { onStage?.(`Writing without reference passages: ${/** @type {Error} */ (e).message}`); }
     const references = refs.map(r => r.text);
     // What the writer really saw, for the review ("Why this example?"): only passages that fitted, never their text
     /** @type {Map<any, any>} */
@@ -277,7 +291,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
       await gate('before', '', true);
       const next = sceneBeats[i][j + 1]?.goal || sceneBeats[i + 1]?.[0]?.goal || 'The end of the chapter.';
       const generate = Math.max(1500, Math.min(2500, Math.ceil(b.words * 2.5)));
-      const built = pb.build({ rules: ctx.rules, card: `${card}\n\nThis beat (${j + 1} of ${sceneBeats[i].length}): ${b.goal}. About ${b.words} words.`, nextBeat: next,
+      const built = pb.build({ rules: ctx.rules, card: `${told}\n\nThis beat (${j + 1} of ${sceneBeats[i].length}): ${b.goal}. About ${b.words} words.`, nextBeat: next,
         codex, summary: ctx.summary, exemplars: ctx.exemplars, references, recent, template, numCtx: NUM_CTX, generate });
       show(built.shown);
       onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1} of ${sceneBeats[i].length}`);
@@ -287,13 +301,21 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
         options: { num_ctx: NUM_CTX, num_predict: generate, ...SAMPLER, stop: STOP } }) || '');
       if (out.trim()) out = built.lead + out.replace(/^\s+/, built.lead ? '' : out.match(/^\s+/)?.[0] || '');
       await gate('after', out, true);   // a blocked beat throws here: its text is never kept
+      let faded = false;
+      const fadeOut = () => {
+        const kept = fade ? fadeCut(out) : null;
+        if (kept === null) return;
+        out = kept; faded = true;
+        onStage?.(`Scene ${i + 1}, beat ${j + 1}: faded to black where it became explicit`);
+      };
+      fadeOut();
       // Local models often end a beat early (an end token after a paragraph or two), which made chapters come out at a
       // third of their length (live check, ADR 037). A beat well short of its length is continued from where it
       // stopped, at most twice; each part goes through the gate like a beat of its own.
-      for (let more = 0; more < 2 && countWords(out) < b.words * 0.6; more++) {
+      for (let more = 0; !faded && more < 2 && countWords(out) < b.words * 0.6; more++) {
         if (signal?.aborted) throw cancelled();
         const want = b.words - countWords(out);
-        const again = pb.build({ rules: ctx.rules, card: `${card}\n\nThis beat (${j + 1} of ${sceneBeats[i].length}): ${b.goal}. About ${want} more words; carry on from where the text stops.`, nextBeat: next,
+        const again = pb.build({ rules: ctx.rules, card: `${told}\n\nThis beat (${j + 1} of ${sceneBeats[i].length}): ${b.goal}. About ${want} more words; carry on from where the text stops.`, nextBeat: next,
           codex, summary: ctx.summary, exemplars: ctx.exemplars, references, recent: recent + out, template, numCtx: NUM_CTX, generate });
         show(again.shown);
         onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1}: carrying on (${countWords(out)} of about ${b.words} words)`);
@@ -302,6 +324,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
         await gate('after', part, true, recent + out);
         if (countWords(part) < 20) break;   // the writer has nothing more for this beat
         out += again.lead ? again.lead + part.replace(/^\s+/, '') : /^\s/.test(part) || /\s$/.test(out) ? part : ` ${part}`;
+        fadeOut();
       }
       // Local writers often run on past the beat (a 3,000-word chapter came out at 5,000; live check 2026-12-14): a beat
       // far over its length ends at the last paragraph break before 1.35 × its words; the next beat carries on from there.
@@ -315,7 +338,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
     const sceneText = beats.map(b => b.text).join('').trim();
     if (isPrivate) { await switchTo('helper'); await gate('after', sceneText, false, before); }   // blocked: the whole draft is dropped
     recent = `${recent.trimEnd()}\n\n`;   // the next scene starts a new paragraph (nothing pre-filled)
-    scenes.push({ summary: s.summary, mature: level, cast: s.cast || [], beats, text: sceneText, ...(shown.size ? { references: [...shown.values()] } : {}) });
+    scenes.push({ summary: s.summary, mature: level, ...(fade ? { fade } : {}), cast: s.cast || [], beats, text: sceneText, ...(shown.size ? { references: [...shown.values()] } : {}) });
     Object.assign(state, { scenes, beats: [], shown: [], recent });
     cp?.save(state);
   }
@@ -398,6 +421,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
   const v = voice?.active ? voice : null;
   if (v?.ollamaModel && s.writerBackend !== 'koboldcpp') s = { ...s, ollamaModel: v.ollamaModel };
   const host = s.ollamaHost;
+  const fade = s.matureScenes === 'fade';
   const dir = directorOf(s);
   const onLocal = localDirector ?? (dir.via === 'local' && !dir.kobold);
   const ask = complete || require('../ai/llm.cjs').complete;
@@ -416,7 +440,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
     const name = managed ? require('path').basename(String(s.koboldModel)) : 'KoboldCpp';
     const stopKobold = async () => { if (kr && await kr.stop(kHost)) { onStage?.('Stopped KoboldCpp to free the graphics card'); return true; } return false; };
     return {
-      model: managed ? `KoboldCpp (${name}${v?.lora ? ` + ${v.name}` : ''})` : 'KoboldCpp', voice: v?.lora ? v.name : '', template: s.koboldTemplate === 'chatml' ? 'chatml' : 'mistral', signal, onStage, onContext, references, craft,
+      model: managed ? `KoboldCpp (${name}${v?.lora ? ` + ${v.name}` : ''})` : 'KoboldCpp', voice: v?.lora ? v.name : '', template: s.koboldTemplate === 'chatml' ? 'chatml' : 'mistral', signal, onStage, onContext, references, craft, fade,
       phase: async (/** @type {'writer'|'helper'|'director'} */ role, /** @type {{ voice?: boolean }} */ po = {}) => {
         const lora = v?.lora && po.voice !== false ? { lora: v.lora, loramult: v.loramult } : {};
         const t = Date.now();
@@ -454,7 +478,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
   if (!s.ollamaModel) throw new Error('Pick a writer model in Settings › AI (Ollama) first: the local model writes the prose.');
   const models = { writer: s.ollamaModel, helper: s.helperModel || s.ollamaModel, ...(dir.via === 'local' ? { director: dir.model } : {}) };
   return {
-    model: models.writer, voice: v?.ollamaModel ? v.name : '', signal, onStage, onContext, references, craft,
+    model: models.writer, voice: v?.ollamaModel ? v.name : '', signal, onStage, onContext, references, craft, fade,
     phase: require('../ai/residency.cjs').phases(host, models, { ensure, onStage, onSwap }),
     direct: directLLM,
     write: localWriter({ host, model: models.writer, generate, tags, onToken }),
