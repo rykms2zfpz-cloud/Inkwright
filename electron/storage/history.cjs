@@ -52,7 +52,14 @@ function fold(logs, allHashes) {
   all.sort((a, b) => (a.e.at < b.e.at ? -1 : a.e.at > b.e.at ? 1 : a.log < b.log ? -1 : a.log > b.log ? 1 : a.i - b.i));
   /** @type {Map<string, Version>} */
   const byId = new Map();
+  // The very same event again comes from a log that sync copied (or appended twice), so it counts once. Moves have no id:
+  // applied a second time they could carry a step on to the next name.
+  /** @type {Set<string>} */
+  const seen = new Set();
   for (const { e } of all) {
+    const same = JSON.stringify(e);
+    if (seen.has(same)) continue;
+    seen.add(same);
     if (e.op === 'version') {
       const prev = byId.get(e.id);
       // An update keeps the step's original date (autosave coalescing), everything else comes from the update.

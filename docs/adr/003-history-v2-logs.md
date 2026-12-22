@@ -41,3 +41,7 @@ Margin):
   next open. Margin's change is on its own branch and must be built and tested on a Mac.
 - Logs grow with every step (~300 bytes each). Folding is cached by log size and mtime.
 - Anything that moves a chapter must call `Novel.movePathEverywhere` (which appends the move event).
+
+## Update 2026-12-22: an event counts once
+An event that is exactly the same as one already read is skipped. A sync copy of a log used to apply its moves twice, which
+could put a step under the wrong name when two renames had the same time. Margin needs the same rule (`MARGIN-FOLLOWUPS.md`).
