@@ -32,3 +32,5 @@ The Claude agent ran with file tools in the novel folder itself, and Inkwright o
   prompt and the panel say it works on Markdown only.
 - The agent no longer sees `.margin` (it was told not to edit it anyway).
 - The after-writing minor-protection check still doesn't run on accepted agent text; the export check catches it.
+
+Update 2026-12-22: accepted agent text now passes the minor-protection check before it is written (ADR 005, update).

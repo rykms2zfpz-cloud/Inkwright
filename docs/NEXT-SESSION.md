@@ -7,7 +7,8 @@
 - **1.7.0 is released** (22 Dec, unsigned, built by the release workflow). M0–M12, M13 items 4–5, the Story Setup
   Wizard, cast psychology, Voice Lab, the reference library (ADR 063) and M15 up to step 15a (ADR 061) are done.
 - **All open work is in [`PLAN-OPEN-NOTES.md`](PLAN-OPEN-NOTES.md)**, in order, with the author's answers of 22 Dec.
-  **Phase 0** (clean up the notes) is done. **1.1** (keep the last words typed, ADR 064) is done. Next: **1.2, the age check when agent text is accepted**.
+  **Phase 0** (clean up the notes) is done. **1.1** (keep the last words typed, ADR 064) and **1.2** (age check on accepted agent text) are done.
+  Next: **1.3, pause at Claude's usage limit**.
 - **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
 
 ## Prompt for the next chat
