@@ -1,4 +1,4 @@
-# Next session: M15 15a–k (every race part in Studio: parts, ears, tails, wings, skin layers, idle animation, custom bodies, arm-wings, fur, feathers, face parts, leaf hair, extra arms, flame hair, aura) done. 1.5.0 released 17 Dec. (updated 2026-12-21)
+# Next session: M15 step 15 (every race part in Studio) and 15a (asset registry, own skeletons, retargeted idles, ADR 061) done. 1.5.0 released 17 Dec. (updated 2026-12-21)
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
@@ -101,9 +101,23 @@
   0.8 cm out, brightest at the edges, in the element's colour (`tonesOf().aura`: ember orange, tide blue, stone
   amber, wind white; other races their marking colour). Not Niagara: particle systems can't be built from Python,
   so nothing moves yet. The aura also lights the inner face meshes a little (eyes, mouth).
-- **Every race part now reaches Studio.** Next: open ends of M15 (moving flames and arms, an animal head instead of
-  a snout over the face) or the next milestone in HANDOFF. The waist ring is sized for an average body (wide hips show a little at
+- **Every race part now reaches Studio.** The waist ring is sized for an average body (wide hips show a little at
   the sides); the goat legs read a little like boots. Q10 is still open for M14b.
+- **15a race and part assets done** (21 Dec, ADR 061): `electron/studio/assets.cjs` (strict) keeps a registry in
+  `<userData>/studio/assets/` (licence required, SHA-256 per file, FBX/GLB checked by their first bytes, `shareable`
+  only for Inkwright's own models or open licences, never Character Creator). IPC `studio.assets`, `studio.addAsset`,
+  `studio.removeAsset` (no form yet). Show in Studio sends the models for the character's parts and race
+  (`applyPayload(sheet, lib, forStudio)`), and `studio/Content/Python/import_assets.py` imports them into
+  `/Game/Inkwright/Assets/<id>/v<hash>/` on one of three routes: `metahuman-body` (leader pose on the body),
+  `own` (own skeleton; idle from the file or retargeted from a reference rig via IK Rigs + IK Retargeter, chains
+  matched by bone names `<chain>_NN`), `none` (static). A registered model wins over make_parts.py's.
+  `make_parts.py -- <out> horse-body-rigged quadruped-ref elf-ears-shared` makes the three proof assets (the elf
+  ears need `Parts/mh_body_ref.fbx/.json`, written by Studio, and `INKWRIGHT_MH_REF`). Checked live: centaur horse
+  body with retargeted idle, elf ears following the head, idle `.glb` opens in Blender (`Spike/a15a_*`).
+  **Traps found:** registry models must be built in centimetres (unit scale 0.01) or a retargeted idle shrinks them
+  100×; never delete Unreal assets from a script (Unreal asks, the script hangs) — new versions get new folders.
+- Next: a small form in the Cast view's Studio area to register a model (files, what it is for, licence, skeleton
+  route), then open ends of M15 (moving flames and arms, an animal head instead of a snout) or the next milestone.
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =

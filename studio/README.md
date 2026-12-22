@@ -14,6 +14,10 @@ spike (PR 12). Not tested yet: they follow the UE 5.8 MetaHuman Python docs and 
 6. Fantasy parts (M15 step 15): with Blender installed, make the part models into the project's `Parts` folder:
    `blender -b --factory-startup --python tools/make_parts.py -- <project>/Parts`. Studio imports them the first time
    a character needs them, and again when the file changes.
+   Registry assets (step 15a) are made only when named: `-- <folder> horse-body-rigged quadruped-ref` (the centaur's
+   horse body with its own skeleton, and the pony that carries the shared four-legged idle), and `elf-ears-shared`
+   (needs `mh_body_ref.fbx` and `.json`, which Studio writes into `Parts` from a MetaHuman body; set
+   `INKWRIGHT_MH_REF` to that folder). Register them in Inkwright; never commit them with MetaHuman data in them.
 7. Restart the editor; the Output Log shows `[Inkwright] Studio bridge ready`.
 8. Start the Remote Control server (console: `WebControl.StartServer`) and test from a terminal:
 
@@ -30,6 +34,7 @@ curl -X PUT http://127.0.0.1:30010/remote/object/call -H "Content-Type: applicat
 | `Content/Python/inkwright_bridge.py` | `ping`, `apply_sheet`, `poll_changes`, `export`, `render_turntable`, `poll_choices`, `show_stats` |
 | `Content/Python/choices_panel.py` | The Choices panel (14b, ADR 056) |
 | `Content/Python/parts_stage.py` | Puts the character on the stage and attaches its parts (step 15) |
+| `Content/Python/import_assets.py` | Imports models from Inkwright's asset registry (step 15a, ADR 061): on MetaHuman's body skeleton, with a skeleton of their own (idle retargeted from a reference rig through IK Rigs and an IK Retargeter), or static |
 | `Content/Python/skin_layers.py` | Scales, bark, stone, seams, markings, slit pupils … drawn over the skin (step 15d) |
 | `Content/Python/body_cut.py` | Leaves out the legs (or feet) where a horse, snake, spider or fish body (or hooves) takes their place (step 15f) |
 | `Content/Python/glow.py` | The elemental aura: a glowing overlay material on every mesh of the character, in the element's colour (step 15k) |

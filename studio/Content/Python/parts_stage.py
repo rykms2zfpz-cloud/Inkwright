@@ -102,6 +102,7 @@ PLACEMENT['feathers'] = {'groom': True, 'tone': 'fur'}
 import body_cut  # noqa: E402
 import glow  # noqa: E402
 import groom_parts  # noqa: E402
+import import_assets  # noqa: E402  (registered models, step 15a)
 import skin_layers  # noqa: E402  (scales, bark, stone, slit pupils … are drawn over the skin, not attached)
 HEIGHT_CM = 154.7  # head bone height of the body the tails and wings are made for
 
@@ -224,9 +225,9 @@ def _import_idle(fbx, mesh):
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
 
 
-def _play_idle(comp, mesh):
+def _play_idle(comp, mesh, anim=None):
     """Plays the part's idle loop, in the editor too (Studio is the editor), so tails sway and ears flick."""
-    anim = idle_for(mesh)
+    anim = anim or idle_for(mesh)
     if anim is None:
         return False
     comp.set_update_animation_in_editor(True)
@@ -352,14 +353,15 @@ def _arm_wings(comps, how, mat, k, report):
     report['attached'].append('arm-wings')
 
 
-def _spawn_part(mesh, material, label):
+def _spawn_part(mesh, material, label, anim=None):
+    """`material` None: the model keeps its own materials (a registered model that brings textures)."""
     if isinstance(mesh, unreal.SkeletalMesh):
         a = _eas.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0, 0, 0))
         comp = a.skeletal_mesh_component
         comp.set_skeletal_mesh_asset(mesh)
-        for m in (material if isinstance(material, list) else [material]):
+        for m in (material if isinstance(material, list) else [material]) if material is not None else []:
             _skeletal_ok(m)
-        _play_idle(comp, mesh)
+        _play_idle(comp, mesh, anim)
     else:
         a = _eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0))
         comp = a.static_mesh_component
@@ -367,9 +369,10 @@ def _spawn_part(mesh, material, label):
     a.tags = [TAG]
     a.set_actor_label(label)
     comp.set_mobility(unreal.ComponentMobility.MOVABLE)
-    mats = material if isinstance(material, list) else [material]
-    for i in range(max(1, comp.get_num_materials())):
-        comp.set_material(i, mats[min(i, len(mats) - 1)])
+    if material is not None:
+        mats = material if isinstance(material, list) else [material]
+        for i in range(max(1, comp.get_num_materials())):
+            comp.set_material(i, mats[min(i, len(mats) - 1)])
     comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     return a
 
@@ -380,11 +383,25 @@ def clear():
             _eas.destroy_actor(a)
 
 
-def stage(character, parts, frame_camera=False, location=None, clear_first=True, tones=None):
+def _leader_follow(comps, mesh, mat, pid, anim):
+    """A registered model on MetaHuman's own body skeleton (step 15a): it follows the body bone for bone, like clothing."""
+    body = comps['Body']
+    a = _spawn_part(mesh, mat, pid, anim)
+    a.root_component.attach_to_component(body, '', unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.SNAP_TO_TARGET,
+                                         unreal.AttachmentRule.SNAP_TO_TARGET, False)
+    _part_component(a).set_leader_pose_component(body)
+    return a
+
+
+def stage(character, parts, frame_camera=False, location=None, clear_first=True, tones=None, assets=None):
     """Puts `character` on the stage with `parts` (ids). Returns {'attached': [...], 'missing': [...], 'later': [...]}.
     `tones`: {'skin', 'fur', 'eyes', 'mark': '#hex'} for parts in the character's colours (mark: glowing markings and
-    rune seams).
+    rune seams). `assets`: registered models (step 15a, import_assets); one registered for a part takes the place of
+    the model make_parts.py made.
     `location` and `clear_first` let a test stand several characters side by side."""
+    registered = None
+    if assets:
+        registered = import_assets.run(assets)
     if clear_first:
         clear()
     _sub.try_add_object_to_edit(character)  # stays open, so the stage actor follows every later change
@@ -398,6 +415,8 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
     comps = _components(actor)
     face, body = comps.get('Face'), comps.get('Body')
     report = {'attached': [], 'missing': [], 'later': []}
+    if registered is not None:
+        report['registered'] = {k: v for k, v in registered.items() if k != 'assets'}
     if face is None or body is None:
         report['error'] = 'The stage character has no Body or Face mesh.'
         return report
@@ -450,6 +469,14 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
                 report['aura_error'] = str(e)
             continue
         how = PLACEMENT.get(pid)
+        reg = import_assets.for_part(registered, assets, pid) if registered else None
+        anim = None
+        if reg and reg[0]['skeleton'] == 'metahuman-body':
+            mat = None if reg[0].get('textures') or how is None else (
+                tinted_for(how['material'], (tones or {}).get(how['material'])) if how['material'] in TINTED else material_for(how['material']))
+            _leader_follow(comps, reg[1]['mesh'], mat, pid, None)
+            report['attached'].append(pid)
+            continue
         if how is None:
             report['later'].append(pid)
             continue
@@ -468,7 +495,10 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
             kind = how['material']
             _arm_wings(comps, how, tinted_for(kind, (tones or {}).get(kind)) if kind in TINTED else material_for(kind), body_scale, report)
             continue
-        mesh = mesh_for(pid, skeletal=how.get('skeletal', False))
+        if reg:  # a registered model (own skeleton or static) in the same place, with its own or a borrowed idle
+            mesh, anim = reg[1]['mesh'], reg[1]['anim']
+        else:
+            mesh = mesh_for(pid, skeletal=how.get('skeletal', False))
         if mesh is None:
             report['missing'].append(pid)
             continue
@@ -476,6 +506,8 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
         mat = tinted_for(kind, (tones or {}).get(kind)) if kind in TINTED else material_for(kind)
         if how.get('second'):  # a second material on the model's second slot (hooves)
             mat = [mat, material_for(how['second'])]
+        if reg and reg[0].get('textures'):
+            mat = None  # it brings its own materials
         if 'pair' in how:  # made for the left side; mirrored (x scale -1) on the right
             for (cname, bone), sign in zip(how['pair'], (1, -1)):
                 comp = comps.get(cname)
@@ -486,7 +518,7 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
                 kz = k
                 if how.get('legs'):  # stretched so the hoof meets the floor
                     kz = (comp.get_socket_location(bone).z - actor.get_actor_location().z) / KNEE_REF_CM
-                a = _spawn_part(mesh, mat, f'{pid} {bone}')
+                a = _spawn_part(mesh, mat, f'{pid} {bone}', anim)
                 a.set_actor_location_and_rotation(comp.get_socket_location(bone), rot, False, False)
                 a.set_actor_scale3d(unreal.Vector(sign * k, k, kz))
                 a.root_component.attach_to_component(comps[bcomp], bbone, unreal.AttachmentRule.KEEP_WORLD,
@@ -496,14 +528,14 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
                 comp = comps.get(cname)
                 if comp is None or comp.get_bone_index(bone) < 0:
                     continue
-                a = _spawn_part(mesh, mat, f'{pid} {bone}')
+                a = _spawn_part(mesh, mat, f'{pid} {bone}', anim)
                 a.root_component.attach_to_component(comp, bone, unreal.AttachmentRule.SNAP_TO_TARGET,
                                                      unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.KEEP_WORLD, False)
                 a.root_component.set_relative_scale3d(unreal.Vector(scale, scale, scale))
         else:
             acomp, abone = how['anchor']
             at = comps[acomp].get_socket_location(abone) + fwd * how.get('forward_cm', 0.0) * scale
-            a = _spawn_part(mesh, mat, pid)
+            a = _spawn_part(mesh, mat, pid, anim)
             if how.get('scales'):
                 skin_layers.scales_on(_part_component(a), tones)
             a.set_actor_location_and_rotation(at, rot, False, False)

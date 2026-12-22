@@ -9,6 +9,8 @@ Frame: +Z up, -Y the way the character faces, +X the character's left. Metres.
 Anchors: forehead (FACIAL_C_Forehead) for horns, antlers, halo, cap and animal ears; the left ear bone for side ears
 (elf, goblin, fin: Studio mirrors them for the right); lower lip for tusks; the chest front for the
 core; claws and fins are in their bone's own frame (+X along the finger or forearm)."""
+import itertools
+import json
 import math
 import random
 import os
@@ -88,10 +90,22 @@ def write(name, build):
         poly.use_smooth = not extra.get('flat')  # flat: facets show (compound eyes)
     moving = bool(extra.get('bones'))
     if moving:
-        rig(obj, extra['bones'], extra.get('idle', 'tail'))
+        rig(obj, extra['bones'], extra.get('idle', 'tail'), extra.get('parents'), extra.get('armature'))
+    if extra.get('armature'):
+        # registry assets: built in centimetres (unit scale 0.01) so no bone carries the metres-to-centimetres scale,
+        # which an idle retargeted in Unreal resets to 1
+        bpy.context.scene.unit_settings.scale_length = 0.01
+        for o in bpy.data.objects:
+            o.select_set(True)
+        arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+        bpy.context.view_layer.objects.active = arm
+        arm.scale = (100.0, 100.0, 100.0)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, name + '.fbx'), use_selection=False,
-                             apply_scale_options='FBX_SCALE_UNITS', axis_forward='-Y', axis_up='Z', mesh_smooth_type='FACE',
-                             add_leaf_bones=False, use_armature_deform_only=True, bake_anim=moving,
+                             apply_scale_options='FBX_SCALE_NONE' if extra.get('armature') else 'FBX_SCALE_UNITS',
+                             axis_forward='-Y', axis_up='Z', mesh_smooth_type='FACE',
+                             add_leaf_bones=False, use_armature_deform_only=True,
+                             bake_anim=moving and extra.get('idle', 'tail') is not None,
                              bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False,
                              bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0.0)
     print('wrote', name)
@@ -142,11 +156,14 @@ def idle(arm, kind):
     bpy.ops.object.mode_set(mode='OBJECT')
 
 
-def rig(obj, chains, kind='tail'):
+def rig(obj, chains, kind='tail', parents=None, armature=None):
     """Tails, wings and ears get bones and a looping idle motion: a root at the anchor and one chain of bones per entry
-    of `chains` ({name: [joint points]}). Each vertex follows its two nearest bones."""
+    of `chains` ({name: [joint points]}). Each vertex follows its two nearest bones. `parents` ({chain: bone name})
+    hangs a chain from a bone of an earlier chain (a horse's legs from its spine); kind None: no idle.
+    `armature` 'Armature': Blender's FBX export then writes no extra top bone for the armature object. That bone
+    carries the metres-to-centimetres scale, and an idle retargeted in Unreal resets it, shrinking the model 100×."""
     arm_data = bpy.data.armatures.new(obj.name + '_rig')
-    arm = bpy.data.objects.new(obj.name + '_rig', arm_data)
+    arm = bpy.data.objects.new(armature or obj.name + '_rig', arm_data)
     bpy.context.collection.objects.link(arm)
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode='EDIT')
@@ -156,6 +173,8 @@ def rig(obj, chains, kind='tail'):
     ends = {}  # where each chain ends: a chain that starts there (fingers at a wrist) hangs from it and moves with it
     for cname, joints in chains.items():
         parent = next((bone for end, bone in ends.items() if (Vector(end) - Vector(joints[0])).length < 1e-3), root)
+        if parents and cname in parents:
+            parent = arm_data.edit_bones[parents[cname]]
         for i in range(len(joints) - 1):
             b = arm_data.edit_bones.new(f'{cname}_{i + 1:02d}')
             b.head, b.tail = Vector(joints[i]), Vector(joints[i + 1])
@@ -180,7 +199,41 @@ def rig(obj, chains, kind='tail'):
     obj.parent = arm
     mod = obj.modifiers.new('rig', 'ARMATURE')
     mod.object = arm
-    idle(arm, kind)
+    if kind == 'quadruped':
+        quad_idle(arm)
+    elif kind:
+        idle(arm, kind)
+
+
+def quad_idle(arm):
+    """A standing four-legged idle (4 s loop): the back rises and falls with the breath, the weight shifts from the
+    left legs to the right and back, the tail swishes with a wave running down it."""
+    scene = bpy.context.scene
+    scene.render.fps = 30
+    scene.frame_start, scene.frame_end = 0, LOOP
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='POSE')
+    arm.animation_data_create()
+    arm.animation_data.action = bpy.data.actions.new(arm.name + '_idle')
+    for pb in arm.pose.bones:
+        if pb.name == 'root':
+            continue
+        cname, idx = pb.name.rsplit('_', 1)
+        i = int(idx) - 1
+        pb.rotation_mode = 'XYZ'
+        for f in range(0, LOOP + 1, 3):
+            t = 2 * math.pi * f / LOOP
+            rot = [0.0, 0.0, 0.0]
+            if cname == 'spine':
+                rot[0] = math.radians(1.5) * math.sin(2 * t)
+            elif cname.startswith('leg_'):
+                side = 1 if cname.endswith('l') else -1
+                rot[1] = math.radians(2.5) * side * math.sin(t) * (1 if i == 0 else -0.6)
+            elif cname == 'tail':
+                rot[2] = math.radians(9.0) * (1 + 0.3 * i) * math.sin(2 * t - 0.8 * i)
+            pb.rotation_euler = rot
+            pb.keyframe_insert('rotation_euler', frame=f)
+    bpy.ops.object.mode_set(mode='OBJECT')
 
 
 # --- horns and head parts (anchor: forehead centre) -----------------------------------------------------------------
@@ -635,6 +688,45 @@ def horse_body(bm):
     return {'slots': 2}
 
 
+HORSE_LEGS = {  # (x, y, hind) of each leg; +X is the character's left
+    'leg_fl': (0.12, -0.16, False), 'leg_fr': (-0.12, -0.16, False), 'leg_hl': (0.13, 0.8, True), 'leg_hr': (-0.13, 0.8, True)}
+
+
+def horse_body_rigged(bm):
+    """Asset (step 15a, ADR 061): the horse body with its own four-legged skeleton (spine, four legs, tail) and no
+    motion of its own; Studio gives it the reference pony's idle through Unreal's IK Retargeter."""
+    horse_body(bm)
+    fl = -WAIST['horse-body']
+    bones = {'spine': [(0, -0.38, -0.33), (0, 0.05, -0.3), (0, 0.55, -0.28), (0, 0.98, -0.26)],
+             'waist': [(0, 0.02, -0.3), (0, 0.01, -0.12), (0, 0.0, 0.0)]}
+    for name, (x, y, hind) in HORSE_LEGS.items():
+        bones[name] = ([(x, y, -0.4), (x, y - 0.06, -0.72), (x, y + 0.1, fl + 0.42), (x, y + 0.04, fl + 0.004)] if hind else
+                       [(x, y, -0.48), (x, y - 0.03, -0.82), (x, y, fl + 0.32), (x, y - 0.01, fl + 0.004)])
+    bones['tail'] = [(0, 1.02, -0.14), (0, 1.15, -0.27), (0, 1.22, -0.57), (0, 1.2, -0.87)]
+    parents = {'leg_fl': 'spine_01', 'leg_fr': 'spine_01', 'leg_hl': 'spine_03', 'leg_hr': 'spine_03', 'tail': 'spine_03'}
+    return {'slots': 2, 'bones': bones, 'parents': parents, 'idle': None, 'armature': 'Armature'}
+
+
+def quadruped_ref(bm):
+    """Asset (step 15a): a small pony that only carries the standing idle every four-legged body shares. Its bones
+    differ from the horse body's on purpose (two per leg, two in the back, four in the tail, other lengths): the
+    chains are matched by name, so the idle reaches any body whose chains have the same names."""
+    fl = -1.0
+    prof = lambda t: math.sin(math.pi * min(1.0, 0.04 + t * 0.92)) ** 0.45
+    tube(bm, sample(smooth([(0, -0.32, -0.45), (0, 0.15, -0.43), (0, 0.62, -0.42)]), 24),
+         ellipse(lambda t: 0.2 * prof(t), lambda t: 0.18 * prof(t)), segments=18)                          # barrel
+    tube(bm, sample(smooth([(0, -0.28, -0.4), (0, -0.45, -0.15), (0, -0.62, -0.14)]), 12), lambda t, a: 0.08 - 0.02 * t,
+         segments=12)                                                                                    # neck and head
+    bones = {'spine': [(0, -0.32, -0.44), (0, 0.15, -0.43), (0, 0.62, -0.42)],
+             'tail': [(0, 0.62, -0.4), (0, 0.72, -0.5), (0, 0.78, -0.65), (0, 0.8, -0.8), (0, 0.8, -0.92)]}
+    for name, (x, y) in {'leg_fl': (0.1, -0.15), 'leg_fr': (-0.1, -0.15), 'leg_hl': (0.1, 0.45), 'leg_hr': (-0.1, 0.45)}.items():
+        bones[name] = [(x, y, -0.55), (x, y, -0.78), (x, y, fl + 0.02)]
+        tube(bm, [Vector(p) for p in bones[name]], lambda t, a: 0.05 - 0.02 * t, segments=10)
+    tube(bm, [Vector(p) for p in bones['tail']], lambda t, a: 0.03, segments=8)
+    parents = {'leg_fl': 'spine_01', 'leg_fr': 'spine_01', 'leg_hl': 'spine_02', 'leg_hr': 'spine_02', 'tail': 'spine_02'}
+    return {'bones': bones, 'parents': parents, 'idle': 'quadruped', 'armature': 'Armature'}
+
+
 def spider_body(bm):
     """An arachne's spider half: the hips flow into the front body; a large abdomen behind; eight jointed legs."""
     fl = -WAIST['spider-body']
@@ -884,7 +976,88 @@ PARTS = {
     **FACE,
 }
 
+def write_shared(name, ear):
+    """Asset (step 15a): long elf ears on MetaHuman's own body skeleton, weighted to `head`, so Studio can let them
+    follow the body like clothing (leader pose). The skeleton comes from <ref>/mh_body_ref.fbx, which Studio exports
+    from a MetaHuman body (never committed); mh_body_ref.json holds the same bones' positions in Unreal (cm) and where
+    the ears sit relative to the head. <ref> is $INKWRIGHT_MH_REF, or the output folder."""
+    ref_dir = os.environ.get('INKWRIGHT_MH_REF', OUT)
+    with open(os.path.join(ref_dir, 'mh_body_ref.json')) as f:
+        data = json.load(f)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(ref_dir, 'mh_body_ref.fbx'))
+    arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+    for o in [o for o in bpy.data.objects if o.type != 'ARMATURE']:
+        bpy.data.objects.remove(o)
+    # work in centimetres with the armature's own turn and scale applied to its bones: the FBX export then writes no
+    # object transform the ear mesh could miss, and no bone carries a scale
+    bpy.context.scene.unit_settings.scale_length = 0.01
+    bpy.context.view_layer.objects.active = arm
+    arm.select_set(True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    if arm.data.bones['head'].head_local.length < 10:  # still metres
+        arm.scale = (100.0, 100.0, 100.0)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    # Unreal component space (cm) -> this file's world space: the axis order, signs and scale that fit the bones best
+    pairs = [(Vector(data['ref'][b]), arm.matrix_world @ arm.data.bones[b].head_local) for b in data['ref'] if b in arm.data.bones]
+    best = None
+    for perm in itertools.permutations(range(3)):
+        for signs in itertools.product((1, -1), repeat=3):
+            m = lambda u, perm=perm, signs=signs: Vector([signs[i] * u[perm[i]] for i in range(3)])
+            den = sum(m(u).dot(m(u)) for u, _ in pairs)
+            s = sum(m(u).dot(b) for u, b in pairs) / max(den, 1e-9)
+            err = sum((m(u) * s - b).length_squared for u, b in pairs)
+            if best is None or err < best[0]:
+                best = (err, m, s)
+    _, m, s = best
+    head = Vector(data['ref']['head'])
+    to_arm = arm.matrix_world.inverted()  # the mesh is a plain child of the armature: vertices in its space
+    mesh = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    for side, mirror in (('l', 1), ('r', -1)):
+        part = bmesh.new()
+        ear(part)
+        at = head + Vector(data['ears'][side])
+        for vtx in part.verts:  # this script's space (m; +X left, +Y back) -> Unreal (cm; +Y is the front)
+            p = vtx.co
+            vtx.co = to_arm @ (m(at + Vector((mirror * p.x * 100, -p.y * 100, p.z * 100))) * s)
+        if mirror < 0:
+            bmesh.ops.reverse_faces(part, faces=part.faces)
+        tmp = bpy.data.meshes.new('tmp')
+        part.to_mesh(tmp)
+        part.free()
+        bm.from_mesh(tmp)
+        bpy.data.meshes.remove(tmp)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    bpy.context.view_layer.objects.active = obj
+    mod = obj.modifiers.new('thick', 'SOLIDIFY')
+    mod.thickness = 0.3 * s / max(arm.matrix_world.to_scale())  # 3 mm, like the built-in ears (armature space)
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    for poly in mesh.polygons:
+        poly.use_smooth = True
+    obj.vertex_groups.new(name='head').add(list(range(len(mesh.vertices))), 1.0, 'REPLACE')
+    obj.parent = arm
+    obj.modifiers.new('rig', 'ARMATURE').object = arm
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, name + '.fbx'), use_selection=False, add_leaf_bones=False,
+                             apply_scale_options='FBX_SCALE_NONE', mesh_smooth_type='FACE', bake_anim=False)
+    print('wrote', name, 'fit error', round(best[0], 6))
+
+
+# Assets (step 15a, ADR 061): models that go through Inkwright's asset registry (electron/studio/assets.cjs) instead
+# of <project>/Parts; made only when asked for by name.
+ASSETS = {'horse-body-rigged': horse_body_rigged, 'quadruped-ref': quadruped_ref}
+SHARED = {'elf-ears-shared': EARS['long-elf-ears']}
+
 for pid, build in PARTS.items():
     if not ONLY or pid in ONLY:
         write(pid, build)
+for pid, build in ASSETS.items():
+    if pid in ONLY:
+        write(pid, build)
+for pid, build in SHARED.items():
+    if pid in ONLY:
+        write_shared(pid, build)
 print('parts written to', OUT)

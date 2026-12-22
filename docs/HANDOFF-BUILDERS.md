@@ -1483,7 +1483,9 @@ tour chapter + help page at the end of each milestone.
     built in Studio saves the same sheet as the Cast view test and the panel shows the same numbers.
 15. **Fantasy parts in Unreal.** Ears (morph or skinned mesh), horns, tails, wings, scales, fur grooms, glow
     materials. Use `parts.json` `unreal.method` and `difficulty`; ship easy parts first. Non-humanoid bodies last.
-15a. **Race and part assets (author, 16 Dec 2026; ADR 061).** How the models for races, parts and creatures are
+15a. **Race and part assets (author, 16 Dec 2026; ADR 061).** *Status 21 Dec 2026: registry, Studio import and both
+    proofs done (ADR 061); the registry is `<userData>/studio/assets/` (not `registry.json` alone), the import script is
+    `studio/Content/Python/import_assets.py`. Open: a form to register models, image-to-3D, CC5 Auto Setup.* How the models for races, parts and creatures are
     made so they look like finished, textured, rigged game models (the look of Tripo Studio's exports: clean PBR
     textures, quad-friendly topology, auto-rigged, `.glb`/`.fbx`):
     - **Sources**, in order of preference: (1) **Blender** (free; sculpt, retopology, UVs, texture bake, Rigify or a

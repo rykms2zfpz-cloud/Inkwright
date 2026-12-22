@@ -87,4 +87,15 @@ describe('Studio bridge (M15 PR 13)', () => {
     expect(p.asset).toBe('/Game/Inkwright/Characters/aelith_2');
     expect(B.applyPayload({ id: 'x' }, lib).race).toBeNull();
   });
+
+  it('sends the registered models for the character\'s parts and race, with the rigs they borrow an idle from (15a)', () => {
+    const lib = require('../electron/builders/templates.cjs').loadAll();
+    const reg = (id, kind, forWhat, extra = {}) => ({ id, kind, for: forWhat, skeleton: 'own', skeletonName: 'SK', models: ['m.fbx'], textures: [], idle: '', idleFrom: '', sha256: id, ...extra });
+    const registered = [reg('pony', 'rig', {}, { idle: 'pony.fbx' }), reg('horse', 'part', { part: 'horse-body' }, { idleFrom: 'pony' }),
+      reg('wings', 'part', { part: 'bat-wings' }), reg('elf-body', 'body', { race: 'high-elf' })];
+    const centaur = { id: 'c', sex: 'male', ancestry: [{ race: 'centaur', share: 1 }], look: {} };
+    expect(B.applyPayload(centaur, lib, registered).assets.map(a => a.id)).toEqual(['horse', 'pony']);
+    expect(B.applyPayload({ ...centaur, ancestry: [{ race: 'high-elf', share: 1 }] }, lib, registered).assets.map(a => a.id)).toEqual(['elf-body']);
+    expect(B.applyPayload(centaur, lib).assets).toEqual([]);
+  });
 });
