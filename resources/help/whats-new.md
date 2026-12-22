@@ -2,6 +2,7 @@
 
 ## 1.7.1
 - **Fixed: the last words you typed could get lost.** Closing the window or the novel, or "Restart and update", right after typing now saves the page first. If Inkwright crashes or a save fails, it offers the unsaved text when you open that page again; you decide whether it goes back in.
+- **Fixed: History after a sync copy**: if a sync program left a second copy of the history log, a chapter renamed twice at the same moment could show up under the wrong name.
 - **Safety:** when you accept a change by the Claude agent, sexual text now passes the check for minors before it is written, not only at export.
 
 ## 1.7.0

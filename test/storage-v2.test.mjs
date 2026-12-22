@@ -123,6 +123,15 @@ test('property: every step id appears once, and reading a log twice (sync duplic
   }), { numRuns: 300 });
 });
 
+// Found by the property above in CI (22 Dec 2026): moves have no id, so a copied log applied them a second time.
+test('two renames at the same moment are not applied twice when sync leaves a copy of the log', () => {
+  const at = '2026-01-12T13:46:40.000Z';
+  const events = [version('a', '2026-01-01T00:00:00.000Z', 'x.md'), { op: 'move', at, from: 'y.md', to: 'z.md' }, { op: 'move', at, from: 'x.md', to: 'y.md' }];
+  assert.equal(fold([{ log: 'inkwright-1.jsonl', events }])[0].path, 'y.md');
+  assert.equal(fold([{ log: 'inkwright-1.jsonl', events: [...events, ...events] }])[0].path, 'y.md');
+  assert.equal(fold([{ log: 'inkwright-1.jsonl', events }, { log: 'inkwright-1-DESKTOP.jsonl', events }])[0].path, 'y.md');
+});
+
 test('property: a damaged log line is skipped, never thrown', () => {
   fc.assert(fc.property(fc.string(), s => { const r = parseLine(s); return r === null || typeof r === 'object'; }), { numRuns: 300 });
   assert.equal(parseLine('{"op":"teleport","at":"2026"}'), null, 'unknown ops from a newer app are ignored');
