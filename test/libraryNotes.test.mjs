@@ -83,6 +83,20 @@ test('prompts get fitting notes without titles, inside the token limit, and only
   assert.match(prompts[0], /HOW SCENES READERS LIKED WORK[\s\S]*never a fence[\s\S]*Trick: Let the rival/);
 });
 
+test('the question picks the notes, not the premise', async () => {
+  const s = open(temp()); cleanup.push(() => s.close());
+  for (const c of ['a', 'b', 'c', 'd']) fill(s, c);
+  const kinds = ['romance', 'battle', 'battle', 'negotiation'];
+  let i = 0;
+  await notes.make(s, { count: 10, helper: async () => ({ ...NOTE, kind: kinds[i++] }) });
+  const got = (/** @type {string} */ text, about = '') => (notes.forPrompt(s, { text, about }).match(/^- [^:]+/gm) || []).sort();
+  assert.deepEqual(got('How does the slow romance with the ferryman start?', 'A battlemage on the border of a war'), ['- Confession / romance']);
+  assert.deepEqual(got('How does she win the siege?'), ['- Battle (mass)', '- Battle (mass)']);
+  assert.deepEqual(got('What does the healer eat?', 'war, siege and a treaty'), []);
+  const known = require('../electron/voice/scenes.cjs').sceneTypes().filter((/** @type {any} */ t) => !t.adultOnly).map((/** @type {any} */ t) => t.id).sort();
+  assert.deepEqual(Object.keys(notes.ASKS).sort(), known, 'every scene kind can be asked for');
+});
+
 test('a library from before notes is upgraded and keeps its books', () => {
   const dir = temp();
   let s = open(dir); fill(s, 'a'); s.close();

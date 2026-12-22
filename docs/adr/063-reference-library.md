@@ -45,7 +45,14 @@ model would take weeks. Royal Road, NovelUpdates and Webnovel refuse automated l
   A refused note is asked for once more, then dropped. Notes carry no title or author into a prompt. The brainstorm cards
   get up to five fitting notes (900 tokens) as inspiration; the scene plan gets them below canon and outline, and the canon check does not see them.
 - **Checked** with qwen3:14b on 24 real passages: 16 usable notes, 8 refused, 5.6 s each. Rocinante-X 12B kept using names
-  (0 of 14 usable), so a storytelling model is the wrong helper for this. Not measured: whether ideas or chapters get better.
+  (0 of 14 usable), so a storytelling model is the wrong helper for this.
+- **Do the notes help? Not shown** (22 Dec 2026; 88 notes from 115 books, ideas and plans by Claude Sonnet, blind judge Claude Opus).
+  Ideas, 19 questions, a win only when it held in both orders: 5 with notes, 2 without, 12 undecided (p 0.45); fresher ideas
+  4 to 9. The judge leaned to the answer shown second, so the ideas were also shuffled into one list to pick the best four
+  from: 85 of 152 picks had notes (56 %, p 0.29). Chapter plans, 9 pairs: 3 to 3. Nothing was copied from the notes and no
+  call got slower. A small gain is possible, a large one is not likely. Finished chapters were not compared.
+- **The question picks the notes.** Before the test, words of the premise drowned out the question (a slow romance got battle
+  notes, a siege none). `ASKS` maps the question to scene kinds now; the premise only orders the notes that fit.
 - **Ratings from the web** (`ratings.cjs`): the rating sites refuse programs, so Claude looks them up with web search as its
   only tool, from title and author, four books per call. The answer is not trusted: value and count must stand in the same
   sentence of a search made for that book, on a known site; averages of a whole author are dropped, and one rating per site

@@ -314,7 +314,7 @@ function brainstormJob(mode, o) {
     const q = { topic: o.topic, question: d0?.question || o.question, problem: d0?.problem || o.problem || '', premise: c.premise, decisions: c.decisions,
       wildness: o.wildness || d0?.wildness || 'bold', rejected: d0 ? brainstorm.rejectedMemory(d0) : [], direction: String(o.direction || '').trim().slice(0, 600),
       blueprint: { claude: c.setup.claude, local: c.setup.local }, open: c.setup.open,
-      craft: sceneNotes({ text: [d0?.question || o.question, d0?.problem || o.problem, o.direction, c.premise].filter(Boolean).join('\n') }) };
+      craft: sceneNotes({ text: [d0?.question || o.question, d0?.problem || o.problem, o.direction].filter(Boolean).join('\n'), about: c.premise }) };
     const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
     job.setStage(deps.claude && deps.local ? 'Claude and your local model are brainstorming…' : deps.claude ? 'Claude is brainstorming…' : 'Your local model is brainstorming…');
     const r = await brainstorm.generate(q, deps);
@@ -760,7 +760,7 @@ function afterReferences(job, refs, text) {
   const o = refs?.copied(text);
   if (o) job.say(`Careful: this draft repeats a reference book word for word (${o.longestRun} words in a row${o.example ? `: “${o.example}…”` : ''}). Rewrite that passage before you publish.`, 'warn');
 }
-/** Scene notes that fit a question or chapter plan (ADR 063). @param {{ text: string, names?: string[] }} o */
+/** Scene notes that fit a question or chapter plan (ADR 063). @param {{ text: string, about?: string, names?: string[] }} o */
 const sceneNotes = o => require('./library/service.cjs').craft(app.getPath('userData'), settings.get(), o);
 /** The local model writes scene notes from the best passages. Book text only goes to a model on this PC. @param {number} count */
 function refsNotesJob(count) {
