@@ -79,7 +79,7 @@ export default function Cast({ ctx }) {
         </div></header>
       {models && lib && <CastModels lib={lib} notify={notify} onClose={() => setModels(false)} />}
       <div className="cast-body">
-        <aside className="cast-list" aria-label="Characters">
+        <aside className="cast-list" aria-label="Characters" data-tour="cast-new">
           <button className="primary small" onClick={() => { if (leave()) setNaming(''); }}>New character</button>
           <button className="small" disabled={!lib} aria-expanded={importing} onClick={() => setImporting(!importing)}>Import cast…</button>
           {naming != null && <input autoFocus value={naming} onChange={e => setNaming(e.target.value)} placeholder="Name, then Enter" aria-label="Name of the new character"

@@ -44,10 +44,10 @@ export default function Powers({ ctx }) {
     call('powers.start', { ids, ladder, replace: !!sys }).then(s => { setSys(s); setSaved(true); setStarting(false); setTab('overview'); }).catch(e => notify(e.message, 'error'));
   };
 
-  if (!st) return <div className="page powers"><h2>Power system</h2><p className="muted">Loading…</p></div>;
+  if (!st) return <div className="page powers" data-tour="powers"><h2>Power system</h2><p className="muted">Loading…</p></div>;
   const part = PARTS.find(p => p.id === tab);
   return (
-    <div className="page powers">
+    <div className="page powers" data-tour="powers">
       <header className="page-head"><h2>Power system</h2>
         {sys && <div className="row"><span className="muted small" role="status">{saved ? 'Saved' : 'Saving…'}</span>
           <button className="small" aria-expanded={starting} onClick={() => setStarting(!starting)}>{starting ? 'Back to my system' : 'Start again from templates…'}</button></div>}

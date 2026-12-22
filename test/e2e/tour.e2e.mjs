@@ -122,6 +122,27 @@ test('tour chapter "Brainstorm with 8 cards" runs end to end by doing it', async
   } finally { await app.close(); }
 });
 
+// M13, M14: the "Build your characters and their powers" chapter: every step finds its target on the sample novel.
+test('tour chapter "Build your characters and their powers" runs end to end', async () => {
+  const { app, page, userData } = await launch({ width: 1600, height: 960 });
+  try {
+    await page.keyboard.press('Control+K');
+    await page.keyboard.type('Tour: Build your characters');
+    await page.keyboard.press('Enter');
+    const card = page.locator('.tour-card');
+    const total = Number((await page.locator('.tour-count').textContent()).match(/of (\d+)/)[1]);
+    expect(total).toBe(5);
+    for (let i = 1; i <= total; i++) {
+      await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
+      await expect(card).not.toContainText('not open right now');
+      await expect(page.locator(`.tour-hole[data-step="${i}"]`)).toBeVisible();
+      await card.getByRole('button', { name: i === total ? 'Finish' : 'Next' }).click();
+    }
+    await expect(page.getByTestId('tour')).toBeHidden();
+    await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8')).tour?.characters).toBe('done');
+  } finally { await app.close(); }
+});
+
 // M6 (HANDOFF 16.4): the "Pick and compare models" chapter: every step finds its target on the sample novel.
 test('tour chapter "Pick and compare models" runs end to end', async () => {
   const { app, page, userData } = await launch({ width: 1600, height: 960 });
