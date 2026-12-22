@@ -95,7 +95,7 @@ Do this first: the old notes can send a new session the wrong way.
     timeout. Between saves, keep a small recovery copy (chapter, base hash, text) at the place from D2, written through
     `electron/storage/`. On opening the chapter, offer it only if it differs from the file. Clear it after a good save.
   - *Careful:* use the existing conflict flow if the file changed meanwhile. Never overwrite silently or log the text.
-- [ ] **1.2 Age check when agent text is accepted** `[note]`. `agentReview.decide` writes accepted text without the
+- [x] **1.2 Age check when agent text is accepted** `[note]`. `agentReview.decide` writes accepted text without the
   minor-protection check; only the export check catches it later.
   - Read ADR 005 and ADR 033. Run the gate on the proposed text before `novel.write`, for one change and for "Accept all".
   - Fail closed, no override; the change stays pending with a plain sentence. Keep the export check.

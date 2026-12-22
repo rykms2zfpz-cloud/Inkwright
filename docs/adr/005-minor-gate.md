@@ -33,3 +33,10 @@ A level other than `none`, `violence` or `sexual` blocks. The returned `event` h
   thrown away unsaved), and export must call it for every chapter marked `sexual`. Wiring follows in M4.
 - An author whose explicit scene mentions a child character (even in passing) gets a block; the message says why.
 - The word lists will need care for new false positives; add a test for each change, never loosen without a reason.
+
+## Update 2026-12-22: accepted agent text
+Text of the Claude agent now passes the gate before it is written (`textCheck`, called by `agentReview.decide`, also for
+"Accept all"). Chapters marked explicit are never shown to the agent, so the mark alone would never start the check: it
+also starts when the proposed text has clearly sexual wording (`isSexual`). Then all three layers run, a missing or
+failing helper blocks, and there is no override; the change stays in the review. The word list keeps to clear cases, so
+that a fight in a chapter with children is not blocked; veiled wording can pass it, and the export check stays.
