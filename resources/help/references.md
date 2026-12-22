@@ -1,0 +1,14 @@
+# Reference books
+
+Your own books as examples for the local writer. For every scene, Inkwright finds one or two short passages of the same kind in your books and shows them to the writer next to your own writing.
+
+- **Add a folder of books…** reads every EPUB in a folder and its subfolders. The folder a book is in becomes its genre; folders called "Male Lead" or "Female Lead" are noted too. Folders whose name starts with `_` are left out. Several hundred books take a few minutes, and you can keep working.
+- Inkwright keeps up to 100 passages per book, spread over the whole book. Your book files are only read, never changed.
+- **Prose** (0 to 100) counts signs of clean writing. Rough translations score low and are rarely used.
+- **Rating**: type in what readers gave the book and how many of them rated it. A perfect score from ten people counts less than a good one from ten thousand.
+- **Try it**: describe a scene to see what the writer would get. **Never use this passage** hides one for good.
+- **At most … tokens per scene** is a hard limit. If the writer's memory gets tight, these passages are the first thing left out.
+
+The books stay on this PC and are never sent to Claude. Passages with explicit words are only used for scenes marked as explicit. After each draft, Inkwright warns you if a sentence was copied from a passage. The Context Inspector in Write shows which passages were used.
+
+See also: [Style & voice](style.md), [Write](write.md), [Privacy](privacy.md).

@@ -50,6 +50,8 @@ function open(userData) {
 
   return {
     close: () => db.close(),
+    /** @param {string} sha */
+    has: sha => !!book(sha),
 
     /** Adds a book, or replaces its passages; ratings the author has are kept. @param {BookInfo} b @param {Passage[]} passages */
     addBook(b, passages) {

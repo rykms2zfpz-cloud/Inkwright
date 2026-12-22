@@ -754,18 +754,36 @@ function afterVoiceDraft(n, job, voice, draft) {
   if (o.fail) job.say(`Careful: this draft repeats the voice's source book word for word (${o.longestRun} words in a row: “${o.example}…”). Rewrite that passage before you publish.`, 'warn');
 }
 
+/** After a draft written with reference passages (ADR 063): nothing may be copied from them. @param {any} job @param {any} refs @param {string} text */
+function afterReferences(job, refs, text) {
+  const o = refs?.copied(text);
+  if (o) job.say(`Careful: this draft repeats a reference book word for word (${o.longestRun} words in a row${o.example ? `: “${o.example}…”` : ''}). Rewrite that passage before you publish.`, 'warn');
+}
+/** Reads books into the reference library in the background lane. @param {any[]} files */
+function refsImportJob(files) {
+  return jobs.start('refs', async job => {
+    job.setStage(`Reading ${files.length} book(s)…`);
+    const r = await require('./library/service.cjs').importFiles(app.getPath('userData'), files, { signal: job.signal,
+      onProgress: (d, t) => { job.progress = d / t; job.stage = `Reading books: ${d} of ${t}…`; job.changed(); } });
+    for (const f of r.failed.slice(0, 20)) job.say(`${f.name}: ${f.error}`, 'warn');
+    job.result = r;
+    job.setStage(`Added ${r.added} book(s) with ${r.passages} passages.${r.known ? ` ${r.known} were already there.` : ''}${r.failed.length ? ` ${r.failed.length} could not be read.` : ''}`);
+  });
+}
+
 /** Runs (or resumes) the overnight run of this novel as the background job. @param {any} n */
 function nightJob(n) {
   return jobs.start('overnight', async job => {
     settings.set({ overnightNovel: n.root });   // a crash or restart before the end: the next start resumes it
     const voice = voiceFor(n, job);
+    const references = require('./library/service.cjs').forDraft(app.getPath('userData'), settings.get());
     const deps = require('./core/director.cjs').realDeps(withKoboldExe(settings.get()), {
-      voice, signal: job.signal, onToken: t => job.token(t),
+      voice, references, signal: job.signal, onToken: t => job.token(t),
       onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
     });
     try {
       const r = await require('./core/overnight.cjs').run(n, { draft: deps, temperature: hardware.gpuTemperature, signal: job.signal, onStage: m => job.setStage(m),
-        onChapter: d => { if (voice) { const sd = require('./core/staging.cjs').get(n, d.draftId); afterVoiceDraft(n, job, voice, sd && { ...sd, text: sd.scenes.map((/** @type {any} */ s) => s.beats.map((/** @type {any} */ b) => b.text).join('')).join('\n\n') }); } job.say(`Chapter ready for review: “${d.title}”`, 'headline'); },
+        onChapter: d => { if (voice || references) { const sd = require('./core/staging.cjs').get(n, d.draftId); const text = sd ? sd.scenes.map((/** @type {any} */ s) => s.beats.map((/** @type {any} */ b) => b.text).join('')).join('\n\n') : ''; if (voice) afterVoiceDraft(n, job, voice, sd && { ...sd, text }); afterReferences(job, references, text); } job.say(`Chapter ready for review: “${d.title}”`, 'headline'); },
         // then the queued clips (ADR 022): ComfyUI takes the card after the writer is unloaded by the GPU queue
         clips: async ({ beforeEach }) => require('./comfy/video.cjs').runQueue(n, {
           ...gpuDeps(job, await comfyBase(m => job.setStage(m))), beforeEach,
@@ -1135,14 +1153,16 @@ const api = {
   'draft.start': (/** @type {{ note?: string }} */ o = {}) => jobs.start('draft', async job => {
     const n = need();
     const voice = voiceFor(n, job);
+    const references = require('./library/service.cjs').forDraft(app.getPath('userData'), settings.get());
     const deps = require('./core/director.cjs').realDeps(withKoboldExe(settings.get()), {
-      voice, signal: job.signal, onStage: m => job.setStage(m), onToken: t => job.token(t),
+      voice, references, signal: job.signal, onStage: m => job.setStage(m), onToken: t => job.token(t),
       // Context Inspector: the last 60 calls are kept with the novel (block names, tokens, reasons; no prose)
       onContext: c => { const log = [...n.load('inkwright/context-log.json', []), { ...c, at: new Date().toISOString() }].slice(-60); n.store('inkwright/context-log.json', log); },
       onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
     });
     const draft = await require('./core/director.cjs').draftChapter(n, { note: o.note || '' }, deps);
     afterVoiceDraft(n, job, voice, draft);
+    afterReferences(job, references, String(draft.text || ''));
     const id = require('./core/staging.cjs').stage(n, draft);
     if (draft.canonFixed?.length) job.say(`The canon check fixed ${draft.canonFixed.length} contradiction(s) in the scene plan before writing.`, 'info');
     job.result = { draft: id, title: draft.title, words: draft.words };
@@ -1572,6 +1592,29 @@ const api = {
   'style.saveRule': rule => { style.saveCustom(need(), rule); return style.checks(need()); },
   'style.removeRule': id => { style.removeCustom(need(), id); return style.checks(need()); },
   'style.canon': text => { const n = need(); const c = checks.canonFrom(n.load('setup.json', null), roadmap.normalize(n.load('roadmap.json', null))); return checks.canonHits(text, c); },
+  // Reference library (ADR 063): the author's own books, picked in main's own dialog, stored in <userData>/library
+  'refs.state': () => {
+    const s = settings.get(); const sv = require('./library/service.cjs');
+    return { books: sv.using(app.getPath('userData'), st => st.list()), local: sv.writerIsLocal(s), on: s.references !== false, tokens: sv.budget(s.referenceTokens) };
+  },
+  'refs.import': async (/** @type {'folder' | 'files'} */ what) => {
+    const r = await dialog.showOpenDialog(win, what === 'folder' ? { title: 'Choose the folder with your books', properties: ['openDirectory'] }
+      : { title: 'Add EPUB books', properties: ['openFile', 'multiSelections'], filters: [{ name: 'EPUB books', extensions: ['epub'] }] });
+    if (r.canceled || !r.filePaths.length) return null;
+    const sv = require('./library/service.cjs');
+    const files = what === 'folder' ? sv.scan(/** @type {string} */ (r.filePaths[0])) : r.filePaths.map(f => sv.place(f));
+    if (!files.length) throw new Error('No EPUB books were found in that folder.');
+    return refsImportJob(files).snapshot();
+  },
+  'refs.rate': (/** @type {string} */ sha, /** @type {number} */ value, /** @type {number} */ count) => {
+    const v = Number(value), c = Math.round(Number(count));
+    if (!(v >= 0 && v <= 5) || !(c >= 0)) throw new Error('A rating goes from 0 to 5, with the number of people who rated.');
+    require('./library/service.cjs').using(app.getPath('userData'), st => st.setRatings(String(sha), c ? [{ source: 'author', value: v, count: c }] : []));
+    return true;
+  },
+  'refs.remove': (/** @type {string} */ sha) => { require('./library/service.cjs').using(app.getPath('userData'), st => st.removeBook(String(sha))); return true; },
+  'refs.block': (/** @type {number} */ id) => { require('./library/service.cjs').using(app.getPath('userData'), st => st.block(Number(id), true)); return true; },
+  'refs.try': (/** @type {string} */ text) => { const sv = require('./library/service.cjs'); return sv.using(app.getPath('userData'), st => require('./library/pick.cjs').pick(st, { text: String(text || '').slice(0, 5000), tokens: sv.budget(settings.get().referenceTokens) })); },
   // Voice Lab (ADR 060, C1): books are picked in main's own dialog and stored in <userData>/voice-lab, never in a novel
   'voiceLab.books': () => require('./voice/books.cjs').list(app.getPath('userData')),
   'voiceLab.import': async () => {

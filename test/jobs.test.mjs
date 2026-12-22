@@ -46,5 +46,6 @@ test('cancel by id reaches the right job; cancelAll stops both lanes', async () 
 test('only downloads and installs are background work', () => {
   assert.equal(laneOf('download'), 'background');
   assert.equal(laneOf('setup'), 'background');
+  assert.equal(laneOf('refs'), 'background');
   for (const k of ['plan', 'write', 'brainstorm', 'image', 'clip', 'overnight', 'comfy', 'bakeoff']) assert.equal(laneOf(k), 'main');
 });

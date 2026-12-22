@@ -10,7 +10,9 @@ function terms(text, names = []) {
   const own = new Set(names.join(' ').toLowerCase().match(/\p{L}+/gu) || []);
   /** @type {Map<string, number>} */
   const n = new Map();
-  for (const w of text.toLowerCase().match(/\p{L}{4,}/gu) || []) if (!STOP.has(w) && !own.has(w)) n.set(w, (n.get(w) ?? 0) + 1);
+  // lines of the scene card about how to tell it (POV, tense, length) say nothing about what happens
+  const story = text.split('\n').filter(l => !/^\W*(pov|point of view|tense|length|words|cast)\b/i.test(l)).join('\n');
+  for (const w of story.toLowerCase().match(/\p{L}{4,}/gu) || []) if (!STOP.has(w) && !own.has(w)) n.set(w, (n.get(w) ?? 0) + 1);
   return [...n].sort((a, b) => b[1] - a[1]).slice(0, MAX_WORDS).map(x => x[0]);
 }
 
@@ -40,7 +42,7 @@ function excerpt(text, words, tokens) {
 
 /**
  * @param {Pick<ReturnType<typeof import('./store.cjs').open>, 'search' | 'text'>} store
- * @param {{ text: string, names?: string[], genre?: string, lead?: string, adult?: boolean, tokens?: number, max?: number, avoid?: number[] }} o
+ * @param {{ text: string, names?: string[], genre?: string, lead?: string, adult?: boolean, tokens?: number, max?: number, avoid?: number[], allow?: (text: string) => boolean }} o
  * @returns {{ id: number, title: string, author: string, text: string, tokens: number, why: string }[]}
  */
 function pick(store, o) {
@@ -61,7 +63,7 @@ function pick(store, o) {
       const why = words.filter(w => low.includes(stem(w)));
       return { h, text, why, tokens: estTokens(text), score: q * (why.length / words.length + 0.3 * (h.rank / top)) };
     })
-    .filter(f => f.tokens >= 80 && f.why.length >= need)   // a line or two, or a chance hit, teaches nothing
+    .filter(f => f.tokens >= 80 && f.why.length >= need && (!o.allow || o.allow(f.text)))   // a line or two, or a chance hit, teaches nothing
     .sort((a, b) => b.score - a.score);
   const out = [];
   const authors = new Set();

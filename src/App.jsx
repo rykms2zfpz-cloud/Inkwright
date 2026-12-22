@@ -21,6 +21,7 @@ import { applyTheme, nativeSource } from './theme.js';
 import { isUltrawide, LAYOUTS, UI_SIZES } from './layout.js';
 import Palette from './components/Palette.jsx';
 import Tour from './components/Tour.jsx';
+const References = lazy(() => import('./views/References.jsx'));
 const Help = lazy(() => import('./views/Help.jsx'));
 import { TOURS } from './tour/tours.js';
 import { HELP_PAGES, VIEW_HELP as HELP_FOR, whatsNewNote } from './help.js';
@@ -223,6 +224,7 @@ export default function App() {
     return [
       { id: 'v:home', label: 'Library', group: 'Go to', run: () => setView('home') },
       ...(novel ? NAV.map(([id, label]) => ({ id: `v:${id}`, label, group: 'Go to', run: () => setView(id) })) : []),
+      { id: 'v:refs', label: 'Reference books', group: 'Go to', run: () => setView('refs') },
       { id: 'v:settings', label: 'Settings', group: 'Go to', run: () => setView('settings') },
       ...HELP_PAGES.map(p => ({ id: `h:${p.id}`, label: p.title, group: 'Help', run: () => openHelp(p.id) })),
       ...TOURS.map(t => ({ id: `t:${t.id}`, label: `Tour: ${t.title}`, group: 'Help', run: () => startTour(t.id) })),
@@ -244,6 +246,7 @@ export default function App() {
       <aside className="nav" data-region="nav" data-tour="nav" aria-label="Main menu">
         <div className="brand" title="Inkwright" {...asButton} onClick={() => setView(novel ? 'write' : 'home')}><span className="long">Inkwright</span><span className="short">I</span></div>
         <button className={view === 'home' ? 'on' : ''} title="Library" onClick={() => setView('home')}><span aria-hidden="true">⌂</span><span className="lbl">Library</span></button>
+        <button className={view === 'refs' ? 'on' : ''} title="Reference books" onClick={() => setView('refs')}><span aria-hidden="true">❧</span><span className="lbl">Reference books</span></button>
         {novel && <>
           <div className="nav-title" title={novel.root}>{novel.title}</div>
           {NAV.map(([id, label, icon]) => <button key={id} className={view === id ? 'on' : ''} title={label} onClick={() => setView(id)}><span aria-hidden="true">{icon}</span><span className="lbl">{label}</span></button>)}
@@ -267,6 +270,7 @@ export default function App() {
         ))}
         <Suspense fallback={<div className="view-loading" aria-busy="true" />}>
         {view === 'home' && <Home ctx={ctx} onOpen={opened} onTour={() => startTour('basics')} />}
+        {view === 'refs' && <References ctx={ctx} />}
         {view === 'settings' && <Settings ctx={ctx} />}
         {view === 'help' && <Help page={helpPage} setPage={setHelpPage} tours={TOURS} progress={settings.tour || {}} onTour={startTour} onWizard={() => saveSettings({ onboarded: false })} />}
         {novel && view === 'plan' && <Planner ctx={ctx} />}

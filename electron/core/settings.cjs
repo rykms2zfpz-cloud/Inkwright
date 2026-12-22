@@ -19,6 +19,8 @@ const DEFAULTS = {
   writeWith: '',                  // 'claude' (Claude writes whole chapters) | 'local' (the local writer drafts) | '' = from the backend (ADR 037)
   director: 'auto',               // who plans the scene cards: 'auto' (follows the backend) | 'claude' | 'local'
   directorModel: '',              // the local director's Ollama model ('' = the writer model) or 'koboldcpp'
+  references: true,               // the local writer sees passages from the reference library (ADR 063)
+  referenceTokens: 1500,          // the most tokens those passages may take per scene
   writerBackend: 'ollama',        // 'ollama' or 'koboldcpp' (optional: DRY, XTC and the slop-phrase ban)
   koboldHost: 'http://127.0.0.1:5001',
   koboldTemplate: 'mistral',      // the chat template of the GGUF KoboldCpp runs
