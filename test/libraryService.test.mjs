@@ -73,3 +73,21 @@ test('the prompt takes whole passages within the limit, and drops them first whe
   const tight = pb.build({ rules: 'R', card: 'CARD', references: [ref('REF-A')], recent: 'word '.repeat(4000), numCtx: 4096 });
   assert.ok(tight.dropped.includes('references') && !tight.prompt.includes('REF-A') && tight.sections.recent > 1000);
 });
+
+test('"Why this example?" reads the same excerpt again, and never another passage under the same number', () => {
+  const user = temp();
+  const sha = 'a'.repeat(64);
+  const book = { sha256: sha, title: 'One', author: 'W', words: 900, chapters: 1 };
+  const passage = (/** @type {string} */ line) => ({ chapter: 1, position: 'whole', words: 900, dialogue: 0, adult: false, prose: 0.9, text: ['It had rained all week.', ...Array.from({ length: 60 }, (_, i) => `${line} Bell ${i} rang.`)].join('\n\n') });
+  assert.deepEqual(sv.seen(user, [{ id: 1, at: 0, length: 5, mark: 'x' }]), [{ id: 1, text: '', hidden: false }], 'no library');
+  sv.using(user, s => s.addBook(book, [passage(LINE)]));
+  const [got] = sv.forDraft(user, { ...LOCAL, referenceTokens: 700 }).forScene({ text: 'A duel in the arena before a crowd.', names: [], adult: false });
+  const { text, ...ref } = got;
+  assert.deepEqual(sv.seen(user, [ref]), [{ id: ref.id, text, hidden: false }]);
+  sv.using(user, s => s.block(ref.id, true));
+  assert.equal(sv.seen(user, [ref])[0].hidden, true);
+  // the book is removed and another one gets the same passage number
+  sv.using(user, s => { s.removeBook(sha); s.addBook({ ...book, sha256: 'b'.repeat(64) }, [passage('Quite another story, about soup.')]); });
+  assert.ok(sv.using(user, s => s.text(ref.id)).includes('soup'), 'the number was given away again');
+  assert.deepEqual(sv.seen(user, [ref]), [{ id: ref.id, text: '', hidden: false }]);
+});

@@ -2,6 +2,7 @@
 
 ## Next version
 - **Find scenes** (Reference books): search the passages of your own books yourself, for example first-person duels from the best-rated books. Filter by genre, lead and who tells it, read a whole passage, and bring back passages you hid before.
+- **Why this example?** (when you review a draft): under each scene, see the passages from your books the local writer saw and which words matched, and hide one that doesn't fit so later scenes don't get it.
 
 ## 1.6.0
 - **Reference books** (new, in the menu): add the EPUB books you own, and your local writer sees one or two short passages of the same kind for every scene, so it can learn how a published scene moves. You set how much it may read. The text of your books stays on this PC and is never sent to Claude, and every draft is checked for copied sentences. In our test the drafts were not measurably better with it, so try it and switch it off if you don't like the result.

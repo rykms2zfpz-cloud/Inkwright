@@ -2,7 +2,9 @@
 // The draft is placed in the throwaway novel before start (no AI runs here).
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
+import { createRequire } from 'node:module';
 import { launch, tempNovel } from './app.mjs';
 
 function stagedNovel() {
@@ -59,5 +61,44 @@ test('review a draft: decide every part, then only accepted parts land in a new 
     await expect(card).toContainText('KDP:');
     await page.waitForTimeout(200);
     await page.screenshot({ path: 'test-results/ai-disclosure.png' });
+  } finally { await app.close(); }
+});
+
+test('Why this example? shows what the writer saw for a scene, and hides a passage for later scenes', async () => {
+  const require = createRequire(import.meta.url);
+  const sv = require('../../electron/library/service.cjs');
+  const dir = stagedNovel();
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-e2e-profile-'));
+  fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify({ onboarded: true, autoUpdate: false, tourHint: false, novelsFolder: path.join(userData, 'Novels'), recent: [dir] }));
+  sv.using(userData, s => s.addBook({ sha256: 'a'.repeat(64), title: 'The Sand Bell', author: 'Test Author', words: 900, chapters: 1 },
+    [{ chapter: 1, position: 'whole', words: 900, dialogue: 0, adult: false, prose: 0.9, text: Array.from({ length: 40 }, (_, i) => `She found the wound by lamplight and asked him about the knife, and bell ${i} rang over the sand.`).join('\n\n') }]));
+  const [{ text: _t, ...ref }] = sv.forDraft(userData, { writerBackend: 'ollama', ollamaHost: 'http://127.0.0.1:11434', ollamaModel: 'nemo:12b', referenceTokens: 700 })
+    .forScene({ text: 'Mara finds the wound and asks about the knife.', names: ['Mara'], adult: false });
+  const file = path.join(dir, '.margin', 'inkwright', 'staging', '2026-12-06-abcd1234.json');
+  const draft = JSON.parse(fs.readFileSync(file, 'utf8'));
+  draft.scenes[0].references = [ref, { ...ref, id: 999, title: 'A Lost Book' }];
+  fs.writeFileSync(file, JSON.stringify(draft));
+
+  const { app, page } = await launch({ novel: dir, userData, width: 1600, height: 1000 });
+  try {
+    await page.locator('.files .file', { hasText: 'Arrival' }).first().click();
+    await page.getByRole('button', { name: 'Write next' }).click();
+    await page.locator('[data-tour="local-draft"]').getByRole('button', { name: 'Review' }).click();
+    const dlg = page.getByRole('dialog', { name: /Review draft Lamp Room/ });
+    await expect(dlg.getByText('Why this example?')).toHaveCount(1);   // scene 2 was written without any
+    await dlg.getByText('Why this example? The writer saw 2 passages from your books').click();
+    const one = dlg.getByRole('article', { name: 'Example from The Sand Bell' });
+    await expect(one).toContainText('matches: ');
+    await expect(one).toContainText('She found the wound by lamplight');
+    const lost = dlg.getByRole('article', { name: 'Example from A Lost Book' });
+    await expect(lost).toContainText('no longer in your reference books');
+    await expect(lost.getByRole('button')).toHaveCount(0);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'why-example.png') });
+    await one.getByRole('button', { name: 'Never use this passage' }).click();
+    await expect(one).toContainText('Hidden: later scenes won’t get it.');
+    expect(sv.using(userData, s => s.search(['wound']))).toHaveLength(0);
+    await one.getByRole('button', { name: 'Use it again' }).click();
+    await expect(one).not.toContainText('Hidden:');
+    expect(sv.using(userData, s => s.search(['wound']))).toHaveLength(1);
   } finally { await app.close(); }
 });

@@ -250,10 +250,14 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
     const codex = picked.filter(r => r.included).map(r => ({ name: r.name, text: r.text.replace(/^### .*\n/, '') }));
     const isPrivate = level !== 'none' && level !== 'violence';
     // passages from the author's reference library that fit this scene, chosen once per scene (ADR 063)
-    /** @type {{ title: string, author: string, text: string, tokens: number, why: string }[]} */
+    /** @type {{ id?: number, title: string, author: string, text: string, tokens: number, why: string }[]} */
     let refs = [];
     try { refs = deps.references?.forScene({ text: [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal)].join('\n'), names, adult: isPrivate }) || []; } catch (e) { onStage?.(`Writing without reference passages: ${/** @type {Error} */ (e).message}`); }
     const references = refs.map(r => r.text);
+    // What the writer really saw, for the review ("Why this example?"): only passages that fitted, never their text
+    /** @type {Map<any, any>} */
+    const shown = new Map((state.beats.length ? state.shown || [] : []).map((/** @type {any} */ r) => [r.id, r]));
+    const show = (/** @type {number[]} */ at) => { for (const k of at) { const { text: _t, ...r } = refs[k]; shown.set(r.id, r); } };
     if (!state.beats.length) state.sceneStart = recent;
     const before = state.sceneStart;
     const gate = async (/** @type {'before'|'after'} */ stage, output = '', quick = false, prior = recent) => {
@@ -275,6 +279,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
       const generate = Math.max(1500, Math.min(2500, Math.ceil(b.words * 2.5)));
       const built = pb.build({ rules: ctx.rules, card: `${card}\n\nThis beat (${j + 1} of ${sceneBeats[i].length}): ${b.goal}. About ${b.words} words.`, nextBeat: next,
         codex, summary: ctx.summary, exemplars: ctx.exemplars, references, recent, template, numCtx: NUM_CTX, generate });
+      show(built.shown);
       onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1} of ${sceneBeats[i].length}`);
       // Context Inspector (ADR 014): every block of this call, its tokens and why it is there
       deps.onContext?.({ call: `Scene ${i + 1}, beat ${j + 1}`, model, tokens: built.tokens, generate, numCtx: NUM_CTX, sections: built.sections, dropped: built.dropped, codex: picked.map(({ text: _t, ...r }) => r), references: refs.map(({ text: _t, ...r }) => r) });
@@ -290,6 +295,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
         const want = b.words - countWords(out);
         const again = pb.build({ rules: ctx.rules, card: `${card}\n\nThis beat (${j + 1} of ${sceneBeats[i].length}): ${b.goal}. About ${want} more words; carry on from where the text stops.`, nextBeat: next,
           codex, summary: ctx.summary, exemplars: ctx.exemplars, references, recent: recent + out, template, numCtx: NUM_CTX, generate });
+        show(again.shown);
         onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1}: carrying on (${countWords(out)} of about ${b.words} words)`);
         const part = String(await write({ prompt: again.prompt, tokens: again.tokens, raw: true, private: isPrivate, signal, bans: learned, names,
           options: { num_ctx: NUM_CTX, num_predict: generate, ...SAMPLER, stop: STOP } }) || '');
@@ -303,14 +309,14 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
       if (level === 'sexual') guard.registerExplicit(novel, out);
       recent += out;
       beats.push({ goal: b.goal, text: out, words: countWords(out), model, provenance: 'ai-generated' });
-      Object.assign(state, { beats, recent });
+      Object.assign(state, { beats, recent, shown: [...shown.values()] });
       cp?.save(state);   // atomic: a crash from here on loses nothing up to this beat
     }
     const sceneText = beats.map(b => b.text).join('').trim();
     if (isPrivate) { await switchTo('helper'); await gate('after', sceneText, false, before); }   // blocked: the whole draft is dropped
     recent = `${recent.trimEnd()}\n\n`;   // the next scene starts a new paragraph (nothing pre-filled)
-    scenes.push({ summary: s.summary, mature: level, cast: s.cast || [], beats, text: sceneText });
-    Object.assign(state, { scenes, beats: [], recent });
+    scenes.push({ summary: s.summary, mature: level, cast: s.cast || [], beats, text: sceneText, ...(shown.size ? { references: [...shown.values()] } : {}) });
+    Object.assign(state, { scenes, beats: [], shown: [], recent });
     cp?.save(state);
   }
   const text = scenes.map(s => s.text).join('\n\n* * *\n\n');

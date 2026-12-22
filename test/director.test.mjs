@@ -493,3 +493,25 @@ test('ADR 045: a failed canon check never stops the chapter; inventions and new 
   const id = require('../electron/core/staging.cjs').stage(novel, r);
   assert.deepEqual(require('../electron/core/staging.cjs').get(novel, id).canonRisks, r.canonRisks);
 });
+
+// ---------- "Why this example?" (ADR 063): each scene remembers which passages the writer really saw ----------
+const example = (/** @type {number} */ id, n = 60) => ({ id, title: `Book ${id}`, author: 'A. Writer', text: `EXAMPLE-${id} ${words(n)}`, tokens: 100, why: 'lamp', at: 0, length: 10, mark: 'abc' });
+
+test('a scene lists the passages that fitted into its prompt, without their text', async () => {
+  let scene = 0;
+  const { calls, deps } = stubs({ deps: { references: { forScene: () => (++scene === 1 ? [example(1), example(2, 6000)] : scene === 2 ? [example(3)] : []) } } });
+  const r = await director.draftChapter(novelFixture(), {}, deps);
+  assert.ok(calls.write[0].prompt.includes('EXAMPLE-1') && !calls.write[0].prompt.includes('EXAMPLE-2'), 'the second is too long to fit');
+  assert.deepEqual(r.scenes.map(s => (s.references || []).map(x => x.id)), [[1], [3], []]);
+  assert.ok(!JSON.stringify(r).includes('EXAMPLE-'), 'no book text in the draft');
+});
+
+test('after a restart, a scene still lists what its first beats were written with', async () => {
+  const novel = novelFixture(), cp = memoryCheckpoint();
+  const first = stubs({ write: (_r, n) => { if (n === 5) throw new Error('the app was killed'); return para(500, `First${n}`); }, deps: { references: { forScene: () => [example(1)] } } });
+  await assert.rejects(director.draftChapter(novel, {}, { ...first.deps, checkpoint: cp }), /killed/);
+  assert.ok(!JSON.stringify(cp.saved).includes('EXAMPLE-'));
+  const again = stubs({ deps: { references: { forScene: () => [example(2)] } } });
+  const r = await director.draftChapter(novel, {}, { ...again.deps, checkpoint: cp });
+  assert.deepEqual(r.scenes.map(s => s.references.map(x => x.id)), [[1], [1, 2], [2]]);
+});

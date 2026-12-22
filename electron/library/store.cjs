@@ -104,6 +104,9 @@ function open(userData) {
     /** @param {number} id @param {boolean} on */
     block(id, on) { db.prepare('UPDATE passages SET blocked = ? WHERE id = ?').run(on ? 1 : 0, id); },
 
+    /** True when the author hid this passage. @param {number} id */
+    blocked(id) { return Number(db.prepare('SELECT blocked FROM passages WHERE id = ?').get(id)?.['blocked'] ?? 0) === 1; },
+
     /** Every book, best first, without text. */
     list() {
       return db.prepare('SELECT b.*, (SELECT count(*) FROM passages p WHERE p.sha256 = b.sha256) AS passages FROM books b ORDER BY weight DESC, title').all()

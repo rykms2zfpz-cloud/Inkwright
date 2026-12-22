@@ -28,6 +28,9 @@ function stage(novel, draft) {
     canonRisks: (draft.canonRisks || []).map(String).slice(0, 20), canonFixed: (draft.canonFixed || []).map(String).slice(0, 8),
     scenes: (draft.scenes || []).map((/** @type {any} */ s, i) => ({
       summary: String(s.summary || ''), mature: s.mature, cast: s.cast || [],
+      // which reference passages the writer saw (ADR 063): where they stand in the library, never their text
+      ...(s.references?.length ? { references: s.references.map((/** @type {any} */ r) => ({ id: Number(r.id), title: String(r.title || ''), author: String(r.author || ''), tokens: Number(r.tokens) || 0,
+        why: String(r.why || ''), at: Number(r.at), length: Number(r.length), mark: String(r.mark || '') })) } : {}),
       beats: (s.beats || []).map((/** @type {any} */ b, j) => ({ id: `s${i + 1}b${j + 1}`, goal: String(b.goal || ''), text: String(b.text || ''), words: b.words || 0,
         model: String(b.model || draft.model || ''), provenance: b.provenance || 'ai-generated', decision: 'pending' })),
     })),

@@ -62,6 +62,9 @@ model would take weeks. Royal Road, NovelUpdates and Webnovel refuse automated l
   reader rating or prose. No new column: who tells it is read from the narration of the passages that would be shown (at most 800
   per search). Over 53 of the author's books, 1,269 of 1,559 passages had under 1 % "I" words outside speech and first-person ones
   gathered at 4 to 9 %, so the line is at 2 %. Hidden passages can be listed and brought back. Adult passages are never shown.
+- **Why this example?** A staged draft keeps, per scene, the passages that really fitted into the writer's prompt: id, title, author, matching
+  words, and where the excerpt stands with a short SHA-256 of it. Never the text, so no book text enters a novel folder. The review reads the text from
+  the library and shows it only if the hash still fits: SQLite can give a removed passage's number to another one.
 - **Scene labels: tried and left out** (22 Dec 2026). qwen3:14b labelled the 15 best passages of each of 44 books by what
   happens in them (660 of 4,305 passages, 0.7 s each). For 24 planned scenes, the picker with labels was compared with word
   search alone; local models graded each passage blind, 0 to 3. Cydonia 24B: 1.02 with labels, 1.00 without, 0.46 for

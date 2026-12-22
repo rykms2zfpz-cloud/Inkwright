@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { Worker } = require('worker_threads');
 const { open, fileOf } = require('./store.cjs');
-const { pick } = require('./pick.cjs');
+const { pick, mark } = require('./pick.cjs');
 const minorGate = require('../ai/minorGate.cjs');
 const { overlap } = require('../voice/stylo.cjs');
 
@@ -99,6 +99,21 @@ function forDraft(userData, s) {
 }
 
 /**
+ * The excerpts a draft's writer saw, read from the library again: drafts only remember where they stand (ADR 063).
+ * `text` is '' when the book was removed or read in again, so a number that now means another passage is never shown or hidden.
+ * @param {string} userData @param {{ id: number, at: number, length: number, mark: string }[]} refs
+ */
+function seen(userData, refs) {
+  const list = (Array.isArray(refs) ? refs : []).slice(0, 20);
+  if (!list.length || !fs.existsSync(fileOf(userData))) return list.map(r => ({ id: Number(r.id), text: '', hidden: false }));
+  return using(userData, st => list.map(r => {
+    const text = st.text(Number(r.id)).slice(Number(r.at), Number(r.at) + Number(r.length));
+    const same = !!text && mark(text) === r.mark;
+    return { id: Number(r.id), text: same ? text : '', hidden: same && st.blocked(Number(r.id)) };
+  }));
+}
+
+/**
  * Scene notes for the brainstorm or a chapter plan (never book text); '' when the library is off or has none that fit.
  * Notes only help, so a library that cannot be read is no reason to stop.
  * @param {string} userData @param {any} s settings @param {{ text: string, names?: string[] }} o
@@ -108,4 +123,4 @@ function craft(userData, s, o) {
   try { return using(userData, st => require('./notes.cjs').forPrompt(st, o)); } catch { return ''; }
 }
 
-module.exports = { craft, scan, place, importFiles, using, forDraft, writerIsLocal, budget, TOKENS };
+module.exports = { seen, craft, scan, place, importFiles, using, forDraft, writerIsLocal, budget, TOKENS };

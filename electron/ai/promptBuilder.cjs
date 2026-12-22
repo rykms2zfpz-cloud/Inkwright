@@ -57,7 +57,7 @@ function wrap(template, system, user, prefill) {
  * Builds one beat's prompt.
  * @param {{ rules?: string, card?: string, nextBeat?: string, codex?: { name: string, text: string }[], summary?: string,
  *   exemplars?: string[], references?: string[], recent?: string, template?: string, numCtx?: number, generate?: number }} o
- * @returns {{ prompt: string, tokens: number, prefill: string, lead: string, sections: Record<string, number>, dropped: string[] }}
+ * @returns {{ prompt: string, tokens: number, prefill: string, lead: string, sections: Record<string, number>, dropped: string[], shown: number[] }} shown: the references that fitted, by position
  */
 function build(o) {
   const numCtx = o.numCtx || 16384;
@@ -67,6 +67,8 @@ function build(o) {
   const parts = {};
   /** @type {string[]} */
   const dropped = [];
+  /** @type {number[]} */
+  const shown = [];
   for (const k of ORDER) {
     const cap = Math.min(LIMITS[k], Math.max(0, left));
     let text = '';
@@ -91,7 +93,7 @@ function build(o) {
     if (k === 'references') {
       /** @type {string[]} */
       const kept = [];
-      for (const r of o.references || []) if (estTokens([...kept, r].join('\n\n---\n\n')) <= cap) kept.push(r);
+      for (const [i, r] of (o.references || []).entries()) if (estTokens([...kept, r].join('\n\n---\n\n')) <= cap) { kept.push(r); shown.push(i); }
       text = kept.join('\n\n---\n\n');
     }
     if (k === 'recent') text = tail(o.recent || '', cap);
@@ -122,7 +124,7 @@ function build(o) {
   /** @type {Record<string, number>} */
   const sections = {};
   for (const k of ORDER) sections[k] = estTokens(parts[k]);
-  return { prompt, tokens: estTokens(prompt), prefill, lead, sections, dropped };
+  return { prompt, tokens: estTokens(prompt), prefill, lead, sections, dropped, shown };
 }
 
 const clamp = (/** @type {number} */ n, /** @type {number} */ a, /** @type {number} */ b) => Math.max(a, Math.min(b, n));
