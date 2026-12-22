@@ -1,0 +1,251 @@
+# Plan: finish the open notes (written 2026-12-22, against `main` at 084a79d, version 1.7.0)
+
+For Claude Code. Save as `docs/PLAN-OPEN-NOTES.md`. It collects every open item from `docs/NEXT-SESSION.md`,
+`docs/HANDOFF.md`, `docs/HANDOFF-BUILDERS.md`, `docs/MARGIN-FOLLOWUPS.md` and ADR 061/063.
+`AGENTS.md` and HANDOFF Part 0 still win over this file.
+
+**Marks:** `[note]` = open in the project's own notes. `[found]` = found in the code on 22 Dec, not in the notes as
+an open task. `[ASK]` = stop until the author answers. File and line hints are from 084a79d; check them first.
+
+## Starting prompt
+
+> Read `AGENTS.md`, HANDOFF Part 0, the first section of `docs/NEXT-SESSION.md`, and `docs/PLAN-OPEN-NOTES.md`.
+> Ask me the questions in section 1 of the plan that block Phases 0–3, all in one go. Then work through the plan in
+> order, one PR per step. Tick each step in the plan when its PR is merged. Stop at the end of each phase and tell me
+> in simple English what changed and what I should try.
+
+## Rules for every step
+
+1. One step = one branch = one PR, under about 400 changed lines. Split a step if it grows.
+2. Read the named ADR and code before editing. If the item is already done, tick it, say so, and move on.
+3. Bugs start with a failing test. New features need an ADR (next free number: **064**; 051–053 and 062 are reserved),
+   a help page, a tour step and a What's new entry (HANDOFF Part 16.4).
+4. `npm run check` green before every push; full `npm run e2e` if UI or tours changed. Merge only with all three CI checks green.
+5. **Never** touch `C:\Users\timlu\Documents\Novels` or the "TBD" novel. Use temp profiles and copies of the sample novel.
+6. **Never print text from the author's books into the session.** Counts and titles only.
+7. Ask before installing, downloading a model, changing the folder format or a safety gate, or releasing.
+8. Update the "Now" section of `docs/NEXT-SESSION.md` in each PR. Replace old text; do not add another "Now".
+
+**Baseline on 22 Dec:** `npm run check` passes on Linux: 863 unit tests, 0 lint errors (28 warnings), types clean,
+start-up JS 305 of 600 kB. CI on PR #156 is green (Ubuntu, Windows, E2E). No open issues or PRs.
+
+---
+
+## 1. Questions for the author
+
+**Answered on 22 Dec 2026** (these win over the "Suggested default" column):
+
+| # | Answer |
+|---|---|
+| D1 | Order is right, but **Studio comes last**: Phase 5 starts when everything else is done, with no separate go-ahead. Steps that need Studio (6.3 items 27–28, 6.4) come after it. |
+| D2 | Inkwright's own app folder, never synced; deleted after each good save. |
+| D3 | Wait for Claude and keep all progress. The local director is offered as a setting and a button. |
+| D4 | Yes: existing novels and "Edit blueprint", with a diff the author approves. |
+| D5 | Yes, only if a before/after comparison shows nothing is lost. |
+| D6 | Keep the token budgets. Daily local model for planning: `qwen3:14b` (context size not asked yet). |
+| D8 | An invented LitRPG. |
+| 0.3 | Yes, delete the merged branches. |
+
+Still open: D7 (blocks nothing), D9 and D10 (before Phase 4), D11 (before Phase 5), D12 (before Phase 6).
+
+Ask the first group before Phase 0. Ask the others only when their phase starts.
+
+| # | Question | Blocks | Suggested default |
+|---|---|---|---|
+| D1 | Is this phase order right? Studio comes last. | all | yes |
+| D2 | Where should unsaved text be kept for crash recovery? | 1.1 | Inkwright's own app folder, not the novel folder; deleted after each save |
+| D3 | When Claude's limit is hit overnight: wait, or continue with the local director? | 1.3 | wait; offer the local director as a setting |
+| D4 | Wizard Q5: may existing novels use Story Setup, or "Edit blueprint" after planning has started? | 3.4 | yes, with a diff you approve |
+| D5 | Wizard Q7: send the planner only the chosen genre modules? | 3.4 | yes, if a before/after comparison shows nothing lost |
+| D6 | Wizard Q8: are the token budgets fine, and which local model and context size do you use daily? | 3.4 | keep budgets |
+| D7 | Wizard Q9: German labels in the app later? | none | not now |
+| D8 | Wizard Q12: which planned novel should be the test Blueprint? | 3.4 | an invented LitRPG one |
+| D9 | Builders Q10: which Story Bible headings win, today's numbered template or the new names? | Phase 4, M14b | today's numbered template (Margin checks it) |
+| D10 | How fast should a chimera's integration rise? | Phase 4, step 4.3 | set by hand per chapter |
+| D11 | Do you own Character Creator 5, Maya or ZBrush? Which races must look right first? | Phase 5 | Blender only; the list in HANDOFF-BUILDERS Part E |
+| D12 | Universe: scale of the first novel, and true or compressed distances? | Phase 6 | one star system; compressed, with a switch |
+
+---
+
+## Phase 0: Clean up the notes
+
+Do this first: the old notes can send a new session the wrong way.
+
+- [ ] **0.1 Shorten `NEXT-SESSION.md`** `[found]`. It is 67 kB with several "Now" sections, and it **ends with a
+  "Prompt for the next chat" that says to start M4**, finished on 6 Dec.
+  - Move finished work, unchanged, to `docs/archive/SESSIONS-2026-12.md`.
+  - Keep: current state, next step, open items (link here), standing approvals, this PC's setup, traps, the author's to-do list.
+  - *Done when:* it is under 12 kB, has one "Now" and one current prompt, and no open item or trap was lost.
+- [ ] **0.2 Correct outdated statements** `[found]`.
+  - Margin PR #1 is **merged** (12 Dec). `MARGIN-FOLLOWUPS.md` and NEXT-SESSION say it is not.
+  - HANDOFF's header still says v0.2.0, no CI, node:test. Mark Part 1's bugs as fixed or open after checking each one.
+  - HANDOFF-BUILDERS: mark M12, M13 items 4–5, and M15 items 12–15 and 14b as done; mark E-C2 and E-C3 as answered (17 Dec).
+  - AGENTS.md: add `electron/builders`, `library`, `studio`, `voice`, `comfy` and `studio/` to the map.
+- [ ] **0.3 Old branches** `[found]`. All 105 other remote branches are merged into `main`. `[ASK]` before deleting them.
+
+## Phase 1: Protect the author's work
+
+- [ ] **1.1 Do not lose the last words typed** `[found]`, and the crash buffer from HANDOFF Part 13 #1 `[note]`.
+  - *Now:* `src/views/Write.jsx` saves 1.2 s after the last key. Nothing in `src/` or `electron/` listens for the window
+    closing to save first, and a comment in `main.cjs` (near `render-process-gone`) says unsaved text is lost in a crash.
+    This comes from reading the code; **reproduce it first**.
+  - *Tests first (E2E):* (a) type and close the window at once; (b) type and kill the renderer; (c) type and quit through
+    the update path. The text must be there, or be offered, on the next start.
+  - *Build:* on close, main holds the window, asks the renderer to flush, and closes when it answers or after a short
+    timeout. Between saves, keep a small recovery copy (chapter, base hash, text) at the place from D2, written through
+    `electron/storage/`. On opening the chapter, offer it only if it differs from the file. Clear it after a good save.
+  - *Careful:* use the existing conflict flow if the file changed meanwhile. Never overwrite silently or log the text.
+- [ ] **1.2 Age check when agent text is accepted** `[note]`. `agentReview.decide` writes accepted text without the
+  minor-protection check; only the export check catches it later.
+  - Read ADR 005 and ADR 033. Run the gate on the proposed text before `novel.write`, for one change and for "Accept all".
+  - Fail closed, no override; the change stays pending with a plain sentence. Keep the export check.
+  - *Tests:* blocked text is not written; helper missing means blocked where ADR 005 requires the helper; ordinary text passes.
+- [ ] **1.3 Pause at Claude's usage limit** `[note]` (HANDOFF Part 13 #6).
+  - *Now:* the limit is only a text message (`friendly()` in `providers/claude.cjs`). The overnight run counts it as a
+    failure, retries after 15 s, and gives up after three.
+  - Give the error a code. Overnight and other long jobs switch to "waiting for Claude", keep their checkpoint, do not
+    count a failure, and try again at the reset time if the CLI reports one, otherwise at long intervals.
+  - Show the wait in the job dock, with "Continue with the local director" (ADR 037) and "Stop".
+  - *Tests:* fake Claude hits the limit mid-chapter; nothing is lost; the run continues; survives an app restart.
+- [ ] **1.4 Dependencies** `[found]`.
+  - Electron 45.6.1 → newest 45.x (45.8.2 on 22 Dec). Read the release notes; keep the exact pin; run the full E2E.
+  - `npm audit`: 5 high and 6 moderate, all high ones in build tools (`tar`, `plist`). The app itself has 2 moderate
+    (`semver` inside `electron-updater`). **Do not use `npm audit fix --force`**: it would downgrade the updater.
+  - Add weekly Renovate with a 3-day minimum age (decided in HANDOFF 0.3, missing in the repo). The author must install the Renovate app.
+- [ ] **1.5 Harden the window** `[note]`. Two PRs.
+  - (a) Accept IPC calls only from the main window's own frame (`ipcMain.handle('call')` ignores the sender today), and
+    check the input of calls that take paths or write files.
+  - (b) Serve the app from `app://` instead of `file:`, tighten the CSP, set Electron Fuses. Test images, covers, PDF
+    export, the feedback browser and a packaged build: these depend on `file:` today.
+- [ ] **1.6 Test an update for real** `[note]`. Neither 1.6.0 nor 1.7.0 was tested as an installer over the older version.
+  - Automated: open fixtures of older `.margin` folders with the current code; nothing lost, backup made.
+  - By hand, `[ASK]`: in Windows Sandbox install the previous version, create a novel, install the new one, check it, uninstall.
+
+*Stop: report, and offer release 1.7.1 (author's yes needed).*
+
+## Phase 2: Settle what actually improves the prose
+
+ADR 063 measured no reliable gain from passages, notes or labels, and found the local judges unreliable. The author is the judge that is missing.
+
+- [ ] **2.1 Blind comparison for the author** `[note]`. Three open questions need the same tool: ideas with and without
+  notes; Fresh against Classic word choice (ADR 044); weighting of filler words.
+  - Extend the bake-off (`electron/core/bakeoff.cjs`, ADR 012); do not build a second one. Same scene card and seed,
+    random sides, "no difference" allowed, settings hidden until the end.
+  - Results stay on the PC: counts, not prose, in any report. Show how sure the result is; few answers prove nothing.
+- [ ] **2.2 Prepare and run the comparisons** `[ASK]` (GPU time, about 20 pairs each to read).
+- [ ] **2.3 Filler words in passage search** `[note]`. In `electron/library/pick.cjs`, words such as "first" and "whether"
+  count as much as "lighthouse".
+  - Rarity weights showed no gain, so do not add them again without a win in 2.1. Extending the `STOP` list with plainly
+    empty words is fine; test that telling words stay.
+- [ ] **2.4 Act on the results.** Write them into ADR 044 and 063. Set defaults to match; switch off what did not help.
+- [ ] **2.5 Live checks never done** `[note]` `[ASK]`.
+  - Outline chat with real Claude and Ollama, on a copy of the sample novel (ADR 054).
+  - Voice Lab: scene labels on a real book, one full training run, pause and resume on the real GPU (ADR 060).
+  - Ask what still feels "weird" about overnight runs.
+
+## Phase 3: Finish the small story features
+
+- [ ] **3.1 Outline and cover ideas read the story memory** `[note]`. Pass `memory.view` (ADR 039) to `outline.cjs` and the
+  cover concepts, inside the existing token budgets. Only the Claude-safe version may reach Claude.
+- [ ] **3.2 Stat checks read stat blocks** `[note]`. The arithmetic checks in `continuity.cjs` use the rows from
+  `statblock.parse` (ADR 042). Tests: wrong sum flagged, right sum quiet, unknown layout ignored.
+- [ ] **3.3 Mature-scene setting** `[note]`. Explicit-local stays the default (author, 6 Dec); add fade-to-black. Gates unchanged.
+- [ ] **3.4 Story Setup leftovers** `[note]`, after D4–D6 and D8.
+  - Group the 27 genres on the genre step if the screen needs it (look first).
+  - Per-genre default ending tone (Grimdark: ambiguous).
+  - Q5 and Q7 as answered; the Q12 fixture as an E2E test.
+- [ ] **3.5 Ask before installing ComfyUI custom nodes** `[note]` (HANDOFF Part 13 #12). First check that nothing is installed silently today.
+
+*Stop: report, and offer release 1.8.0.*
+
+## Phase 4: Cast, powers and Story Bible export (no Unreal needed)
+
+M13 items 6–7 waited for choices in Studio (14b). That was finished on 20 Dec, so they can start. Details: HANDOFF-BUILDERS Part D §4.
+
+- [ ] **4.1 Create a character from a description** (M13 item 6): `electron/builders/describe.cjs`, checked patch, each field accepted or rejected.
+- [ ] **4.2 Import the cast** from Story Bible and codex (M13 item 7). Drafts only; the author's codex text wins.
+- [ ] **4.3 Power systems** (M14 items 8–9): editor, then graph view and rule check. `[ASK]` first: it adds
+  `.margin/inkwright/powers/`. Bring in D10 here.
+- [ ] **4.4 Skills** (M14 items 10–11): skill trees with chapter ranges, then recommendations and the "used too early" check.
+- [ ] **4.5 Export to Story Bible** (M14b, `docs/STORY-BIBLE-EXPORT.md`), after D9. Two PRs: export with review per section
+  through the ADR 043 merge; then "To fill" lines, checklist and a brainstorm button per gap. Update the spec's headings to D9 first.
+- [ ] **4.6 Tour and help** for M13–M14b.
+
+*Stop: report, and offer a release.*
+
+## Phase 5: Inkwright Studio (**last: after Phases 6 and 7**, author, 22 Dec)
+
+- [ ] **5.1 Textures of registered models** `[note]`. `import_assets.py` never imports them, and `parts_stage.py` drops the
+  part's colour when an entry lists textures (`mat = None`, two places). Fix the colour loss first, then import textures, then let the form accept them.
+- [ ] **5.2 Whole bodies** `[note]`: `body` and `creature` are imported but never placed on the stage.
+- [ ] **5.3 Test `.glb` import** in Studio `[note]`.
+- [ ] **5.4 Slider changes flow back** `[note]`: Studio offers `poll_changes`; nothing in Inkwright calls it. Same rule as
+  14b: Inkwright checks and saves, Studio never writes novel files.
+- [ ] **5.5 Click body parts on the 3D model** to give them a race `[note]`.
+- [ ] **5.6 Looks** `[note]`, by D11: hair and face shapes; moving flames and extra arms; an animal head instead of a snout; hidden human
+  ears under animal ears; wide-hip waist ring; goat legs. One PR each, checked by render.
+- [ ] **5.7 Rest of M15** `[note]`: item 16 (X-ray, breathing, poses), 17 (three.js viewer), 18 (illustrations), then image-to-3D and
+  CC5 import from 15a. Moving `studio/` to its own repo and passing the sheet folder: `[ASK]` whether still wanted.
+
+## Phase 6: Universe and exports (M16–M18)
+
+Comes before Phase 5, except for the parts that need Studio. Large. Start each milestone with a short plan the author approves, after D12.
+
+- [ ] **6.1 M16** items 19–23: world tree, space views, planet generator, region maps and Azgaar import, population.
+- [ ] **6.2 M17** items 24–26: relationship graph, main character's path, hooks and canon places.
+- [ ] **6.3 M18** items 29–30: offline interactive map, printable maps. Items 27–28 (character files, turntable) need Phase 5.
+- [ ] **6.4 M16a**: the universe in Studio. Needs 6.1 and Phase 5.
+
+## Phase 7: Post-1.0 wish list `[ASK]` which ones
+
+Not started; do not pick one alone. All `[note]`.
+
+- **Books:** chapter pictures in the EPUB, EPUB cover from the Cover studio, picture captions, banners, art brief, hardcover covers.
+- **Editor pictures:** portraits on hover, reference sheets and LoRA training, inpainting, tagging story moments while writing.
+- **AI:** Anthropic API key as an alternative, `usage.jsonl`, editing in the prompt inspector.
+- **Windows:** jump list, drag and drop, typewriter scrolling, GPU panel, crash ring buffer, sidebar badges.
+- Postponed by the author, do not raise: "Start with Windows".
+
+## Separate session: Margin (Mac app, its own repo)
+
+PR #1 is merged; `main` is still 0.7.0. Work in this order; details in `docs/MARGIN-FOLLOWUPS.md`.
+
+- [ ] **M1. Dates with fractions of a second (item 2): first, because notes can be lost.** Still open: `ProjectStore`, `ClaudeWriter`,
+  `RoadmapStore` and `Sync` decode with plain `.iso8601`.
+- [ ] M2. Check whether the planning test (item 1) still fails on `main`; fix the test or the checker.
+- [ ] M3. History labels, lasting lock banner, sync conflict copies (items 3, 4, 6). Keep item 7 as it is.
+- [ ] M4. `[ASK]` one place for deleted chapters (item 5).
+- [ ] M5. Release 0.8.0 after the author has tested on the Mac. The Margin repo is public: ask before pushing.
+
+---
+
+## Only the author can do these
+
+**Soon**
+- [ ] Turn on 2FA for GitHub. Until updates are signed, the account is all that protects automatic updates.
+- [ ] Create the update signing key (ADR 034, `scripts/update-key.mjs`); keep it off the repo. `resources/update-key.pub` does not exist yet.
+- [ ] Press **Forget the deleted chapters…** in your own novel, and work out story, arcs and chapters again (your outline was made under the old 400-chapter limit).
+
+**Before publishing**
+- [ ] Read Royal Road's and Scribble Hub's AI rules yourself; then have `resources/platform-rules.json` updated.
+- [ ] Check KDP Select's terms on sample chapters, and compare cover sizes with KDP's calculator.
+- [ ] Check the licences of the writer models and of Nova Anime XL.
+
+**When you have time**
+- [ ] Pick the Voice Lab tools folder once in the app. Save good outputs as samples with `npm run prose-eval -- --ollama <model> --save`.
+- [ ] SignPath signing. Try Inkwright once with Narrator or NVDA. Decide whether crash reports stay manual (default: yes).
+
+---
+
+## Suggested improvements (not approved; do not build without the author's yes)
+
+1. **Learn from your own reviews.** The draft review already knows which beats you accept or reject. Count this locally per model, setting and
+   "with or without passages". It measures real chapters and costs you no extra time. Goes well after 2.1.
+2. **Ten-chapter drift test.** Draft ten chapters in a row from one fixed plan, then count canon breaks, repeated phrases and lost
+   threads. Today's tests look at beats or single chapters; long serials fail over many. Run by hand before a release.
+3. **Slower releases with a test channel.** 1.6.0 and 1.7.0 came out within an hour, unsigned, and neither was tested as an update. Publish a
+   pre-release first, use it for a few days, then promote it.
+4. **Split `electron/main.cjs`** (2,051 lines) by area, moving code only, one area per PR. Makes 1.5 easier and changes safer.
+5. **Open items as GitHub issues** instead of long notes, with one milestone per phase. Sessions then read one issue, not three handoff files (343 kB).
+6. **Finish one book with the app before Phase 6.** Use it for a real arc, from Story Setup to a Royal Road export, and let what annoys you decide the next phase.
+7. **Series support:** one codex and ledger across several books (HANDOFF Part 3 #20), useful once book two starts.
