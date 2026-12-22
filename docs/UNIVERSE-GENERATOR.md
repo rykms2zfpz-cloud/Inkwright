@@ -98,4 +98,4 @@ frontier zones, gate lanes.
 - Edits survive regeneration.
 - Biome lookup covers every temperature/moisture/elevation combination.
 - Travel check flags an impossible jump in a fixture.
-- Azgaar importer reads three real exports (fixtures) and ignores unknown fields.
+- Azgaar importer reads three real exports (fixtures) and ignores unknown fields. (So far fixtures built after its export code, ADR 081.)

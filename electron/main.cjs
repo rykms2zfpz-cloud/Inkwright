@@ -1605,7 +1605,7 @@ const api = {
       suggested: setupLib()?.byId.get(bp?.universe?.fromTemplate?.id)?.links?.cosmologies?.[0] || '' };
   },
   'world.start': (/** @type {any} */ o) => require('./world/store.cjs').start(need(), { cosmology: String(o?.cosmology), preset: String(o?.preset), world: String(o?.world || '') }, templateLibrary()),
-  'world.add': (/** @type {any} */ o) => { const W = require('./world/store.cjs'), n = need(); const node = W.add(n, { parent: String(o?.parent), scale: String(o?.scale), name: String(o?.name || ''), ...(o?.template ? { template: String(o.template) } : {}) }); return { node, ...W.list(n) }; },
+  'world.add': (/** @type {any} */ o) => { const W = require('./world/store.cjs'), n = need(); const node = W.add(n, { parent: String(o?.parent), scale: String(o?.scale), name: String(o?.name || ''), ...(o?.template ? { template: String(o.template) } : {}), ...(o?.at ? { at: { lat: Number(o.at.lat), lon: Number(o.at.lon), km: Number(o.at.km) } } : {}) }); return { node, ...W.list(n) }; },
   'world.save': (/** @type {any} */ node) => require('./world/store.cjs').save(need(), node, templateLibrary()),
   'world.remove': (/** @type {string} */ id) => { const W = require('./world/store.cjs'), n = need(); W.remove(n, String(id)); return W.list(n); },
   'world.laws': (/** @type {string} */ id) => { const W = require('./world/store.cjs'); return W.lawsAt(W.list(need()).nodes, String(id), templateLibrary()); },
@@ -1627,6 +1627,13 @@ const api = {
     if (!o || o.body || o.type === 'asteroid-belt') throw new Error('This orbit is taken.');
     const made = W.add(n, { parent: id, scale: 'body', name: `${node.name} ${o.name}`, template: o.type, slot });
     return { node: made, ...W.list(n) };
+  },
+  // Region maps (ADR 081): made from the planet, or imported from Azgaar's Fantasy Map Generator
+  'world.region': (/** @type {string} */ id) => require('./world/regions.cjs').view(need(), String(id), templateLibrary()),
+  'world.keepTown': (/** @type {string} */ id, /** @type {number} */ key) => require('./world/regions.cjs').keep(need(), String(id), Number(key), templateLibrary()),
+  'world.import': async (/** @type {string} */ id) => {
+    const n = need(), r = await dialog.showOpenDialog(win, { title: 'A map from Azgaar’s Fantasy Map Generator (JSON, Full)', properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] });
+    return r.canceled ? null : require('./world/regions.cjs').importMap(n, String(id), r.filePaths[0], templateLibrary());
   },
   // One planet from its seed (ADR 079): made in a worker, never stored
   'world.planet': async (/** @type {string} */ id) => {

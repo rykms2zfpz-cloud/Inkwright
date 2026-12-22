@@ -49,7 +49,7 @@ export function raster(p, w, h, disc = false) {
   return out;
 }
 
-const hex = (/** @type {string} */ c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+export const hex = (/** @type {string} */ c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 const ramp = (/** @type {[number, string][]} */ stops) => {
   const s = stops.map(([v, c]) => ({ v, c: hex(c) }));
   return (/** @type {number} */ x) => {
@@ -58,7 +58,7 @@ const ramp = (/** @type {[number, string][]} */ stops) => {
     return lo.c.map((a, k) => a + (hi.c[k] - a) * t);
   };
 };
-const HEIGHT = ramp([[-1, '#0b2447'], [-0.02, '#3b7db3'], [0, '#5f8f4e'], [0.22, '#c2b36a'], [0.5, '#8a6a4a'], [1, '#ffffff']]);
+export const HEIGHT = ramp([[-1, '#0b2447'], [-0.02, '#3b7db3'], [0, '#5f8f4e'], [0.22, '#c2b36a'], [0.5, '#8a6a4a'], [1, '#ffffff']]);
 const WARMTH = ramp([[-45, '#4b2e83'], [-10, '#5fa3d9'], [8, '#e8efd0'], [22, '#f0b04a'], [40, '#a4281c']]);
 const RAIN = ramp([[0, '#d9b36c'], [0.3, '#d8dfa8'], [0.6, '#5fae7a'], [1, '#14506e']]);
 const ENERGY = ramp([[0, '#17151f'], [1, '#3b3560'], [2, '#6d4fb0'], [4, '#c77dff'], [8, '#fff0b3']]);

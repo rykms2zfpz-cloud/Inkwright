@@ -24,6 +24,16 @@ Open a planet or moon and choose **Map**. You see a globe: drag to turn it, scro
 - **Another planet** keeps your settings and makes a different one.
 - The type and the laws count too: a desert world is dry, the tilt of the axis changes the climate near the poles, and ley lines show in the layer **Magic**.
 
+## Map of a region
+Click a spot on a planet's map and choose **Make a map of the region here**. You see that part of the planet closer, with rivers, roads and towns.
+
+- Click a town to see how large it is. **Keep this town** makes it yours, with a name and notes you can change.
+- **Width** shows more or less land around the same spot. **Another map** makes other hills, coasts and towns there.
+- A region you add under **About** gets a spot where people can live.
+
+### Import a map from Azgaar's generator
+Do you have a map from Azgaar's Fantasy Map Generator? Export it there as **JSON**, **Full**. Then open a planet or plane here, go to **About** and choose **Import a map from Azgaar’s Fantasy Map Generator…** The land, rivers, roads, towns and states come over.
+
 ## Star systems and galaxies
 - **Orbits** of a star system shows its planets. Yours stand where they fit; the others are ideas from the seed. **Keep this planet** makes one yours.
 - Distances and sizes are shortened so that you see everything. Tick **Real distances and sizes** to see how empty space is.

@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'node:module';
 import { launch, tempNovel } from './app.mjs';
+import { azgaarMap } from '../azgaarFixture.mjs';
 
 const AXE = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const axe = async page => {
@@ -165,5 +166,45 @@ test('from the planes into a star system, a planet and back out; keep a suggeste
     await axe(page);
     await view.locator('.star-name', { hasText: 'Far Lamp' }).click();
     await expect(view.locator('.orbits li').first()).toBeVisible();
+  } finally { await app.close(); }
+});
+
+test('a region cut from the globe: the map, a kept town, another width; and a map imported from Azgaar’s generator (ADR 081)', async () => {
+  const dir = tempNovel(), folder = path.join(dir, '.margin', 'inkwright', 'world'), file = path.join(dir, 'vellmere.json');
+  fs.writeFileSync(file, JSON.stringify(azgaarMap()));
+  const { app, page } = await launch({ novel: dir, width: 1500, height: 1250 });
+  try {
+    const nav = page.locator('.nav'), view = page.locator('.world'), tree = view.getByRole('navigation', { name: 'Places' });
+    await page.evaluate(() => /** @type {any} */ (window).inkwright.invoke('world.start', [{ cosmology: 'single-world', preset: 'classic-high-fantasy', world: 'Saltmere' }]));
+    await nav.getByRole('button', { name: 'Universe', exact: true }).click();
+    await tree.getByRole('button', { name: 'Saltmere', exact: true }).click();
+    await view.getByRole('tab', { name: 'Map' }).click();
+    const cut = view.getByRole('button', { name: 'Make a map of the region here' });
+    await expect(cut).toBeDisabled();
+    const where = view.locator('.planet [role=status]');
+    for (const [x, y] of [[280, 280], [280, 200], [200, 280], [360, 280], [280, 360], [200, 200], [360, 200], [420, 300], [140, 300]]) { await view.getByRole('img', { name: /^Globe of Saltmere/ }).click({ position: { x, y } }); if (!/ocean|sea|ice/i.test(await where.innerText())) break; }   // on land
+    await expect(where).not.toContainText(/ocean|sea/i);
+    await cut.click();
+    const map = view.getByRole('img', { name: /^Map of Region of Saltmere, 1,200 km wide/ });
+    await expect(map).toBeVisible();
+    await page.screenshot({ path: 'test-results/world-region.png' });
+    await axe(page);
+    await view.locator('.region .orbits button').first().click();
+    await view.getByRole('button', { name: 'Keep this town' }).click();
+    await expect(view.getByRole('button', { name: /^Open / }).last()).toBeVisible();
+    expect(fs.readdirSync(folder).filter(f => f.endsWith('.json')).some(f => JSON.parse(fs.readFileSync(path.join(folder, f), 'utf8')).scale === 'settlement')).toBe(true);
+    await view.locator('label', { hasText: /^Width/ }).locator('select').selectOption('600');
+    await expect(view.getByRole('img', { name: /^Map of Region of Saltmere, 600 km wide/ })).toBeVisible();
+
+    await tree.getByRole('button', { name: 'Saltmere', exact: true }).click();
+    await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, file);
+    await view.getByRole('button', { name: /^Import a map from Azgaar/ }).click();
+    await expect(view.getByRole('img', { name: /^Map of Vellmere, .* with 3 towns: Vellmark/ })).toBeVisible();
+    await expect(view.locator('.region')).toContainText('Kingdom of Vell');
+    await page.screenshot({ path: 'test-results/world-import.png' });
+    await axe(page);
+    await view.locator('.region').getByRole('button', { name: 'Dry Ostra' }).click();
+    await expect(view.locator('.region [role=status]')).toContainText('Town, capital of Ostran Republic, about 4,200 people, with a harbour.');
+    expect(fs.existsSync(path.join(folder, 'maps', 'vellmere.json'))).toBe(true);
   } finally { await app.close(); }
 });
