@@ -59,6 +59,7 @@ function candidates() {
 function find() {
   const custom = settings.get().claudePath;
   if (custom && fs.existsSync(custom)) return custom;
+  if (process.env.INKWRIGHT_E2E) return null;   // tests in the real app never start the Claude of this PC; they bring a fake one
   const found = candidates();
   const desktop = newest(found.filter(p => /claude-code/i.test(p)));
   if (desktop) return desktop;

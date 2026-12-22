@@ -389,3 +389,81 @@ test('story setup: genres by group with the size question in view; Grimdark ends
     await expect.poll(() => [saved().endingTone, saved().endingBy]).toEqual(['tragic', 'author']);
   } finally { await app.close(); }
 });
+
+// ADR 070, with the invented LitRPG of the plan's D8: a whole Blueprint from the review to the Story Bible, then edited.
+const LITRPG = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'test/fixtures/litrpg-blueprint.json'), 'utf8'));
+function litrpgNovel() {
+  const dir = emptyNovel();
+  fs.mkdirSync(path.join(dir, '.margin', 'inkwright'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.margin', 'inkwright', 'blueprint.json'), JSON.stringify(LITRPG));
+  return dir;
+}
+
+test('an invented LitRPG: start planning from its setup, edit the setup, approve some changes and leave one', async () => {
+  const novel = litrpgNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  const read = (/** @type {string} */ f) => JSON.parse(fs.readFileSync(path.join(novel, '.margin', f), 'utf8'));
+  const sheet = page.getByRole('dialog', { name: 'Story setup' });
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Resume story setup' }).click();
+    await expect(sheet.locator('.setup-review dl')).toContainText('The First Wick → Lamplighter Row → The Brass Tournament → Three Lit Worlds');
+    await expect(sheet.locator('.setup-warnings')).not.toContainText('Must fix');
+    await sheet.getByRole('button', { name: 'Start planning' }).click();
+    await expect(sheet).toBeHidden();
+    const setup = read('setup.json');
+    expect(setup.lists.arcs.map((/** @type {any} */ a) => a.name)).toEqual(LITRPG.arcs.map((/** @type {any} */ a) => a.name));
+    expect(setup.lists.tiers).toHaveLength(8);
+    expect(setup.spark).toContain('Wren keeps the lamps');
+
+    await page.getByRole('button', { name: 'Edit story setup' }).click();
+    await expect(sheet.getByText('No field of your plan changes.')).toBeVisible();
+    await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Genre and size/ }).click();
+    await sheet.getByRole('checkbox', { name: /^\d? ?Tower climbing/ }).click();
+    await sheet.getByRole('radio', { name: /Mega-serial/ }).click();
+    // closed halfway: the plan and the setup in use are as before, and the edit waits
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect.poll(() => read('inkwright/blueprint-draft.json').genres.length).toBe(1);
+    expect(read('inkwright/blueprint.json').genres).toHaveLength(2);
+    expect(read('setup.json').values['core.genre']).toBe('LitRPG, with Tower climbing');
+
+    await page.getByRole('button', { name: 'Edit story setup' }).click();
+    await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Review/ }).click();
+    const changes = sheet.getByRole('region', { name: 'Changes to your plan' });
+    await expect(changes).toContainText('LitRPG, Tower climbing → LitRPG');
+    await expect(changes.getByRole('checkbox', { name: /^Genre/ })).toBeChecked();
+    await changes.getByRole('checkbox', { name: /^Planned volumes|^Volumes/ }).uncheck();
+    await page.evaluate(() => document.documentElement.classList.remove('mica'));
+    await page.evaluate(AXE);
+    expect(await page.evaluate(() => window.axe.run('.setup-changes', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }).then(r => r.violations.map(v => `${v.id}: ${v.nodes[0]?.target} ${v.nodes[0]?.failureSummary}`)))).toEqual([]);
+    await page.screenshot({ path: 'test-results/story-setup-changes.png' });
+    await changes.getByRole('button', { name: /^Apply/ }).click();
+    await expect(sheet).toBeHidden();
+    const after = read('setup.json');
+    expect(after.values['core.genre']).toBe('LitRPG');
+    expect(after.values['plan.volumes']).toBe('9');
+    expect(after.values['plan.length']).toMatch(/^Mega-serial/);
+    expect(read('inkwright/blueprint.json')).toMatchObject({ status: 'applied', length: { tier: 'length.mega' } });
+    expect(fs.readFileSync(path.join(novel, 'Story Bible.md'), 'utf8')).not.toContain('Tower climbing');
+  } finally { await app.close(); }
+});
+
+test('a novel with chapters can choose the setup first; its own documents stay as they are', async () => {
+  const novel = litrpgNovel();
+  fs.writeFileSync(path.join(novel, 'Chapters', 'Chapter 001 - Wick.md'), '# Wick\n\nWren trimmed the lamp.');
+  fs.writeFileSync(path.join(novel, 'Story Bible.md'), '# My own bible\n');
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Read my novel and start planning' })).toBeVisible();
+    await page.getByRole('button', { name: 'Resume story setup' }).click();
+    await page.getByRole('dialog', { name: 'Story setup' }).getByRole('button', { name: 'Start planning' }).click();
+    const file = path.join(novel, '.margin', 'setup.json');
+    await expect.poll(() => fs.existsSync(file) && JSON.parse(fs.readFileSync(file, 'utf8')).lastMessage || '').toContain('STORY BLUEPRINT');
+    const s = JSON.parse(fs.readFileSync(file, 'utf8'));
+    expect(s.lastMessage).toMatch(/^\[ADOPT\][\s\S]*they win: correct the field and flag it/);
+    expect(s.values['core.genre']).toBe('LitRPG, with Tower climbing');
+    expect(fs.readFileSync(path.join(novel, 'Story Bible.md'), 'utf8')).toBe('# My own bible\n');
+  } finally { await app.close(); }
+});

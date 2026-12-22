@@ -39,9 +39,9 @@ export function Warnings({ warnings, byId, onDismiss, onFix }) {
 
 /**
  * The last step: what was chosen, and an optional idea for the planner. "Start planning" is the only submit.
- * @param {{ bp: any, byId: Map<string, any>, onSpark: (text: string) => void, onChange: (bp: any) => void, onStart: () => void, onRestore: () => void, busy?: boolean }} props
+ * @param {{ bp: any, byId: Map<string, any>, onSpark: (text: string) => void, onChange: (bp: any) => void, onStart: () => void, onRestore: () => void, busy?: boolean, changes?: any }} props `changes`: when editing, shown in place of the idea and Start planning
  */
-export default function SetupReview({ bp, byId, onSpark, onChange, onStart, onRestore, busy }) {
+export default function SetupReview({ bp, byId, onSpark, onChange, onStart, onRestore, busy, changes = null }) {
   const rows = summary(bp, byId);
   return (
     <div className="setup-review">
@@ -54,9 +54,9 @@ export default function SetupReview({ bp, byId, onSpark, onChange, onStart, onRe
           {ENDINGS.map(([k, title]) => <option key={k} value={k}>{title}</option>)}
         </select>
       </label>
-      <label>Your idea (optional)<textarea rows={5} value={bp.spark} onChange={e => onSpark(e.target.value)} /></label>
+      {!changes && <label>Your idea (optional)<textarea rows={5} value={bp.spark} onChange={e => onSpark(e.target.value)} /></label>}
       <AiSees bp={bp} />
-      <button className="primary" disabled={busy} onClick={onStart}>Start planning</button>
+      {changes || <button className="primary" disabled={busy} onClick={onStart}>Start planning</button>}
     </div>
   );
 }

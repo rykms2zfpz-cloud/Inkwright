@@ -24,11 +24,11 @@ function fresh(lib) {
 /**
  * The novel's Blueprint, or null when there is none. `problem` is a sentence for the author when the file could not
  * be used; the file itself is never deleted.
- * @param {any} novel @returns {{ blueprint: any, problem: string | null }}
+ * @param {any} novel @param {string} [file] another place, for the draft of an edit (ADR 070) @returns {{ blueprint: any, problem: string | null }}
  */
-function load(novel) {
+function load(novel, file = FILE) {
   let damaged = false;
-  const raw = novel.load(FILE, null, () => { damaged = true; return null; });
+  const raw = novel.load(file, null, () => { damaged = true; return null; });
   if (damaged) return { blueprint: null, problem: 'Your story setup file was damaged and no good backup was found. It was moved aside next to it (blueprint.json.corrupt-…) and nothing was deleted. You can start the setup again.' };
   if (raw == null) return { blueprint: null, problem: null };
   const r = Blueprint.safeParse(raw);
@@ -40,15 +40,15 @@ function load(novel) {
 
 /**
  * Validates and stores the Blueprint; returns what was stored.
- * @param {any} novel @param {any} bp @param {{ hash: string }} lib
+ * @param {any} novel @param {any} bp @param {{ hash: string }} lib @param {string} [file]
  */
-function save(novel, bp, lib) {
+function save(novel, bp, lib, file = FILE) {
   const r = Blueprint.safeParse({ ...bp, schemaVersion: SCHEMA_VERSION, libraryHash: lib.hash, updatedAt: now() });
   if (!r.success) {
     const i = r.error.issues[0];
     throw Object.assign(new Error(`The story setup could not be saved: ${i?.path.join('.') || 'the setup'} is not valid (${i?.message}).`), { code: 'BLUEPRINT_INVALID' });
   }
-  novel.store(FILE, r.data);
+  novel.store(file, r.data);
   return r.data;
 }
 

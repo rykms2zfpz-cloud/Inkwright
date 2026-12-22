@@ -1,0 +1,169 @@
+{
+ "schemaVersion": 1,
+ "libraryHash": "fixture",
+ "status": "draft",
+ "step": "step.review",
+ "updatedAt": "2026-12-22T00:00:00Z",
+ "genres": [
+  {
+   "fromTemplate": {
+    "id": "genre.litrpg",
+    "version": 1
+   },
+   "role": "primary"
+  },
+  {
+   "fromTemplate": {
+    "id": "genre.tower",
+    "version": 1
+   },
+   "role": "secondary"
+  }
+ ],
+ "picks": [
+  {
+   "step": "step.system",
+   "items": [
+    {
+     "fromTemplate": {
+      "id": "system.integrated-multiverse",
+      "version": 1
+     },
+     "values": [
+      {
+       "key": "crunch",
+       "value": "crunchy"
+      },
+      {
+       "key": "modules",
+       "value": "status screen, level-up notification"
+      }
+     ],
+     "mode": "chosen"
+    }
+   ]
+  }
+ ],
+ "ladder": {
+  "fromTemplate": {
+   "id": "ladder.grade-bands",
+   "version": 1
+  },
+  "tiers": [
+   {
+    "name": "F",
+    "sub": []
+   },
+   {
+    "name": "E",
+    "sub": []
+   },
+   {
+    "name": "D",
+    "sub": []
+   },
+   {
+    "name": "C",
+    "sub": []
+   },
+   {
+    "name": "B",
+    "sub": []
+   },
+   {
+    "name": "A",
+    "sub": []
+   },
+   {
+    "name": "S",
+    "sub": []
+   },
+   {
+    "name": "Godhood",
+    "sub": []
+   }
+  ],
+  "cap": "hard",
+  "costs": "Each grade costs one memory, chosen by the lamp."
+ },
+ "structure": {
+  "id": "structure.serial-engine",
+  "version": 1
+ },
+ "arcs": [
+  {
+   "uid": "arc.tutorial-1",
+   "fromTemplate": {
+    "id": "arc.tutorial",
+    "version": 1
+   },
+   "name": "The First Wick",
+   "words": 200000,
+   "note": "Wren learns that the lamps are the floors."
+  },
+  {
+   "uid": "arc.town-building-1",
+   "fromTemplate": {
+    "id": "arc.town-building",
+    "version": 3
+   },
+   "name": "Lamplighter Row",
+   "words": 250000,
+   "note": ""
+  },
+  {
+   "uid": "arc.tournament-1",
+   "fromTemplate": {
+    "id": "arc.tournament",
+    "version": 2
+   },
+   "name": "The Brass Tournament",
+   "words": 120000,
+   "note": ""
+  },
+  {
+   "uid": "arc.multiverse-1",
+   "fromTemplate": {
+    "id": "arc.multiverse",
+    "version": 1
+   },
+   "name": "Three Lit Worlds",
+   "words": 300000,
+   "note": ""
+  }
+ ],
+ "universe": {
+  "fromTemplate": {
+   "id": "universe.multiverse",
+   "version": 1
+  },
+  "worlds": 3,
+  "regions": 4,
+  "floors": 0,
+  "note": ""
+ },
+ "length": {
+  "words": 2000000,
+  "chapterWords": 2600,
+  "volumes": 9,
+  "tier": "length.serial"
+ },
+ "pov": 1,
+ "cast": {
+  "ages": "adult"
+ },
+ "romance": {
+  "heat": 0,
+  "promise": "none"
+ },
+ "endingTone": "bittersweet",
+ "people": [],
+ "tropes": [],
+ "unresolved": [
+  "step.people"
+ ],
+ "dismissed": [],
+ "spark": "Wren keeps the lamps of a tower that grows one floor every night. When the System arrives, each lamp turns out to be a level.",
+ "filled": [],
+ "endingBy": "author"
+}
