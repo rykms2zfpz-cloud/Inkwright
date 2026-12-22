@@ -16,3 +16,11 @@ chapter range, ADR 055), but nothing filled it. The author approved the `powers/
    system have no rank there. The author can give them one by changing the skill.
 4. **Who has it stands on the sheet**, saved with the sheet. The range means the first and last chapter in which the character has the
    skill. A skill someone has can't be deleted.
+5. **Suggestions: the app decides what is possible, the AI only chooses.** `skillAdvice.cjs` filters by rank, stats, traits, affinities and
+   the skills needed first; at most 70 go to the AI, which returns up to 8 with why, when and risk. Any other id is dropped. An unset rank
+   stops the question; unset affinities don't restrict. If the author's free text (role, arcs, rules) is sexual, it is left out of the question.
+6. **Clash warnings** (rank, missing or later prerequisite, opposed affinities) come from the data while the author edits. Whether a skill
+   strains a handicap or a power-system rule is a judgement, so that is the "risk" on a suggestion, not a warning.
+7. **"Used too early"** is one more check without AI in `continuity.cjs`, and a warning, never an error: the skill's exact name in a paragraph
+   with its owner (the main character need not be named), outside its chapters. Sentences about wanting, learning, remembering or lacking it
+   are left alone, and so is a one-word name at the start of a sentence. It misses some uses rather than crying wolf.

@@ -1589,7 +1589,6 @@ const api = {
     job.result = await require('./builders/describe.cjs').describe(o.sheet, o.text, templateLibrary(), { by: via, ask, signal: job.signal });
     job.setStage('The description is sorted into the sheet. Take what you want.');
   }).snapshot(),
-  // "Import cast" (ADR 073): who the novel knows without a sheet, and draft sheets for those picked
   // The novel's power system (M14, ADR 074)
   'powers.state': () => {
     const P = require('./builders/powers.cjs'), n = need();
@@ -1601,6 +1600,15 @@ const api = {
   'skills.library': () => require('./builders/skills.cjs').library(need(), templateLibrary()),
   'skills.save': (/** @type {any} */ skill) => require('./builders/skills.cjs').save(need(), skill, templateLibrary()),
   'skills.remove': (/** @type {string} */ id) => require('./builders/skills.cjs').remove(need(), String(id), templateLibrary()),
+  'skills.suggest': (/** @type {{ sheet: any, by: string }} */ o) => jobs.start('skills', async job => {
+    const n = need(), via = o.by === 'claude' ? 'claude' : 'local';
+    job.setStage(`${via === 'claude' ? 'Claude' : o.by} is choosing among the skills that fit`);
+    const ask = async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: q.purpose }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.7, maxTokens: 2500,
+      signal: q.signal, onStage: m => job.setStage(m), via, ...(via === 'local' ? { model: o.by } : {}) })).value;
+    job.result = await require('./builders/skillAdvice.cjs').suggest(n, o.sheet, templateLibrary(), { by: via, ask, signal: job.signal });
+    job.setStage('Skills suggested. Plan the ones you like.');
+  }).snapshot(),
+  // "Import cast" (ADR 073): who the novel knows without a sheet, and draft sheets for those picked
   'cast.known': () => require('./builders/importCast.cjs').known(need(), templateLibrary()),
   'cast.import': (/** @type {any[]} */ picks) => require('./builders/importCast.cjs').make(need(), (Array.isArray(picks) ? picks : []).map(p => ({ name: String(p?.name), ...(p?.race ? { race: String(p.race) } : {}) })), templateLibrary()).length,
   'cast.newId': (/** @type {string} */ name) => require('./builders/sheets.cjs').newId(need(), name),

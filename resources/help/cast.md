@@ -11,6 +11,7 @@ Press **New character**, type the name and press Enter. Fill in the tabs, then *
 - **Look**: a description of what others see, and the outfit. The base layer is always worn and can't be taken off.
 - **Anatomy**: the skeleton. Organs and mana channels come with the chimera editor.
 - **Skills**: what this character can do. Pick ready-made skills of your [power system](powers.md), or make your own; an own skill, or a change to a ready-made one, counts for the whole novel. For each you set whether it is known, being learned, planned, locked or lost, and the first and last chapter in which the character has it. Empty means from the start, and with no end. **Tree** shows which skill leads to which, and **Timeline** shows them chapter by chapter against the arcs of your [story outline](outline.md).
+  Set the character's rank and affinities, and Inkwright warns when a skill needs a higher rank or a skill they lack, or when two use opposed affinities. **Suggest skills…** lets Claude or your local model pick up to eight, only from skills the character could learn now, each with why, when and what it risks. After each chapter, the Continuity box says when someone seems to use a skill they don't have yet.
 - **Stats**, **Traits & handicaps**, **Relations** (to other saved characters, −5 to 5) and **Notes**.
 
 ## Import cast

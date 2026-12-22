@@ -840,6 +840,8 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .strip > div { position: relative; height: 18px; background: var(--bg); border-radius: 4px; overflow: hidden; } .strip i { position: absolute; inset: 0 auto 0 0; background: var(--panel2); } .strip b { position: absolute; top: 4px; bottom: 4px; min-width: 4px; border-radius: 3px; background: var(--accent); }
 .strip b.s-planned, .strip b.s-locked, .strip b.s-learning { background: repeating-linear-gradient(135deg, var(--accent) 0 4px, transparent 4px 8px); } .strip b.s-lost { background: var(--muted); }
 .strip.arcs > div { height: 24px; background: none; } .strip.arcs > div span { position: absolute; top: 0; bottom: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; padding: 0 4px; border-left: 2px solid var(--line); }
+.skill-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; } .skill-cards .setup-card { cursor: default; } .skill-cards button { align-self: flex-start; } .skill-cards .tag { margin-left: 0; align-self: flex-start; }
+.skill-place { gap: 16px; align-items: start; margin-bottom: 10px; } .skill-place label { display: grid; gap: 4px; }
 .skill-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; max-height: 420px; overflow: auto; margin: 8px 0; }
 .skill-pick button { text-align: left; white-space: normal; display: grid; gap: 2px; align-content: start; padding: 8px 10px; }
 .powers-check { list-style: none; margin: 0; padding: 0; } .powers-check li { gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); align-items: center; } .powers-check .tag { flex: none; margin-left: 0; }
@@ -976,3 +978,4 @@ p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--w
 .references .scene-search input[type="search"] { flex: 1 1 100%; }
 .references .scene-search select { width: auto; flex: 0 1 auto; }
 .references label.block, .references label.block textarea { display: block; width: 100%; }
+.cast-skills section > .row > input.grow { width: auto; min-width: 0; } .cast-skills section > .row > select { width: 240px; flex: none; }

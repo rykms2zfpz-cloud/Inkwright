@@ -53,7 +53,8 @@ At the top of **Write next** you pick once who writes your chapters; **Write cha
 ## Continuity
 **Write next** has a **Continuity** box. After each chapter Inkwright checks the facts it tracks, without any AI:
 numbers that don't add up (gold, levels, stats), values outside your rules, a dead or absent character who acts,
-a name that is almost right ("Firebolt" instead of "Fire Bolt"), and days out of order.
+a name that is almost right ("Firebolt" instead of "Fire Bolt"), days out of order, and a skill a character uses before the chapter in which they get it (or after they lost it), as set in their
+[Cast](cast.md) sheet.
 
 - Changes to the ledger (someone gains a level, loses gold, dies) wait in the box until you **Approve** or **Reject**
   them. Each shows the sentence from the chapter that proves it.
