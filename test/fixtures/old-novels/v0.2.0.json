@@ -1,0 +1,110 @@
+{
+ "version": "v0.2.0",
+ "files": {
+  ".margin/annotations.json": "WwogIHsKICAgICJpZCI6ICJOT1RFLTEiLAogICAgInBhdGgiOiAiQ2hhcHRlcnMvQ2hhcHRlciAwMDEgLSBMb3cgV2F0ZXIubWQiLAogICAgImtpbmQiOiAibm90ZSIsCiAgICAiYW5jaG9yIjogewogICAgICAicXVvdGUiOiAib25lIHNob3J0IiwKICAgICAgInByZWZpeCI6ICIiLAogICAgICAic3VmZml4IjogIiIsCiAgICAgICJoaW50IjogMAogICAgfSwKICAgICJub3RlIjogIldoaWNoIGJlbGw/IiwKICAgICJjcmVhdGVkIjogIjIwMjYtMTItMjJUMjA6MTE6NTkuNzA4WiIsCiAgICAicmVzb2x2ZWQiOiBmYWxzZSwKICAgICJleHBvcnRlZCI6IGZhbHNlCiAgfQpd",
+  ".margin/author-notes.json": "ewogICJiZWZvcmUiOiAiV2VsY29tZSEiLAogICJhZnRlciI6ICJTZWUgeW91IEZyaWRheS4iCn0=",
+  ".margin/book.json": "ewogICJhdXRob3IiOiAiQS4gV3JpdGVyIiwKICAidHJpbSI6ICI2eDkiCn0=",
+  ".margin/chapter-log.json": "WwogIHsKICAgICJudW1iZXIiOiAxLAogICAgInBhdGgiOiAiQ2hhcHRlcnMvQ2hhcHRlciAwMDEgLSBMb3cgV2F0ZXIubWQiLAogICAgInRpdGxlIjogIkxvdyBXYXRlciIsCiAgICAid29yZHMiOiAxOCwKICAgICJwb3YiOiAibWFpbiIsCiAgICAiZW5kaW5nIjogIm15c3RlcnkiLAogICAgImludGVybHVkZSI6IGZhbHNlLAogICAgInN1bW1hcnkiOiAiT3JsYSBmaW5kcyBhIGJlbGwgbWlzc2luZy4iLAogICAgIm5ld05hbWVzIjogWwogICAgICAiT3JsYSIKICAgIF0sCiAgICAicGxhbnRzUGF5b2ZmcyI6IFtdLAogICAgIm9wZW5UaHJlYWRzIjogIiIsCiAgICAiY2Fub25BZGRpdGlvbnMiOiBbXSwKICAgICJpbnRlcmx1ZGVOZXh0IjogZmFsc2UsCiAgICAiZGF0ZSI6ICIyMDI2LTEyLTIyVDIwOjExOjU5LjcwN1oiCiAgfQpd",
+  ".margin/history/Chapters__Chapter 001 - Low Water.md/20261222-211159-675-edit.md": "IyBMb3cgV2F0ZXIKCk9ybGEgY291bnRlZCB0aGUgYmVsbHMuIOKAnEVsZXZlbizigJ0gc2hlIHNhaWQg4oCUIG9uZSBzaG9ydC4K",
+  ".margin/history/Chapters__Chapter 001 - Low Water.md/20261222-211159-681-claude.md": "IyBMb3cgV2F0ZXIKCk9ybGEgY291bnRlZCB0aGUgYmVsbHMuIOKAnEVsZXZlbizigJ0gc2hlIHNhaWQg4oCUIG9uZSBzaG9ydC4KClRoZSB0d2VsZnRoIHJhbmcgZnJvbSB1bmRlciB0aGUgc2VhLgo=",
+  ".margin/history/Chapters__Chapter 002 - The Wet Stairs.md/20261222-211159-687-baseline.md": "IyBVbnRpdGxlZAoKQnJhbSwgNDEsIGNhcnJpZWQgdGhlIGxhbnRlcm4gZG93biB0aGUgd2V0IHN0YWlycy4K",
+  ".margin/history/Chapters__Chapter 002 - The Wet Stairs.md/20261222-211159-691-rename.md": "IyBUaGUgV2V0IFN0YWlycwoKQnJhbSwgNDEsIGNhcnJpZWQgdGhlIGxhbnRlcm4gZG93biB0aGUgd2V0IHN0YWlycy4K",
+  ".margin/history/Chapters__Chapter 002 - Untitled.md/20261222-211159-684-edit.md": "IyBVbnRpdGxlZAoKQnJhbSwgNDEsIGNhcnJpZWQgdGhlIGxhbnRlcm4gZG93biB0aGUgd2V0IHN0YWlycy4K",
+  ".margin/history/Chapters__Chapter 003 - A Bell for Bram.md/20261222-211159-705-edit.md": "IyBBIEJlbGwgZm9yIEJyYW0KCkhlIHRvb2sgdGhlIHJvcGUuIFRoZSBzZWEgbGV0IGdvLgo=",
+  ".margin/history/Chapters__Chapter 003 - Thrown Away.md/20261222-211159-701-edit.md": "IyBUaHJvd24gQXdheQoKVGhpcyBjaGFwdGVyIHdhcyBhIG1pc3Rha2UuCg==",
+  ".margin/history/index.json": "WwogIHsKICAgICJpZCI6ICJGRTY4OTZFMi0yNkUxLTQzREYtODQ0RS00Mjk4N0JCMzQ0RUQiLAogICAgInBhdGgiOiAiQ2hhcHRlcnMvQ2hhcHRlciAwMDEgLSBMb3cgV2F0ZXIubWQiLAogICAgImRhdGUiOiAiMjAyNi0xMi0yMlQyMDoxMTo1OS42NzdaIiwKICAgICJraW5kIjogImVkaXQiLAogICAgInN1bW1hcnkiOiAiRWRpdGVkIGluIElua3dyaWdodCIsCiAgICAiZmlsZSI6ICJDaGFwdGVyc19fQ2hhcHRlciAwMDEgLSBMb3cgV2F0ZXIubWQvMjAyNjEyMjItMjExMTU5LTY3NS1lZGl0Lm1kIiwKICAgICJoYXNoIjogIjZlZmEyY2YwMTFhZWNmYzQyZjI4N2JjY2JmOWY0ZDNhM2VjZjkxOWFmYzFkMThhYTkzNGFkOWU0OWM0ZTEwZWUiLAogICAgIndvcmRzQWRkZWQiOiAxMywKICAgICJ3b3Jkc1JlbW92ZWQiOiAwCiAgfSwKICB7CiAgICAiaWQiOiAiRDg4MkNEQjEtQjgyMS00MTkzLUJBRTMtMDU4RUI4OUY4NEU4IiwKICAgICJwYXRoIjogIkNoYXB0ZXJzL0NoYXB0ZXIgMDAxIC0gTG93IFdhdGVyLm1kIiwKICAgICJkYXRlIjogIjIwMjYtMTItMjJUMjA6MTE6NTkuNjgxWiIsCiAgICAia2luZCI6ICJjbGF1ZGUiLAogICAgInN1bW1hcnkiOiAiV3JpdHRlbiBieSBDbGF1ZGUiLAogICAgImZpbGUiOiAiQ2hhcHRlcnNfX0NoYXB0ZXIgMDAxIC0gTG93IFdhdGVyLm1kLzIwMjYxMjIyLTIxMTE1OS02ODEtY2xhdWRlLm1kIiwKICAgICJoYXNoIjogImRjYTU5N2M4OTMxYzI3MjNhM2JlMmU0ZjQ1OGQ3MzYxN2I2ZTUyMzFiMDJiNzBhODA0OWVjOTAxMDI4ZTU2NGEiLAogICAgIndvcmRzQWRkZWQiOiA3LAogICAgIndvcmRzUmVtb3ZlZCI6IDAKICB9LAogIHsKICAgICJpZCI6ICI4ODkwRUQ2Ny1BMjU5LTQ0QTQtOTVBMi1DOEQyNEYyMjlFQ0YiLAogICAgInBhdGgiOiAiQ2hhcHRlcnMvQ2hhcHRlciAwMDIgLSBUaGUgV2V0IFN0YWlycy5tZCIsCiAgICAiZGF0ZSI6ICIyMDI2LTEyLTIyVDIwOjExOjU5LjY4NFoiLAogICAgImtpbmQiOiAiZWRpdCIsCiAgICAic3VtbWFyeSI6ICJFZGl0ZWQgaW4gSW5rd3JpZ2h0IiwKICAgICJmaWxlIjogIkNoYXB0ZXJzX19DaGFwdGVyIDAwMiAtIFVudGl0bGVkLm1kLzIwMjYxMjIyLTIxMTE1OS02ODQtZWRpdC5tZCIsCiAgICAiaGFzaCI6ICJlMzQ0NWQ2MDU1ZDNkZTA1ZDI2NDE2ZWY2YTU4MWM0NzQ0YjZmZGQxYzk4YTVlOWZmYTc1M2FlZDg1NGU1Yjc5IiwKICAgICJ3b3Jkc0FkZGVkIjogMTEsCiAgICAid29yZHNSZW1vdmVkIjogMAogIH0sCiAgewogICAgImlkIjogIjA0MzQ1RTgwLTU5N0MtNEI1RS1CRENFLUZGMzAwNTU3MjI5MiIsCiAgICAicGF0aCI6ICJDaGFwdGVycy9DaGFwdGVyIDAwMiAtIFRoZSBXZXQgU3RhaXJzLm1kIiwKICAgICJkYXRlIjogIjIwMjYtMTItMjJUMjA6MTE6NTkuNjg4WiIsCiAgICAia2luZCI6ICJiYXNlbGluZSIsCiAgICAic3VtbWFyeSI6ICJGaXJzdCB2ZXJzaW9uIElua3dyaWdodCBzYXciLAogICAgImZpbGUiOiAiQ2hhcHRlcnNfX0NoYXB0ZXIgMDAyIC0gVGhlIFdldCBTdGFpcnMubWQvMjAyNjEyMjItMjExMTU5LTY4Ny1iYXNlbGluZS5tZCIsCiAgICAiaGFzaCI6ICJlMzQ0NWQ2MDU1ZDNkZTA1ZDI2NDE2ZWY2YTU4MWM0NzQ0YjZmZGQxYzk4YTVlOWZmYTc1M2FlZDg1NGU1Yjc5IiwKICAgICJ3b3Jkc0FkZGVkIjogMCwKICAgICJ3b3Jkc1JlbW92ZWQiOiAwCiAgfSwKICB7CiAgICAiaWQiOiAiNjRBMDYwQUUtRjk4Ri00OEE4LTkzNkYtQjdGMDlCQUZDQUJDIiwKICAgICJwYXRoIjogIkNoYXB0ZXJzL0NoYXB0ZXIgMDAyIC0gVGhlIFdldCBTdGFpcnMubWQiLAogICAgImRhdGUiOiAiMjAyNi0xMi0yMlQyMDoxMTo1OS42OTJaIiwKICAgICJraW5kIjogInJlbmFtZSIsCiAgICAic3VtbWFyeSI6ICJSZW5hbWVkIGZyb20g4oCcQ2hhcHRlciAwMDIgLSBVbnRpdGxlZOKAnSIsCiAgICAiZmlsZSI6ICJDaGFwdGVyc19fQ2hhcHRlciAwMDIgLSBUaGUgV2V0IFN0YWlycy5tZC8yMDI2MTIyMi0yMTExNTktNjkxLXJlbmFtZS5tZCIsCiAgICAiaGFzaCI6ICJlYjE1ZWY2MjQ1ZDE1MDI4ZTkwYTYyOWViMWVmNTk1MWU1ZjcwNzVkNzJhNDA0NWIwN2Y5Y2UwMGU1YmM2NjQ0IiwKICAgICJ3b3Jkc0FkZGVkIjogMywKICAgICJ3b3Jkc1JlbW92ZWQiOiAxCiAgfSwKICB7CiAgICAiaWQiOiAiNkJFODUxMTYtOEZDNi00QUY0LTg3QTUtRURGNTFDMUEzOTM3IiwKICAgICJwYXRoIjogIkNoYXB0ZXJzL0NoYXB0ZXIgMDAzIC0gVGhyb3duIEF3YXkubWQiLAogICAgImRhdGUiOiAiMjAyNi0xMi0yMlQyMDoxMTo1OS43MDJaIiwKICAgICJraW5kIjogImVkaXQiLAogICAgInN1bW1hcnkiOiAiRWRpdGVkIGluIElua3dyaWdodCIsCiAgICAiZmlsZSI6ICJDaGFwdGVyc19fQ2hhcHRlciAwMDMgLSBUaHJvd24gQXdheS5tZC8yMDI2MTIyMi0yMTExNTktNzAxLWVkaXQubWQiLAogICAgImhhc2giOiAiZmJjNDMxZTQ5ZGQwOWViODg4YjRhYzdkNjliZGUyN2UzNmJkZjdkZWU4NzI0ZjM4NzRiOTIwN2Y0ODcwOTQ5NCIsCiAgICAid29yZHNBZGRlZCI6IDgsCiAgICAid29yZHNSZW1vdmVkIjogMAogIH0sCiAgewogICAgImlkIjogIjE4RUM1RDMwLTBEREUtNEYxMy1BNjIwLUE1RkQ4NkE0M0ZFMSIsCiAgICAicGF0aCI6ICJDaGFwdGVycy9DaGFwdGVyIDAwMyAtIEEgQmVsbCBmb3IgQnJhbS5tZCIsCiAgICAiZGF0ZSI6ICIyMDI2LTEyLTIyVDIwOjExOjU5LjcwNVoiLAogICAgImtpbmQiOiAiZWRpdCIsCiAgICAic3VtbWFyeSI6ICJFZGl0ZWQgaW4gSW5rd3JpZ2h0IiwKICAgICJmaWxlIjogIkNoYXB0ZXJzX19DaGFwdGVyIDAwMyAtIEEgQmVsbCBmb3IgQnJhbS5tZC8yMDI2MTIyMi0yMTExNTktNzA1LWVkaXQubWQiLAogICAgImhhc2giOiAiYzNhM2M0OTgzMGI5NDc3ZWRjN2JmMDg3ODUzZDc2NTA3ZmJjMDY4ODQwZjA1MDczOWJhYjE4ZmYzYTI0YTE4OSIsCiAgICAid29yZHNBZGRlZCI6IDEzLAogICAgIndvcmRzUmVtb3ZlZCI6IDAKICB9Cl0=",
+  ".margin/ledger.json": "ewogICJjdXJyZW50IjogewogICAgIk9ybGEiOiB7CiAgICAgICJMZXZlbCI6IDMsCiAgICAgICJHb2xkIjogMTIKICAgIH0KICB9LAogICJwZXJDaGFwdGVyIjogWwogICAgewogICAgICAiY2hhcHRlciI6ICJDaCAxIiwKICAgICAgImNoYW5nZXMiOiAiT3JsYSBMZXZlbCArMSIsCiAgICAgICJub3RlIjogIiIKICAgIH0KICBdLAogICJpdGVtcyI6IFsKICAgIHsKICAgICAgIndobyI6ICJCcmFtIiwKICAgICAgIml0ZW0iOiAiQnJhc3MgbGFudGVybiIsCiAgICAgICJub3RlIjogIiIsCiAgICAgICJjaGFwdGVyIjogIkNoIDIiCiAgICB9CiAgXQp9",
+  ".margin/README.md": "IyAubWFyZ2luCgpEYXRhIGZvciBJbmt3cmlnaHQgKFdpbmRvd3MpIGFuZCBNYXJnaW4gKE1hYyk6IHBsYW5uaW5nIHNlc3Npb24sIHJvYWRtYXAsIG5vdGVzLCBoaXN0b3J5LCB2b2ljZSBwcm9maWxlcy4gRXZlcnl0aGluZyBpcyBwbGFpbiBKU09OIG9yIE1hcmtkb3duLiBUaGUgY2hhcHRlcnMgdGhlbXNlbHZlcyBzdGF5IG9yZGluYXJ5IE1hcmtkb3duIGZpbGVzIGluIHRoZSBub3ZlbCBmb2xkZXIuCg==",
+  ".margin/roadmap.json": "ewogICJ2ZXJzaW9uIjogMSwKICAibm9kZXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICJldi1iZWxsIiwKICAgICAgImtpbmQiOiAiZXZlbnQiLAogICAgICAidGl0bGUiOiAiQSBiZWxsIGlzIG1pc3NpbmciLAogICAgICAic3VtbWFyeSI6ICJFbGV2ZW4gaW5zdGVhZCBvZiB0d2VsdmUiLAogICAgICAiY2hhcHRlciI6ICJDaGFwdGVycy9DaGFwdGVyIDAwMSAtIExvdyBXYXRlci5tZCIKICAgIH0sCiAgICB7CiAgICAgICJpZCI6ICJjaC1vcmxhIiwKICAgICAgImtpbmQiOiAiY2hhcmFjdGVyIiwKICAgICAgInRpdGxlIjogIk9ybGEgRmluY2giCiAgICB9CiAgXSwKICAibGlua3MiOiBbCiAgICB7CiAgICAgICJpZCI6ICJsLTEiLAogICAgICAiZnJvbSI6ICJjaC1vcmxhIiwKICAgICAgInRvIjogImV2LWJlbGwiLAogICAgICAia2luZCI6ICJpbnZvbHZlcyIKICAgIH0KICBdLAogICJtYXBwZWQiOiB7fSwKICAiY2hhcHRlcnMiOiB7fSwKICAiY2FyZHMiOiBbCiAgICB7CiAgICAgICJpZCI6ICJjYXJkLTEiLAogICAgICAidGl0bGUiOiAiVGhlIGRpdmUiLAogICAgICAic3lub3BzaXMiOiAiQnJhbSBnb2VzIGRvd24uIgogICAgfQogIF0sCiAgInBsYW4iOiB7fSwKICAiaWdub3JlZCI6IFtdCn0=",
+  ".margin/schedule.json": "ewogICJkYXlzIjogWwogICAgMSwKICAgIDUKICBdLAogICJwZXJEYXkiOiAxLAogICJwb3N0ZWQiOiB7CiAgICAiQ2hhcHRlcnMvQ2hhcHRlciAwMDEgLSBMb3cgV2F0ZXIubWQiOiAiMjAyNi0xMi0yMlQyMDoxMTo1OS43MTRaIgogIH0sCiAgImRhaWx5R29hbCI6IDkwMAp9",
+  ".margin/settings.json": "ewogICJjaGFwdGVyRm9sZGVyIjogIkNoYXB0ZXJzIiwKICAiY2hhcHRlck1pbiI6IDE4MDAsCiAgImNoYXB0ZXJNYXgiOiAyNjAwCn0=",
+  ".margin/setup.json": "ewogICJ0aXRsZSI6ICJUaGUgU2FsdCBCZWxsIiwKICAic3BhcmsiOiAiQSBoYXJib3VyIHdob3NlIGJlbGxzIGRyb3duIG9uZSBieSBvbmUuIiwKICAiZG9uZSI6IGZhbHNlLAogICJzdGFydGVkIjogdHJ1ZSwKICAic2Vzc2lvbklEIjogbnVsbCwKICAidG9waWMiOiAic3BhcmsiLAogICJ2YWx1ZXMiOiB7CiAgICAiY29yZS5nZW5yZSI6ICJDb3p5IGZhbnRhc3kiCiAgfSwKICAibGlzdHMiOiB7CiAgICAiY2hhcmFjdGVycyI6IFsKICAgICAgewogICAgICAgICJuYW1lIjogIk9ybGEgRmluY2giLAogICAgICAgICJmaWVsZHMiOiB7CiAgICAgICAgICAiYWdlIjogIjM4IiwKICAgICAgICAgICJyb2xlIjogIkJlbGwga2VlcGVyIgogICAgICAgIH0KICAgICAgfSwKICAgICAgewogICAgICAgICJuYW1lIjogIkJyYW0gVGVhbCIsCiAgICAgICAgImZpZWxkcyI6IHsKICAgICAgICAgICJhZ2UiOiAiNDEiLAogICAgICAgICAgInJvbGUiOiAiRGl2ZXIiCiAgICAgICAgfQogICAgICB9CiAgICBdCiAgfSwKICAiY2FyZCI6IHsKICAgICJ0b3BpYyI6ICJzcGFyayIsCiAgICAicHJvYmxlbSI6ICJFdmVyeXRoaW5nIGVsc2UgZ3Jvd3MgZnJvbSB0aGlzLiBBIHNlbnRlbmNlIG9yIGEgd2hvbGUgcGFnZSwgcm91Z2ggaXMgZmluZS4iLAogICAgInF1ZXN0aW9uIjogIldoYXQgc3RvcnkgZG8geW91IGhhdmUgaW4gbWluZD8iLAogICAgIm9wdGlvbnMiOiBbCiAgICAgIHsKICAgICAgICAidGl0bGUiOiAiTm8gaWRlYSB5ZXQ6IHBpdGNoIG1lIHNvbWUiLAogICAgICAgICJkZXRhaWwiOiAiQ2xhdWRlIG9mZmVycyBmb3VyIHZlcnkgZGlmZmVyZW50IHByZW1pc2VzIHRvIHN0YXJ0IGZyb20uIgogICAgICB9CiAgICBdLAogICAgIm11bHRpIjogZmFsc2UsCiAgICAiZmlyc3QiOiB0cnVlCiAgfSwKICAicmVhY3QiOiAiSGkhIExldOKAmXMgcGxhbiB5b3VyIG5vdmVsIHRvZ2V0aGVyLiBJ4oCZbGwgYXNrIG9uZSB0aGluZyBhdCBhIHRpbWUsIG9mZmVyIGEgZmV3IGlkZWFzIGVhY2ggc3RlcCwgYW5kIHdyaXRlIGV2ZXJ5dGhpbmcgaW50byB0aGUgc3RvcnkgYmlibGUgYXMgd2UgZ28uIiwKICAiaGlzdG9yeSI6IFtdLAogICJlZGl0ZWQiOiBbXSwKICAiY2hhbmdlZCI6IFsKICAgICJjb3JlLmdlbnJlIgogIF0sCiAgImZsYWdzIjogW10sCiAgImFjY2VwdGVkIjogW10sCiAgInJldmlld2VkIjogZmFsc2UsCiAgInJlZkNoZWNrZWQiOiBmYWxzZSwKICAiZGVlcCI6IGZhbHNlLAogICJhZG9wdGVkIjogZmFsc2UsCiAgInBhdXNlZCI6IGZhbHNlLAogICJjaGFwdGVyT2Zmc2V0IjogMCwKICAidHVybnMiOiBbXQp9",
+  ".margin/style-learning.json": "ewogICJjaGVja3MiOiB7fSwKICAiY3VzdG9tIjogW10sCiAgIm9mZiI6IFsKICAgICJhZHZlcmJzIgogIF0sCiAgImlnbm9yZWRUZXh0Ijoge30KfQ==",
+  "Chapters/Chapter 001 - Low Water.md": "IyBMb3cgV2F0ZXIKCk9ybGEgY291bnRlZCB0aGUgYmVsbHMuIOKAnEVsZXZlbizigJ0gc2hlIHNhaWQg4oCUIG9uZSBzaG9ydC4KClRoZSB0d2VsZnRoIHJhbmcgZnJvbSB1bmRlciB0aGUgc2VhLgo=",
+  "Chapters/Chapter 002 - The Wet Stairs.md": "IyBUaGUgV2V0IFN0YWlycwoKQnJhbSwgNDEsIGNhcnJpZWQgdGhlIGxhbnRlcm4gZG93biB0aGUgd2V0IHN0YWlycy4K",
+  "Chapters/Chapter 003 - A Bell for Bram.md": "IyBBIEJlbGwgZm9yIEJyYW0KCkhlIHRvb2sgdGhlIHJvcGUuIFRoZSBzZWEgbGV0IGdvLgo=",
+  "Reference Material/Deleted/Chapter 003 - Thrown Away.md": "IyBUaHJvd24gQXdheQoKVGhpcyBjaGFwdGVyIHdhcyBhIG1pc3Rha2UuCg==",
+  "Reference Material/Harbour.md": "IyBIYXJib3VyCgpUd2VsdmUgYmVsbHMgaGFuZyBvdmVyIHRoZSBxdWF5Lgo="
+ },
+ "settings": {
+  "backend": "claude",
+  "claudePath": "",
+  "claudePlanModel": "sonnet",
+  "claudeWriteModel": "opus",
+  "claudeChatModel": "sonnet",
+  "claudeEffort": "",
+  "ollamaHost": "http://127.0.0.1:11434",
+  "ollamaModel": "test-model",
+  "numCtx": 32768,
+  "temperature": 0.85,
+  "minP": 0.05,
+  "repeatPenalty": 1.05,
+  "novelsFolder": "NOVELS",
+  "recent": [],
+  "theme": "dark",
+  "editorFont": "Georgia",
+  "editorSize": 21,
+  "lineWidth": 720,
+  "smartQuotes": true,
+  "autoUpdate": false,
+  "onboarded": true
+ },
+ "expect": {
+  "chapters": [
+   "Chapters/Chapter 001 - Low Water.md",
+   "Chapters/Chapter 002 - The Wet Stairs.md",
+   "Chapters/Chapter 003 - A Bell for Bram.md"
+  ],
+  "history": [
+   {
+    "id": "FE6896E2-26E1-43DF-844E-42987BB344ED",
+    "path": "Chapters/Chapter 001 - Low Water.md",
+    "kind": "edit",
+    "summary": "Edited in Inkwright",
+    "sha": "6efa2cf011aecfc42f287bccbf9f4d3a3ecf919afc1d18aa934ad9e49c4e10ee"
+   },
+   {
+    "id": "D882CDB1-B821-4193-BAE3-058EB89F84E8",
+    "path": "Chapters/Chapter 001 - Low Water.md",
+    "kind": "claude",
+    "summary": "Written by Claude",
+    "sha": "dca597c8931c2723a3be2e4f458d73617b6e5231b02b70a8049ec901028e564a"
+   },
+   {
+    "id": "8890ED67-A259-44A4-95A2-C8D24F229ECF",
+    "path": "Chapters/Chapter 002 - The Wet Stairs.md",
+    "kind": "edit",
+    "summary": "Edited in Inkwright",
+    "sha": "e3445d6055d3de05d26416ef6a581c4744b6fdd1c98a5e9ffa753aed854e5b79"
+   },
+   {
+    "id": "04345E80-597C-4B5E-BDCE-FF3005572292",
+    "path": "Chapters/Chapter 002 - The Wet Stairs.md",
+    "kind": "baseline",
+    "summary": "First version Inkwright saw",
+    "sha": "e3445d6055d3de05d26416ef6a581c4744b6fdd1c98a5e9ffa753aed854e5b79"
+   },
+   {
+    "id": "64A060AE-F98F-48A8-936F-B7F09BAFCABC",
+    "path": "Chapters/Chapter 002 - The Wet Stairs.md",
+    "kind": "rename",
+    "summary": "Renamed from “Chapter 002 - Untitled”",
+    "sha": "eb15ef6245d15028e90a629eb1ef5951e5f7075d72a4045b07f9ce00e5bc6644"
+   },
+   {
+    "id": "6BE85116-8FC6-4AF4-87A5-EDF51C1A3937",
+    "path": "Chapters/Chapter 003 - Thrown Away.md",
+    "kind": "edit",
+    "summary": "Edited in Inkwright",
+    "sha": "fbc431e49dd09eb888b4ac7d69bde27e36bdf7dee8724f3874b9207f48709494"
+   },
+   {
+    "id": "18EC5D30-0DDE-4F13-A620-A5FD86A43FE1",
+    "path": "Chapters/Chapter 003 - A Bell for Bram.md",
+    "kind": "edit",
+    "summary": "Edited in Inkwright",
+    "sha": "c3a3c49830b9477edc7bf087853d76507fbc068840f050739bab18ff3a24a189"
+   }
+  ]
+ }
+}

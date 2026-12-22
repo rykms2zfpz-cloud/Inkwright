@@ -118,7 +118,9 @@ Do this first: the old notes can send a new session the wrong way.
   - (b) **Done (ADR 067).** Serve the app from `app://` instead of `file:`, tighten the CSP, set Electron Fuses. Test images, covers, PDF
     export, the feedback browser and a packaged build: these depend on `file:` today.
 - [ ] **1.6 Test an update for real** `[note]`. Neither 1.6.0 nor 1.7.0 was tested as an installer over the older version.
-  - Automated: open fixtures of older `.margin` folders with the current code; nothing lost, backup made.
+  - Automated: **done.** `test/fixtures/old-novels/` holds one invented novel each from 0.2.0, 1.0.1, 1.3.0, 1.5.0 and 1.7.0,
+    written by their own released code (`make.cjs`). Opening changes no old file, all history is there, the first change makes a backup.
+    Add a fixture for each new release.
   - By hand, `[ASK]`: in Windows Sandbox install the previous version, create a novel, install the new one, check it, uninstall.
 
 *Stop: report, and offer release 1.7.1 (author's yes needed).*
