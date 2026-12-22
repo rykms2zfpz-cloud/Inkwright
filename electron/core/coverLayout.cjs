@@ -1,6 +1,8 @@
 // Cover layout (HANDOFF Part 6.1–6.3; ADR 019): the art model paints a picture without text, and Inkwright sets all
 // the type here, in HTML that Electron renders to the eBook JPEG (capturePage) and the paperback PDF (printToPDF).
 // Fonts are the shipped SIL OFL fonts (resources/fonts/LICENSES.md). All author text is escaped.
+const fs = require('fs');
+const path = require('path');
 
 const esc = (/** @type {unknown} */ s) => String(s ?? '').replace(/[&<>"']/g, c => /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const num = (/** @type {number} */ n) => String(+n.toFixed(4));
@@ -11,12 +13,12 @@ function color(c, fallback) {
   return String(c);
 }
 /** @param {string} dir @param {string} name */
-const fileUrl = (dir, name) => `file:///${encodeURI(String(dir).replace(/\\/g, '/').replace(/^\/+/, '')).replace(/'/g, '%27')}/${name}`;
-/** Only a data: image or a local file may be the art (never a web address). @param {unknown} u */
+const fontUrl = (dir, name) => `data:font/ttf;base64,${fs.readFileSync(path.join(dir, name)).toString('base64')}`;   // inside the page: a file: page may not load files from the packaged app (ADR 067)
+/** Only a data: image may be the art (never a web address or a file). @param {unknown} u */
 function artUrl(u) {
   const s = String(u || '');
   if (!s) return '';
-  if (!/^(data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+|file:\/\/\/[^'"()\\]+)$/.test(s)) throw new Error('The cover art must be a picture on this PC.');
+  if (!/^(data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+)$/.test(s)) throw new Error('The cover art must be a picture on this PC.');
   return s;
 }
 
@@ -27,8 +29,8 @@ function artUrl(u) {
 
 /** @param {{ fontDir: string }} o */
 function fontFaces({ fontDir }) {
-  return `@font-face { font-family: 'Cinzel'; src: url('${fileUrl(fontDir, 'Cinzel.ttf')}'); font-weight: 400 900; }
-@font-face { font-family: 'EB Garamond'; src: url('${fileUrl(fontDir, 'EBGaramond.ttf')}'); font-weight: 400 800; }`;
+  return `@font-face { font-family: 'Cinzel'; src: url('${fontUrl(fontDir, 'Cinzel.ttf')}'); font-weight: 400 900; }
+@font-face { font-family: 'EB Garamond'; src: url('${fontUrl(fontDir, 'EBGaramond.ttf')}'); font-weight: 400 800; }`;
 }
 
 /** The front cover's parts, sized in `unit` per 1600 px of cover width. @param {CoverSpec} s @param {(px: number) => string} u */

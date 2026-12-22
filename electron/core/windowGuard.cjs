@@ -6,14 +6,12 @@ const { appError } = require('../storage/atomic.cjs');
 /** One spelling per folder or file, to compare with. @param {string} p */
 const key = p => { const r = path.resolve(p); return process.platform === 'win32' ? r.toLowerCase() : r; };
 
-/** Chromium and Node may encode the same path differently, so the decoded paths are compared. @param {URL} u */
-const filePath = u => { const p = decodeURIComponent(u.pathname); return process.platform === 'win32' ? p.toLowerCase() : p; };
-
-/** Is this address Inkwright's own page? `home` is the file address of index.html, or the dev server. @param {unknown} url @param {string} home */
+/** Is this address Inkwright's own page? `home` is app://inkwright/index.html, or the dev server (any page of it). @param {unknown} url @param {string} home */
 function isHome(url, home) {
   try {
     const u = new URL(String(url)), h = new URL(home);
-    return h.protocol === 'file:' ? u.protocol === 'file:' && u.host === h.host && filePath(u) === filePath(h) : u.origin === h.origin;
+    // not `origin`: that is "null" for every app: address in Node
+    return u.protocol === h.protocol && u.host === h.host && (h.protocol !== 'app:' || u.pathname === h.pathname);
   } catch { return false; }
 }
 
