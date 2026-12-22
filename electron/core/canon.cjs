@@ -39,7 +39,12 @@ function facts(text) {
  */
 function changes(novel) {
   if (!novel.readData('brief.md')) return '';
+  /** @type {string[]} */
   const out = [];
+  /** @type {string[]} */
+  const exported = [];
+  // lines the builders exported (ADR 076) come after the author's own edits, so those are never crowded out
+  const builders = new Set(facts(require('../builders/storyBible.cjs').exported(novel)).map(f => f.key));
   for (const rel of DOCS) {
     if (!novel.exists(rel)) continue;
     const base = baseOf(novel, rel);
@@ -48,10 +53,10 @@ function changes(novel) {
     const b = facts(base), n = facts(now);
     const had = new Set(b.map(f => f.key)), has = new Set(n.map(f => f.key));
     const doc = rel.replace(/\.md$/, '');
-    for (const f of n) if (!had.has(f.key)) out.push(`- ${doc}${f.where ? ` › ${f.where}` : ''}: ${f.line}`);
+    for (const f of n) if (!had.has(f.key)) (builders.has(f.key) ? exported : out).push(`- ${doc}${f.where ? ` › ${f.where}` : ''}: ${f.line}`);
     for (const f of b) if (!has.has(f.key)) out.push(`- REMOVED, no longer true (${doc}${f.where ? ` › ${f.where}` : ''}): ${f.line}`);
   }
-  const text = out.join('\n');
+  const text = [...out, ...exported].join('\n');
   return text.length > MAX ? `${text.slice(0, text.lastIndexOf('\n', MAX))}\n- (more changes: see the Story Bible)` : text;
 }
 

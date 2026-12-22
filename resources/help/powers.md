@@ -28,4 +28,4 @@ The **Check** tab lists what doesn't fit: ranks in the wrong order, names that a
 If you combined templates, it also tells you which ready-made skills belong to ranks your ladder doesn't have.
 
 ## What it does not do yet
-The AI doesn't read this page yet. What it should know belongs in your plan or Story Bible for now.
+The AI doesn't read this page itself. Press **Export to Story Bible…** when it should know your power system; you see every line first. See [Cast](cast.md).

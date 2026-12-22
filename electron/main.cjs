@@ -1608,6 +1608,13 @@ const api = {
     job.result = await require('./builders/skillAdvice.cjs').suggest(n, o.sheet, templateLibrary(), { by: via, ask, signal: job.signal });
     job.setStage('Skills suggested. Plan the ones you like.');
   }).snapshot(),
+  // Export to Story Bible (M14b, ADR 076): the review, and writing what the author ticked
+  'bible.preview': () => require('./builders/storyBible.cjs').preview(need(), templateLibrary(), planner.blank),
+  'bible.export': (/** @type {{ stamp: string, take: Record<string, number[]> }} */ o) => {
+    if (jobs.current?.kind === 'plan' && jobs.current.status === 'running') throw new Error('The planning session is thinking and may change the Story Bible. Export when it has answered.');
+    ownWrites.set('Story Bible.md', Date.now());
+    return require('./builders/storyBible.cjs').apply(need(), templateLibrary(), { stamp: String(o?.stamp), take: o?.take || {} }, planner.blank);
+  },
   // "Import cast" (ADR 073): who the novel knows without a sheet, and draft sheets for those picked
   'cast.known': () => require('./builders/importCast.cjs').known(need(), templateLibrary()),
   'cast.import': (/** @type {any[]} */ picks) => require('./builders/importCast.cjs').make(need(), (Array.isArray(picks) ? picks : []).map(p => ({ name: String(p?.name), ...(p?.race ? { race: String(p.race) } : {}) })), templateLibrary()).length,

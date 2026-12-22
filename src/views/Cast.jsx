@@ -5,6 +5,7 @@ import CastStudio from '../components/CastStudio.jsx';
 import CastModels from '../components/CastModels.jsx';
 import CastDescribe from '../components/CastDescribe.jsx';
 import CastImport from '../components/CastImport.jsx';
+import BibleExport from '../components/BibleExport.jsx';
 import CastSkills from '../components/CastSkills.jsx';
 import { applyChanges } from '../castDescribe.js';
 import { assignRegion, baseIndex, isChimera, setChimera, sourceOf, STAT_REGIONS } from '../castRegions.js';
@@ -28,6 +29,7 @@ export default function Cast({ ctx }) {
   const [problem, setProblem] = useState('');
   const [models, setModels] = useState(false);  // the 3D models form is open
   const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [telling, setTelling] = useState('');   // id of the sheet being filled from a description
   const chapters = novel?.chapters?.length || 0;
 
@@ -74,9 +76,11 @@ export default function Cast({ ctx }) {
     <div className="page cast" data-tour="cast">
       <header className="page-head"><h2>Cast</h2>
         <div className="row studio-bar">
+          <button className="small" onClick={() => setExporting(true)}>Export to Story Bible…</button>
           <CastStudio id={draft && saved && known ? draft.id : null} notify={notify} />
           <button className="small" disabled={!lib} onClick={() => setModels(true)} title="Add your own models for Inkwright Studio">3D models…</button>
         </div></header>
+      {exporting && <BibleExport ctx={ctx} unsaved={draft && !saved ? draft.name : ''} onClose={() => setExporting(false)} />}
       {models && lib && <CastModels lib={lib} notify={notify} onClose={() => setModels(false)} />}
       <div className="cast-body">
         <aside className="cast-list" aria-label="Characters" data-tour="cast-new">

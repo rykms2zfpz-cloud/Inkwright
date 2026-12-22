@@ -71,3 +71,7 @@ The story starts her weaker than a human and lets her grow into the body.
 
 `id`, `parent`, `scale`, `name`, `seed`, `generator` (`planet@1`), `template`, `laws[]` (overrides), `edits[]`
 (`{ path, value }`), `canon`, `codexId`, `notes`. See `UNIVERSE-GENERATOR.md`.
+
+## Last export to the Story Bible (`.margin/inkwright/builder-base/story-bible.json`, ADR 076)
+`{ schemaVersion, blocks: { "<key>": { section, text } } }`: each block as it was last exported, by key (`powers`, `races`, `skills`,
+`character:<id>`). It is only the base of the next merge; without it, existing blocks are filled up by label.

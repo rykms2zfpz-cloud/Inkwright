@@ -35,6 +35,15 @@ Press **Fill from a description…**, describe the character in your own words, 
 - Traits and other lists only grow. The races of a chimera stay as they are, because its body parts depend on them.
 - Explicit wording never goes to Claude. Together with signs of someone under 18 it is refused completely.
 
+## Export to Story Bible
+**Export to Story Bible…** (also under Power system and Plan) puts what you decided into your Story Bible, under its numbered headings: power system, races and skills under *World rules*, and each character under *Characters*. If there is no Story Bible yet, a new one is made.
+
+- You see every new or changed line first. Untick what you don't want.
+- Lines you changed in the Story Bible stay. If the sheet has something new for such a line, you see both, and yours is kept unless you tick the other.
+- The AI reads the Story Bible when it plans and writes, so it will know what you export, including the power system.
+- Drafts, and lines with sexual wording, are left out; the window names them.
+- The version before is in the Story Bible's History. An export doesn't count as words written today.
+
 ## Chimeras
 With two or more races, tick **Chimera: body parts from different races**. Pick a race under **Paint body parts with**, then click parts on the body outline (or the parts inside the body, such as organs and mana channels). A faded, dashed part comes from the base body: the race with the largest share.
 

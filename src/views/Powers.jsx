@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '../api.js';
+import BibleExport from '../components/BibleExport.jsx';
 import { onFlush } from '../flush.js';
 import { addEntry, editEntry, moveEntry, PARTS, removeEntry, setOpposed } from '../powers.js';
 import { checkSystem } from '../powersCheck.js';
@@ -21,6 +22,7 @@ export default function Powers({ ctx }) {
   const [at, setAt] = useState(-1);   // the entry to open when a tab is reached from the picture or the check
   const [starting, setStarting] = useState(false);
   const [saved, setSaved] = useState(true);
+  const [exporting, setExporting] = useState(false);
   const pending = useRef(/** @type {any} */ (null));
   const timer = useRef(/** @type {any} */ (null));
 
@@ -50,8 +52,10 @@ export default function Powers({ ctx }) {
     <div className="page powers" data-tour="powers">
       <header className="page-head"><h2>Power system</h2>
         {sys && <div className="row"><span className="muted small" role="status">{saved ? 'Saved' : 'Saving…'}</span>
+          <button className="small" onClick={() => flush().then(() => setExporting(true))}>Export to Story Bible…</button>
           <button className="small" aria-expanded={starting} onClick={() => setStarting(!starting)}>{starting ? 'Back to my system' : 'Start again from templates…'}</button></div>}
       </header>
+      {exporting && <BibleExport ctx={ctx} onClose={() => setExporting(false)} />}
       {st.problem && !sys && <p className="warn">{st.problem}</p>}
       {st.locked ? null
         : !sys || starting ? <Start st={st} onStart={start} /> : <div className="cast-sheet">
