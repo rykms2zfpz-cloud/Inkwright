@@ -27,7 +27,7 @@ model would take weeks. Royal Road, NovelUpdates and Webnovel refuse automated l
   finds anything in it, it is not stored at all. The verbatim-copy check (`stylo.overlap`) runs on drafts that used passages.
 
 ## Consequences
-- The library works without labels; labels from the local helper can sharpen it later.
+- The library works without labels; labels from the local helper were tried and brought nothing (see above).
 - The name filter is a word check: a well-known name that is also an ordinary word ("Rose") can pass.
 - **In the app**: view *Reference books* (no open novel needed). Import runs on a worker thread in the background lane, a new
   thread every 15 books. The writer's prompt has a `references` part (at most 2,500 tokens, whole passages only), the first
@@ -58,4 +58,9 @@ model would take weeks. Royal Road, NovelUpdates and Webnovel refuse automated l
   sentence of a search made for that book, on a known site; averages of a whole author are dropped, and one rating per site
   counts. Volumes of a series share one lookup of the first volume (later volumes are rated by those who stayed). The
   author's own rating always wins. Checked live on 16 titles: all got ratings, 2 of 33 reported numbers refused, 75 s.
-- Next: labels.
+- **Scene labels: tried and left out** (22 Dec 2026). qwen3:14b labelled the 15 best passages of each of 44 books by what
+  happens in them (660 of 4,305 passages, 0.7 s each). For 24 planned scenes, the picker with labels was compared with word
+  search alone; local models graded each passage blind, 0 to 3. Cydonia 24B: 1.02 with labels, 1.00 without, 0.46 for
+  passages picked for a different scene. Mistral Nemo: 1.69, 1.63 and 1.50 (it hardly tells them apart). So word search does
+  as well. Not tried: labelling every passage, and the whole library. Labels such as "chapter opening" say where a
+  passage stands, not what happens in it; leave them out if this is tried again.
