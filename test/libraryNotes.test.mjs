@@ -86,7 +86,9 @@ test('prompts get fitting notes without titles, inside the token limit, and only
 test('a library from before notes is upgraded and keeps its books', () => {
   const dir = temp();
   let s = open(dir); fill(s, 'a'); s.close();
-  const db = new DatabaseSync(fileOf(dir)); db.exec('DROP TABLE notes; PRAGMA user_version = 1;'); db.close();
+  const db = new DatabaseSync(fileOf(dir)); db.exec('DROP TABLE notes; ALTER TABLE books DROP COLUMN looked; PRAGMA user_version = 1;'); db.close();
   s = open(dir); cleanup.push(() => s.close());
   assert.deepEqual([s.list().length, s.noteCount(), s.unnoted(5).length], [1, 0, 1]);
+  s.saveFound('a'.repeat(64), []);
+  assert.ok(s.list()[0].looked);
 });

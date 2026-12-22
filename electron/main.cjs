@@ -784,6 +784,20 @@ function refsNotesJob(count) {
     } finally { store.close(); }
   });
 }
+/** Claude looks up reader ratings on the web, from title and author only (ADR 063). @param {number} count */
+function refsRatingsJob(count) {
+  return jobs.start('refs-ratings', async job => {
+    const store = require('./library/store.cjs').open(app.getPath('userData'));
+    try {
+      job.setStage('Looking up ratings…');
+      const r = await require('./library/ratings.cjs').find(store, { count, signal: job.signal,
+        lookup: q => require('./ai/providers/claude.cjs').search({ ...q, guard: { purpose: 'refs-ratings' } }),
+        onProgress: (d, t) => { job.progress = d / t; job.stage = `Looking up ratings: ${d} of ${t}…`; job.changed(); } });
+      job.result = r;
+      job.setStage(r.total ? `Found ratings for ${r.found} of ${r.total} books or series.${r.failed ? ` ${r.failed} could not be looked up; try again later.` : ''}` : 'Every book has been looked up already.');
+    } finally { store.close(); }
+  });
+}
 /** Reads books into the reference library in the background lane. @param {any[]} files */
 function refsImportJob(files) {
   return jobs.start('refs', async job => {
@@ -1639,6 +1653,7 @@ const api = {
   },
   'refs.remove': (/** @type {string} */ sha) => { require('./library/service.cjs').using(app.getPath('userData'), st => st.removeBook(String(sha))); return true; },
   'refs.notes': (/** @type {number} */ count) => refsNotesJob(Math.max(1, Math.min(1000, Math.round(Number(count)) || 100))).snapshot(),
+  'refs.ratings': (/** @type {number} */ count) => refsRatingsJob(Math.max(1, Math.min(1000, Math.round(Number(count)) || 20))).snapshot(),
   'refs.block': (/** @type {number} */ id) => { require('./library/service.cjs').using(app.getPath('userData'), st => st.block(Number(id), true)); return true; },
   'refs.try': (/** @type {string} */ text) => { const sv = require('./library/service.cjs'); return sv.using(app.getPath('userData'), st => require('./library/pick.cjs').pick(st, { text: String(text || '').slice(0, 5000), tokens: sv.budget(settings.get().referenceTokens) })); },
   // Voice Lab (ADR 060, C1): books are picked in main's own dialog and stored in <userData>/voice-lab, never in a novel

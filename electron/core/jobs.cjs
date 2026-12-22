@@ -41,10 +41,10 @@ class Job {
   }
 }
 
-// Reading books into the reference library (`refs`) has a thread of its own and doesn't need the graphics card either.
+// Reading books into the reference library (`refs`) has a thread of its own, and looking up their ratings (`refs-ratings`) only waits on Claude.
 // Downloads and installs only wait on the network and don't use the AI or the graphics card, so they run in their own
 // lane next to the main work: an 8 GB model download must not block planning or writing for half an hour.
-const BACKGROUND = new Set(['download', 'setup', 'refs']);
+const BACKGROUND = new Set(['download', 'setup', 'refs', 'refs-ratings']);
 /** @param {string} kind @returns {'main' | 'background'} */
 const laneOf = kind => (BACKGROUND.has(kind) ? 'background' : 'main');
 

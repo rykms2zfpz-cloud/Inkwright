@@ -192,6 +192,62 @@ function agentArgs(o) {
     '--max-turns', String(o.maxTurns || 40), '--permission-mode', 'acceptEdits', ...LEAN, '--system-prompt-file', o.sysFile];
 }
 
+/** The command line of a web lookup: web search is the only tool there is. @param {{ model: string, sysFile: string, schema: object }} o */
+function searchArgs(o) {
+  return ['-p', '--output-format', 'stream-json', '--verbose', '--model', o.model, '--tools', 'WebSearch', '--allowedTools', 'WebSearch', '--max-turns', '30',
+    ...LEAN, '--system-prompt-file', o.sysFile, '--json-schema', JSON.stringify(o.schema), '--no-session-persistence'];
+}
+
+/**
+ * Claude with web search and no other tool. Also returns what each search gave back, so the caller can check the answer against it.
+ * @param {{ guard: { purpose: string }, system: string, prompt: string, schema: object, signal?: AbortSignal | undefined }} opts
+ * @returns {Promise<{ value: any, searches: { query: string, text: string }[] }>}
+ */
+function search(opts) {
+  return new Promise((resolve, reject) => {
+    try { guard.current().check({ text: payloadText(opts), purpose: opts.guard.purpose }); } catch (e) { return reject(e); }
+    const exe = deps.find();
+    if (!exe) return reject(new Error('Claude Code was not found. Install the Claude desktop app, or set its path in Settings.'));
+    const sysFile = tmpFile(opts.system);
+    const cleanup = () => { try { fs.unlinkSync(sysFile); } catch { /* gone */ } };
+    const p = run(exe, searchArgs({ model: model('chat'), sysFile, schema: opts.schema }));
+    /** @type {Buffer[]} */
+    const out = [];
+    let err = '';
+    if (opts.signal) {
+      if (opts.signal.aborted) killTree(p);
+      opts.signal.addEventListener('abort', () => { killTree(p); }, { once: true });
+    }
+    p.stdout.on('data', d => { out.push(Buffer.from(d)); });
+    p.stderr.on('data', d => { err = (err + d).slice(-4000); });
+    p.on('error', e => { cleanup(); reject(e); });
+    p.stdin.on('error', () => {});
+    p.stdin.end(opts.prompt, 'utf8');
+    p.on('close', code => {
+      cleanup();
+      if (opts.signal?.aborted) return reject(Object.assign(new Error('Cancelled'), { cancelled: true }));
+      /** @type {Map<string, string>} */
+      const queries = new Map();
+      const searches = [];
+      /** @type {any} */
+      let final = null;
+      for (const line of Buffer.concat(out).toString('utf8').split('\n')) {
+        let o; try { o = JSON.parse(line); } catch { continue; }
+        if (o.type === 'result') final = o;
+        const content = Array.isArray(o.message?.content) ? o.message.content : [];
+        for (const c of content) {
+          if (o.type === 'assistant' && c.type === 'tool_use' && c.name === 'WebSearch') queries.set(c.id, String(c.input?.query ?? ''));
+          if (o.type === 'user' && c.type === 'tool_result' && queries.has(c.tool_use_id)) searches.push({ query: queries.get(c.tool_use_id) ?? '', text: toolResultText({ message: { content: [c] } }) });
+        }
+      }
+      if (!final) return reject(new Error(friendly(err || `Claude stopped (exit ${code}).`)));
+      if (final.is_error) return reject(new Error(friendly(final.result || err)));
+      if (!final.structured_output) return reject(new Error('Claude did not return the expected JSON.'));
+      resolve({ value: final.structured_output, searches });
+    });
+  });
+}
+
 /**
  * One tool-less call. Returns the reply text, or (with `schema`) the parsed structured object.
  * opts: {guard: {purpose, sceneIds?}, system, prompt, history?, schema, kind, session: {id, resume}, signal, cwd,
@@ -344,4 +400,4 @@ function agent(opts) {
 /** What this backend can do (HANDOFF Part 4 #6), so callers ask instead of assuming. */
 const capabilities = Object.freeze({ jsonSchema: true, sessions: true, fileTools: true, rawCompletion: false, minP: false, dry: false, xtc: false, phraseBan: false, logitBias: false, local: false });
 
-module.exports = { id: 'claude', capabilities, deps, find, status, login, once, agent, onceArgs, agentArgs, friendly, killAll, killTree };
+module.exports = { id: 'claude', capabilities, deps, find, status, login, once, search, agent, onceArgs, agentArgs, searchArgs, friendly, killAll, killTree };

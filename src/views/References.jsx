@@ -6,18 +6,21 @@ const SHOWN = 100;
 
 /** One book's rating, as stars out of 5 and the number of people who rated. */
 function Rating({ book, onSave }) {
-  const r = book.ratings[0];
+  const r = book.ratings.find(x => x.source === 'author');
+  const found = book.ratings.filter(x => x.source !== 'author');
   const [value, setValue] = useState(r ? String(r.value) : '');
   const [count, setCount] = useState(r ? String(r.count) : '');
   const changed = value !== (r ? String(r.value) : '') || count !== (r ? String(r.count) : '');
-  return (
+  return (<>
     <form className="row" onSubmit={e => { e.preventDefault(); onSave(value === '' ? 0 : Number(value), value === '' ? 0 : Number(count)); }}>
       <input type="number" min="0" max="5" step="0.01" aria-label={`Rating of ${book.title}`} placeholder="–" value={value} onChange={e => setValue(e.target.value)} />
       <span className="small muted">of 5, from</span>
       <input type="number" min="0" step="1" className="wide" aria-label={`Number of ratings of ${book.title}`} placeholder="–" value={count} onChange={e => setCount(e.target.value)} />
       {changed && <button className="small">Save</button>}
     </form>
-  );
+    {found.length > 0 && <div className="small muted">{found.map(f => `${f.source} ${f.value}${f.max === 5 ? '' : ` of ${f.max}`} (${fmt(f.count)})`).join(', ')} <button className="small" aria-label={`Remove the found ratings of ${book.title}`} title="Wrong book? Remove these ratings" onClick={() => onSave(0, 0)}>×</button></div>}
+    {!r && !found.length && book.looked && <div className="small muted">none found online</div>}
+  </>);
 }
 
 export default function References({ ctx }) {
@@ -27,11 +30,14 @@ export default function References({ ctx }) {
   const [scene, setScene] = useState('');
   const [got, setGot] = useState(null);
   const [count, setCount] = useState(100);
+  const [lookups, setLookups] = useState(20);
+  const rating = bgJob?.kind === 'refs-ratings' && bgJob.status === 'running';
   const studying = job?.kind === 'refs-notes' && job.status === 'running';
   const err = e => notify(e.message, 'error');
   const refresh = () => call('refs.state').then(setState).catch(err);
   const running = bgJob?.kind === 'refs' && bgJob.status === 'running';
-  useEffect(() => { refresh(); }, [bgJob?.kind === 'refs' && bgJob.status, job?.kind === 'refs-notes' && job.status]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const busy = bgJob?.status === 'running';
+  useEffect(() => { refresh(); }, [bgJob?.kind?.startsWith('refs') && bgJob.status, job?.kind === 'refs-notes' && job.status]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const add = what => call('refs.import', what).catch(err);
   const tryIt = () => call('refs.try', scene).then(setGot).catch(err);
@@ -40,6 +46,7 @@ export default function References({ ctx }) {
   const { books } = state;
   const q = find.trim().toLowerCase();
   const list = books.filter(b => !q || `${b.title} ${b.author} ${b.genre} ${b.lead}`.toLowerCase().includes(q));
+  const unrated = books.filter(b => !b.ratings.length && !b.looked).length;
   const passages = books.reduce((n, b) => n + b.passages, 0);
 
   return (
@@ -47,8 +54,8 @@ export default function References({ ctx }) {
       <h1>Reference books</h1>
       <p className="muted">Your own books as examples. For every scene, the local writer sees one or two short passages of the same kind, so it can learn how a published scene moves. The text of the books stays on this PC and is never sent to Claude, and each draft is checked for copied sentences.</p>
       <div className="row wrap">
-        <button className="primary" disabled={running} onClick={() => add('folder')}>Add a folder of books…</button>
-        <button disabled={running} onClick={() => add('files')}>Add EPUB books…</button>
+        <button className="primary" disabled={busy} onClick={() => add('folder')}>Add a folder of books…</button>
+        <button disabled={busy} onClick={() => add('files')}>Add EPUB books…</button>
         <span className="muted" role="status">{running ? bgJob.stage : books.length ? `${fmt(books.length)} ${books.length === 1 ? 'book' : 'books'}, ${fmt(passages)} ${passages === 1 ? 'passage' : 'passages'}` : 'No books yet.'}</span>
       </div>
 
@@ -93,6 +100,12 @@ export default function References({ ctx }) {
       {books.length > 0 && <section className="card" aria-label="Books">
         <h2>Books</h2>
         <p className="small muted">Best examples first. The prose score counts signs of clean writing (0 to 100). A rating counts more the more people gave it.</p>
+        <div className="row wrap">
+          <button disabled={busy || !unrated} onClick={() => call('refs.ratings', lookups).catch(err)}>Look up ratings online</button>
+          <select aria-label="How many books to look up" value={lookups} onChange={e => setLookups(Number(e.target.value))}>{[20, 60, 200].map(n => <option key={n} value={n}>{n} books</option>)}</select>
+          <span className="muted">{rating ? bgJob.stage : unrated ? `${fmt(unrated)} without a rating` : 'All books looked up'}</span>
+        </div>
+        <p className="small muted">Claude searches the web with the title and author only. This uses part of your Claude plan’s limit, so start with 20. A rating you type in yourself is always kept.</p>
         <input type="search" aria-label="Find a book" placeholder="Find by title, author or genre" value={find} onChange={e => setFind(e.target.value)} />
         <table className="ref-books"><thead><tr><th>Book</th><th>Genre</th><th>Prose</th><th>Rating</th><th>Weight</th><th><span className="sr-only">Remove</span></th></tr></thead>
           <tbody>{list.slice(0, SHOWN).map(b => (

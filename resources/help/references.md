@@ -9,6 +9,14 @@ Your own books as examples for the local writer. For every scene, Inkwright find
 - **Try it**: describe a scene to see what the writer would get. **Never use this passage** hides one for good.
 - **At most … tokens per scene** is a hard limit. If the writer's memory gets tight, these passages are the first thing left out.
 
+## Ratings from the web
+
+**Look up ratings online** lets Claude search the web for reader ratings on sites like Goodreads, Amazon, Royal Road and Webnovel. Claude gets the title and the author, nothing else. Inkwright keeps a rating only if its numbers really stand in the search results. Books with few ratings count less than books with many.
+
+- All volumes of a series share the rating of the first one.
+- 20 books take about two minutes and use part of your Claude plan's limit.
+- A rating you type in yourself is always kept. If a found rating belongs to another book, remove it with ×.
+
 ## Scene notes
 
 **Study more scenes** lets your local model take the best passages apart: what happens step by step, and the one trick worth borrowing. About ten notes a minute. The brainstorm and the chapter plan then get the notes that fit the question.
