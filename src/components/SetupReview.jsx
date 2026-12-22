@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { call } from '../api.js';
-import { summary } from '../storySetup.js';
+import { ENDINGS, endingOf, setEnding, summary } from '../storySetup.js';
 
 const SEVERITY = { conflict: 'Must fix', warn: 'Worth a look', info: 'Tip' };
 const ORDER = ['conflict', 'warn', 'info'];
@@ -39,15 +39,21 @@ export function Warnings({ warnings, byId, onDismiss, onFix }) {
 
 /**
  * The last step: what was chosen, and an optional idea for the planner. "Start planning" is the only submit.
- * @param {{ bp: any, byId: Map<string, any>, onSpark: (text: string) => void, onStart: () => void, onRestore: () => void, busy?: boolean }} props
+ * @param {{ bp: any, byId: Map<string, any>, onSpark: (text: string) => void, onChange: (bp: any) => void, onStart: () => void, onRestore: () => void, busy?: boolean }} props
  */
-export default function SetupReview({ bp, byId, onSpark, onStart, onRestore, busy }) {
+export default function SetupReview({ bp, byId, onSpark, onChange, onStart, onRestore, busy }) {
   const rows = summary(bp, byId);
   return (
     <div className="setup-review">
       <dl>{rows.map(r => <div key={r.label}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}</dl>
       {bp.unresolved.length > 0 && <p className="small">Left to the brainstorm: {bp.unresolved.map((/** @type {string} */ s) => s.replace(/^step\./, '')).join(', ')}.</p>}
       {bp.dismissed.length > 0 && <p className="small">You dismissed {bp.dismissed.length} piece{bp.dismissed.length === 1 ? '' : 's'} of advice. <button className="link small" onClick={onRestore}>Bring it back</button></p>}
+      <label className="row">How should it end?
+        <select value={endingOf(bp)} onChange={e => onChange(setEnding(bp, e.target.value))}>
+          <option value="">Not decided: the planner asks</option>
+          {ENDINGS.map(([k, title]) => <option key={k} value={k}>{title}</option>)}
+        </select>
+      </label>
       <label>Your idea (optional)<textarea rows={5} value={bp.spark} onChange={e => onSpark(e.target.value)} /></label>
       <AiSees bp={bp} />
       <button className="primary" disabled={busy} onClick={onStart}>Start planning</button>

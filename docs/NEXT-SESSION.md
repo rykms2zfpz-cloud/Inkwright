@@ -13,7 +13,8 @@
   strict page rules and Electron Fuses, ADR 067) is done. **1.6**: novels from five old versions
   are tested automatically; the installer test in Windows Sandbox waits for the author.
   **Phase 2**: 2.1 (blind comparison, ADR 068) is done. Next: **2.2** (the author reads about 20 pairs per question; ask for GPU time). 2.3 (filler words in the passage search) is done.
-  **Phase 3**: 3.1 (outline reads the story memory), 3.2 (stat checks read stat blocks) and 3.3 (fade to black, ADR 069) are done. Next: 3.4.
+  **Phase 3**: 3.1 (outline reads the story memory), 3.2 (stat checks read stat blocks) and 3.3 (fade to black, ADR 069) are done.
+  3.4: genre groups and the ending tone are done; "Edit blueprint" (D4), chosen genre modules (D5) and the LitRPG E2E (D8) are next.
 - **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
 
 ## Prompt for the next chat

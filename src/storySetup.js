@@ -25,16 +25,33 @@ export function backLabel(/** @type {{title: string} | null} */ prev) {
   return prev ? `Back to ${prev.title}` : '';
 }
 
+/** The groups of the genre step (27 cards are two screens; the size question sits below them). */
+export const GENRE_GROUPS = /** @type {[string, string][]} */ ([['system', 'LitRPG and Systems'], ['power', 'Power growth'], ['fantasy', 'Fantasy'], ['romance', 'Romance'], ['sf', 'Science fiction'], ['mystery', 'Mystery and horror']]);
+/** The groups with how many genres each has. @param {any[]} genres */
+export const genreGroups = genres => GENRE_GROUPS.map(([id, title]) => ({ id, title, count: genres.filter(g => g.group === id).length }));
+/** The genres of one group ('' = all), and the chosen ones. @param {any[]} genres @param {string} group @param {string[]} chosenIds */
+export const inGroup = (genres, group, chosenIds) => genres.filter(g => !group || g.group === group || chosenIds.includes(g.id));
+
+export const ENDINGS = /** @type {[string, string][]} */ ([['happy', 'Happy'], ['bittersweet', 'Bittersweet'], ['ambiguous', 'Ambiguous'], ['tragic', 'Tragic']]);
+/** The decided ending tone, or '' while it is open. @param {any} bp */
+export const endingOf = bp => (['genre', 'author'].includes(bp.endingBy) ? bp.endingTone : '');
+/** The author's choice ('' leaves it to the planner). @param {any} bp @param {string} tone */
+export const setEnding = (bp, tone) => (tone ? { ...bp, endingTone: tone, endingBy: 'author' } : { ...bp, endingTone: 'bittersweet', endingBy: 'open' });
+
 /**
- * Adds or removes a genre; the first one is the main genre. At most `max`.
- * @param {any} bp @param {{id: string, version: number}} it
+ * Adds or removes a genre; the first one is the main genre. At most `max`. The main genre's own ending tone (grimdark:
+ * ambiguous) is taken over until the author decides it.
+ * @param {any} bp @param {{id: string, version: number}} it @param {number} [max] @param {Map<string, any>} [byId]
  */
-export function toggleGenre(bp, it, max = 3) {
+export function toggleGenre(bp, it, max = 3, byId = new Map()) {
   const ids = bp.genres.map((/** @type {any} */ g) => g.fromTemplate.id);
   const has = ids.includes(it.id);
   if (!has && ids.length >= max) return bp;
   const list = has ? bp.genres.filter((/** @type {any} */ g) => g.fromTemplate.id !== it.id) : [...bp.genres, { fromTemplate: ref(it) }];
-  return { ...bp, genres: list.map((/** @type {any} */ g, /** @type {number} */ i) => ({ fromTemplate: g.fromTemplate, role: i ? 'secondary' : 'primary' })) };
+  const next = { ...bp, genres: list.map((/** @type {any} */ g, /** @type {number} */ i) => ({ fromTemplate: g.fromTemplate, role: i ? 'secondary' : 'primary' })) };
+  if (bp.endingBy === 'author' || bp.endingBy === 'open') return next;
+  const tone = byId.get(list[0]?.fromTemplate.id)?.endingTone;
+  return { ...next, endingTone: tone || 'bittersweet', endingBy: tone ? 'genre' : undefined };
 }
 
 /** The template id chosen for a step, or null. @param {any} bp @param {string} kind @param {string} step */
@@ -132,6 +149,7 @@ export function summary(bp, byId) {
     ['System', name(chosen(bp, 'system', 'step.system'))],
     ['Power ladder', bp.ladder ? `${name(bp.ladder.fromTemplate?.id) || 'Custom'}: ${bp.ladder.tiers.map((/** @type {any} */ t) => t.name).join(' → ')}` : null],
     ['Universe', name(bp.universe?.fromTemplate?.id)],
+    ['Ending', ENDINGS.find(([k]) => k === endingOf(bp))?.[1] || null],
     ['Characters and themes', bp.people.map((/** @type {any} */ p) => name(p.fromTemplate?.id)).filter(Boolean).join(', ') || null],
     ['Tropes wanted', bp.tropes.filter((/** @type {any} */ t) => t.stance === 'want').map((/** @type {any} */ t) => name(t.fromTemplate.id)).filter(Boolean).join(', ') || null],
     ['Tropes to avoid', bp.tropes.filter((/** @type {any} */ t) => t.stance === 'avoid').map((/** @type {any} */ t) => name(t.fromTemplate.id)).filter(Boolean).join(', ') || null],

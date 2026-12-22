@@ -78,7 +78,8 @@ test('story setup: keyboard only, number keys pick and Enter continues; Quick st
     const sheet = page.getByRole('dialog', { name: 'Story setup' });
     await sheet.getByRole('button', { name: 'Quick start: genre and size only' }).click();
     await expect(sheet).toContainText('Step 2 of 3');
-    await page.keyboard.press('Tab');                                   // from the heading into the genre cards
+    await page.keyboard.press('Tab');                                   // from the heading to the choice of a genre group (new in 1.8)
+    await page.keyboard.press('Tab');                                   // and into the genre cards
     await page.keyboard.press('1');
     await expect(sheet.locator('.setup-cards').first().locator('.setup-card[aria-checked="true"]')).toHaveCount(1);
     await page.keyboard.press('Enter');
@@ -353,4 +354,38 @@ test('templates (A16): a System saved as my template is offered in a second nove
     await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Review/ }).click();
     await expect(sheet.getByRole('textbox').last()).toHaveValue('A tower that eats its climbers.');   // the idea came along
   } finally { await second.app.close(); }
+});
+
+test('story setup: genres by group with the size question in view; Grimdark ends ambiguous until the author decides', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  const file = path.join(novel, '.margin', 'inkwright', 'blueprint.json');
+  const saved = () => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {});
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' });
+    await sheet.getByRole('button', { name: 'Quick start: genre and size only' }).click();
+    const genres = sheet.getByRole('group', { name: /Genres, up to 3/ });
+    const size = sheet.getByRole('heading', { name: 'How big is this story?' });
+    await expect(genres.locator('.setup-card')).toHaveCount(27);
+    await expect(size).not.toBeInViewport();
+    await sheet.getByLabel('Show genres').selectOption('fantasy');
+    await expect(genres.locator('.setup-card')).toHaveCount(6);
+    await expect(size).toBeInViewport();
+    await page.screenshot({ path: 'test-results/story-setup-groups.png' });
+    await genres.getByRole('checkbox', { name: /Grimdark/ }).click();
+    await sheet.getByLabel('Show genres').selectOption('romance');
+    await expect(genres.getByRole('checkbox', { name: /Grimdark/ })).toHaveAttribute('aria-checked', 'true');   // the chosen one stays
+    await expect(genres.locator('.setup-card')).toHaveCount(3);
+
+    await sheet.getByRole('button', { name: 'Continue to Review' }).click();
+    const ending = sheet.getByLabel('How should it end?');
+    await expect(ending).toHaveValue('ambiguous');
+    await ending.selectOption('tragic');
+    await expect(sheet.locator('.setup-review dl')).toContainText('Tragic');
+    await sheet.getByText('What the AI sees').click();
+    await expect(sheet.locator('.ai-sees')).toContainText('Ending tone: tragic.');
+    await expect.poll(() => [saved().endingTone, saved().endingBy]).toEqual(['tragic', 'author']);
+  } finally { await app.close(); }
 });

@@ -235,6 +235,7 @@ function compile(bp, lib, { audience = 'claude', budget, topic, warnings = true 
   if (bp.arcs?.length && wants('arc')) parts.push({ id: 'derived.arcs', priority: 75, text: `Arcs in order: ${bp.arcs.map((/** @type {any} */ a) => `${a.name} (~${fmtWords(a.words)})`).join(' → ')}.` });
   if (bp.length?.words && wants('length')) parts.push({ id: 'derived.length', priority: 95, text: `Target: about ${bp.length.words.toLocaleString('en')} words, ${bp.length.volumes} volume(s), ~${bp.length.chapterWords.toLocaleString('en')}-word chapters.` });
   if (bp.romance?.heat > 0 && (!kinds || kinds.includes('protagonist'))) parts.push({ id: 'derived.romance', priority: 80, text: `Romance: heat ${bp.romance.heat} of 5, promise ${bp.romance.promise}; leads are ${bp.cast?.ages || 'adult'}.` });
+  if (['genre', 'author'].includes(bp.endingBy) && (wants('arc') || wants('structure'))) parts.push({ id: 'derived.ending', priority: 78, text: `Ending tone: ${bp.endingTone}.` });
   if (bp.unresolved?.length) parts.push({ id: 'derived.unresolved', priority: 90, text: `Left to brainstorming (invent freely within the blueprint): ${bp.unresolved.map((/** @type {string} */ u) => lib.steps.find((/** @type {any} */ s) => s.id === u)?.title || u).join(', ')}.` });
   const avoid = (bp.tropes || []).filter((/** @type {any} */ t) => t.stance === 'avoid').map((/** @type {any} */ t) => lib.byId.get(t.fromTemplate.id)?.name).filter(Boolean);
   if (avoid.length) parts.push({ id: 'derived.avoid', priority: 85, text: `The author does NOT want: ${avoid.join(', ')}.` });
