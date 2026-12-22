@@ -68,8 +68,11 @@ own that reuses an idle through Unreal's retargeting.
 ## Consequences
 - The author can bring better models in without touching the repo; Studio imports them once per version.
 - Old versions stay in the Studio project until the author deletes them in the Content Browser.
-- Not yet: image-to-3D itself (TRELLIS 2 / TripoSG, to be checked on build day), Character Creator's Auto Setup, and
-  a form in Inkwright to register models (the IPC is there).
+- Not yet: image-to-3D itself (TRELLIS 2 / TripoSG, to be checked on build day), Character Creator's Auto Setup.
+- The form is **Cast › 3D models…** (`src/components/CastModels.jsx`, 22 Dec 2026). It takes one model file and, if
+  needed, one animation file. It leaves out what Studio would ignore: parts painted on the skin, and separate texture
+  files (Studio does not apply them yet, and an entry that has them loses the part's own colour). Whole bodies and
+  creatures can be registered and are imported, but the stage does not place them yet; the form says so.
 - Rejected: one fixed folder per asset deleted and re-imported each time (hung the editor, see 4); a skeleton
   shared by every creature (a horse, a snake and a spider share nothing useful); Hunyuan3D (licence excludes the
   EU, UK and South Korea).

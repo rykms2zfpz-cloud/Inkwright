@@ -1462,6 +1462,7 @@ const api = {
       traits: pick(l.traits, t => ({ id: t.id, name: t.name, kind: t.kind, category: t.category, description: t.description })),
       outfits: pick(l.outfits, o => ({ id: o.id, name: o.name, removable: o.removable })),
       skeletons: pick(l.skeletons, s => ({ id: s.id, name: s.name })),
+      parts: require('./studio/assets.cjs').partChoices(l.parts),
       relations: pick(l.relations, r => ({ id: r.id, name: r.name })),
       psychology: require('./builders/psych.cjs').forCast(l, setupLib().byId),
     };

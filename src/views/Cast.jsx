@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { call, on } from '../api.js';
 import CastPsych from '../components/CastPsych.jsx';
 import CastStudio from '../components/CastStudio.jsx';
+import CastModels from '../components/CastModels.jsx';
 import { assignRegion, baseIndex, isChimera, setChimera, sourceOf, STAT_REGIONS } from '../castRegions.js';
 
 /**
@@ -21,6 +22,7 @@ export default function Cast({ ctx }) {
   const [chapter, setChapter] = useState('');   // '' = now
   const [res, setRes] = useState(null);         // resolved stats of the draft
   const [problem, setProblem] = useState('');
+  const [models, setModels] = useState(false);  // the 3D models form is open
   const chapters = novel?.chapters?.length || 0;
 
   const loadList = () => call('cast.list').then(setList).catch(e => notify(e.message, 'error'));
@@ -64,7 +66,12 @@ export default function Cast({ ctx }) {
 
   return (
     <div className="page cast" data-tour="cast">
-      <header className="page-head"><h2>Cast</h2><CastStudio id={draft && saved && known ? draft.id : null} notify={notify} /></header>
+      <header className="page-head"><h2>Cast</h2>
+        <div className="row studio-bar">
+          <CastStudio id={draft && saved && known ? draft.id : null} notify={notify} />
+          <button className="small" disabled={!lib} onClick={() => setModels(true)} title="Add your own models for Inkwright Studio">3D models…</button>
+        </div></header>
+      {models && lib && <CastModels lib={lib} notify={notify} onClose={() => setModels(false)} />}
       <div className="cast-body">
         <aside className="cast-list" aria-label="Characters">
           <button className="primary small" onClick={() => { if (leave()) setNaming(''); }}>New character</button>
