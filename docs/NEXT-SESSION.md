@@ -7,7 +7,7 @@
 - **1.7.0 is released** (22 Dec, unsigned, built by the release workflow). M0–M12, M13 items 4–5, the Story Setup
   Wizard, cast psychology, Voice Lab, the reference library (ADR 063) and M15 up to step 15a (ADR 061) are done.
 - **All open work is in [`PLAN-OPEN-NOTES.md`](PLAN-OPEN-NOTES.md)**, in order, with the author's answers of 22 Dec.
-  We are in **Phase 0** (clean up the notes). Next: the first step in the plan that is not ticked.
+  **Phase 0** (clean up the notes) is done. Next: **1.1, do not lose the last words typed**.
 - **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
 
 ## Prompt for the next chat

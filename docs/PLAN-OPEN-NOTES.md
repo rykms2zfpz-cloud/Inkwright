@@ -81,7 +81,7 @@ Do this first: the old notes can send a new session the wrong way.
   - HANDOFF's header still says v0.2.0, no CI, node:test. Mark Part 1's bugs as fixed or open after checking each one.
   - HANDOFF-BUILDERS: mark M12, M13 items 4–5, and M15 items 12–15 and 14b as done; mark E-C2 and E-C3 as answered (17 Dec).
   - AGENTS.md: add `electron/builders`, `library`, `studio`, `voice`, `comfy` and `studio/` to the map.
-- [ ] **0.3 Old branches** `[found]`. All 105 other remote branches are merged into `main`. `[ASK]` before deleting them.
+- [x] **0.3 Old branches** `[found]`. The 105 merged remote branches were deleted on 22 Dec with the author's yes.
 
 ## Phase 1: Protect the author's work
 
