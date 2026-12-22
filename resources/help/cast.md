@@ -10,9 +10,17 @@ Press **New character**, type the name and press Enter. Fill in the tabs, then *
 - **Body**: height, weight, build, muscle and body fat. Empty fields come from the race; **Use the … preset** fills them with the race's typical values for the character's sex.
 - **Look**: a description of what others see, and the outfit. The base layer is always worn and can't be taken off.
 - **Anatomy**: the skeleton. Organs and mana channels come with the chimera editor.
-- **Skills**: what this character can do. Pick ready-made skills of your [power system](powers.md), or make your own; an own skill, or a change to a ready-made one, counts for the whole novel. For each you set whether it is known, being learned, planned, locked or lost, and the first and last chapter in which the character has it. Empty means from the start, and with no end. **Tree** shows which skill leads to which, and **Timeline** shows them chapter by chapter against the arcs of your [story outline](outline.md).
-  Set the character's rank and affinities, and Inkwright warns when a skill needs a higher rank or a skill they lack, or when two use opposed affinities. **Suggest skills…** lets Claude or your local model pick up to eight, only from skills the character could learn now, each with why, when and what it risks. After each chapter, the Continuity box says when someone seems to use a skill they don't have yet.
+- **Skills**: what this character can do, and from which chapter. See *Skills* below.
 - **Stats**, **Traits & handicaps**, **Relations** (to other saved characters, −5 to 5) and **Notes**.
+
+## Skills
+Pick ready-made skills of your [power system](powers.md), or press **New skill of your own…**. Your own skills, and your changes to ready-made ones, count for the whole novel.
+
+- **Status and chapters**: known, learning, planned, locked or lost, with the first and last chapter in which the character has it. Empty means from the start, and with no end.
+- **Rank now** and **Affinities**: Inkwright warns when a skill needs a higher rank or a skill they lack, or when two skills use opposed affinities.
+- **Tree** shows which skill leads to which. **Timeline** shows the skills chapter by chapter against the arcs of your [story outline](outline.md).
+- **Suggest skills…**: Claude or your local model picks up to eight, only from skills the character could learn now, and says why, when and what it risks. Plan the ones you like.
+- **Used too early**: after each chapter, the Continuity box in [Write](write.md) says when someone seems to use a skill they don't have yet, or have lost.
 
 ## Import cast
 **Import cast…** lists the characters your novel already knows and that have no sheet: from the codex, the plan, the Story Bible file (under a "Characters" or "Cast" heading) and the roadmap. Tick who you want, correct the race if needed, and press **Make draft sheets**.

@@ -159,3 +159,9 @@ test('M8 has its own tour chapter: ComfyUI, portraits, moments, the image bake-o
   expect(ch.steps.map(s => s.target)).toEqual(['images-status', 'images-bakeoff', 'images-cast', 'images-moments', 'images-clips', 'images-gallery']);
   expect(ch.steps.every(s => s.view === 'images')).toBe(true);
 });
+
+test('M13 and M14 have their own tour chapter: power system, cast, import, skills, and the check for skills used too early', () => {
+  const ch = TOURS.find(c => c.id === 'characters');
+  expect(ch?.title).toBe('Build your characters and their powers');
+  expect(ch.steps.map(s => s.target)).toEqual(['powers', 'cast', 'cast-new', 'cast', 'continuity']);
+});

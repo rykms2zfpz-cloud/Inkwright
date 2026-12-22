@@ -46,6 +46,17 @@ export const TOURS = [
     ],
   },
   {
+    id: 'characters',
+    title: 'Build your characters and their powers',
+    steps: [
+      { id: 'powers', view: 'powers', target: 'powers', title: 'How power works', body: 'Magic, cultivation, a LitRPG System: pick a template, or combine several, and change everything you like. You get ranks, affinities, rules and costs in one place, a picture of the whole system, and a check that says what doesn’t fit.' },
+      { id: 'cast', view: 'cast', target: 'cast', title: 'A sheet for everyone', body: 'The Cast keeps each character’s race, body, look, stats, skills, relations and psychology together. The stats follow the race and what your chapters say. Saving a sheet also tells the writer their age and look.' },
+      { id: 'import', view: 'cast', target: 'cast-new', title: 'You don’t start from zero', body: '“Import cast…” makes draft sheets for the people your novel already knows. Or make a new character and press “Fill from a description…”: tell it in your own words, and Claude or your local model sorts it into the sheet. You always decide what is kept.' },
+      { id: 'skills', view: 'cast', target: 'cast', title: 'Skills that grow with the story', body: 'On a sheet’s Skills tab you choose what a character can do and from which chapter. The tree shows what leads to what, the timeline shows it against your arcs, and “Suggest skills…” offers ideas that fit. Nothing changes until you save.' },
+      { id: 'early', view: 'write', target: 'continuity', title: 'Used too early?', body: 'If someone seems to use a skill before the chapter in which they get it, the Continuity box says so after the chapter, with the sentence. It is a hint: you decide whether the chapter or the sheet is wrong.' },
+    ],
+  },
+  {
     id: 'models',
     title: 'Pick and compare models',
     steps: [

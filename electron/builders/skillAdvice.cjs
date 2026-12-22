@@ -49,7 +49,7 @@ function prompt(sheet, offered, system, arcs, chapter, lib, library, lean) {
   const names = (/** @type {string[]} */ ids, /** @type {Map<string, any>} */ m) => ids.map(i => m.get(i)?.name || i).join(', ');
   const byId = new Map(library.skills.map((/** @type {any} */ k) => [k.id, k]));
   const rows = [
-    `THE CHARACTER: ${sheet.name}`, !lean && sheet.role && `Role: ${sheet.role}`, `Race: ${names(sheet.ancestry.map((/** @type {any} */ a) => a.race), lib.races)}`,
+    `THE CHARACTER: ${sheet.name}${sheet.sex === 'female' ? ' (she)' : sheet.sex === 'male' ? ' (he)' : ' (sex not given: write "they")'}`, !lean && sheet.role && `Role: ${sheet.role}`, `Race: ${names(sheet.ancestry.map((/** @type {any} */ a) => a.race), lib.races)}`,
     sheet.rank && `Rank: ${library.ranks.find((/** @type {any} */ r) => r.id === sheet.rank)?.name || sheet.rank}`,
     sheet.traits?.length && `Traits: ${names(sheet.traits, lib.traits)}`, sheet.handicaps?.length && `Handicaps: ${names(sheet.handicaps, lib.traits)}`,
     sheet.skills?.length && `Skills so far: ${sheet.skills.map((/** @type {any} */ s) => `${byId.get(s.skill)?.name || s.skill} (${s.status})`).join(', ')}`,

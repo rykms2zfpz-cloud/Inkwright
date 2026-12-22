@@ -54,6 +54,7 @@ test('the AI only chooses: other ids, doubles and wild chapters are dropped or p
   const r = await advice.suggest(n, wren({ rank: 'qi-condensation', role: 'keeper of the bells' }), lib, { by: 'claude', ask });
   assert.deepEqual(r.cards, [{ skill: 'qi-blade', name: 'Qi Blade', effect: 'Extend qi along a weapon edge.', why: 'A blade of her own.', chapter: 1, risk: 'Too easy a win.' }]);
   assert.match(asked, /keeper of the bells/);
+  assert.match(asked, /Wren \(sex not given: write "they"\)/);
   assert.doesNotMatch(asked, /sword-domain/);
   const at = async chapter => (await advice.suggest(n, wren({ rank: 'qi-condensation' }), lib, { by: 'local', ask: async () => ({ cards: [{ skill: 'qi-blade', why: 'x', risk: '', chapter }] }) })).cards[0].chapter;
   assert.deepEqual([await at(6), await at(0), await at(undefined)], [6, 1, 1], 'a novel without an outline keeps the chapter proposed');
