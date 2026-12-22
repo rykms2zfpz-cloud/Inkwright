@@ -8,7 +8,7 @@ import SetupArcs from './SetupArcs.jsx';
 import SetupPeople from './SetupPeople.jsx';
 import SetupTemplate from './SetupTemplate.jsx';
 import { LengthDetails, UniverseDetails } from './SetupScale.jsx';
-import { SLOT_OF, backLabel, chosen, deepOf, setSlot, slotValue, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre, TEMPLATE_KINDS, acceptUpdates } from '../storySetup.js';
+import { SLOT_OF, backLabel, chosen, deepOf, genreGroups, inGroup, setSlot, slotValue, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre, TEMPLATE_KINDS, acceptUpdates } from '../storySetup.js';
 
 const QUICK = ['step.start', 'step.genre', 'step.review'];
 const typing = (/** @type {any} */ el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.isContentEditable);
@@ -24,6 +24,7 @@ export default function StorySetup({ ctx, onClose, onStart }) {
   const [bp, setBp] = useState(/** @type {any} */ (null));
   const [chk, setChk] = useState(/** @type {any} */ (null));
   const [focus, setFocus] = useState(/** @type {any} */ (null));
+  const [group, setGroup] = useState('');   // the genre step shows one group of genres, or all
   const undo = useRef(history());
   const heading = useRef(/** @type {HTMLHeadingElement | null} */ (null));
   const save = useMemo(() => debounce((/** @type {any} */ b) => call('blueprint.save', b).catch(e => notify(e.message, 'error')), 400), [notify]);
@@ -119,8 +120,14 @@ export default function StorySetup({ ctx, onClose, onStart }) {
         </div>}
 
         {step.id === 'step.genre' && <>
-          <SetupCards label="Genres, up to 3" items={kind('genre')} scores={scores.genre} selected={genreIds} multi max={step.max || 3}
-            onToggle={it => change(toggleGenre(bp, it, step.max || 3))} onFocusItem={setFocus} />
+          <label className="row setup-groups">Show
+            <select aria-label="Show genres" value={group} onChange={e => setGroup(e.target.value)}>
+              <option value="">All genres ({kind('genre').length})</option>
+              {genreGroups(kind('genre')).map(g => <option key={g.id} value={g.id}>{g.title} ({g.count})</option>)}
+            </select>
+          </label>
+          <SetupCards label="Genres, up to 3" items={inGroup(kind('genre'), group, genreIds)} scores={scores.genre} selected={genreIds} multi max={step.max || 3}
+            onToggle={it => change(toggleGenre(bp, it, step.max || 3, byId))} onFocusItem={setFocus} />
           {genreIds.length > 0 && <p className="small">Main genre: <b>{byId.get(genreIds[0])?.name}</b>{genreIds.length > 1 ? `, with ${genreIds.slice(1).map((/** @type {string} */ g) => byId.get(g)?.name).join(' and ')}` : ''}.</p>}
           <h3>How big is this story?</h3>
           <SetupCards label="Story size" items={kind('length')} scores={scores.length} selected={[bp.length.tier].filter(Boolean)}
@@ -160,7 +167,7 @@ export default function StorySetup({ ctx, onClose, onStart }) {
           <button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button>
         </div>}
 
-        {step.id === 'step.review' && <SetupReview bp={bp} byId={byId} onSpark={t => change({ ...bp, spark: t }, false)} onStart={start} onRestore={() => change({ ...bp, dismissed: [] })} busy={ctx.job?.status === 'running'} />}
+        {step.id === 'step.review' && <SetupReview bp={bp} byId={byId} onSpark={t => change({ ...bp, spark: t }, false)} onChange={change} onStart={start} onRestore={() => change({ ...bp, dismissed: [] })} busy={ctx.job?.status === 'running'} />}
 
         <footer className="row setup-footer">
           {where.prev && <button onClick={() => go(where.prev)}>{backLabel(stepOf(where.prev))}</button>}

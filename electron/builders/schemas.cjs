@@ -663,7 +663,8 @@ const Beat = z.strictObject({ id: SetupId, name: Text, purpose: z.string(), at: 
 const Placement = z.strictObject({ from: z.number().min(0).max(1), to: z.number().min(0).max(1), typical: z.number().min(0).max(1) });
 
 const StoryItem = z.discriminatedUnion('kind', [
-  z.strictObject({ ...itemBase, kind: z.literal('genre'), parent: SetupId.optional(), steps: z.array(SetupId).default([]),
+  z.strictObject({ ...itemBase, kind: z.literal('genre'), parent: SetupId.optional(),
+    group: z.enum(['system', 'power', 'fantasy', 'romance', 'sf', 'mystery']).optional(), endingTone: z.enum(['happy', 'bittersweet', 'ambiguous', 'tragic']).optional(), steps: z.array(SetupId).default([]),
     mode: z.enum(['portal-quest', 'immersive', 'intrusion', 'liminal']).optional() }),
   z.strictObject({ ...itemBase, kind: z.literal('system'), crunch: z.enum(['crunchy', 'balanced', 'light']) }),
   z.strictObject({ ...itemBase, kind: z.literal('ladder'), tiers: z.array(Tier).min(1), cap: z.enum(['hard', 'soft', 'open']), energy: z.string().optional() }),
@@ -735,6 +736,7 @@ const Blueprint = z.looseObject({
   cast: z.looseObject({ ages: z.enum(['adult', 'teen', 'mixed']).default('adult'), recurring: z.number().int().optional() }).default({ ages: 'adult' }),
   romance: z.looseObject({ heat: z.number().int().min(0).max(5).default(0), promise: z.string().default('none') }).default({ heat: 0, promise: 'none' }),
   endingTone: z.string().default('bittersweet'),
+  endingBy: z.enum(['genre', 'author', 'open']).optional(),     // who decided the ending tone; missing = nobody did (before 1.8)
   people: z.array(Pick).default([]),
   tropes: z.array(z.looseObject({ fromTemplate: Ref, stance: z.enum(['want', 'avoid']) })).default([]),
   unresolved: z.array(z.string()).default([]),

@@ -162,3 +162,13 @@ test('people and tropes (A15) reach the [START] block and compile; an avoided tr
   assert.ok(blueprint.compile(bp, lib, { topic: 'cast' }).text.includes('Protagonist type: Underdog'));
   assert.ok(!blueprint.compile(bp, lib, { topic: 'power' }).text.includes('Protagonist type: Underdog'));
 });
+
+test('the ending tone reaches the planner only when it was decided, and only the topics it matters to', () => {
+  const bp = { ...blueprint.fresh(lib), genres: [{ fromTemplate: { id: 'genre.grimdark', version: 1 }, role: 'primary' }] };
+  assert.ok(!/Ending tone/.test(blueprint.compile(bp, lib).text), 'an old Blueprint, where nobody chose it');
+  const chosen = { ...bp, endingTone: 'tragic', endingBy: 'author' };
+  assert.match(blueprint.compile(chosen, lib).text, /Ending tone: tragic\./);
+  assert.match(blueprint.compile(chosen, lib, { topic: 'endgame' }).text, /Ending tone/);
+  assert.ok(!/Ending tone/.test(blueprint.compile(chosen, lib, { topic: 'power' }).text));
+  assert.ok(!/Ending tone/.test(blueprint.compile({ ...bp, endingBy: 'open' }, lib).text));
+});

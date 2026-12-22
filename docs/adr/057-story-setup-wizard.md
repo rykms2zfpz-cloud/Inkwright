@@ -80,3 +80,8 @@ The research left eight points unverified. Checked in the repo on 2026-12-16:
   the post-hoc label step, so cards are never shaped by them (ADR 009 stays intact). A test checks every rule message
   against every card prompt.
 - Q4 answered (16 Dec): author templates are shared by all novels; the decisions stay per novel (ADR 058).
+- Step 3.4 (22 Dec 2026), genre step: 27 cards are 1.3 screens at 1600×1000 and 2.5 at 1280×800, with the size question below them, so
+  the step can show one group (`group` on each genre). All genres is the default; chosen genres stay visible.
+- Step 3.4, ending tone: `endingTone` on a genre (only Grimdark has one: ambiguous) is taken over from the main genre until the author
+  chooses on the review step. `endingBy` says who decided. Nothing is sent to the planner while nobody did, so older Blueprints give the
+  same prompts as before.

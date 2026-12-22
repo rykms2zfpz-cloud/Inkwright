@@ -1,12 +1,18 @@
 // Story Setup Wizard (ADR 057): the renderer's pure helpers, run against the shipped library.
 import { test, expect } from 'vitest';
 import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import * as ui from '../src/storySetup.js';
 import { nav, nextLabel, backLabel, toggleGenre, pick, chosen, leaveOpen, preselect, history, debounce, summary,
   BP_FIELDS, slotValue, setSlot, lockedOption, move, editLadder, reorder, lengthBar, editArc, removeArc,
   tierFor, setLength, setUniverse, deepOf, lengthAdvice, PEOPLE_MAX, peopleOf, togglePerson, tropesOf, setTrope, shortList } from '../src/storySetup.js';
 const require = createRequire(import.meta.url);
 const lib = require('../electron/core/storySetup.cjs').load();
 const blueprint = require('../electron/core/blueprint.cjs');
+const { createNovel } = require('../electron/core/novel.cjs');
 const it = (/** @type {string} */ id) => lib.byId.get(id);
 const fresh = () => blueprint.fresh(lib);
 
@@ -258,4 +264,32 @@ test('shortList: what fits the genre first, chosen cards always, at least 9', ()
   expect(short).not.toContain('trope.power-armor');
   expect(short.length).toBeLessThan(tropes.length);
   expect(shortList(tropes, [], []).length).toBe(9);
+});
+
+test('genre groups: every genre is in one, the counts add up, and a chosen genre stays on screen in another group', () => {
+  const genres = lib.byKind.genre;
+  assert.deepEqual(genres.filter(g => !ui.GENRE_GROUPS.some(([k]) => k === g.group)).map(g => g.id), []);
+  const all = ui.genreGroups(genres);
+  assert.equal(all.reduce((n, g) => n + g.count, 0), genres.length);
+  assert.ok(all.every(g => g.count && g.title));
+  const shown = ui.inGroup(genres, 'romance', ['genre.grimdark']).map(g => g.id);
+  assert.deepEqual([...shown].sort(), ['genre.grimdark', 'genre.pnr', 'genre.romantasy']);
+  assert.equal(ui.inGroup(genres, '', []).length, genres.length);
+  assert.ok(genres.filter(g => g.parent === 'genre.litrpg').every(g => g.group === 'system'), 'a kind of LitRPG is with LitRPG');
+});
+
+test('ending tone: grimdark starts as ambiguous, other genres leave it open, and the author\'s choice is never replaced', () => {
+  const bp = blueprint.fresh(lib), g = id => lib.byId.get(id);
+  const grim = ui.toggleGenre(bp, g('genre.grimdark'), 3, lib.byId);
+  assert.deepEqual([grim.endingTone, ui.endingOf(grim)], ['ambiguous', 'ambiguous']);
+  assert.equal(ui.endingOf(ui.toggleGenre(bp, g('genre.epic'), 3, lib.byId)), '');
+  assert.equal(ui.endingOf(ui.toggleGenre(ui.toggleGenre(bp, g('genre.epic'), 3, lib.byId), g('genre.grimdark'), 3, lib.byId)), '', 'only the main genre counts');
+  assert.equal(ui.endingOf(ui.toggleGenre(grim, g('genre.grimdark'), 3, lib.byId)), '', 'gone with the genre');
+  const mine = ui.setEnding(grim, 'tragic');
+  assert.equal(ui.endingOf(ui.toggleGenre(mine, g('genre.grimdark'), 3, lib.byId)), 'tragic');
+  const open = ui.setEnding(grim, '');
+  assert.equal(ui.endingOf(ui.toggleGenre(open, g('genre.cozy'), 3, lib.byId)), '', 'left open on purpose');
+  assert.ok(ui.summary(mine, lib.byId).some(r => r.label === 'Ending' && r.value === 'Tragic'));
+  assert.ok(!ui.summary(open, lib.byId).some(r => r.label === 'Ending'));
+  blueprint.save(createNovel(fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-end-'))), mine, lib);
 });

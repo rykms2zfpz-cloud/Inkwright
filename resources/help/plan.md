@@ -20,4 +20,10 @@ On any question, **Brainstorm 8 ideas** asks Claude and your local model for fou
 ## Your rules come last
 The ideas are made without your rules, so a rule never stops a good idea. Afterwards, **Check against my rules** compares the new entries with your rules. For each conflict you get two fixes: change the new idea a little, or change the old rule (with what else that touches). Or **keep it as an exception**, with a note. Nothing changes until you pick. **Check the whole bible** does the same for every entry. Write next reminds you when new entries are not checked yet.
 
+## Story setup
+A new novel can start with **Set up my story**: pick genres and a size, then a System, power ladder, universe and arcs if your genre has them. The planning session then treats these as decided.
+
+- **Show genres** narrows the 27 genres to one group. The first genre you pick is the main one.
+- **How should it end?** on the last step tells the planner the ending tone. Grimdark starts as *Ambiguous*; for other genres it stays open until you choose.
+
 See also: [Write](write.md), [Setting up the AI](ai-setup.md).
