@@ -104,6 +104,19 @@ function problemOf(a, known = {}) {
   return '';
 }
 
+/** Parts Studio grows or stretches on the body itself: only a model worn on the body skeleton takes their place. */
+const WORN_ONLY = new Set(['full-fur', 'feathers', 'arm-wings']);
+/**
+ * The parts a registered model can take the place of, by name. Parts Studio paints on the skin (scales, glowing eyes,
+ * the aura) are left out: a model registered for one would never show.
+ * @param {Map<string, { id: string, name: string, unreal: { method: string } }>} parts
+ * @returns {{ id: string, name: string, wornOnly: boolean }[]}
+ */
+function partChoices(parts) {
+  return [...parts.values()].filter(p => p.unreal.method !== 'material-layer' && p.id !== 'elemental-aura')
+    .map(p => ({ id: p.id, name: p.name, wornOnly: WORN_ONLY.has(p.id) })).sort((x, y) => x.name.localeCompare(y.name));
+}
+
 /**
  * Registers a model: copies its files, hashes them and saves the entry (an entry with the same id is replaced).
  * @param {string} userData @param {NewAsset} a
@@ -190,4 +203,4 @@ function forStudio(userData) {
   });
 }
 
-module.exports = { dirOf, add, remove, list, forStudio, shareable, problemOf, Asset, Registry };
+module.exports = { dirOf, add, remove, list, forStudio, shareable, problemOf, partChoices, Asset, Registry };

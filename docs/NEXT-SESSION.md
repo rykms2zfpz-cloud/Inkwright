@@ -1,4 +1,4 @@
-# Next session: M15 step 15 (every race part in Studio) and 15a (asset registry, own skeletons, retargeted idles, ADR 061) done. 1.5.0 released 17 Dec. (updated 2026-12-21)
+# Next session: M15 step 15 (every race part in Studio) and 15a (asset registry, own skeletons, retargeted idles, ADR 061) done. 1.5.0 released 17 Dec. (updated 2026-12-22)
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
@@ -106,7 +106,7 @@
 - **15a race and part assets done** (21 Dec, ADR 061): `electron/studio/assets.cjs` (strict) keeps a registry in
   `<userData>/studio/assets/` (licence required, SHA-256 per file, FBX/GLB checked by their first bytes, `shareable`
   only for Inkwright's own models or open licences, never Character Creator). IPC `studio.assets`, `studio.addAsset`,
-  `studio.removeAsset` (no form yet). Show in Studio sends the models for the character's parts and race
+  `studio.removeAsset`. Show in Studio sends the models for the character's parts and race
   (`applyPayload(sheet, lib, forStudio)`), and `studio/Content/Python/import_assets.py` imports them into
   `/Game/Inkwright/Assets/<id>/v<hash>/` on one of three routes: `metahuman-body` (leader pose on the body),
   `own` (own skeleton; idle from the file or retargeted from a reference rig via IK Rigs + IK Retargeter, chains
@@ -116,8 +116,12 @@
   body with retargeted idle, elf ears following the head, idle `.glb` opens in Blender (`Spike/a15a_*`).
   **Traps found:** registry models must be built in centimetres (unit scale 0.01) or a retargeted idle shrinks them
   100×; never delete Unreal assets from a script (Unreal asks, the script hangs) — new versions get new folders.
-- Next: a small form in the Cast view's Studio area to register a model (files, what it is for, licence, skeleton
-  route), then open ends of M15 (moving flames and arms, an animal head instead of a snout) or the next milestone.
+- **The form to add models done** (22 Dec): Cast › *3D models…* (`src/components/CastModels.jsx`, `src/studioModels.js`);
+  works without Unreal. Show in Studio now also says when one of these models failed to import. Found on the way:
+  `import_assets.py` never applies a registered model's textures, and a part whose entry has texture files loses its
+  own colour in `parts_stage.py` (`mat = None`), so the form takes no textures; whole bodies (`body`, `creature`) are
+  imported but never placed on the stage. `.glb` import is untested in Studio.
+- Next: those two gaps (textures, whole bodies), then open ends of M15 (moving flames and arms, an animal head instead of a snout) or the next milestone.
 
 ## Now (2026-12-16): the Story Setup Wizard comes before M15
 - **The plan is one file: `docs/HANDOFF-BUILDERS.md`.** Part 0 = binding decisions and the order of work; Part A =

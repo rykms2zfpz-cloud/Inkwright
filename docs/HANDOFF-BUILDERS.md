@@ -1485,7 +1485,8 @@ tour chapter + help page at the end of each milestone.
     materials. Use `parts.json` `unreal.method` and `difficulty`; ship easy parts first. Non-humanoid bodies last.
 15a. **Race and part assets (author, 16 Dec 2026; ADR 061).** *Status 21 Dec 2026: registry, Studio import and both
     proofs done (ADR 061); the registry is `<userData>/studio/assets/` (not `registry.json` alone), the import script is
-    `studio/Content/Python/import_assets.py`. Open: a form to register models, image-to-3D, CC5 Auto Setup.* How the models for races, parts and creatures are
+    `studio/Content/Python/import_assets.py`. The form is Cast › 3D models… (22 Dec). Open: textures of
+    registered models, placing whole bodies, image-to-3D, CC5 Auto Setup.* How the models for races, parts and creatures are
     made so they look like finished, textured, rigged game models (the look of Tripo Studio's exports: clean PBR
     textures, quad-friendly topology, auto-rigged, `.glb`/`.fbx`):
     - **Sources**, in order of preference: (1) **Blender** (free; sculpt, retopology, UVs, texture bake, Rigify or a

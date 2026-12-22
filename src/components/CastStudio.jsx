@@ -36,6 +36,7 @@ export default function CastStudio({ id, notify }) {
     const parts = r.report?.parts;
     if (parts?.attached?.length) notify(`Parts in Studio: ${parts.attached.join(', ')}.`);
     if (parts?.missing?.length) notify(`Studio has no model for ${parts.missing.join(', ')}: run studio/tools/make_parts.py (Blender) into the Studio folder's Parts folder.`, 'warn');
+    for (const why of Object.entries(parts?.registered?.failed || {})) notify(`Your model ${why[0]}: ${why[1]}`, 'warn');
     if (parts?.error) notify(parts.error, 'warn');
     for (const note of r.notes || []) notify(note, 'warn');
   });
