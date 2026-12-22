@@ -43,6 +43,7 @@ test('power system: LitRPG on top of cultivation, edited, saved while typing, st
     await page.screenshot({ path: 'test-results/powers-edit.png' });
     await axe(page);
     await nav.getByRole('button', { name: 'Cast', exact: true }).click();   // leaving saves at once
+    await expect(page.locator('.cast')).toBeVisible();   // only then is the page really left: until Cast is loaded, React keeps the old one
     await expect.poll(() => read().ranks.at(-1).name).toBe('Lantern');
     expect([read().name, read().ranks[0].name, read().ranks[1].name]).toEqual(['The Lamplit Way', second, first]);
 
