@@ -144,3 +144,11 @@ test('a landed draft uses up the plan card it was written for; a discarded one l
   staging.land(novel, keep);
   assert.deepEqual(novel.load('roadmap.json').cards.map(c => c.id), ['card-b']);
 });
+
+test('a staged scene keeps which reference passages were shown, never their text (ADR 063)', () => {
+  const novel = novelFixture();
+  const ref = { id: 7, title: 'The Sand Bell', author: 'T. Author', tokens: 90, why: 'duel', at: 12, length: 300, mark: 'ab12' };
+  const d = staging.get(novel, staging.stage(novel, { ...DRAFT, scenes: [{ ...DRAFT.scenes[0], references: [{ ...ref, text: 'Book text.' }] }, DRAFT.scenes[1]] }));
+  assert.deepEqual(d.scenes[0].references, [ref]);
+  assert.ok(!('references' in d.scenes[1]));
+});

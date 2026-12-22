@@ -1,5 +1,6 @@
 // Picks the passages one scene gets to see (ADR 063). The token budget is hard: whatever the library holds, the
 // result never goes over it, and only the chosen passages are read from disk.
+const crypto = require('crypto');
 const { estTokens } = require('../ai/promptBuilder.cjs');
 
 const STOP = new Set(('about above after again against along also although always among another around back because been before behind being below between both came cannot come could does doing done down during each even ever every from gets give goes going good have having here hers herself himself into itself just keep know like little long look made make many more most much must myself never next only onto other over part past same scene shall should show since some something still such take tell than that their them then there these they thing this those though through time together told took turn under until upon very want ways well were what when where which while will with within without words would your yours').split(' '));
@@ -15,6 +16,9 @@ function terms(text, names = []) {
   for (const w of story.toLowerCase().match(/\p{L}{4,}/gu) || []) if (!STOP.has(w) && !own.has(w)) n.set(w, (n.get(w) ?? 0) + 1);
   return [...n].sort((a, b) => b[1] - a[1]).slice(0, MAX_WORDS).map(x => x[0]);
 }
+
+/** Tells whether a remembered excerpt is still the same text, without keeping the text. @param {string} t */
+const mark = t => crypto.createHash('sha256').update(t).digest('hex').slice(0, 16);
 
 /** Word starts, so "duel" also finds "duelling". @param {string} w */
 const stem = w => w.slice(0, 6);
@@ -43,7 +47,7 @@ function excerpt(text, words, tokens) {
 /**
  * @param {Pick<ReturnType<typeof import('./store.cjs').open>, 'search' | 'text'>} store
  * @param {{ text: string, names?: string[], genre?: string, lead?: string, adult?: boolean, tokens?: number, max?: number, avoid?: number[], allow?: (text: string) => boolean }} o
- * @returns {{ id: number, title: string, author: string, text: string, tokens: number, why: string }[]}
+ * @returns {{ id: number, title: string, author: string, text: string, tokens: number, why: string, at: number, length: number, mark: string }[]} at, length: where the excerpt stands in its passage
  */
 function pick(store, o) {
   const words = terms(o.text, o.names);
@@ -72,9 +76,9 @@ function pick(store, o) {
     const by = h.author.toLowerCase() || h.sha256;
     if (authors.has(by)) continue;
     authors.add(by);
-    out.push({ id: h.id, title: h.title, author: h.author, text, tokens, why: why.slice(0, 5).join(', ') });
+    out.push({ id: h.id, title: h.title, author: h.author, text, tokens, why: why.slice(0, 5).join(', '), at: store.text(h.id).indexOf(text), length: text.length, mark: mark(text) });
   }
   return out;
 }
 
-module.exports = { stem, pick, terms, excerpt };
+module.exports = { mark, stem, pick, terms, excerpt };

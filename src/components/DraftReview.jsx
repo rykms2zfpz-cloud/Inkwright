@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { call, fmt } from '../api.js';
+import WriterExamples from './WriterExamples.jsx';
 
 // Review of a local-writer draft (M4 step 4, ADR 007): every beat is accepted or rejected before anything lands in a
 // chapter. The draft is a new chapter, so the whole text is shown as additions.
@@ -48,6 +49,7 @@ export default function DraftReview({ id, ctx, onClose }) {
           {d.scenes.map((s, i) => (
             <section key={i} className="draft-scene">
               <h3>Scene {i + 1}: {s.summary} {s.mature === 'sexual' && <span className="tag">explicit · stays on this PC</span>}</h3>
+              {s.references?.length > 0 && <WriterExamples refs={s.references} onError={e => ctx.notify(e.message, 'error')} />}
               {s.beats.map(b => (
                 <div key={b.id} className={`draft-beat ${b.decision}`}>
                   <div className="row">

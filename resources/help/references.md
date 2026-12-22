@@ -19,6 +19,10 @@ Your own books as examples for the local writer. For every scene, Inkwright find
 - First or third person is worked out from the narration, so it can be wrong now and then.
 - Passages with explicit words are not shown.
 
+## Why this example?
+
+When you review a draft, **Why this example?** under a scene shows the passages the writer saw for it and the words that matched. If one didn't fit, press **Never use this passage**; the finished draft stays as it is, but later scenes won't get it. Drafts made before this version don't have the list.
+
 ## Ratings from the web
 
 **Look up ratings online** lets Claude search the web for reader ratings on sites like Goodreads, Amazon, Royal Road and Webnovel. Claude gets the title and the author, nothing else. Inkwright keeps a rating only if its numbers really stand in the search results. Books with few ratings count less than books with many.
