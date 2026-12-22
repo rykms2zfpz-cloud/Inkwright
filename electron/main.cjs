@@ -1609,6 +1609,25 @@ const api = {
   'world.save': (/** @type {any} */ node) => require('./world/store.cjs').save(need(), node, templateLibrary()),
   'world.remove': (/** @type {string} */ id) => { const W = require('./world/store.cjs'), n = need(); W.remove(n, String(id)); return W.list(n); },
   'world.laws': (/** @type {string} */ id) => { const W = require('./world/store.cjs'); return W.lawsAt(W.list(need()).nodes, String(id), templateLibrary()); },
+  // A star system with the author's planets on its orbits, or a galaxy (ADR 080)
+  'world.space': (/** @type {string} */ id) => {
+    const W = require('./world/store.cjs'), S = require('./world/space.cjs'), lib = templateLibrary(), { nodes } = W.list(need()), node = nodes.find(n => n.id === id), kids = nodes.filter(n => n.parent === id);
+    if (!node || !['system', 'galaxy'].includes(node.scale)) throw new Error('This place is no longer there.');
+    const star = lib.celestial.get(node.template) || lib.celestial.get(node.scale === 'system' ? 'yellow-dwarf' : 'spiral-galaxy');
+    if (node.scale === 'galaxy') { const galaxy = S.make(node.generator, { seed: node.seed, type: star.id }); return { star, galaxy, places: kids.slice(0, galaxy.places.length).map((k, i) => ({ id: k.id, name: k.name, at: galaxy.places[i] })) }; }
+    const sys = S.make(node.generator, { seed: node.seed, star });
+    return { star, system: { ...sys, ...S.settle(sys, kids.filter(k => k.scale === 'body'), lib) }, types: Object.fromEntries([...lib.celestial.values()].map(c => [c.id, { name: c.name, description: c.description, colour: c.colour }])) };
+  },
+  // A suggested planet becomes a place of the author's
+  'world.keep': (/** @type {string} */ id, /** @type {number} */ slot) => {
+    const W = require('./world/store.cjs'), S = require('./world/space.cjs'), lib = templateLibrary(), n = need(), { nodes } = W.list(n), node = nodes.find(x => x.id === id);
+    if (node?.scale !== 'system') throw new Error('This place is no longer there.');
+    const sys = S.make(node.generator, { seed: node.seed, star: lib.celestial.get(node.template) || lib.celestial.get('yellow-dwarf') });
+    const o = S.settle(sys, nodes.filter(x => x.parent === id && x.scale === 'body'), lib).orbits.find((/** @type {any} */ x) => x.slot === slot);
+    if (!o || o.body || o.type === 'asteroid-belt') throw new Error('This orbit is taken.');
+    const made = W.add(n, { parent: id, scale: 'body', name: `${node.name} ${o.name}`, template: o.type, slot });
+    return { node: made, ...W.list(n) };
+  },
   // One planet from its seed (ADR 079): made in a worker, never stored
   'world.planet': async (/** @type {string} */ id) => {
     const W = require('./world/store.cjs'), P = require('./world/planet.cjs'), lib = templateLibrary(), { nodes } = W.list(need());

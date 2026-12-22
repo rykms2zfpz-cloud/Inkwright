@@ -30,6 +30,14 @@ export function jumpTo(rel, root) {
   if (!el) return false;
   wanted = null;
   el.scrollIntoView({ block: 'center' });
+  // In the editor, the editor sets the selection: it takes the focus and would put its own back over one made in the page
+  const editor = /** @type {any} */ (el.closest('.ProseMirror'))?.editor;
+  if (editor) {
+    const line = el.querySelector('p') || el, view = editor.view;
+    editor.commands.setTextSelection({ from: view.posAtDOM(line, 0), to: view.posAtDOM(line, line.childNodes.length) });
+    view.focus();
+    return true;
+  }
   const range = document.createRange(), sel = window.getSelection();
   range.selectNodeContents(el); sel?.removeAllRanges(); sel?.addRange(range);
   return true;

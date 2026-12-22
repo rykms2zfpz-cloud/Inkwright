@@ -3,6 +3,8 @@
 ## 1.9.0
 - **Universe** (new, in the menu): build the world of your story as a tree of places, from the whole universe down to a single tower. Start from one of 10 kinds of universe and 8 sets of laws. Laws such as gravity, magic or what happens after death come down the tree, and any place can have its own. A picture shows the planes and the ways between them.
 - **Planets from a seed**: every planet gets continents, mountains, climate, rivers and landscapes that fit its type and laws. Change water, plates, warmth and rain with sliders, and click the map to see what is where.
+- **Globe, star systems and galaxies**: turn your planet, see it on its orbit with other planets you can keep, and find your star systems in a galaxy. Distances are shortened, with a switch to real ones.
+- **Fixed:** "Show" in the list "To fill in your Story Bible" now always marks the line in the editor.
 
 ## 1.8.0
 - **The outline remembers the whole book**: in a book of more than 40 chapters, working out the story, the arcs or the chapters now also uses the story memory of the early chapters. The outline chat knows what is already written, too.

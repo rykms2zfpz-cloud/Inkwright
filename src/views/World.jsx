@@ -3,7 +3,11 @@ import { call } from '../api.js';
 import { onFlush } from '../flush.js';
 import { inside, rows, scaleName, SCALES, TYPES } from '../world.js';
 const PlaneMap = lazy(() => import('../components/PlaneMap.jsx'));
+const SpaceView = lazy(() => import('../components/SpaceView.jsx'));
 const PlanetMap = lazy(() => import('../components/PlanetMap.jsx'));
+
+/** The picture of a place, by its scale: the tab's id and name. */
+const PICTURE = /** @type {Record<string, [string, string]>} */ ({ universe: ['planes', 'Picture'], galaxy: ['space', 'Picture'], system: ['space', 'Orbits'], body: ['map', 'Map'] });
 
 /**
  * The novel's universe (Builders M16, ADR 078): a tree of places from the whole universe down to one tower, with the
@@ -37,6 +41,8 @@ export default function World({ ctx }) {
     pending.current = n; setSaved(false); clearTimeout(timer.current); timer.current = setTimeout(flush, 500);
   };
   const open = useCallback((/** @type {string} */ id) => { flush().then(() => { setSel(id); setTab('about'); }); }, [flush]);
+  // from one picture into the next: the plane, its star system, the planet
+  const enter = useCallback((/** @type {string} */ id) => { flush().then(() => { setSel(id); setTab(PICTURE[st?.nodes.find((/** @type {any} */ n) => n.id === id)?.scale]?.[0] || 'about'); }); }, [flush, st]);
   const list = useMemo(() => rows(st?.nodes || [], closed), [st, closed]);
 
   if (!st) return <div className="page world" data-tour="world"><h2>Universe</h2><p className="muted">Loading…</p></div>;
@@ -49,7 +55,8 @@ export default function World({ ctx }) {
     clearTimeout(timer.current); pending.current = null; setSaved(true);
     call('world.remove', node.id).then(r => { show(r); setSel(r.nodes.some((/** @type {any} */ n) => n.id === node.parent) ? node.parent : r.nodes[0]?.id || ''); setTab('about'); }).catch(e => notify(e.message, 'error'));
   };
-  const tabs = [['about', 'About'], ['laws', 'Laws'], ...(node?.scale === 'universe' ? [['planes', 'Picture']] : []), ...(node?.scale === 'body' ? [['map', 'Map']] : [])];
+  const picture = PICTURE[node?.scale], up = st.nodes.find((/** @type {any} */ n) => n.id === node?.parent);
+  const tabs = [['about', 'About'], ['laws', 'Laws'], ...(picture ? [picture] : [])];
   return (
     <div className="page world" data-tour="world">
       <header className="page-head"><h2>Universe</h2>{node && <span className="muted small" role="status">{saved ? 'Saved' : 'Saving…'}</span>}</header>
@@ -69,8 +76,10 @@ export default function World({ ctx }) {
               {tabs.map(([id, label]) => <button key={id} role="tab" id={`world-tab-${id}`} aria-controls="world-panel" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(/** @type {string} */ (id))}>{label}</button>)}
             </div>
             <div className="cast-panel" role="tabpanel" id="world-panel" aria-labelledby={`world-tab-${tab}`}>
+              {picture?.[0] === tab && up && PICTURE[up.scale] && <button className="link small" onClick={() => enter(up.id)}>↑ Out to {up.name}</button>}
               {tab === 'laws' ? <Laws key={node.id} st={st} node={node} stamp={stamp} change={change} notify={notify} />
-                : tab === 'planes' ? <Suspense fallback={<p className="muted">Loading…</p>}><PlaneMap nodes={st.nodes} universe={node.id} onOpen={open} /></Suspense>
+                : tab === 'planes' ? <Suspense fallback={<p className="muted">Loading…</p>}><PlaneMap nodes={st.nodes} universe={node.id} onOpen={enter} /></Suspense>
+                : tab === 'space' ? <Suspense fallback={<p className="muted">Loading…</p>}><SpaceView key={node.id} node={node} stamp={stamp} onOpen={enter} notify={notify} onKeep={r => { show({ nodes: r.nodes }); setStamp(x => x + 1); notify(`${r.node.name} is yours now. Open it to name it and change it.`); }} /></Suspense>
                 : tab === 'map' ? <Suspense fallback={<p className="muted">Loading…</p>}><PlanetMap key={node.id} node={node} stamp={stamp} change={change} notify={notify} /></Suspense>
                 : <About key={node.id} st={st} node={node} change={change} onAdd={add} onOpen={open} onRemove={remove} />}
             </div>

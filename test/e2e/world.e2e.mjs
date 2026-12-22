@@ -75,6 +75,8 @@ test('a planet: made from its seed, changed with the sliders, the same again aft
       await nav.getByRole('button', { name: 'Universe', exact: true }).click();
       await view.getByRole('navigation', { name: 'Places' }).getByRole('button', { name: 'Saltmere', exact: true }).click();
       await view.getByRole('tab', { name: 'Map' }).click();
+      await expect(view.getByRole('img', { name: /^Globe of Saltmere/ })).toBeVisible();   // the globe comes first
+      await view.locator('label', { hasText: /^As/ }).locator('select').selectOption('flat');
       await expect(map).toBeVisible();
     };
     await nav.getByRole('button', { name: 'Universe', exact: true }).click();
@@ -107,5 +109,61 @@ test('a planet: made from its seed, changed with the sliders, the same again aft
     await view.getByRole('button', { name: 'Another planet' }).click();
     await expect.poll(() => read('saltmere').seed).not.toBe(seed);
     expect(fs.readdirSync(folder).every(f => fs.statSync(path.join(folder, f)).size < 5000), 'nothing generated is stored').toBe(true);
+  } finally { await app.close(); }
+});
+
+test('from the planes into a star system, a planet and back out; keep a suggested planet; turn the globe and a galaxy (ADR 080)', async () => {
+  const dir = tempNovel(), folder = path.join(dir, '.margin', 'inkwright', 'world');
+  const { app, page } = await launch({ novel: dir, width: 1500, height: 1100 });
+  try {
+    const nav = page.locator('.nav'), view = page.locator('.world'), invoke = (n, a) => page.evaluate(([x, y]) => /** @type {any} */ (window).inkwright.invoke(x, y), [n, a]);
+    const started = await invoke('world.start', [{ cosmology: 'single-world', preset: 'classic-high-fantasy', world: 'Saltmere' }]);
+    const plane = started.value.nodes.find(n => n.name === 'Mortal world').id;
+    const galaxy = await invoke('world.add', [{ parent: plane, scale: 'galaxy', name: 'The Lantern Drift', template: 'spiral-galaxy' }]);
+    await invoke('world.add', [{ parent: galaxy.value.node.id, scale: 'system', name: 'Far Lamp', template: 'red-dwarf' }]);
+    await nav.getByRole('button', { name: 'Universe', exact: true }).click();
+    const tree = view.getByRole('navigation', { name: 'Places' });
+    await tree.getByRole('button', { name: 'Home system', exact: true }).click();
+    await view.getByRole('tab', { name: 'Orbits' }).click();
+    await expect(view.locator('.orbits').getByRole('button', { name: 'Saltmere' })).toBeVisible();
+    await page.screenshot({ path: 'test-results/world-orbits.png' });
+    await axe(page);
+    await view.getByLabel('Real distances and sizes').check();
+    await expect(view).toContainText('True to scale');
+    await view.getByLabel('Real distances and sizes').uncheck();
+    const idea = view.locator('.orbits li').filter({ hasText: 'an idea' }).filter({ hasNotText: 'belt' }).first();
+    await idea.getByRole('button').click();
+    await view.getByRole('button', { name: 'Keep this planet' }).click();
+    await expect(view.getByRole('button', { name: /^Open Home system/ })).toBeVisible();
+    expect(fs.readdirSync(folder).some(f => /^home-system-[ivx]+\.json$/.test(f))).toBe(true);
+
+    await view.locator('.orbits').getByRole('button', { name: 'Saltmere' }).click();
+    await view.getByRole('button', { name: 'Open Saltmere' }).click();
+    const globe = view.getByRole('img', { name: /^Globe of Saltmere/ });
+    const pixels = c => c.evaluate(e => { const d = /** @type {HTMLCanvasElement} */ (e).getContext('2d').getImageData(0, 0, e.width, e.height).data; let h = 0; for (let i = 0; i < d.length; i += 41) h = (h * 31 + d[i]) >>> 0; return h; });
+    await expect(globe).toBeVisible();
+    await expect.poll(() => pixels(globe)).not.toBe(0);
+    const before = await pixels(globe), b = await globe.boundingBox();
+    await page.mouse.move(b.x + 200, b.y + 200); await page.mouse.down(); await page.mouse.move(b.x + 330, b.y + 230, { steps: 5 }); await page.mouse.up();
+    await expect.poll(() => pixels(globe)).not.toBe(before);
+    await expect(view.locator('.planet [role=status]')).toContainText('Click the map');   // turning is not a click
+    await globe.click({ position: { x: 250, y: 250 } });
+    await expect(view.locator('.planet [role=status]')).toContainText('°C');
+    const turned = await pixels(globe);
+    await globe.press('ArrowLeft'); await globe.press('+');
+    await expect.poll(() => pixels(globe)).not.toBe(turned);
+    await page.screenshot({ path: 'test-results/world-globe.png' });
+    await axe(page);
+    await view.getByRole('button', { name: '↑ Out to Home system' }).click();
+    await expect(view.getByRole('tab', { name: 'Orbits' })).toHaveAttribute('aria-selected', 'true');
+
+    await tree.getByRole('button', { name: 'The Lantern Drift', exact: true }).click();
+    await view.getByRole('tab', { name: 'Picture' }).click();
+    const sky = view.getByRole('img', { name: /^The Lantern Drift/ });
+    await expect.poll(() => pixels(sky)).not.toBe(0);
+    await page.screenshot({ path: 'test-results/world-galaxy.png' });
+    await axe(page);
+    await view.locator('.star-name', { hasText: 'Far Lamp' }).click();
+    await expect(view.locator('.orbits li').first()).toBeVisible();
   } finally { await app.close(); }
 });

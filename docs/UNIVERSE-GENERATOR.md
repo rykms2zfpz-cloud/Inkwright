@@ -52,7 +52,7 @@ Following Red Blob Games' sphere method:
 
 Runs in a Web Worker / worker thread; target < 2 s for 10 000 cells on the author's PC (test with a fixed seed).
 
-## 4. Rendering the globe
+## 4. Rendering the globe (done without three.js: a plain canvas, no LOD; see ADR 080)
 
 - three.js with WebGPU renderer, WebGL 2 fallback.
 - Far: one icosphere mesh coloured by cell (biome colours from `space.json`), atmosphere rim.
