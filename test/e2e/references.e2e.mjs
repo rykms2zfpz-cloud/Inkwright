@@ -32,6 +32,29 @@ test('Reference books: add a folder, try a scene, rate and remove', async () => 
     await passage.getByRole('button', { name: 'Never use this passage' }).click();
     await expect(page.getByText('Nothing in your books fits this scene well enough.')).toBeVisible();
 
+    // the passage hidden above is found, read whole and brought back in the scene browser
+    const finder = page.getByRole('region', { name: 'Find scenes' });
+    const go = finder.getByRole('button', { name: 'Find scenes' });
+    await finder.getByLabel('What happens in the scene').fill('duel arena');
+    await finder.getByLabel('Only the ones I hid').check();
+    await go.click();
+    const scene = finder.getByRole('article', { name: 'Scene from The Sand Bell' });
+    await expect(scene).toContainText('third person');
+    await expect(scene).toContainText('not rated');
+    await expect(scene).not.toContainText('bell 29');
+    await scene.getByRole('button', { name: 'Read the whole passage' }).click();
+    await expect(scene).toContainText('bell 29');
+    if (process.env.SHOT_DIR) await finder.screenshot({ path: path.join(process.env.SHOT_DIR, 'scene-browser.png') });
+    await scene.getByRole('button', { name: 'Use it again' }).click();
+    await expect(finder).toContainText('No hidden passage fits.');
+    await finder.getByLabel('Only the ones I hid').uncheck();
+    await finder.getByLabel('Genre').selectOption('LitRPG');
+    await go.click();
+    await expect(scene).toBeVisible();
+    await finder.getByLabel('Who tells it').selectOption('first');
+    await go.click();
+    await expect(finder).toContainText('No passage fits.');
+
     const notes = page.getByRole('region', { name: 'Scene notes' });
     await expect(notes).toContainText('0 notes so far');
     await expect(notes).toContainText('no names or sentences from a book');

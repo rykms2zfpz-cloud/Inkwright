@@ -58,6 +58,10 @@ model would take weeks. Royal Road, NovelUpdates and Webnovel refuse automated l
   sentence of a search made for that book, on a known site; averages of a whole author are dropped, and one rating per site
   counts. Volumes of a series share one lookup of the first volume (later volumes are rated by those who stayed). The
   author's own rating always wins. Checked live on 16 titles: all got ratings, 2 of 33 reported numbers refused, 75 s.
+- **Scene browser** (`browse.cjs`): the author searches the passages by words, genre, lead and first or third person, sorted by match,
+  reader rating or prose. No new column: who tells it is read from the narration of the passages that would be shown (at most 800
+  per search). Over 53 of the author's books, 1,269 of 1,559 passages had under 1 % "I" words outside speech and first-person ones
+  gathered at 4 to 9 %, so the line is at 2 %. Hidden passages can be listed and brought back. Adult passages are never shown.
 - **Scene labels: tried and left out** (22 Dec 2026). qwen3:14b labelled the 15 best passages of each of 44 books by what
   happens in them (660 of 4,305 passages, 0.7 s each). For 24 planned scenes, the picker with labels was compared with word
   search alone; local models graded each passage blind, 0 to 3. Cydonia 24B: 1.02 with labels, 1.00 without, 0.46 for

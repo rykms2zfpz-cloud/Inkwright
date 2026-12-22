@@ -119,6 +119,19 @@ function open(userData) {
         WHERE passage_text MATCH ? AND p.blocked = 0 AND p.adult <= ? ORDER BY bm25(passage_text) LIMIT ?`).all(q, o.adult ? 1 : 0, o.limit ?? 200));
     },
 
+    /** For the scene browser: passages without text, best first. Without words, every passage counts. Never adult ones.
+     * @param {{ words: string[], all: boolean, genre: string, lead: string, blocked: boolean, sort: 'match' | 'rated' | 'prose' }} o
+     * @returns {{ id: number, sha256: string, title: string, author: string, genre: string, lead: string, words: number, prose: number, stars: number, rated: number }[]} */
+    find(o) {
+      const q = o.all ? query(o.words).replace(/ OR /g, ' AND ') : query(o.words);
+      const order = o.sort === 'rated' ? 'b.stars DESC, p.prose DESC' : o.sort === 'prose' ? 'p.prose DESC, b.weight DESC'
+        : q ? 'bm25(passage_text) * p.prose * p.prose' : 'b.weight DESC, p.prose DESC';
+      return /** @type {any} */ (db.prepare(`SELECT p.id, p.sha256, b.title, b.author, b.genre, b.lead, p.words, p.prose, b.stars, b.ratings <> '[]' AS rated
+        FROM ${q ? 'passage_text JOIN passages p ON p.id = passage_text.rowid' : 'passages p'} JOIN books b ON b.sha256 = p.sha256
+        WHERE ${q ? 'passage_text MATCH ? AND ' : ''}p.adult = 0 AND p.blocked = ? AND (? = '' OR b.genre = ?) AND (? = '' OR b.lead = ?) ORDER BY ${order}, p.id`)
+        .all(...(q ? [q] : []), o.blocked ? 1 : 0, o.genre, o.genre, o.lead, o.lead));
+    },
+
     /** The best passages without a note, from all over a book, one from every book before a second. Never adult ones: notes may reach Claude. @param {number} count @returns {number[]} */
     unnoted(count) {
       return db.prepare(`SELECT id FROM (SELECT p.id, b.weight, p.prose, row_number() OVER (PARTITION BY p.sha256 ORDER BY (p.id * 7919) % 10007, p.id) AS n
