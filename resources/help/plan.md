@@ -17,6 +17,15 @@ On any question, **Brainstorm 8 ideas** asks Claude and your local model for fou
 - **Use this** saves the entry into the plan word for word. Every brainstorm is kept, so you can look back at the cards later.
 - If Claude can't be used, the local model makes all eight (and the other way round).
 
+## To fill in your Story Bible
+After an **Export to Story Bible** (see [Cast](cast.md)), the Plan page lists what your sheets can't answer, such as what a character wants, needs or believes. For each line:
+
+- **Write it** puts your answer into the Story Bible.
+- **Brainstorm** gives you 8 ideas that fit that character. Pick, merge, change the text, then **Use this** writes it into the Story Bible.
+- **Show** opens the Story Bible at that line.
+
+In the file these lines start with **To fill:**. Delete the ones you don't need, or write your own (“**To fill:** Who built the wall?”) and they join the list. When Inkwright plans or writes a chapter, these lines are left out, so the AI doesn't take them for facts.
+
 ## Your rules come last
 The ideas are made without your rules, so a rule never stops a good idea. Afterwards, **Check against my rules** compares the new entries with your rules. For each conflict you get two fixes: change the new idea a little, or change the old rule (with what else that touches). Or **keep it as an exception**, with a note. Nothing changes until you pick. **Check the whole bible** does the same for every entry. Write next reminds you when new entries are not checked yet.
 

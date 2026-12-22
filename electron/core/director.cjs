@@ -44,7 +44,7 @@ const cancelled = () => Object.assign(new Error('Cancelled'), { cancelled: true 
 function context(novel, pending = []) {
   const setup = novel.load('setup.json', null) || {};
   const map = novel.load('roadmap.json', null) || {};
-  const brief = novel.readData('brief.md') || require('./md.cjs').toText(novel.exists('Story Bible.md') ? novel.read('Story Bible.md') : '');
+  const brief = novel.readData('brief.md') || require('./md.cjs').toText(novel.exists('Story Bible.md') ? require('./canon.cjs').known(novel.read('Story Bible.md')) : '');
   const changes = require('./canon.cjs').changes(novel);   // the author's own Story Bible edits since the brief (ADR 045)
   const voice = require('./voice.cjs').active(novel);
   // Explicit chapters appear only through their local, non-explicit summary (HANDOFF Part 4 P0 item 1).

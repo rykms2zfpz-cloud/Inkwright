@@ -15,7 +15,7 @@ When anything conflicts, follow the higher one, note the conflict in the ADR and
 | A | Story Setup Wizard (genre → system → ladder → arcs → universe → length → review) | done, A1–A16 (ADR 057, 058); leftovers are step 3.4 of `PLAN-OPEN-NOTES.md` |
 | B | Cast psychology: profiles for the main cast, a library of real and fiction-only traits, plausibility warnings | done, B1–B5 (ADR 059) |
 | C | Voice Lab: learn an author's voice from `.epub` files, fine-tune the local writer, preset voices | done, C1–C8 (ADR 060); a full training run on the real GPU is not tried yet |
-| D | Builders M12–M18: Cast, Power systems, Studio (Unreal + MetaHuman, race assets), Universe, Exports | M12, M13 items 4–5 and M15 items 12–15, 14b and 15a (first version) done; open: M13 items 6–7, M14, M14b, rest of M15, M16–M18 |
+| D | Builders M12–M18: Cast, Power systems, Studio (Unreal + MetaHuman, race assets), Universe, Exports | M12, M13 items 4–5 and M15 items 12–15, 14b and 15a (first version) done; M13 items 6–7, M14 and M14b done on 22 Dec; open: rest of M15, M16–M18 |
 | E | All open questions in one list | ask before the PR that needs them |
 
 Section numbers inside a Part (for example "§9.9" inside Part A) refer to that Part.
@@ -1458,6 +1458,8 @@ tour chapter + help page at the end of each milestone.
     seeded test chapter.
 
 ### M14b — Builder-first Story Bible
+
+> Status (22 Dec 2026): done (ADR 076, 077).
 
 11a. **Export to Story Bible.** `electron/builders/storyBible.cjs` renders builder data into sections (see
     `docs/STORY-BIBLE-EXPORT.md`), merges each section line by line against `.margin/inkwright/builder-base/`

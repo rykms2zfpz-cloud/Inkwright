@@ -22,8 +22,8 @@ The numbered headings of `resources/templates/Story Bible — Template.md` stay 
 
 - Plain Markdown that Margin reads: headings, short paragraphs, bullet lists, simple tables. No HTML comments, no
   front matter (TipTap and Margin would show or drop them).
-- Gap marker: a paragraph that starts with `**To fill:**` and says what is missing, e.g.
-  `**To fill:** Mara's backstory before the reincarnation.` The Planner finds gaps by this prefix.
+- Gap marker (ADR 077): a line that starts with `**To fill:**`, with or without a bullet, and says what is missing, e.g.
+  `- **To fill:** Need: what do they really have to learn or get?` The Planner finds gaps by this prefix; no AI prompt gets them as facts.
 - Each export writes only builder-owned sections. Author-only sections (Premise, Themes, Tone) are created once,
   with their To fill line, and never touched again.
 
@@ -36,12 +36,12 @@ The numbered headings of `resources/templates/Story Bible — Template.md` stay 
 4. Show the result per section: accept, reject, or accept some lines. Write accepted sections through `Novel.write`.
 5. Save the new rendering as the base.
 
-## Gaps checklist (Planner)
+## Gaps checklist (Planner): done (ADR 077)
 
 - Lists every `**To fill:**` line with its section and a link that opens the Story Bible at that line.
 - Shrinks as lines are replaced by the author's text.
 - Each item has **Brainstorm**: the 8-card brainstorm (ADR 009/035) with builder data as context (the character's
-  sheet for a backstory gap, the place's node for a history gap). Picked cards go through the same review.
+  sheet for a backstory gap, the place's node for a history gap). The author edits the merged entry before it is written.
 
 ## Tests
 

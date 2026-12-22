@@ -3,6 +3,7 @@ import { asButton } from '../keyboard.js';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { call } from '../api.js';
 import Brainstorm from '../components/Brainstorm.jsx';
+import BibleGaps from '../components/BibleGaps.jsx';
 import BibleExport from '../components/BibleExport.jsx';
 import Reconcile from '../components/Reconcile.jsx';
 
@@ -66,6 +67,7 @@ export default function Planner({ ctx }) {
   const [setupOpen, setSetupOpen] = useState(() => { const o = sessionStorage.getItem('plan.setup') === '1'; sessionStorage.removeItem('plan.setup'); return o; });
   const [draft, setDraft] = useState(null);
   const [exporting, setExporting] = useState(false);
+  const [gapCards, setGapCards] = useState(false);   // a brainstorm is open in the gaps list
 
   const load = () => call('plan.state').then(setSt).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, [novel.root]);
@@ -89,6 +91,7 @@ export default function Planner({ ctx }) {
     return (
       <div className="page narrow">
         <h1>Plan {novel.title}</h1>
+        <BibleGaps ctx={ctx} />
         {hasChapters ? <>
           <p>This novel already has {novel.chapters.length} chapters{novel.hasBible ? ' and a story bible' : ''}. The planning session can read them and your documents, fill in what they settle, and ask you only about the gaps and contradictions. Your own documents stay untouched until you finish (then they move to Reference Material/Before Inkwright).</p>
           <div className="row"><button className="primary" disabled={busyElsewhere} onClick={() => run(call('plan.start', { adopt: true }))}>Read my novel and start planning</button>
@@ -144,6 +147,7 @@ export default function Planner({ ctx }) {
       </aside>
 
       <section className="conversation">
+        <BibleGaps ctx={ctx} onCards={setGapCards} />
         {s.done ? (
           <div className="card done">
             <h2>Planning is finished</h2>
@@ -159,8 +163,8 @@ export default function Planner({ ctx }) {
               <div className="muted small">{catalog.topics.find(t => t.id === card.topic)?.title || card.topic}</div>
               {card.problem && <p className="problem">{card.problem}</p>}
               <h2>{card.question}</h2>
-              {!card.first && <Brainstorm ctx={ctx} card={card} onActive={setBsActive} />}
-              {!bsActive && <>
+              {!card.first && !gapCards && <Brainstorm ctx={ctx} card={card} onActive={setBsActive} />}
+              {(!bsActive || gapCards) && <>
               <div className="options">
                 {(card.options || []).map((o, i) => (
                   <div key={i} className={`option ${picked.includes(i) ? 'on' : ''}`} {...asButton} onClick={() => setPicked(p => (card.multi ? (p.includes(i) ? p.filter(x => x !== i) : [...p, i]) : (p.includes(i) ? [] : [i])))}>
@@ -234,7 +238,7 @@ export default function Planner({ ctx }) {
       </aside>
 
       {setupOpen && <Suspense fallback={null}><StorySetup ctx={ctx} editing onClose={() => setSetupOpen(false)} onStart={() => {}} onApplied={p => { setSetupOpen(false); setSt(p); refreshNovel(); }} /></Suspense>}
-      {exporting && <BibleExport ctx={ctx} onClose={() => setExporting(false)} />}
+      {exporting && <BibleExport ctx={ctx} onClose={() => { setExporting(false); refreshNovel(); }} />}
       {doc && <div className="modal" onClick={() => setDoc(null)}><div className="modal-body doc" onClick={e => e.stopPropagation()}><header><h2>{doc.name}</h2><button className="icon" onClick={() => setDoc(null)}>×</button></header><pre>{doc.text}</pre></div></div>}
     </div>
   );

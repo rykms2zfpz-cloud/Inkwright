@@ -39,7 +39,8 @@ test('a novel with only builder data: a new Story Bible with all numbered headin
   assert.deepEqual(t.match(/^## \d+\. /gm), Array.from({ length: 16 }, (_, i) => `## ${i + 1}. `), 'the template’s headings, in order');
   assert.match(part(t, '## 2. World rules'), /### Power system\n- \*\*Name:\*\*[\s\S]*### Races and peoples\n[\s\S]*High elf[\s\S]*### Skills and techniques\n[\s\S]*Qi Blade[^\n]*Used by: Wren\./);
   assert.equal(part(t, '### Wren').trim(), ['### Wren', '- **Role in story:** lamplighter', '- **Age / birthday:** 34', '- **Race:** Human 50%, High elf 50%', '- **Appearance:** Short copper hair.',
-    '- **Skills / power level:** Rank: Qi Condensation. Skills: Qi Blade (from chapter 3).', '- **Relationships:** Tamsin (Ally)'].join('\n'));
+    '- **Skills / power level:** Rank: Qi Condensation. Skills: Qi Blade (from chapter 3).', '- **Relationships:** Tamsin (Ally)', '- **To fill:** Want (conscious goal): what are they after, and know it?', '- **To fill:** Need: what do they really have to learn or get?',
+    '- **To fill:** Wound / lie they believe: what happened to them, and what false idea did it leave?'].join('\n'));
   assert.deepEqual([n.wordsToday().mine, n.streak()], [0, 0], 'an export is not writing');
   assert.ok(look(n).blocks.every(b => b.state === 'same'), 'a second export has nothing to do');
   assert.throws(() => run(n), /Nothing is ticked/);
@@ -137,4 +138,44 @@ test('the writers get the author’s own edits before the exported lines', () =>
   const c = canon.changes(n).split('\n');
   assert.match(c[0], /lights itself twice/);
   assert.ok(c.some(l => l.includes('Role in story: lamplighter')));
+});
+
+const names = n => bible.gaps(n).map(g => `${g.title}/${g.label}`);
+test('gaps: marked in the export, listed, filled by the author, and never asked for again', () => {
+  const n = temp(); powers.start(n, { ids: ['cultivation'] }, lib);
+  person(n, 'wren', { age: 34, psych: { text: { core: 'Want: to light the last lamp' } } });
+  run(n);
+  const all = names(n);
+  assert.deepEqual(all.slice(-3), ['Power system/What makes it yours', 'Wren/Need', 'Wren/Wound / lie they believe'], 'Want stands on the Psychology tab');
+  assert.ok(all.includes('Series core/Logline') && !all.some(x => /Power \/ magic|Progression|<Name>/.test(x)), 'the template’s empty lines count, not what the export covers');
+  const need = bible.gaps(n).find(g => g.label === 'Need');
+  bible.fill(n, need, 'To stop\ncounting.');
+  assert.match(part(n.read(FILE), '### Wren'), /- \*\*Need:\*\* To stop counting\./);
+  assert.ok(!names(n).includes('Wren/Need'));
+  assert.throws(() => bible.fill(n, need, 'Again'), { code: 'BIBLE_STALE' });
+  assert.equal(block(n, 'character:wren').state, 'same');
+  n.write(FILE, n.read(FILE).split('\n').filter(l => !l.includes('Wound / lie')).join('\n'));
+  assert.equal(block(n, 'character:wren').state, 'same', 'a gap the author deleted stays away');
+  n.store('setup.json', planner.fresh('Lamps'));
+  assert.deepEqual(names(n), ['Power system/What makes it yours'], 'with a plan, the planning session asks for the rest');
+});
+
+test('gaps: a block from the plan that has the answer is not asked; an own “To fill” line counts too', () => {
+  const n = temp(); cast(n);
+  n.write(FILE, '## 3. Characters — main cast\n\n### Wren\n- **Want (conscious goal):** The lamp.\n\n## 6. Places\n**To fill:** Who built the wall?\n');
+  run(n, b => b.key === 'character:wren');
+  assert.deepEqual(names(n), ['Wren/Need', 'Wren/Wound / lie they believe', 'Places/']);
+  bible.fill(n, bible.gaps(n)[2], 'Nobody knows.');
+  assert.ok(n.read(FILE).includes('## 6. Places\n- Nobody knows.'));
+});
+
+test('gaps are no facts for any AI; the brainstorm gets the block around the gap, without sexual lines', () => {
+  const n = temp(); cast(n); run(n);
+  assert.match(n.read(FILE), /To fill:/);
+  assert.ok(!/To fill/.test(canon.known(n.read(FILE))) && !/To fill/.test(bible.facts(n)));
+  assert.ok(!JSON.stringify(require('../electron/core/pipeline.cjs').referenceBlocks(n, { arc: null }, '')).includes('To fill'));
+  n.write(FILE, n.read(FILE).replace('### Wren\n', '### Wren\n- She had sex with him, naked and moaning.\n'));
+  const c = bible.gapCard(n, bible.gaps(n).find(g => g.title === 'Wren' && g.label === 'Need'));
+  assert.equal(c.question, 'Wren: Need: what do they really have to learn or get?');
+  assert.ok(c.topic.startsWith('gap-Wren') && c.problem.includes('Role in story: lamplighter') && !/moaning|To fill|###/.test(c.problem));
 });

@@ -76,7 +76,7 @@ export default function Cast({ ctx }) {
     <div className="page cast" data-tour="cast">
       <header className="page-head"><h2>Cast</h2>
         <div className="row studio-bar">
-          <button className="small" onClick={() => setExporting(true)}>Export to Story Bible…</button>
+          <button className="small" data-tour="bible-export" onClick={() => setExporting(true)}>Export to Story Bible…</button>
           <CastStudio id={draft && saved && known ? draft.id : null} notify={notify} />
           <button className="small" disabled={!lib} onClick={() => setModels(true)} title="Add your own models for Inkwright Studio">3D models…</button>
         </div></header>

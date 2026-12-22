@@ -982,3 +982,4 @@ p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--w
 .bible-block { border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 14px 8px; margin: 12px 0; min-width: 0; } .bible-block legend { font-weight: 600; padding: 0 6px; }
 .bible-block .setup-change { cursor: pointer; } .bible-block .setup-change:first-of-type { border-top: 0; } .bible-block .diff { min-width: 0; overflow-wrap: anywhere; } .bible-block del, .bible-block ins { display: block; padding: 1px 6px; }
 .bible-foot { position: sticky; bottom: -18px; background: var(--panel); padding: 12px 0; }
+.bible-gaps ul { list-style: none; margin: 8px 0 0; padding: 0; } .bible-gaps li { border-top: 1px solid var(--line); padding: 8px 0; } .bible-gaps summary { cursor: pointer; } .bible-gaps textarea { width: 100%; margin: 6px 0; }
