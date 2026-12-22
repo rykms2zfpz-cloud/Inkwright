@@ -37,11 +37,16 @@ test('Reference books: add a folder, try a scene, rate and remove', async () => 
     await expect(notes).toContainText('no names or sentences from a book');
     await expect(notes.getByRole('button', { name: 'Study more scenes' })).toBeEnabled();
 
+    await expect(books).toContainText('1 without a rating');
+    await expect(books).toContainText('with the title and author only');
+    await expect(books.getByRole('button', { name: 'Look up ratings online' })).toBeEnabled();
+
     await books.getByLabel('Rating of The Sand Bell', { exact: true }).fill('4.6');
     await books.getByLabel('Number of ratings of The Sand Bell').fill('9000');
     await books.getByRole('button', { name: 'Save' }).click();
     await expect(books.getByRole('button', { name: 'Save' })).toHaveCount(0);
     await expect(books.getByLabel('Rating of The Sand Bell', { exact: true })).toHaveValue('4.6');
+    await expect(books.getByRole('button', { name: 'Look up ratings online' })).toBeDisabled();
 
     page.once('dialog', d => d.accept());
     await books.getByRole('button', { name: 'Remove The Sand Bell' }).click();

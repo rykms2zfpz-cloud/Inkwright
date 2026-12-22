@@ -46,4 +46,9 @@ model would take weeks. Royal Road, NovelUpdates and Webnovel refuse automated l
   get up to five fitting notes (900 tokens) as inspiration; the scene plan gets them below canon and outline, and the canon check does not see them.
 - **Checked** with qwen3:14b on 24 real passages: 16 usable notes, 8 refused, 5.6 s each. Rocinante-X 12B kept using names
   (0 of 14 usable), so a storytelling model is the wrong helper for this. Not measured: whether ideas or chapters get better.
-- Next: ratings by web search, labels.
+- **Ratings from the web** (`ratings.cjs`): the rating sites refuse programs, so Claude looks them up with web search as its
+  only tool, from title and author, four books per call. The answer is not trusted: value and count must stand in the same
+  sentence of a search made for that book, on a known site; averages of a whole author are dropped, and one rating per site
+  counts. Volumes of a series share one lookup of the first volume (later volumes are rated by those who stayed). The
+  author's own rating always wins. Checked live on 16 titles: all got ratings, 2 of 33 reported numbers refused, 75 s.
+- Next: labels.

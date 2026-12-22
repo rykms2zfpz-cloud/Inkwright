@@ -3,6 +3,7 @@
 - Your novel stays in your folder on your PC. Inkwright has no account and no server.
 - Text goes to Claude only when you use a Claude feature, and only through your own Claude sign-in.
 - Ollama runs on your PC; nothing leaves it.
+- **Look up ratings online** (Reference books) sends the titles and authors of your books to Claude, which searches the web for them. It only runs when you press it.
 
 ## Explicit chapters
 Claude's rules don't allow sexually explicit content, and it is your own Claude account at risk. So Inkwright has a firewall:

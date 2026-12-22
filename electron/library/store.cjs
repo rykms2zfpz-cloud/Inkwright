@@ -5,7 +5,7 @@ const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 const weigh = require('./weigh.cjs');
 
-const VERSION = 2;
+const VERSION = 3;
 const fail = (/** @type {string} */ m, /** @type {string} */ code) => Object.assign(new Error(m), { code });
 /** @param {string} userData */
 const fileOf = userData => path.join(userData, 'library', 'library.db');
@@ -30,7 +30,8 @@ function open(userData) {
       db.exec(`BEGIN;
         CREATE TABLE IF NOT EXISTS books (sha256 TEXT PRIMARY KEY, title TEXT NOT NULL, author TEXT NOT NULL, language TEXT NOT NULL, genre TEXT NOT NULL,
           lead TEXT NOT NULL, words INTEGER NOT NULL, chapters INTEGER NOT NULL, file TEXT NOT NULL, ratings TEXT NOT NULL DEFAULT '[]',
-          stars REAL NOT NULL, prose REAL NOT NULL, weight REAL NOT NULL, added TEXT NOT NULL);
+          stars REAL NOT NULL, prose REAL NOT NULL, weight REAL NOT NULL, added TEXT NOT NULL, looked TEXT NOT NULL DEFAULT '');
+        ${v === 1 || v === 2 ? "ALTER TABLE books ADD COLUMN looked TEXT NOT NULL DEFAULT '';" : ''}
         CREATE TABLE IF NOT EXISTS passages (id INTEGER PRIMARY KEY, sha256 TEXT NOT NULL REFERENCES books(sha256), chapter INTEGER NOT NULL, position TEXT NOT NULL,
           words INTEGER NOT NULL, dialogue REAL NOT NULL, adult INTEGER NOT NULL, prose REAL NOT NULL, blocked INTEGER NOT NULL DEFAULT 0);
         CREATE INDEX IF NOT EXISTS passages_book ON passages(sha256);
@@ -87,6 +88,14 @@ function open(userData) {
       if (!b) throw fail('That book is no longer in the reference library.', 'LIBRARY_MISSING');
       const stars = weigh.rating(ratings);
       db.prepare('UPDATE books SET ratings = ?, stars = ?, weight = ? WHERE sha256 = ?').run(JSON.stringify(ratings), stars, weigh.weight(stars, Number(b['prose'])), sha);
+    },
+
+    /** Ratings from the web lookup; an empty list means none was found. The author's own rating stays. @param {string} sha @param {{ source: string, value: number, max: number, count: number, url: string }[]} ratings */
+    saveFound(sha, ratings) {
+      const b = book(sha);
+      if (!b) return;
+      if (!JSON.parse(String(b['ratings'])).some((/** @type {any} */ r) => r.source === 'author')) this.setRatings(sha, ratings);
+      db.prepare('UPDATE books SET looked = ? WHERE sha256 = ?').run(new Date().toISOString(), sha);
     },
 
     /** @param {string} sha */
