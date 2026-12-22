@@ -1907,11 +1907,26 @@ const api = {
 // E2E tests can slow down one call to reproduce races between the window's requests (test/e2e/reload.e2e.mjs).
 if (process.env.INKWRIGHT_E2E) Object.assign(/** @type {any} */ (globalThis).inkwrightTest, { api, updateReady: () => setUpdate({ state: 'ready', version: '9.9.9' }) });
 
-ipcMain.handle('call', async (_e, name, args) => {
+// Only Inkwright's own page may call, and only with pages of the novel, known folders and picked files (ADR 066).
+const windowGuard = require('./core/windowGuard.cjs');
+const HOME = DEV ? 'http://localhost:5199' : require('url').pathToFileURL(path.join(__dirname, '..', 'dist', 'index.html')).href;
+/** What the author chose in a dialog since Inkwright started. @type {Set<string>} */
+const picked = new Set();
+function callContext() {
+  const s = settings.get();
+  return { picked, settings: s, novelsFolder: s.novelsFolder || '', known: [...(s.recent || []), s.overnightNovel, novel?.root || '', sample.home(app.getPath('userData'))].filter(Boolean) };
+}
+
+ipcMain.handle('call', async (e, name, args) => {
+  if (!windowGuard.fromApp(e, win?.webContents, HOME)) throw new Error('This page may not use Inkwright.');
+  if (!Object.hasOwn(api, name)) throw new Error(`Unknown call: ${name}`);
   const fn = api[name];
-  if (!fn) throw new Error(`Unknown call: ${name}`);
-  try { return { ok: true, value: await fn(...(args || [])) }; }
-  catch (e) { return { ok: false, error: e.message || String(e), code: e.code, cancelled: !!e.cancelled }; }
+  try {
+    windowGuard.check(name, args || [], callContext());
+    const value = await fn(...(args || []));
+    if (/^dialog\./.test(name)) for (const p of [value].flat()) if (typeof p === 'string' && p) picked.add(windowGuard.key(p));
+    return { ok: true, value };
+  } catch (err) { return { ok: false, error: err.message || String(err), code: err.code, cancelled: !!err.cancelled }; }
 });
 
 // The colour the window shows before the page has loaded, so a dark setup doesn't flash white.
@@ -1995,7 +2010,7 @@ function createWindow() {
   });
   // Links open in the user's browser, never inside Inkwright.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('http://localhost:5199') && !url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
+  win.webContents.on('will-navigate', (e, url) => { if (windowGuard.isHome(url, HOME)) return; e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); });
   // The feedback browser (webview) gets its own persistent session; popups from it open in the system browser.
   // Every webview is forced into a locked-down configuration, whatever the renderer asked for.
   win.webContents.on('will-attach-webview', (e, prefs, params) => {
