@@ -16,6 +16,7 @@
 - **A real chapter through *Draft* with the library on: done** (22 Dec, ADR 063). Works; three picking faults fixed (site notices, cast names, one book for every scene).
   Open: filler words still count like telling ones; no local judge could tell whether weighting them helps. **When testing on the author's books, never print book text into a Claude session**: counts and titles only.
   The usability list from 22 Dec (menu, scene browser, this) is finished. Ask the author what comes next; Studio is still on its break.
+- **1.7.0 prepared, not released** (22 Dec): version and What's new. Built on the author's PC; all 78 app tests passed against the built program. To release (ask first): merge, tag `v1.7.0`, check the draft, publish. No update key yet (ADR 034).
 - **Released 1.6.0** (22 Dec, tag `v1.6.0`, built by the release workflow, unsigned; no update key exists yet, ADR 034). The draft's app was compared with the tag and passed 20 app tests before publishing. Not tested by us: the installer over an installed 1.5.0.
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
