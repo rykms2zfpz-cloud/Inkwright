@@ -9,6 +9,16 @@ Your own books as examples for the local writer. For every scene, Inkwright find
 - **Try it**: describe a scene to see what the writer would get. **Never use this passage** hides one for good.
 - **At most … tokens per scene** is a hard limit. If the writer's memory gets tight, these passages are the first thing left out.
 
+## Find scenes yourself
+
+**Find scenes** searches the passages of your books. Type what should happen ("duel arena"), and narrow it down by genre, by lead, and by who tells it (first or third person). Sort by best match, by reader rating or by cleanest prose. Leave the words empty to browse the best passages.
+
+- You see at most three passages per book, so one book can't fill the list.
+- **Read the whole passage** opens the full text. **Never use this passage** hides it from the writer.
+- **Only the ones I hid** lists what you hid; **Use it again** brings a passage back.
+- First or third person is worked out from the narration, so it can be wrong now and then.
+- Passages with explicit words are not shown.
+
 ## Ratings from the web
 
 **Look up ratings online** lets Claude search the web for reader ratings on sites like Goodreads, Amazon, Royal Road and Webnovel. Claude gets the title and the author, nothing else. Inkwright keeps a rating only if its numbers really stand in the search results. Books with few ratings count less than books with many.

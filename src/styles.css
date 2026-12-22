@@ -926,4 +926,7 @@ p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--w
 .references .ref-books input.wide { width: 90px; }
 .references article { border-top: 1px solid var(--line, #ddd); margin-top: 10px; padding-top: 8px; }
 .references .ref-prose { white-space: pre-wrap; max-height: 260px; overflow: auto; font-family: var(--prose-font, Georgia, serif); }
+.references .scene-search { flex-wrap: wrap; margin: 8px 0; }
+.references .scene-search input[type="search"] { flex: 1 1 100%; }
+.references .scene-search select { width: auto; flex: 0 1 auto; }
 .references label.block, .references label.block textarea { display: block; width: 100%; }

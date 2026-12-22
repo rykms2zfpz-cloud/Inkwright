@@ -11,6 +11,9 @@
 - **Scene labels tried, not built** (ADR 063): no better passages than word search (blind grade 1.02 against 1.00 of 3).
 - Open: the author's own blind verdict on ideas with and without notes.
 - **Menu grouped** (`NAV_GROUPS` in `src/App.jsx`): Planning, Writing, Publishing; Library and Reference books stay on top. Help, Settings and the theme stay in place when the views scroll.
+- **Scene browser done** (22 Dec, ADR 063): *Find scenes* in Reference books (`electron/library/browse.cjs`, `src/components/SceneBrowser.jsx`).
+  Next on the usability list: "Why this example?" (show which passages the writer saw for a draft, with a way to hide one; the Context
+  Inspector already lists them).
 - **Released 1.6.0** (22 Dec, tag `v1.6.0`, built by the release workflow, unsigned; no update key exists yet, ADR 034). The draft's app was compared with the tag and passed 20 app tests before publishing. Not tested by us: the installer over an installed 1.5.0.
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done

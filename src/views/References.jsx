@@ -1,6 +1,7 @@
 // Reference books (ADR 063): the author's own books as examples for the local writer. Needs no open novel.
 import { useEffect, useState } from 'react';
 import { call, fmt } from '../api.js';
+import SceneBrowser from '../components/SceneBrowser.jsx';
 
 const SHOWN = 100;
 
@@ -80,6 +81,8 @@ export default function References({ ctx }) {
           ))}
         </>}
       </section>
+
+      {books.length > 0 && <SceneBrowser books={books} onError={err} />}
 
       {books.length > 0 && <section className="card" aria-label="Scene notes">
         <h2>Scene notes</h2>

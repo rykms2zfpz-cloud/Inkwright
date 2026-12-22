@@ -1654,7 +1654,9 @@ const api = {
   'refs.remove': (/** @type {string} */ sha) => { require('./library/service.cjs').using(app.getPath('userData'), st => st.removeBook(String(sha))); return true; },
   'refs.notes': (/** @type {number} */ count) => refsNotesJob(Math.max(1, Math.min(1000, Math.round(Number(count)) || 100))).snapshot(),
   'refs.ratings': (/** @type {number} */ count) => refsRatingsJob(Math.max(1, Math.min(1000, Math.round(Number(count)) || 20))).snapshot(),
-  'refs.block': (/** @type {number} */ id) => { require('./library/service.cjs').using(app.getPath('userData'), st => st.block(Number(id), true)); return true; },
+  'refs.block': (/** @type {number} */ id, on = true) => { require('./library/service.cjs').using(app.getPath('userData'), st => st.block(Number(id), on !== false)); return true; },
+  'refs.browse': (/** @type {any} */ o) => require('./library/service.cjs').using(app.getPath('userData'), st => require('./library/browse.cjs').browse(st, o || {})),
+  'refs.passage': (/** @type {number} */ id) => require('./library/service.cjs').using(app.getPath('userData'), st => st.text(Number(id))),
   'refs.try': (/** @type {string} */ text) => { const sv = require('./library/service.cjs'); return sv.using(app.getPath('userData'), st => require('./library/pick.cjs').pick(st, { text: String(text || '').slice(0, 5000), tokens: sv.budget(settings.get().referenceTokens) })); },
   // Voice Lab (ADR 060, C1): books are picked in main's own dialog and stored in <userData>/voice-lab, never in a novel
   'voiceLab.books': () => require('./voice/books.cjs').list(app.getPath('userData')),
