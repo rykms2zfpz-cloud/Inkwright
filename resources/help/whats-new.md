@@ -1,6 +1,6 @@
 # What's new
 
-## Next version
+## 1.7.0
 - **Find scenes** (Reference books): search the passages of your own books yourself, for example first-person duels from the best-rated books. Filter by genre, lead and who tells it, read a whole passage, and bring back passages you hid before.
 - **Why this example?** (when you review a draft): under each scene, see the passages from your books the local writer saw and which words matched, and hide one that doesn't fit so later scenes don't get it.
 - **Cleaner passages from your books**: lines that copy sites hide in the text ("Find the original chapter at …") are cut out before the writer sees a passage, also in books you added before. A draft now prefers a different book for each scene, and your characters' names are no longer searched for in other books.
