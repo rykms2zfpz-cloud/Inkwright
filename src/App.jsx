@@ -29,10 +29,13 @@ import Wizard from './components/Wizard.jsx';
 import { saveLabel, windowTitle } from './titlebar.js';
 import { focusKey } from './focus.js';
 
-const NAV = [
-  ['plan', 'Plan', '✎'], ['outline', 'Story outline', '☰'], ['cast', 'Cast', '♙'], ['write', 'Write', '¶'], ['roadmap', 'Roadmap', '⟿'], ['graph', 'Story graph', '✺'], ['style', 'Style & voice', '♪'],
-  ['notes', 'Notes desk', '✉'], ['images', 'Images', '◩'], ['publish', 'Publish', '⇪'], ['book', 'Book', '❒'],
+/** The views of an open novel, in the order the work happens. */
+const NAV_GROUPS = [
+  { title: 'Planning', views: [['plan', 'Plan', '✎'], ['outline', 'Story outline', '☰'], ['cast', 'Cast', '♙'], ['roadmap', 'Roadmap', '⟿'], ['graph', 'Story graph', '✺']] },
+  { title: 'Writing', views: [['write', 'Write', '¶'], ['style', 'Style & voice', '♪'], ['notes', 'Notes desk', '✉']] },
+  { title: 'Publishing', views: [['images', 'Images', '◩'], ['book', 'Book', '❒'], ['publish', 'Publish', '⇪']] },
 ];
+const NAV = NAV_GROUPS.flatMap(g => g.views);
 
 /** Shows the theme in the window and matches the title bar and menus to it. @param {string} theme */
 function showTheme(theme) {
@@ -245,13 +248,17 @@ export default function App() {
       <div className="frame">
       <aside className="nav" data-region="nav" data-tour="nav" aria-label="Main menu">
         <div className="brand" title="Inkwright" {...asButton} onClick={() => setView(novel ? 'write' : 'home')}><span className="long">Inkwright</span><span className="short">I</span></div>
+        <div className="nav-views">
         <button className={view === 'home' ? 'on' : ''} title="Library" onClick={() => setView('home')}><span aria-hidden="true">⌂</span><span className="lbl">Library</span></button>
         <button className={view === 'refs' ? 'on' : ''} title="Reference books" onClick={() => setView('refs')}><span aria-hidden="true">❧</span><span className="lbl">Reference books</span></button>
         {novel && <>
           <div className="nav-title" title={novel.root}>{novel.title}</div>
-          {NAV.map(([id, label, icon]) => <button key={id} className={view === id ? 'on' : ''} title={label} onClick={() => setView(id)}><span aria-hidden="true">{icon}</span><span className="lbl">{label}</span></button>)}
+          {NAV_GROUPS.map(g => <div key={g.title} className="nav-group" role="group" aria-label={g.title}>
+            <div className="nav-group-title" aria-hidden="true">{g.title}</div>
+            {g.views.map(([id, label, icon]) => <button key={id} className={view === id ? 'on' : ''} title={label} onClick={() => setView(id)}><span aria-hidden="true">{icon}</span><span className="lbl">{label}</span></button>)}
+          </div>)}
         </>}
-        <div className="grow" />
+        </div>
         {update?.state === 'ready' && <button className="update-ready" title="The new version also installs by itself when you close Inkwright" onClick={() => call('update.install')}><span aria-hidden="true">↻</span><span className="lbl">Update to {update.version}</span></button>}
         <AIBadge ai={ai} settings={settings} onClick={() => setView('settings')} />
         <button data-tour="help" className={view === 'help' ? 'on' : ''} title="Help (F1)" onClick={() => openHelp()}><span aria-hidden="true">?</span><span className="lbl">Help</span></button>

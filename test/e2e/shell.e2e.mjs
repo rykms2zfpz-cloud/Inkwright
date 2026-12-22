@@ -99,6 +99,12 @@ test('focus mode: Ctrl+. and F11 hide everything except the page; Esc brings it 
     expect(pane.width).toBeGreaterThan(1500);
     await page.keyboard.press('Escape');
     await expect(page.locator('.nav')).toBeVisible();
+    // the menu follows the work: three groups, each with its own views
+    const group = (/** @type {string} */ name) => page.locator('.nav').getByRole('group', { name, exact: true }).getByRole('button');
+    await expect(group('Planning')).toHaveCount(5);
+    await expect(group('Writing')).toHaveCount(3);
+    await expect(group('Publishing')).toHaveCount(3);
+    await expect(page.locator('.nav').getByRole('button', { name: 'Settings', exact: true })).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('F11');
     await expect(page.locator('.app')).toHaveClass(/focus-mode/);
     await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen())).toBe(true);

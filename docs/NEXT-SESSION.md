@@ -10,7 +10,7 @@
 - **Measured** (ADR 063): scene notes gave no proven gain for ideas (56 % of blind picks, p 0.29) or chapter plans (3 to 3). Matching by question instead of premise is fixed.
 - **Scene labels tried, not built** (ADR 063): no better passages than word search (blind grade 1.02 against 1.00 of 3).
 - Open: the author's own blind verdict on ideas with and without notes.
-- Other ideas offered to the author: group the 11 menu items into Plan, Write and Publish.
+- **Menu grouped** (`NAV_GROUPS` in `src/App.jsx`): Planning, Writing, Publishing; Library and Reference books stay on top. Help, Settings and the theme stay in place when the views scroll.
 
 ## Now (2026-12-17, evening): the Unreal Studio spike is done
 - **Unreal Engine 5.9 + MetaHuman** are installed at `E:\Epic Games\UE_5.9` (author, 15 Dec). The Studio project is
