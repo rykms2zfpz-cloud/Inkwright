@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { call } from '../api.js';
+import SkillTimeline from './SkillTimeline.jsx';
+const SkillTree = lazy(() => import('./SkillTree.jsx'));
 
 export const STATUS = [['known', 'Known'], ['learning', 'Learning'], ['planned', 'Planned'], ['locked', 'Locked'], ['lost', 'Lost']];
+const LABELS = Object.fromEntries(STATUS);
 const num = (/** @type {string} */ v) => (v === '' || !Number.isFinite(Number(v)) ? undefined : Math.max(0, Math.round(Number(v))));
 
 /**
@@ -13,6 +16,7 @@ export default function CastSkills({ d, edit, ctx, chapters }) {
   const { notify, setView } = ctx;
   const [lib, setLib] = useState(/** @type {any} */ (null));
   const [form, setForm] = useState(/** @type {any} */ (null));   // the own skill being made or changed
+  const [show, setShow] = useState('list');
   const load = () => call('skills.library').then(setLib).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const byId = useMemo(() => new Map((lib?.skills || []).map((/** @type {any} */ k) => [k.id, k])), [lib]);
@@ -34,6 +38,10 @@ export default function CastSkills({ d, edit, ctx, chapters }) {
     <div className="cast-skills">
       {lib.problem && <p className="warn small">{lib.problem}</p>}
       {!lib.system && <p className="muted small">Ready-made skills come with a power system. <button className="link" onClick={() => setView('powers')}>Choose one</button>, or add skills of your own.</p>}
+      <div className="seg" role="group" aria-label="Show skills as">{[['list', 'List'], ['tree', 'Tree'], ['timeline', 'Timeline']].map(([id, label]) => <button key={id} className={show === id ? 'on' : ''} aria-pressed={show === id} onClick={() => setShow(id)}>{label}</button>)}</div>
+      {show === 'tree' && <Suspense fallback={<p className="muted">Loading…</p>}><SkillTree lib={lib} mine={mine} labels={LABELS} rank={rank} onAdd={(id, status) => edit({ skills: [...mine, { skill: id, status }] })} /></Suspense>}
+      {show === 'timeline' && <SkillTimeline mine={mine} nameOf={id => byId.get(id)?.name || id} labels={LABELS} chapters={chapters} />}
+      {show === 'list' && <>
       {!mine.length && <p className="muted small">No skills yet.</p>}
       {mine.map((/** @type {any} */ s, /** @type {number} */ i) => {
         const k = byId.get(s.skill), name = k?.name || s.skill;
@@ -57,6 +65,7 @@ export default function CastSkills({ d, edit, ctx, chapters }) {
       {form ? <SkillForm form={form} setForm={setForm} lib={lib} onSave={saveOwn} onRemove={form.own ? () => removeOwn(form) : null} />
         : !lib.locked && <button className="small" onClick={() => setForm({ name: '', type: lib.types[0], rank: '', effect: '', limits: [], affinities: [], evolvesInto: [], prerequisites: { stats: {}, traits: [], skills: [] } })}>New skill of your own…</button>}
       {lib.skills.length > 0 && <Picker lib={lib} rank={rank} have={new Set(mine.map((/** @type {any} */ s) => s.skill))} onPick={id => edit({ skills: [...mine, { skill: id, status: 'known' }] })} />}
+      </>}
     </div>
   );
 }
