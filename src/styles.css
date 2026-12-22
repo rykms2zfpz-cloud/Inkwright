@@ -849,6 +849,8 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .setup-groups { margin-bottom: 10px; }
 .setup-change { display: flex; flex-direction: row; gap: 10px; align-items: flex-start; border-top: 1px solid var(--line); padding: 8px 0; }
 .setup-change > input { width: auto; margin-top: 4px; }
+.cast-import-row > label { flex: 0 0 290px; }
+.cast-import-row select { display: block; width: 100%; }
 .setup-change > span > span { display: block; font-size: 14px; }
 
 .setup-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }

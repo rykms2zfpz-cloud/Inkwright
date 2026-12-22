@@ -16,7 +16,7 @@
   **Phase 3**: 3.1 (outline reads the story memory), 3.2 (stat checks read stat blocks) and 3.3 (fade to black, ADR 069) are done.
   3.4: genre groups, the ending tone, "Edit story setup" (ADR 070, D4) and the LitRPG E2E (D8) are done; chosen genre modules (D5) were compared and not done. 3.5 is done (ADR 071). **Phase 3 is
   finished**; release 1.8.0, D9 (before 4.5) and D10 (before 4.3) were asked on 22 Dec.
-  **Phase 4**: 4.1 (a character from a description, ADR 072) is done. Next: 4.2.
+  **Phase 4**: 4.1 (a character from a description, ADR 072) and 4.2 (import the cast, ADR 073) are done. Next: 4.3 `[ASK]`.
 - **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
 
 ## Prompt for the next chat

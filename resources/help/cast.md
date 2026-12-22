@@ -12,6 +12,12 @@ Press **New character**, type the name and press Enter. Fill in the tabs, then *
 - **Anatomy**: the skeleton. Organs and mana channels come with the chimera editor.
 - **Stats**, **Traits & handicaps**, **Skills**, **Relations** (to other saved characters, −5 to 5) and **Notes**.
 
+## Import cast
+**Import cast…** lists the characters your novel already knows and that have no sheet: from the codex, the plan, the Story Bible file (under a "Characters" or "Cast" heading) and the roadmap. Tick who you want, correct the race if needed, and press **Make draft sheets**.
+
+- No AI is used. Name, age and look are copied, and what the Story Bible file says about them goes into the notes. The race is only read from the text ("a half-elf"); if none is named it says so and starts as Human.
+- A sheet marked **draft** changes nothing else. Open it, check it and press **Save**: only then does it reach the codex. If the codex already has an age or a look, those win.
+
 ## Fill from a description
 Press **Fill from a description…**, describe the character in your own words, and pick who reads it: Claude or a model on your PC. You get one line per field, with what is there now and what would be new. Untick what you don't want, press **Take all** (or **Take these**), look at the tabs, then **Save**.
 
