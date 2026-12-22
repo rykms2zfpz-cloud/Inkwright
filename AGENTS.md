@@ -1,6 +1,6 @@
 # AGENTS.md — rules for AI coding agents working on Inkwright
 
-Read `docs/HANDOFF.md` (the full plan) before larger work. **Part 0** of it holds the binding decisions; Part 7.2 is the
+Read `docs/NEXT-SESSION.md` (where things stand) first, and `docs/HANDOFF.md` (the full plan) before larger work. **Part 0** of it holds the binding decisions; Part 7.2 is the
 milestone order (one milestone per branch/PR). This file is the short version you must always follow.
 
 ## What Inkwright is
@@ -31,6 +31,12 @@ Claude (through the user's own Claude Code CLI) plans and reviews; a local model
   `providers/claude.cjs` (Claude Code CLI: `once`, `agent`), `providers/ollama.cjs`, `residency.cjs` (one local model
   in memory, discovery), `guard.cjs` (claudeGuard, ADR 004: explicit chapters never reach Claude),
   `providers/replay.cjs` (recorded answers while the tour's sample novel is open)
+- `electron/builders/` — character sheets, stat rules, the template library, psychology checks (ADR 047–049, 055, 059)
+- `electron/library/` — reference books: passages, scene notes, ratings (ADR 063). Book text never reaches Claude
+- `electron/voice/` — Voice Lab: EPUB import, training runs, preset voices (ADR 060); its Python scripts are in `tools/voice-train/`
+- `electron/comfy/` — pictures and clips through the local ComfyUI, and the one GPU queue (`gpuQueue.cjs`, ADR 015–017, 022)
+- `electron/studio/` — the bridge to Inkwright Studio in Unreal (ADR 050, 056, 061)
+- `studio/` — copy of the Unreal project's own scripts and config; the real project is outside the repo
 - `src/` — React renderer (`views/` loaded on demand with `React.lazy`, `components/`), talks to main only via
   `window.inkwright.call(name, ...args)`. Tours are data in `src/tour/tours.js` (steps point at `data-tour` attributes).
 - `resources/` — shipped files: `sample-novel/` (the tour's novel + `recorded.json`), `help/` (help pages, What's new)

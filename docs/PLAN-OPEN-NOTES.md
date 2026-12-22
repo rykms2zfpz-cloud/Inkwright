@@ -71,12 +71,12 @@ Ask the first group before Phase 0. Ask the others only when their phase starts.
 
 Do this first: the old notes can send a new session the wrong way.
 
-- [ ] **0.1 Shorten `NEXT-SESSION.md`** `[found]`. It is 67 kB with several "Now" sections, and it **ends with a
+- [x] **0.1 Shorten `NEXT-SESSION.md`** `[found]`. It is 67 kB with several "Now" sections, and it **ends with a
   "Prompt for the next chat" that says to start M4**, finished on 6 Dec.
   - Move finished work, unchanged, to `docs/archive/SESSIONS-2026-12.md`.
   - Keep: current state, next step, open items (link here), standing approvals, this PC's setup, traps, the author's to-do list.
   - *Done when:* it is under 12 kB, has one "Now" and one current prompt, and no open item or trap was lost.
-- [ ] **0.2 Correct outdated statements** `[found]`.
+- [x] **0.2 Correct outdated statements** `[found]`.
   - Margin PR #1 is **merged** (12 Dec). `MARGIN-FOLLOWUPS.md` and NEXT-SESSION say it is not.
   - HANDOFF's header still says v0.2.0, no CI, node:test. Mark Part 1's bugs as fixed or open after checking each one.
   - HANDOFF-BUILDERS: mark M12, M13 items 4–5, and M15 items 12–15 and 14b as done; mark E-C2 and E-C3 as answered (17 Dec).

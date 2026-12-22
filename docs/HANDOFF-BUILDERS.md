@@ -12,10 +12,10 @@ When anything conflicts, follow the higher one, note the conflict in the ADR and
 | Part | What | Status |
 | --- | --- | --- |
 | 0 | Binding decisions and the order of work | read first |
-| A | Story Setup Wizard (genre → system → ladder → arcs → universe → length → review) | **next** (ADR 057) |
-| B | Cast psychology: profiles for the main cast, a library of real and fiction-only traits, plausibility warnings | after the wizard's content packs |
-| C | Voice Lab: learn an author's voice from `.epub` files, fine-tune the local writer, preset voices | after Part B (needs author installs) |
-| D | Builders M12–M18: Cast, Power systems, Studio (Unreal + MetaHuman, race assets), Universe, Exports | M12–M13 done; M15 blocked on the Unreal install |
+| A | Story Setup Wizard (genre → system → ladder → arcs → universe → length → review) | done, A1–A16 (ADR 057, 058); leftovers are step 3.4 of `PLAN-OPEN-NOTES.md` |
+| B | Cast psychology: profiles for the main cast, a library of real and fiction-only traits, plausibility warnings | done, B1–B5 (ADR 059) |
+| C | Voice Lab: learn an author's voice from `.epub` files, fine-tune the local writer, preset voices | done, C1–C8 (ADR 060); a full training run on the real GPU is not tried yet |
+| D | Builders M12–M18: Cast, Power systems, Studio (Unreal + MetaHuman, race assets), Universe, Exports | M12, M13 items 4–5 and M15 items 12–15, 14b and 15a (first version) done; open: M13 items 6–7, M14, M14b, rest of M15, M16–M18 |
 | E | All open questions in one list | ask before the PR that needs them |
 
 Section numbers inside a Part (for example "§9.9" inside Part A) refer to that Part.
@@ -25,6 +25,9 @@ Section numbers inside a Part (for example "§9.9" inside Part A) refer to that 
 ## 0. Binding decisions and order of work
 
 ### 0.1 Order of work (author, 16 Dec 2026)
+
+> **Replaced on 22 Dec 2026** by the phases in `docs/PLAN-OPEN-NOTES.md`: M13 items 6–7, M14 and M14b first, then M16–M18, and the
+> rest of Studio (M15) last. Parts A, B and C below are finished.
 
 1. **Part A, Story Setup Wizard**, PRs A1–A16. It does not depend on Unreal, so it ships first.
 2. **Part B, Cast psychology**, PRs B1–B5. B4 plugs into the wizard's "Characters and tropes" step (A15) and the
@@ -1399,6 +1402,8 @@ tour chapter + help page at the end of each milestone.
 
 ### M12 — Foundations (data only)
 
+> Status: done (#83, #86, #88; ADR 047–049, 055).
+
 1. **Builder schemas and stat rules.** Copy `electron/builders/{schemas,stats}.cjs` and `test/builders.test.mjs`
    (the template tests are skipped until PR 2: guard with `test.skipIf(!fs.existsSync(dir))`). Add both modules to
    `tsconfig.strict.json`. ADR 047 (data first) and ADR 048 (stat rules).
@@ -1417,8 +1422,8 @@ tour chapter + help page at the end of each milestone.
 ### M13 — Cast Builder without 3D
 
 > Status (15 Dec 2026, ADR 056): items 4 and 5 are done (#89, #90) and form the data layer. The author makes the
-> choices in Studio, so M15 comes next. Items 6 and 7 stay and wait until the Studio choices (item 14b) work; the
-> per-novel stat-rule setting from item 5 is dropped for now.
+> choices in Studio. Items 6 and 7 are open and can start: they waited for the Studio choices (item 14b), done on
+> 20 Dec. The per-novel stat-rule setting from item 5 is dropped for now.
 
 4. **Cast view.** `src/views/Cast.jsx` (lazy): character list, sheet tabs (Identity, Ancestry, Body, Look, Anatomy,
    Stats, Traits & handicaps, Skills, Relations, Notes), chapter slider for stats. The stat panel shows the
@@ -1462,6 +1467,9 @@ tour chapter + help page at the end of each milestone.
     marked gaps; editing the Story Bible by hand and exporting again keeps the author's lines.
 
 ### M15 — Inkwright Studio (Unreal + MetaHuman) and the light viewer
+
+> Status (22 Dec 2026): items 12, 13, 14, 14b and 15 are done (ADR 050, 056), 15a in its first version (ADR 061).
+> Open: items 16–18 and the leftovers in Phase 5 of `docs/PLAN-OPEN-NOTES.md`. `studio/` is still in this repo.
 
 12. **Spike (one week, no merge).** Follow `docs/UNREAL-STUDIO.md` §2. Prove: (a) the MetaHuman Python API sets body
     constraints and face/skin values from a JSON sheet; (b) Inkwright reaches the editor over the Remote Control API
@@ -1599,7 +1607,8 @@ Moved to Part E.
 
 # Part E — Open questions (one list; ask before the PR that needs each)
 
-**Story Setup Wizard (Part A):** Q1–Q12 in Part A §10.
+**Story Setup Wizard (Part A):** Q1–Q12 in Part A §10. Answered 22 Dec: Q5 yes, with a diff; Q7 yes, if a comparison shows
+nothing lost; Q8 budgets stay, `qwen3:14b`; Q12 an invented LitRPG. Still open: Q9 (German labels) and Q10 (before M14b).
 
 **Cast psychology (Part B)**
 
@@ -1612,10 +1621,11 @@ Moved to Part E.
 - ~~**E-C1 (C1):** The books will often be by other authors. Confirm: private drafting use only, nothing published
   that copies the voice of a living author without permission, and a reminder on export. Or stricter (only books the
   author wrote)?~~ Answered 16 Dec: private use + reminder + verbatim-copy check.
-- **E-C2 (C4):** May I install the training stack when C4 starts (Python 3.12 venv, PyTorch with CUDA, Unsloth,
+- ~~**E-C2 (C4):** May I install the training stack when C4 starts (Python 3.12 venv, PyTorch with CUDA, Unsloth,
   llama.cpp conversion script; about 10–15 GB) and download the writer's base weights from Hugging Face (about 8 GB in
-  4-bit)?
-- **E-C3 (C4):** Which writer model should be tuned first (the one Ollama uses today)?
+  4-bit)?~~ Answered 17 Dec: yes; installed in `E:\Inkwright-VoiceLab` (Python 3.10).
+- ~~**E-C3 (C4):** Which writer model should be tuned first (the one Ollama uses today)?~~ Answered 17 Dec: the writer in
+  use, Rocinante-X-12B-v1.
 
 **Builders, Studio, Universe (Part D)**
 
