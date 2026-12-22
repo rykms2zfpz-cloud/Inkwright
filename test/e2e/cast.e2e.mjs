@@ -91,3 +91,31 @@ test('cast: fill a sheet from a description, leave one change out, save (ADR 072
     expect([s.age, s.sex, s.body.heightCm, s.look.hair, s.overlays, s.ancestry.map(a => a.race)]).toEqual([38, 'female', 183, 'copper', [], ['human', 'high-elf']]);
   } finally { await app.close(); await ollama.close(); }
 });
+
+test('cast: import known characters as drafts; only a saved one reaches the codex (ADR 073)', async () => {
+  const novel = tempNovel();
+  fs.mkdirSync(path.join(novel, '.margin'), { recursive: true });
+  fs.writeFileSync(path.join(novel, 'Story Bible.md'), '# Bible\n\n## Characters\n- **Orla Finch** (38): a half-elf who keeps the bells.\n- **Bram Teal** (41): a diver.\n');
+  const { app, page } = await launch({ novel, width: 1500, height: 950 });
+  const read = f => JSON.parse(fs.readFileSync(path.join(novel, '.margin', 'inkwright', f), 'utf8'));
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Cast', exact: true }).click();
+    const view = page.locator('.cast');
+    await view.getByRole('button', { name: 'Import cast…' }).click();
+    const box = view.getByRole('region', { name: 'Import cast' });
+    await expect(box.getByLabel('Race of Orla Finch')).toContainText('Human / High elf (from “half-elf”)');
+    await box.getByLabel('Race of Bram Teal').selectOption('dwarf');
+    await page.evaluate(() => document.documentElement.classList.remove('mica'));
+    await page.evaluate(AXE);
+    expect(await page.evaluate(() => window.axe.run('.cast-import', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }).then(r => r.violations.map(v => `${v.id}: ${v.nodes[0]?.failureSummary}`)))).toEqual([]);
+    await page.screenshot({ path: 'test-results/cast-import.png' });
+    await box.getByRole('button', { name: 'Make 2 draft sheets' }).click();
+    await expect(view.locator('.cast-list .tag')).toHaveCount(2);
+    expect(read('cast/bram-teal.json')).toMatchObject({ draft: true, age: 41, ancestry: [{ race: 'dwarf' }] });
+    expect(fs.existsSync(path.join(novel, '.margin', 'inkwright', 'codex.json'))).toBe(false);
+    await view.locator('.cast-list').getByRole('button', { name: /^Orla Finch/ }).click();
+    await view.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(view.locator('.cast-list .tag')).toHaveCount(1);
+    expect(read('codex.json').map(e => [e.name, e.age])).toEqual([['Orla Finch', 38]]);
+  } finally { await app.close(); }
+});

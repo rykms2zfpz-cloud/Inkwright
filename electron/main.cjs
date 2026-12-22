@@ -1589,6 +1589,9 @@ const api = {
     job.result = await require('./builders/describe.cjs').describe(o.sheet, o.text, templateLibrary(), { by: via, ask, signal: job.signal });
     job.setStage('The description is sorted into the sheet. Take what you want.');
   }).snapshot(),
+  // "Import cast" (ADR 073): who the novel knows without a sheet, and draft sheets for those picked
+  'cast.known': () => require('./builders/importCast.cjs').known(need(), templateLibrary()),
+  'cast.import': (/** @type {any[]} */ picks) => require('./builders/importCast.cjs').make(need(), (Array.isArray(picks) ? picks : []).map(p => ({ name: String(p?.name), ...(p?.race ? { race: String(p.race) } : {}) })), templateLibrary()).length,
   'cast.newId': (/** @type {string} */ name) => require('./builders/sheets.cjs').newId(need(), name),
   // What the Cast view's pickers offer: names and the few fields they show, not the whole library
   'cast.library': () => {

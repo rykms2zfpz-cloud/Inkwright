@@ -116,17 +116,32 @@ function syncCodex(novel, sheet, lib) {
   return clashes;
 }
 
+/** A sheet that can be stored, or a plain sentence why not. @param {any} input @param {any} lib */
+function checked(input, lib) {
+  const r = CharacterSheet.safeParse({ schemaVersion: 1, ...input });
+  if (!r.success) throw err(`This character can't be saved: ${problem(r.error)}.`, 'CAST_INVALID');
+  const sheet = /** @type {any} */ (r.data);
+  fileOf(sheet.id);
+  stats.resolve(sheet, lib);   // throws a plain sentence for an unknown race or overlay
+  return sheet;
+}
+
+/** Stores an imported sheet the author has not checked yet. The codex is left alone until they save it (ADR 073). @param {any} novel @param {any} input @param {any} lib */
+function saveDraft(novel, input, lib) {
+  const sheet = checked({ ...input, draft: true }, lib);
+  sheet.updatedAt = new Date().toISOString();
+  novel.store(fileOf(sheet.id), sheet);
+  return sheet;
+}
+
 /**
  * Checks and saves a sheet, then settles it with the codex. Unknown races or overlays are refused.
  * @param {any} novel @param {any} input @param {any} lib the template library (`templates.loadAll()`)
  * @returns {{ sheet: any, conflicts: { field: string, sheet: any, codex: any }[] }}
  */
 function save(novel, input, lib) {
-  const r = CharacterSheet.safeParse({ schemaVersion: 1, ...input });
-  if (!r.success) throw err(`This character can't be saved: ${problem(r.error)}.`, 'CAST_INVALID');
-  const sheet = /** @type {any} */ (r.data);
-  fileOf(sheet.id);
-  stats.resolve(sheet, lib);   // throws a plain sentence for an unknown race or overlay
+  const sheet = checked(input, lib);
+  delete sheet.draft;                 // the author saved it: an imported draft becomes a normal sheet (ADR 073)
   const conflicts = syncCodex(novel, sheet, lib);
   sheet.updatedAt = new Date().toISOString();
   novel.store(fileOf(sheet.id), sheet);
@@ -261,4 +276,4 @@ function newId(novel, name) {
   return id;
 }
 
-module.exports = { DIR, CODEX, list, get, save, remove, ledgerAt, resolve, preview, newId, statusBlock, appearance, syncCodex };
+module.exports = { DIR, CODEX, list, get, save, saveDraft, remove, ledgerAt, resolve, preview, newId, statusBlock, appearance, syncCodex };

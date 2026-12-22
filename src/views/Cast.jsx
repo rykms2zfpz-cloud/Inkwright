@@ -4,6 +4,7 @@ import CastPsych from '../components/CastPsych.jsx';
 import CastStudio from '../components/CastStudio.jsx';
 import CastModels from '../components/CastModels.jsx';
 import CastDescribe from '../components/CastDescribe.jsx';
+import CastImport from '../components/CastImport.jsx';
 import { applyChanges } from '../castDescribe.js';
 import { assignRegion, baseIndex, isChimera, setChimera, sourceOf, STAT_REGIONS } from '../castRegions.js';
 
@@ -25,6 +26,7 @@ export default function Cast({ ctx }) {
   const [res, setRes] = useState(null);         // resolved stats of the draft
   const [problem, setProblem] = useState('');
   const [models, setModels] = useState(false);  // the 3D models form is open
+  const [importing, setImporting] = useState(false);
   const [telling, setTelling] = useState('');   // id of the sheet being filled from a description
   const chapters = novel?.chapters?.length || 0;
 
@@ -48,7 +50,7 @@ export default function Cast({ ctx }) {
 
   const edit = patch => { setDraft(d => ({ ...d, ...patch })); setSaved(false); };
   const leave = () => saved || window.confirm('Leave this character without saving your changes?');
-  const open = id => { if (!leave()) return; call('cast.get', id).then(s => { setDraft(s); setSaved(true); setTab('identity'); }).catch(e => notify(e.message, 'error')); };
+  const open = id => { if (!leave()) return; setImporting(false); call('cast.get', id).then(s => { setDraft(s); setSaved(true); setTab('identity'); }).catch(e => notify(e.message, 'error')); };
   const create = name => {
     if (!name.trim()) return;
     call('cast.newId', name).then(id => {
@@ -78,20 +80,22 @@ export default function Cast({ ctx }) {
       <div className="cast-body">
         <aside className="cast-list" aria-label="Characters">
           <button className="primary small" onClick={() => { if (leave()) setNaming(''); }}>New character</button>
+          <button className="small" disabled={!lib} aria-expanded={importing} onClick={() => setImporting(!importing)}>Import cast…</button>
           {naming != null && <input autoFocus value={naming} onChange={e => setNaming(e.target.value)} placeholder="Name, then Enter" aria-label="Name of the new character"
             onKeyDown={e => { if (e.key === 'Enter') create(naming); if (e.key === 'Escape') setNaming(null); }} />}
           {!list.length && naming == null && !draft && <p className="muted small">No characters yet. A sheet holds a character's race, body, look, stats, traits and relations; the codex and the stat windows follow it.</p>}
           <ul>
-            {list.map(s => <li key={s.id}><button className={draft?.id === s.id ? 'on' : ''} onClick={() => open(s.id)}>{s.name}{s.role ? <span className="muted small"> · {s.role}</span> : null}</button></li>)}
+            {list.map(s => <li key={s.id}><button className={draft?.id === s.id ? 'on' : ''} onClick={() => open(s.id)}>{s.name}{s.role ? <span className="muted small"> · {s.role}</span> : null}{s.draft ? <span className="tag">draft</span> : null}</button></li>)}
             {draft && !known && <li><button className="on">{draft.name} <span className="muted small">(not saved)</span></button></li>}
           </ul>
         </aside>
-        {draft ? <section className="cast-sheet" aria-label={`Sheet of ${draft.name}`}>
+        {importing && lib ? <CastImport lib={lib} notify={notify} onClose={() => setImporting(false)} onDone={() => { setImporting(false); loadList(); }} />
+        : draft ? <section className="cast-sheet" aria-label={`Sheet of ${draft.name}`}>
           <div className="row cast-head">
             <h3 className="grow">{draft.name}</h3>
             {!saved && <span className="tag warn">not saved</span>}
             <button className="small" onClick={() => setTelling(telling === draft.id ? '' : draft.id)} aria-expanded={telling === draft.id}>Fill from a description…</button>
-            <button className="primary small" disabled={saved && known} onClick={save}>Save</button>
+            <button className="primary small" disabled={saved && known && !draft.draft} onClick={save}>Save</button>
             {known && <button className="small" onClick={remove}>Delete…</button>}
           </div>
           {telling === draft.id && <CastDescribe key={draft.id} sheet={draft} ctx={ctx} onClose={() => setTelling('')}
@@ -100,6 +104,7 @@ export default function Cast({ ctx }) {
             {TABS.map(([id, label]) => <button key={id} role="tab" id={`cast-tab-${id}`} aria-controls="cast-panel" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
           </div>
           <div className="cast-panel" role="tabpanel" id="cast-panel" aria-labelledby={`cast-tab-${tab}`}>
+            {draft.draft && <p className="small">This is a draft, made from what your novel says. Check it, then press Save: only then does it reach the codex.</p>}
             {problem && <p className="warn small">{problem}</p>}
             {lib && <Panel tab={tab} d={draft} edit={edit} lib={lib} res={res} list={list} chapter={chapter} setChapter={setChapter} chapters={chapters} ctx={ctx} saved={saved && known} />}
           </div>
