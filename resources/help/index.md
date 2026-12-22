@@ -15,6 +15,7 @@ Inkwright helps you plan, write and publish a novel. Your chapters are ordinary 
 - [Plan](plan.md): build the story bible with the AI.
 - [Story outline](outline.md): the story, its arcs and chapters.
 - [Cast](cast.md): a sheet for every character.
+- [Power system](powers.md): how magic, cultivation or the System works in your world.
 - [Roadmap](roadmap.md): the story as a map.
 - [Story graph](graph.md): who and what is connected.
 
