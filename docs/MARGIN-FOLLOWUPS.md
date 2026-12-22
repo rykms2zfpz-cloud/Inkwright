@@ -71,7 +71,12 @@ Margin's `migratePaths` rewrites every top-level `.margin/*.json` on rename, whi
 path-keyed files (annotations, chapter-log, author-notes, schedule, roadmap). Keep it that way, and don't touch
 `.margin/inkwright/` (Inkwright-only data, including backups that must keep their old contents).
 
-### 8. Release
+### 8. History: skip an event that was already read
+Inkwright skips a log event that is exactly the same as an earlier one (ADR 003, update of 22 Dec): a sync copy of a log
+applied its moves twice. `HistoryV2.swift` should do the same, with the test `two renames at the same moment …` from
+`test/storage-v2.test.mjs`.
+
+### 9. Release
 After 1–2 are done and the author has tested on the Mac: bump `VERSION` (0.8.0), `./build.sh publish`.
 Installed copies update themselves. Inkwright imports any v1 steps an old Margin still writes, so the order of
 updating the two apps doesn't matter.

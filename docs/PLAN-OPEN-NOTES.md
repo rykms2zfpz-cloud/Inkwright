@@ -213,7 +213,7 @@ PR #1 is merged; `main` is still 0.7.0. Work in this order; details in `docs/MAR
 - [ ] **M1. Dates with fractions of a second (item 2): first, because notes can be lost.** Still open: `ProjectStore`, `ClaudeWriter`,
   `RoadmapStore` and `Sync` decode with plain `.iso8601`.
 - [ ] M2. Check whether the planning test (item 1) still fails on `main`; fix the test or the checker.
-- [ ] M3. History labels, lasting lock banner, sync conflict copies (items 3, 4, 6). Keep item 7 as it is.
+- [ ] M3. History labels, lasting lock banner, sync conflict copies, copied log events (items 3, 4, 6, 8). Keep item 7 as it is.
 - [ ] M4. `[ASK]` one place for deleted chapters (item 5).
 - [ ] M5. Release 0.8.0 after the author has tested on the Mac. The Margin repo is public: ask before pushing.
 
