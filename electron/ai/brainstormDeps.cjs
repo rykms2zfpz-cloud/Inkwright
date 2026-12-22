@@ -26,7 +26,7 @@ function deps({ signal, onStage, chat = ollama.chat, ensure = residency.ensureOn
     const out = await chat(s.ollamaHost, {
       model, signal, format: o.schema, onToken: undefined,
       messages: [{ role: 'system', content: o.system || '' }, { role: 'user', content: o.prompt }],
-      options: { num_ctx: 8192, temperature: o.temperature ?? 0.7, min_p: o.minP ?? 0.05, top_p: 1, top_k: 0, num_predict: 900 },
+      options: { num_ctx: 8192, temperature: o.temperature ?? 0.7, min_p: o.minP ?? 0.05, top_p: 1, top_k: 0, num_predict: 900, ...(o.seed == null ? {} : { seed: o.seed }) },
     });
     return llm.parseJSON(out);
   } : null;

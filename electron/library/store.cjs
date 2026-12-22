@@ -123,6 +123,13 @@ function open(userData) {
         WHERE passage_text MATCH ? AND p.blocked = 0 AND p.adult <= ? ORDER BY bm25(passage_text) LIMIT ?`).all(q, o.adult ? 1 : 0, o.limit ?? 200));
     },
 
+    /** How much a word tells apart: high when few passages have it. @param {string[]} words @returns {Map<string, number>} */
+    rarity(words) {
+      const total = Number(db.prepare('SELECT count(*) AS n FROM passages').get()?.['n']);
+      const st = db.prepare('SELECT count(*) AS n FROM passage_text WHERE passage_text MATCH ?');
+      return new Map(words.map(w => [w, Math.log(1 + total / (1 + (query([w]) ? Number(st.get(query([w]))?.['n']) : 0)))]));
+    },
+
     /** For the scene browser: passages without text, best first. Without words, every passage counts. Never adult ones.
      * @param {{ words: string[], all: boolean, genre: string, lead: string, blocked: boolean, sort: 'match' | 'rated' | 'prose' }} o
      * @returns {{ id: number, sha256: string, title: string, author: string, genre: string, lead: string, words: number, prose: number, stars: number, rated: number }[]} */

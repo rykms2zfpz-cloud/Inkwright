@@ -1,0 +1,35 @@
+{
+  "about": "Invented scenes and planning questions for the blind comparisons (ADR 068). The scenes play in the world of golden-cards.json and are used together with its cards.",
+  "scenes": [
+    { "id": "cmp-ferry", "seed": 201, "words": 350, "card": "Ilse is stuck on a crowded ferry in thick fog beside a warden who does not recognise her yet." },
+    { "id": "cmp-wick", "seed": 202, "words": 350, "card": "Marrow opens the last box of wicks and finds it filled with sand." },
+    { "id": "cmp-auction", "seed": 203, "words": 400, "card": "At a night auction of drowned goods, Ilse bids against a stranger for the last keeper's coat." },
+    { "id": "cmp-fever", "seed": 204, "words": 350, "card": "Marrow lies ill with fever, and Ilse lights the green lamp for the first time without knowing the price." },
+    { "id": "cmp-duel", "seed": 205, "words": 400, "card": "Two canal boatmen settle a quarrel with oars on a narrow bridge while Ilse holds the bets." },
+    { "id": "cmp-letter", "seed": 206, "words": 350, "card": "Marrow reads a letter in his own handwriting that he does not remember writing." },
+    { "id": "cmp-trial", "seed": 207, "words": 400, "card": "A clerk reads the charges against the boat-mender in an empty courtroom, and Ilse is the only witness." },
+    { "id": "cmp-descent", "seed": 208, "words": 400, "card": "Ilse and Marrow climb down into the flooded cellar under the tower, where a second lamp is still burning." }
+  ],
+  "questions": [
+    { "id": "q-duel", "seed": 301, "premise": "A disgraced fencing teacher takes one last pupil, the child of the man who ruined her.", "question": "How does the first real duel go wrong?" },
+    { "id": "q-betrayal", "seed": 302, "premise": "Five smugglers share one ship and one secret.", "question": "Who betrays the crew, and how does the reader find out?" },
+    { "id": "q-training", "seed": 303, "premise": "A cook with no magic is accepted at an academy of war mages by mistake.", "question": "What makes her first training week more than a list of exercises?" },
+    { "id": "q-confession", "seed": 304, "premise": "Two rival cartographers map the same haunted coast.", "question": "How does one of them admit to being in love?" },
+    { "id": "q-escape", "seed": 305, "premise": "A city sinks one street each year, and the poor live lowest.", "question": "How do the heroes escape from the locked quarter?" },
+    { "id": "q-reunion", "seed": 306, "premise": "A soldier comes home after thirty years without having aged.", "question": "What happens when he meets his daughter again, now older than he is?" },
+    { "id": "q-negotiation", "seed": 307, "premise": "A dragon runs the only bank in the valley.", "question": "How does the village talk it out of calling in the loan?" },
+    { "id": "q-discovery", "seed": 308, "premise": "Miners find a library half a mile underground.", "question": "What do they discover on the first shelf, and why is it bad news?" },
+    { "id": "q-chase", "seed": 309, "premise": "A courier must cross a city where every clock has stopped.", "question": "What makes the chase through the market different from other chases?" },
+    { "id": "q-death", "seed": 310, "premise": "An old healer keeps a whole mountain town alive.", "question": "How does the death of the healer change the town in one evening?" },
+    { "id": "q-heist", "seed": 311, "premise": "Three retired thieves are hired to put something back.", "question": "How does the briefing for the heist show that one of them is lying?" },
+    { "id": "q-feast", "seed": 312, "premise": "The war is won, and nobody at court trusts the winner.", "question": "What goes wrong at the victory feast?" },
+    { "id": "q-investigation", "seed": 313, "premise": "In a town of sleepwalkers, someone is being robbed every night.", "question": "Which clue turns the investigation around?" },
+    { "id": "q-battle", "seed": 314, "premise": "Forty farmers hold a bridge against an army.", "question": "What is the turning point of the battle?" },
+    { "id": "q-arrival", "seed": 315, "premise": "A sealed island opens its harbour for the first time in a century.", "question": "What is the first thing the visitors get wrong when they arrive?" },
+    { "id": "q-bargain", "seed": 316, "premise": "A ghost can be hired by the hour.", "question": "What price does the ghost ask for its last job?" },
+    { "id": "q-powerup", "seed": 317, "premise": "People level up by keeping promises.", "question": "How does the heroine reach the next level at the worst possible moment?" },
+    { "id": "q-enemy", "seed": 318, "premise": "Two sworn enemies are snowed in at the same inn.", "question": "What makes them work together before the night is over?" },
+    { "id": "q-secret", "seed": 319, "premise": "The village's miracle spring is a fraud, and only the priest knows.", "question": "How does the secret come out without anyone telling it?" },
+    { "id": "q-ending", "seed": 320, "premise": "A lighthouse keeper has guided ships for a country that no longer exists.", "question": "How does the first arc end so that readers must go on?" }
+  ]
+}

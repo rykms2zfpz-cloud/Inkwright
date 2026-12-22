@@ -4,6 +4,7 @@ import { call } from '../api.js';
 import { loadedText, modelLine } from '../ollamaInfo.js';
 import ModelAdvisor from './ModelAdvisor.jsx';
 import BakeOff from './BakeOff.jsx';
+import Compare from './Compare.jsx';
 
 export function AIBadge({ ai, settings, onClick }) {
   if (!ai) return <div className="ai-badge muted" {...asButton} onClick={onClick}>Checking AI…</div>;
@@ -99,6 +100,10 @@ function LocalModels({ ctx }) {
       <details className="advisor-box" data-tour="bakeoff">
         <summary>Voice bake-off: compare models by reading</summary>
         {ai?.ollama?.running ? <BakeOff ctx={ctx} /> : <p className="muted small">Start Ollama first: the bake-off compares the models on this PC.</p>}
+      </details>
+      <details className="advisor-box" data-tour="compare">
+        <summary>Blind comparison: does a setting help?</summary>
+        <Compare ctx={ctx} />
       </details>
       <div className="status-box">
         {!ai ? <p>Checking…</p> : !ai.ollama?.running ? (

@@ -47,8 +47,9 @@ function excerpt(text, words, tokens) {
 }
 
 /**
- * @param {Pick<ReturnType<typeof import('./store.cjs').open>, 'search' | 'text'>} store
- * @param {{ text: string, names?: string[], genre?: string, lead?: string, adult?: boolean, tokens?: number, max?: number, avoid?: number[], books?: string[], allow?: (text: string) => boolean }} o
+ * `rare` lets rare words count more than common ones. Only the blind comparison asks for it: it showed no gain (ADR 063, 068).
+ * @param {Pick<ReturnType<typeof import('./store.cjs').open>, 'search' | 'text' | 'rarity'>} store
+ * @param {{ text: string, names?: string[], genre?: string, lead?: string, adult?: boolean, tokens?: number, max?: number, avoid?: number[], books?: string[], rare?: boolean, allow?: (text: string) => boolean }} o
  * @returns {{ id: number, title: string, author: string, text: string, tokens: number, why: string, at: number, length: number, mark: string }[]} at, length: where the excerpt stands in its passage
  */
 function pick(store, o) {
@@ -60,6 +61,9 @@ function pick(store, o) {
   // Quality scales the match instead of adding to it: a perfect match in rough prose still teaches rough prose.
   const quality = (/** @type {(typeof hits)[number]} */ h) => h.prose ** 2 * (0.6 + 0.4 * h.weight) * (o.genre && h.genre === o.genre ? 1.1 : 1) * (o.lead && h.lead === o.lead ? 1.05 : 1) * (had.has(h.title) ? SAME_BOOK : 1);
   const each = Math.floor(budget / max);
+  const worth = o.rare ? store.rarity(words) : null;
+  const sum = (/** @type {string[]} */ ws) => worth ? ws.reduce((n, w) => n + (worth.get(w) ?? 0), 0) : ws.length;
+  const whole = sum(words) || 1;
   // The search ranks whole passages; what the writer reads is the excerpt, so the best few are judged again by theirs.
   const need = Math.min(2, words.length);
   const finalists = hits.map(h => ({ h, q: quality(h) })).sort((a, b) => (b.h.rank / top) * b.q - (a.h.rank / top) * a.q).slice(0, FINALISTS)
@@ -67,7 +71,7 @@ function pick(store, o) {
       const text = excerpt(store.text(h.id), words, each);
       const low = text.toLowerCase();
       const why = words.filter(w => starts(stem(w)).test(low));
-      return { h, text, why, tokens: estTokens(text), score: q * (why.length / words.length + 0.3 * (h.rank / top)) };
+      return { h, text, why, tokens: estTokens(text), score: q * (sum(why) / whole + 0.3 * (h.rank / top)) };
     })
     .filter(f => f.tokens >= 80 && f.why.length >= need && (!o.allow || o.allow(f.text)))   // a line or two, or a chance hit, teaches nothing
     .sort((a, b) => b.score - a.score);

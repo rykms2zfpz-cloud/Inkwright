@@ -62,16 +62,22 @@ function load(dir, id) {
   return JSON.parse(fs.readFileSync(path.join(folder(dir), `${id}.json`), 'utf8'));
 }
 
-/** The most recent run, or null. @param {string} dir */
-function latest(dir) {
-  const f = fs.readdirSync(folder(dir)).filter(x => x.endsWith('.json') && x !== 'elo.json').sort().pop();
-  return f ? load(dir, f.replace(/\.json$/, '')) : null;
+/** Every run of one kind, oldest first: 'models' (the bake-off) or 'compare' (settings, ADR 068). @param {string} dir @param {'models' | 'compare'} kind @returns {any[]} */
+function all(dir, kind) {
+  return fs.readdirSync(folder(dir)).filter(x => x.endsWith('.json') && x !== 'elo.json').map(f => { try { return load(dir, f.replace(/\.json$/, '')); } catch { return null; } })
+    .filter(r => r && (r.kind || 'models') === kind).sort((a, b) => (a.created < b.created ? -1 : 1));
 }
+/** The most recent bake-off, or null. @param {string} dir */
+const latest = dir => all(dir, 'models').pop() || null;
+/** @param {string} dir @param {any} r */
+const save = (dir, r) => write(path.join(folder(dir), `${r.id}.json`), r);
+/** @param {string} dir @param {string} id */
+const remove = (dir, id) => { load(dir, id); fs.unlinkSync(path.join(folder(dir), `${id}.json`)); };
 
 /** What the author sees: texts only, no model names, until every pair is decided. @param {any} r */
 function blind(r) {
   const text = (/** @type {string} */ id) => ({ id, text: r.entries.find((/** @type {any} */ e) => e.id === id).text });
-  return { id: r.id, card: r.card, done: r.done, count: r.models.length, samples: r.samples, pairs: r.pairs.map((/** @type {any} */ p) => ({ a: text(p.a), b: text(p.b), winner: p.winner })) };
+  return { id: r.id, card: r.card, done: r.done, count: r.models?.length, samples: r.samples, pairs: r.pairs.map((/** @type {any} */ p) => ({ a: text(p.a), b: text(p.b), winner: p.winner, ...(p.card ? { card: p.card } : {}) })) };
 }
 
 /** @param {{ ratings: Record<string, number>, games: number }} e @param {string} a @param {string} b @param {number} scoreA 1 = a won, 0.5 = tie */
@@ -92,8 +98,10 @@ function vote(dir, id, index, pick) {
   if (!['a', 'b', 'tie'].includes(pick)) throw new Error('Pick A, B or a tie.');
   if (p.winner) return r;   // one vote per pair: the Elo counts it once
   p.winner = pick;
-  const ma = r.entries.find((/** @type {any} */ e) => e.id === p.a).model, mb = r.entries.find((/** @type {any} */ e) => e.id === p.b).model;
-  write(path.join(folder(dir), 'elo.json'), updateElo(elo(dir), ma, mb, pick === 'a' ? 1 : pick === 'b' ? 0 : 0.5));
+  if (r.kind !== 'compare') {   // settings are not models: they have no rating
+    const ma = r.entries.find((/** @type {any} */ e) => e.id === p.a).model, mb = r.entries.find((/** @type {any} */ e) => e.id === p.b).model;
+    write(path.join(folder(dir), 'elo.json'), updateElo(elo(dir), ma, mb, pick === 'a' ? 1 : pick === 'b' ? 0 : 0.5));
+  }
   r.done = r.pairs.every((/** @type {any} */ x) => x.winner);
   write(path.join(folder(dir), `${id}.json`), r);
   return r;
@@ -118,4 +126,4 @@ function winnerPatch(model, catalog) {
   return m ? require('./recommender.cjs').patchFor(m, 'writer') : { ollamaModel: model };
 }
 
-module.exports = { run, load, latest, blind, vote, standings, elo, updateElo, winnerPatch, cards };
+module.exports = { run, load, all, save, remove, latest, blind, vote, standings, elo, updateElo, winnerPatch, cards };

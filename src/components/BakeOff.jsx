@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
+import PairReader from './PairReader.jsx';
 
 /**
  * Voice bake-off (HANDOFF 2.2b, Part 4 P2 #14; ADR 012): the same scene card on 2–4 installed models, read as blind
@@ -26,37 +27,12 @@ export default function BakeOff({ ctx }) {
 
   const idx = r?.pairs ? r.pairs.findIndex(p => !p.winner) : -1;
   const vote = pick => call('bakeoff.vote', r.id, idx, pick).then(setR).catch(e => notify(e.message, 'error'));
-  useEffect(() => {
-    if (!r || r.done || idx < 0) return;
-    const onKey = e => {
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.ctrlKey || e.altKey || e.metaKey) return;
-      const k = e.key.toLowerCase();
-      if (k === 'a' || k === 'b' || k === 't') { e.preventDefault(); vote(k === 't' ? 'tie' : k); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
 
   if (r === undefined) return <p className="muted small">Loading…</p>;
   if (running) return <p className="muted small" data-tour="bakeoff-run"><span className="spinner" /> {job.stage}</p>;
 
   if (r && !r.done && idx >= 0) {
-    const p = r.pairs[idx];
-    return (
-      <div className="bakeoff">
-        <p className="small"><b>Pair {idx + 1} of {r.pairs.length}.</b> Which one reads better? The model names stay hidden until you are done. <span className="muted">Keys: A, B, T for a tie.</span></p>
-        <p className="muted small">Scene: {r.card.card}</p>
-        <div className="bakeoff-pair">
-          <article aria-label="Sample A"><h4>A</h4>{p.a.text.split(/\n\s*\n/).map((t, i) => <p key={i}>{t}</p>)}</article>
-          <article aria-label="Sample B"><h4>B</h4>{p.b.text.split(/\n\s*\n/).map((t, i) => <p key={i}>{t}</p>)}</article>
-        </div>
-        <div className="row">
-          <button className="primary" onClick={() => vote('a')}>A reads better</button>
-          <button onClick={() => vote('tie')}>About the same</button>
-          <button className="primary" onClick={() => vote('b')}>B reads better</button>
-        </div>
-      </div>
-    );
+    return <PairReader pair={r.pairs[idx]} index={idx} total={r.pairs.length} ask="Which one reads better?" hidden="The model names stay hidden until you are done." card={`Scene: ${r.card.card}`} onVote={vote} />;
   }
 
   const toggle = m => setPicked(p => p.includes(m) ? p.filter(x => x !== m) : p.length < 4 ? [...p, m] : p);
