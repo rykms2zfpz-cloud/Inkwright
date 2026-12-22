@@ -31,6 +31,11 @@ One per novel, made when the author starts it from templates. The fields of a po
 `ranks`, `affinities`, `rules`, `statLinks`, `growth`, `costs`, …) plus `from[]` (the template ids) and `ladder` (the template
 whose ranks it uses). Unknown keys are kept, texts may be empty.
 
+## Own skills (`.margin/inkwright/powers/skills.json`, ADR 075)
+
+`{ schemaVersion, skills[] }`: only the author's own skills and the ready-made ones they changed (same id). The ready-made skills
+themselves come from the templates in `system.json`'s `from[]` and are not copied. Sheets name a skill by id.
+
 ## Stat resolution order (`stats.resolve`)
 
 1. Baseline 10 in each of STR AGI VIT INT WIS PER CHA MAN.

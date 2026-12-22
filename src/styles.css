@@ -831,6 +831,9 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .powers fieldset { border: 1px solid var(--line); border-radius: 6px; display: grid; gap: 6px; } .powers fieldset.powers-chips { display: flex; flex-wrap: wrap; }
 .powers fieldset .row select { width: 220px; flex: none; } .powers fieldset .row input { width: auto; min-width: 0; } .powers fieldset > button:not(.chip) { justify-self: start; }
 .powers-name { white-space: normal; }
+.skill-row { border-top: 1px solid var(--line); padding: 8px 0; display: grid; gap: 6px; } .skill-row > .row { gap: 8px; align-items: end; flex-wrap: wrap; } .skill-row label { display: grid; gap: 4px; } .skill-row input[type=number] { width: 90px; }
+.skill-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; max-height: 420px; overflow: auto; margin: 8px 0; }
+.skill-pick button { text-align: left; white-space: normal; display: grid; gap: 2px; align-content: start; padding: 8px 10px; }
 .powers-check { list-style: none; margin: 0; padding: 0; } .powers-check li { gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); align-items: center; } .powers-check .tag { flex: none; margin-left: 0; }
 .powers-flow { height: max(420px, calc(100vh - 290px)); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .powers-graph .key { display: inline-block; width: 26px; border-top: 2px solid var(--ok); vertical-align: middle; margin-left: 10px; } .powers-graph .key.opposed { border-top: 2px dashed var(--bad); }

@@ -371,6 +371,15 @@ const Skill = z.strictObject({
   tags: Tags,
 });
 
+/** The author's own skills of a novel, and ready-made ones they changed (M14, ADR 075). Loose like the novel's power system. */
+const NovelSkill = z.looseObject({
+  id: Id, name: Text, type: z.string().default('skill'), rank: z.string().default(''), affinities: z.array(Id).default([]),
+  effect: FreeText, limits: FreeLines, cost: z.looseObject({ resource: FreeText, amount: FreeText }).optional(),
+  prerequisites: z.looseObject({ stats: StatMap.default({}), traits: z.array(Id).default([]), skills: z.array(Id).default([]) }).default({ stats: {}, traits: [], skills: [] }),
+  evolvesInto: z.array(Id).default([]), tags: z.array(z.string()).default([]),
+});
+const NovelSkillsFile = z.looseObject({ schemaVersion: z.literal(SCHEMA_VERSION), skills: z.array(NovelSkill).default([]) });
+
 const SkillsFile = z.strictObject({
   schemaVersion: z.literal(SCHEMA_VERSION),
   kind: z.literal('skills'),
@@ -836,7 +845,7 @@ const TEMPLATE_KINDS = {
 };
 
 module.exports = {
-  BodyPreset, NovelPowerSystem,
+  BodyPreset, NovelPowerSystem, NovelSkill, NovelSkillsFile,
   METAHUMAN_BODY,
   SetupId, StoryItem, StoryStep, StoryRule, Cond, StoryItemsFile, StoryStepsFile, StoryRulesFile, Blueprint,
   STORY_ITEM_KINDS, STORY_FILE_KINDS,

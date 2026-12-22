@@ -1597,6 +1597,10 @@ const api = {
   },
   'powers.start': (/** @type {any} */ o) => require('./builders/powers.cjs').start(need(), { ids: (Array.isArray(o?.ids) ? o.ids : []).map(String), ladder: o?.ladder ? String(o.ladder) : undefined, replace: o?.replace === true }, templateLibrary()),
   'powers.save': (/** @type {any} */ system) => require('./builders/powers.cjs').save(need(), system),
+  // The novel's skill library (M14 item 10, ADR 075)
+  'skills.library': () => require('./builders/skills.cjs').library(need(), templateLibrary()),
+  'skills.save': (/** @type {any} */ skill) => require('./builders/skills.cjs').save(need(), skill, templateLibrary()),
+  'skills.remove': (/** @type {string} */ id) => require('./builders/skills.cjs').remove(need(), String(id), templateLibrary()),
   'cast.known': () => require('./builders/importCast.cjs').known(need(), templateLibrary()),
   'cast.import': (/** @type {any[]} */ picks) => require('./builders/importCast.cjs').make(need(), (Array.isArray(picks) ? picks : []).map(p => ({ name: String(p?.name), ...(p?.race ? { race: String(p.race) } : {}) })), templateLibrary()).length,
   'cast.newId': (/** @type {string} */ name) => require('./builders/sheets.cjs').newId(need(), name),
