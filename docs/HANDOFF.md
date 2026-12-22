@@ -1,7 +1,11 @@
 # Inkwright — Handoff for a coding agent
 
+> **State on 22 Dec 2026:** version 1.7.0. M0–M11 are done except signing, Part 1 is fixed except item 9, tests run on Vitest and
+> Playwright, CI runs on Ubuntu and Windows. Current state: `docs/NEXT-SESSION.md`; open work: `docs/PLAN-OPEN-NOTES.md`; map of the
+> code: `AGENTS.md`. The two lines below describe the repo **when this plan was written** (v0.2.0).
+
 Repo: https://github.com/rykms2zfpz-cloud/Inkwright (v0.2.0, Electron 45 + React 19 + Vite 8 + TipTap 3 + @xyflow/react, plain JS/CJS, ~5.8k lines, node:test only, no CI).
-Main files today: `electron/main.cjs` (all IPC handlers in one `api` object), `electron/ai/{claude,ollama,llm}.cjs`, `electron/core/*.cjs` (novel storage, planner, pipeline, roadmap, style, voice, publish, book), `src/views/*.jsx`, `src/components/*.jsx`, `test/core.test.cjs`.
+Main files then: `electron/main.cjs` (all IPC handlers in one `api` object), `electron/ai/{claude,ollama,llm}.cjs`, `electron/core/*.cjs` (novel storage, planner, pipeline, roadmap, style, voice, publish, book), `src/views/*.jsx`, `src/components/*.jsx`, `test/core.test.cjs`.
 Author: one person (cybersecurity student, Germany), Windows desktop with **RTX 3080 Ti 12 GB**, also a MacBook (the Mac app "Margin" shares the novel folder format). Writes long progression-fantasy/LitRPG web serials (1M+ words) for Royal Road, Patreon and later Kindle.
 
 ---
@@ -179,12 +183,26 @@ A first part of M0 was already done and delivered as `inkwright-m0-safety-net.pa
   **M10 is complete.** M11 accessibility audit done (ADR 023, axe in light/sepia/dark); perf budgets on a generated
   1M-word novel pass (ADR 024, `npm run perf`, nightly CI); crash reports kept on the PC, redacted, shared by hand
   (ADR 025). **M11 is complete except signing (SignPath), which needs the author's account.**
-- **Still open in M0:** nothing blocking. ESLint and the Vitest switch move to the start of M1. Part 1 bugs 5, 7
-  (diff approval for the agent) and 10 belong to M1, M4 and M11.
+- **M0 has nothing open.** Its leftovers (Part 1 bugs 5, 7 and 10) were done later; see the status table in Part 1.
 
 ---
 
 ## Part 1 — Confirmed bugs (all reproduced)
+
+> **Status, checked against the code on 22 Dec 2026.** The texts below describe v0.2.0 and are kept as history.
+>
+> | # | Bug | Status |
+> |---|---|---|
+> | 1 | `npm test` fails | fixed: Vitest (`npm test`) |
+> | 2 | Deleting destroys an earlier deleted chapter | fixed: `Novel.removeChapter`; `test/storage.test.mjs` |
+> | 3 | Rename loses notes and links | fixed: `Novel.movePathEverywhere`; `test/storage.test.mjs` |
+> | 4 | A corrupt history index wipes history | fixed: `electron/storage/`; `test/storage.test.mjs`, `storage-v2.test.mjs` |
+> | 5 | Every autosave rewrites the whole history index | fixed: history v2, append-only logs (ADR 003) |
+> | 6 | `<webview>` without a guard | fixed: `will-attach-webview` and denied permissions in `main.cjs`; the `WebContentsView` idea was not done |
+> | 7 | The agent edits the novel folder directly | fixed: works on a copy, each change reviewed (ADR 033) |
+> | 8 | Claude CLI hardening | fixed: prompts over stdin, lean flags kept and tested (`test/ai.test.mjs`) |
+> | 9 | Unsigned auto-update | **open**: versions are pinned and a signature check is built (ADR 034), but it is off until `resources/update-key.pub` exists |
+> | 10 | No accessibility attributes | fixed: audit with axe in every theme (ADR 023); a try with a real screen reader is the author's |
 
 1. **`npm test` fails.** `"test": "node --test test/"` makes Node 22 treat `test/` as a module path ("Cannot find module .../test"). Fix: `"test": "node --test \"test/**/*.test.cjs\""`. The 12 tests pass when run directly.
 2. **Deleting a chapter can destroy an earlier deleted chapter.** `Novel.removeChapter` writes to `Reference Material/Deleted/<basename>` with `writeRaw`, which overwrites. Repro: create "Chapter 001 - A", delete it, create a new "Chapter 001 - A" (the number is reused because the folder is empty), delete it. The first draft is gone. Fix: if the target exists, add a timestamp suffix. Also record a history step, and clean up or move `schedule.json`, `roadmap.json` and `annotations.json` entries for the deleted path.

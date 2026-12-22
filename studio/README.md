@@ -1,7 +1,7 @@
 # Inkwright Studio (Unreal Engine project scaffold)
 
-The realistic character creator for Inkwright (see `repo/docs/UNREAL-STUDIO.md`). Draft scripts for the one-week
-spike (PR 12). Not tested yet: they follow the UE 5.8 MetaHuman Python docs and must be checked in the editor.
+The realistic character creator for Inkwright (see `docs/UNREAL-STUDIO.md`). The spike passed on Unreal Engine 5.9
+(ADR 050), and these scripts are in use (ADR 056, 061).
 
 ## Set up (on the Windows PC)
 

@@ -11,7 +11,8 @@ Swift can't be built on the Windows PC: the GitHub Actions workflow (`.github/wo
 Swift 6.1) is the compiler. The author tests on their Mac.
 
 ## Where things stand
-- Branch `history-v2`, PR https://github.com/rykms2zfpz-cloud/margin/pull/1 (not merged).
+- Branch `history-v2`, PR https://github.com/rykms2zfpz-cloud/margin/pull/1, **merged on 12 Dec 2026**. Margin's `main` is still
+  0.7.0. Order of work now: "Separate session: Margin" in `docs/PLAN-OPEN-NOTES.md` (item 2 below comes first).
   - History v2 (`Sources/Margin/HistoryV2.swift`), the same format as Inkwright's ADR 003
     (`docs/adr/003-history-v2-logs.md` in Inkwright): gzipped texts by SHA-256 + one append-only log per app/Mac.
   - v1 import on open, move events on rename, "delete" step + move to a `Trash/<stamp>/<path>` label on delete,
@@ -76,7 +77,7 @@ Installed copies update themselves. Inkwright imports any v1 steps an old Margin
 updating the two apps doesn't matter.
 
 ## How to test on the Mac (for the author)
-1. Build from the branch: `./build.sh`, then open `build/Margin.app`.
+1. Build from `main`: `./build.sh`, then open `build/Margin.app`.
 2. Open a novel with old history: History shows every old step.
 3. Edit, save, reopen: the new step is there. Rename a chapter: its history follows.
 4. Delete a chapter, create one with the same name: the new one starts with a clean history.
