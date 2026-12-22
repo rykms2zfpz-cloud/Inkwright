@@ -1034,7 +1034,7 @@ The hook tip cannot be checked from facts, so it ships as a static tip on the ar
 - **Q7 (PR 11):** Should the planner inject only the selected `M_*` genre modules when a Blueprint exists? This saves tokens but changes the prompt.
 - **Q8 (PR 11–12):** Are the token budgets acceptable (Claude 2,500 system + 400 start; local 900 planner / 600 brainstorm)? Which local model and context size do you use day to day?
 - **Q9:** UI language. The library ships in English, and snippets for the AI stay English. Do you want German UI labels later (an `i18n` field per item)?
-- **Q10:** For M14b Export, which heading scheme wins: the current numbered template or the planned `## Premise` / `## Power system` names?
+- **Q10:** For M14b Export, which heading scheme wins: the current numbered template or the planned `## Premise` / `## Power system` names? **Answered 22 Dec 2026: the numbered template (ADR 076).**
 - **Q11 (PR 13):** Heat 4–5 policy. Confirm that the wizard should refuse heat ≥ 4 with teen or mixed-age casts, consistent with `minorGate.cjs`.
 - **Q12:** Which of your planned novels should be the E2E fixture Blueprint (genre, length, universe)? Part D already lists "universe scale for the first novel" as open.
 

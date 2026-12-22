@@ -11,6 +11,8 @@
 - **Import your cast** (Cast): characters from the codex, the plan, the Story Bible and the roadmap become draft sheets that you check and save.
 - **Power system** (new, in the menu): describe how power works in your world: energy, ranks, affinities, rules, costs. Start from one of 12 templates or combine several, such as a LitRPG System on top of cultivation, and change everything. A picture shows the whole system at once, and a check points out what doesn't fit.
 - **Skills** (Cast): give each character skills with the chapters in which they have them. Hundreds of ready-made ones come with your power system; add your own or change them. A tree shows what leads to what, and a timeline shows how a character grows from arc to arc. Claude or your local model can suggest skills that fit, and the Continuity box notices a skill used too early.
+- **Export to Story Bible** (Cast, Power system and Plan): your characters, races, power system and skills go into the Story Bible under its usual headings. You see every line first and tick what you want; lines you wrote yourself stay.
+- **Fixed:** opening a chapter or note from another page, such as the search or the story graph, could show the last chapter instead.
 
 ## 1.7.1
 - **Blind comparison** (Settings › AI): find out by reading whether a setting really helps: Fresh or Classic word choice, ideas with or without scene notes, and how passages from your books are found. You see two texts, pick the better one, and learn at the end which was which and whether it could be luck.

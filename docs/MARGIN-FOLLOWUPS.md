@@ -45,7 +45,7 @@ save can overwrite the author's notes.
 
 ### 3. History panel: labels for every step kind
 `Views.swift` ~line 608 `icon(_:)` / `color(_:)` only know baseline, edit, rule, restore, external. Steps from
-Inkwright (and Margin's own new ones) also use: `claude` (AI), `rename`, `delete`, `conflict`, `planning`.
+Inkwright (and Margin's own new ones) also use: `claude` (AI), `rename`, `delete`, `conflict`, `planning`, `builders` (Exported, ADR 076).
 They show a plain circle now. Add icons/colours and a short label like Inkwright's
 (`src/components/SidePanels.jsx` `KIND`: You, AI, Outside, First version, Restored, Renamed, Deleted, Planning,
 Conflict). Also show which app/computer made a step if that's easy (the log file name says it).

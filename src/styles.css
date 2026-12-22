@@ -979,3 +979,6 @@ p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--w
 .references .scene-search select { width: auto; flex: 0 1 auto; }
 .references label.block, .references label.block textarea { display: block; width: 100%; }
 .cast-skills section > .row > input.grow { width: auto; min-width: 0; } .cast-skills section > .row > select { width: 240px; flex: none; }
+.bible-block { border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 14px 8px; margin: 12px 0; min-width: 0; } .bible-block legend { font-weight: 600; padding: 0 6px; }
+.bible-block .setup-change { cursor: pointer; } .bible-block .setup-change:first-of-type { border-top: 0; } .bible-block .diff { min-width: 0; overflow-wrap: anywhere; } .bible-block del, .bible-block ins { display: block; padding: 1px 6px; }
+.bible-foot { position: sticky; bottom: -18px; background: var(--panel); padding: 12px 0; }

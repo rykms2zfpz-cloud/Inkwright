@@ -3,6 +3,7 @@ import { asButton } from '../keyboard.js';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { call } from '../api.js';
 import Brainstorm from '../components/Brainstorm.jsx';
+import BibleExport from '../components/BibleExport.jsx';
 import Reconcile from '../components/Reconcile.jsx';
 
 const StorySetup = lazy(() => import('../components/StorySetup.jsx'));
@@ -64,6 +65,7 @@ export default function Planner({ ctx }) {
   // a novel just created with "Create and set up my story" opens the setup right away (Home, A16)
   const [setupOpen, setSetupOpen] = useState(() => { const o = sessionStorage.getItem('plan.setup') === '1'; sessionStorage.removeItem('plan.setup'); return o; });
   const [draft, setDraft] = useState(null);
+  const [exporting, setExporting] = useState(false);
 
   const load = () => call('plan.state').then(setSt).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, [novel.root]);
@@ -137,6 +139,7 @@ export default function Planner({ ctx }) {
         <div className="docs">
           <h3>Documents</h3>
           {['Story Bible', 'Style Guide', 'Series Planning'].map(d => <button key={d} className="link" onClick={() => call('plan.preview', d).then(t => setDoc({ name: d, text: t }))}>{d}</button>)}
+          <button className="link" onClick={() => setExporting(true)}>Export to Story Bible…</button>
         </div>
       </aside>
 
@@ -231,6 +234,7 @@ export default function Planner({ ctx }) {
       </aside>
 
       {setupOpen && <Suspense fallback={null}><StorySetup ctx={ctx} editing onClose={() => setSetupOpen(false)} onStart={() => {}} onApplied={p => { setSetupOpen(false); setSt(p); refreshNovel(); }} /></Suspense>}
+      {exporting && <BibleExport ctx={ctx} onClose={() => setExporting(false)} />}
       {doc && <div className="modal" onClick={() => setDoc(null)}><div className="modal-body doc" onClick={e => e.stopPropagation()}><header><h2>{doc.name}</h2><button className="icon" onClick={() => setDoc(null)}>×</button></header><pre>{doc.text}</pre></div></div>}
     </div>
   );

@@ -558,6 +558,7 @@ function writeDocs(novel, s, { final = false, summary = 'Updated by the planning
 function keepAuthorEdits(novel, rel, text, adoptedFinal) {
   const saved = novel.readData(`planning-base/${rel}`);
   novel.writeData(`planning-base/${rel}`, text);   // the next update merges against this pure rendering
+  if (adoptedFinal && rel === 'Story Bible.md') require('../builders/storyBible.cjs').forget(novel);   // its exported blocks are replaced with it
   if (adoptedFinal || !novel.exists(rel)) return text;
   const now = novel.read(rel);
   const last = saved ? null : [...novel.versions()].reverse().find((/** @type {any} */ v) => v.path === rel && v.kind === 'planning');
@@ -568,6 +569,14 @@ function keepAuthorEdits(novel, rel, text, adoptedFinal) {
   if (r.text != null) return r.text;
   novel.record(rel, text, 'planning', 'The planning session’s version (your edits to the same lines were kept)', [0, 0]);
   return m3.resolve(r.chunks, r.chunks.filter(c => c.kind === 'conflict').map(() => /** @type {'mine'} */ ('mine')), '\n');
+}
+
+/** What a document starts as when it is made outside the planning session (the builders' export, ADR 076). @param {any} novel @param {string} doc */
+function blank(novel, doc) {
+  const s = novel.load('setup.json', null);
+  if (s) return render(doc, s);
+  const today = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return template(doc).replace(/\r\n/g, '\n').replace(/<Title>/g, novel.title()).replace('Last updated: <date> · Covers up to: <chapter>', `Last updated: ${today} · Covers up to: planning (no chapters yet)`);
 }
 
 /** What the Planner shows for a document: the file as it is (with the author's edits), or the preview while an adopted novel is still being planned. @param {any} novel @param {string} doc */
@@ -607,4 +616,4 @@ function adoptMessage(novel) {
   return m + `${ch.length} chapters exist in total.`;
 }
 
-module.exports = { planningCards, seedLedger, preview, keepAuthorEdits, system, schema, fresh, message, apply, turn, answerAction, referenceCheck, render, brief, negativeSheet, writeDocs, finish, syncRoadmap, summary, digest, adoptMessage, openIn, upsert, set };
+module.exports = { planningCards, seedLedger, preview, blank, keepAuthorEdits, system, schema, fresh, message, apply, turn, answerAction, referenceCheck, render, brief, negativeSheet, writeDocs, finish, syncRoadmap, summary, digest, adoptMessage, openIn, upsert, set };

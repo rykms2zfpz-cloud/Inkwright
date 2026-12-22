@@ -46,7 +46,7 @@ start-up JS 305 of 600 kB. CI on PR #156 is green (Ubuntu, Windows, E2E). No ope
 | D8 | An invented LitRPG. |
 | 0.3 | Yes, delete the merged branches. |
 
-Still open: D7 (blocks nothing), D9 and D10 (before Phase 4), D11 (before Phase 5), D12 (before Phase 6).
+Still open: D7 (blocks nothing), D10 (chimera integration; by hand per chapter until answered), D11 (before Phase 5), D12 (before Phase 6).
 
 Ask the first group before Phase 0. Ask the others only when their phase starts.
 
@@ -60,7 +60,7 @@ Ask the first group before Phase 0. Ask the others only when their phase starts.
 | D6 | Wizard Q8: are the token budgets fine, and which local model and context size do you use daily? | 3.4 | keep budgets |
 | D7 | Wizard Q9: German labels in the app later? | none | not now |
 | D8 | Wizard Q12: which planned novel should be the test Blueprint? | 3.4 | an invented LitRPG one |
-| D9 | Builders Q10: which Story Bible headings win, today's numbered template or the new names? | Phase 4, M14b | today's numbered template (Margin checks it) |
+| D9 | Builders Q10: which Story Bible headings win, today's numbered template or the new names? | Phase 4, M14b | **answered 22 Dec: today's numbered template** |
 | D10 | How fast should a chimera's integration rise? | Phase 4, step 4.3 | set by hand per chapter |
 | D11 | Do you own Character Creator 5, Maya or ZBrush? Which races must look right first? | Phase 5 | Blender only; the list in HANDOFF-BUILDERS Part E |
 | D12 | Universe: scale of the first novel, and true or compressed distances? | Phase 6 | one star system; compressed, with a switch |
@@ -176,7 +176,7 @@ M13 items 6–7 waited for choices in Studio (14b). That was finished on 20 Dec,
   `.margin/inkwright/powers/`. Bring in D10 here.
 - [x] **4.4 Skills** (M14 items 10–11): skill trees with chapter ranges, then recommendations and the "used too early" check.
 - [ ] **4.5 Export to Story Bible** (M14b, `docs/STORY-BIBLE-EXPORT.md`), after D9. Two PRs: export with review per section
-  through the ADR 043 merge; then "To fill" lines, checklist and a brainstorm button per gap. Update the spec's headings to D9 first.
+  through the ADR 043 merge; then "To fill" lines, checklist and a brainstorm button per gap. Update the spec's headings to D9 first. ✓ first PR (ADR 076).
 - [ ] **4.6 Tour and help** for M13–M14b. ✓ M13–M14 (tour chapter "Build your characters and their powers"). M14b follows with 4.5.
 
 *Stop: report, and offer a release.*

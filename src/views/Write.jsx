@@ -136,10 +136,12 @@ export default function Write({ ctx }) {
     await open(o.rel);
   };
 
+  const opening = useRef(/** @type {string | null} */ (null));   // asked for from another page and still loading
   useEffect(() => {
+    if (!openFile && opening.current) return;   // this run only follows from clearing openFile below
     const target = openFile || rel || novel.chapters[novel.chapters.length - 1]?.path || null;
-    if (openFile) setOpenFile(null);
-    if (target !== rel || openFile) open(target);
+    if (openFile) { opening.current = openFile; setOpenFile(null); }
+    if (target !== rel || openFile) open(target).finally(() => { if (opening.current === target) opening.current = null; });
   }, [openFile]);
   useEffect(() => { const off = onFlush(flush); return () => { off(); flush(); }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // Reload when the file changed outside (AI wrote it, revision finished) and there's nothing unsaved. The answer is

@@ -5,19 +5,18 @@ Builders can be used before a Story Bible exists. Pressing **Export to Story Bib
 
 ## Sections and their sources
 
-| Story Bible section | Filled from | If empty |
+The numbered headings of `resources/templates/Story Bible — Template.md` stay (the author, 22 Dec 2026; ADR 076). The builders write
+`###` blocks inside them.
+
+| Section | Blocks, filled from | If empty (11b) |
 | --- | --- | --- |
-| `## Premise` | — (author) | To fill + brainstorm |
-| `## Characters` | character sheets: name, role, race/ancestry, age, look, key traits and handicaps, power rank, relationships | per character: To fill for backstory, goal, flaw |
-| `## Races and peoples` | races used by any sheet or settlement: description, iconic looks, traits, handicaps, lifespan, society | — |
-| `## Power system` | the novel's power system: energy, ranks, affinities, rules, costs | To fill: what makes this system yours |
-| `## Skills and techniques` | skills a character knows or plans, grouped by character | — |
-| `## World rules` | laws in force (universe and plane), with overrides by place | To fill: rules the story depends on |
-| `## Cosmology` | cosmology layers and connections | — |
-| `## Places` | canon world nodes: hierarchy, description, population, races, energy density | per place: To fill for history |
-| `## Factions` | polities and organisations with relations | — |
-| `## Timeline` | roadmap events and MC path stops | — |
-| `## Themes`, `## Tone`, `## Open questions` | — (author) | To fill + brainstorm |
+| `## 1. Series core` | — (author, plan) | To fill + brainstorm |
+| `## 2. World rules` | **done:** `### Power system`, `### Races and peoples` (races any sheet uses), `### Skills and techniques` (skills someone has). Later: laws and cosmology (M16) | To fill: what makes this system yours |
+| `## 3. Characters — main cast` | **done:** one block per saved sheet: role, age, race, appearance, traits, handicaps, rank and skills, relationships | per character: To fill for goal, need, wound |
+| `## 6. Places` | later: canon world nodes (M16) | per place: To fill for history |
+| `## 7. Factions & organisations` | later: polities and organisations (M17) | — |
+| `## 8. Timeline` | later: the main character's path and confirmed events (M17) | — |
+| the others | — (author, plan) | — |
 
 ## Format
 
@@ -31,7 +30,7 @@ Builders can be used before a Story Bible exists. Pressing **Export to Story Bib
 ## Merge
 
 1. Render each builder-owned section from current data.
-2. Compare with `.margin/inkwright/builder-base/<section>.md` (the last rendering) and with the current file.
+2. Compare with `.margin/inkwright/builder-base/story-bible.json` (the last rendering of each block) and with the current file.
 3. `merge3(base, author, builder, { lines: true })`: where both changed the same line, the author's line wins and the
    builder's line goes to History.
 4. Show the result per section: accept, reject, or accept some lines. Write accepted sections through `Novel.write`.

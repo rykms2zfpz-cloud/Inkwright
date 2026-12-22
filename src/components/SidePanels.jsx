@@ -282,7 +282,7 @@ export function HistoryPanel({ ctx, rel, stamp, onRestored }) {
       setPreview({ ...p, mode, left: { label: new Date(o.date).toLocaleString(), text: t || '' }, right: { label: new Date(p.v.date).toLocaleString(), text: p.t } });
     } catch (e) { ctx.notify(e.message, 'error'); }
   };
-  const KIND = { edit: 'You', claude: 'AI', external: 'Outside', baseline: 'First version', restore: 'Restored', rename: 'Renamed', delete: 'Deleted', planning: 'Planning', conflict: 'Conflict', merge: 'Merged' };
+  const KIND = { edit: 'You', claude: 'AI', external: 'Outside', baseline: 'First version', restore: 'Restored', rename: 'Renamed', delete: 'Deleted', planning: 'Planning', conflict: 'Conflict', merge: 'Merged', builders: 'Exported' };
   return (
     <div className="panel">
       <h3>History</h3>
