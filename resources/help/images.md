@@ -9,6 +9,9 @@ Portraits of your cast, painted by **ComfyUI** on this PC. Nothing is sent to th
   and stops it when you quit.
 - A warning appears if your ComfyUI listens on your network: ComfyUI has no password, so start it with
   `--listen 127.0.0.1`.
+- **Add-ons:** some models need a ComfyUI add-on (a "custom node"). An add-on is a program that runs on your PC, so Inkwright
+  never installs one. The model list says **Needs an add-on**, with a link to it. If you trust it, add it in ComfyUI under
+  **Manager**, then restart ComfyUI. The other models work without it.
 
 ## Style
 Pick **Painterly fantasy**, **Anime / light novel** or **Realistic** for this novel. Inkwright picks the best

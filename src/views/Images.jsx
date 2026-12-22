@@ -83,8 +83,10 @@ License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) retu
           <summary>Models for this style ({models.filter(m => m.installed).length} installed)</summary>
           {models.map(m => (
             <div key={m.id} className="cast-row">
-              <div className="grow"><b>{m.title}</b> <span className="small muted">· {m.license === 'check' ? 'license: check before publishing' : m.license}</span></div>
-              {m.installed ? <span className="tag">Installed</span>
+              <div className="grow"><b>{m.title}</b> <span className="small muted">· {m.license === 'check' ? 'license: check before publishing' : m.license}</span>
+                {m.addOn && <p className="small">Needs the ComfyUI add-on <a href={m.addOn.url} target="_blank" rel="noreferrer">{m.addOn.name}</a>. An add-on is a program that runs on your PC, so Inkwright does not install it for you. If you trust it, add it in ComfyUI under <b>Manager</b> and restart ComfyUI.</p>}</div>
+              {m.addOn ? <span className="tag">Needs an add-on</span>
+                : m.installed ? <span className="tag">Installed</span>
                 : m.download ? <button disabled={downloading} onClick={() => install(m)}>Download ({m.sizeGB} GB)</button>
                   : <a href={m.url} target="_blank" rel="noreferrer">Download by hand</a>}
             </div>

@@ -1369,6 +1369,9 @@ const api = {
     if (!model) throw new Error('This model is not in the catalog.');
     const inst = comfyInstalls()[0];
     if (!inst) throw new Error('ComfyUI was not found on this PC. Pick its folder in Settings › Images first.');
+    const c = require('./comfy/client.cjs');
+    const addOn = (await c.probe(comfyHost())).running ? require('./comfy/art.cjs').missingAddOn(model, (await c.models(comfyHost())).nodes) : null;
+    if (addOn) throw new Error(`${model.title} needs the ComfyUI add-on ${addOn.name}, which is not installed. Add it in ComfyUI first; nothing was downloaded.`);
     job.setStage(`Downloading ${model.title} into ${inst.root}`);
     job.result = await require('./comfy/download.cjs').installModel(inst, model, { signal: job.signal,
       onProgress: (d, t, file) => { job.progress = t ? d / t : 0; job.stage = `${file}: ${(d / 1e9).toFixed(1)} of ${(t / 1e9).toFixed(1)} GB`; job.changed(); } });

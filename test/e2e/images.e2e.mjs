@@ -8,7 +8,7 @@ import { launch, tempNovel } from './app.mjs';
 import { fakeComfy } from '../fakes/comfy.mjs';
 
 test('images: find ComfyUI, refuse a minor, paint a portrait, keep it as the reference', async () => {
-  const comfy = await fakeComfy({ models: { checkpoints: ['juggernautXL_ragnarok.safetensors'] } });
+  const comfy = await fakeComfy({ models: { checkpoints: ['juggernautXL_ragnarok.safetensors'], gguf: [] } });
   const novel = tempNovel();
   fs.mkdirSync(path.join(novel, '.margin'), { recursive: true });
   fs.writeFileSync(path.join(novel, '.margin', 'setup.json'), JSON.stringify({ title: 'T', lists: { characters: [
@@ -30,6 +30,7 @@ test('images: find ComfyUI, refuse a minor, paint a portrait, keep it as the ref
     await models.locator('summary').click();
     await expect(models).toContainText('Juggernaut XL');
     await expect(models.getByRole('button', { name: /Download \(12\.2 GB\)/ })).toBeVisible();
+    await expect(models.locator('.cast-row', { hasText: 'Z-Image Turbo (GGUF)' })).not.toContainText('add-on');
     await expect(models).not.toContainText('FLUX.1 [dev]');   // non-commercial, hidden when the book earns money
     const cast = page.locator('[data-tour="images-cast"]');
     await expect(cast).toContainText('Pip');
@@ -67,5 +68,19 @@ test('images: find ComfyUI, refuse a minor, paint a portrait, keep it as the ref
     const latent = moment.find(n => n.class_type === 'EmptyLatentImage').inputs;
     expect(latent.width).toBeGreaterThan(latent.height);
     expect(fs.readdirSync(path.join(novel, 'Art', 'Chapters', '01 Arrival')).some(f => f.endsWith('.png'))).toBe(true);
+  } finally { await app.close(); await comfy.close(); }
+});
+
+test('images: a model whose ComfyUI add-on is missing says so and offers no download (ADR 071)', async () => {
+  const comfy = await fakeComfy({ models: { checkpoints: ['juggernautXL_ragnarok.safetensors'] } });   // the fake has the GGUF add-on only when it is given gguf models
+  const { app, page } = await launch({ novel: tempNovel(), width: 1500, height: 1000, settings: { comfyHost: comfy.base, ollamaHost: 'http://127.0.0.1:9' } });
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Images', exact: true }).click();
+    const models = page.locator('[data-tour="images-models"]');
+    await models.locator('summary').click();
+    const row = models.locator('.cast-row', { hasText: 'Z-Image Turbo (GGUF)' });
+    await expect(row).toContainText('Inkwright does not install it for you');
+    await expect(row.getByRole('link', { name: 'ComfyUI-GGUF' })).toHaveAttribute('href', 'https://github.com/city96/ComfyUI-GGUF');
+    await expect(row.getByRole('button')).toHaveCount(0);
   } finally { await app.close(); await comfy.close(); }
 });

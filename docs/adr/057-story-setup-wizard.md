@@ -85,3 +85,7 @@ The research left eight points unverified. Checked in the repo on 2026-12-16:
 - Step 3.4, ending tone: `endingTone` on a genre (only Grimdark has one: ambiguous) is taken over from the main genre until the author
   chooses on the review step. `endingBy` says who decided. Nothing is sent to the planner while nobody did, so older Blueprints give the
   same prompts as before.
+- Step 3.4, genre modules (Q7, D5): the planner keeps getting all of them. Sending only the chosen genres' modules would save 1,700 to
+  3,000 characters (median 2,460, about 600 tokens) of a 15,400-character prompt. What it would lose: `M_crossover` for the regression
+  hero, reincarnation tropes and the isekai universe; `M_romance_arc` for the romance tropes; `M_dread` for an eldritch villain;
+  `M_masquerade` for a hidden world, whenever the genre does not name them. The author's condition was that nothing is lost.

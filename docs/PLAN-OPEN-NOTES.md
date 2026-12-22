@@ -155,11 +155,14 @@ ADR 063 measured no reliable gain from passages, notes or labels, and found the 
 - [x] **3.2 Stat checks read stat blocks** `[note]`. The arithmetic checks in `continuity.cjs` use the rows from
   `statblock.parse` (ADR 042). Tests: wrong sum flagged, right sum quiet, unknown layout ignored.
 - [x] **3.3 Mature-scene setting** `[note]`. Explicit-local stays the default (author, 6 Dec); add fade-to-black. Gates unchanged.
-- [ ] **3.4 Story Setup leftovers** `[note]`, after D4–D6 and D8.
+- [x] **3.4 Story Setup leftovers** `[note]`, after D4–D6 and D8.
   - ✓ Group the 27 genres on the genre step if the screen needs it (look first).
   - ✓ Per-genre default ending tone (Grimdark: ambiguous).
-  - Q5 and Q7 as answered; the Q12 fixture as an E2E test.
-- [ ] **3.5 Ask before installing ComfyUI custom nodes** `[note]` (HANDOFF Part 13 #12). First check that nothing is installed silently today.
+  - ✓ Q5: "Edit story setup" and existing novels (ADR 070). ✓ Q12: `test/fixtures/litrpg-blueprint.json`, as an E2E test.
+  - ✓ Q7 compared, **not done** (D5: only if nothing is lost): it would save about 600 of 3,900 tokens per planning turn, but choices
+    outside the genre need modules too (a regression hero or a romance trope in a LitRPG), and the four SF genres name none (ADR 057).
+- [x] **3.5 Ask before installing ComfyUI custom nodes** `[note]` (HANDOFF Part 13 #12). First check that nothing is installed silently today.
+  - **Checked:** nothing is. One model needs an add-on (ComfyUI-GGUF); the app now says so and never installs it (ADR 071).
 
 *Stop: report, and offer release 1.8.0.*
 
