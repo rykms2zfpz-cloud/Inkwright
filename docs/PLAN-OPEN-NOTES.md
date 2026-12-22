@@ -100,7 +100,7 @@ Do this first: the old notes can send a new session the wrong way.
   - Read ADR 005 and ADR 033. Run the gate on the proposed text before `novel.write`, for one change and for "Accept all".
   - Fail closed, no override; the change stays pending with a plain sentence. Keep the export check.
   - *Tests:* blocked text is not written; helper missing means blocked where ADR 005 requires the helper; ordinary text passes.
-- [ ] **1.3 Pause at Claude's usage limit** `[note]` (HANDOFF Part 13 #6).
+- [x] **1.3 Pause at Claude's usage limit** `[note]` (HANDOFF Part 13 #6).
   - *Now:* the limit is only a text message (`friendly()` in `providers/claude.cjs`). The overnight run counts it as a
     failure, retries after 15 s, and gives up after three.
   - Give the error a code. Overnight and other long jobs switch to "waiting for Claude", keep their checkpoint, do not

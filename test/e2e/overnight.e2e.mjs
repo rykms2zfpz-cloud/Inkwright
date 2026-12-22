@@ -4,6 +4,7 @@
 // chapters end up staged for review. The fake Ollama lives in the test process, so it outlives the app.
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
+import os from 'os';
 import { execFileSync } from 'child_process';
 import path from 'path';
 import { launch, tempNovel } from './app.mjs';
@@ -18,7 +19,8 @@ const PLAN = n => ({ title: `Night ${n}`, scenes: [
 // process; its helpers keep the single-instance lock, so the next start would quit straight away.
 async function hardKill(proc) {
   const exited = new Promise(r => (proc.exitCode !== null ? r() : proc.once('exit', r)));
-  if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore' });
+  // taskkill also fails when a child ends by itself meanwhile; that the app is gone is checked by `exited`
+  if (process.platform === 'win32') { try { execFileSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* see above */ } }
   else proc.kill('SIGKILL');
   await exited;
   await new Promise(r => setTimeout(r, 1500));
@@ -69,5 +71,48 @@ test('an overnight run survives a forced restart and resumes at the last finishe
     expect(fs.readdirSync(path.join(novel, 'Chapters'))).toHaveLength(3);
     const s = JSON.parse(fs.readFileSync(path.join(second.userData, 'settings.json'), 'utf8'));
     expect(s.overnightNovel).toBe('');
+  } finally { await second.app.close(); await ollama.close(); }
+});
+
+// Step 1.3 (ADR 065): Claude plans, the local model writes, and Claude is at its usage limit.
+test('at Claude’s usage limit the run waits, still waits after a restart, and can go on with the local director', async () => {
+  test.skip(process.platform !== 'win32', 'the fake Claude is a .cmd file');
+  test.setTimeout(120000);
+  const ollama = await fakeOllama({ plan: PLAN, beat: n => `Beat number ${n} of the night. ${'The lamp burned on over the water. '.repeat(70)}`.trim() });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-e2e-claude-'));
+  const exe = path.join(dir, 'claude.cmd');
+  fs.writeFileSync(exe, `@echo off\r\nset "FAKE_CLAUDE_DIR=${dir}"\r\n"${process.execPath}" "${path.resolve('test/fixtures/fake-claude.cjs')}" %*\r\n`);
+  const asked = () => (fs.existsSync(path.join(dir, 'calls.txt')) ? fs.statSync(path.join(dir, 'calls.txt')).size : 0);
+  const novel = tempNovel();
+  fs.writeFileSync(path.join(novel, 'Story Bible.md'), '# Story Bible\n\n## Mara Venn\nAge: 30. Keeper of the light.\n');
+  const run = () => JSON.parse(fs.readFileSync(path.join(novel, '.margin', 'inkwright', 'overnight.json'), 'utf8'));
+  const first = await launch({ novel, width: 1500, height: 1000, settings: { backend: 'claude', claudePath: exe, writeWith: 'local', director: 'claude', ollamaHost: ollama.host, ollamaModel: 'fake-writer:12b', helperModel: '' } });
+  try {
+    await first.page.locator('.nav').getByRole('button', { name: 'Write', exact: true }).click();
+    const box = first.page.locator('[data-tour="overnight"]');
+    await box.getByText('Write several chapters (overnight)', { exact: true }).click();
+    await expect(box.getByLabel('If Claude’s usage limit is reached')).toHaveValue('wait');
+    await box.getByLabel('Chapters to draft overnight').fill('1');
+    await box.getByRole('button', { name: 'Start overnight run' }).click();
+    const dock = first.page.locator('.job-dock');
+    await expect(dock.locator('header .stage')).toContainText('Waiting for Claude until', { timeout: 30000 });
+    await expect(dock.getByRole('button', { name: 'Continue with the local director' })).toBeVisible();
+    await expect(dock.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
+    await first.page.screenshot({ path: test.info().outputPath('waiting.png') });
+    expect(run().status).toBe('waiting');
+    expect(run().failures).toBe(0);
+    expect(asked()).toBe(1);
+  } finally { await hardKill(first.app.process()); }
+
+  const second = await launch({ userData: first.userData, width: 1500, height: 1000 });
+  try {
+    const dock = second.page.locator('.job-dock');
+    await expect(dock.locator('header .stage')).toContainText('Waiting for Claude until', { timeout: 30000 });
+    expect(asked()).toBe(2);
+    await dock.getByRole('button', { name: 'Continue with the local director' }).click();
+    await expect.poll(() => run().status, { timeout: 30000 }).toBe('done');
+    expect(run().done.map(d => d.title)).toEqual(['Night 1']);
+    expect(asked()).toBe(2);                                  // the rest of the run did not ask Claude
+    expect(ollama.calls.chat.length).toBe(1);
   } finally { await second.app.close(); await ollama.close(); }
 });
