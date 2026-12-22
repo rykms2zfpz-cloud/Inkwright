@@ -15,3 +15,7 @@ A sheet has some thirty fields and long lists of traits and parts. Authors know 
    Lists only grow. A chimera's races are not proposed, because they carry its body parts.
 4. **Safety.** The call has its own guard purpose (`cast-from-description`), so text of an explicit chapter is stopped as everywhere.
    Explicit wording is not sent to Claude, a cloud model or another PC. With signs of someone under 18 it is refused for both, before the call and after.
+
+## Addition, 2026-12-22: every field must be answered
+Tried with a real local model (qwen3:14b) and an invented character: with optional fields in the answer format it gave only the race and left
+out age, height, eyes, hair and look. Now every field is required and may be null. Three tries out of three found all of them.

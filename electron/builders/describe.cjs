@@ -16,21 +16,23 @@ const BUILDS = BodyPreset.shape.build.options;
 const err = (/** @type {string} */ m, code = 'CAST') => Object.assign(new Error(m), { code });
 
 const SYSTEM = `You sort a novelist's description of one character into the fields of a character sheet. Answer with JSON only.
-Use only what the description says or clearly implies. Leave out every field it says nothing about; never invent, never fill in what is typical.
+Use only what the description says or clearly implies. Go through every field. One the description says nothing about is null, or an empty list; never invent, never fill in what is typical.
 races, overlays, parts, traits: only ids from the lists in the message. A mix of races has a share for each (a half-elf: human 0.5, high-elf 0.5). parts only for body parts the race does not already have.
 traits: at most 8, strengths and handicaps alike, only where the description really shows them.
-skin, eyes, hair: a colour word or two. look: one to three plain sentences on what others see, in the description's own words. role: a few words.
-Heights in cm, weights in kg. muscle and bodyFat from 0 to 1 (0.5 and 0.25 are average).`;
+skin, eyes, hair: a colour word or two, each only if the description gives the colour of that very thing (grey eyes say nothing about the skin). look: one to three plain sentences on what others see, in the description's own words. role: a few words.
+Heights in cm, weights in kg. muscle and bodyFat from 0 to 1 (0.5 and 0.25 are average), null unless the description speaks of muscle or fat.`;
 
 const str = { type: 'string' }, number = { type: 'number' }, strings = { type: 'array', items: str };
+const PROPERTIES = {
+  aliases: strings, role: str, age: number, sex: { type: 'string', enum: ['male', 'female', 'other'] },
+  races: { type: 'array', items: { type: 'object', properties: { race: str, share: number }, required: ['race', 'share'] } },
+  overlays: strings, heightCm: number, weightKg: number, build: { type: 'string', enum: BUILDS }, muscle: number, bodyFat: number,
+  skin: str, eyes: str, hair: str, look: str, parts: strings, traits: strings,
+};
+/** Every field is required and may be null: a model on this PC leaves most optional fields out, even those it was told. */
 const SCHEMA = {
-  type: 'object',
-  properties: {
-    aliases: strings, role: str, age: number, sex: { type: 'string', enum: ['male', 'female', 'other'] },
-    races: { type: 'array', items: { type: 'object', properties: { race: str, share: number }, required: ['race', 'share'] } },
-    overlays: strings, heightCm: number, weightKg: number, build: { type: 'string', enum: BUILDS }, muscle: number, bodyFat: number,
-    skin: str, eyes: str, hair: str, look: str, parts: strings, traits: strings,
-  },
+  type: 'object', required: Object.keys(PROPERTIES),
+  properties: Object.fromEntries(Object.entries(PROPERTIES).map(([k, v]) => [k, v.type === 'array' ? v : { anyOf: [v, { type: 'null' }] }])),
 };
 
 const words = (/** @type {number} */ max) => z.string().transform(t => t.replace(/\s+/g, ' ').trim().slice(0, max)).pipe(z.string().min(1));
