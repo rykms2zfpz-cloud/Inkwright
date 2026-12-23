@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { call, fmt } from '../api.js';
 import CoverStudio from './CoverStudio.jsx';
+import BookPictures from '../components/BookPictures.jsx';
 import AplusContent from './AplusContent.jsx';
 
 export default function Book({ ctx }) {
@@ -32,7 +33,7 @@ export default function Book({ ctx }) {
           <label>Language code<input value={b.language} onChange={e => set({ language: e.target.value })} style={{ width: 80 }} /></label>
           <label>Dedication<textarea rows={2} value={b.dedication} onChange={e => set({ dedication: e.target.value })} /></label>
           <label>Afterword (Markdown)<textarea rows={4} value={b.afterword} onChange={e => set({ afterword: e.target.value })} /></label>
-          <div className="row"><button onClick={() => call('book.pickCover').then(setB)}>Cover image…</button><span className="small muted">{b.cover ? b.cover.split(/[\\/]/).pop() : 'none (e-book only)'}</span>{b.cover && <button className="link" onClick={() => set({ cover: '' })}>remove</button>}</div>
+          <div className="row"><button onClick={() => call('book.pickCover').then(setB)}>Cover image…</button>{b.cover !== 'studio' && <button title="The e-book gets the cover you made below" onClick={() => set({ cover: 'studio' })}>Use the Cover studio</button>}<span className="small muted">{b.cover === 'studio' ? 'from the Cover studio below' : b.cover ? b.cover.split(/[\\/]/).pop() : 'none (e-book only)'}</span>{b.cover && <button className="link" onClick={() => set({ cover: '' })}>remove</button>}</div>
           <div><b className="small">Maps</b>{b.maps.length ? <ul className="plain">{b.maps.map(m => <li key={m.file} className="row"><span className="grow">{m.title}</span><button className="link" aria-label={`Take ${m.title} out of the book`} onClick={() => set({ maps: b.maps.filter(x => x.file !== m.file) })}>remove</button></li>)}</ul> : <p className="small muted">None. Make one on a map of the Universe page, under “Map for the book”.</p>}</div>
         </section>
         <section className="card">
@@ -57,6 +58,7 @@ export default function Book({ ctx }) {
           <div className="row"><h2>Chapters</h2><span className="grow" /><button className="link" onClick={() => set({ chapters: null })}>All</button></div>
           <div className="chapter-picks">{novel.chapters.map(c => <label key={c.path} className="check"><input type="checkbox" checked={selected(c.path)} onChange={() => toggle(c.path)} /> {c.title} <span className="muted small">{fmt(c.words)}</span></label>)}</div>
         </section>
+        <BookPictures b={b} set={set} chapters={novel.chapters} notify={notify} />
       </div>
       <CoverStudio ctx={ctx} />
       <AplusContent ctx={ctx} />

@@ -287,9 +287,12 @@ class Novel {
       if (!deleted) s.posted[to] = s.posted[from];
       delete s.posted[from];
     });
-    // The chapters picked for the book: a renamed one must not drop out of it unnoticed.
+    // The chapters picked for the book and their pictures: a renamed one must not drop out of it unnoticed.
     edit('book.json', b => {
-      if (!Array.isArray(b.chapters) || !b.chapters.includes(from)) return false;
+      const picked = Array.isArray(b.chapters) && b.chapters.includes(from), art = (/** @type {any[]} */ (Array.isArray(b.pictures) ? b.pictures : [])).filter(p => p?.chapter === from);
+      for (const p of art) p.chapter = to;
+      if (deleted && art.length) b.pictures = b.pictures.filter((/** @type {any} */ p) => !art.includes(p));
+      if (!picked) return art.length > 0;
       b.chapters = deleted ? b.chapters.filter((/** @type {string} */ c) => c !== from) : b.chapters.map((/** @type {string} */ c) => (c === from ? to : c));
     });
     edit('roadmap.json', map => {

@@ -165,6 +165,30 @@ test('book: a renamed chapter stays in the hand-picked chapters, a deleted one l
   assert.deepEqual(book.bookSettings(n).chapters, [to]);
 });
 
+test('book: pictures stand under their chapter title and follow it; a forbidden or missing one stops the export (ADR 088)', async () => {
+  const n = createNovel(tmp(), 'Book'), png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]), Buffer.alloc(200)]), JSZip = require('jszip');
+  for (const t of ['Dawn', 'Dusk']) n.write(n.nextChapterPath(t), `# ${t}\n\n${PROSE(5)}`);
+  const [dawn, dusk] = n.chapterPaths(), out = path.join(n.root, 'b.epub'), art = (file, side) => { n.writeRaw(file, png); if (side) n.writeRaw(file.replace('.png', '.json'), JSON.stringify(side)); return file; };
+  book.saveBookSettings(n, { cover: 'studio', pictures: [{ file: art('Art/a.png'), chapter: dusk, caption: 'The <storm>' }] });
+  await assert.rejects(book.epub(n, out), /Cover studio could not be made/);
+  await book.epub(n, out, { cover: Buffer.from('JPEG') });
+  const z = await JSZip.loadAsync(fs.readFileSync(out)), opf = await z.file('OEBPS/content.opf').async('string');
+  assert.match(await z.file('OEBPS/ch002.xhtml').async('string'), /<h1>Dusk<\/h1>\s*<figure class="pic"><img src="pic2-1\.png" alt="The &lt;storm&gt;"\/><figcaption>The &lt;storm&gt;/);
+  assert.doesNotMatch(await z.file('OEBPS/ch001.xhtml').async('string'), /<figure/);
+  assert.match(opf, /id="pic2-1" href="pic2-1\.png" media-type="image\/png"/);
+  assert.match(opf, /href="cover\.jpg" media-type="image\/jpeg" properties="cover-image"/);
+  assert.equal(await z.file('OEBPS/cover.jpg').async('string'), 'JPEG');
+  assert.match(book.printHTML(n).html, /Dusk<\/h1><figure class="pic"><img src="data:image\/png;base64,/);
+  const to = n.renameChapter(dusk, 'Night');
+  assert.equal(book.bookSettings(n).pictures[0].chapter, to);
+  const bad = p => { book.saveBookSettings(n, { pictures: [{ file: p, chapter: dawn, caption: '' }] }); return () => book.printHTML(n); };
+  assert.throws(bad(art('Art/b.png', { modelId: 'flux1-dev', license: 'FLUX.1 [dev] Non-Commercial License' })), /commercial/i);
+  assert.throws(bad('Art/gone.png'), /is gone/);
+  assert.throws(bad('Art/../b.epub'), /Art folder/);
+  bad('Art/a.png'); n.removeChapter(dawn);
+  assert.deepEqual(book.bookSettings(n).pictures, []);
+});
+
 test('planner: fresh session, summary, answer, documents', () => {
   const n = createNovel(tmp(), 'Plan');
   const s = planner.fresh('Plan', { spark: '' });

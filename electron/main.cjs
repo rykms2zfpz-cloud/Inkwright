@@ -596,6 +596,14 @@ async function printPDF(html, w, h, out) {
   } finally { pw.destroy(); try { fs.unlinkSync(tmp); } catch { /* gone */ } }
 }
 
+/** A picture for the book: a JPEG no larger than a page needs. @param {string} abs @param {number} [most] pixels on the long side */
+function photo(abs, most = 1600) {
+  const img = require('electron').nativeImage.createFromPath(abs), { width, height } = img.getSize();
+  if (!width) throw new Error(`The picture ${path.basename(abs)} could not be read.`);
+  const s = Math.min(1, most / Math.max(width, height));
+  return { data: (s < 1 ? img.resize({ width: Math.round(width * s), height: Math.round(height * s), quality: 'best' }) : img).toJPEG(88), type: 'jpeg' };
+}
+
 async function saveDialog(title, defaultPath, filters) {
   const r = await dialog.showSaveDialog(win, { title, defaultPath, filters });
   return r.canceled ? null : r.filePath;
@@ -2099,9 +2107,9 @@ const api = {
   'book.trims': () => book.TRIMS,
   'statblock.template': kind => require('./core/statblock.cjs').template(kind),
   'book.pickCover': async () => { const r = await dialog.showOpenDialog(win, { title: 'Cover image', filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png'] }], properties: ['openFile'] }); if (r.canceled) return book.bookSettings(need()); return book.saveBookSettings(need(), { cover: r.filePaths[0] }); },
-  'book.epub': async () => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const out = await saveDialog('Save e-book', path.join(n.root, `${book.bookSettings(n).title}.epub`), [{ name: 'EPUB', extensions: ['epub'] }]); if (!out) return null; const r = await book.epub(n, out); shell.showItemInFolder(out); return r; },
-  'book.pdf': async () => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const b = book.bookSettings(n); const out = await saveDialog('Save print PDF', path.join(n.root, `${b.title} (${b.trim}).pdf`), [{ name: 'PDF', extensions: ['pdf'] }]); if (!out) return null; const p = book.printHTML(n); await printPDF(p.html, p.width, p.height, out); shell.openPath(out); return { file: out, chapters: p.chapters, words: p.words }; },
-  'book.previewHTML': () => book.printHTML(need()).html,
+  'book.epub': async () => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const out = await saveDialog('Save e-book', path.join(n.root, `${book.bookSettings(n).title}.epub`), [{ name: 'EPUB', extensions: ['epub'] }]); if (!out) return null; const r = await book.epub(n, out, { photo, ...(book.bookSettings(n).cover === 'studio' ? { cover: (await renderEbookCover(n, true)).jpeg } : {}) }); shell.showItemInFolder(out); return r; },
+  'book.pdf': async () => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const b = book.bookSettings(n); const out = await saveDialog('Save print PDF', path.join(n.root, `${b.title} (${b.trim}).pdf`), [{ name: 'PDF', extensions: ['pdf'] }]); if (!out) return null; const p = book.printHTML(n, { photo: abs => photo(abs, 2400) }); await printPDF(p.html, p.width, p.height, out); shell.openPath(out); return { file: out, chapters: p.chapters, words: p.words }; },
+  'book.previewHTML': () => book.printHTML(need(), { photo: abs => photo(abs, 800) }).html,
   'book.manuscript': async fmt => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const txt = fmt === 'txt' || fmt === 'narration'; const out = await saveDialog(fmt === 'narration' ? 'Save narration script' : 'Save manuscript', path.join(n.root, `${n.title()} ${fmt === 'narration' ? 'narration' : 'manuscript'}.${txt ? 'txt' : 'md'}`), [{ name: txt ? 'Text' : 'Markdown', extensions: [txt ? 'txt' : 'md'] }]); if (!out) return null; fs.writeFileSync(out, book.manuscript(n, fmt), 'utf8'); shell.showItemInFolder(out); return { file: out }; },
 };
 

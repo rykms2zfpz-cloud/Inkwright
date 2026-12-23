@@ -1,5 +1,9 @@
 # What's new
 
+## 1.11.0
+- **Pictures in your book** (Book › Pictures in the chapters): put portraits and story moments from the Images page under a chapter title, with a caption if you like. They go into the EPUB and the PDF.
+- **Cover studio cover for the e-book**: one click on the Book page, and the EPUB gets the cover you made.
+
 ## 1.10.0
 - **Relationships and factions** (Story graph): add the realms, guilds and clans of your story, say who belongs to them and how they stand with each other, and from which chapter on. **Relationships only** shows just people and factions, and a slider shows how things stand in a chapter. States of your planets can join with one click. Factions also go into the Story Bible with **Export to Story Bible**.
 - **Path of the main character** (Universe › Path): note where your story goes, in which chapters and what for. Inkwright works out how far it is from stop to stop and how long the way takes on foot, by ship or through the stars, and warns when a trip can’t be that quick.

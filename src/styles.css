@@ -1023,3 +1023,6 @@ p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--w
 /* a map as a page of the book (ADR 087) */
 .print-map { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(200px, 340px); gap: 18px; align-items: start; margin: 10px 0; } .print-map img { width: 100%; border: 1px solid var(--line); background: #fff; }
 @media (max-width: 1100px) { .print-map { grid-template-columns: 1fr; } .print-map img { max-width: 340px; } }
+
+/* pictures in the chapters of the book (ADR 088) */
+.book-pictures { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 12px; } .book-pictures li { display: grid; grid-template-columns: 90px 1fr; gap: 12px; align-items: start; } .book-pictures img, .book-pictures .art-placeholder { width: 90px; height: 90px; object-fit: cover; border-radius: 6px; display: block; }

@@ -11,6 +11,10 @@ Pick which chapters go in under Chapters.
 
 Maps from the Universe page stand in front of the first chapter; see [Universe](world.md). A map whose file is gone stops the export, so no book goes to the printer without it.
 
+**Pictures in the chapters** puts portraits and story moments from the Images page under a chapter title, in the EPUB and the PDF. Only pictures from models that allow selling can go in.
+
+**Cover image…** takes any picture as the e-book's cover. **Use the Cover studio** takes the cover you made below, as it is on the day you export.
+
 ## Cover studio
 
 Make the Kindle cover and the paperback cover for KDP.
