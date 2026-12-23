@@ -319,7 +319,7 @@ function plannerState() {
   const n = need();
   const s = n.load('setup.json', null);
   if (!s) return null;
-  return { setup: s, summary: planner.summary(s), catalog: { fields: catalog.fields, lists: catalog.lists, topics: catalog.topicsFor(!!s.deep) } };
+  return { setup: s, summary: planner.summary(s), catalog: { fields: catalog.fields, lists: catalog.lists, topics: catalog.topicsFor(!!s.deep), cards: require('./core/storyCards.cjs').keys() } };
 }
 
 /** @param {string} action @param {Record<string, string> | null} [keep] values that stay exactly as given (a merged brainstorm entry) */
@@ -1628,12 +1628,19 @@ const api = {
     require('./core/blueprintEdit.cjs').apply(need(), validBlueprint(bp), Array.isArray(approved) ? approved.map(String) : [], setupLib(), planner);
     return plannerState();
   },
+  // Cards for one field or list of a running plan (ADR 112)
+  'cards.use': (/** @type {string} */ key, /** @type {any[]} */ items, /** @type {boolean} */ add) => {
+    const n = need(), s = n.load('setup.json');
+    require('./core/storyCards.cjs').use(s, String(key), items, !!add, planner.upsert);
+    n.store('setup.json', s);
+    planner.writeDocs(n, s);
+    return plannerState();
+  },
   // Six more story cards for one question, from the planner's AI (ADR 112)
   'cards.ideas': (/** @type {any} */ bp, /** @type {string} */ deck, /** @type {{ direction?: string, seen?: string[] }} */ o = {}) => jobs.start('cards', async job => {
-    need();
-    const b = require('./core/blueprint.cjs'), v = validBlueprint(bp);
+    const b = require('./core/blueprint.cjs'), v = validBlueprint(bp), premise = need().load('setup.json', null)?.values?.['core.premise'];
     job.setStage('Thinking of more cards');
-    const cards = await require('./core/storyCards.cjs').ideas(v, String(deck), { direction: String(o.direction || '').slice(0, 600), seen: (Array.isArray(o.seen) ? o.seen : []).map(String), context: b.compile(v, setupLib(), { audience: 'local', budget: 300, warnings: false }).text },
+    const cards = await require('./core/storyCards.cjs').ideas(v, String(deck), { direction: String(o.direction || '').slice(0, 600), seen: (Array.isArray(o.seen) ? o.seen : []).map(String), context: [b.compile(v, setupLib(), { audience: 'local', budget: 300, warnings: false }).text, premise && `Premise: ${premise}`].filter(Boolean).join('\n') },
       async q => (await llm.complete({ guard: { purpose: 'plan.cards' }, ...q, kind: 'plan', temperature: 0.9, maxTokens: 1500, signal: job.signal })).value);
     job.result = { deck, cards };
     job.setStage(`${cards.length} new cards`);

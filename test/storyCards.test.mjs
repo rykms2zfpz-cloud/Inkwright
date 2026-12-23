@@ -63,6 +63,19 @@ test('a whole story by cards fills the plan and leaves only details open', () =>
   assert.ok(open.filter(([, p]) => p > 0).length >= 9, JSON.stringify(open));
 });
 
+test('cards for a running plan: replace or add to a field, add entries, never overwrite one that is there', () => {
+  const s = planner.fresh('T');
+  S.use(s, 'core.tone', [{ title: 'Dry and funny', text: 'People joke.' }], false, planner.upsert);
+  assert.equal(s.values['core.tone'], 'Dry and funny. People joke.');
+  S.use(s, 'core.tone', [{ title: 'Grim' }], true, planner.upsert);
+  assert.equal(s.values['core.tone'], 'Dry and funny. People joke. Grim');
+  S.use(s, 'places', [{ title: 'The harbour town', text: 'Salt and gulls.' }], false, planner.upsert);
+  S.use(s, 'places', [{ title: 'The harbour town', text: 'Something else.' }, { title: 'The night train', text: 'It stops.' }], false, planner.upsert);
+  assert.deepEqual(s.lists.places.map(p => [p.name, p.fields.look]), [['The harbour town', 'Salt and gulls.'], ['The night train', 'It stops.']]);
+  assert.ok(s.edited.includes('core.tone') && s.edited.includes('places:The night train'));
+  assert.throws(() => S.use(s, 'hero.want', [{ title: 'x' }], false, planner.upsert), /no cards/);
+});
+
 test('an ending card replaces the tone a genre usually has, not the one the author chose', () => {
   const bp = keep({ ...blueprint.fresh(lib), endingTone: 'ambiguous', endingBy: 'genre' }, 'ending', 0);
   assert.ok(!/Ending tone/.test(blueprint.compile(bp, lib, {}).text));
