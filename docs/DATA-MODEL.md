@@ -67,6 +67,10 @@ arms and blood, cat-kin legs and tail, reincarnated human soul. At integration 0
 INT 11, WIS 11, PER 8.1, CHA 10, MAN 9.7. At integration 1: STR 11.4, AGI 12.2, VIT 11.3, PER 10, MAN 12.
 The story starts her weaker than a human and lets her grow into the body.
 
+## Factions (`.margin/inkwright/factions.json`, ADR 083)
+`{ schemaVersion, factions: [{ id, name, kind, place?, state?: { place, n }, seat, notes, members: [{ who, role, fromChapter?, untilChapter? }], relations: [{ to, type, strength, fromChapter?, untilChapter? }] }] }`.
+`who` is a character sheet, `kind` a polity or organisation of `population.json`, `state` the generated state it began as.
+
 ## World node (`.margin/inkwright/world/<id>.json`)
 
 `id`, `parent`, `scale`, `name`, `seed`, `generator` (`planet@1`), `template`, `laws[]` (overrides), `edits[]`

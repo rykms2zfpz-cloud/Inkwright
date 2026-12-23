@@ -18,6 +18,7 @@ const BASE = 'inkwright/builder-base/story-bible.json';
 const SECTIONS = /** @type {Record<number, { heading: string, like: RegExp }>} */ ({
   2: { heading: '## 2. World rules', like: /^world( rules)?$|^worldbuilding$/i },
   3: { heading: '## 3. Characters — main cast', like: /^(main )?(characters?|cast)$|^characters?\b.*\bmain\b/i },
+  7: { heading: '## 7. Factions & organisations', like: /^factions?\b/i },
 });
 
 /** The kind of its steps in History: not 'edit', which counts as words written today. */
@@ -99,6 +100,14 @@ function render(novel, lib) {
   add('skills', 2, 'Skills and techniques', used(s => s.skills.map((/** @type {any} */ k) => k.skill)).map(id => known.skills.find((/** @type {any} */ k) => k.id === id)).filter(Boolean)
     .flatMap(k => item(k.name, say(k.effect, k.limits?.length && `Limits: ${k.limits.map(one).join('; ')}`, `Used by: ${list(cast.filter(s => s.skills.some((/** @type {any} */ x) => x.skill === k.id)).map(s => s.name))}`))));
   for (const s of cast) add(`character:${s.id}`, 3, s.name, characterLines(s, lib, known, names));
+  const { factions } = require('../world/factions.cjs').read(novel), called = new Map(factions.map(f => [f.id, one(f.name)]));
+  for (const f of factions) {
+    add(`faction:${f.id}`, 7, f.name, [
+      ...item('Kind', lib.polities.get(f.kind)?.name || lib.organizations.get(f.kind)?.name || '—'), ...item('Seat', one(f.seat)),
+      ...item('Members', list(f.members.filter((/** @type {any} */ m) => names.has(m.who)).map((/** @type {any} */ m) => { const more = list([m.role, during(m)]); return `${names.get(m.who)}${more ? ` (${more})` : ''}`; }))),
+      ...item('Relations', list(f.relations.filter((/** @type {any} */ r) => called.has(r.to)).map((/** @type {any} */ r) => `${called.get(r.to)} (${list([lib.relations.get(r.type)?.name || r.type, during(r)])})`))),
+      ...item('Notes', say(f.notes))]);
+  }
   /** @type {string[]} */
   const left = [];
   const clean = blocks.filter(b => !isSexual(b.title)).map(b => {

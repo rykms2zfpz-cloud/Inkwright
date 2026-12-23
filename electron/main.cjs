@@ -132,6 +132,14 @@ async function studioStatus() {
 }
 /** The shipped builder templates (ADR 049), read once on first use: they never change while the app runs. */
 let templateLib = /** @type {any} */ (null);
+/** What the forms of the factions offer (ADR 083). @param {any} n */
+function factionLists(n) {
+  const lib = templateLibrary(), F = require('./world/factions.cjs').read(n);
+  return { factions: F.factions, problem: F.problem, cast: require('./builders/sheets.cjs').list(n).filter((/** @type {any} */ s) => !s.draft).map((/** @type {any} */ s) => ({ id: s.id, name: s.name })),
+    kinds: [...lib.polities.values(), ...lib.organizations.values()].map(x => ({ id: x.id, name: x.name, description: x.description || '' })),
+    relations: [...lib.relations.values()].filter(r => r.between !== 'people' && r.id !== 'member').map(r => ({ id: r.id, name: r.name })),
+    places: require('./world/store.cjs').list(n).nodes.map((/** @type {any} */ x) => ({ id: x.id, name: x.name })) };
+}
 function templateLibrary() { return (templateLib ??= require('./builders/templates.cjs').loadAll()); }
 /** The Story Setup Wizard library (ADR 057), read once on first use, like the builder templates. */
 let storySetupLib = /** @type {any} */ (null);
@@ -1629,7 +1637,7 @@ const api = {
     return { node: made, ...W.list(n) };
   },
   // Peoples, towns and states; realms among the stars (ADR 082)
-  'world.people': (/** @type {string} */ id) => { const n = need(); return require('./world/peoples.cjs').view(n, String(id), templateLibrary(), require('./builders/sheets.cjs').list(n).flatMap((/** @type {any} */ s) => (s.ancestry || []).map((/** @type {any} */ a) => a.race))); },
+  'world.people': (/** @type {string} */ id) => { const n = need(); return require('./world/peoples.cjs').view(n, String(id), templateLibrary(), require('./builders/sheets.cjs').list(n).flatMap((/** @type {any} */ s) => (s.ancestry || []).map((/** @type {any} */ a) => a.race))).then((/** @type {any} */ v) => ({ ...v, inStory: require('./world/factions.cjs').list(n).filter(f => f.state?.place === String(id)).map(f => f.state.n) })); },
   // Region maps (ADR 081): made from the planet, or imported from Azgaar's Fantasy Map Generator
   'world.region': (/** @type {string} */ id) => require('./world/regions.cjs').view(need(), String(id), templateLibrary()),
   'world.keepTown': (/** @type {string} */ id, /** @type {number} */ key) => require('./world/regions.cjs').keep(need(), String(id), Number(key), templateLibrary()),
@@ -1759,7 +1767,7 @@ const api = {
     return {
       nodes: g.nodes.map(x => ({ ...x, image: x.image ? appPage.mediaUrl(x.image) : '', note: x.kind === 'chapter' ? '' : vault.notePath(x),
         pictures: pictures.filter((/** @type {any} */ p) => p.kind === 'moment' && x.kind === 'event' && p.title === x.title).slice(0, 3).map((/** @type {any} */ p) => appPage.mediaUrl(p.file)) })),
-      links: g.links, storyNotes: !!n.settings.storyNotes, exported: n.load(vault.MANIFEST, null)?.exported || null,
+      links: g.links, people: factionLists(n), storyNotes: !!n.settings.storyNotes, exported: n.load(vault.MANIFEST, null)?.exported || null,
     };
   },
   'graph.export': (/** @type {boolean | undefined} */ keep) => {
@@ -1767,6 +1775,11 @@ const api = {
     if (typeof keep === 'boolean') n.saveSettings({ storyNotes: keep });
     return require('./core/vault.cjs').exportNotes(n);
   },
+  // The factions of the story (ADR 083)
+  'factions.add': (/** @type {string} */ name) => require('./world/factions.cjs').add(need(), { name: String(name || '') }),
+  'factions.save': (/** @type {any} */ f) => { require('./world/factions.cjs').save(need(), f); return true; },
+  'factions.remove': (/** @type {string} */ id) => { require('./world/factions.cjs').remove(need(), String(id)); return true; },
+  'factions.adopt': (/** @type {string} */ place, /** @type {number} */ k) => { const n = need(); return require('./world/peoples.cjs').view(n, String(place), templateLibrary()).then((/** @type {any} */ v) => require('./world/factions.cjs').adopt(n, v, String(place), Number(k))); },
   'graph.reveal': () => { const n = need(); shell.openPath(n.exists('Story Notes') ? n.abs('Story Notes') : n.root); return true; },
   // Obsidian's own link opens the novel folder as a vault (Obsidian asks before it adds a new vault)
   'graph.obsidian': () => shell.openExternal(`obsidian://open?path=${encodeURIComponent(need().root)}`).then(() => true, () => false),

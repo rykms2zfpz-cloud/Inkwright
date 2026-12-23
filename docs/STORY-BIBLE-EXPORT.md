@@ -14,7 +14,7 @@ The numbered headings of `resources/templates/Story Bible — Template.md` stay 
 | `## 2. World rules` | **done:** `### Power system`, `### Races and peoples` (races any sheet uses), `### Skills and techniques` (skills someone has). Later: laws and cosmology (M16) | To fill: what makes this system yours |
 | `## 3. Characters — main cast` | **done:** one block per saved sheet: role, age, race, appearance, traits, handicaps, rank and skills, relationships | per character: To fill for goal, need, wound |
 | `## 6. Places` | later: canon world nodes (M16) | per place: To fill for history |
-| `## 7. Factions & organisations` | later: polities and organisations (M17) | — |
+| `## 7. Factions & organisations` | the factions of the story (ADR 083), one block each | — |
 | `## 8. Timeline` | later: the main character's path and confirmed events (M17) | — |
 | the others | — (author, plan) | — |
 

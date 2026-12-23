@@ -13,7 +13,7 @@ const { safeName, VAULT_DIR } = require('./novel.cjs');
 const MANIFEST = 'inkwright/vault.json';
 const START = '<!-- inkwright:start · made by Inkwright from your story; write your own notes below the end line -->';
 const END = '<!-- inkwright:end -->';
-const KIND_DIRS = /** @type {Record<string, string>} */ ({ character: 'Characters', place: 'Places', item: 'Items', lore: 'Lore', event: 'Events', thread: 'Threads' });
+const KIND_DIRS = /** @type {Record<string, string>} */ ({ character: 'Characters', place: 'Places', item: 'Items', lore: 'Lore', event: 'Events', thread: 'Threads', faction: 'Factions' });
 const LINK_WORDS = /** @type {Record<string, string>} */ ({ involves: 'involves', at: 'takes place at', plants: 'plants', paysOff: 'pays off', causes: 'leads to', before: 'comes before', in: 'in chapter', mentions: 'mentions' });
 const SHOWN = ['age', 'look', 'role', 'voice', 'personality'];
 
@@ -23,7 +23,7 @@ const sha = (/** @type {string} */ s) => crypto.createHash('sha256').update(s).d
 
 /**
  * @typedef {{ id: string, kind: string, title: string, aliases: string[], summary: string, fields: Record<string, string>, file?: string, image?: string, chapter?: string, words?: number }} GNode
- * @typedef {{ from: string, to: string, kind: string, weight: number }} GLink
+ * @typedef {{ from: string, to: string, kind: string, weight: number, type?: string, word?: string, back?: string, fromChapter?: number, untilChapter?: number }} GLink
  */
 
 /** The whole story as nodes and links. Reads only. @param {any} novel @returns {{ nodes: GNode[], links: GLink[] }} */
@@ -77,6 +77,7 @@ function graph(novel) {
     const kind = KIND_DIRS[e.kind] ? e.kind : 'lore';
     add({ id: `${kind}:${slug(e.name)}`, kind, title: e.name, aliases: e.aliases || [], summary: String(e.text || ''), fields: {} });
   }
+  addPeople(novel, { nodes, byName, links, add });
   // Reference pictures of characters
   for (const g of nodes.values()) {
     if (g.kind !== 'character') continue;
@@ -87,7 +88,7 @@ function graph(novel) {
   // Links: roadmap, event → chapter, chapter → names it mentions
   for (const l of map.links || []) if (!l.proposed) link(roadmapId.get(l.from) || '', roadmapId.get(l.to) || '', l.kind || 'link');
   for (const g of nodes.values()) if (g.chapter) link(g.id, `chapter:${g.chapter}`, 'in');
-  const named = [...nodes.values()].filter(g => ['character', 'place', 'item', 'lore'].includes(g.kind));
+  const named = [...nodes.values()].filter(g => ['character', 'place', 'item', 'lore', 'faction'].includes(g.kind));
   const ac = cx.automaton(named.flatMap(g => [g.title, ...g.aliases].filter(a => String(a).trim().length > 1).map(a => /** @type {[string, string]} */ ([a, g.id]))));
   for (const c of chapters) {
     let text;
@@ -102,6 +103,55 @@ function graph(novel) {
     }
   }
   return { nodes: [...nodes.values()], links };
+}
+
+/**
+ * The character sheets, the factions, and how they stand with each other and from which chapter on (ADR 083). A name
+ * that is on the map already stays one point. Drafts are left out. @param {any} novel
+ * @param {{ nodes: Map<string, GNode>, byName: Map<string, string>, links: GLink[], add: (n: GNode) => GNode }} g
+ */
+function addPeople(novel, { nodes, byName, links, add }) {
+  const cast = require('../builders/sheets.cjs').list(novel).filter((/** @type {any} */ s) => !s.draft && s.name), factions = require('../world/factions.cjs').list(novel);
+  if (!cast.length && !factions.length) return;
+  const lib = library();
+  /** @param {any} x @param {string} kind @param {string[]} aliases @param {string} summary @param {Record<string, string>} fields */
+  const point = (x, kind, aliases, summary, fields) => {
+    const have = nodes.get([x.name, ...aliases].map(a => byName.get(key(a)) || '').find(Boolean) || '');
+    if (have && (have.kind === kind || (kind === 'faction' && have.kind === 'lore'))) {
+      have.kind = kind; have.summary ||= summary; have.fields = { ...have.fields, ...fields };
+      have.aliases = [...new Set([...have.aliases, ...aliases])].filter(a => key(a) !== key(have.title));
+      for (const a of [x.name, ...aliases]) if (key(a) && !byName.has(key(a))) byName.set(key(a), have.id);
+      return have.id;
+    }
+    const id = `${kind}:${slug(x.name)}`;
+    return add({ id: nodes.has(id) ? `${id}-${x.id}` : id, kind, title: x.name, aliases, summary, fields }).id;
+  };
+  const people = new Map(cast.map((/** @type {any} */ s) => [s.id, point(s, 'character', s.aliases || [], '', s.role ? { role: String(s.role) } : {})]));
+  const groups = new Map(factions.map(f => [f.id, point(f, 'faction', [], f.notes, Object.fromEntries([['kind', lib.polities.get(f.kind)?.name || lib.organizations.get(f.kind)?.name || ''], ['seat', f.seat]].filter(([, v]) => v)))]));
+  const tie = (/** @type {string | undefined} */ from, /** @type {string | undefined} */ to, /** @type {any} */ r, /** @type {string} */ type, kind = 'relation') => {
+    if (!from || !to || from === to) return;
+    const t = lib.relations.get(type), name = (t?.name || type).toLowerCase(), back = lib.relations.get(t?.opposite)?.name.toLowerCase();
+    links.push({ from, to, kind, weight: 1, type, word: r.role || name, ...(back && MIRROR.includes(type) ? { back } : {}), ...(r.fromChapter ? { fromChapter: r.fromChapter } : {}), ...(r.untilChapter ? { untilChapter: r.untilChapter } : {}) });
+  };
+  for (const s of cast) for (const r of s.relations || []) tie(people.get(s.id), people.get(r.to), r, r.type);
+  for (const f of factions) {
+    for (const m of f.members) tie(people.get(m.who), groups.get(f.id), m, 'member', 'member');
+    for (const r of f.relations) tie(groups.get(f.id), groups.get(r.to), r, r.type);
+  }
+}
+/** Relations whose other side has another name (mentor and student), so a line can be read from both ends. */
+const MIRROR = ['vassal', 'overlord', 'parent', 'child', 'mentor', 'student', 'master', 'servant', 'creator', 'creation'];
+/** @type {any} */
+let lib;
+const library = () => (lib ??= require('../builders/templates.cjs').loadAll());
+
+/** What a line says, from one of its ends. @param {GLink} l @param {boolean} out @param {string} other the other end, as text */
+function sentence(l, out, other) {
+  const when = l.fromChapter && l.untilChapter ? ` (chapters ${l.fromChapter} to ${l.untilChapter})` : l.fromChapter ? ` (from chapter ${l.fromChapter})` : l.untilChapter ? ` (until chapter ${l.untilChapter})` : '';
+  if (l.kind === 'member') return out ? `${l.word === 'member of' ? 'member of' : `${l.word}:`} ${other}${when}` : `${other}: ${l.word === 'member of' ? 'member' : l.word}${when}`;
+  if (l.kind === 'relation') return `${out ? l.word : l.back || l.word}: ${other}${when}`;
+  const word = LINK_WORDS[l.kind] || l.kind;
+  return out ? `${word} ${other}` : `${other} ${word} this`;
 }
 
 /** Where a node's note lives (chapters are the chapter files themselves). @param {GNode} g */
@@ -130,8 +180,7 @@ function noteBody(g, gr) {
     out.push('## Connections');
     for (const l of rel) {
       const other = /** @type {GNode} */ (by.get(l.from === g.id ? l.to : l.from));
-      const word = LINK_WORDS[l.kind] || l.kind;
-      out.push(l.from === g.id ? `- ${word} ${wiki(other)}` : `- ${wiki(other)} ${word} this`);
+      out.push(`- ${sentence(l, l.from === g.id, wiki(other))}`);
     }
     out.push('');
   }
@@ -160,7 +209,7 @@ function merge(old, fresh) {
 }
 
 // Obsidian graph colours per kind (only written when the folder has no Obsidian settings yet)
-const COLORS = /** @type {Record<string, number>} */ ({ chapter: 0x9b4724, character: 0x3a6ea5, place: 0x5b8c4a, event: 0xb8902f, thread: 0x8a4fa3, item: 0x2f8f8a, lore: 0x6b6f78 });
+const COLORS = /** @type {Record<string, number>} */ ({ chapter: 0x9b4724, character: 0x3a6ea5, place: 0x5b8c4a, event: 0xb8902f, thread: 0x8a4fa3, item: 0x2f8f8a, lore: 0x6b6f78, faction: 0xb04a5a });
 function obsidianGraph() {
   return { colorGroups: Object.entries(COLORS).map(([kind, rgb]) => ({ query: kind === 'chapter' ? '-path:"Story Notes" -tag:#inkwright' : `tag:#inkwright/${kind}`, color: { a: 1, rgb } })),
     showTags: false, showAttachments: false, hideUnresolved: true, showOrphans: true, showArrow: false, nodeSizeMultiplier: 1.2, lineSizeMultiplier: 1 };
