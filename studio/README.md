@@ -47,6 +47,7 @@ curl -X PUT http://127.0.0.1:30010/remote/object/call -H "Content-Type: applicat
 | `Content/Python/make_grooms.py` | The Blender script `groom_parts.py` runs: grows fur or feathers on a body and saves them as Alembic |
 | `Content/Python/face_shape.py` | The shape of the face from the sheet's words (`electron/studio/face.cjs`, ADR 104); leaves a hand-shaped face alone |
 | `Content/Python/inner_layers.py` | The inside of a character: mana channels, organs and bones that show through the skin (ADR 106 and 107) |
+| `Content/Python/lineup.py` | Several characters side by side at their true sizes (ADR 109) |
 | `Content/Python/moods.py` | Breathing, walking and moods, with MetaHuman's own loops (ADR 108) |
 | `Content/Python/make_inner.py` | Makes the bones and organs with Blender (ADR 107) |
 | `Content/Python/skin_tint.py` | Green, blue, grey and other skin colours no human has (ADR 105) |

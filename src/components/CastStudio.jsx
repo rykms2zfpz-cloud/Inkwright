@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { call, on } from '../api.js';
 
+const MAX_LINE = 6;   // electron/studio/lineup.cjs's MAX
 // what the character does in Studio; the ids are electron/studio/moods.cjs's
 const MOODS = [['', 'Standing still'], ['breathing', 'Breathing'], ['walking', 'Walking'], ['happy', 'Happy'], ['angry', 'Angry'], ['sad', 'Sad'], ['afraid', 'Afraid'], ['surprised', 'Surprised']];
 
@@ -9,14 +10,19 @@ const MOODS = [['', 'Standing still'], ['breathing', 'Breathing'], ['walking', '
  * send the open character to it. Sending links the character to Studio's Choices panel (14b): choices made there
  * are checked and saved by Inkwright. Studio takes a few minutes to start; the bar checks every few seconds until its
  * bridge answers. `id` is the saved character to send, or null while the sheet has unsaved changes.
- * @param {{ id: string | null, notify: (m: string, kind?: string) => void }} p
+ * `cast` is every saved character: a line-up shows several of them side by side (ADR 109).
+ * @param {{ id: string | null, cast: { id: string, name: string }[], notify: (m: string, kind?: string) => void }} p
  */
-export default function CastStudio({ id, notify }) {
+export default function CastStudio({ id, cast, notify }) {
   const [st, setSt] = useState(null);
   const [busy, setBusy] = useState('');
   const [show, setShow] = useState({});   // what glows through the skin (channels, organs, bones), and the mood
   const [linked, setLinked] = useState(null);   // the character linked to Studio's Choices panel
-  useEffect(() => on('studio', e => { if (e?.stopped) setLinked(null); }), []);
+  const [line, setLine] = useState(null);   // ids picked for a line-up; null = closed
+  useEffect(() => on('studio', e => {
+    if (e?.stopped) setLinked(null);
+    if (e?.lineup) setBusy(`Sending ${e.lineup.name} (${e.lineup.at} of ${e.lineup.of})…`);
+  }), []);
   const refresh = () => call('studio.status').then(setSt).catch(() => setSt(null));
   useEffect(() => { refresh(); }, []);
   const waiting = !!st?.started && !st?.bridge;
@@ -51,6 +57,13 @@ export default function CastStudio({ id, notify }) {
     for (const note of [...(r.problems || []), ...(r.notes || [])]) notify(note, 'warn');
   });
 
+  const lineUp = () => act('studio.lineup', 'Sending…', line, show).then(r => {
+    if (!r) return;
+    setLinked(null); setLine(null);
+    notify(`Side by side in Studio: ${r.shown.join(', ')}.`);
+    for (const p of r.problems) notify(p, 'warn');
+  });
+
   if (!st) return null;
   if (!st.engine) return <p className="muted small studio-bar">3D in Inkwright Studio needs Unreal Engine 5 with MetaHuman (free, from the Epic Games Launcher).</p>;
   return (
@@ -67,6 +80,13 @@ export default function CastStudio({ id, notify }) {
       {st.bridge && <select className="small" aria-label="What the character does in Studio" title="Adults only. Press Show in Studio after changing this" value={show.mood || ''} disabled={!!busy} onChange={e => setShow({ ...show, mood: e.target.value })}>
         {MOODS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
       </select>}
+      {st.bridge && cast.length > 1 && !line && <button className="small" disabled={!!busy} onClick={() => setLine(id ? [id] : [])} title="Show several characters side by side at their true sizes">Line-up…</button>}
+      {st.bridge && line && <fieldset className="row studio-bar" disabled={!!busy}>
+        <legend className="small">Line-up, left to right as you tick them (2 to {MAX_LINE})</legend>
+        {cast.map(c => <label key={c.id} className="check small"><input type="checkbox" checked={line.includes(c.id)} disabled={!line.includes(c.id) && line.length >= MAX_LINE} onChange={e => setLine(e.target.checked ? [...line, c.id] : line.filter(x => x !== c.id))} /> {c.name}</label>)}
+        <button className="small" disabled={line.length < 2} onClick={lineUp}>Show line-up</button>
+        <button className="small" onClick={() => setLine(null)}>Cancel</button>
+      </fieldset>}
       {st.started && <button className="small" disabled={!!busy} onClick={() => act('studio.close', 'Closing…')}>Close Studio</button>}
       {st.bridge && linked && <span className="muted small" title="Choices you make in Studio's Choices panel are checked and saved here">Linked: choices in Studio save here</span>}
       {st.bridge && linked && <button className="small" disabled={!!busy} onClick={() => act('studio.unlink', 'Unlinking…').then(() => setLinked(null))}>Unlink</button>}
