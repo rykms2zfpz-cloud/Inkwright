@@ -4,17 +4,12 @@
 `docs/archive/SESSIONS-2026-12.md` (history, not instructions) and to the ADRs.
 
 ## Now
-- **1.14.0 is next to be released** (moods, line-up, the figure beside the sheet, the checkup's fixes). `package.json` is already at
-  1.15.0 for the new planning. ADRs are used up to 112; 111 is kept for Studio pictures.
-- **Planning is being revised (step 4 below):** story cards are in (ADR 112, `resources/story-cards/`). Cards for single fields of the plan and
-  about 100 more choices in the older lists of the setup are in too. Look and names can change when the author has seen it.
-- **New order (author, 23 Dec):** 1. checkup of the whole app, 2. a full test run, 3. compare our workflow with other software and
-  put improvements on the to-do list, 4. **revise the planning section** (more feel, more options everywhere, brainstorming by
-  picking, so that the broad strokes are settled before the Story Bible), 5. see if Blender can improve the covers.
-  **Studio only after all of that.** If something needs the author, skip it and go on.
-- **Checkup:** `test/e2e/everyButton.e2e.mjs` now presses every harmless button of every page. It found two dead buttons on Write
-  (`prompt()` does not exist in Electron) and windows Esc did not close; both are fixed. Three actions had no button:
-  earlier brainstorms, deleting a series preset, one chapter's summary again. On CI it found that a missing Ollama was an uncaught error.
+- **1.14.0 is released** (23 Dec; the packaged app was started with an empty profile and all 15 pages opened). `package.json` is at 1.15.0:
+  the new planning, AI pictures in the KDP hints, and 3D titles for covers. ADRs are used up to 113; 111 is kept for Studio pictures.
+- **Order from the author, 23 Dec:** checkup, full test run, comparison with other software and the new planning are done. The comparison's
+  to-do list is in `docs/PLAN-OPEN-NOTES.md` (C1–C7; C3 to C6 are open). Blender for covers is in work (3D titles).
+  **Studio only after all of that.** If something needs the author, skip it and go on. Look and names of the story cards can change when
+  the author has seen them.
 - **Studio, waiting:** branch `feat/studio-pictures` (on this PC only) takes five pictures; then turntable, painted styles, poster,
   export, step 6.4 and items 27–28. Studio scripts can run without the editor window:
   `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=<file> -unattended -AllowCommandletRendering` (about 2 minutes;

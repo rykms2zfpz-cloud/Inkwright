@@ -217,6 +217,24 @@ the taskbar menu (ADR 090); art brief (ADR 091); drag and drop (ADR 092).
 - **Windows:** jump list, drag and drop, typewriter scrolling, GPU panel, crash ring buffer, sidebar badges.
 - Postponed by the author, do not raise: "Start with Windows".
 
+## To do from the comparison with other software (23 Dec 2026)
+
+Compared with Novelcrafter, Sudowrite, Plottr, Scrivener, Campfire, Storyflow, Reedsy Studio, WriteIDE, Chronicle and LittleTool. Most of it is from
+their own pages, guides and reviews; few direct user complaints could be found, and Royal Road's AI page refuses automated reading.
+
+**Already as good or better here:** story context without copying, own keys or local models, a planner that asks, story graph with families and factions, stat
+blocks and a ledger, Patreon tiers and buffer health, version history, stub planner,
+covers with a calm place for the title and a contrast check. None of the tools found had a deck of story cards.
+
+- [x] C1. KDP also wants AI pictures and translations declared; the app only spoke of text.
+- [x] C2. Show the day the buffer runs out.
+- [ ] C3. **Calculators for LitRPG** (LittleTool has them): experience needed per level as a curve, and loot odds, saved with the power system so that the
+  writer model and the stat check use them.
+- [ ] C4. **Stat history** (Chronicle, WriteIDE): one table per character, chapter by chapter, from the ledger, with CSV export.
+- [ ] C5. **Plot lines as rows** (Plottr): the outline as a grid, chapters across, threads down, with gaps visible at a glance.
+- [ ] C6. **Revision passes**: go through the book with one question at a time (openings, dialogue, repeated words, dangling threads) and tick chapters off.
+- [ ] C7. Translations: say so in the AI disclosure when Inkwright ever makes one. Nothing to do today.
+
 ## Separate session: Margin (Mac app, its own repo)
 
 PR #1 is merged; `main` is still 0.7.0. Work in this order; details in `docs/MARGIN-FOLLOWUPS.md`.

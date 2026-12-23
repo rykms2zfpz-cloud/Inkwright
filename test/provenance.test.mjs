@@ -129,6 +129,9 @@ test('hints: none, assisted only, AI-generated, and above 50% for Scribble Hub',
   assert.match(t(prov.hints({ aiShare: 0, assisted: 0 })), /^$|none/);
   assert.match(t(prov.hints({ aiShare: 0, assisted: 0.2 })), /Royal Road:assisted/);
   assert.doesNotMatch(t(prov.hints({ aiShare: 0, assisted: 0.2 })), /KDP:disclose/);
+  // pictures made with AI have to be disclosed to KDP even when every word is the author's own
+  assert.match(t(prov.hints({ aiShare: 0, assisted: 0 }, 2)), /KDP:disclose/);
+  assert.match(prov.hints({ aiShare: 0, assisted: 0 }, 1)[0].text, /has a picture made with AI/);
   const g = t(prov.hints({ aiShare: 0.3, assisted: 0 }));
   assert.match(g, /Royal Road:generated/); assert.match(g, /KDP:disclose/); assert.doesNotMatch(g, /Scribble Hub:warn/);
   assert.match(t(prov.hints({ aiShare: 0.51, assisted: 0 })), /Scribble Hub:warn/);

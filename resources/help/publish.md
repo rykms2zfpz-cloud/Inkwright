@@ -2,7 +2,7 @@
 
 Plan releases for web serials (Royal Road, Patreon and others).
 
-- **Release schedule:** which days you publish and how many chapters.
+- **Release schedule:** which days you publish and how many chapters. Above it you see how long the chapters you have written will last.
 - **Chapters:** copy a chapter ready to paste into the platform, then mark it posted. System windows and stat blocks become a table on Royal Road and Scribble Hub, bold lines on Patreon and Wattpad, and a fixed-width block on AO3.
 - **Author's notes** are added before or after every chapter you copy.
 
@@ -31,7 +31,7 @@ The **AI disclosure & rules** tab shows, per chapter and for the whole book, how
 - AI changes to your own words count as **AI-edited** (AI-assisted).
 - "estimate" means the chapter was changed outside Inkwright or written before Inkwright tracked it.
 
-Under the numbers are short hints for Royal Road, KDP and Scribble Hub.
+Under the numbers are short hints for Royal Road, KDP and Scribble Hub. KDP also asks about **pictures** and **translations** made with AI, so the page tells you when your novel has pictures made with ComfyUI. A cover counts, also after you have worked on it.
 
 ## Platform rules
 **Platform rules** counts your explicit chapters (marked with the lock in Write) and their share of the words, and says what that means on Royal Road, Scribble Hub, KDP, AO3 and your own website. Open "What Inkwright assumes about each platform" to see every rule with the date it was checked and a link to check it on the site. Rules change: check each site yourself before you publish.

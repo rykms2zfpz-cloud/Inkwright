@@ -5,6 +5,8 @@
 - **Cards for one line of your plan:** press **Pick from cards…** under a field or list to add to it or replace it.
 - **More to choose from in the story setup:** 9 more Systems, 9 power ladders, 10 kinds of universe, 7 story structures, 12 heroes, 12 villains, 16 themes and 32 tropes.
 - **Better first suggestions:** space stories start with a galaxy and kingdom stories with a kingdom System, for example. Before, some genres got a card that did not fit.
+- **AI pictures count too** (Publish): Amazon KDP wants to know about AI covers and pictures, not only text. The AI disclosure page now says so when your novel has some.
+- **How long your buffer lasts** (Publish): the day your last finished chapter goes out.
 
 ## 1.14.0
 - **See your character while you fill in the sheet:** the Cast page now shows a figure next to the tabs. Height, weight, muscle, age, skin, eyes and hair change it at once. You don't need Unreal Engine. Only for characters aged 18 or older.
