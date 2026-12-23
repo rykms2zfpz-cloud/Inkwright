@@ -132,6 +132,11 @@ async function studioStatus() {
 }
 /** The shipped builder templates (ADR 049), read once on first use: they never change while the app runs. */
 let templateLib = /** @type {any} */ (null);
+/** The path of the main character with its distances (ADR 084). */
+async function pathView() {
+  const n = need();
+  return { ...await require('./world/travel.cjs').pathView(n, templateLibrary()), cast: require('./builders/sheets.cjs').list(n).filter((/** @type {any} */ s) => !s.draft).map((/** @type {any} */ s) => ({ id: s.id, name: s.name })) };
+}
 /** What the forms of the factions offer (ADR 083). @param {any} n */
 function factionLists(n) {
   const lib = templateLibrary(), F = require('./world/factions.cjs').read(n);
@@ -1638,6 +1643,9 @@ const api = {
   },
   // Peoples, towns and states; realms among the stars (ADR 082)
   'world.people': (/** @type {string} */ id) => { const n = need(); return require('./world/peoples.cjs').view(n, String(id), templateLibrary(), require('./builders/sheets.cjs').list(n).flatMap((/** @type {any} */ s) => (s.ancestry || []).map((/** @type {any} */ a) => a.race))).then((/** @type {any} */ v) => ({ ...v, inStory: require('./world/factions.cjs').list(n).filter(f => f.state?.place === String(id)).map(f => f.state.n) })); },
+  // The main character's path (ADR 084)
+  'path.view': () => pathView(),
+  'path.save': (/** @type {any} */ p) => { require('./world/path.cjs').save(need(), { who: String(p?.who || ''), stops: Array.isArray(p?.stops) ? p.stops : [] }); return pathView(); },
   // Region maps (ADR 081): made from the planet, or imported from Azgaar's Fantasy Map Generator
   'world.region': (/** @type {string} */ id) => require('./world/regions.cjs').view(need(), String(id), templateLibrary()),
   'world.keepTown': (/** @type {string} */ id, /** @type {number} */ key) => require('./world/regions.cjs').keep(need(), String(id), Number(key), templateLibrary()),

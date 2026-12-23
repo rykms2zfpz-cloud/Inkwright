@@ -1013,3 +1013,9 @@ p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--w
 .region-map text { fill: #14110c; paint-order: stroke; stroke: rgba(255, 252, 240, .88); stroke-width: 1.3px; stroke-linejoin: round; } .region-map .town { cursor: pointer; }
 .peoples { display: grid; gap: 10px; } .peoples h3, .peoples p { margin: 0; } .relations { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 4px 18px; }
 .peoples .row > select { width: auto; }
+.path-stops { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; max-width: 820px; }
+.path-stop { display: grid; gap: 8px; } .path-stop > .row { align-items: end; } .path-stop input[type=number], .path-leg input[type=number] { width: 90px; }
+.path-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: end; border-left: 2px dashed var(--line); margin: 0 0 8px 14px; padding: 4px 0 4px 16px; } .path-leg p { flex: 1 1 260px; margin: 0 0 6px; }
+.world > .page-head { justify-content: flex-start; gap: 16px; } .world > .page-head > [role=status] { margin-left: auto; }
+.world .page-head .chip.on { border-color: var(--accent); color: var(--accent); }
+.path-stop label:has(> input[type=number]), .path-leg label:has(> input[type=number]) { display: grid; gap: 4px; }

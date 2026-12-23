@@ -52,3 +52,14 @@ Open **Peoples** of a planet and pick who lives there. They spread from the land
 Open the universe itself and choose **Picture** to see its planes and the ways between them. Click one to open it.
 
 The AI doesn't read this page. Everything is saved while you type, in your novel's folder.
+
+## Path of the main character
+**Path** at the top of the page lists the stops of your story: a place, the chapters it takes, and what your character wants there.
+
+- Between two stops Inkwright shows how far it is and how long that takes with the way you pick, from walking to a starship.
+  Distances come from your maps. For two towns, keep them on a region map first; what the maps don't know, it says so.
+- **Days it takes in the story** is what your story says. A warning appears when the way takes much longer, or when no chapter
+  lies between two far places. It is only a hint: nothing is blocked.
+- Another planet or star needs a way that gets there, and the laws of the place count too: with "Speed of light limit" nobody flies faster than light.
+- Events of the roadmap can be put on a stop. Inkwright tells you when the event happens in a chapter outside it.
+- The path goes into section 8 of your Story Bible with **Export to Story Bible** (Cast page).
