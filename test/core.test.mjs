@@ -154,6 +154,17 @@ test('book: a map goes in front of chapter 1 in both exports; a missing one stop
   await assert.rejects(book.epub(n, out), /is missing/);
 });
 
+test('book: a renamed chapter stays in the hand-picked chapters, a deleted one leaves them', () => {
+  const n = createNovel(tmp(), 'Book');
+  for (const t of ['Dawn', 'Noon', 'Dusk']) n.write(n.nextChapterPath(t), `# ${t}\n\n${PROSE(5)}`);
+  const [dawn, noon] = n.chapterPaths();
+  book.saveBookSettings(n, { chapters: [dawn, noon] });
+  const to = n.renameChapter(dawn, 'Daybreak');
+  assert.deepEqual(book.selected(n).map(x => x.path), [to, noon]);
+  n.removeChapter(noon);
+  assert.deepEqual(book.bookSettings(n).chapters, [to]);
+});
+
 test('planner: fresh session, summary, answer, documents', () => {
   const n = createNovel(tmp(), 'Plan');
   const s = planner.fresh('Plan', { spark: '' });
