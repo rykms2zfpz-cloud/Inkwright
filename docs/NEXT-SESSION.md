@@ -29,7 +29,10 @@
   canon places (ADR 085). Step 6.2 is finished. 6.3 items 29 and 30, the offline map
   and maps for the book, are done too (ADR 086, 087); items 27 and 28 wait for Phase 5. Next: release 1.10.0.
   Phase 7 has begun: pictures in the chapters and the studio cover in the EPUB are done (ADR 088), and name cards and typewriter scrolling (ADR 089), recent novels in the taskbar menu (ADR 090), the art brief (ADR 091), and dropping files onto the window (ADR 092). Releases need no separate yes any more (author, 23 Dec).
-- **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
+- **Unreal Studio (Phase 5) has begun** (23 Dec; it was to come last, author, 22 Dec). 5.1 is done: a registered model's own
+  textures (ADR 093). Import scripts can be tested without MetaHuman in a small throwaway project:
+  `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=<file> -unattended -AllowCommandletRendering` (about 2 minutes;
+  with `-nullrhi` materials can't be built).
 
 ## Prompt for the next chat
 > Continue Inkwright (`E:\Test Programs\Inkwright`). Read `AGENTS.md`, `docs/HANDOFF.md` Part 0, `docs/NEXT-SESSION.md`

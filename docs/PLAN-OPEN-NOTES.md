@@ -183,7 +183,7 @@ M13 items 6–7 waited for choices in Studio (14b). That was finished on 20 Dec,
 
 ## Phase 5: Inkwright Studio (**last: after Phases 6 and 7**, author, 22 Dec)
 
-- [ ] **5.1 Textures of registered models** `[note]`. `import_assets.py` never imports them, and `parts_stage.py` drops the
+- [x] **5.1 Textures of registered models** `[note]`. Done 23 Dec (ADR 093). `import_assets.py` never imports them, and `parts_stage.py` drops the
   part's colour when an entry lists textures (`mat = None`, two places). Fix the colour loss first, then import textures, then let the form accept them.
 - [ ] **5.2 Whole bodies** `[note]`: `body` and `creature` are imported but never placed on the stage.
 - [ ] **5.3 Test `.glb` import** in Studio `[note]`.

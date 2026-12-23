@@ -62,7 +62,7 @@ Every stat starts at **10** (a human). The race adds or takes away; a mix is ave
 ## Your own 3D models
 **3D models…** (top right) adds a model you made or downloaded for Inkwright Studio, for example ears or a tail made in Blender. Pick the file (.fbx works best), say which body part it is for, where it is from and under which licence you may use it, and which bones it has. Inkwright keeps its own copy on this PC and uses it in place of its built-in model the next time you press **Show in Studio**.
 
-Studio paints the part in the character's colours; the model's own textures aren't used yet. Whole bodies are imported, but Studio can't put them on a character yet.
+**Pick textures…** gives the model its own look. Inkwright knows the files by their names (…_basecolor, …_normal, …_roughness, …) and says what it recognised. Without textures Studio paints the part in the character's colours. Pictures inside a .glb file aren't used: pick them as files. Whole bodies are imported, but Studio can't put them on a character yet.
 
 ## The codex
 Saving a sheet links it to the character's codex entry, or makes one. The entry gets the age and the appearance from the sheet. If you change the age or appearance in the codex, your codex change wins and comes back into the sheet; if you changed both, Inkwright keeps the codex's and tells you. The codex entry's own text stays yours. Deleting a sheet keeps the codex entry (and a copy of the sheet in the novel's backups).

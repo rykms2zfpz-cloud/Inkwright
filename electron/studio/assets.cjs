@@ -183,6 +183,12 @@ function list(userData) {
   });
 }
 
+/** The model's texture sets with absolute paths (ADR 093). @param {Asset} a @param {(n: string) => string} at @returns {any[]} */
+function textureSets(a, at) {
+  return require('./textures.cjs').sort(a.files.filter(f => TEXTURE.test(f.name)).map(f => f.name)).sets
+    .map(s => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, k === 'name' || typeof v !== 'string' ? v : at(v)])));
+}
+
 /**
  * What Studio's import_assets.py needs: the sound entries with absolute file paths.
  * @param {string} userData
@@ -196,7 +202,7 @@ function forStudio(userData) {
       // an idle in the model's own file (one .fbx with mesh and motion) counts as both
       models: (a.files.some(f => MODEL.test(f.name) && f.name !== a.idle) ? a.files.filter(f => MODEL.test(f.name) && f.name !== a.idle)
         : a.files.filter(f => MODEL.test(f.name))).map(f => at(f.name)),
-      textures: a.files.filter(f => TEXTURE.test(f.name)).map(f => at(f.name)),
+      textures: textureSets(a, at),
       idle: a.idle ? at(a.idle) : '', idleFrom: a.idleFrom || '',
       sha256: a.files.map(f => f.sha256).join(''),
     };

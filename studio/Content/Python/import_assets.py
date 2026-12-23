@@ -19,8 +19,11 @@ import os
 
 import unreal
 
+import asset_textures
+
 FOLDER = '/Game/Inkwright/Assets'
 MH_SKELETON = '/MetaHumanCharacter/Female/Medium/NormalWeight/Body/metahuman_base_skel'
+PAINTED = 'InkwrightPainted'  # 'yes' when the model wears its own textures
 TAG = 'InkwrightAsset'  # the files' SHA-256 the imported assets were made from
 
 _eal = unreal.EditorAssetLibrary
@@ -157,13 +160,29 @@ def retarget_idle(source_mesh, source_anim, target_mesh, folder):
     return None
 
 
+def _paint(mesh, entry, folder, report):
+    """The model's own textures, if it has any. True when it wears them; a failure is reported and tried again next time."""
+    if not entry.get('textures'):
+        return False
+    try:
+        if not asset_textures.paint(mesh, entry['textures'], folder, _clean(entry['id'])):
+            return False
+    except Exception as ex:  # the model itself is fine: it is shown in the character's colours
+        report['failed'][entry['id']] = f'Its textures could not be used: {ex}'
+        return False
+    _eal.set_metadata_tag(mesh, PAINTED, 'yes')
+    _eal.save_loaded_asset(mesh)
+    return True
+
+
 def ensure(entry, by_id, report):
     """Imports one registry entry unless its files are unchanged. Returns {'mesh', 'anim'} or None."""
     aid, folder = entry['id'], _folder(entry)
     mesh_cls = unreal.StaticMesh if entry['skeleton'] == 'none' else unreal.SkeletalMesh
     mesh = _first(folder, mesh_cls) if _eal.does_directory_exist(folder) else None
     if mesh is not None and _eal.get_metadata_tag(mesh, TAG) == entry['sha256']:
-        return {'mesh': mesh, 'anim': _first(folder, unreal.AnimSequence)}
+        painted = _eal.get_metadata_tag(mesh, PAINTED) == 'yes' or _paint(mesh, entry, folder, report)  # failed last time: once more
+        return {'mesh': mesh, 'anim': _first(folder, unreal.AnimSequence), 'painted': painted}
     model = entry['models'][0]
     glb = model.lower().endswith('.glb')
     name = 'SK_' + _clean(aid) if mesh_cls is unreal.SkeletalMesh else 'SM_' + _clean(aid)
@@ -191,10 +210,11 @@ def ensure(entry, by_id, report):
             report['retargeted'].append(aid)
         else:
             report['failed'][aid] = f'Its idle comes from "{src_id}", which has no idle in Studio.'
+    painted = _paint(mesh, entry, folder, report)
     _eal.set_metadata_tag(mesh, TAG, entry['sha256'])
     _eal.save_loaded_asset(mesh)
     report['imported'].append(aid)
-    return {'mesh': mesh, 'anim': anim}
+    return {'mesh': mesh, 'anim': anim, 'painted': painted}
 
 
 def run(entries):

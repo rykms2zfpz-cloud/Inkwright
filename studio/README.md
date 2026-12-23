@@ -35,6 +35,7 @@ curl -X PUT http://127.0.0.1:30010/remote/object/call -H "Content-Type: applicat
 | `Content/Python/choices_panel.py` | The Choices panel (14b, ADR 056) |
 | `Content/Python/parts_stage.py` | Puts the character on the stage and attaches its parts (step 15) |
 | `Content/Python/import_assets.py` | Imports models from Inkwright's asset registry (step 15a, ADR 061): on MetaHuman's body skeleton, with a skeleton of their own (idle retargeted from a reference rig through IK Rigs and an IK Retargeter), or static |
+| `Content/Python/asset_textures.py` | A registered model’s own textures: imports them, builds a material per set (ADR 093) |
 | `Content/Python/skin_layers.py` | Scales, bark, stone, seams, markings, slit pupils … drawn over the skin (step 15d) |
 | `Content/Python/body_cut.py` | Leaves out the legs (or feet) where a horse, snake, spider or fish body (or hooves) takes their place (step 15f) |
 | `Content/Python/glow.py` | The elemental aura: a glowing overlay material on every mesh of the character, in the element's colour (step 15k) |
