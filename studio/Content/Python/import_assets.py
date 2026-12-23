@@ -76,8 +76,33 @@ def _fbx_ui(kind, skeleton=None, animations=False):
     return ui
 
 
+def _glb_options(kind, skeleton=None):
+    """How Unreal's glTF importer (Interchange) takes a .glb: one mesh out of all its pieces, or only its motion."""
+    p = unreal.InterchangeGenericAssetsPipeline()
+    common = p.get_editor_property('common_skeletal_meshes_and_animations_properties')
+    mesh = p.get_editor_property('mesh_pipeline')
+    if kind == 'static':
+        mesh.set_editor_property('combine_static_meshes_behavior', unreal.InterchangeCombineStaticMeshesBehavior.ALL)
+        p.get_editor_property('common_meshes_properties').set_editor_property('force_all_mesh_as_type', unreal.InterchangeForceMeshType.IFMT_STATIC_MESH)
+    elif kind == 'animation':
+        common.set_editor_property('import_only_animations', True)
+    else:
+        mesh.set_editor_property('combine_skeletal_meshes_behavior', unreal.InterchangeCombineSkeletalMeshesBehavior.BY_SKELETON)
+        mesh.set_editor_property('import_static_meshes', False)
+        mesh.set_editor_property('create_physics_asset', False)
+    if skeleton is not None:
+        common.set_editor_property('skeleton', skeleton)
+    stack = unreal.InterchangePipelineStackOverride()
+    stack.add_pipeline(p)
+    return stack
+
+
+def _options(filename, kind, skeleton=None):
+    return (_glb_options if filename.lower().endswith('.glb') else _fbx_ui)(kind, skeleton)
+
+
 def _loaded(folder, cls):
-    for p in _eal.list_assets(folder, recursive=False):
+    for p in _eal.list_assets(folder, recursive=True):  # a .glb is put into folders of its own
         a = unreal.load_asset(p.split('.')[0])
         if isinstance(a, cls):
             yield a
@@ -163,7 +188,8 @@ def retarget_idle(source_mesh, source_anim, target_mesh, folder):
 def _paint(mesh, entry, folder, report):
     """The model's own textures, if it has any. True when it wears them; a failure is reported and tried again next time."""
     if not entry.get('textures'):
-        return False
+        # a .glb brings its materials along; without a picture in it the model is painted in the character's colours
+        return entry['models'][0].lower().endswith('.glb') and _first(folder, unreal.Texture2D) is not None
     try:
         if not asset_textures.paint(mesh, entry['textures'], folder, _clean(entry['id'])):
             return False
@@ -184,14 +210,13 @@ def ensure(entry, by_id, report):
         painted = _eal.get_metadata_tag(mesh, PAINTED) == 'yes' or _paint(mesh, entry, folder, report)  # failed last time: once more
         return {'mesh': mesh, 'anim': _first(folder, unreal.AnimSequence), 'painted': painted}
     model = entry['models'][0]
-    glb = model.lower().endswith('.glb')
     name = 'SK_' + _clean(aid) if mesh_cls is unreal.SkeletalMesh else 'SM_' + _clean(aid)
     if entry['skeleton'] == 'none':
-        ui = None if glb else _fbx_ui('static')
+        ui = _options(model, 'static')
     elif entry['skeleton'] == 'metahuman-body':
-        ui = None if glb else _fbx_ui('skeletal', skeleton=unreal.load_asset(MH_SKELETON))
+        ui = _options(model, 'skeletal', unreal.load_asset(MH_SKELETON))
     else:
-        ui = None if glb else _fbx_ui('skeletal', animations=False)
+        ui = _options(model, 'skeletal')
     _import(model, folder, name, ui)
     mesh = _first(folder, mesh_cls)
     if mesh is None:
@@ -199,8 +224,10 @@ def ensure(entry, by_id, report):
         return None
     anim = None
     if entry['skeleton'] == 'own' and entry.get('idle'):
-        _import(entry['idle'], folder, 'A_' + name + '_Idle', _fbx_ui('animation', skeleton=mesh.get_editor_property('skeleton')))
-        anim = _first(folder, unreal.AnimSequence)
+        anim = _first(folder, unreal.AnimSequence)  # a .glb can have brought it with the mesh
+        if anim is None:
+            _import(entry['idle'], folder, 'A_' + name + '_Idle', _options(entry['idle'], 'animation', mesh.get_editor_property('skeleton')))
+            anim = _first(folder, unreal.AnimSequence)
     src_id = entry.get('idleFrom')
     if entry['skeleton'] == 'own' and anim is None and src_id:
         src = by_id.get(src_id)
