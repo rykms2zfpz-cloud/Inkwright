@@ -1631,7 +1631,7 @@ const api = {
     const W = require('./world/store.cjs'), S = require('./world/space.cjs'), lib = templateLibrary(), { nodes } = W.list(need()), node = nodes.find(n => n.id === id), kids = nodes.filter(n => n.parent === id);
     if (!node || !['system', 'galaxy'].includes(node.scale)) throw new Error('This place is no longer there.');
     const star = lib.celestial.get(node.template) || lib.celestial.get(node.scale === 'system' ? 'yellow-dwarf' : 'spiral-galaxy');
-    if (node.scale === 'galaxy') { const galaxy = S.make(node.generator, { seed: node.seed, type: star.id }); return { star, galaxy, places: kids.slice(0, galaxy.places.length).map((k, i) => ({ id: k.id, name: k.name, at: galaxy.places[i] })) }; }
+    if (node.scale === 'galaxy') { const galaxy = S.make(node.generator, { seed: node.seed, type: star.id }); return { star, galaxy, rim: require('./world/travel.cjs').RIM(star.id), places: kids.slice(0, galaxy.places.length).map((k, i) => ({ id: k.id, name: k.name, at: galaxy.places[i] })) }; }
     const sys = S.make(node.generator, { seed: node.seed, star });
     return { star, system: { ...sys, ...S.settle(sys, kids.filter(k => k.scale === 'body'), lib) }, types: Object.fromEntries([...lib.celestial.values()].map(c => [c.id, { name: c.name, description: c.description, colour: c.colour }])) };
   },
@@ -1650,6 +1650,15 @@ const api = {
   // The main character's path (ADR 084)
   'path.view': () => pathView(),
   'path.save': (/** @type {any} */ p) => { require('./world/path.cjs').save(need(), { who: String(p?.who || ''), stops: Array.isArray(p?.stops) ? p.stops : [] }); canonPlaces(need()); return pathView(); },
+  // The offline map (ADR 086): the window makes the file, the author says where it goes
+  'world.saveMap': async (/** @type {string} */ html) => {
+    const n = need();
+    if (typeof html !== 'string' || !html.startsWith('<!DOCTYPE html>') || html.length > 200e6) throw new Error('The map could not be made.');
+    const out = await saveDialog('Save the map', path.join(n.root, `${require('./core/novel.cjs').safeName(n.title())} map.html`), [{ name: 'Web page', extensions: ['html'] }]);
+    if (!out) return null;
+    fs.writeFileSync(out, html, 'utf8'); shell.showItemInFolder(out);
+    return { file: path.basename(out), mb: Buffer.byteLength(html) / 1e6 };
+  },
   // Story ideas for a place (ADR 085)
   'world.ideas': (/** @type {string} */ id, /** @type {number} */ round) => require('./world/hooks.cjs').ideas(need(), String(id), Number(round) || 0, templateLibrary()),
   'world.wordIdeas': (/** @type {{ id: string, round: number, by: string }} */ o) => jobs.start('ideas', async job => {

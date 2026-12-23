@@ -5,6 +5,7 @@
 - **Path of the main character** (Universe › Path): note where your story goes, in which chapters and what for. Inkwright works out how far it is from stop to stop and how long the way takes on foot, by ship or through the stars, and warns when a trip can’t be that quick.
 - **Ideas for a place** (Universe › Ideas): eight things that could happen there, picked to fit the place, its laws, its states and your power system. Claude or a local model can word them for your world. Keep what you like and put it on the roadmap.
 - **Places in the story**: tick “This place is in the story” and the codex knows it, so the writer does too. It also gets a page in Reference Material › World.
+- **Offline map** (Universe › Offline map…): one file with your whole universe. Open it in any browser, without internet, and zoom from the planes down to a single town. It shows states, magic, roads, your character’s path and what you noted about each place.
 - **Fixed:** a note in Story Notes with your own words in it could be deleted when its entry left the story. Notes you wrote in now always stay.
 
 ## 1.9.0

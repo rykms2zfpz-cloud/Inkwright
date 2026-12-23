@@ -28,6 +28,7 @@ export default function World({ ctx }) {
   const [saved, setSaved] = useState(true);
   const pending = useRef(/** @type {any} */ (null));
   const timer = useRef(/** @type {any} */ (null));
+  const [making, setMaking] = useState('');   // the offline map, while it is made
   const [stamp, setStamp] = useState(0);   // goes up after each save, so the laws are read again
 
   const show = useCallback((/** @type {any} */ r) => setSt((/** @type {any} */ s) => ({ ...s, ...r })), []);
@@ -63,11 +64,20 @@ export default function World({ ctx }) {
     clearTimeout(timer.current); pending.current = null; setSaved(true);
     call('world.remove', node.id).then(r => { show(r); setSel(r.nodes.some((/** @type {any} */ n) => n.id === node.parent) ? node.parent : r.nodes[0]?.id || ''); setTab('about'); }).catch(e => notify(e.message, 'error'));
   };
+  const offline = async () => {
+    setMaking('Making the map…');
+    try {
+      await flush();
+      const { buildMap } = await import('../worldMapFile.js'), r = await buildMap(await call('world.state'), ctx.novel?.title || 'Universe', (i, of) => setMaking(`Place ${i} of ${of}`)), saved = await call('world.saveMap', r.html);
+      if (saved) notify(`${saved.file} is saved (${saved.mb < 1 ? 'less than 1' : Math.round(saved.mb)} MB). Open it in any browser.${r.skipped.length ? ` No picture for: ${r.skipped.join(', ')}.` : ''}`);
+    } catch (e) { notify(/** @type {Error} */ (e).message, 'error'); }
+    setMaking('');
+  };
   const picture = PICTURE[node?.scale], up = st.nodes.find((/** @type {any} */ n) => n.id === node?.parent);
   const tabs = [['about', 'About'], ['laws', 'Laws'], ...(picture ? [picture] : []), ...(['body', 'system', 'galaxy'].includes(node?.scale) ? [['peoples', 'Peoples']] : []), ['ideas', 'Ideas']];
   return (
     <div className="page world" data-tour="world">
-      <header className="page-head"><h2>Universe</h2>{st.nodes.length > 0 && <div className="row" role="group" aria-label="Places or path"><button className={`chip${path ? '' : ' on'}`} aria-pressed={!path} onClick={() => setPath(false)}>Places</button><button className={`chip${path ? ' on' : ''}`} aria-pressed={path} onClick={() => flush().then(() => setPath(true))}>Path</button></div>}{node && !path && <span className="muted small" role="status">{saved ? 'Saved' : 'Saving…'}</span>}</header>
+      <header className="page-head"><h2>Universe</h2>{st.nodes.length > 0 && <div className="row" role="group" aria-label="Places or path"><button className={`chip${path ? '' : ' on'}`} aria-pressed={!path} onClick={() => setPath(false)}>Places</button><button className={`chip${path ? ' on' : ''}`} aria-pressed={path} onClick={() => flush().then(() => setPath(true))}>Path</button></div>}{st.nodes.length > 0 && <button className="small" disabled={!!making} title="One file with every place, to zoom through in any browser, without internet" onClick={offline}>Offline map…</button>}{making && <span className="muted small" role="status"><span className="spinner" /> {making}</span>}{node && !path && <span className="muted small" role="status">{saved ? 'Saved' : 'Saving…'}</span>}</header>
       {st.problems.length > 0 && <p className="warn">{st.problems.length === 1 ? 'A place' : `${st.problems.length} places`} can’t be read and {st.problems.length === 1 ? 'was' : 'were'} left alone ({st.problems.join(', ')}). Is it from a newer version of Inkwright?</p>}
       {!st.nodes.length ? (st.problems.length ? null : <Start st={st} onStart={o => call('world.start', o).then(r => { show(r); setSel(r.nodes[0].id); }).catch(e => notify(e.message, 'error'))} />)
         : path ? <Suspense fallback={<p className="muted">Loading…</p>}><StoryPath nodes={st.nodes} notify={notify} onOpen={id => { setPath(false); open(id); }} /></Suspense>

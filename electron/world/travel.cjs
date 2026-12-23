@@ -149,4 +149,4 @@ async function pathView(novel, lib) {
   return { who, stops, legs, notes, problem, events, chapters: chapters.length, methods: METHODS.map(m => ({ id: m.id, name: m.name })) };
 }
 
-module.exports = { METHODS, distance, leg, pathView };
+module.exports = { METHODS, RIM, distance, leg, pathView };

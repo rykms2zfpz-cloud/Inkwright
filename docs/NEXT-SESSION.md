@@ -26,7 +26,8 @@
   and galaxy (ADR 080), 4, region maps and the Azgaar import (ADR 081; still to try with a real export of the author's), and 5, peoples,
   towns and states (ADR 082). Step 6.1 is finished. 6.2 (M17): relationship graph with factions is
   done (ADR 083), and so is the main character's path (ADR 084), and ideas and
-  canon places (ADR 085). Step 6.2 is finished. Next: 6.3, M18 items 29 and 30, the offline map and printable maps. Releases need no separate yes any more (author, 23 Dec).
+  canon places (ADR 085). Step 6.2 is finished. 6.3: the offline map is done
+  (ADR 086). Next: printable maps (item 30). Releases need no separate yes any more (author, 23 Dec).
 - **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
 
 ## Prompt for the next chat
