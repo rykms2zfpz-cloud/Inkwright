@@ -116,12 +116,12 @@ function bonesFor(sheet, race) {
 
 /** What the author can ask Studio to show inside a character. */
 const LAYERS = ['channels', 'organs', 'bones'];
-/** Only the known layers that are switched on. @param {any} show @returns {Record<string, boolean>} */
-const wanted = show => Object.fromEntries(LAYERS.filter(k => show?.[k] === true).map(k => [k, true]));
+/** Only the known layers that are switched on, and a known mood. @param {any} show @returns {Record<string, any>} */
+const wanted = show => ({ ...Object.fromEntries(LAYERS.filter(k => show?.[k] === true).map(k => [k, true])), ...require('./moods.cjs').askedMood(show) });
 
 /**
  * Everything asked for, with a sentence for each layer this character doesn't have.
- * @param {any} sheet @param {any} race @param {any} lib @param {string[]} parts @param {Record<string, boolean>} show
+ * @param {any} sheet @param {any} race @param {any} lib @param {string[]} parts @param {Record<string, any>} show
  */
 function insideFor(sheet, race, lib, parts, show) {
   /** @type {Record<string, any>} */ const inside = {};
