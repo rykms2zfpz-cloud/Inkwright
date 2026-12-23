@@ -1428,6 +1428,14 @@ const api = {
     });
     job.setStage(`Saved ${job.result.file}`);
   }).snapshot(),
+  // a painted version of a picture from Studio, in the novel's style (ADR 119)
+  'images.repaint': (/** @type {string} */ file, /** @type {{ extra?: string, style?: string }} */ o = {}) => jobs.start('image', async job => {
+    const n = need();
+    const base = await comfyBase(m => job.setStage(m));
+    job.setStage('Painting the picture from Studio');
+    job.result = await require('./comfy/art.cjs').repaint(n, file, { ...imageOpts(n, o.style), extra: o.extra || '' }, { ...gpuDeps(job, base) });
+    job.setStage(`Saved ${job.result.file}`);
+  }).snapshot(),
   'images.cast': () => {
     const n = need();
     const art = require('./comfy/art.cjs');

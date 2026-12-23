@@ -612,6 +612,7 @@ ul.ctx-codex li { margin: 3px 0; }
 .art-card.ref { outline: 2px solid var(--accent); }
 .art-card img, .art-placeholder { display: block; width: 100%; aspect-ratio: 832 / 1216; object-fit: cover; background: var(--line); }
 .art-card figcaption { padding: 8px 10px; display: grid; gap: 4px; }
+.art-repaint { display: grid; gap: 6px; }
 
 /* Cover studio (M9) */
 .image-pair figure { margin: 0; }

@@ -51,6 +51,13 @@ moment has characters with a reference picture and **FLUX.2 [klein] 4B** is inst
 **Models for this style**), Inkwright gives it up to three reference pictures, so the people look the same in every
 scene. The picture note lists which references were used. Without that model the people are described only.
 
+## Painting a picture from Studio
+A picture that Inkwright took in Studio (Cast › **Pictures…**) has a button **Paint it…** in the Gallery. Say what the character wears, or leave it empty, and
+Inkwright paints the same person in the same pose in this novel's style: with horns, wings or scales, and dressed. It needs **FLUX.2 [klein] 4B**.
+The same rules as for portraits apply, and a painted version counts as an AI picture for Amazon KDP.
+
+Epic allows AI to use MetaHuman pictures since its licence of October 2026. Accept the new terms in the Epic Games Launcher first.
+
 ## The graphics card
 One big job at a time: before a picture is painted, your local writer model is unloaded from the graphics card, and
 ComfyUI is emptied afterwards, so writing and painting never fight over memory.

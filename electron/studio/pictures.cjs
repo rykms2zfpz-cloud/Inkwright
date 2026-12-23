@@ -4,6 +4,7 @@
 // paints them, so they don't count as AI pictures. Fails closed: only characters whose sheets say 18 or older.
 const fs = require('fs');
 const path = require('path');
+const { safeName } = require('../core/novel.cjs');
 
 const SHOTS = Object.freeze({ front: 'Front', side: 'Side', back: 'Back', face: 'Face', view: 'As it stands in Studio', turn: 'Once around (video)' });
 const ALONE = ['side', 'face', 'turn'];   // in a line-up people hide each other from the side, and there is no one face
@@ -41,9 +42,6 @@ function views(asked, people) {
   return out;
 }
 
-/** A name Windows accepts as a folder. @param {string} name */
-const folder = name => String(name).replace(/[<>:"/\\|?*\p{Cc}]/gu, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 80) || 'Character';
-
 /**
  * Takes the pictures and puts them into the novel.
  * @param {{ novel: any, sheets: any[], shots: any, temp: string, call: (fn: string, p: any, o?: any) => Promise<any>, freeName: (novel: any, dir: string, base: string) => string,
@@ -53,7 +51,7 @@ const folder = name => String(name).replace(/[<>:"/\\|?*\p{Cc}]/gu, ' ').replace
 async function take({ novel, sheets, shots, temp, call, freeName, wait = ms => new Promise(r => { setTimeout(r, ms); }), now = Date.now, onStep = () => {} }) {
   const why = refusal(sheets);
   if (why) throw new Error(why);
-  const list = views(shots, sheets.length), alone = sheets.length === 1, dir = alone ? `Art/Characters/${folder(sheets[0].name)}` : 'Art/Cast';
+  const list = views(shots, sheets.length), alone = sheets.length === 1, dir = alone ? `Art/Characters/${safeName(sheets[0].name)}` : 'Art/Cast';
   fs.mkdirSync(temp, { recursive: true });
   let turn = 0;
   try {
@@ -113,7 +111,7 @@ function frame(temp, i) {
 function saveTurn({ novel, name, bytes, seconds, now = Date.now }) {
   const b = bytes instanceof Uint8Array ? Buffer.from(bytes) : null;
   if (!b || b.length < 1000 || b.length > 200e6 || b.toString('latin1', 4, 8) !== 'ftyp') throw new Error('That is not a video.');
-  const base = `Art/Clips/${folder(name)} turntable`;
+  const base = `Art/Clips/${safeName(name)} turntable`;
   let file = `${base}.mp4`;
   for (let i = 2; novel.exists(file); i++) file = `${base} (${i}).mp4`;
   novel.writeRaw(file, b);

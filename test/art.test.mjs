@@ -263,6 +263,33 @@ test('a moment with a reference picture uploads it and notes it; without a refer
   assert.deepEqual(fake.calls.uploads, []);
 });
 
+test('a picture from Studio is painted again with clothes on, only by a model that reads pictures (ADR 119)', async () => {
+  fake = await fakeComfy({ models: { ...KLEIN, checkpoints: ['juggernautXL_ragnarok.safetensors'] }, nodes: KLEIN_NODES });
+  const novel = storyFixture(), queue = createQueue({ unloadOllama: async () => [], comfyBase: () => fake.base }), dir = 'Art/Characters/Mara Venn';
+  const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex');
+  const put = (file, side) => { novel.writeRaw(file, png); novel.writeRaw(file.replace('.png', '.json'), JSON.stringify(side)); return file; };
+  const file = put(`${dir}/Studio side.png`, { version: 1, kind: 'studio', character: 'Mara Venn', shot: 'side' });
+  const r = await art.repaint(novel, file, { style: 'painterly', extra: 'A dark leather coat.' }, { base: fake.base, queue, seed: () => 3 });
+  assert.equal(r.sidecar.modelId, 'flux2-klein-4b');   // a model is named: this one counts as an AI picture
+  assert.deepEqual([r.sidecar.kind, r.sidecar.character, r.sidecar.from, r.sidecar.references[0].file], ['portrait', 'Mara Venn', file, file]);
+  assert.match(r.sidecar.prompt, /from the side.*Fully dressed in A dark leather coat, .*reference picture\.$/);
+  assert.ok(!/Mara/.test(JSON.stringify(fake.calls.prompts[0].prompt)));
+  assert.ok(r.file.startsWith(`${dir}/`));
+
+  const deps = { base: fake.base, queue }, sent = fake.calls.prompts.length;
+  await assert.rejects(art.repaint(novel, file, { extra: 'nothing, naked' }, deps), /safe-for-work/);
+  await assert.rejects(art.repaint(novel, r.file, {}, deps), /Only a picture from Studio/);
+  await assert.rejects(art.repaint(novel, 'Art/Characters/../x/a.png', {}, deps), /Only a picture in/);
+  const line = put('Art/Characters/x/line.png', { version: 1, kind: 'studio', character: '', shot: 'front' });
+  await assert.rejects(art.repaint(novel, line, {}, deps), /one character/);
+  assert.equal(fake.calls.prompts.length, sent);
+  await fake.close();
+
+  fake = await fakeComfy({ models: { checkpoints: ['juggernautXL_ragnarok.safetensors'] } });
+  await assert.rejects(art.repaint(novel, file, {}, { base: fake.base, queue }), /FLUX\.2 \[klein\]/);
+  assert.deepEqual(fake.calls.prompts, []);
+});
+
 // ---------- M9 (HANDOFF 6.1): cover art is a picture without any text; Inkwright sets the type ----------
 test('a cover prompt asks for no text and leaves room for the title; named people are described, minors refused', () => {
   const novel = novelFixture();

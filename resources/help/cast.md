@@ -83,7 +83,7 @@ Next to **Show in Studio** you can pick what the character does: stand still, br
 - **Once around (video)** films one character from all sides: six seconds, saved in `Art/Clips` and shown on the Images page under **Clips**. Studio needs about a minute for it. A movement you picked goes on in the video.
 - Only characters aged 18 or older, with the age on the sheet. In a line-up everybody has to be.
 - No AI paints these pictures, so they don't count as AI pictures for Amazon KDP.
-- **Use as reference** on the Images page lets the painting AI see such a picture. Epic allows that since its licence of October 2026: accept the new terms in the Epic Games Launcher first.
+- **Paint it…** on the Images page paints such a picture in your novel's style, with clothes on. **Use as reference** there lets the AI see it for story moments, too. Epic allows that since its licence of October 2026: accept the new terms in the Epic Games Launcher first.
 
 ## Inside a character in Studio
 **Mana channels**, **Organs** and **Bones** can each be ticked, alone or together. The first time you show bones or organs, Studio needs Blender for about a minute to make them.
