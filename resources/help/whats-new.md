@@ -7,6 +7,8 @@
 - **Characters that move** (Studio): pick **Breathing**, **Walking** or a mood such as **Angry** next to **Show in Studio**. Horns, tails and hair move along. Only for characters aged 18 or older.
 - **The cast side by side** (Studio): press **Line-up…** on the Cast page, tick two to six characters, and see them next to each other at their true sizes.
 - **Look back at earlier brainstorms** (Plan), **delete a series preset** (Cover studio), and **summarize one chapter again** (Roadmap › Story so far…).
+- **Fixed:** planning with a local model often stopped without a next question and forgot your answer. Now every answer is saved, and the next question follows.
+- **Fixed:** the Images page did not know the characters from your Cast page. They can have portraits now (adults only, as always).
 - **Fixed:** "+ New note" and "Your own instruction…" on the Write page did nothing. Both ask in a window now.
 - **Fixed:** Esc closes every window now.
 - **Fixed:** every time you sent a character to Studio, the one before stayed on the stage behind it.

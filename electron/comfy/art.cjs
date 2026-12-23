@@ -134,7 +134,7 @@ function refusal(text) {
  */
 function portraitPrompt(novel, name, { style = 'painterly', promptStyle = 'natural', extra = '' } = {}) {
   const c = minorGate.bibleFrom(novel).find(b => b.name.toLowerCase() === String(name).toLowerCase() || b.aliases.some(a => a.toLowerCase() === String(name).toLowerCase()));
-  if (!c) return { ok: false, message: `“${name}” is not in the Story Bible. Add them with an age and a look first.` };
+  if (!c) return { ok: false, message: `“${name}” is not in the Story Bible or on the Cast page. Add them with an age and a look first.` };
   const age = minorGate.parseAge(c.age);
   if (age == null) return { ok: false, message: `${c.name} needs an age in the Story Bible written as a plain number (for example “30”). Inkwright only makes images of adults.` };
   if (age < 18) return { ok: false, message: `${c.name} is under 18 in the Story Bible. Inkwright only makes images of characters aged 18 or more.` };

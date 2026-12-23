@@ -199,6 +199,18 @@ test('bibleFrom reads planning characters, supporting cast and roadmap aliases',
   assert.deepEqual(bible.find(b => b.name === 'Quill').aliases, ['Q']);
 });
 
+test('bibleFrom knows the Cast page too, and the lower age counts', () => {
+  const novel = createNovel(fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-gate-')));
+  const sheet = (id, name, age, description = '') => novel.store(`inkwright/cast/${id}.json`, { schemaVersion: 1, id, name, age, aliases: id === 'ada' ? ['Red'] : [], sex: 'female', role: '', ancestry: [{ race: 'human', share: 1 }], look: { description }, traits: [], handicaps: [], relations: [], notes: '' });
+  novel.store('setup.json', { lists: { characters: [{ name: 'Mara', fields: { age: '29', look: 'tall' } }, { name: 'Tam', fields: { age: 'teenager' } }, { name: 'Ivo', fields: {} }] } });
+  sheet('ada', 'Ada', 30, 'short red hair'); sheet('mara', 'Mara', 16); sheet('tam', 'Tam', 25); sheet('ivo', 'Ivo', 41, 'grey beard');
+  const by = Object.fromEntries(gate.bibleFrom(novel).map(b => [b.name, b]));
+  assert.deepEqual([by.Ada.age, by.Ada.appearance, by.Ada.aliases], ['30', 'short red hair', ['Red']]);
+  assert.deepEqual([by.Mara.age, by.Mara.appearance], ['16', 'tall']);      // the plan says 29, the sheet 16
+  assert.equal(by.Tam.age, 'teenager');                                      // words are no number: still refused
+  assert.deepEqual([by.Ivo.age, by.Ivo.appearance], ['41', 'grey beard']);
+});
+
 // ---------- export: the gate runs again for every chapter marked explicit ----------
 const guardMod = require('../electron/ai/guard.cjs');
 function exportNovel() {
