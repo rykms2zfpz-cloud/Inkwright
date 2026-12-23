@@ -9,6 +9,7 @@ import { stateColour } from '../regionMap.js';
 export default function Peoples({ node, stamp, change, notify, onMap }) {
   const [r, setR] = useState(/** @type {any} */ (null));
   const [sel, setSel] = useState(-1);
+  const [mine, setMine] = useState(/** @type {number[]} */ ([]));   // added to the story just now
   useEffect(() => { let here = true; call('world.people', node.id).then(x => { if (here) setR(x); }).catch(e => notify(e.message, 'error')); return () => { here = false; }; }, [node.id, stamp]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!r) return <p className="muted">Working out who lives here…</p>;
   if (r.why) return <p className="muted">{r.why}</p>;
@@ -42,6 +43,7 @@ export default function Peoples({ node, stamp, change, notify, onMap }) {
             <label>Kind<select value={s.type} onChange={e => edit({ [`state.${sel}.type`]: e.target.value })}>{!kind(s.type) && <option value={s.type}>{s.type}</option>}{r.polities.map((/** @type {any} */ p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label></div>
           <p className="small">{kind(s.type)?.description} {kind(s.type) ? `Titles: ${kind(s.type).titles.join(', ')}. What strains it: ${kind(s.type).tensions.join(', ')}.` : ''}</p>
           {planet && <p className="small">Mostly {r.chosen[s.race - 1].name.toLowerCase()}, about {s.population.toLocaleString('en')} people. Towns: {towns.slice(0, 6).map((/** @type {any} */ t) => `${t.name}${t.capital ? ' (capital)' : ''}`).join(', ')}{towns.length > 6 ? ` and ${towns.length - 6} more` : ''}.{towns[0]?.orgs.length > 0 && ` In the capital: ${towns[0].orgs.map((/** @type {string} */ o) => r.organizations[o]).join(', ')}.`}</p>}
+          <p className="small">{[...(r.inStory || []), ...mine].includes(sel) ? <span className="muted">In your story. Change it on the Story graph page.</span> : <button className="small" onClick={() => call('factions.adopt', node.id, sel).then(() => { setMine(m => [...m, sel]); notify(`${s.name} is in your story now. Find it on the Story graph page.`); }).catch(e => notify(e.message, 'error'))}>Add to the story</button>}</p>
           {near.length > 0 && <div><b className="small">To its neighbours, {s.name} is</b><ul className="relations">{near.map((/** @type {any} */ x) => {
             const other = x.a === sel ? x.b : x.a, turn = (/** @type {string} */ t) => (x.a === sel ? t : ({ vassal: 'overlord', overlord: 'vassal' })[t] || t);
             return <li key={other}><label className="row small"><span className="grow">{states[other].name}</span><select aria-label={`${s.name} and ${states[other].name}`} value={turn(x.type)} onChange={e => edit({ [`relation.${x.a}.${x.b}`]: turn(e.target.value) })}>{r.relations.map((/** @type {any} */ k) => <option key={k.id} value={k.id}>{k.name}</option>)}</select></label></li>; })}</ul></div>}

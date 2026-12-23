@@ -619,6 +619,23 @@ const CharacterSheet = z.looseObject({
   updatedAt: z.string().optional(),
 });
 
+/** The factions of the story, in one file (ADR 083). */
+const FromTo = { fromChapter: z.number().int().positive().optional(), untilChapter: z.number().int().positive().optional() };
+const Factions = z.looseObject({
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  factions: z.array(z.looseObject({
+    id: Id,
+    name: Text,
+    kind: z.string().default(''),        // a polity or an organisation of population.json
+    place: Id.optional(),                // a place of the universe
+    state: z.looseObject({ place: Id, n: z.number().int().min(0) }).optional(),   // the generated state it began as
+    seat: z.string().default(''),
+    notes: z.string().default(''),
+    members: z.array(z.looseObject({ who: Id, role: z.string().default(''), ...FromTo })).default([]),   // character sheets
+    relations: z.array(z.looseObject({ to: Id, type: Id, strength: z.number().min(-5).max(5).default(0), ...FromTo })).default([]),
+  })).default([]),
+});
+
 const WorldNode = z.looseObject({
   schemaVersion: z.literal(SCHEMA_VERSION),
   id: Id,
@@ -861,6 +878,6 @@ module.exports = {
   StatsFile, TraitsFile, PartsFile, AnatomyFile, RacesFile, PowerSystemsFile, SkillsFile, LawsFile,
   CosmologiesFile, SpaceFile, PopulationFile, HooksFile, OutfitsFile,
   Trait, Race, Overlay, RacePart, Organ, ManaLayout, PowerSystem, Skill, Law, Cosmology, Biome, SettlementTier,
-  Polity, Organization, Hook, Outfit, CharacterSheet, WorldNode, Ancestry, SkillState,
+  Polity, Organization, Hook, Outfit, CharacterSheet, WorldNode, Factions, Ancestry, SkillState,
   TEMPLATE_KINDS, PsychItem, PsychologyFile, PSYCH_KINDS, PsychProfile, PsychRule, PsychRulesFile, PsychPreset, PsychPresetsFile,
 };

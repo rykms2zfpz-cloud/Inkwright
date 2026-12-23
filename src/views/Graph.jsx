@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { forceSimulation, forceLink, forceManyBody, forceCenter, forceCollide, forceX, forceY } from 'd3-force';
 import { call } from '../api.js';
+import { during, linksAt, mood } from '../relationships.js';
+import FactionForm from '../components/FactionForm.jsx';
 
 // Story graph (ADR 031): every chapter, character, place, item, piece of lore, event and thread, and how they connect,
 // drawn like Obsidian's graph view. The same graph can be saved as Obsidian notes in the "Story Notes" folder.
 export const KINDS = [
-  ['chapter', 'Chapters'], ['character', 'Characters'], ['place', 'Places'], ['event', 'Events'], ['thread', 'Threads'], ['item', 'Items'], ['lore', 'Lore'],
+  ['chapter', 'Chapters'], ['character', 'Characters'], ['faction', 'Factions'], ['place', 'Places'], ['event', 'Events'], ['thread', 'Threads'], ['item', 'Items'], ['lore', 'Lore'],
 ];
-const KIND_ONE = { chapter: 'Chapter', character: 'Character', place: 'Place', event: 'Event', thread: 'Thread', item: 'Item', lore: 'Lore' };
+const KIND_ONE = { chapter: 'Chapter', character: 'Character', faction: 'Faction', place: 'Place', event: 'Event', thread: 'Thread', item: 'Item', lore: 'Lore' };
 const LINK_WORDS = { involves: 'involves', at: 'takes place at', plants: 'plants', paysOff: 'pays off', causes: 'leads to', before: 'comes before', in: 'is in', mentions: 'mentions' };
+/** The lines between characters and factions (ADR 083). */
+const TIES = ['relation', 'member'];
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export default function Graph({ ctx }) {
@@ -16,11 +20,14 @@ export default function Graph({ ctx }) {
   const [data, setData] = useState(null);
   const [hidden, setHidden] = useState(() => new Set());
   const [query, setQuery] = useState('');
+  const [ties, setTies] = useState(false);   // only characters, factions and how they stand with each other
+  const [chapter, setChapter] = useState(0);   // relationships as they are in this chapter; 0 is all of them
   const [sel, setSel] = useState(null);
   const [hover, setHover] = useState(null);
   const [view, setViewBox] = useState({ x: 0, y: 0, k: 1 });
   const [pos, setPos] = useState(() => new Map());   // id → { x, y }, a fresh map every frame
   const [size, setSize] = useState({ w: 800, h: 600 });
+  const [fresh, setFresh] = useState('');   // the name of a new faction
   const svg = useRef(null);
   const sim = useRef(null);
   const drag = useRef(null);
@@ -41,13 +48,15 @@ export default function Graph({ ctx }) {
   // the shown kinds, each point with its number of connections
   const g = useMemo(() => {
     if (!data) return null;
-    const keep = data.nodes.filter(n => !hidden.has(n.kind));
+    const now = linksAt(data.links, chapter).filter(l => !ties || TIES.includes(l.kind));
+    const tied = new Set(now.flatMap(l => [l.from, l.to]));
+    const keep = data.nodes.filter(n => (ties ? n.kind === 'faction' || (n.kind === 'character' && tied.has(n.id)) : !hidden.has(n.kind)));
     const ids = new Set(keep.map(n => n.id));
-    const links = data.links.filter(l => ids.has(l.from) && ids.has(l.to));
+    const links = now.filter(l => ids.has(l.from) && ids.has(l.to));
     const degree = new Map();
     for (const l of links) { degree.set(l.from, (degree.get(l.from) || 0) + 1); degree.set(l.to, (degree.get(l.to) || 0) + 1); }
     return { nodes: keep.map(n => ({ ...n, degree: degree.get(n.id) || 0 })), links };
-  }, [data, hidden]);
+  }, [data, hidden, ties, chapter]);
 
   // The layout runs on its own copies (d3 moves them); React gets a snapshot of the positions each frame.
   useEffect(() => {
@@ -57,7 +66,7 @@ export default function Graph({ ctx }) {
     const links = g.links.map(l => ({ source: l.from, target: l.to, kind: l.kind, weight: l.weight }));
     sim.current?.stop();
     const s = forceSimulation(nodes)
-      .force('link', forceLink(links).id(n => n.id).distance(l => (l.kind === 'mentions' ? 70 : 50)).strength(l => (l.kind === 'mentions' ? Math.min(0.6, 0.1 + 0.05 * l.weight) : 0.5)))
+      .force('link', forceLink(links).id(n => n.id).distance(l => (l.kind === 'mentions' ? 70 : ties ? 110 : 50)).strength(l => (l.kind === 'mentions' ? Math.min(0.6, 0.1 + 0.05 * l.weight) : 0.5)))
       .force('charge', forceManyBody().strength(-160))
       .force('center', forceCenter(0, 0))
       .force('x', forceX(0).strength(0.04)).force('y', forceY(0).strength(0.04))
@@ -69,7 +78,7 @@ export default function Graph({ ctx }) {
     s.on('end', () => { if (!touched.current) setViewBox(fit(nodes, sizeRef.current)); });
     if (reduced()) { s.stop(); s.tick(300); requestAnimationFrame(() => { post(); setViewBox(fit(nodes, sizeRef.current)); }); }
     return () => s.stop();
-  }, [g]);
+  }, [g, ties]);
 
   const near = useMemo(() => {
     const focus = hover || sel;
@@ -111,20 +120,25 @@ export default function Graph({ ctx }) {
   const save = keep => call('graph.export', keep).then(r => { notify(`Saved ${r.notes} notes in the “${r.folder}” folder${r.removed ? `, removed ${r.removed} that are no longer in the story` : ''}.`, 'info'); load(); }).catch(e => notify(e.message, 'error'));
   const counts = Object.fromEntries(KINDS.map(([k]) => [k, data.nodes.filter(n => n.kind === k).length]));
   const s = sel && data.nodes.find(n => n.id === sel);
+  const dated = Math.max(0, ...data.links.map(l => Math.max(l.fromChapter || 0, l.untilChapter || 0))), last = dated ? Math.max(counts.chapter, dated) : 0;
+  const faction = s?.kind === 'faction' && data.people.factions.find(f => f.name.toLowerCase() === s.title.toLowerCase());
+  const addFaction = () => { const name = fresh.trim(); if (name) call('factions.add', name).then(() => call('graph.state')).then(d => { setData(d); setFresh(''); setSel(d.nodes.find(n => n.kind === 'faction' && n.title.toLowerCase() === name.toLowerCase())?.id || null); }).catch(e => notify(e.message, 'error')); };
   const showLabel = n => view.k > 3 || n.degree >= 6 || n.id === sel || n.id === hover || near?.has(n.id) || matches.includes(n.id);
 
   return (
     <div className="view graph-view">
       <div className="graph-head row wrap">
         <h2>Story graph</h2>
-        <span className="small muted">{data.nodes.length} entries · {data.links.length} connections</span>
+        <span className="small muted">{g.nodes.length} entries · {g.links.length} connections</span>
         <span className="grow" />
         <button onClick={() => { touched.current = false; setViewBox(fit([...pos.values()], size)); }} title="Show the whole map">Fit</button>
         <input type="search" className="graph-search" placeholder="Find a name…" aria-label="Find in the story graph" value={query} onChange={e => setQuery(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && matches[0]) center(matches[0].id); }} />
       </div>
       <div className="graph-kinds row wrap" role="group" aria-label="Show in the graph">
-        {KINDS.filter(([k]) => counts[k]).map(([k, label]) => (
+        <button className={`chip graph-ties${ties ? ' on' : ''}`} aria-pressed={ties} title="Only characters and factions, and how they stand with each other" onClick={() => { touched.current = false; setTies(!ties); }}>Relationships only</button>
+        {last > 0 && <label className="row small graph-when">Relationships in chapter <input type="range" min={0} max={last} value={chapter} aria-valuetext={chapter ? `chapter ${chapter}` : 'all chapters'} onChange={e => setChapter(Number(e.target.value))} /> <span className="graph-now">{chapter || 'all'}</span></label>}
+        {!ties && KINDS.filter(([k]) => counts[k]).map(([k, label]) => (
           <button key={k} className={`chip kind-${k}${hidden.has(k) ? '' : ' on'}`} aria-pressed={!hidden.has(k)} onClick={() => toggle(k)}><i aria-hidden="true" />{label} {counts[k]}</button>
         ))}
       </div>
@@ -137,7 +151,7 @@ export default function Graph({ ctx }) {
                 const a = pos.get(l.from), b = pos.get(l.to);
                 if (a?.x == null || b?.x == null) return null;
                 const lit = near && near.has(l.from) && near.has(l.to) && (l.from === (hover || sel) || l.to === (hover || sel));
-                return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={`edge ${l.kind}${lit ? ' lit' : near ? ' dim' : ''}`} strokeWidth={l.kind === 'mentions' ? Math.min(3, 0.6 + l.weight / 8) : 1.2} />;
+                return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={`edge ${l.kind}${TIES.includes(l.kind) ? ` ${mood(l.type)}` : ''}${lit ? ' lit' : near ? ' dim' : ''}`} strokeWidth={l.kind === 'mentions' ? Math.min(3, 0.6 + l.weight / 8) : TIES.includes(l.kind) ? 2 : 1.2} />;
               })}
               {g.nodes.map(n => pos.get(n.id)?.x != null && (
                 <g key={n.id} transform={`translate(${pos.get(n.id).x} ${pos.get(n.id).y})`} className={`node kind-${n.kind}${n.id === sel ? ' sel' : ''}${near && !near.has(n.id) ? ' dim' : ''}${matches.includes(n.id) ? ' hit' : ''}`}
@@ -149,9 +163,11 @@ export default function Graph({ ctx }) {
             </g>
           </svg>}
         <aside className="graph-side" aria-label="Details">
-          {s ? <Details n={s} data={data} onPick={center} onOpen={p => { setOpenFile(p); setView('write'); }} />
+          {data.people.problem && <p className="warn">Your factions can’t be read and were left alone. Is the file from a newer version of Inkwright?</p>}
+          {s ? <><Details n={s} data={data} onPick={center} onOpen={p => { setOpenFile(p); setView('write'); }} />{faction && <FactionForm key={faction.id} faction={faction} people={data.people} notify={notify} onSaved={load} onRemoved={() => { setSel(null); load(); }} />}</>
             : <div>
               <p className="small muted">Click a point to see it here. Drag to move, scroll to zoom. Chapters are squares; the thicker a line, the more often a chapter mentions a name.</p>
+              <form className="row" onSubmit={e => { e.preventDefault(); addFaction(); }}><input className="grow" aria-label="Name of a new faction" placeholder="A realm, guild or clan…" value={fresh} onChange={e => setFresh(e.target.value)} /><button className="small" disabled={!fresh.trim()}>Add a faction</button></form>
               <h3>All entries</h3>
               <ul className="graph-list">
                 {(q ? data.nodes.filter(n => matches.includes(n.id)) : data.nodes).slice(0, 400).map(n => <li key={n.id}><button className="link" onClick={() => center(n.id)}><i className={`dot kind-${n.kind}`} aria-hidden="true" />{n.title} <span className="small muted">· {KIND_ONE[n.kind]}</span></button></li>)}
@@ -204,7 +220,8 @@ function Details({ n, data, onPick, onOpen }) {
         {links.map((l, i) => {
           const other = by.get(l.from === n.id ? l.to : l.from);
           if (!other) return null;
-          const word = LINK_WORDS[l.kind] || l.kind;
+          const out = l.from === n.id, word = LINK_WORDS[l.kind] || l.kind;
+          if (TIES.includes(l.kind)) return <li key={i}><button className="link" onClick={() => onPick(other.id)}>{l.kind === 'member' && !out ? <><b>{other.title}</b>: {l.word === 'member of' ? 'member' : l.word}</> : <>{out ? l.word : l.back || l.word}{l.kind === 'member' && l.word === 'member of' ? ' ' : ': '}<b>{other.title}</b></>}{during(l) ? ` (${during(l)})` : ''}</button></li>;
           return <li key={i}><button className="link" onClick={() => onPick(other.id)}>
             {l.from === n.id ? <>{word} <b>{other.title}</b></> : <><b>{other.title}</b> {word} this</>}{l.kind === 'mentions' ? ` (${l.weight}×)` : ''}
           </button></li>;

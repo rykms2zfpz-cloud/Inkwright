@@ -7,9 +7,9 @@ import { launch, tempNovel } from './app.mjs';
 import { azgaarMap } from '../azgaarFixture.mjs';
 
 const AXE = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
-const axe = async page => {
+const axe = async (page, root = '.world') => {
   await page.evaluate(AXE);
-  const r = await page.evaluate(() => /** @type {any} */ (window).axe.run('.world', { runOnly: ['wcag2a', 'wcag2aa'] }));
+  const r = await page.evaluate(on => /** @type {any} */ (window).axe.run(on, { runOnly: ['wcag2a', 'wcag2aa'] }), root);
   expect(r.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(', ')}`)).toEqual([]);
 };
 
@@ -260,5 +260,51 @@ test('peoples: pick them, rename a state, change a relation, see states on the g
     await expect(view.getByRole('heading', { name: /^Realms/ })).toBeVisible();
     await view.getByRole('tab', { name: 'Orbits' }).click();
     await expect(view.locator('.orbits').first()).toContainText('High elf');
+  } finally { await app.close(); }
+});
+
+test('factions and relationships on the story graph: a state joins the story, a guild gets a member, the slider shows a chapter (ADR 083)', async () => {
+  const dir = tempNovel(), { app, page } = await launch({ novel: dir, width: 1600, height: 1100 });
+  try {
+    const nav = page.locator('.nav'), view = page.locator('.world'), graph = page.locator('.graph-view');
+    await page.evaluate(async () => {
+      const { invoke } = /** @type {any} */ (window).inkwright, { value } = await invoke('world.start', [{ cosmology: 'single-world', preset: 'classic-high-fantasy', world: 'Saltmere' }]);
+      await invoke('world.save', [{ ...value.nodes.find((/** @type {any} */ n) => n.name === 'Saltmere'), seed: 3, edits: [{ path: 'races', value: ['human', 'orc'] }, { path: 'state.0.name', value: 'Velmora' }] }]);
+      const base = { schemaVersion: 1, aliases: [], sex: 'other', role: '', ancestry: [{ race: 'human', share: 1 }] };
+      await invoke('cast.save', [{ ...base, id: 'ada', name: 'Ada Reed', relations: [] }]);
+      await invoke('cast.save', [{ ...base, id: 'bran', name: 'Bran Holt', relations: [{ to: 'ada', type: 'friend', strength: 2 }, { to: 'ada', type: 'enemy', strength: -2, fromChapter: 3 }] }]);
+    });
+    await nav.getByRole('button', { name: 'Universe', exact: true }).click();
+    await view.getByRole('button', { name: 'Saltmere', exact: true }).click();
+    await view.getByRole('tab', { name: 'Peoples' }).click();
+    await view.getByRole('button', { name: 'Velmora', exact: true }).click();
+    await view.getByRole('button', { name: 'Add to the story' }).click();
+    await expect(view.getByText('In your story.')).toBeVisible();
+
+    await nav.getByRole('button', { name: 'Story graph', exact: true }).click();
+    await graph.getByLabel('Name of a new faction').fill('Tide Guild');
+    await graph.getByRole('button', { name: 'Add a faction' }).click();
+    const form = graph.locator('.faction-form');
+    await form.getByLabel('Kind').selectOption({ label: 'Thieves\' guild' });
+    await form.getByLabel('Add a member').selectOption({ label: 'Ada Reed' });
+    await form.getByLabel('Ada Reed: role').fill('spy');
+    await form.getByLabel('Add a relation').selectOption({ label: 'Velmora' });
+    await form.getByLabel('Relation to Velmora', { exact: true }).selectOption('at-war');
+    await expect(graph.locator('.graph-details')).toContainText('at war: Velmora');
+    await expect(graph.locator('.graph-details')).toContainText('Ada Reed: spy');
+    await graph.getByRole('button', { name: 'Relationships only' }).click();
+    await expect(graph.locator('.edge.cold')).toHaveCount(2);
+    await expect(graph.locator('.edge.warm')).toHaveCount(2);
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: 'test-results/graph-relationships.png' });
+    await axe(page, '.graph-view');
+    await graph.getByLabel('Relationships in chapter').fill('1');
+    await expect(graph.locator('.edge.cold')).toHaveCount(1);   // Ada and Bran are still friends
+    await graph.getByLabel('Relationships in chapter').fill('3');
+    await expect(graph.locator('.edge.warm')).toHaveCount(1);
+    page.once('dialog', d => d.accept());
+    await form.getByRole('button', { name: 'Remove this faction' }).click();
+    await expect(form).toHaveCount(0);
+    await expect(graph.locator('.edge')).toHaveCount(1);
   } finally { await app.close(); }
 });

@@ -1,5 +1,8 @@
 # What's new
 
+## 1.10.0
+- **Relationships and factions** (Story graph): add the realms, guilds and clans of your story, say who belongs to them and how they stand with each other, and from which chapter on. **Relationships only** shows just people and factions, and a slider shows how things stand in a chapter. States of your planets can join with one click. Factions also go into the Story Bible with **Export to Story Bible**.
+
 ## 1.9.0
 - **Universe** (new, in the menu): build the world of your story as a tree of places, from the whole universe down to a single tower. Start from one of 10 kinds of universe and 8 sets of laws. Laws such as gravity, magic or what happens after death come down the tree, and any place can have its own. A picture shows the planes and the ways between them.
 - **Planets from a seed**: every planet gets continents, mountains, climate, rivers and landscapes that fit its type and laws. Change water, plates, warmth and rain with sliders, and click the map to see what is where.

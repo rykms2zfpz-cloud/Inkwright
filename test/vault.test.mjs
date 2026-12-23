@@ -93,3 +93,56 @@ test('a file with a note’s name that Inkwright didn’t make is never overwrit
   vault.exportNotes(novel);
   assert.equal(novel.read('Story Notes/Characters/Mara Venn.md'), 'Mine, not Inkwright’s.');
 });
+
+// ADR 083: people, factions and how they stand with each other
+const F = require('../electron/world/factions.cjs');
+const sheets = require('../electron/builders/sheets.cjs');
+const lib = require('../electron/builders/templates.cjs').loadAll();
+const { linksAt, mood, during } = await import('../src/relationships.js');
+const sheet = (novel, id, name, relations = [], more = {}) => sheets.save(novel, { schemaVersion: 1, id, name, aliases: [], sex: 'other', role: 'Keeper', ancestry: [{ race: 'human', share: 1 }], relations, ...more }, lib);
+
+test('people and factions join the graph once, with dated relationships that read well from both ends', () => {
+  const novel = story();
+  sheet(novel, 'mara', 'Mara', [{ to: 'tomas', type: 'friend', strength: 2 }, { to: 'tomas', type: 'enemy', strength: -3, fromChapter: 3 }]);   // "Mara" is an alias of Mara Venn
+  sheet(novel, 'tomas', 'Tomas', [{ to: 'mara', type: 'mentor', strength: 1 }]);
+  const guild = F.add(novel, { name: 'Tide Guild', kind: 'thieves-guild' }), crown = F.add(novel, { name: 'The Old Tide', kind: 'theocracy' });   // a lore entry of the codex
+  F.save(novel, { ...F.list(novel)[0], notes: 'Smugglers.', members: [{ who: 'tomas', role: 'captain', fromChapter: 2, untilChapter: 5 }], relations: [{ to: crown, type: 'vassal' }] });
+  const g = vault.graph(novel), one = t => { const n = g.nodes.filter(x => x.title === t); assert.equal(n.length, 1, t); return n[0]; };
+  const mara = one('Mara Venn'), tomas = one('Tomas');
+  assert.deepEqual([one('The Old Tide').kind, one('The Old Tide').summary, one('Tide Guild').summary], ['faction', 'A legend.', 'Smugglers.']);
+  const ties = g.links.filter(l => ['relation', 'member'].includes(l.kind)), between = c => linksAt(ties, c).filter(l => l.from === mara.id && l.to === tomas.id).map(l => l.type);
+  assert.deepEqual([between(0), between(2), between(3), between(9)], [['friend', 'enemy'], ['friend'], ['enemy'], ['enemy']]);
+  const inGuild = c => linksAt(ties, c).some(l => l.kind === 'member');
+  assert.deepEqual([1, 2, 5, 6].map(inGuild), [false, true, true, false]);
+  assert.deepEqual([mood('friend'), mood('at-war'), mood('neutral'), during({ fromChapter: 2, untilChapter: 5 })], ['warm', 'cold', 'plain', 'chapters 2 to 5']);
+
+  vault.exportNotes(novel);
+  assert.match(novel.read('Story Notes/Factions/Tide Guild.md'), /- vassal: \[\[Story Notes\/Factions\/The Old Tide\|The Old Tide\]\]\n/);
+  assert.match(novel.read('Story Notes/Factions/The Old Tide.md'), /- overlord: \[\[Story Notes\/Factions\/Tide Guild/);
+  assert.match(novel.read('Story Notes/Characters/Tomas.md'), /- captain: \[\[.*Tide Guild\]\] \(chapters 2 to 5\)/);
+  assert.match(novel.read('Story Notes/Characters/Mara Venn.md'), /- student: \[\[.*Tomas\]\]/);
+
+  F.remove(novel, crown);
+  assert.deepEqual([F.list(novel).length, F.list(novel)[0].relations, F.list(novel)[0].id], [1, [], guild]);
+});
+
+test('factions: no two with one name, a file from a newer version is left alone, and they reach the Story Bible', () => {
+  const novel = story(), bible = require('../electron/builders/storyBible.cjs');
+  sheet(novel, 'mara', 'Mara Venn');
+  F.add(novel, { name: 'Tide Guild', kind: 'thieves-guild', seat: 'Harbour', members: [{ who: 'mara', role: 'spy', fromChapter: 4 }, { who: 'gone', role: '' }] });
+  assert.throws(() => F.add(novel, { name: 'tide guild' }), /already a faction/);
+  const b = bible.render(novel, lib).blocks.find(x => x.key === 'faction:tide-guild');
+  assert.deepEqual([b.section, b.lines.slice(1)], [7, ['- **Seat:** Harbour', '- **Members:** Mara Venn (spy, from chapter 4)']]);
+  novel.store(F.FILE, { schemaVersion: 99, factions: 'new' });
+  assert.deepEqual([F.read(novel).problem, vault.graph(novel).nodes.some(n => n.kind === 'faction')], [true, false]);
+  assert.throws(() => F.add(novel, { name: 'Other' }), /can’t be read/);
+  assert.equal(novel.load(F.FILE, null).schemaVersion, 99);
+});
+
+test('a generated state joins the story with its relations to the states that are in it', () => {
+  const novel = story(), view = { people: { states: [{ name: 'Velmora', type: 'theocracy', capital: 0 }, { name: 'Orm', type: 'tribal-confederation', capital: 1 }], towns: [{ name: 'Aldgate' }, { name: 'Ormhold' }], relations: [{ a: 0, b: 1, type: 'overlord' }] } };
+  F.adopt(novel, view, 'saltmere', 0); F.adopt(novel, view, 'saltmere', 1);
+  const [a, b] = F.list(novel);
+  assert.deepEqual([a.seat, a.kind, a.relations, b.relations[0].to, b.relations[0].type], ['Aldgate', 'theocracy', [], a.id, 'vassal']);
+  assert.throws(() => F.adopt(novel, view, 'saltmere', 1), /in the story already/);
+});
