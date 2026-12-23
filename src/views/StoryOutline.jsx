@@ -75,6 +75,7 @@ export default function StoryOutline({ ctx }) {
         <label>Chapters in the whole book<input type="number" min={next} max={5000} value={total} onChange={e => setTotal(e.target.value)} aria-label="Chapters in the whole book" style={{ width: 90 }} /></label>
         <label>Who works it out
           <select value={by} onChange={e => setBy(e.target.value)} aria-label="Who works out the outline">
+            {!ai?.claude?.loggedIn && !models.length && <option value="">No AI set up yet (Settings)</option>}
             <option value="claude" disabled={!ai?.claude?.loggedIn}>Claude{ai?.claude?.loggedIn ? '' : ' (sign in first)'}</option>
             {models.map(m => <option key={m} value={m}>{m} (on this PC)</option>)}
           </select>

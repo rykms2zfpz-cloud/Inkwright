@@ -14,7 +14,7 @@ On any question, **Brainstorm 8 ideas** asks Claude and your local model for fou
 - Pick one or more cards: click them, or press **1–8**. ☆ keeps a card for the next round; ✎ edits it. Add a comment like "combine them, but darker".
 - **Enter** (or **Merge**) combines your picks into one entry. It keeps every name from them; anything left out is listed with **Restore**. Contradictions are listed, not quietly fixed.
 - **8 more** brings new ideas and skips the ones you passed over. Not the right kind of ideas? Type a direction in the box above the buttons ("more political", "smaller and personal", "like a heist") and press **8 more this way** (or Enter): both AIs follow it for the next eight. **You decide** lets the AI pick and say why.
-- **Use this** saves the entry into the plan word for word. Every brainstorm is kept, so you can look back at the cards later.
+- **Use this** saves the entry into the plan word for word. Every brainstorm is kept, so you can look back at the cards later. Open **Earlier brainstorms on this topic** below the button.
 - If Claude can't be used, the local model makes all eight (and the other way round).
 
 ## To fill in your Story Bible

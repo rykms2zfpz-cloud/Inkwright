@@ -54,7 +54,7 @@ export default function Notes({ ctx }) {
     <div className={`notes-desk${panel.sized ? ' sized' : ''}`} style={panel.style}>
       <section className="conversation">
         <header className="row"><h1>Notes desk</h1><span className="grow" /><button className="link" onClick={() => confirm('Clear the desk (conversation and cards)?') && call('notes.clear').then(setD)}>Clear</button></header>
-        <p className="muted">Notes that aren’t about one passage: “the middle of arc 2 drags”, “humans should level from the essence of what they kill”. The {settings.backend === 'ollama' ? 'model' : 'Claude'} answers like a chat and proposes concrete changes to your documents, lessons or chapters, as cards you apply or skip.</p>
+        <p className="muted">Notes that aren’t about one passage: “the middle of arc 2 drags”, “humans should level from the essence of what they kill”. {settings.backend === 'ollama' ? 'The model' : 'Claude'} answers like a chat and proposes concrete changes to your documents, lessons or chapters, as cards you apply or skip.</p>
         <div className="msgs" ref={box}>
           {d.turns.map((t, i) => <div key={i} className={`msg ${t.fromAuthor ? 'me' : 'ai'}`}>{t.text}</div>)}
           {busy && <div className="msg ai"><span className="spinner" /> Reading your novel…</div>}

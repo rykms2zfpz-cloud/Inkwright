@@ -33,7 +33,7 @@ Some readers dislike AI covers. **Make the brief** writes a PDF for a human desi
 
 Make every book of a series look like it belongs to the same series.
 
-- **Save this look as a preset** keeps this cover's series name, title colour, title position and size, and the art style (Painterly, Anime, Realistic), with a name you choose. It is kept on this PC, and the novel keeps its own copy.
+- **Save this look as a preset** keeps this cover's series name, title colour, title position and size, and the art style (Painterly, Anime, Realistic), with a name you choose. It is kept on this PC, and the novel keeps its own copy. **Delete preset** takes it off this PC; your books and covers stay as they are.
 - In the next book, pick the preset and click **Use for this book**. The book gets the same look and **its own accent colour** (Book 1 ember, Book 2 storm blue, and so on), and its book number. Tagline, blurb and picture stay as they are.
 - If a cover drifts from the series (for example you changed the title colour), Inkwright says what is different. **Match the series** puts it back; **Use this look for the whole series** makes your change the new series look, for every book.
 - **Series overview** shows the last exported eBook cover of every book side by side, large and at Amazon's search size, so you can see whether they belong together. Inkwright only reads the other books' folders; it never changes them.

@@ -127,6 +127,9 @@ export default function App() {
   useEffect(() => {
     const onKey = (/** @type {KeyboardEvent} */ e) => {
       const st = focusRef.current;
+      // Esc closes the window on top, like its ×
+      const cross = e.key === 'Escape' && !e.defaultPrevented && !st.palette && /** @type {HTMLElement | null | undefined} */ ([...document.querySelectorAll('.modal')].pop()?.querySelector('header button.icon'));
+      if (cross) { e.preventDefault(); cross.click(); return; }
       if (!st.novel || e.defaultPrevented || (e.key === 'Escape' && st.palette)) return;
       const f = focusKey(e, st.focus);
       if (f) { e.preventDefault(); setFocusMode(f); }

@@ -4,6 +4,24 @@ import { call } from '../api.js';
 const WILD = [['grounded', 'Grounded'], ['bold', 'Bold'], ['wild', 'Wild']];
 const typing = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.isContentEditable);
 
+/** What was brainstormed on this topic before: read it and copy ideas; nothing here changes the plan. @param {{ topic: string, notify: any }} props */
+function Earlier({ topic, notify }) {
+  const [list, setList] = useState(/** @type {any[]} */ ([]));
+  useEffect(() => { let live = true; call('brainstorm.history', topic).then(l => { if (live) setList(l); }).catch(() => {}); return () => { live = false; }; }, [topic]);
+  if (!list.length) return null;
+  const copy = (/** @type {string} */ t) => call('clipboard.write', t).then(() => notify('Copied.')).catch(e => notify(e.message, 'error'));
+  return (
+    <details className="bs-earlier">
+      <summary>Earlier brainstorms on this topic ({list.length})</summary>
+      {list.map(d => <details key={d.id}>
+        <summary>{d.question}</summary>
+        {d.merged && <p><b>You kept:</b> {d.merged.value} <button className="link small" onClick={() => copy(d.merged.value)}>Copy</button></p>}
+        <ul>{d.cards.map((/** @type {any} */ c) => <li key={c.id}><b>{c.title}</b>{d.picked.includes(c.id) ? ' (picked)' : ''}: {c.pitch} <button className="link small" onClick={() => copy(`${c.title}: ${c.pitch}`)}>Copy</button></li>)}</ul>
+      </details>)}
+    </details>
+  );
+}
+
 /**
  * Brainstorm with ~8 cards for the current planning question (HANDOFF 2.2, 2.2c; ADR 009): Claude's 4 and the local
  * model's 4, picked with the mouse or the number keys 1–8, merged by Claude (Enter), then put into the plan.
@@ -74,14 +92,15 @@ export default function Brainstorm({ ctx, card, onActive, onApply }) {
     </div>
   );
 
-  if (!d) return (
+  if (!d) return (<>
     <div className="bs start" data-tour="brainstorm">
       <button disabled={busy} onClick={() => run(call('brainstorm.start', { topic: card.topic, question: card.question, problem: card.problem, wildness: wild, blind, direction: direction.trim() }).then(() => setDirection('')))}>Brainstorm 8 ideas</button>
       <input className="grow" value={direction} onChange={e => setDirection(e.target.value)} maxLength={600} placeholder="Optional: a direction, e.g. “dark and political”" aria-label="Direction for the ideas" />
       <label className="row small">Wildness<select value={wild} onChange={e => setWild(e.target.value)}>{WILD.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
       <label className="check small" title="Hide which model wrote each card, so you pick by the idea alone"><input type="checkbox" checked={blind} onChange={e => { setBlind(e.target.checked); saveSettings({ brainstormBlind: e.target.checked }); }} /> Blind</label>
     </div>
-  );
+    <Earlier topic={card.topic} notify={notify} />
+  </>);
 
   const num = id => shown.findIndex(c => c.id === id) + 1;
   const reveal = !blind || !!d.merged;

@@ -10,6 +10,7 @@ import { call } from '../api.js';
 export default function StoryMemory({ ctx, onClose }) {
   const { job, notify } = ctx;
   const [v, setV] = useState(null);
+  const [redo, setRedo] = useState('');
   const running = job?.kind === 'memory' && job.status === 'running';
   const busy = job?.status === 'running';
   const load = () => call('memory.view').then(setV).catch(e => notify(e.message, 'error'));
@@ -27,6 +28,13 @@ export default function StoryMemory({ ctx, onClose }) {
           <button className="primary" disabled={busy} onClick={() => call('memory.refresh').catch(e => notify(e.message, 'error'))}>{needs ? 'Update the summaries' : 'Check again'}</button>
           {running && <span className="muted small"><span className="spinner" /> {job.stage}</span>}
         </div>
+        {ctx.novel?.chapters.length > 0 && <div className="row">
+          <label className="row small">One chapter’s summary is wrong?<select value={redo} aria-label="Chapter to summarize again" onChange={e => setRedo(e.target.value)}>
+            <option value="">Pick the chapter…</option>
+            {ctx.novel.chapters.map((/** @type {any} */ c) => <option key={c.path} value={c.path}>{c.n}. {c.title}</option>)}
+          </select></label>
+          <button disabled={busy || !redo} onClick={() => call('chapter.summarize', redo).catch(e => notify(e.message, 'error'))}>Summarize it again</button>
+        </div>}
         {v && !closed.length && <p className="muted">No arc is finished yet. Once the story moves past the first arc (or past chapter 10 when the plan has no arcs), its summary appears here.</p>}
         {v?.book && <section><h3>The whole book</h3><p className={v.book.withheld ? 'warn small' : ''}>{v.book.summary}</p></section>}
         {(v?.arcs || []).map(a => (

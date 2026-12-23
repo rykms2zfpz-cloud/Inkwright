@@ -44,6 +44,11 @@ test('brainstorm: 8 cards, keys 5 and 6 pick, Enter merges, "Use this" puts the 
     await expect(page.getByRole('heading', { name: /What can the green light do/ })).toBeVisible();
     const setup = JSON.parse(fs.readFileSync(path.join(dir, '.margin', 'setup.json'), 'utf8'));
     expect(setup.values['world.power']).toMatch(/^Each time the green lamp is lit, a line is added to the Tidewarden's ledger/);
+    // the old cards stay readable
+    await page.getByText('Earlier brainstorms on this topic (1)').click();
+    await page.locator('.bs-earlier details summary').click();
+    await expect(page.locator('.bs-earlier li')).toHaveCount(8);
+    await expect(page.locator('.bs-earlier')).toContainText('You kept: Each time the green lamp is lit');
   } finally { await app.close(); }
 });
 
