@@ -213,7 +213,11 @@ test('peoples: pick them, rename a state, change a relation, see states on the g
   const dir = tempNovel(), { app, page } = await launch({ novel: dir, width: 1500, height: 1250 });
   try {
     const nav = page.locator('.nav'), view = page.locator('.world'), tree = view.getByRole('navigation', { name: 'Places' });
-    await page.evaluate(() => /** @type {any} */ (window).inkwright.invoke('world.start', [{ cosmology: 'single-world', preset: 'classic-high-fantasy', world: 'Saltmere' }]));
+    // Always the same planet: on a random one, a click can land in wild land that no state owns.
+    await page.evaluate(async () => {
+      const { invoke } = /** @type {any} */ (window).inkwright, { value } = await invoke('world.start', [{ cosmology: 'single-world', preset: 'classic-high-fantasy', world: 'Saltmere' }]);
+      await invoke('world.save', [{ ...value.nodes.find((/** @type {any} */ n) => n.name === 'Saltmere'), seed: 3 }]);
+    });
     await nav.getByRole('button', { name: 'Universe', exact: true }).click();
     await tree.getByRole('button', { name: 'Saltmere', exact: true }).click();
     await view.getByRole('tab', { name: 'Peoples' }).click();
@@ -240,9 +244,11 @@ test('peoples: pick them, rename a state, change a relation, see states on the g
     await expect(view.getByRole('img', { name: /^Globe of Saltmere/ })).toBeVisible();
     await view.locator('label', { hasText: /^Show/ }).locator('select').selectOption('state');
     await page.screenshot({ path: 'test-results/world-states.png' });
-    const where = view.locator('.planet [role=status]');
-    for (let i = 0; i < 49 && !/Here:/.test(await where.innerText()); i++) await view.getByRole('img', { name: /^Globe of Saltmere/ }).click({ position: { x: 130 + (i % 7) * 50, y: 130 + Math.floor(i / 7) * 50 } });
+    const where = view.locator('.planet [role=status]'), names = (await page.evaluate(async () => { const { invoke } = /** @type {any} */ (window).inkwright, { value } = await invoke('world.state', []); return (await invoke('world.people', [value.nodes.find((/** @type {any} */ n) => n.name === 'Saltmere').id])).value.people.states.map((/** @type {any} */ s) => s.name); }));
+    const owned = async () => { const s = await where.innerText(); return names.some((/** @type {string} */ n) => s.includes(n)); };
+    for (let i = 0; i < 49 && !(await owned()); i++) await view.getByRole('img', { name: /^Globe of Saltmere/ }).click({ position: { x: 130 + (i % 7) * 50, y: 130 + Math.floor(i / 7) * 50 } });
     await expect(where).toContainText('Here:');
+    expect(await owned()).toBe(true);
     await view.getByRole('button', { name: 'Make a map of the region here' }).click();
     await expect(view.getByRole('checkbox', { name: 'States' })).toBeChecked();
     await page.screenshot({ path: 'test-results/world-region-states.png' });
