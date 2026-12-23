@@ -3,7 +3,15 @@ import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'node:module';
-import { launch, tempNovel } from './app.mjs';
+import { launch, tempNovel as plain } from './app.mjs';
+
+/** A novel with a fixed title: a universe's seed comes from the title, so these tests get the same planets each time. */
+function tempNovel() {
+  const dir = plain();
+  fs.mkdirSync(path.join(dir, '.margin', 'inkwright'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.margin', 'inkwright', 'novel.json'), JSON.stringify({ title: 'Tales of Saltmere' }));
+  return dir;
+}
 import { azgaarMap } from '../azgaarFixture.mjs';
 
 const AXE = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -181,9 +189,9 @@ test('a region cut from the globe: the map, a kept town, another width; and a ma
     await view.getByRole('tab', { name: 'Map' }).click();
     const cut = view.getByRole('button', { name: 'Make a map of the region here' });
     await expect(cut).toBeDisabled();
-    const where = view.locator('.planet [role=status]');
-    for (const [x, y] of [[280, 280], [280, 200], [200, 280], [360, 280], [280, 360], [200, 200], [360, 200], [420, 300], [140, 300]]) { await view.getByRole('img', { name: /^Globe of Saltmere/ }).click({ position: { x, y } }); if (!/ocean|sea|ice/i.test(await where.innerText())) break; }   // on land
-    await expect(where).not.toContainText(/ocean|sea/i);
+    const where = view.locator('.planet [role=status]'), WET = /^(Deep ocean|Coastal sea|Ice sheet)/;   // by its name: a desert's description has "sand seas"
+    for (const [x, y] of [[280, 280], [280, 200], [200, 280], [360, 280], [280, 360], [200, 200], [360, 200], [420, 300], [140, 300]]) { await view.getByRole('img', { name: /^Globe of Saltmere/ }).click({ position: { x, y } }); if (!WET.test(await where.innerText())) break; }   // on land
+    await expect(where).not.toHaveText(WET);
     await cut.click();
     const map = view.getByRole('img', { name: /^Map of Region of Saltmere, 1,200 km wide/ });
     await expect(map).toBeVisible();
@@ -240,9 +248,11 @@ test('peoples: pick them, rename a state, change a relation, see states on the g
     await expect(view.getByRole('img', { name: /^Globe of Saltmere/ })).toBeVisible();
     await view.locator('label', { hasText: /^Show/ }).locator('select').selectOption('state');
     await page.screenshot({ path: 'test-results/world-states.png' });
-    const where = view.locator('.planet [role=status]');
-    for (let i = 0; i < 49 && !/Here:/.test(await where.innerText()); i++) await view.getByRole('img', { name: /^Globe of Saltmere/ }).click({ position: { x: 130 + (i % 7) * 50, y: 130 + Math.floor(i / 7) * 50 } });
+    const where = view.locator('.planet [role=status]'), names = (await page.evaluate(async () => { const { invoke } = /** @type {any} */ (window).inkwright, { value } = await invoke('world.state', []); return (await invoke('world.people', [value.nodes.find((/** @type {any} */ n) => n.name === 'Saltmere').id])).value.people.states.map((/** @type {any} */ s) => s.name); }));
+    const owned = async () => { const s = await where.innerText(); return names.some((/** @type {string} */ n) => s.includes(n)); };
+    for (let i = 0; i < 49 && !(await owned()); i++) await view.getByRole('img', { name: /^Globe of Saltmere/ }).click({ position: { x: 130 + (i % 7) * 50, y: 130 + Math.floor(i / 7) * 50 } });
     await expect(where).toContainText('Here:');
+    expect(await owned()).toBe(true);
     await view.getByRole('button', { name: 'Make a map of the region here' }).click();
     await expect(view.getByRole('checkbox', { name: 'States' })).toBeChecked();
     await page.screenshot({ path: 'test-results/world-region-states.png' });
