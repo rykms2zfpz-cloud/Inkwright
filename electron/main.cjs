@@ -111,6 +111,9 @@ function outlineWritten(n) {
 let studioChild = null;
 /** The character linked to Studio's Choices panel (14b). @type {ReturnType<typeof import('./studio/link.cjs').createLink> | null} */
 let studioLink = null;
+/** Who stands on Studio's stage, as Inkwright last sent it. @type {{ novel: any, ids: string[] } | null} */
+let studioStage = null;
+let studioShooting = false;
 function studioClient() {
   const dir = settings.get().studioProject;
   if (!dir) throw new Error('Pick the Inkwright Studio project folder first.');
@@ -2078,7 +2081,9 @@ const api = {
       onStop: reason => send('studio', { stopped: reason }),
     });
     const sheet = sheets.get(n, String(id));
+    studioStage = null;
     const r = await studioLink.start(String(id));
+    studioStage = { novel: n, ids: [String(id)] };
     return { ...r, problems: B.partProblems(r.report?.parts, r.report), notes: B.applyPayload(sheet, lib, [], show).metahuman.notes, linked: String(id) };
   },
   // The cast side by side (ADR 109). Nobody is linked: the panel and the sliders belong to one character
@@ -2091,13 +2096,27 @@ const api = {
     const lib = templateLibrary();
     const n = need();
     studioLink?.stop('');
-    return L.run(ids, {
+    studioStage = null;
+    const r = await L.run(ids, {
       load: id => sheets.get(n, id),
       payload: sh => B.applyPayload(sh, lib, studioAssets(), show),
       problems: B.partProblems,
       call: (fn, p, o) => { if (novel !== n) throw new Error('Another novel is open now.'); return studioClient().call(fn, p, o); },
       onStep: s => send('studio', { lineup: s }),
     });
+    studioStage = { novel: n, ids: r.ids };
+    return r;
+  },
+  // Pictures of whoever stands on the stage (ADR 111), into the novel's Art folder. The ages are read again: the sheet may have changed
+  'studio.pictures': async (/** @type {any} */ shots) => {
+    const n = need(), on = studioStage && studioStage.novel === n ? studioStage.ids : [];
+    if (studioShooting) throw new Error('Studio is still taking the pictures before.');
+    studioShooting = true;
+    try {
+      return await require('./studio/pictures.cjs').take({ novel: n, sheets: on.map(id => require('./builders/sheets.cjs').get(n, id)), shots, temp: path.join(app.getPath('userData'), 'studio-pictures', String(Date.now())),
+        call: (fn, p, o) => { if (studioStage?.ids !== on) throw new Error('Somebody else stands on the stage now.'); return studioClient().call(fn, p, o); },
+        freeName: require('./comfy/art.cjs').freeName, onStep: s => send('studio', { pictures: s }) });
+    } finally { studioShooting = false; }
   },
   'studio.unlink': () => { studioLink?.stop(''); return null; },
   // Registered models for races and parts (M15 15a, ADR 061): kept in the profile, imported by Studio

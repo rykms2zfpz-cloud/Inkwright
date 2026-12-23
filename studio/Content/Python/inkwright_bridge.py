@@ -16,6 +16,7 @@ import turntable
 
 import lineup
 import parts_stage
+import photos
 
 try:  # the Choices panel (14b); a problem there must not take the bridge down
     import choices_panel
@@ -23,7 +24,14 @@ except Exception:
     choices_panel = None
     unreal.log_error('[Inkwright] Choices panel not loaded:\n' + traceback.format_exc())
 
-_state = {'character': None, 'sheet': None, 'last_values': {}, 'rest': 0}
+_state = {'character': None, 'sheet': None, 'last_values': {}, 'rest': 0,
+          'adults': False}  # everybody on the stage is 18 or older: only then are pictures taken (ADR 111)
+
+
+def _adult(req):
+    """Inkwright says so, and the sheet does too. A missing age is not an adult."""
+    age = req['sheet'].get('age')
+    return req.get('adult') is True and isinstance(age, (int, float)) and age >= 18
 
 
 def _touched(asset):
@@ -63,6 +71,7 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
             req = json.loads(payload)
             character, report = sheet_to_metahuman.apply(req['sheet'], req.get('race'), req.get('asset'), req.get('metahuman'), req.get('face'))
             line = req.get('lineup')
+            before, _state['adults'] = _state['adults'], False  # until this character stands there
             _state['character'] = None if line else character  # in a line-up nobody's sliders are read back
             _state['sheet'] = None if line else req['sheet']
             _state['last_values'] = None if line else sheet_to_metahuman.read_values(character)
@@ -76,6 +85,7 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
             except Exception as e:
                 unreal.log_error(traceback.format_exc())
                 report['parts'] = {'error': f'Could not attach the parts: {e}'}
+            _state['adults'] = _adult(req) and (before or not line or bool(line.get('first')))
             panel = req.get('panel')
             if panel and choices_panel is not None:
                 choices_panel.show(req['sheet']['id'], panel)
@@ -110,9 +120,16 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
 
     @unreal.ufunction(static=True, params=[str], ret=str)
     def export(payload):
-        """payload: {"formats": ["glb", "fbx", "png"], "folder": "<absolute path>", "name": "<file stem>", "minor": false}"""
+        """payload: {"formats": ["glb", "fbx", "png"], "folder": "<absolute path>", "name": "<file stem>", "minor": false}
+        or {"pictures": {"folder", "shots"}} to photograph the stage (photos.py), then {"pictures": "status"} until it is done"""
         try:
             req = json.loads(payload)
+            if 'pictures' in req:
+                if req['pictures'] != 'status':
+                    if not _state['adults']:
+                        return _err('Pictures are only taken of characters aged 18 or older.')
+                    photos.start(req['pictures']['folder'], req['pictures']['shots'])
+                return _ok(**photos.status())
             if _state['character'] is None:
                 return _err('No character is open in Studio.')
             files = export_character.export(_state['character'], req)

@@ -16,14 +16,14 @@ describe('the cast side by side in Studio (ADR 109)', () => {
     const d = deps();
     const r = await L.run(['b', 'a', 'c', 'a'], d);
     expect(d.sent).toEqual([['apply_sheet', 'b', { first: true, name: 'Bo' }], ['apply_sheet', 'a', { first: false, name: 'Ada' }], ['apply_sheet', 'c', { first: false, name: 'Cy' }]]);
-    expect(r).toEqual({ shown: ['Bo', 'Ada', 'Cy'], problems: ['Bo: A note.'] });
+    expect(r).toEqual({ shown: ['Bo', 'Ada', 'Cy'], ids: ['b', 'a', 'c'], problems: ['Bo: A note.'] });
     expect(d.steps.at(-1)).toEqual({ at: 3, of: 3, name: 'Cy' });
   });
   it('one that fails is named and does not stop the others, and the next one empties the stage', async () => {
     const d = deps();
     const send = d.call;
     const r = await L.run(['a', 'b'], { ...d, call: async (fn, p) => { if (p.sheet.id === 'a') throw new Error('Too heavy.'); return send(fn, p); } });
-    expect(r).toEqual({ shown: ['Bo'], problems: ['Ada is not in the line-up. Too heavy.', 'Bo: A note.'] });
+    expect(r).toEqual({ shown: ['Bo'], ids: ['b'], problems: ['Ada is not in the line-up. Too heavy.', 'Bo: A note.'] });
     expect(d.sent[0][2].first).toBe(true);
     await expect(L.run(['a', 'b'], { ...d, call: async () => { throw new Error('Closed.'); } })).rejects.toThrow('Ada is not in the line-up. Closed.');
   });

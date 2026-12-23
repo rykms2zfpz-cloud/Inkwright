@@ -77,6 +77,13 @@ Next to **Show in Studio** you can pick what the character does: stand still, br
 ## Line-up in Studio
 **Line-up…** shows two to six saved characters side by side at their true sizes, with their names. They stand from left to right in the order you tick them. The ticks for channels, organs and bones and the movement you picked count for everyone. New hair and faces take Unreal a few minutes the first time. A line-up ends the link to Studio's Choices panel; press **Show in Studio** to link one character again.
 
+## Pictures from Studio
+**Pictures…** photographs whoever stands in Studio: from the front, the side and the back, the face, or exactly as Studio shows it. The first four get studio light and a plain wall. They are saved in the novel's `Art/Characters/<name>` folder and shown on the **Images** page. A line-up is saved in `Art/Cast`.
+
+- Only characters aged 18 or older, with the age on the sheet. In a line-up everybody has to be.
+- No AI paints these pictures, so they don't count as AI pictures for Amazon KDP.
+- **Use as reference** on the Images page lets the painting AI see such a picture. Epic allows that since its licence of October 2026: accept the new terms in the Epic Games Launcher first.
+
 ## Inside a character in Studio
 **Mana channels**, **Organs** and **Bones** can each be ticked, alone or together. The first time you show bones or organs, Studio needs Blender for about a minute to make them.
 

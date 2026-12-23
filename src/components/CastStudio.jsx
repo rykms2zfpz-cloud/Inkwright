@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { call, on } from '../api.js';
 
+const VIEWS = [['front', 'Front'], ['side', 'Side'], ['back', 'Back'], ['face', 'Face'], ['view', 'As it stands in Studio']];   // electron/studio/pictures.cjs's SHOTS
 const MAX_LINE = 6;   // electron/studio/lineup.cjs's MAX
 // what the character does in Studio; the ids are electron/studio/moods.cjs's
 const MOODS = [['', 'Standing still'], ['breathing', 'Breathing'], ['walking', 'Walking'], ['happy', 'Happy'], ['angry', 'Angry'], ['sad', 'Sad'], ['afraid', 'Afraid'], ['surprised', 'Surprised']];
@@ -19,9 +20,13 @@ export default function CastStudio({ id, cast, notify }) {
   const [show, setShow] = useState({});   // what glows through the skin (channels, organs, bones), and the mood
   const [linked, setLinked] = useState(null);   // the character linked to Studio's Choices panel
   const [line, setLine] = useState(null);   // ids picked for a line-up; null = closed
+  const [shoot, setShoot] = useState(null);   // the views to photograph; null = closed
+  const [stage, setStage] = useState(0);   // how many stand on the stage
   useEffect(() => on('studio', e => {
+    const step = text => setBusy(b => b && text);   // one that comes in after the answer is old news
+    if (e?.pictures) step(`Taking picture ${e.pictures.at} of ${e.pictures.of}…`);
     if (e?.stopped) setLinked(null);
-    if (e?.lineup) setBusy(`Sending ${e.lineup.name} (${e.lineup.at} of ${e.lineup.of})…`);
+    if (e?.lineup) step(`Sending ${e.lineup.name} (${e.lineup.at} of ${e.lineup.of})…`);
   }), []);
   const refresh = () => call('studio.status').then(setSt).catch(() => setSt(null));
   useEffect(() => { refresh(); }, []);
@@ -44,6 +49,7 @@ export default function CastStudio({ id, cast, notify }) {
   });
   const send = () => act('studio.apply', 'Sending…', id, show).then(r => {
     if (!r) return;
+    setStage(1);
     setLinked(r.linked || null);
     const looks = ['skin', 'eyes'].filter(k => r.report?.applied?.includes(k));
     const values = (r.report?.applied || []).filter(k => k !== 'skin' && k !== 'eyes').length;
@@ -59,9 +65,15 @@ export default function CastStudio({ id, cast, notify }) {
 
   const lineUp = () => act('studio.lineup', 'Sending…', line, show).then(r => {
     if (!r) return;
-    setLinked(null); setLine(null);
+    setLinked(null); setLine(null); setStage(r.shown.length);
     notify(`Side by side in Studio: ${r.shown.join(', ')}.`);
     for (const p of r.problems) notify(p, 'warn');
+  });
+
+  const take = () => act('studio.pictures', 'Taking pictures…', shoot).then(r => {
+    if (!r) return;
+    setShoot(null);
+    notify(`${r.files.length === 1 ? 'One picture' : `${r.files.length} pictures`} saved in ${r.dir}. You find ${r.files.length === 1 ? 'it' : 'them'} on the Images page.`);
   });
 
   if (!st) return null;
@@ -86,6 +98,13 @@ export default function CastStudio({ id, cast, notify }) {
         {cast.map(c => <label key={c.id} className="check small"><input type="checkbox" checked={line.includes(c.id)} disabled={!line.includes(c.id) && line.length >= MAX_LINE} onChange={e => setLine(e.target.checked ? [...line, c.id] : line.filter(x => x !== c.id))} /> {c.name}</label>)}
         <button className="small" disabled={line.length < 2} onClick={lineUp}>Show line-up</button>
         <button className="small" onClick={() => setLine(null)}>Cancel</button>
+      </fieldset>}
+      {st.bridge && stage > 0 && !shoot && !line && <button className="small" disabled={!!busy} onClick={() => setShoot(stage > 1 ? ['front'] : ['front', 'side', 'back', 'face'])} title="Adults only. Photographs whoever stands in Studio">Pictures…</button>}
+      {st.bridge && shoot && <fieldset className="row studio-bar" disabled={!!busy}>
+        <legend className="small">Pictures of {stage > 1 ? 'the line-up' : 'the character in Studio'}, with a plain background and studio light</legend>
+        {VIEWS.filter(([k]) => stage === 1 || (k !== 'side' && k !== 'face')).map(([k, label]) => <label key={k} className="check small"><input type="checkbox" checked={shoot.includes(k)} onChange={e => setShoot(e.target.checked ? [...shoot, k] : shoot.filter(x => x !== k))} /> {label}</label>)}
+        <button className="small" disabled={!shoot.length} onClick={take}>Take pictures</button>
+        <button className="small" onClick={() => setShoot(null)}>Cancel</button>
       </fieldset>}
       {st.started && <button className="small" disabled={!!busy} onClick={() => act('studio.close', 'Closing…')}>Close Studio</button>}
       {st.bridge && linked && <span className="muted small" title="Choices you make in Studio's Choices panel are checked and saved here">Linked: choices in Studio save here</span>}
