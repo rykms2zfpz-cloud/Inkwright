@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { call, on } from '../api.js';
 
+// what the character does in Studio; the ids are electron/studio/moods.cjs's
+const MOODS = [['', 'Standing still'], ['breathing', 'Breathing'], ['walking', 'Walking'], ['happy', 'Happy'], ['angry', 'Angry'], ['sad', 'Sad'], ['afraid', 'Afraid'], ['surprised', 'Surprised']];
+
 /**
  * Inkwright Studio in the Cast view (M15 PR 13, ADR 050): open or close the Unreal Engine + MetaHuman window and
  * send the open character to it. Sending links the character to Studio's Choices panel (14b): choices made there
@@ -11,7 +14,7 @@ import { call, on } from '../api.js';
 export default function CastStudio({ id, notify }) {
   const [st, setSt] = useState(null);
   const [busy, setBusy] = useState('');
-  const [show, setShow] = useState({});   // what glows through the skin: channels, organs, bones
+  const [show, setShow] = useState({});   // what glows through the skin (channels, organs, bones), and the mood
   const [linked, setLinked] = useState(null);   // the character linked to Studio's Choices panel
   useEffect(() => on('studio', e => { if (e?.stopped) setLinked(null); }), []);
   const refresh = () => call('studio.status').then(setSt).catch(() => setSt(null));
@@ -61,6 +64,9 @@ export default function CastStudio({ id, notify }) {
       {st.bridge && [['channels', 'Mana channels'], ['organs', 'Organs'], ['bones', 'Bones']].map(([k, label]) => (
         <label key={k} className="check small" title="Shows through a dark veil over the body. Press Show in Studio after changing this"><input type="checkbox" checked={!!show[k]} disabled={!!busy} onChange={e => setShow({ ...show, [k]: e.target.checked })} /> {label}</label>
       ))}
+      {st.bridge && <select className="small" aria-label="What the character does in Studio" title="Adults only. Press Show in Studio after changing this" value={show.mood || ''} disabled={!!busy} onChange={e => setShow({ ...show, mood: e.target.value })}>
+        {MOODS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+      </select>}
       {st.started && <button className="small" disabled={!!busy} onClick={() => act('studio.close', 'Closing…')}>Close Studio</button>}
       {st.bridge && linked && <span className="muted small" title="Choices you make in Studio's Choices panel are checked and saved here">Linked: choices in Studio save here</span>}
       {st.bridge && linked && <button className="small" disabled={!!busy} onClick={() => act('studio.unlink', 'Unlinking…').then(() => setLinked(null))}>Unlink</button>}

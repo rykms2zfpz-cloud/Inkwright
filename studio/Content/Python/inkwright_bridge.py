@@ -54,6 +54,7 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
         "metahuman": <values Inkwright worked out, PR 14>,
         "parts": [part ids Studio can build, step 15], "tones": {"skin": "#hex", "fur": "#hex"} (their colours),
         "inside": {"channels": …} (what glows through the skin, inner_layers.py),
+        "mood": "breathing" (what the character does, moods.py; Inkwright sends it for adults only),
         "assets": [registered models for its parts and race, step 15a: assets.forStudio entries],
         "panel": {"open": bool, "choices": {...}, "stats": "<text>"} (14b: fill the Choices panel; open it and the character)}"""
         try:
@@ -65,7 +66,8 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
             try:  # step 15: the character on the stage with the parts Studio can build
                 report['parts'] = parts_stage.stage(character, req.get('parts') or [], frame_camera=bool((req.get('panel') or {}).get('open')),
                                                     tones=req.get('tones'), assets=req.get('assets'), hair=req.get('hair'),
-                                                    tint=(req.get('metahuman') or {}).get('tint'), inside=req.get('inside'))
+                                                    tint=(req.get('metahuman') or {}).get('tint'), inside=req.get('inside'),
+                                                    mood=req.get('mood'), sex=req['sheet'].get('sex'))
             except Exception as e:
                 unreal.log_error(traceback.format_exc())
                 report['parts'] = {'error': f'Could not attach the parts: {e}'}

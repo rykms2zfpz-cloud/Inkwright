@@ -117,6 +117,7 @@ import skin_tint  # noqa: E402
 import glow  # noqa: E402
 import part_models  # noqa: E402
 import groom_parts  # noqa: E402
+import moods  # noqa: E402  (breathing, walking, moods)
 import inner_layers  # noqa: E402  (mana channels, organs and bones that show through the skin)
 import import_assets  # noqa: E402  (registered models, step 15a)
 import skin_layers  # noqa: E402  (scales, bark, stone, slit pupils … are drawn over the skin, not attached)
@@ -404,9 +405,13 @@ def _spawn_part(mesh, material, label, anim=None):
 
 
 def clear():
-    for a in _eas.get_all_level_actors():
-        if TAG in [str(t) for t in a.tags]:
-            _eas.destroy_actor(a)
+    """Empties the stage. Looks by tag in the world: the editor's own list leaves out temporary actors, and MetaHuman's
+    characters are temporary, so with that list every character sent before stayed standing in the same place."""
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    moods.stop(world)
+    for a in unreal.GameplayStatics.get_all_actors_with_tag(world, TAG):
+        if not _eas.destroy_actor(a):
+            a.destroy_actor()
 
 
 def _leader_follow(comps, mesh, mat, pid, anim):
@@ -462,12 +467,13 @@ def _stand_in(actor, comps, entry, got, tones):
     return a, 2 * k * max(box.box_extent.x, box.box_extent.y, box.box_extent.z)
 
 
-def stage(character, parts, frame_camera=False, location=None, clear_first=True, tones=None, assets=None, hair=None, tint=None, inside=None):
+def stage(character, parts, frame_camera=False, location=None, clear_first=True, tones=None, assets=None, hair=None, tint=None, inside=None, mood=None, sex=None):
     """Puts `character` on the stage with `parts` (ids). Returns {'attached': [...], 'missing': [...], 'later': [...]}.
     `tones`: {'skin', 'fur', 'eyes', 'mark': '#hex'} for parts in the character's colours (mark: glowing markings and
     rune seams). `assets`: registered models (step 15a, import_assets); one registered for a part takes the place of
     the model make_parts.py made.
     `inside`: {'channels', 'organs', 'bones'} what to show inside the character (inner_layers).
+    `mood`: what the character does (moods.MOODS), else it stands still; `sex` picks the loop.
     `location` and `clear_first` let a test stand several characters side by side."""
     registered = None
     if assets:
@@ -691,6 +697,11 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
             inner_layers.veil(comps, cut_z, side, neck, no_ears)
         except Exception as e:
             report['inside_error'] = f'Could not show the inside: {e}'
+    try:  # last: everything is put in place on the body at rest
+        # a snake, fish, horse or spider body has no steps of its own yet, so its upper half doesn't walk alone
+        report['mood'] = moods.play(actor, comps, 'breathing' if mood == 'walking' and lower else mood, sex)
+    except Exception as e:
+        report['mood_error'] = f'Could not move the character: {e}'
     if f'head-{animal}' in report['attached']:  # said as the part the author knows
         report['attached'] = [p for p in report['attached'] if not p.startswith('head-')] + ['muzzle']
     if frame_camera:

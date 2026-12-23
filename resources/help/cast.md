@@ -59,6 +59,14 @@ Every stat starts at **10** (a human). The race adds or takes away; a mix is ave
 
 **Stats at chapter** shows the numbers at that chapter. When the story set a number (the progression ledger, kept after each chapter), that number wins and the stat says *(story)*. **Now** shows the latest numbers. *Status window* shows the stats as a stat block for a chapter.
 
+## Movement in Studio
+Next to **Show in Studio** you can pick what the character does: stand still, breathe, walk, or show a mood (happy, angry, sad, afraid, surprised). Send the character again after changing it.
+
+- Only characters aged 18 or older move. Without an age on the sheet the character stands still.
+- The face keeps still until the character has a face rig. Epic makes it: open the character in Unreal, sign in, and press **Create Full Rig** in MetaHuman Creator.
+- Characters pause while Unreal's window is in the background.
+- Snake, fish, horse and spider bodies breathe instead of walking.
+
 ## Inside a character in Studio
 **Mana channels**, **Organs** and **Bones** can each be ticked, alone or together. The first time you show bones or organs, Studio needs Blender for about a minute to make them.
 
