@@ -1659,6 +1659,16 @@ const api = {
     fs.writeFileSync(out, html, 'utf8'); shell.showItemInFolder(out);
     return { file: path.basename(out), mb: Buffer.byteLength(html) / 1e6 };
   },
+  // Maps as pages (ADR 087): saved as a file, or kept in the novel for the book
+  'world.printSave': async (/** @type {{ kind: string, name: string, data: string }} */ o) => {
+    const n = need(), svg = o?.kind === 'svg', data = svg ? Buffer.from(String(o.data), 'utf8') : book.pngOf(o?.data);
+    if (svg && !String(o.data).startsWith('<svg')) throw new Error('The map could not be made.');
+    const out = await saveDialog('Save the map', path.join(n.root, `${require('./core/novel.cjs').safeName(String(o.name || 'Map'))}.${svg ? 'svg' : 'png'}`), [svg ? { name: 'SVG', extensions: ['svg'] } : { name: 'PNG', extensions: ['png'] }]);
+    if (!out) return null;
+    fs.writeFileSync(out, data); shell.showItemInFolder(out);
+    return path.basename(out);
+  },
+  'world.printBook': (/** @type {{ place: string, name: string, title: string, data: string }} */ o) => book.addMap(need(), { place: String(o?.place || ''), name: String(o?.name || ''), title: String(o?.title || ''), png: book.pngOf(o?.data) }),
   // Story ideas for a place (ADR 085)
   'world.ideas': (/** @type {string} */ id, /** @type {number} */ round) => require('./world/hooks.cjs').ideas(need(), String(id), Number(round) || 0, templateLibrary()),
   'world.wordIdeas': (/** @type {{ id: string, round: number, by: string }} */ o) => jobs.start('ideas', async job => {

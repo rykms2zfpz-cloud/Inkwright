@@ -33,6 +33,7 @@ export default function Book({ ctx }) {
           <label>Dedication<textarea rows={2} value={b.dedication} onChange={e => set({ dedication: e.target.value })} /></label>
           <label>Afterword (Markdown)<textarea rows={4} value={b.afterword} onChange={e => set({ afterword: e.target.value })} /></label>
           <div className="row"><button onClick={() => call('book.pickCover').then(setB)}>Cover image…</button><span className="small muted">{b.cover ? b.cover.split(/[\\/]/).pop() : 'none (e-book only)'}</span>{b.cover && <button className="link" onClick={() => set({ cover: '' })}>remove</button>}</div>
+          <div><b className="small">Maps</b>{b.maps.length ? <ul className="plain">{b.maps.map(m => <li key={m.file} className="row"><span className="grow">{m.title}</span><button className="link" aria-label={`Take ${m.title} out of the book`} onClick={() => set({ maps: b.maps.filter(x => x.file !== m.file) })}>remove</button></li>)}</ul> : <p className="small muted">None. Make one on a map of the Universe page, under “Map for the book”.</p>}</div>
         </section>
         <section className="card">
           <h2>Print layout</h2>

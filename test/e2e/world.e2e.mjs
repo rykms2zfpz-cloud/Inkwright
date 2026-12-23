@@ -455,3 +455,42 @@ test('the offline map: one small file that opens anywhere, zooms from the univer
     expect(errors).toEqual([]);
   } finally { await app.close(); }
 });
+
+test('a region as a page of the book: preview, PNG and SVG, and in front of chapter 1 (ADR 087)', async () => {
+  const dir = tempNovel(), { app, page } = await launch({ novel: dir, width: 1500, height: 1300 }), out = (/** @type {string} */ f) => path.join(dir, f);
+  try {
+    await app.evaluate(({ dialog, shell }, file) => { dialog.showSaveDialog = /** @type {any} */ (async (/** @type {any} */ _w, /** @type {any} */ o) => ({ canceled: false, filePath: file + o.filters[0].extensions[0] })); shell.showItemInFolder = () => {}; }, out('out.'));
+    await page.evaluate(async () => {
+      const call = async (/** @type {string} */ name, /** @type {any[]} */ ...a) => (await /** @type {any} */ (window).inkwright.invoke(name, a)).value;
+      const { nodes } = await call('world.start', { cosmology: 'single-world', preset: 'classic-high-fantasy', world: 'Saltmere' }), body = nodes.find((/** @type {any} */ n) => n.scale === 'body');
+      await call('world.save', { ...body, edits: [{ path: 'races', value: ['human', 'dwarf'] }] });
+      await call('world.add', { parent: body.id, scale: 'region', name: 'The Coast' });
+    });
+    await page.locator('.nav').getByRole('button', { name: 'Universe', exact: true }).click();
+    const view = page.locator('.world');
+    await view.getByRole('button', { name: 'The Coast', exact: true }).click();
+    await view.getByRole('tab', { name: 'Map' }).click();
+    await view.getByText('Map for the book').click();
+    const preview = view.getByAltText('Preview: The Coast as a page');
+    await expect(preview).toBeVisible();
+    await expect.poll(() => preview.evaluate(i => /** @type {HTMLImageElement} */ (i).naturalWidth)).toBe(1395);
+    await view.getByLabel('Title on the map').fill('The Storm Coast');
+    await view.getByLabel('States', { exact: true }).last().check();
+    await axe(page);
+    await page.screenshot({ path: 'test-results/print-map.png' });
+    await view.getByRole('button', { name: 'Save as PNG…' }).click();
+    await expect.poll(() => fs.existsSync(out('out.png')) && fs.statSync(out('out.png')).size).toBeGreaterThan(100000);
+    const png = fs.readFileSync(out('out.png'));
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1395, 2220]);
+    await view.getByRole('button', { name: 'Save as SVG…' }).click();
+    await expect.poll(() => fs.existsSync(out('out.svg')) && fs.readFileSync(out('out.svg'), 'utf8')).toContain('The Storm Coast');
+    await view.getByRole('button', { name: 'Put it in the book' }).click();
+    await expect(page.getByText('The map is in your book, before the first chapter.')).toBeVisible();
+    fs.copyFileSync(out('out.png'), 'test-results/print-page.png');
+    await page.locator('.nav').getByRole('button', { name: 'Book', exact: true }).click();
+    const r = await page.evaluate(() => /** @type {any} */ (window).inkwright.invoke('book.previewHTML', []));
+    expect(r.value.html || r.value).toContain('class="map page"');
+    await page.getByRole('button', { name: 'Take The Storm Coast out of the book' }).click();
+    await expect.poll(() => JSON.parse(fs.readFileSync(path.join(dir, '.margin', 'book.json'), 'utf8')).maps).toEqual([]);
+  } finally { await app.close(); }
+});

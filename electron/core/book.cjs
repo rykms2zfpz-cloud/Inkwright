@@ -4,16 +4,39 @@ const fs = require('fs');
 const path = require('path');
 const JSZip = require('jszip');
 const md = require('./md.cjs');
-const { uuid, words } = require('./novel.cjs');
+const { uuid, words, safeName } = require('./novel.cjs');
 
 const TRIMS = { '5x8': [5, 8], '5.25x8': [5.25, 8], '5.5x8.5': [5.5, 8.5], '6x9': [6, 9], a5: [5.83, 8.27] };
 
 function bookSettings(novel) {
   const s = novel.load('book.json', {});
   return { title: novel.title(), subtitle: '', author: '', publisher: '', year: String(new Date().getFullYear()), language: 'en',
-    dedication: '', afterword: '', cover: '', trim: '6x9', font: 'Georgia', fontSize: 11, toc: true, chapters: null, sceneBreak: '* * *', ...s };
+    dedication: '', afterword: '', cover: '', trim: '6x9', font: 'Georgia', fontSize: 11, toc: true, chapters: null, sceneBreak: '* * *', maps: [], ...s };
 }
 function saveBookSettings(novel, patch) { novel.store('book.json', { ...novel.load('book.json', {}), ...patch }); return bookSettings(novel); }
+
+/** The bytes of a PNG that came as a data address. @param {any} data */
+function pngOf(data) {
+  const b = Buffer.from(String(data || '').replace(/^data:image\/png;base64,/, ''), 'base64');
+  if (b.length < 100 || b.readUInt32BE(0) !== 0x89504e47) throw new Error('The map could not be made.');
+  return b;
+}
+/** Keeps a map in the novel (`Art/Maps/`) and puts it in the book; the same place again replaces it (ADR 087). @param {any} novel @param {{ place: string, name: string, title: string, png: Buffer }} o */
+function addMap(novel, { place, name, title, png }) {
+  const maps = bookSettings(novel).maps, had = maps.find(m => m.place === place);
+  let file = had?.file || `Art/Maps/${safeName(name)}.png`;
+  if (!had && novel.exists(file)) file = `Art/Maps/${safeName(`${name} (${place})`)}.png`;   // another place of that name, or a picture of the author's
+  fs.mkdirSync(novel.abs('Art/Maps'), { recursive: true });
+  fs.writeFileSync(novel.abs(file), png);
+  return saveBookSettings(novel, { maps: had ? maps.map(m => (m === had ? { place, file, title } : m)) : [...maps, { place, file, title }] });
+}
+/** The maps of the book with their pictures. One that is gone stops the export: a book without its map should not go to the printer unnoticed. */
+function maps(novel, b) {
+  return (Array.isArray(b.maps) ? b.maps : []).filter(m => /^Art\/Maps\/[^\\/:]+\.png$/.test(m?.file)).map(m => {
+    if (!novel.exists(m.file)) throw new Error(`The map “${m.title}” is missing (${m.file}). Make it again on the Universe page, or take it out of the book.`);
+    return { title: String(m.title || 'Map'), png: fs.readFileSync(novel.abs(m.file)) };
+  });
+}
 
 /** The chapters the book settings select (all when none are picked). */
 function selected(novel, b = bookSettings(novel)) {
@@ -47,6 +70,8 @@ async function epub(novel, outFile) {
   const files = [];
   const add = (name, title, body, props) => { zip.file(`OEBPS/${name}`, xhtml(title, xml(body), b.language)); files.push({ name, title, props }); };
   let coverItem = '';
+  /** @type {string[]} */
+  const pictures = [];
   if (b.cover && fs.existsSync(b.cover)) {
     const ext = path.extname(b.cover).toLowerCase() === '.png' ? 'png' : 'jpeg';
     zip.file(`OEBPS/cover.${ext === 'png' ? 'png' : 'jpg'}`, fs.readFileSync(b.cover));
@@ -56,6 +81,7 @@ async function epub(novel, outFile) {
   add('title.xhtml', b.title, `<div class="title"><h1>${md.escHTML(b.title)}</h1>${b.subtitle ? `<p class="center">${md.escHTML(b.subtitle)}</p>` : ''}${b.author ? `<p class="center" style="margin-top:3em">${md.escHTML(b.author)}</p>` : ''}</div>`);
   add('copyright.xhtml', 'Copyright', `<p class="center" style="margin-top:40%">Copyright © ${md.escHTML(b.year)} ${md.escHTML(b.author || '')}</p><p class="center">All rights reserved.</p>${b.publisher ? `<p class="center">${md.escHTML(b.publisher)}</p>` : ''}`);
   if (b.dedication) add('dedication.xhtml', 'Dedication', `<p class="center" style="margin-top:30%;font-style:italic">${md.inline(b.dedication)}</p>`);
+  maps(novel, b).forEach((m, i) => { zip.file(`OEBPS/map${i + 1}.png`, m.png); pictures.push(`<item id="map-image${i + 1}" href="map${i + 1}.png" media-type="image/png"/>`); add(`map${i + 1}.xhtml`, m.title, `<div style="text-align:center"><img src="map${i + 1}.png" alt="Map: ${md.escHTML(m.title)}" style="max-width:100%;max-height:100%"/></div>`); });
   chapters.forEach((c, i) => add(`ch${String(i + 1).padStart(3, '0')}.xhtml`, c.title, `<h1>${md.escHTML(c.title)}</h1>\n${c.html}`));
   if (b.afterword) add('afterword.xhtml', 'Afterword', `<h1>Afterword</h1>\n${md.toHTML(b.afterword)}`);
   const nav = `<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>${files.filter(f => f.name !== 'cover.xhtml').map(f => `<li><a href="${f.name}">${md.escHTML(f.title)}</a></li>`).join('')}</ol></nav>`;
@@ -74,7 +100,7 @@ ${b.author ? `<dc:creator>${md.escHTML(b.author)}</dc:creator>` : ''}${b.publish
 <manifest>
 <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
 <item id="css" href="style.css" media-type="text/css"/>
-${coverItem}
+${coverItem}${pictures.join('\n')}
 ${manifest}
 </manifest>
 <spine>
@@ -106,12 +132,14 @@ aside.stat-block{border:1px solid #444;padding:.3em .6em;margin:.8em 0;break-ins
 pre.system{font-family:Consolas,monospace;font-size:.8em;white-space:pre-wrap;border:1px solid #444;padding:.4em .6em;margin:.8em 0;break-inside:avoid;text-align:left}
 .title{text-align:center;padding-top:2.2in}.title h1{font-size:2.4em;font-weight:normal;margin:0}.title .sub{font-style:italic;margin-top:.6em}.title .by{margin-top:2in;font-size:1.2em}
 .copy{padding-top:5in;font-size:.8em;text-align:center}.copy p,.ded p,.toc p{text-indent:0}.ded{text-align:center;padding-top:2.4in;font-style:italic}
+.map{text-align:center}.map img{max-width:100%;max-height:${h - 1.6}in;display:block;margin:0 auto}
 .toc{padding-top:1in}.toc h2{text-align:center;font-weight:normal}.toc p{display:flex;gap:.5em;margin:.2em 0}.toc span{flex:1;border-bottom:1px dotted #999}
 blockquote{margin:1em 2em;font-style:italic}`;
   const parts = [`<section class="title page"><h1>${md.escHTML(b.title)}</h1>${b.subtitle ? `<div class="sub">${md.escHTML(b.subtitle)}</div>` : ''}${b.author ? `<div class="by">${md.escHTML(b.author)}</div>` : ''}</section>`,
     `<section class="copy page"><p>Copyright © ${md.escHTML(b.year)} ${md.escHTML(b.author || '')}</p><p>All rights reserved.</p>${b.publisher ? `<p>${md.escHTML(b.publisher)}</p>` : ''}</section>`];
   if (b.dedication) parts.push(`<section class="ded page"><p>${md.inline(b.dedication)}</p></section>`);
   if (b.toc) parts.push(`<section class="toc page"><h2>Contents</h2>${chapters.map(c => `<p>${md.escHTML(c.title)}</p>`).join('')}</section>`);
+  for (const m of maps(novel, b)) parts.push(`<section class="map page"><img src="data:image/png;base64,${m.png.toString('base64')}" alt="${md.escHTML(m.title)}"></section>`);
   for (const c of chapters) parts.push(`<section class="chapter"><p class="num">Chapter ${c.n}</p><h1>${md.escHTML(c.title)}</h1>${c.html}</section>`);
   if (b.afterword) parts.push(`<section class="chapter"><h1>Afterword</h1>${md.toHTML(b.afterword)}</section>`);
   return { html: `<!DOCTYPE html><html lang="${b.language}"><head><meta charset="utf-8"><title>${md.escHTML(b.title)}</title><style>${css}</style></head><body>${parts.join('\n')}</body></html>`,
@@ -129,4 +157,4 @@ function manuscript(novel, format = 'md') {
   return format === 'txt' ? md.toText(head + body) : head + body;
 }
 
-module.exports = { TRIMS, bookSettings, saveBookSettings, epub, printHTML, manuscript, chapterList, selected };
+module.exports = { TRIMS, pngOf, addMap, bookSettings, saveBookSettings, epub, printHTML, manuscript, chapterList, selected };

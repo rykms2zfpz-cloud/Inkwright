@@ -129,6 +129,31 @@ test('book: EPUB and print HTML', async () => {
   assert.match(p.html, /Chapter 2<\/p><h1>Dusk<\/h1>/);
 });
 
+test('book: a map goes in front of chapter 1 in both exports; a missing one stops them (ADR 087)', async () => {
+  const n = createNovel(tmp(), 'Book'), PNG = 'data:image/png;base64,' + Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]), Buffer.alloc(200)]).toString('base64');
+  n.write(n.nextChapterPath('Dawn'), `# Dawn\n\n${PROSE(5)}`);
+  assert.deepEqual(book.bookSettings(n).maps, []);
+  assert.throws(() => book.pngOf('data:image/png;base64,AAAA'), /could not be made/);
+  const add = (place, title) => book.addMap(n, { place, name: 'The: Coast', title, png: book.pngOf(PNG) }).maps;
+  add('a', 'Coast'); add('a', 'The <Coast>');
+  const maps = add('b', 'Another');
+  assert.deepEqual(maps.map(m => [m.place, m.title]), [['a', 'The <Coast>'], ['b', 'Another']], 'the same place replaces its map');
+  assert.ok(maps[0].file !== maps[1].file && maps.every(m => n.exists(m.file)), 'two places of one name keep two files');
+  const out = path.join(n.root, 'b.epub');
+  assert.equal((await book.epub(n, out)).chapters, 1);
+  const z = await require('jszip').loadAsync(fs.readFileSync(out)), opf = await z.file('OEBPS/content.opf').async('string');
+  assert.equal((await z.file('OEBPS/map1.png').async('nodebuffer')).length, 208);
+  assert.match(await z.file('OEBPS/map1.xhtml').async('string'), /<img src="map1\.png" alt="Map: The &lt;Coast&gt;"/);
+  const spine = [...opf.matchAll(/idref="f(\d+)"/g)].length, order = [...opf.matchAll(/href="([a-z0-9]+)\.xhtml"/g)].map(m => m[1]).filter(x => x !== 'nav');
+  assert.deepEqual([spine, order.slice(-3)], [order.length, ['map1', 'map2', 'ch001']]);
+  assert.ok(book.printHTML(n).html.indexOf('class="map page"') < book.printHTML(n).html.indexOf('class="chapter"'));
+  book.saveBookSettings(n, { maps: [{ file: '../secret.png', title: 'x' }, maps[0]] });
+  assert.equal(book.printHTML(n).html.split('class="map page"').length, 2, 'only pictures in Art/Maps');
+  fs.rmSync(n.abs(maps[0].file));
+  assert.throws(() => book.printHTML(n), /The map “The <Coast>” is missing/);
+  await assert.rejects(book.epub(n, out), /is missing/);
+});
+
 test('planner: fresh session, summary, answer, documents', () => {
   const n = createNovel(tmp(), 'Plan');
   const s = planner.fresh('Plan', { spark: '' });
