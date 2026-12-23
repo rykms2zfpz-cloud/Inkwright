@@ -80,6 +80,13 @@ describe('Studio bridge (M15 PR 13)', () => {
     expect(calls).toEqual(['ollama', 'comfy', 'kobold', 'Freed the graphics card for Inkwright Studio (unloaded mistral-nemo)']);
   });
 
+  it('says what Studio could not do', () => {
+    expect(B.partProblems({ attached: ['cat-ears'], ear_error: 'Could not hide the human ears: x', groom_error: { mane: 'no strands' } }))
+      .toEqual(['Could not hide the human ears: x', 'Hair or fur mane: no strands']);
+    expect(B.partProblems({ attached: [] })).toEqual([]);
+    expect(B.partProblems(undefined)).toEqual([]);
+  });
+
   it('sends the sheet with its main race and a safe asset path', () => {
     const lib = { races: new Map([['high-elf', { id: 'high-elf' }], ['human', { id: 'human' }]]) };
     const p = B.applyPayload({ id: 'aelith-2', ancestry: [{ race: 'human', share: 0.25 }, { race: 'high-elf', share: 0.75 }] }, lib);

@@ -38,13 +38,14 @@ PLACEMENT = {
     'fins': {'frame': [('Body', 'lowerarm_l'), ('Body', 'lowerarm_r')], 'material': 'fin'},
 }
 # Ears (step 15b). Side ears are made for the left ear and mirrored for the right; animal ears sit on top of the head
-# (the human ears stay: hiding them needs MetaHuman face sculpting, a later step).
+# and the human ears are pressed flat (ear_hide.py).
 EAR_BONES = [('Face', 'FACIAL_L_Ear'), ('Face', 'FACIAL_R_Ear')]
 for _pid, _mat in (('long-elf-ears', 'skin'), ('short-elf-ears', 'skin'), ('goblin-ears', 'skin'), ('fin-ears', 'fin')):
     PLACEMENT[_pid] = {'pair': EAR_BONES, 'bone': HEAD, 'material': _mat, 'skeletal': True}
 for _pid, _mat in (('cat-ears', 'fur'), ('wolf-ears', 'fur'), ('fox-ears', 'fur'), ('rabbit-ears', 'fur'), ('round-beast-ears', 'fur'),
                    ('dog-ears', 'fur'), ('deer-ears', 'fur'), ('bat-ears', 'skin')):
     PLACEMENT[_pid] = {'anchor': FOREHEAD, 'bone': HEAD, 'material': _mat, 'skeletal': True}
+ANIMAL_EARS = {'cat-ears', 'wolf-ears', 'fox-ears', 'rabbit-ears', 'round-beast-ears', 'dog-ears', 'deer-ears', 'bat-ears'}
 # Tails and wings (step 15c): skeletal meshes with a bone chain and an idle loop (15e), on the pelvis and upper back,
 # scaled to the body. Skin tails: mouse, demon, lizard, dragon; the rest are furred.
 PELVIS = ('Body', 'pelvis')
@@ -100,6 +101,7 @@ PLACEMENT['fangs'] = {'anchor': ('Face', 'FACIAL_C_LipUpper'), 'bone': HEAD, 'ma
 PLACEMENT['full-fur'] = {'groom': True, 'tone': 'fur'}
 PLACEMENT['feathers'] = {'groom': True, 'tone': 'fur'}
 import body_cut  # noqa: E402
+import ear_hide  # noqa: E402
 import glow  # noqa: E402
 import groom_parts  # noqa: E402
 import import_assets  # noqa: E402  (registered models, step 15a)
@@ -501,13 +503,19 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
             body_cut.apply(body, cut_z)
     except Exception as e:
         report['body_error'] = f'Could not shape the body: {e}'
+    no_ears = False
+    if any(p in ANIMAL_EARS for p in parts):  # they sit on top of the head: the human ears would show below them
+        try:
+            no_ears = ear_hide.apply(face) > 0
+        except Exception as e:
+            report['ear_error'] = f'Could not hide the human ears: {e}'
     eye_l, eye_r = face.get_socket_location('FACIAL_L_Eye'), face.get_socket_location('FACIAL_R_Eye')
     scale = max(0.5, min(2.0, (eye_l - eye_r).length() / EYES_CM))
     body_scale = max(0.4, min(2.5, (body.get_socket_location('head').z - actor.get_actor_location().z) / HEIGHT_CM))
     rot = actor.get_actor_rotation()
     fwd = actor.get_actor_right_vector()  # a preview MetaHuman faces its +Y
     try:
-        drawn = skin_layers.apply(comps, parts, tones)
+        drawn = skin_layers.apply(comps, parts, tones, no_ears=no_ears)
     except Exception as e:
         drawn = []
         report['layer_error'] = f'Could not draw the skin layers: {e}'
@@ -521,7 +529,7 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
                 report['attached'].append(pid)
             except Exception as e:
                 report['missing'].append(pid)
-                report['aura_error'] = str(e)
+                report['aura_error'] = f'Could not make the glow: {e}'
             continue
         how = PLACEMENT.get(pid)
         reg = import_assets.for_part(registered, assets, pid) if registered else None

@@ -94,16 +94,17 @@ def _cut_master(base):
     return mat
 
 
-def _cut_parent(mid):
+def _cut_parent(mid, master=_cut_master, mark=f'Cut_{VERSION}'):
     """The copied chain for the body's own material (made once): each saved instance above the character's live one
-    is copied and re-parented onto the cut base, so every static switch and preset stays as MetaHuman set it."""
+    is copied and re-parented onto the cut base, so every static switch and preset stays as MetaHuman set it.
+    `master` and `mark`: another change of the base material, and what its copies are called (ear_hide)."""
     chain = _chain(mid)
     saved = [m for m in chain[1:] if not m.get_path_name().startswith('/Engine/Transient')]
     if not saved or not isinstance(saved[-1], unreal.Material):
         raise RuntimeError('the body material is not built on a saved MetaHuman skin material')
-    parent = _cut_master(saved[-1])
+    parent = master(saved[-1])
     for inst in reversed(saved[:-1]):
-        copy, new = _copy(inst, f'{_leaf(inst.get_path_name())}_Cut_{VERSION}')
+        copy, new = _copy(inst, f'{_leaf(inst.get_path_name())}_{mark}')
         if new:
             mel.set_material_instance_parent(copy, parent)
             unreal.EditorAssetLibrary.save_loaded_asset(copy)

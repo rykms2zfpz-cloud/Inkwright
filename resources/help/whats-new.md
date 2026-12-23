@@ -1,5 +1,9 @@
 # What's new
 
+## 1.13.0
+- **Animal ears without human ears** (Studio): a character with cat, wolf, rabbit or other animal ears no longer has human ears below them. Scales and bark cover the place too.
+- **Fixed:** when Studio could not make a part of a character, Inkwright did not say so. Now it tells you which one and why.
+
 ## 1.12.0
 - **Your 3D models keep their own look** (Cast › 3D models…): pick the textures with the model, and Inkwright says what it recognised.
 - **Whole bodies and creatures** you add for a race are now shown in Studio.
