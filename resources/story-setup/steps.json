@@ -427,11 +427,22 @@
       "pick": [
         "length"
       ],
-      "nextLabel": "Continue to Review"
+      "nextLabel": "Continue to Story cards"
+    },
+    {
+      "id": "step.cards",
+      "order": 13,
+      "title": "Story cards",
+      "intro": "Pick the cards you like, or write your own. Every question can wait.",
+      "question": "What is your story about?",
+      "pick": [],
+      "nextLabel": "Continue to Review",
+      "multi": true,
+      "optional": true
     },
     {
       "id": "step.review",
-      "order": 13,
+      "order": 14,
       "title": "Review",
       "intro": "Here is everything you chose, the warnings, and what the AI will see.",
       "question": "Ready to start planning?",

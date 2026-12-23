@@ -40,7 +40,7 @@ const file = (/** @type {string} */ kind, /** @type {any[]} */ items) => ({ kind
 test('the shipped library loads and links to real builder ids, modules and catalog fields', () => {
   const lib = storySetup.load();
   assert.equal(lib.byKind.length?.length, 8);
-  assert.equal(lib.steps.length, 14);
+  assert.equal(lib.steps.length, 15);
   assert.deepEqual(lib.steps.map(s => s.order), [...lib.steps.map(s => s.order)].sort((a, b) => a - b));
   assert.ok(lib.byId.get('length.serial').deep);
   assert.match(lib.hash, /^[0-9a-f]{64}$/);

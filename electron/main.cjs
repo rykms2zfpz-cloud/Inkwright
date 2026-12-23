@@ -1204,7 +1204,13 @@ const api = {
       const { blueprint } = b.load(n);
       if (blueprint) {
         const s = n.load('setup.json');
-        const filled = b.applySeeds(s, b.seeds(blueprint, setupLib()), planner);
+        const seeded = b.seeds(blueprint, setupLib());
+        // the story cards make a premise of their own: the planner starts from it instead of asking "What story do you have in mind?"
+        if (!s.spark && blueprint.cards.length && seeded.values['core.premise'] && s.card?.first) {
+          s.spark = seeded.values['core.premise'];
+          s.card = { ...s.card, problem: 'This is what your story cards say. Change the text as you like; the next questions are about the details.', question: 'Is this your story?', options: [] };
+        }
+        const filled = b.applySeeds(s, seeded, planner);
         n.store('setup.json', s);
         planner.writeDocs(n, s);
         planner.syncRoadmap(n, s);
@@ -1622,6 +1628,16 @@ const api = {
     require('./core/blueprintEdit.cjs').apply(need(), validBlueprint(bp), Array.isArray(approved) ? approved.map(String) : [], setupLib(), planner);
     return plannerState();
   },
+  // Six more story cards for one question, from the planner's AI (ADR 112)
+  'cards.ideas': (/** @type {any} */ bp, /** @type {string} */ deck, /** @type {{ direction?: string, seen?: string[] }} */ o = {}) => jobs.start('cards', async job => {
+    need();
+    const b = require('./core/blueprint.cjs'), v = validBlueprint(bp);
+    job.setStage('Thinking of more cards');
+    const cards = await require('./core/storyCards.cjs').ideas(v, String(deck), { direction: String(o.direction || '').slice(0, 600), seen: (Array.isArray(o.seen) ? o.seen : []).map(String), context: b.compile(v, setupLib(), { audience: 'local', budget: 300, warnings: false }).text },
+      async q => (await llm.complete({ guard: { purpose: 'plan.cards' }, ...q, kind: 'plan', temperature: 0.9, maxTokens: 1500, signal: job.signal })).value);
+    job.result = { deck, cards };
+    job.setStage(`${cards.length} new cards`);
+  }).snapshot(),
   'blueprint.templates': () => require('./core/storySetup.cjs').loadUser(app.getPath('userData')),
   'blueprint.saveTemplate': (/** @type {any} */ item) => require('./core/storySetup.cjs').saveUser(app.getPath('userData'), item, storySetupLibrary()),
   'blueprint.deleteTemplate': (/** @type {string} */ id) => require('./core/storySetup.cjs').removeUser(app.getPath('userData'), String(id)),

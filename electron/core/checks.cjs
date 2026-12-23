@@ -157,7 +157,7 @@ function planIssues(s) {
   }
   // 7. Power without a limit breaks stories.
   const power = value(s, 'world.power').toLowerCase();
-  if (power && !power.includes('none') && !['cost', 'limit', 'price', "can't", 'cannot', 'never', 'only'].some(w => power.includes(w))) add('power-limit', 'warning', 'The power system has no stated cost or limit.', 'world.power');
+  if (power && !power.includes('none') && !entries(s, 'rules').some((/** @type {any} */ r) => r.fields?.cost) && !['cost', 'limit', 'price', "can't", 'cannot', 'never', 'only'].some(w => power.includes(w))) add('power-limit', 'warning', 'The power system has no stated cost or limit.', 'world.power');
   // 8. Complete series plan: everything in arc order, inside the arcs that exist.
   if (s.deep) deepChecks(s, known, add);
   // 9. Claude's own flags and the final check's findings block until settled.

@@ -105,6 +105,6 @@ test('check() returns warnings, visible steps, scores and facts in under 20 ms',
 test('library() gives the renderer cards and steps, not the rules', () => {
   const l = blueprint.library(lib);
   assert.equal(l.hash, lib.hash);
-  assert.equal(l.steps.length, 14);
+  assert.equal(l.steps.length, 15);
   assert.ok(!('rules' in l));
 });

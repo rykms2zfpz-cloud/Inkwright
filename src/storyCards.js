@@ -1,0 +1,63 @@
+// Story cards (ADR 112): pure helpers for the renderer. What is kept lives in the Blueprint as `cards`; every function
+// returns a new Blueprint and never changes the one it gets.
+
+/** @typedef {{ id?: string, title: string, text?: string, tags?: string[] }} Card */
+
+/** The kept cards of a question. @param {any} bp @param {string} deck @returns {Card[]} */
+export const keptOf = (bp, deck) => (bp.cards || []).find((/** @type {any} */ p) => p.deck === deck)?.items || [];
+/** @param {Card} a @param {Card} b */
+const same = (a, b) => (a.id && b.id ? a.id === b.id : a.title === b.title);
+export const isKept = (/** @type {any} */ bp, /** @type {string} */ deck, /** @type {Card} */ c) => keptOf(bp, deck).some(x => same(x, c));
+
+/** @param {any} bp @param {string} deck @param {Card[]} items */
+export function setKept(bp, deck, items) {
+  const rest = (bp.cards || []).filter((/** @type {any} */ p) => p.deck !== deck);
+  return { ...bp, cards: items.length ? [...rest, { deck, items: items.map(({ id, title, text = '' }) => ({ ...(id ? { id } : {}), title, text })) }] : rest };
+}
+
+/** Keeps a card or takes it out. A question with one answer swaps it; a full question stays as it is. @param {any} bp @param {any} deck @param {Card} card */
+export function toggleCard(bp, deck, card) {
+  const now = keptOf(bp, deck.id);
+  if (now.some(x => same(x, card))) return setKept(bp, deck.id, now.filter(x => !same(x, card)));
+  if (deck.max === 1) return setKept(bp, deck.id, [card]);
+  return now.length >= deck.max ? bp : setKept(bp, deck.id, [...now, card]);
+}
+
+/** A small random generator, so a hand stays the same until the author asks for a new one. @param {string} seed */
+export function random(seed) {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return () => { h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+}
+
+/**
+ * All cards of a question in the order they are dealt: chance, with cards that fit the genres further up.
+ * @param {any} deck @param {string[]} tags @param {() => number} rnd @returns {Card[]}
+ */
+export function shuffled(deck, tags, rnd) {
+  const weight = (/** @type {Card} */ c) => { const hits = (c.tags || []).filter(t => tags.includes(t)).length; return hits ? 1 + 2 * hits : c.tags?.length && tags.length ? 0.5 : 1; };
+  return deck.cards.map((/** @type {Card} */ c) => ({ c, k: rnd() ** (1 / weight(c)) })).sort((/** @type {any} */ a, /** @type {any} */ b) => b.k - a.k).map((/** @type {any} */ x) => x.c);
+}
+
+export const HAND = 6;
+/** The hand of a round; the last one is filled up from the start. @param {Card[]} order @param {number} round */
+export function hand(order, round) {
+  if (order.length <= HAND) return order;
+  const pages = Math.ceil(order.length / HAND), from = (round % pages) * HAND;
+  return [...order, ...order].slice(from, from + HAND);
+}
+
+/** How many cards "Fill the rest for me" keeps: enough to be rich, never the maximum of a long list. */
+const some = (/** @type {number} */ max) => (max >= 4 ? 3 : max >= 3 ? 2 : 1);
+/** Answers every open question by chance, close to the genres. What is kept stays. @param {any} bp @param {any[]} acts @param {string[]} tags @param {() => number} [rnd] */
+export function dealStory(bp, acts, tags, rnd = Math.random) {
+  let next = bp;
+  for (const d of acts.flatMap(a => a.decks)) if (!keptOf(next, d.id).length) next = setKept(next, d.id, shuffled(d, tags, rnd).slice(0, some(d.max)));
+  return next;
+}
+
+/** @param {any} bp @param {any} act */
+export const progress = (bp, act) => ({ done: act.decks.filter((/** @type {any} */ d) => keptOf(bp, d.id).length).length, of: act.decks.length });
+
+/** Title and text as one line. @param {Card} c */
+export const sentence = c => `${c.title}${c.text ? `${/[.?!…"]$/.test(c.title) ? '' : '.'} ${c.text}` : ''}`;

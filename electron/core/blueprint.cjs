@@ -5,6 +5,7 @@
 const { Blueprint, SCHEMA_VERSION } = require('../builders/schemas.cjs');
 const rules = require('./setupRules.cjs');
 const catalog = require('./catalog.cjs');
+const storyCards = require('./storyCards.cjs');
 
 const FILE = 'inkwright/blueprint.json';
 const DEFAULT_WORDS = 2000000;      // a long serial: the most common shape in the research
@@ -83,7 +84,7 @@ function updated(bp, lib) {
 
 /** What the renderer needs from the library: the cards and steps (rules stay in main; check() runs them). @param {any} lib */
 function library(lib) {
-  return { hash: lib.hash, items: lib.items, steps: lib.steps };
+  return { hash: lib.hash, items: lib.items, steps: lib.steps, acts: storyCards.load() };
 }
 
 // ---------- what the Blueprint gives the planner (PR A11; Part A §5) ----------
@@ -101,6 +102,11 @@ const TOPIC_KINDS = /** @type {Record<string, string[]>} */ ({
   spine: ['structure', 'arc', 'length'], arc: ['structure', 'arc', 'length'], chapters: ['structure', 'arc', 'length'],
   mysteries: ['genre', 'trope'],
   voice: ['genre', 'system', 'length'], craft: ['genre', 'system', 'length'], format: ['genre', 'system', 'length'],
+});
+/** The acts of the story cards → the catalog topics they matter to. */
+const ACT_TOPICS = /** @type {Record<string, string[]>} */ ({
+  promise: ['spark', 'core', 'chapters'], hero: ['core', 'cast', 'bonds', 'arc'], world: ['world', 'history', 'power', 'places'], against: ['opposition', 'cast', 'bonds', 'places', 'mysteries', 'endgame'],
+  road: ['spine', 'arc', 'fates', 'endgame'], voice: ['voice', 'craft'],
 });
 const tokens = (/** @type {string} */ t) => Math.ceil(t.length / 4);
 const fmtWords = (/** @type {number} */ n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('en', { maximumFractionDigits: 2 })}M` : `${Math.round(n / 1000)}k`);
@@ -187,6 +193,10 @@ function seeds(bp, lib) {
   if (sys?.fromTemplate && (sys.values?.find((/** @type {any} */ kv) => kv.key === 'crunch')?.value || lib.byId.get(sys.fromTemplate.id)?.crunch) === 'crunchy') {
     lists.tracked = [{ name: 'Status screen', fields: { who: 'The protagonist', meaning: 'Level, stats and skills, shown when they change' } }];
   }
+  // the story cards (ADR 112): the author's own picks, so they come before what a genre or a System usually brings
+  const c = storyCards.seeds(bp);
+  for (const [k, v] of Object.entries(c.values)) { if (values[k]) values[k] = `${values[k]} ${v}`; else put(k, v); }
+  for (const [k, es] of Object.entries(c.lists)) lists[k] = [...(lists[k] || []), ...es.filter(e => !lists[k]?.some(x => x.name === e.name))];
   // the chosen cards' own seeds fill what is still empty
   for (const { item, values: v } of chosenItems(bp, lib)) for (const s of item.seeds || []) put(s.field, fill(s.text, v, item));
   for (const k of Object.keys(lists)) if (!catalog.list(k)) delete lists[k];
@@ -233,9 +243,13 @@ function compile(bp, lib, { audience = 'claude', budget, topic, warnings = true 
   }
   const wants = (/** @type {string} */ k) => !kinds || kinds.includes(k);
   if (bp.arcs?.length && wants('arc')) parts.push({ id: 'derived.arcs', priority: 75, text: `Arcs in order: ${bp.arcs.map((/** @type {any} */ a) => `${a.name} (~${fmtWords(a.words)})`).join(' → ')}.` });
+  // the brainstorm sees what was picked for its topic; the planner has it in the plan itself
+  if (topic) for (const l of storyCards.lines(bp)) if ((ACT_TOPICS[l.act] || []).includes(topic)) parts.push({ id: `derived.cards-${l.act}`, priority: 76, text: `Decided: ${l.text}` });
   if (bp.length?.words && wants('length')) parts.push({ id: 'derived.length', priority: 95, text: `Target: about ${bp.length.words.toLocaleString('en')} words, ${bp.length.volumes} volume(s), ~${bp.length.chapterWords.toLocaleString('en')}-word chapters.` });
   if (bp.romance?.heat > 0 && (!kinds || kinds.includes('protagonist'))) parts.push({ id: 'derived.romance', priority: 80, text: `Romance: heat ${bp.romance.heat} of 5, promise ${bp.romance.promise}; leads are ${bp.cast?.ages || 'adult'}.` });
-  if (['genre', 'author'].includes(bp.endingBy) && (wants('arc') || wants('structure'))) parts.push({ id: 'derived.ending', priority: 78, text: `Ending tone: ${bp.endingTone}.` });
+  // an ending card says more than the tone a genre usually has
+  const endingCard = bp.cards?.some((/** @type {any} */ p) => p.deck === 'ending' && p.items.length);
+  if ((bp.endingBy === 'author' || (bp.endingBy === 'genre' && !endingCard)) && (wants('arc') || wants('structure'))) parts.push({ id: 'derived.ending', priority: 78, text: `Ending tone: ${bp.endingTone}.` });
   if (bp.unresolved?.length) parts.push({ id: 'derived.unresolved', priority: 90, text: `Left to brainstorming (invent freely within the blueprint): ${bp.unresolved.map((/** @type {string} */ u) => lib.steps.find((/** @type {any} */ s) => s.id === u)?.title || u).join(', ')}.` });
   const avoid = (bp.tropes || []).filter((/** @type {any} */ t) => t.stance === 'avoid').map((/** @type {any} */ t) => lib.byId.get(t.fromTemplate.id)?.name).filter(Boolean);
   if (avoid.length) parts.push({ id: 'derived.avoid', priority: 85, text: `The author does NOT want: ${avoid.join(', ')}.` });

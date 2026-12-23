@@ -106,11 +106,11 @@ test('story setup: the rail follows the genres; the System dial and the ladder t
     await card(genres, 'GameLit').click();                                        // a System, but no power ladder
     await expect(rail.getByRole('button', { name: /Your System/ })).toBeVisible();
     await expect(rail.getByRole('button', { name: /Power ladder/ })).toHaveCount(0);
-    await expect(rail).toContainText('Step 2 of 8');
+    await expect(rail).toContainText('Step 2 of 9');
     await card(genres, 'GameLit').click();
     await card(genres, 'LitRPG').click();
     await expect(rail.getByRole('button', { name: /Power ladder/ })).toBeVisible();
-    await expect(rail).toContainText('Step 2 of 9');
+    await expect(rail).toContainText('Step 2 of 10');
     // the automatic size followed the main genre from GameLit (a novel) to LitRPG (a long serial)
     await expect(card(sheet.getByRole('radiogroup', { name: /Story size/ }), 'Long serial')).toHaveAttribute('aria-checked', 'true');
 
@@ -465,5 +465,71 @@ test('a novel with chapters can choose the setup first; its own documents stay a
     expect(s.lastMessage).toMatch(/^\[ADOPT\][\s\S]*they win: correct the field and flag it/);
     expect(s.values['core.genre']).toBe('LitRPG, with Tower climbing');
     expect(fs.readFileSync(path.join(novel, 'Story Bible.md'), 'utf8')).toBe('# My own bible\n');
+  } finally { await app.close(); }
+});
+
+// ADR 112: a story from cards only: keys, an own card, undo, "Fill the rest", the Story Bible, and more cards later.
+test('story cards: keep, deal, write my own, fill the rest; the cards become the plan and can be changed later', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  const file = path.join(novel, '.margin', 'inkwright', 'blueprint.json');
+  const cards = () => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).cards || [] : []);
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' });
+    await sheet.getByRole('button', { name: 'Genre and story cards' }).click();
+    await sheet.getByRole('group', { name: /Genres, up to 3/ }).getByRole('checkbox', { name: /Epic fantasy/ }).click();
+    await sheet.getByRole('button', { name: 'Continue to Story cards' }).click();
+    const hand = sheet.locator('.story-card'), sofar = sheet.getByRole('region', { name: 'Your story so far' });
+    await expect(hand).toHaveCount(6);
+    const first = await hand.first().locator('b').textContent();
+    await page.keyboard.press('1');
+    await expect(hand.first()).toHaveAttribute('aria-checked', 'true');
+    await expect(sofar).toContainText(String(first));
+    await page.keyboard.press('d');                                                   // another hand: the kept card moves above it
+    await expect(hand.first().locator('b')).not.toHaveText(String(first));
+    await expect(sheet.getByRole('list', { name: 'Kept cards' })).toContainText(String(first));
+
+    await page.evaluate(() => document.documentElement.classList.remove('mica'));
+    await page.evaluate(AXE);
+    const found = await page.evaluate(() => window.axe.run('.setup-sheet', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })
+      .then(r => r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.nodes[0]?.target}`)));
+    expect(found).toEqual([]);
+
+    await sheet.getByRole('button', { name: /Your hero/ }).click();
+    await sheet.getByRole('button', { name: 'Write my own…' }).click();
+    await sheet.getByLabel('The hero\'s name.').fill('Mara Venn');
+    await sheet.getByRole('button', { name: 'Keep it' }).click();
+    await expect(sofar.getByRole('heading', { name: 'Mara Venn’s story so far' })).toBeVisible();
+    await sofar.getByRole('button', { name: 'Fill the rest for me' }).click();
+    await expect(sofar).toContainText('54 of 54 questions answered');
+    await page.keyboard.press('Control+z');
+    await expect(sofar).toContainText('2 of 54 questions answered');
+    await sofar.getByRole('button', { name: 'Fill the rest for me' }).click();
+    await page.screenshot({ path: 'test-results/story-cards.png' });
+    await expect.poll(() => cards().length).toBe(54);
+    expect(cards().find((/** @type {any} */ c) => c.deck === 'hero-name').items).toEqual([{ title: 'Mara Venn', text: '' }]);
+
+    await sheet.getByRole('button', { name: 'Continue to Review' }).click();
+    await expect(sheet.locator('.setup-review dl')).toContainText('54 questions answered');
+    await sheet.getByRole('button', { name: 'Start planning' }).click();
+    await expect(page.getByText('Is this your story?')).toBeVisible();
+    const s = () => JSON.parse(fs.readFileSync(path.join(novel, '.margin', 'setup.json'), 'utf8'));
+    expect(s().values['core.premise']).toContain('Mara Venn');
+    expect(s().lists.characters.map((/** @type {any} */ c) => c.name)[0]).toBe('Mara Venn');
+    expect(s().lists.factions.length).toBeGreaterThan(0);
+
+    // later: another feeling for the reader, and only that line of the plan changes
+    const before = s().values;
+    await page.getByRole('button', { name: 'Story cards…' }).click();
+    await expect(hand.first()).toBeVisible();
+    await sheet.getByRole('button', { name: /The road/ }).click();
+    await sheet.getByRole('button', { name: 'Show all' }).click();
+    await sheet.locator('.story-card[aria-checked="false"]').first().click();
+    await sheet.getByRole('button', { name: 'Continue to Review' }).click();
+    await expect(sheet).toContainText('Story');
+    await page.screenshot({ path: 'test-results/story-cards-edit.png' });
+    expect(s().values).toEqual(before);                                                // nothing changes before the author says so
   } finally { await app.close(); }
 });

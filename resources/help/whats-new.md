@@ -1,5 +1,8 @@
 # What's new
 
+## 1.15.0
+- **Story cards** (Plan): build the broad strokes of a story by picking cards. 54 questions, over 800 cards, about your hero, the world, enemies, secrets, turning points and the voice. Deal new hands, write your own cards, or ask your AI for more. The story grows beside them, and everything goes into the Story Bible. It works without any AI.
+
 ## 1.14.0
 - **See your character while you fill in the sheet:** the Cast page now shows a figure next to the tabs. Height, weight, muscle, age, skin, eyes and hair change it at once. You don't need Unreal Engine. Only for characters aged 18 or older.
 - **Mana channels in 3D** (Studio): tick **Mana channels** next to **Show in Studio**, and a character's core, gates and channels glow through the body, with light running along them. Pick the layout on the **Anatomy** tab.
