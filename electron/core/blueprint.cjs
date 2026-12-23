@@ -168,6 +168,31 @@ function company(bp) {
   return out;
 }
 
+/**
+ * Ties the parts together (ADR 122): who matters in which arc, how the hero stands with them, who presses in each arc, and
+ * in which arc a step of the ladder is reached. Only where the author filled the arcs or the cast. @param {any} bp @param {Record<string, any[]>} lists
+ */
+function weave(bp, lists) {
+  const arcs = lists.arcs || [], main = (bp.company || []).filter((/** @type {any} */ m) => m.important), told1 = bp.arcs.some((/** @type {any} */ a) => a.parts);
+  const hero = (lists.characters || []).find(c => /^Protagonist/.test(c.fields?.role || ''))?.name;
+  main.forEach((/** @type {any} */ m, /** @type {number} */ i) => {
+    const p = m.parts || {};
+    if (hero && hero !== m.name && p.tie?.length) (lists.relationships ||= []).push({ name: `${hero} & ${m.name}`, fields: some({ start: told(p.tie), end: told(p.path) }) });
+    if (!arcs.length) return;
+    // everybody important gets an arc of their own, spread over the story
+    const f = arcs[Math.floor((i * arcs.length) / main.length)].fields;
+    f.relationships = [f.relationships, `Important here: ${m.name}.`].filter(Boolean).join(' ');
+  });
+  if (!told1) return;
+  const seen = new Set();
+  bp.arcs.forEach((/** @type {any} */ a, /** @type {number} */ i) => { for (const f of a.parts?.foes || []) {
+    if (seen.has(f.title)) continue;
+    seen.add(f.title);
+    (lists.antagonists ||= []).push({ name: f.title, fields: some({ arc: `Arc ${i + 1}`, method: f.text }) });
+  } });
+  (lists.tiers || []).forEach((t, i, all) => { t.fields.arcs ||= `Arc ${all.length < 2 ? 1 : 1 + Math.round((i * (arcs.length - 1)) / (all.length - 1))}`; });
+}
+
 const stepValue = (/** @type {any} */ bp, /** @type {string} */ step, /** @type {string} */ key) => (bp.picks || []).find((/** @type {any} */ p) => p.step === step)?.items?.[0]?.values?.find((/** @type {any} */ kv) => kv.key === key)?.value || '';
 
 /**
@@ -224,6 +249,7 @@ function seeds(bp, lib) {
   for (const [k, es] of Object.entries(c.lists)) lists[k] = [...(lists[k] || []), ...es.filter(e => !lists[k]?.some(x => x.name === e.name))];
   const people = company(bp);
   for (const k of /** @type {('characters' | 'cast')[]} */ (['characters', 'cast'])) if (people[k].length) lists[k] = [...(lists[k] || []), ...people[k].filter(e => !lists[k]?.some(x => x.name === e.name))];
+  weave(bp, lists);
   // the chosen cards' own seeds fill what is still empty
   for (const { item, values: v } of chosenItems(bp, lib)) for (const s of item.seeds || []) put(s.field, fill(s.text, v, item));
   for (const k of Object.keys(lists)) if (!catalog.list(k)) delete lists[k];

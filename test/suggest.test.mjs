@@ -114,6 +114,12 @@ test('a whole story without AI: every page filled, valid, and nearly all of it l
     assert.match(arc.goal, /What happens: 1\. /);
     for (const k of ['question', 'antagonist', 'newworld', 'climax', 'hook']) assert.ok(arc[k], `${genres}: ${k}`);
     if (s.lists.tiers?.length) assert.ok(s.lists.tiers[1].fields.abilities && s.lists.tiers[1].fields.limit);
+    const people = r.data.company.filter((/** @type {any} */ m) => m.important).map((/** @type {any} */ m) => m.name);
+    const told = JSON.stringify(s.lists.arcs);
+    for (const n of people) assert.ok(told.includes(n), `${n} has a part in an arc`);
+    assert.ok(s.lists.relationships.some((/** @type {any} */ x) => x.name.endsWith(`& ${people[0]}`)) && s.lists.antagonists.length >= 3);
+    const must = require('../electron/core/checks.cjs').planIssues(s).filter((/** @type {any} */ c) => c.level === 'error' || c.severity === 'error');
+    assert.deepEqual(must.map((/** @type {any} */ c) => c.text), [], genres.join());
     assert.ok(blueprint.compile(r.data, lib, { audience: 'claude' }).tokens <= blueprint.BUDGET.claude);
   }
 });

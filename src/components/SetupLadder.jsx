@@ -41,7 +41,7 @@ export default function SetupLadder({ bp, lib, tags, onChange }) {
     set({ tiers: move(tiers, i, to) }); setOpen(-1);
     setSaid(`${tiers[i].name} moved to position ${to + 1} of ${tiers.length}`);
     // keep the focus on the same tier's button after the move
-    requestAnimationFrame(() => /** @type {HTMLElement | null} */ (list.current?.querySelector(`[data-tier="${to}"] [data-dir="${to > i ? 'down' : 'up'}"]`))?.focus());
+    requestAnimationFrame(() => /** @type {HTMLElement | null} */ (list.current?.querySelector(`[data-tier="${to}"] [data-dir="${to > i ? 'up' : 'down'}"]`))?.focus());
   };
   const max = Math.max(named ? named.tiers.length : 15, tiers.length);
 
@@ -70,7 +70,7 @@ export default function SetupLadder({ bp, lib, tags, onChange }) {
               <span className="pos" aria-hidden="true">{i + 1}</span>
               <TierName name={t.name} n={i + 1} onRename={name => edit(i, { name })} />
               <span className="tier-feat grow">{t.feat || <span className="muted">Nothing said about this step yet.</span>}</span>
-              <button className="small" aria-expanded={open === i} aria-label={`Details of ${t.name}`} onClick={() => setOpen(open === i ? -1 : i)}>{open === i ? 'Close' : 'Details'}</button>
+              <button className="small" aria-expanded={open === i} aria-label={`${open === i ? 'Close' : 'Details of'} ${t.name}`} onClick={() => setOpen(open === i ? -1 : i)}>{open === i ? 'Close' : 'Details'}</button>
               <button className="small" data-dir="up" disabled={i === tiers.length - 1} aria-label={`Move ${t.name} up`} onClick={() => shift(i, i + 1)}>↑</button>
               <button className="small" data-dir="down" disabled={i === 0} aria-label={`Move ${t.name} down`} onClick={() => shift(i, i - 1)}>↓</button>
               <button className="small" disabled={tiers.length <= 1} aria-label={`Remove ${t.name}`} onClick={() => { set({ tiers: tiers.filter((/** @type {any} */ _x, /** @type {number} */ j) => j !== i) }); setSaid(`${t.name} removed`); }}>×</button>

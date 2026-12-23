@@ -185,7 +185,7 @@ export function suggestArcs(bp, { items, scores, byId, families, tags, rnd }) {
     const ws = free.map(it => {
       const s = score.get(it.id)?.score ?? 0, off = Math.abs((it.placement?.typical ?? 0.5) - at);
       const inside = at >= (it.placement?.from ?? 0) - 0.03 && at <= (it.placement?.to ?? 1) + 0.03;
-      return Math.max(0.01, s > 0 ? 1 + s * 2 : 0.15) * Math.exp(-off * 7) * (inside ? 1 : 0.15);
+      return Math.max(0.01, s > 0 ? (1 + s * 2) * (score.get(it.id)?.recommended ? 3 : 1) : 0.15) * Math.exp(-off * 7) * (inside ? 1 : 0.15);
     });
     let r = rnd() * ws.reduce((a, b) => a + b, 0), k = 0;
     while (k < free.length - 1 && (r -= ws[k]) >= 0) k++;
@@ -237,7 +237,9 @@ export function newPerson(bp, cast, role, { tags, rnd, set = '', auto = false })
   // ages: only roles that may be young are; somebody to love is a grown-up unless the story's own leads are teenagers
   const teens = bp.cast?.ages === 'teen' || (bp.cast?.ages === 'mixed' && role.tags?.includes('academy')), love = role.tags?.includes('romance');
   const ages = cast.parts.ages.filter((/** @type {any} */ a) => (love && teens ? a.id === 'teen' : love ? ['young', 'adult', 'middle', 'ageless'].includes(a.id) : a.id !== 'child' && (a.id !== 'teen' || (teens && role.side === 'ally' && role.tags?.includes('academy')))));
-  parts.age = autos(choose(ages, { tags, n: 1, rnd }));
+  // most people around a hero are grown up and not yet old; whoever teaches has lived a little
+  const often = (/** @type {any} */ a) => ({ teen: teens ? 5 : 1, young: 5, adult: 5, middle: role.tags?.includes('mentor') || ['mentor', 'boss', 'judge'].includes(role.id) ? 9 : 3, old: 1, ageless: 1 }[/** @type {'teen'} */ (a.id)] || 1);
+  parts.age = autos(choose(ages.flatMap((/** @type {any} */ a) => Array(often(a)).fill(a)), { tags, n: 1, rnd }));
   if (role.id === 'found-child' || role.id === 'younger-sibling') parts.age = autos(cast.parts.ages.filter((/** @type {any} */ a) => a.id === (role.id === 'found-child' ? 'child' : 'teen')));
   if (['grandmother', 'elder', 'spirit'].includes(role.id)) parts.age = autos(cast.parts.ages.filter((/** @type {any} */ a) => a.id === 'old'));
   let n = 1;
@@ -278,24 +280,27 @@ export function suggestStep(bp, step, { lib, byId, scores, tags, rnd }, again = 
   if (step.id === 'step.ladder' && next.ladder) next = { ...next, ladder: { ...next.ladder, tiers: fillTiers(next.ladder.tiers, lib.parts.ladder, { style: next.ladder.style || styleFor(tags), top: next.ladder.top || ceilingFor(tags, next.length.words), tags }, rnd) } };
   if (step.id === 'step.arcs' && (again || !next.arcs.length)) next = suggestArcs(next, { items: lib.items.filter((/** @type {any} */ it) => it.kind === 'arc'), scores: scores.arc, byId, families: lib.parts.families, tags, rnd });
   if (step.id === 'step.cast') next = suggestCast(next, lib.parts.cast, { tags, rnd, set: next.names || '' }, again);
+  const were = next.people.filter((/** @type {any} */ p) => p.auto).map((/** @type {any} */ p) => byId.get(p.fromTemplate?.id)?.name);
+  if (step.id === 'step.people' && again) next = { ...next, people: next.people.filter((/** @type {any} */ p) => !p.auto) };
   if (step.id === 'step.people') for (const [kind, n] of /** @type {[string, number][]} */ ([['protagonist', 1], ['antagonist', 1], ['theme', 2]])) {
     if (next.people.some((/** @type {any} */ p) => byId.get(p.fromTemplate?.id)?.kind === kind)) continue;
     const fit = (scores[kind] || []).filter(s => !s.conflicts.length && s.score > 0).slice(0, 8).map(s => byId.get(s.id));
     const from = fit.length ? fit : shortList(lib.items.filter((/** @type {any} */ it) => it.kind === kind), scores[kind], []);
-    for (const it of choose(from.map((/** @type {any} */ x) => ({ ...x, title: x.name })), { tags, n, rnd })) next = { ...next, people: [...next.people, { fromTemplate: { id: it.id, version: it.version }, values: [], mode: 'chosen' }] };
+    for (const it of choose(from.map((/** @type {any} */ x) => ({ ...x, title: x.name })), { tags, n, rnd, not: were })) next = { ...next, people: [...next.people, { fromTemplate: { id: it.id, version: it.version }, values: [], mode: 'chosen', auto: true }] };
   }
   return next;
 }
 
 /** Is there anything on this step the wizard suggested and the author has not touched? @param {any} bp @param {any} step */
 export const hasAuto = (bp, step) => (step.decks || []).some((/** @type {string} */ d) => keptOf(bp, d).some((/** @type {any} */ c) => c.auto))
-  || (step.id === 'step.cast' && (bp.company || []).some((/** @type {any} */ m) => m.auto)) || (step.id === 'step.arcs' && bp.arcs.some((/** @type {any} */ a) => Object.values(a.parts || {}).flat().some((/** @type {any} */ c) => c.auto)));
+  || (step.id === 'step.people' && bp.people.some((/** @type {any} */ p) => p.auto)) || (step.id === 'step.cast' && (bp.company || []).some((/** @type {any} */ m) => m.auto)) || (step.id === 'step.arcs' && bp.arcs.some((/** @type {any} */ a) => Object.values(a.parts || {}).flat().some((/** @type {any} */ c) => c.auto)));
 
 /** Everything on this step counts as the author's own now. @param {any} bp @param {any} step */
 export function keepAll(bp, step) {
   const own = (/** @type {any} */ x) => { const { auto: _a, ...rest } = x; return rest; };
   const parts = (/** @type {any} */ p) => Object.fromEntries(Object.entries(p || {}).map(([k, v]) => [k, /** @type {any[]} */ (v).map(own)]));
   let next = { ...bp, cards: (bp.cards || []).map((/** @type {any} */ p) => (step.decks?.includes(p.deck) ? { ...p, items: p.items.map(own) } : p)) };
+  if (step.id === 'step.people') next = { ...next, people: next.people.map(own) };
   if (step.id === 'step.cast') next = { ...next, company: (next.company || []).map((/** @type {any} */ m) => ({ ...own(m), parts: parts(m.parts) })) };
   if (step.id === 'step.arcs') next = { ...next, arcs: next.arcs.map((/** @type {any} */ a) => (a.parts ? { ...a, parts: parts(a.parts) } : a)) };
   return next;
@@ -304,6 +309,7 @@ export function keepAll(bp, step) {
 /** @param {any} bp @param {any} step */
 export function clearStep(bp, step) {
   let next = { ...bp, cards: (bp.cards || []).filter((/** @type {any} */ p) => !step.decks?.includes(p.deck)) };
+  if (step.id === 'step.people') next = { ...next, people: [], tropes: [] };
   if (step.id === 'step.cast') next = { ...next, company: [] };
   if (step.id === 'step.arcs') next = { ...next, arcs: [] };
   return next;

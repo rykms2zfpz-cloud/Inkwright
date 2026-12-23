@@ -338,6 +338,13 @@ export function shortList(items, scores, selected, min = 9) {
   return items.filter(it => keep.has(it.id));
 }
 
+/** The cards a page shows first: the best ones, the chosen one and the author's own; the rest is behind "Show all". @param {any[]} items @param {{ id: string, score: number }[] | undefined} scores @param {string[]} selected @param {number} [max] */
+export function bestCards(items, scores, selected, max = 10) {
+  const score = new Map((scores || []).map(s => [s.id, s.score])), mine = (/** @type {any} */ it) => selected.includes(it.id) || String(it.id).startsWith('mine.');
+  const top = new Set([...items].sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0)).slice(0, max).map(it => it.id));
+  return items.filter(it => top.has(it.id) || mine(it));
+}
+
 // ---------- the author's own templates (A16, ADR 058: shared by all novels) ----------
 /** Card kinds that can be saved as a template (the ones with editable parts). */
 export const TEMPLATE_KINDS = ['system', 'ladder', 'universe'];

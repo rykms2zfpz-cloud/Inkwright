@@ -103,7 +103,7 @@ function ArcRow({ arc, index, count, seg, onMove, onEdit, onRemove, open, onOpen
         <option value="">Move to…</option>
         {Array.from({ length: count }, (_, i) => i).filter(i => i !== index).map(i => <option key={i} value={i}>Position {i + 1}</option>)}
       </select>
-      <button className="small" aria-expanded={open} aria-label={`What happens in ${arc.name}`} onClick={onOpen}>{open ? 'Close' : 'What happens…'}</button>
+      <button className="small" aria-expanded={open} aria-label={open ? `Close ${arc.name}` : `What happens… in ${arc.name}`} onClick={onOpen}>{open ? 'Close' : 'What happens…'}</button>
       <button className="small" aria-label={`Remove ${arc.name}`} onClick={onRemove}>×</button>
      </div>
      {!open && <p className="arc-gist small" aria-label={`${arc.name} in short`}>{gist(arc) || <span className="muted">Nothing said about this arc yet.</span>}</p>}

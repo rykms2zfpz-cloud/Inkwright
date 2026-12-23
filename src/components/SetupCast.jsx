@@ -31,9 +31,9 @@ export default function SetupCast({ ctx, bp, cast, tags, onChange }) {
       {SIDES.map(([side, title]) => { const group = people.filter((/** @type {any} */ m) => m.side === side); return group.length > 0 && (
         <section key={side} aria-label={title}>
           <h3>{title}</h3>
-          <ul className="cast-list">
+          <ul className="setup-people">
             {group.map((/** @type {any} */ m) => (
-              <li key={m.uid} className={`cast-person${m.auto ? ' auto' : ''}${open === m.uid ? ' open' : ''}`} data-role={m.role}>
+              <li key={m.uid} className={`setup-person${m.auto ? ' auto' : ''}${open === m.uid ? ' open' : ''}`} data-role={m.role}>
                 <header>
                   <Name name={m.name} role={m.role} onSave={name => put(m.uid, { name })} />
                   <span className="muted">{m.role}{m.parts.age?.[0] ? `, ${m.parts.age[0].title}` : ''}</span>
@@ -51,7 +51,7 @@ export default function SetupCast({ ctx, bp, cast, tags, onChange }) {
                 <span className="idea-tools">
                   {m.auto && <button className="icon" aria-label={`Keep ${m.name}`} title="Keep this person: “Suggest again” leaves them alone" onClick={() => put(m.uid, {})}>✓</button>}
                   <button className="icon" aria-label={`Somebody else instead of ${m.name}`} title="Same role, another person" onClick={() => recast(m)}>↻</button>
-                  <button className="small" aria-expanded={open === m.uid} aria-label={`Details of ${m.name}`} onClick={() => setOpen(open === m.uid ? '' : m.uid)}>{open === m.uid ? 'Close' : 'Details'}</button>
+                  <button className="small" aria-expanded={open === m.uid} aria-label={`${open === m.uid ? 'Close' : 'Details of'} ${m.name}`} onClick={() => setOpen(open === m.uid ? '' : m.uid)}>{open === m.uid ? 'Close' : 'Details'}</button>
                   <button className="icon" aria-label={`Take out ${m.name}`} title="Take them out" onClick={() => onChange(without(m))}>×</button>
                 </span>
               </li>))}
