@@ -171,9 +171,15 @@ test('the event holds stage, layers and codes but no story text, names or cards'
 test('record() keeps the last 200 events under .margin/inkwright/', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-gate-'));
   const novel = createNovel(dir);
-  for (let i = 0; i < 205; i++) gate.record(novel, { stage: 'before', blocked: true, codes: ['teen'], at: String(i) });
+  // the first 195 go in at once: 205 safe writes took over 20 s on a slow Windows runner
+  novel.store(gate.LOG, { version: 1, events: Array.from({ length: 195 }, (_, i) => ({ stage: 'before', blocked: true, codes: ['teen'], at: String(i) })) });
+  for (let i = 195; i < 205; i++) {
+    gate.record(novel, { stage: 'before', blocked: true, codes: ['teen'], at: String(i) });
+    assert.equal(novel.load(gate.LOG, null).events.length, Math.min(i + 1, 200));
+  }
   const log = novel.load(gate.LOG, null);
   assert.equal(log.events.length, 200);
+  assert.equal(log.events[0].at, '5');
   assert.equal(log.events.at(-1).at, '204');
 });
 
