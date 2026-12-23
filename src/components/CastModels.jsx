@@ -15,12 +15,15 @@ export default function CastModels({ lib, notify, onClose }) {
   const [f, setF] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  const [seen, setSeen] = useState('');   // what was recognised in the picked textures
   const load = () => call('studio.assets').then(setList).catch(e => { setList([]); setProblem(e.message); });
   useEffect(() => { load(); }, []);
 
   const set = (/** @type {any} */ patch) => { setF(x => change(x, patch)); setProblem(''); };
   const pick = (/** @type {string} */ title, /** @type {(p: string) => any} */ patch) => call('dialog.file', title, ['fbx', 'glb'])
     .then(p => { if (p) set(patch(p)); }).catch(e => setProblem(e.message));
+  const pickTextures = () => call('dialog.files', 'The model’s textures', ['png', 'jpg', 'jpeg', 'tga'])
+    .then(async (/** @type {string[]} */ p) => { if (!p.length) return; set({ textures: p }); setSeen((await call('studio.textures', p.map(fileName))).message); }).catch(e => setProblem(e.message));
   const rigs = (list || []).filter(a => a.kind === 'rig');
   const touched = !!(f.model || f.name || f.licence);
 
@@ -32,7 +35,7 @@ export default function CastModels({ lib, notify, onClose }) {
     setBusy(true); setProblem('');
     try {
       await call('studio.addAsset', entry);
-      setF(emptyForm());
+      setF(emptyForm()); setSeen('');
       notify(`${entry.id} added. Studio imports it the next time you press Show in Studio.`);
       await load();
     } catch (e) { setProblem(/** @type {Error} */ (e).message); } finally { setBusy(false); }
@@ -89,7 +92,12 @@ export default function CastModels({ lib, notify, onClose }) {
           </>}
           <label>Where is it from?<select value={f.source} onChange={e => set({ source: e.target.value })}>{options(SOURCES)}</select></label>
           <label>Licence<input value={f.licence} onChange={e => set({ licence: e.target.value })} placeholder="for example: my own work, CC0, MIT" /></label>
-          <p className="muted small">Studio paints parts in the character’s colours. A model’s own textures aren’t used yet.</p>
+          {f.kind !== 'rig' && <><div className="row">
+            <button type="button" className="small" onClick={pickTextures}>Pick textures…</button>
+            <span className="muted small">{f.textures.length ? `${f.textures.length} ${f.textures.length === 1 ? 'picture' : 'pictures'}` : 'optional'}</span>
+            {f.textures.length > 0 && <button type="button" className="link small" onClick={() => { set({ textures: [] }); setSeen(''); }}>Without</button>}
+          </div>
+          <p className="muted small" role="status">{seen || 'With its own textures a model keeps its look. Without them Studio paints it in the character’s colours.'}</p></>}
           {problem && <p className="bad small" role="alert">{problem}</p>}
           <div className="row"><button className="primary" disabled={busy}>{busy ? 'Adding…' : 'Add model'}</button></div>
         </form>

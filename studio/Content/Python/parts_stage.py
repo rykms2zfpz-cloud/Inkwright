@@ -472,7 +472,7 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
         reg = import_assets.for_part(registered, assets, pid) if registered else None
         anim = None
         if reg and reg[0]['skeleton'] == 'metahuman-body':
-            mat = None if reg[0].get('textures') or how is None else (
+            mat = None if reg[1].get('painted') or how is None else (
                 tinted_for(how['material'], (tones or {}).get(how['material'])) if how['material'] in TINTED else material_for(how['material']))
             _leader_follow(comps, reg[1]['mesh'], mat, pid, None)
             report['attached'].append(pid)
@@ -506,8 +506,8 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
         mat = tinted_for(kind, (tones or {}).get(kind)) if kind in TINTED else material_for(kind)
         if how.get('second'):  # a second material on the model's second slot (hooves)
             mat = [mat, material_for(how['second'])]
-        if reg and reg[0].get('textures'):
-            mat = None  # it brings its own materials
+        if reg and reg[1].get('painted'):
+            mat = None  # its own textures were imported (ADR 093); if that failed it keeps the character's colour
         if 'pair' in how:  # made for the left side; mirrored (x scale -1) on the right
             for (cname, bone), sign in zip(how['pair'], (1, -1)):
                 comp = comps.get(cname)

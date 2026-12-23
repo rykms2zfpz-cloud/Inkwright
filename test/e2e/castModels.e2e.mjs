@@ -30,12 +30,17 @@ test('3D models: add one from a file, a fake file is refused, remove it again', 
 
     await answer(good);
     await dlg.getByRole('button', { name: 'Pick model file…' }).click();
+    const pictures = ['ears_basecolor.png', 'ears_normal.png'].map(n => { const p = path.join(dir, n); fs.writeFileSync(p, 'x'); return p; });
+    await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: p }); }, pictures);
+    await dlg.getByRole('button', { name: 'Pick textures…' }).click();
+    await expect(dlg).toContainText('Recognised: colour, bumps.');
     if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'form.png') });
     await dlg.getByRole('button', { name: 'Add model' }).click();
     await expect(dlg.getByLabel('Added models')).toContainText('elf-ears');
     await expect(dlg.getByLabel('Added models')).toContainText('Long elf ears');
     const reg = JSON.parse(fs.readFileSync(path.join(userData, 'studio', 'assets', 'registry.json'), 'utf8'));
     expect(reg.assets[0]).toMatchObject({ id: 'elf-ears', for: { part: 'long-elf-ears' }, licence: 'my own work', skeleton: 'none' });
+    expect(reg.assets[0].files.map(f => f.name)).toEqual(['Elf Ears.fbx', 'ears_basecolor.png', 'ears_normal.png']);
 
     await dlg.getByLabel('What is it?').selectOption('creature');
     await expect(dlg).toContainText('can’t put them on a character yet');

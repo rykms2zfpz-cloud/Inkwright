@@ -1,5 +1,9 @@
 # What's new
 
+## 1.12.0
+- **Your 3D models keep their own look** (Cast › 3D models…): pick the textures with the model, and Inkwright says what it recognised. Needs the new files of Inkwright Studio.
+- **Fixed:** a 3D model with textures came out grey in Studio.
+
 ## 1.11.0
 - **Pictures in your book** (Book › Pictures in the chapters): put portraits and story moments from the Images page under a chapter title, with a caption if you like. They go into the EPUB and the PDF.
 - **Cover studio cover for the e-book**: one click on the Book page, and the EPUB gets the cover you made.

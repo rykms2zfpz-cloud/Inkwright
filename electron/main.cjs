@@ -2001,6 +2001,7 @@ const api = {
     const lib = templateLibrary();
     return require('./studio/assets.cjs').add(app.getPath('userData'), entry, { races: [...lib.races.keys()], parts: [...(lib.parts?.keys() || [])] });
   },
+  'studio.textures': (/** @type {string[]} */ names) => require('./studio/textures.cjs').explain((Array.isArray(names) ? names : []).map(String)),
   'studio.removeAsset': (/** @type {string} */ id) => require('./studio/assets.cjs').remove(app.getPath('userData'), String(id)),
   'voiceLab.datasets': () => require('./voice/pairs.cjs').listDatasets(app.getPath('userData')),
   'voiceLab.setupCheck': () => {

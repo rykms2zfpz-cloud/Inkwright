@@ -8,10 +8,10 @@ export const SKELETONS = [['none', 'No bones: it doesn’t move by itself'], ['m
 export const MOTIONS = [['none', 'No animation'], ['inside', 'In the model file itself'], ['file', 'In a separate file'], ['rig', 'Borrowed from another model']];
 
 /** @typedef {{ name: string, kind: string, part: string, race: string, source: string, licence: string, skeleton: string,
- *   skeletonName: string, motion: string, model: string, idleFile: string, rig: string }} ModelForm */
+ *   skeletonName: string, motion: string, model: string, idleFile: string, rig: string, textures: string[] }} ModelForm */
 
 /** @returns {ModelForm} */
-export const emptyForm = () => ({ name: '', kind: 'part', part: '', race: '', source: 'blender', licence: '', skeleton: 'none', skeletonName: '', motion: 'none', model: '', idleFile: '', rig: '' });
+export const emptyForm = () => ({ name: '', kind: 'part', part: '', race: '', source: 'blender', licence: '', skeleton: 'none', skeletonName: '', motion: 'none', model: '', idleFile: '', rig: '', textures: [] });
 
 /** @param {string} p */
 export const fileName = p => p.split(/[\\/]/).pop() || '';
@@ -52,6 +52,6 @@ export function toEntry(f) {
     ...(own && f.skeletonName.trim() ? { skeletonName: f.skeletonName.trim() } : {}),
     ...(own && f.motion === 'inside' ? { idle: fileName(f.model) } : separate ? { idle: fileName(f.idleFile) } : {}),
     ...(own && f.motion === 'rig' && f.rig ? { idleFrom: f.rig } : {}),
-    files: [f.model, ...(separate && f.idleFile !== f.model ? [f.idleFile] : [])],
+    files: [f.model, ...(separate && f.idleFile !== f.model ? [f.idleFile] : []), ...(f.kind === 'rig' ? [] : f.textures)],
   };
 }
