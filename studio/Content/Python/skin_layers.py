@@ -9,10 +9,11 @@ and metal joints follow the neck, waist, shoulders, elbows and knees). Where Met
 (top and briefs) into the skin, nothing is drawn, so the clothing always shows."""
 import unreal
 
+import body_cut
 import ear_hide
 
 FOLDER = '/Game/Inkwright/Parts'
-MASTER = f'{FOLDER}/M_Inkwright_SkinLayers_v13'  # bump the version when CODE changes
+MASTER = f'{FOLDER}/M_Inkwright_SkinLayers_v14'  # bump the version when CODE changes
 
 # layer id -> (parameter, channel). A = scales, coverage, bark, stone; B = crystal, runes, graft, markings;
 # C = gills, water, slime, metal joints; D = slit pupils, glowing eyes (painted on the front of the eyeballs, which are
@@ -142,6 +143,7 @@ if (abs(P.x) < K.w + 3 && P.z > K.x - 19 && P.z < K.x + 12) band = 1;
 float mx = max(S.r, max(S.g, S.b)), mn = min(S.r, min(S.g, S.b));
 float clothes = band * (1 - smoothstep(0.1, 0.16, (mx - mn) / max(mx, 0.0001)));
 al *= 1 - clothes; glow *= 1 - clothes;
+if (P.z < G.x && abs(P.x) <= G.y) { al = 0; glow = 0; }  // another creature's legs stand here (body_cut)
 if (E.w > 0 && P.z > E.w) { al = 0; glow = 0; }  // an animal head stands here (head_swap)
 return Mode < 0.5 ? float4(col, al) : float4(glow, 0);
 '''
@@ -158,7 +160,7 @@ def _custom(mat, mel, mode, y):
     node.set_editor_property('code', CODE)
     node.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT4)
     node.set_editor_property('description', 'Inkwright skin layers')
-    names = ['P', 'S', 'Sk', 'Mk', 'Ey', 'A', 'B', 'C', 'D', 'J', 'E', 'K', 'Y', 'Mode']
+    names = ['P', 'S', 'Sk', 'Mk', 'Ey', 'A', 'B', 'C', 'D', 'J', 'E', 'K', 'Y', 'G', 'Mode']
     inputs = []
     for nm in names:
         ci = unreal.CustomInput()
@@ -185,7 +187,7 @@ def master():
     vi = mel.create_material_expression(mat, unreal.MaterialExpressionVertexInterpolator, -900, 0)
     mel.connect_material_expressions(pos, '', vi, '')
     scene = mel.create_material_expression(mat, unreal.MaterialExpressionSceneColor, -1100, 300)
-    params = {nm: _param(mat, mel, nm, -800, 120 + 90 * i) for i, nm in enumerate(['Sk', 'Mk', 'Ey', 'A', 'B', 'C', 'D', 'J', 'E', 'K', 'Y'])}
+    params = {nm: _param(mat, mel, nm, -800, 120 + 90 * i) for i, nm in enumerate(['Sk', 'Mk', 'Ey', 'A', 'B', 'C', 'D', 'J', 'E', 'K', 'Y', 'G'])}
     for mode, y in ((0, 0), (1, 500)):
         node = _custom(mat, mel, mode, y)
         const = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -600, y + 400)
@@ -228,7 +230,7 @@ def _instance(values):
     """A material instance for one look (layers, colours, joints), kept and reused when the same look comes back."""
     import hashlib
     key = hashlib.sha1(repr(sorted((k, [round(x, 2) for x in v]) for k, v in values.items())).encode()).hexdigest()[:12]
-    path = f'{FOLDER}/MI_SkinLayers13_{key}'
+    path = f'{FOLDER}/MI_SkinLayers14_{key}'
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         return unreal.load_asset(path)
     mel = unreal.MaterialEditingLibrary
@@ -252,9 +254,9 @@ def _local(comp, bone):
     return comp.get_socket_transform(bone, unreal.RelativeTransformSpace.RTS_COMPONENT).translation
 
 
-def apply(comps, layer_ids, tones=None, coverage=0.35, no_ears=False, neck=0.0):
+def apply(comps, layer_ids, tones=None, coverage=0.35, no_ears=False, neck=0.0, below=None, side=100000.0):
     """Draws the layers over the Body and Face meshes (`no_ears`: the human ears are hidden; `neck`: nothing above
-    this height, where an animal head stands). Returns the layer ids it drew."""
+    this height, where an animal head stands; `below` and `side`: nothing where the legs are cut). Returns the layer ids it drew."""
     want = [l for l in layer_ids if l in LAYERS]
     if not want:
         return []
@@ -281,12 +283,11 @@ def apply(comps, layer_ids, tones=None, coverage=0.35, no_ears=False, neck=0.0):
     values = {'Sk': sk + [1.0], 'Mk': mk + [1.0], 'Ey': ey + [1.0], 'A': vals['A'], 'B': vals['B'], 'C': vals['C'],
               'D': vals['D'], 'Y': [eye.x, eye.y, eye.z, 0.0],
               'J': [j.r, j.g, j.b, j.a], 'E': [e.r, e.g, e.b, e.a], 'K': k}
-    mi = _instance(values)
     for name in ('Body', 'Face'):
         comp = comps.get(name)
         if comp is not None:
-            bare = name == 'Face' and no_ears
-            comp.set_overlay_material(_instance({**values, **ear_hide.where(comp)}) if bare else mi)
+            bare = ear_hide.where(comp) if name == 'Face' and no_ears else {}
+            comp.set_overlay_material(_instance({**values, 'G': body_cut.gone(name, below, side), **bare}))
     return want
 
 
@@ -297,5 +298,6 @@ def scales_on(comp, tones=None):
     far = [100000.0] * 4
     values = {'Sk': _lin(tones.get('skin'), '#c8a088') + [1.0], 'Mk': _lin(tones.get('mark'), '#7fd0ff') + [1.0],
               'Ey': _lin(tones.get('eyes'), '#e8d070') + [1.0], 'A': [1.0, 1.0, 0.0, 0.0], 'B': [0.0] * 4,
-              'C': [0.0] * 4, 'D': [0.0] * 4, 'Y': far, 'J': far, 'E': far, 'K': [-100000.0, -100000.0, -100000.0, 0.0]}
+              'C': [0.0] * 4, 'D': [0.0] * 4, 'Y': far, 'J': far, 'E': far, 'K': [-100000.0, -100000.0, -100000.0, 0.0],
+              'G': list(body_cut.NOTHING)}
     comp.set_overlay_material(_instance(values))

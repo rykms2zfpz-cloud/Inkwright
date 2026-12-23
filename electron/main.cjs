@@ -1980,7 +1980,8 @@ const api = {
   // Show in Studio: shapes the character and links it to Studio's Choices panel (14b, ADR 056). Choices made there are
   // checked and saved here, like the Cast view's Save; the window hears about each save ('studio' event).
   // `show`: what glows through the skin (ADR 106); kept while the character is linked
-  'studio.apply': async (/** @type {string} */ id, /** @type {{ channels?: boolean }} */ show = {}) => {
+  'studio.apply': async (/** @type {string} */ id, /** @type {any} */ asked = {}) => {
+    const show = require('./studio/inside.cjs').wanted(asked);
     const B = require('./studio/bridge.cjs');
     const sheets = require('./builders/sheets.cjs');
     const lib = templateLibrary();
@@ -1992,14 +1993,14 @@ const api = {
       load: x => sheets.get(own(), x),
       save: sh => sheets.save(own(), sh, lib),
       preview: sh => sheets.preview(own(), sh, null, lib),
-      payload: sh => B.applyPayload(sh, lib, studioAssets(), { channels: !!show?.channels }),
+      payload: sh => B.applyPayload(sh, lib, studioAssets(), show),
       race: sh => lib.races.get(require('./studio/metahuman.cjs').baseRace(sh) || '') ?? null,
       onSaved: x => send('studio', { saved: x }),
       onStop: reason => send('studio', { stopped: reason }),
     });
     const sheet = sheets.get(n, String(id));
     const r = await studioLink.start(String(id));
-    return { ...r, problems: B.partProblems(r.report?.parts, r.report), notes: B.applyPayload(sheet, lib, [], { channels: !!show?.channels }).metahuman.notes, linked: String(id) };
+    return { ...r, problems: B.partProblems(r.report?.parts, r.report), notes: B.applyPayload(sheet, lib, [], show).metahuman.notes, linked: String(id) };
   },
   'studio.unlink': () => { studioLink?.stop(''); return null; },
   // Registered models for races and parts (M15 15a, ADR 061): kept in the profile, imported by Studio

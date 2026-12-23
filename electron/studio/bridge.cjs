@@ -119,7 +119,7 @@ function createClient({ projectDir, host = HOST, fetch = globalThis.fetch, info 
  * Studio has no model of its own for it.
  * @param {any} sheet @param {{ races: Map<string, any>, parts?: Map<string, any>, overlays?: Map<string, any> }} lib
  * @param {ReturnType<typeof import('./assets.cjs').forStudio>} [registered]
- * @param {{ channels?: boolean }} [show] what to show inside the character
+ * @param {Record<string, boolean>} [show] what to show inside the character
  */
 function applyPayload(sheet, lib, registered = [], show = {}) {
   const M = require('./metahuman.cjs');
@@ -140,9 +140,9 @@ function applyPayload(sheet, lib, registered = [], show = {}) {
     const names = later.map(p => lib.parts?.get(p)?.name.toLowerCase() ?? p);
     metahuman.notes.push(`Studio cannot build ${names.join(', ')} yet (a later step).`);
   }
-  const channels = show.channels ? require('./inside.cjs').channelsFor(sheet, race, lib, all) : null;
-  if (show.channels && !channels) metahuman.notes.push('This character has no mana channels yet. Pick some on the Anatomy tab.');
-  return { ...(channels ? { inside: { channels } } : {}), sheet, race, asset: `/Game/Inkwright/Characters/${id}`, metahuman, parts: [...parts.studio, ...parts.later.filter(p => has.has(p))],
+  const { inside, notes } = require('./inside.cjs').insideFor(sheet, race, lib, all, show);
+  metahuman.notes.push(...notes);
+  return { ...(inside ? { inside } : {}), sheet, race, asset: `/Game/Inkwright/Characters/${id}`, metahuman, parts: [...parts.studio, ...parts.later.filter(p => has.has(p))],
     tones: M.tonesOf(sheet, race, lib), hair: require('./hair.cjs').hairFor(sheet, race, all), face: require('./face.cjs').faceFor(sheet, lib), assets };
 }
 
