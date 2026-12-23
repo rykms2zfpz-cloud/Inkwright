@@ -813,6 +813,8 @@ const Blueprint = z.looseObject({
   endingBy: z.enum(['genre', 'author', 'open']).optional(),     // who decided the ending tone; missing = nobody did (before 1.8)
   people: z.array(Pick).default([]),
   tropes: z.array(z.looseObject({ fromTemplate: Ref, stance: z.enum(['want', 'avoid']) })).default([]),
+  // story cards (ADR 112): what the author kept, question by question; the text is copied, so new decks change no story
+  cards: z.array(z.looseObject({ deck: z.string(), items: z.array(z.looseObject({ id: z.string().optional(), title: z.string().min(1).max(200), text: z.string().max(2000).default('') })).max(12) })).default([]),
   unresolved: z.array(z.string()).default([]),
   dismissed: z.array(SetupId).default([]),
   spark: z.string().default(''),

@@ -8,19 +8,21 @@ import SetupArcs from './SetupArcs.jsx';
 import SetupPeople from './SetupPeople.jsx';
 import SetupTemplate from './SetupTemplate.jsx';
 import SetupChanges from './SetupChanges.jsx';
+import StoryCards, { StorySoFar } from './StoryCards.jsx';
 import { LengthDetails, UniverseDetails } from './SetupScale.jsx';
 import { SLOT_OF, backLabel, chosen, deepOf, genreGroups, inGroup, setSlot, slotValue, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre, TEMPLATE_KINDS, acceptUpdates } from '../storySetup.js';
 
-const QUICK = ['step.start', 'step.genre', 'step.review'];
+const QUICK = ['step.start', 'step.genre', 'step.review'], CARDS = [...QUICK, 'step.cards'];
 const typing = (/** @type {any} */ el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.isContentEditable);
 
 /**
  * The Story Setup Wizard (ADR 057): a large sheet over the Planner. Left the steps, centre the step, right the preview
  * and the advice. Everything is saved as you go (about 400 ms after the last change); Esc closes without losing anything.
  * With `editing` it changes a setup after planning has started (ADR 070): on a draft, and the last step shows what would change.
- * @param {{ ctx: any, onClose: () => void, onStart: (bp: any) => void, editing?: boolean, onApplied?: (plan: any) => void }} props
+ * `at` opens it on that step.
+ * @param {{ ctx: any, onClose: () => void, onStart: (bp: any) => void, editing?: boolean, at?: string, onApplied?: (plan: any) => void }} props
  */
-export default function StorySetup({ ctx, onClose, onStart, editing = false, onApplied }) {
+export default function StorySetup({ ctx, onClose, onStart, editing = false, at, onApplied }) {
   const { notify } = ctx;
   const [lib, setLib] = useState(/** @type {any} */ (null));
   const [bp, setBp] = useState(/** @type {any} */ (null));
@@ -39,7 +41,8 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, onA
   useEffect(() => {
     Promise.all([call('blueprint.library'), call(editing ? 'blueprint.editOpen' : 'blueprint.get')]).then(([l, g]) => {
       if (g.problem) notify(g.problem, 'error');
-      setLib(l); setBase(g.base || null); setBp(g.blueprint || g.fresh);
+      setLib(l); setBase(g.base || null); const b = g.blueprint || g.fresh;
+      setBp(at ? { ...b, step: at, quick: false } : b);
     }).catch(e => { notify(e.message, 'error'); onClose(); });
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // the advice and scores follow every change; a step then opens with its best card already chosen (never genres)
@@ -65,18 +68,20 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, onA
   };
 
   const steps = lib?.steps || [];
-  const visible = (chk?.visibleSteps || steps.filter((/** @type {any} */ s) => !s.showIf).map((/** @type {any} */ s) => s.id)).filter((/** @type {string} */ id) => !bp?.quick || QUICK.includes(id));
+  const visible = (chk?.visibleSteps || steps.filter((/** @type {any} */ s) => !s.showIf).map((/** @type {any} */ s) => s.id)).filter((/** @type {string} */ id) => (bp?.path === 'cards' ? CARDS.includes(id) : !bp?.quick || QUICK.includes(id)));
   const step = steps.find((/** @type {any} */ s) => s.id === bp?.step) || steps[0];
   const where = nav(visible, step?.id);
   const stepOf = (/** @type {string | null} */ id) => steps.find((/** @type {any} */ s) => s.id === id) || null;
   const go = (/** @type {string | null} */ id) => { if (id) { change({ ...bp, step: id }, false); setFocus(null); } };
+
+  const back = () => { const prev = undo.current.undo(); if (prev) { setBp(prev); save(prev); } };
 
   useEffect(() => { heading.current?.focus(); }, [step?.id]);
 
   useEffect(() => {
     const onKey = (/** @type {KeyboardEvent} */ e) => {
       if (e.key === 'Escape') { e.preventDefault(); save.flush(); onClose(); }
-      else if (e.key === 'z' && e.ctrlKey && !typing(e.target)) { const prev = undo.current.undo(); if (prev) { e.preventDefault(); setBp(prev); save(prev); } }
+      else if (e.key === 'z' && e.ctrlKey && !typing(e.target)) { e.preventDefault(); back(); }
       else if (e.key === 'Enter' && /** @type {HTMLElement} */ (e.target)?.dataset?.card !== undefined && where.next) { e.preventDefault(); go(where.next); }
     };
     window.addEventListener('keydown', onKey);
@@ -85,7 +90,7 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, onA
 
   if (!lib || !bp || !step) return <div className="setup-sheet" role="dialog" aria-label="Story setup"><p className="muted">Loading the story setup…</p></div>;
 
-  const scores = chk?.scores || {};
+  const scores = chk?.scores || {}, tags = chk?.facts?.tags || [];
   const genreIds = bp.genres.map((/** @type {any} */ g) => g.fromTemplate.id);
   const surprise = (/** @type {string} */ k) => {
     const pool = (scores[k] || []).filter((/** @type {any} */ s) => !s.conflicts.length && s.id !== chosen(bp, k, step.id));
@@ -121,12 +126,19 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, onA
 
       <section className="setup-step">
         <p className="muted">{step.intro}</p>
-        <h2 ref={heading} tabIndex={-1}>{step.question}</h2>
+        <h2 ref={heading} tabIndex={-1} className={step.id === 'step.cards' ? 'sr-only' : ''}>{step.question}</h2>
 
         {step.id === 'step.start' && <div className="row wrap">
-          <button className="primary" onClick={() => change({ ...bp, quick: false, step: 'step.genre' })}>Guided setup (recommended)</button>
-          <button onClick={() => change({ ...bp, quick: true, step: 'step.genre' })}>Quick start: genre and size only</button>
+          <button className="primary" onClick={() => change({ ...bp, quick: false, path: undefined, step: 'step.genre' })}>Guided setup (recommended)</button>
+          <button onClick={() => change({ ...bp, quick: false, path: 'cards', step: 'step.genre' })}>Genre and story cards</button>
+          <button onClick={() => change({ ...bp, quick: true, path: undefined, step: 'step.genre' })}>Quick start: genre and size only</button>
         </div>}
+        {step.id === 'step.start' && <ul className="muted">
+          <li><b>Guided setup:</b> the System, the power ladder, arcs, universe and characters, then the story cards.</li>
+          <li><b>Genre and story cards:</b> pick a genre, then build your story by keeping cards you like. No AI needed.</li>
+          <li><b>Quick start:</b> the brainstorm asks about everything else.</li>
+        </ul>}
+        {step.id === 'step.cards' && <StoryCards ctx={ctx} bp={bp} acts={lib.acts} tags={tags} onChange={change} onDone={() => go(where.next)} />}
 
         {step.id === 'step.genre' && <>
           <label className="row setup-groups">Show
@@ -171,7 +183,7 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, onA
           <div className="row wrap"><button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button></div>
         </>}
 
-        {!cardKind && !step.slots.length && !['step.start', 'step.genre', 'step.people', 'step.review'].includes(step.id) && <div className="card inset">
+        {!cardKind && !step.slots.length && !['step.start', 'step.genre', 'step.people', 'step.cards', 'step.review'].includes(step.id) && <div className="card inset">
           <p>The choices for this step arrive in a later update. For now the planner will ask about it.</p>
           <button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button>
         </div>}
@@ -182,12 +194,13 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, onA
         <footer className="row setup-footer">
           {where.prev && <button onClick={() => go(where.prev)}>{backLabel(stepOf(where.prev))}</button>}
           <span className="grow" />
-          {where.next && step.id !== 'step.start' && <button className="primary" disabled={step.id === 'step.genre' && !genreIds.length} onClick={() => go(where.next)}>{nextLabel(stepOf(where.next))}</button>}
+          {where.next && step.id !== 'step.start' && <button className={step.id === 'step.cards' ? '' : 'primary'} disabled={step.id === 'step.genre' && !genreIds.length} onClick={() => go(where.next)}>{nextLabel(stepOf(where.next))}</button>}
         </footer>
       </section>
 
       <aside className="setup-side" aria-label="Preview and advice">
-        <CardPreview item={focus || byId.get(cardKind && step.id !== 'step.genre' ? chosen(bp, cardKind, step.id) : genreIds[0])} />
+        {(step.id === 'step.cards' || (step.id === 'step.review' && bp.cards?.length > 0)) && <StorySoFar bp={bp} acts={lib.acts} tags={tags} onChange={change} onUndo={back} onOpen={deck => change({ ...bp, step: 'step.cards', deck }, false)} />}
+        {step.id !== 'step.cards' && <CardPreview item={focus || byId.get(cardKind && step.id !== 'step.genre' ? chosen(bp, cardKind, step.id) : genreIds[0])} />}
         {chk?.updated?.length > 0 && <section className="setup-updated card inset" aria-label="Updated cards">
           <h3>Updated since you chose them</h3>
           <ul>{chk.updated.map((/** @type {any} */ u) => <li key={u.id}>{u.name} (version {u.from} → {u.to})</li>)}</ul>

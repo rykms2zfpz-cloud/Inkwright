@@ -153,6 +153,7 @@ export function summary(bp, byId) {
     ['Universe', name(bp.universe?.fromTemplate?.id)],
     ['Ending', ENDINGS.find(([k]) => k === endingOf(bp))?.[1] || null],
     ['Characters and themes', bp.people.map((/** @type {any} */ p) => name(p.fromTemplate?.id)).filter(Boolean).join(', ') || null],
+    ['Story cards', bp.cards?.length ? `${bp.cards.length} question${bp.cards.length === 1 ? '' : 's'} answered` : null],
     ['Tropes wanted', bp.tropes.filter((/** @type {any} */ t) => t.stance === 'want').map((/** @type {any} */ t) => name(t.fromTemplate.id)).filter(Boolean).join(', ') || null],
     ['Tropes to avoid', bp.tropes.filter((/** @type {any} */ t) => t.stance === 'avoid').map((/** @type {any} */ t) => name(t.fromTemplate.id)).filter(Boolean).join(', ') || null],
   ];

@@ -64,7 +64,7 @@ export default function Planner({ ctx }) {
   const [deep, setDeep] = useState(false);
   const [bsActive, setBsActive] = useState(false);
   // a novel just created with "Create and set up my story" opens the setup right away (Home, A16)
-  const [setupOpen, setSetupOpen] = useState(() => { const o = sessionStorage.getItem('plan.setup') === '1'; sessionStorage.removeItem('plan.setup'); return o; });
+  const [setupOpen, setSetupOpen] = useState(/** @returns {boolean | string} */ () => { const o = sessionStorage.getItem('plan.setup') === '1'; sessionStorage.removeItem('plan.setup'); return o; });
   const [draft, setDraft] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [gapCards, setGapCards] = useState(false);   // a brainstorm is open in the gaps list
@@ -138,6 +138,7 @@ export default function Planner({ ctx }) {
             {t.open.length > 0 && t.id !== s.topic && !s.done && <button className="link small" disabled={thinking} onClick={e => { e.stopPropagation(); action(`[JUMP] topic ${t.id}`); }}>Go here next</button>}
           </div>
         ))}
+        <button className="link" data-tour="story-cards" onClick={() => setSetupOpen('step.cards')}>Story cards…</button>
         <button className="link" onClick={() => setSetupOpen(true)}>Edit story setup</button>
         <div className="docs">
           <h3>Documents</h3>
@@ -237,7 +238,7 @@ export default function Planner({ ctx }) {
         })}
       </aside>
 
-      {setupOpen && <Suspense fallback={null}><StorySetup ctx={ctx} editing onClose={() => setSetupOpen(false)} onStart={() => {}} onApplied={p => { setSetupOpen(false); setSt(p); refreshNovel(); }} /></Suspense>}
+      {setupOpen && <Suspense fallback={null}><StorySetup ctx={ctx} editing at={setupOpen === 'step.cards' ? setupOpen : undefined} onClose={() => setSetupOpen(false)} onStart={() => {}} onApplied={p => { setSetupOpen(false); setSt(p); refreshNovel(); }} /></Suspense>}
       {exporting && <BibleExport ctx={ctx} onClose={() => { setExporting(false); refreshNovel(); }} />}
       {doc && <div className="modal" onClick={() => setDoc(null)}><div className="modal-body doc" onClick={e => e.stopPropagation()}><header><h2>{doc.name}</h2><button className="icon" aria-label="Close" onClick={() => setDoc(null)}>×</button></header><pre>{doc.text}</pre></div></div>}
     </div>

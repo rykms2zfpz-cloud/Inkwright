@@ -43,6 +43,7 @@ export const TOURS = [
       { id: 'pick', view: 'plan', target: 'brainstorm', waitFor: 'brainstorm-merged', title: 'Pick, then merge', body: 'Pick one card or several: click them or press their numbers (try 5 and 6). Star or edit any card, add a comment like “combine them, but darker”. Then press Enter to merge. “8 more” brings new ideas and skips the ones you passed over; type a direction above it (“more political”) to steer them.' },
       { id: 'merged', view: 'plan', target: 'brainstorm', title: 'One entry, nothing lost', body: 'The merge keeps every name from your picks. Anything it left out is listed, with Restore. Contradictions are listed, not quietly fixed. “Use this” puts the entry into your plan word for word.' },
       { id: 'rules', view: 'plan', target: 'reconcile', title: 'Your rules come last', body: 'Ideas are made without your rules, so a rule never kills a good idea. “Check against my rules” then finds each conflict and offers two fixes: change the new idea a little, or change the old rule. Nothing changes until you pick.' },
+      { id: 'cards', view: 'plan', target: 'story-cards', title: 'Build a story from cards', body: 'Story cards settle the broad strokes: 54 questions about the promise, your hero, the world, friends and enemies, the road and the voice. Keep the cards you like, deal new ones, write your own, or let the rest be filled in. It works without any AI, and you can come back to them here at any time.' },
     ],
   },
   {

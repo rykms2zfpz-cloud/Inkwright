@@ -29,6 +29,16 @@ In the file these lines start with **To fill:**. Delete the ones you don't need,
 ## Your rules come last
 The ideas are made without your rules, so a rule never stops a good idea. Afterwards, **Check against my rules** compares the new entries with your rules. For each conflict you get two fixes: change the new idea a little, or change the old rule (with what else that touches). Or **keep it as an exception**, with a note. Nothing changes until you pick. **Check the whole bible** does the same for every entry. Write next reminds you when new entries are not checked yet.
 
+## Story cards
+The quickest way from no idea to a story. Press **Set up my story**, then **Genre and story cards** (or meet them near the end of the guided setup). You get 54 questions in six parts: the promise, your hero, the world, friends and enemies, the road, and how it sounds. Each question deals six cards that fit your genres.
+
+- **Keep** a card with a click or its number. **Deal new cards** (D) shows six others, **Show all** shows every card of the question, **Surprise me** picks one.
+- **Write my own…** adds a card of yours. **New ideas from the AI** writes six more that fit what you have kept; you can give a direction, such as *darker*.
+- **Your story so far** on the right grows with every card. Click a question there to change it. **Fill the rest for me** answers every open question by chance and leaves your own picks alone. Ctrl+Z undoes it.
+- Every question can wait. The planning session asks about what is still open.
+
+When you press **Start planning**, your cards become the Story Bible: premise, characters, world, places, factions, secrets, turning points, voice. Only the details are left to fill in. The cards need no AI, except for the new ideas. **Edit story setup** brings them back later.
+
 ## Story setup
 A new novel can start with **Set up my story**: pick genres and a size, then a System, power ladder, universe and arcs if your genre has them. The planning session then treats these as decided.
 
