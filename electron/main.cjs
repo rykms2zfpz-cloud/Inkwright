@@ -114,6 +114,8 @@ let studioLink = null;
 /** Who stands on Studio's stage, as Inkwright last sent it. @type {{ novel: any, ids: string[] } | null} */
 let studioStage = null;
 let studioShooting = false;
+/** The pictures of a turntable that wait to become a video. @type {{ novel: any, name: string, temp: string, frames: number } | null} */
+let studioTurn = null;
 function studioClient() {
   const dir = settings.get().studioProject;
   if (!dir) throw new Error('Pick the Inkwright Studio project folder first.');
@@ -2111,12 +2113,26 @@ const api = {
   'studio.pictures': async (/** @type {any} */ shots) => {
     const n = need(), on = studioStage && studioStage.novel === n ? studioStage.ids : [];
     if (studioShooting) throw new Error('Studio is still taking the pictures before.');
+    const P = require('./studio/pictures.cjs'), root = path.join(app.getPath('userData'), 'studio-pictures'), temp = path.join(root, String(Date.now()));
     studioShooting = true;
     try {
-      return await require('./studio/pictures.cjs').take({ novel: n, sheets: on.map(id => require('./builders/sheets.cjs').get(n, id)), shots, temp: path.join(app.getPath('userData'), 'studio-pictures', String(Date.now())),
+      studioTurn = null;
+      if (fs.existsSync(root)) for (const old of fs.readdirSync(root)) P.clear(path.join(root, old));   // left over, for example when the app was closed in between
+      const people = on.map(id => require('./builders/sheets.cjs').get(n, id));
+      const r = await P.take({ novel: n, sheets: people, shots, temp,
         call: (fn, p, o) => { if (studioStage?.ids !== on) throw new Error('Somebody else stands on the stage now.'); return studioClient().call(fn, p, o); },
         freeName: require('./comfy/art.cjs').freeName, onStep: s => send('studio', { pictures: s }) });
+      if (r.turn) studioTurn = { novel: n, name: people[0].name, temp, frames: r.turn };
+      return r;
     } finally { studioShooting = false; }
+  },
+  // The turntable (ADR 118): the window asks for the pictures one by one, makes the video and hands it back; null gives up
+  'studio.turnFrame': (/** @type {any} */ i) => { if (!studioTurn) throw new Error('There is no turntable to film.'); return require('./studio/pictures.cjs').frame(studioTurn.temp, i); },
+  'studio.turnSave': (/** @type {any} */ bytes, /** @type {any} */ fps) => {
+    const P = require('./studio/pictures.cjs'), t = studioTurn;
+    if (!t) throw new Error('There is no turntable to film.');
+    studioTurn = null;
+    try { return bytes === null ? '' : P.saveTurn({ novel: t.novel, name: t.name, bytes, seconds: Math.round(t.frames / Math.max(1, Number(fps) || 24)) }); } finally { P.clear(t.temp); }
   },
   'studio.unlink': () => { studioLink?.stop(''); return null; },
   // Registered models for races and parts (M15 15a, ADR 061): kept in the profile, imported by Studio

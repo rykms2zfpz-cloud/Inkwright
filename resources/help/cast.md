@@ -80,6 +80,7 @@ Next to **Show in Studio** you can pick what the character does: stand still, br
 ## Pictures from Studio
 **Pictures…** photographs whoever stands in Studio: from the front, the side and the back, the face, or exactly as Studio shows it. The first four get studio light and a plain wall. They are saved in the novel's `Art/Characters/<name>` folder and shown on the **Images** page. A line-up is saved in `Art/Cast`.
 
+- **Once around (video)** films one character from all sides: six seconds, saved in `Art/Clips` and shown on the Images page under **Clips**. Studio needs about a minute for it. A movement you picked goes on in the video.
 - Only characters aged 18 or older, with the age on the sheet. In a line-up everybody has to be.
 - No AI paints these pictures, so they don't count as AI pictures for Amazon KDP.
 - **Use as reference** on the Images page lets the painting AI see such a picture. Epic allows that since its licence of October 2026: accept the new terms in the Epic Games Launcher first.
