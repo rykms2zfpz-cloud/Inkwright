@@ -67,6 +67,9 @@ Next to **Show in Studio** you can pick what the character does: stand still, br
 - Characters pause while Unreal's window is in the background.
 - Snake, fish, horse and spider bodies breathe instead of walking.
 
+## Line-up in Studio
+**Line-up…** shows two to six saved characters side by side at their true sizes, with their names. They stand from left to right in the order you tick them. The ticks for channels, organs and bones and the movement you picked count for everyone. New hair and faces take Unreal a few minutes the first time. A line-up ends the link to Studio's Choices panel; press **Show in Studio** to link one character again.
+
 ## Inside a character in Studio
 **Mana channels**, **Organs** and **Bones** can each be ticked, alone or together. The first time you show bones or organs, Studio needs Blender for about a minute to make them.
 

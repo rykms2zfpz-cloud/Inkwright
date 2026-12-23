@@ -1035,3 +1035,5 @@ p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--w
 
 /* files dragged over the window (ADR 092) */
 .drop-zone { position: fixed; inset: 12px; z-index: 90; pointer-events: none; display: grid; place-items: center; text-align: center; font-size: 18px; background: color-mix(in srgb, var(--panel) 92%, transparent); color: var(--ink); border: 3px dashed var(--accent); border-radius: 16px; }
+.studio-bar select { width: auto; }
+.studio-bar fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px 8px; margin: 0; }

@@ -114,7 +114,9 @@ let studioLink = null;
 function studioClient() {
   const dir = settings.get().studioProject;
   if (!dir) throw new Error('Pick the Inkwright Studio project folder first.');
-  return require('./studio/bridge.cjs').createClient({ projectDir: dir });
+  // tests never talk to the author's real Studio
+  const host = process.env.INKWRIGHT_E2E ? process.env.INKWRIGHT_STUDIO_HOST || 'http://127.0.0.1:9' : undefined;
+  return require('./studio/bridge.cjs').createClient({ projectDir: dir, host });
 }
 /** The registered models Studio may import (ADR 061); a damaged registry sends none rather than blocking Show in Studio. */
 function studioAssets() {
@@ -2001,6 +2003,24 @@ const api = {
     const sheet = sheets.get(n, String(id));
     const r = await studioLink.start(String(id));
     return { ...r, problems: B.partProblems(r.report?.parts, r.report), notes: B.applyPayload(sheet, lib, [], show).metahuman.notes, linked: String(id) };
+  },
+  // The cast side by side (ADR 109). Nobody is linked: the panel and the sliders belong to one character
+  'studio.lineup': async (/** @type {any} */ ids, /** @type {any} */ asked = {}) => {
+    const L = require('./studio/lineup.cjs');
+    L.pick(ids);
+    const show = require('./studio/inside.cjs').wanted(asked);
+    const B = require('./studio/bridge.cjs');
+    const sheets = require('./builders/sheets.cjs');
+    const lib = templateLibrary();
+    const n = need();
+    studioLink?.stop('');
+    return L.run(ids, {
+      load: id => sheets.get(n, id),
+      payload: sh => B.applyPayload(sh, lib, studioAssets(), show),
+      problems: B.partProblems,
+      call: (fn, p, o) => { if (novel !== n) throw new Error('Another novel is open now.'); return studioClient().call(fn, p, o); },
+      onStep: s => send('studio', { lineup: s }),
+    });
   },
   'studio.unlink': () => { studioLink?.stop(''); return null; },
   // Registered models for races and parts (M15 15a, ADR 061): kept in the profile, imported by Studio

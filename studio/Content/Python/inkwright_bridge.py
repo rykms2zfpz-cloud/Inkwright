@@ -14,6 +14,7 @@ import sheet_to_metahuman
 import export_character
 import turntable
 
+import lineup
 import parts_stage
 
 try:  # the Choices panel (14b); a problem there must not take the bridge down
@@ -55,19 +56,23 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
         "parts": [part ids Studio can build, step 15], "tones": {"skin": "#hex", "fur": "#hex"} (their colours),
         "inside": {"channels": …} (what glows through the skin, inner_layers.py),
         "mood": "breathing" (what the character does, moods.py; Inkwright sends it for adults only),
+        "lineup": {"first": bool, "name": "<text>"} (next to the others instead of alone, lineup.py),
         "assets": [registered models for its parts and race, step 15a: assets.forStudio entries],
         "panel": {"open": bool, "choices": {...}, "stats": "<text>"} (14b: fill the Choices panel; open it and the character)}"""
         try:
             req = json.loads(payload)
             character, report = sheet_to_metahuman.apply(req['sheet'], req.get('race'), req.get('asset'), req.get('metahuman'), req.get('face'))
-            _state['character'] = character
-            _state['sheet'] = req['sheet']
-            _state['last_values'] = sheet_to_metahuman.read_values(character)
+            line = req.get('lineup')
+            _state['character'] = None if line else character  # in a line-up nobody's sliders are read back
+            _state['sheet'] = None if line else req['sheet']
+            _state['last_values'] = None if line else sheet_to_metahuman.read_values(character)
             try:  # step 15: the character on the stage with the parts Studio can build
-                report['parts'] = parts_stage.stage(character, req.get('parts') or [], frame_camera=bool((req.get('panel') or {}).get('open')),
-                                                    tones=req.get('tones'), assets=req.get('assets'), hair=req.get('hair'),
-                                                    tint=(req.get('metahuman') or {}).get('tint'), inside=req.get('inside'),
-                                                    mood=req.get('mood'), sex=req['sheet'].get('sex'))
+                how = dict(parts=req.get('parts') or [], tones=req.get('tones'), assets=req.get('assets'), hair=req.get('hair'),
+                           tint=(req.get('metahuman') or {}).get('tint'), inside=req.get('inside'), mood=req.get('mood'), sex=req['sheet'].get('sex'))
+                if line:
+                    report['parts'] = lineup.add(character, bool(line.get('first')), str(line.get('name') or ''), **how)
+                else:
+                    report['parts'] = parts_stage.stage(character, frame_camera=bool((req.get('panel') or {}).get('open')), **how)
             except Exception as e:
                 unreal.log_error(traceback.format_exc())
                 report['parts'] = {'error': f'Could not attach the parts: {e}'}

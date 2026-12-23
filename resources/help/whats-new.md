@@ -4,6 +4,7 @@
 - **Mana channels in 3D** (Studio): tick **Mana channels** next to **Show in Studio**, and a character's core, gates and channels glow through the body, with light running along them. Pick the layout on the **Anatomy** tab.
 - **Organs and bones in 3D** (Studio): two more ticks show the skeleton and the organs inside the body, with a dragon's heart, a mana core or a second heart where the race or the sheet has one.
 - **Characters that move** (Studio): pick **Breathing**, **Walking** or a mood such as **Angry** next to **Show in Studio**. Horns, tails and hair move along. Only for characters aged 18 or older.
+- **The cast side by side** (Studio): press **Line-up…** on the Cast page, tick two to six characters, and see them next to each other at their true sizes.
 - **Fixed:** every time you sent a character to Studio, the one before stayed on the stage behind it.
 - **Fixed:** with a snake, fish, horse or spider body, scales and an aura also showed the hidden human legs.
 
