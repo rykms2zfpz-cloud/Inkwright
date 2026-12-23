@@ -9,8 +9,10 @@ and metal joints follow the neck, waist, shoulders, elbows and knees). Where Met
 (top and briefs) into the skin, nothing is drawn, so the clothing always shows."""
 import unreal
 
+import ear_hide
+
 FOLDER = '/Game/Inkwright/Parts'
-MASTER = f'{FOLDER}/M_Inkwright_SkinLayers_v7'  # bump the version when CODE changes
+MASTER = f'{FOLDER}/M_Inkwright_SkinLayers_v9'  # bump the version when CODE changes
 
 # layer id -> (parameter, channel). A = scales, coverage, bark, stone; B = crystal, runes, graft, markings;
 # C = gills, water, slime, metal joints; D = slit pupils, glowing eyes (painted on the front of the eyeballs, which are
@@ -175,7 +177,9 @@ def master():
     mat.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)  # lit by every lamp
     mat.set_editor_property('used_with_skeletal_mesh', True)
     # the rest-pose position comes from the vertex shader
-    pos = mel.create_material_expression(mat, unreal.MaterialExpressionPreSkinnedPosition, -1100, 0)
+    # (under animal ears the human ones are gone, ear_hide: the layers and their pattern move with the skin)
+    _, _, off, pos = ear_hide.offset(mat, -1900, 1100)
+    mel.connect_material_property(off, '', unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     vi = mel.create_material_expression(mat, unreal.MaterialExpressionVertexInterpolator, -900, 0)
     mel.connect_material_expressions(pos, '', vi, '')
     scene = mel.create_material_expression(mat, unreal.MaterialExpressionSceneColor, -1100, 300)
@@ -218,7 +222,7 @@ def _instance(values):
     """A material instance for one look (layers, colours, joints), kept and reused when the same look comes back."""
     import hashlib
     key = hashlib.sha1(repr(sorted((k, [round(x, 2) for x in v]) for k, v in values.items())).encode()).hexdigest()[:12]
-    path = f'{FOLDER}/MI_SkinLayers7_{key}'
+    path = f'{FOLDER}/MI_SkinLayers9_{key}'
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         return unreal.load_asset(path)
     mel = unreal.MaterialEditingLibrary
@@ -242,8 +246,8 @@ def _local(comp, bone):
     return comp.get_socket_transform(bone, unreal.RelativeTransformSpace.RTS_COMPONENT).translation
 
 
-def apply(comps, layer_ids, tones=None, coverage=0.35):
-    """Draws the layers over the Body and Face meshes. Returns the layer ids it drew."""
+def apply(comps, layer_ids, tones=None, coverage=0.35, no_ears=False):
+    """Draws the layers over the Body and Face meshes (`no_ears`: the human ears are hidden). Returns the layer ids it drew."""
     want = [l for l in layer_ids if l in LAYERS]
     if not want:
         return []
@@ -274,7 +278,8 @@ def apply(comps, layer_ids, tones=None, coverage=0.35):
     for name in ('Body', 'Face'):
         comp = comps.get(name)
         if comp is not None:
-            comp.set_overlay_material(mi)
+            bare = name == 'Face' and no_ears
+            comp.set_overlay_material(_instance({**values, **ear_hide.where(comp)}) if bare else mi)
     return want
 
 

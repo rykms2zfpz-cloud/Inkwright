@@ -15,7 +15,7 @@ test('dropped files become chapters after a yes, a folder opens as a novel, othe
     const answer = (/** @type {number} */ n) => app.evaluate((_e, v) => { /** @type {any} */ (globalThis).answer = v; }, n), asked = () => app.evaluate(() => /** @type {any} */ (globalThis).asked);
     const cdp = await page.context().newCDPSession(page);
     const drag = (/** @type {'dragEnter' | 'dragOver' | 'drop'} */ type, /** @type {string[]} */ files) => cdp.send('Input.dispatchDragEvent', { type, x: 700, y: 400, data: { items: [], files, dragOperationsMask: 1 } });
-    const drop = async (/** @type {string[]} */ ...files) => { await drag('dragEnter', files); await drag('dragOver', files); await expect(page.getByText('Drop it here')).toBeVisible(); await drag('drop', files); await expect(page.getByText('Drop it here')).toHaveCount(0); };
+    const drop = async (/** @type {string[]} */ ...files) => { await drag('dragEnter', files); await expect(async () => { await drag('dragOver', files); await expect(page.getByText('Drop it here')).toBeVisible({ timeout: 500 }); }).toPass({ timeout: 10000 }); /* a held file sends dragover all the time */ await drag('drop', files); await expect(page.getByText('Drop it here')).toHaveCount(0); };
     const count = () => fs.readdirSync(path.join(novel, 'Chapters')).length;
 
     await drop(path.join(d, 'book.md'));
