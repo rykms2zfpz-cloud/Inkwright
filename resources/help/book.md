@@ -9,6 +9,8 @@ Make the finished files.
 
 Pick which chapters go in under Chapters.
 
+Maps from the Universe page stand in front of the first chapter; see [Universe](world.md). A map whose file is gone stops the export, so no book goes to the printer without it.
+
 ## Cover studio
 
 Make the Kindle cover and the paperback cover for KDP.

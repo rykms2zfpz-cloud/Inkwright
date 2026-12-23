@@ -87,3 +87,11 @@ Tick **This place is in the story** (About) for places your chapters use.
 - Distances and sizes are the true ones, so planets are only dots until you come close. The bar at the bottom right shows the scale.
 - Places that no map knows the spot of are drawn beside the map.
 - The file holds everything you wrote about your places, also secrets. Think before you share it. It does not follow later changes; save a new one.
+
+## Map for the book
+On the **Map** of a region or planet, open **Map for the book**. The page on the right shows what comes out.
+
+- **Page** is the size of your book, inside its margins, or a whole e-book screen. **Turned on its side** makes wide maps larger. Most books are printed in **black and white**.
+- **Put it in the book** places the map in front of the first chapter, in the PDF and the EPUB. Do it again after a change and it replaces the old one. On the **Book** page you can take it out.
+- **Save as PNG** or **SVG** for other uses. In an SVG you can move names and change colours with a drawing program.
+- The map is a picture of today: it doesn't follow later changes. And your readers see every name on it.

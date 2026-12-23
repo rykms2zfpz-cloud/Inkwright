@@ -71,6 +71,8 @@ The story starts her weaker than a human and lets her grow into the body.
 `{ schemaVersion, factions: [{ id, name, kind, place?, state?: { place, n }, seat, notes, members: [{ who, role, fromChapter?, untilChapter? }], relations: [{ to, type, strength, fromChapter?, untilChapter? }] }] }`.
 `who` is a character sheet, `kind` a polity or organisation of `population.json`, `state` the generated state it began as.
 
+`book.json` › `maps`: `[{ place, file, title }]`, pages before chapter 1, pictures in `Art/Maps/` (ADR 087).
+
 `hooks` of a place: the ideas the author kept, `{ hook, title, text, growth, risk, roadmap? }` (ADR 085). A codex entry made from a place has `worldId`
 and `fromWorld` (what was last written there); `.margin/inkwright/world-pages.json` lists the pages in `Reference Material/World/` with their hash.
 

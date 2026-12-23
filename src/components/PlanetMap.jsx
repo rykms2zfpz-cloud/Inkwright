@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '../api.js';
 import Globe from './Globe.jsx';
 import { colours, direction, LAYERS, nearest, place, raster, rivers, tinted } from '../planetMap.js';
 import { stateColour } from '../regionMap.js';
+import { planetPictures } from '../mapPictures.js';
+const PrintMap = lazy(() => import('./PrintMap.jsx'));
 
 const LIVES = ['culture', 'state'], W = 1200, KNOBS = [['water', 'Water, % of the surface', 0, 100], ['plates', 'Plates (fewer make larger continents)', 2, 60], ['warmth', 'Warmer or colder, °C', -60, 60], ['rain', 'More or less rain', -50, 50]];
 
@@ -17,6 +19,7 @@ export default function PlanetMap({ node, stamp, change, notify, regions, onOpen
   const [spot, setSpot] = useState(-1);
   const [showRivers, setShowRivers] = useState(true);
   const [round, setRound] = useState(true);
+  const [print, setPrint] = useState(false);
   const canvas = useRef(/** @type {HTMLCanvasElement | null} */ (null));
   useEffect(() => {
     let here = true;
@@ -67,6 +70,7 @@ export default function PlanetMap({ node, stamp, change, notify, regions, onOpen
         : <canvas ref={canvas} width={W} height={H} className={r.disc ? 'disc' : ''} onClick={pick} role="img" aria-label={`Map of ${node.name}: ${Math.round(r.summary.water * 100)}% water; mostly ${r.summary.biomes.slice(0, 4).map((/** @type {any} */ b) => b.name).join(', ')}`} />}
       <p className="small" role="status">{biome ? <><b>{biome.name}</b>: {biome.description} {Math.round(p.temperature[spot])} °C{p.elevation[spot] < 0 ? '' : `, ${p.rain[spot] < 0.12 ? 'almost no rain' : p.rain[spot] < 0.27 ? 'little rain' : p.rain[spot] < 0.5 ? 'some rain' : 'much rain'}`}. Magic: {r.density[Math.max(0, r.density.findLastIndex((/** @type {any} */ d) => d.value <= p.energy[spot] + 0.12))].name.toLowerCase()}.{lives && ` Here: ${lives}.`}</> : <span className="muted">Click the map to see what is there.</span>}</p>
       <div className="row wrap"><button className="small" disabled={spot < 0} title={spot < 0 ? 'Click the map first' : undefined} onClick={here}>Make a map of the region here</button>{regions.map(n => <button key={n.id} className="chip" onClick={() => onOpen(n.id)}>{n.name}</button>)}</div>
+      <details onToggle={e => setPrint(e.currentTarget.open)}><summary>Map for the book</summary>{print && <Suspense fallback={<p className="muted">Loading…</p>}><PrintMap id={node.id} key={`${node.id} ${stamp}`} name={node.name} notify={notify} make={() => ({ tall: disc ? 1 : 0.5, km: 40030, lines: [], states: [], ...planetPictures(r, q, { type: disc ? 'image/png' : 'image/jpeg', wide: 2400 }) })} /></Suspense>}</details>
       <div className="planet-knobs">{KNOBS.map(([path, label, min, max]) => (
         <label key={path} className="small">{label}<span className="row"><input type="range" min={min} max={max} value={own(/** @type {string} */ (path)) ?? Math.round(r.input[path])} onChange={e => set(/** @type {string} */ (path), Number(e.target.value))} /><output>{own(/** @type {string} */ (path)) ?? Math.round(r.input[path])}</output>
           {own(/** @type {string} */ (path)) !== undefined && <button className="link small" aria-label={`${label}: back to the planet's own`} onClick={() => set(/** @type {string} */ (path), null)}>↺</button>}</span></label>))}</div>

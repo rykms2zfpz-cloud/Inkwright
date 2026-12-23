@@ -1019,3 +1019,7 @@ p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--w
 .world > .page-head { justify-content: flex-start; gap: 16px; } .world > .page-head > [role=status] { margin-left: auto; }
 .world .page-head .chip.on { border-color: var(--accent); color: var(--accent); }
 .path-stop label:has(> input[type=number]), .path-leg label:has(> input[type=number]) { display: grid; gap: 4px; }
+
+/* a map as a page of the book (ADR 087) */
+.print-map { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(200px, 340px); gap: 18px; align-items: start; margin: 10px 0; } .print-map img { width: 100%; border: 1px solid var(--line); background: #fff; }
+@media (max-width: 1100px) { .print-map { grid-template-columns: 1fr; } .print-map img { max-width: 340px; } }
