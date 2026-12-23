@@ -39,6 +39,13 @@
           "*.py",
           "*.md"
         ]
+      },
+      {
+        "from": "studio/Content/Python",
+        "to": "studio-python",
+        "filter": [
+          "*.py"
+        ]
       }
     ],
     "directories": {
