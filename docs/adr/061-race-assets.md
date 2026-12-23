@@ -65,6 +65,11 @@ own that reuses an idle through Unreal's retargeting.
 - The retargeted legs bend a little more than the pony's (the horse's legs point another way at rest); fine for a
   standing idle, worth a retarget pose when walking is added.
 
+## Addendum (23 Dec, step 5.3): `.glb`
+`.glb` was accepted but never came in: Unreal's glTF importer puts its assets into folders of its own, one per piece. Studio now gives that importer (Interchange) a
+pipeline that joins the pieces to one mesh, and looks in the folders below. The motion and the pictures inside the file are used. Checked in Unreal 5.9 with a
+two-piece model, one without a picture and a rigged, moving one. In 5.9 `combine_static_meshes` is gone: use `combine_static_meshes_behavior`.
+
 ## Consequences
 - The author can bring better models in without touching the repo; Studio imports them once per version.
 - Old versions stay in the Studio project until the author deletes them in the Content Browser.

@@ -62,7 +62,7 @@ Every stat starts at **10** (a human). The race adds or takes away; a mix is ave
 ## Your own 3D models
 **3D models…** (top right) adds a model you made or downloaded for Inkwright Studio, for example ears or a tail made in Blender. Pick the file (.fbx works best), say which body part it is for, where it is from and under which licence you may use it, and which bones it has. Inkwright keeps its own copy on this PC and uses it in place of its built-in model the next time you press **Show in Studio**.
 
-**Pick textures…** gives the model its own look. Inkwright knows the files by their names (…_basecolor, …_normal, …_roughness, …) and says what it recognised. Without textures Studio paints the part in the character's colours. Pictures inside a .glb file aren't used: pick them as files. 
+**Pick textures…** gives the model its own look. Inkwright knows the files by their names (…_basecolor, …_normal, …_roughness, …) and says what it recognised. Without textures Studio paints the part in the character's colours. Pictures inside a .glb file are used too; the ones you pick win. Inside an .fbx they aren't. 
 
 A **whole body** or a **creature** is for a race. Made on MetaHuman's body skeleton, it is worn: the character keeps their own head. With bones of its own, or none, it stands in for the whole character; a body is made as tall as the character, a creature keeps its own size. If you add several for one race, Studio uses the newest.
 

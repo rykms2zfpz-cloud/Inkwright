@@ -15,5 +15,5 @@ A model registered with textures lost its colour: Studio never imported the text
    and the model is painted as before; the textures are tried again the next time it is shown.
 
 ## Known limits
-- Pictures inside a `.glb` are not used; pick them as files.
+- Pictures inside an `.fbx` are not used; pick them as files. Those inside a `.glb` are, since step 5.3 (picked files win).
 - One picture per kind and material: tiled UDIM sets are not supported.
