@@ -57,7 +57,7 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
         "panel": {"open": bool, "choices": {...}, "stats": "<text>"} (14b: fill the Choices panel; open it and the character)}"""
         try:
             req = json.loads(payload)
-            character, report = sheet_to_metahuman.apply(req['sheet'], req.get('race'), req.get('asset'), req.get('metahuman'))
+            character, report = sheet_to_metahuman.apply(req['sheet'], req.get('race'), req.get('asset'), req.get('metahuman'), req.get('face'))
             _state['character'] = character
             _state['sheet'] = req['sheet']
             _state['last_values'] = sheet_to_metahuman.read_values(character)

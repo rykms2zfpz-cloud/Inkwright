@@ -140,7 +140,7 @@ function applyPayload(sheet, lib, registered = []) {
     metahuman.notes.push(`Studio cannot build ${names.join(', ')} yet (a later step).`);
   }
   return { sheet, race, asset: `/Game/Inkwright/Characters/${id}`, metahuman, parts: [...parts.studio, ...parts.later.filter(p => has.has(p))],
-    tones: M.tonesOf(sheet, race, lib), hair: require('./hair.cjs').hairFor(sheet, race, all), assets };
+    tones: M.tonesOf(sheet, race, lib), hair: require('./hair.cjs').hairFor(sheet, race, all), face: require('./face.cjs').faceFor(sheet, lib), assets };
 }
 
 /**
@@ -155,10 +155,13 @@ function launch({ exe, uproject, spawn = require('child_process').spawn }) {
 
 /**
  * What Studio could not do while putting the character together, as sentences for the author. Studio goes on without
- * the piece, so without these nobody would know why it is not there. @param {any} parts the parts report @returns {string[]}
+ * the piece, so without these nobody would know why it is not there.
+ * @param {any} parts the parts report @param {any} [report] the whole report @returns {string[]}
  */
-function partProblems(parts) {
+function partProblems(parts, report) {
   /** @type {string[]} */ const out = ['models_error', 'body_error', 'ear_error', 'head_error', 'layer_error', 'aura_error', 'hair_error'].map(k => parts?.[k]).filter(x => typeof x === 'string' && x);
+  if (typeof report?.face_error === 'string') out.push(report.face_error);
+  if (report?.face === 'kept') out.push('The face was shaped by hand in Unreal, so Inkwright left it as it is.');
   for (const [id, why] of Object.entries(parts?.groom_error || {})) out.push(`Hair or fur ${id}: ${why}`);
   return out;
 }

@@ -1997,7 +1997,7 @@ const api = {
     });
     const sheet = sheets.get(n, String(id));
     const r = await studioLink.start(String(id));
-    return { ...r, problems: B.partProblems(r.report?.parts), notes: B.applyPayload(sheet, lib).metahuman.notes, linked: String(id) };
+    return { ...r, problems: B.partProblems(r.report?.parts, r.report), notes: B.applyPayload(sheet, lib).metahuman.notes, linked: String(id) };
   },
   'studio.unlink': () => { studioLink?.stop(''); return null; },
   // Registered models for races and parts (M15 15a, ADR 061): kept in the profile, imported by Studio
