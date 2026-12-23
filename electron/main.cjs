@@ -1959,6 +1959,10 @@ const api = {
     if (!st.project) throw new Error('Pick the Inkwright Studio project folder first.');
     const B = require('./studio/bridge.cjs');
     const uproject = /** @type {string} */ (B.findProject(st.project));
+    // Studio's own files, as this version of Inkwright needs them (ADR 097)
+    /** @type {{ updated: string[], kept: string[], backup: string } | null} */ let files = null; let filesProblem = '';
+    try { const F = require('./studio/files.cjs'); files = F.sync(F.source({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath }), path.dirname(uproject)); }
+    catch (e) { filesProblem = `The files of Inkwright Studio could not be updated (${/** @type {any} */ (e)?.code || 'error'}). Studio opens with the old ones.`; }
     // The Choices panel's lists (races, overlays, parts), read by Studio when it starts
     try {
       fs.mkdirSync(path.join(st.project, 'Saved'), { recursive: true });
@@ -1968,7 +1972,7 @@ const api = {
       studioChild = B.launch({ exe: st.engine.exe, uproject });
       studioChild.on('exit', () => { studioChild = null; });
     });
-    return studioStatus();
+    return { ...await studioStatus(), files, filesProblem };
   },
   // Stops only the Studio Inkwright started; a Studio the author opened by hand is theirs to close
   'studio.close': async () => { studioLink?.stop(''); studioChild?.kill(); studioChild = null; return studioStatus(); },

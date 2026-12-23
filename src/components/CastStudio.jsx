@@ -27,6 +27,11 @@ export default function CastStudio({ id, notify }) {
     return call(name, ...args).then(r => { if (r && 'engine' in r) setSt(r); return r; })
       .catch(e => { notify(e.message, 'error'); return null; }).finally(() => setBusy(''));
   };
+  const openStudio = () => act('studio.open', 'Opening…').then(r => {
+    if (r?.filesProblem) notify(r.filesProblem, 'warn');
+    if (r?.files?.kept?.length) notify(`Studio got new files. ${r.files.kept.length === 1 ? 'One was' : `${r.files.kept.length} were`} different from the ones Inkwright put there; the old ${r.files.kept.length === 1 ? 'file is' : 'files are'} kept in ${r.files.backup}.`, 'warn');
+    else if (r?.files?.updated?.length) notify('Studio got the newest files from Inkwright.');
+  });
   const send = () => act('studio.apply', 'Sending…', id).then(r => {
     if (!r) return;
     setLinked(r.linked || null);
@@ -50,7 +55,7 @@ export default function CastStudio({ id, notify }) {
         Studio (Unreal {st.engine.version || '5'}): {st.bridge ? 'ready' : waiting ? 'starting… this takes a few minutes' : st.project ? 'closed' : 'no project folder picked'}
       </span>
       {!st.project && <button className="small" disabled={!!busy} onClick={() => act('studio.chooseProject', 'Picking…')}>Pick Studio folder…</button>}
-      {st.project && !st.bridge && !st.started && <button className="small" disabled={!!busy} onClick={() => act('studio.open', 'Opening…')} title="Frees the graphics card (unloads the writer model), then opens Studio in its own window">Open Studio</button>}
+      {st.project && !st.bridge && !st.started && <button className="small" disabled={!!busy} onClick={openStudio} title="Frees the graphics card (unloads the writer model), then opens Studio in its own window">Open Studio</button>}
       {st.bridge && <button className="small" disabled={!!busy || !id} onClick={send} title={id ? 'Shape this character in Studio from the sheet' : 'Save the sheet first'}>Show in Studio</button>}
       {st.started && <button className="small" disabled={!!busy} onClick={() => act('studio.close', 'Closing…')}>Close Studio</button>}
       {st.bridge && linked && <span className="muted small" title="Choices you make in Studio's Choices panel are checked and saved here">Linked: choices in Studio save here</span>}

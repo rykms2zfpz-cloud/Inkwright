@@ -31,7 +31,8 @@
   Phase 7 has begun: pictures in the chapters and the studio cover in the EPUB are done (ADR 088), and name cards and typewriter scrolling (ADR 089), recent novels in the taskbar menu (ADR 090), the art brief (ADR 091), and dropping files onto the window (ADR 092). Releases need no separate yes any more (author, 23 Dec).
 - **Unreal Studio (Phase 5) has begun** (23 Dec; it was to come last, author, 22 Dec). 5.1 is done: a registered model's own
   textures (ADR 093). 5.2 too: whole bodies and creatures are shown (ADR 094). 5.3 too: `.glb` import works (addendum in ADR 061). 5.4 too:
-  body sliders are saved into the sheet (ADR 095). 5.5 too: body parts can be clicked (ADR 096). Next: 5.6 looks. Import scripts can be tested without MetaHuman in a small throwaway project:
+  body sliders are saved into the sheet (ADR 095). 5.5 too: body parts can be clicked (ADR 096). Inkwright now keeps
+  the project's Python files up to date itself (ADR 097). Next: 5.6 looks. Import scripts can be tested without MetaHuman in a small throwaway project:
   `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=<file> -unattended -AllowCommandletRendering` (about 2 minutes;
   with `-nullrhi` materials can't be built).
 

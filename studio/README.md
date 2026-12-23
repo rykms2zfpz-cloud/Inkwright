@@ -9,7 +9,8 @@ The realistic character creator for Inkwright (see `docs/UNREAL-STUDIO.md`). The
 2. New project (Blank, no starter content) named `InkwrightStudio` in its own repo folder.
 3. Edit → Plugins: enable **MetaHuman Creator**, **Python Editor Script Plugin**, **Editor Scripting Utilities**,
    **Remote Control API**, **glTF Exporter**, **Movie Render Queue**. Restart.
-4. Copy `Content/Python/` from this folder into the project's `Content/Python/`.
+4. Pick the project folder in Inkwright (Cast › Pick Studio folder…). Each time Inkwright opens Studio it puts its
+   `Content/Python/` files there (ADR 097); before the first time, or without Inkwright, copy them by hand.
 5. Project Settings → Plugins → Python → enable *Developer Mode* (gives Python type hints).
 6. Fantasy parts (M15 step 15): with Blender installed, make the part models into the project's `Parts` folder:
    `blender -b --factory-startup --python tools/make_parts.py -- <project>/Parts`. Studio imports them the first time
