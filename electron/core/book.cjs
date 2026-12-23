@@ -52,6 +52,7 @@ function picturesOf(novel, b, photo) {
   }
   return by;
 }
+/** @param {string} abs @returns {{ data: Buffer, type: string }} */
 const asItIs = abs => ({ data: fs.readFileSync(abs), type: /\.png$/i.test(abs) ? 'png' : 'jpeg' });
 const figure = (src, p, title) => `<figure class="pic"><img src="${src}" alt="${md.escHTML(p.caption || `Picture for ${title}`)}"/>${p.caption ? `<figcaption>${md.escHTML(p.caption)}</figcaption>` : ''}</figure>`;
 

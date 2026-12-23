@@ -9,16 +9,16 @@ function Thumb({ file }) {
 }
 const label = (/** @type {any} */ g) => `${g.title || g.character || g.book || 'Picture'} (${{ moment: 'story moment', portrait: 'portrait', cover: 'cover art' }[/** @type {'cover'} */ (g.kind)] || g.kind}, ${String(g.created).slice(0, 10)})`;
 
-/** Pictures under the chapter titles of the EPUB and the PDF (ADR 088). @param {{ b: any, set: (p: any) => void, chapters: any[], notify: any }} props */
-export default function BookPictures({ b, set, chapters, notify }) {
+/** Pictures under the chapter titles of the EPUB and the PDF (ADR 088). `painted` changes when a job starts or ends: there may be a new picture. @param {{ painted: string, b: any, set: (p: any) => void, chapters: any[], notify: any }} props */
+export default function BookPictures({ painted, b, set, chapters, notify }) {
   const [all, setAll] = useState(/** @type {any[]} */ ([]));
   const [pick, setPick] = useState('');
   const [chapter, setChapter] = useState('');
-  useEffect(() => { call('images.gallery').then(setAll).catch(e => notify(e.message, 'error')); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { call('images.gallery').then(setAll).catch(e => notify(e.message, 'error')); }, [painted]);   // eslint-disable-line react-hooks/exhaustive-deps
   const list = b.pictures || [], change = (/** @type {number} */ i, /** @type {any} */ p) => set({ pictures: list.map((/** @type {any} */ x, /** @type {number} */ j) => (j === i ? { ...x, ...p } : x)) });
   const options = chapters.map(c => <option key={c.path} value={c.path}>{c.title}</option>);
   return (
-    <section className="card">
+    <section className="card" data-tour="book-pictures">
       <h2>Pictures in the chapters</h2>
       {!all.length && !list.length ? <p className="small muted">None yet. Paint portraits or story moments on the Images page, and you can put them under a chapter title here.</p> : <>
         <ul className="book-pictures">{list.map((/** @type {any} */ p, /** @type {number} */ i) => (

@@ -58,7 +58,7 @@ export default function Book({ ctx }) {
           <div className="row"><h2>Chapters</h2><span className="grow" /><button className="link" onClick={() => set({ chapters: null })}>All</button></div>
           <div className="chapter-picks">{novel.chapters.map(c => <label key={c.path} className="check"><input type="checkbox" checked={selected(c.path)} onChange={() => toggle(c.path)} /> {c.title} <span className="muted small">{fmt(c.words)}</span></label>)}</div>
         </section>
-        <BookPictures b={b} set={set} chapters={novel.chapters} notify={notify} />
+        <BookPictures b={b} set={set} chapters={novel.chapters} notify={notify} painted={`${ctx.job?.id} ${ctx.job?.status} ${ctx.bgJob?.id} ${ctx.bgJob?.status}`} />
       </div>
       <CoverStudio ctx={ctx} />
       <AplusContent ctx={ctx} />

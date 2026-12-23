@@ -73,5 +73,32 @@ test('cover studio: paint art, see the KDP sizes, export the eBook JPEG and the 
     const dims = cover.paperback({ trim: '6x9', pages: 500, paper: 'cream' });
     expect(ce.checkWrap(pdf, dims)).toEqual([]);
     expect(ce.pdfPageSize(pdf)).toEqual({ width: 13.5, height: 9.25, pages: 1 });
+
+    // the same cover in the e-book, and the painted picture under a chapter title (ADR 088)
+    await page.getByRole('button', { name: 'Use the Cover studio' }).click();
+    await expect(page.getByText('from the Cover studio below')).toBeVisible();
+    const pics = page.locator('.card', { hasText: 'Pictures in the chapters' });
+    const saved = () => { try { return JSON.parse(fs.readFileSync(path.join(novel, '.margin', 'book.json'), 'utf8')).pictures || []; } catch { return []; } };
+    const add = async (/** @type {string} */ file) => { await pics.getByRole('combobox', { name: 'Picture', exact: true }).selectOption(file); await pics.getByLabel('In chapter').selectOption({ index: 1 }); await pics.getByRole('button', { name: 'Add' }).click(); await expect.poll(() => saved().map((/** @type {any} */ p) => p.file)).toEqual([file]); };
+    const epub = path.join(novel, 'b.epub');
+    await app.evaluate(({ dialog, shell }, file) => { dialog.showSaveDialog = /** @type {any} */ (async () => ({ canceled: false, filePath: file })); shell.showItemInFolder = () => {}; }, epub);
+    const make = () => page.evaluate(() => /** @type {any} */ (window).inkwright.invoke('book.epub', []));
+    await add('Art/Covers/Old/flux.png');
+    const refused = await make();
+    expect(refused.ok).toBe(false);
+    expect(JSON.stringify(refused)).toContain('does not allow commercial use');
+    expect(fs.existsSync(epub)).toBe(false);
+    await pics.getByRole('button', { name: 'Take out' }).click();
+    await expect.poll(() => saved().length).toBe(0);
+    await add(await studio.getByLabel('Cover picture').inputValue());
+    await pics.getByLabel('Caption').fill('The storm');
+    await expect.poll(() => saved()[0]?.caption).toBe('The storm');
+    await expect(pics.locator('li img')).toBeVisible();
+    await pics.screenshot({ path: 'test-results/book-pictures.png' });
+    expect(await make()).toMatchObject({ ok: true });
+    const zip = await require('jszip').loadAsync(fs.readFileSync(epub));
+    expect(ce.jpegSize(await zip.file('OEBPS/cover.jpg').async('nodebuffer'))).toEqual({ width: 1600, height: 2560 });
+    expect(await zip.file('OEBPS/ch002.xhtml').async('string')).toContain('<figcaption>The storm</figcaption>');
+    expect([...(await zip.file('OEBPS/pic2-1.jpg').async('nodebuffer')).subarray(0, 2)]).toEqual([0xff, 0xd8]);
   } finally { await app.close(); await comfy.close(); }
 });
