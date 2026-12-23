@@ -81,7 +81,10 @@ function statsText(preview) {
  */
 function panelLibrary(lib) {
   const pick = (/** @type {Map<string, any>} */ m) => [...m.values()].map(x => ({ id: x.id, name: x.name })).sort((a, b) => a.name.localeCompare(b.name));
-  return { races: pick(lib.races), overlays: pick(lib.overlays), parts: pick(lib.parts), regions: REGIONS };
+  // a part's body region: clicking the part on the 3D model stands for it (step 5.5)
+  const { SLOT_REGION } = require('./metahuman.cjs');
+  const parts = pick(lib.parts).map(p => ({ ...p, region: SLOT_REGION[lib.parts.get(p.id)?.slot] ?? 'torso' }));
+  return { races: pick(lib.races), overlays: pick(lib.overlays), parts, regions: REGIONS };
 }
 
 module.exports = { REGIONS, fromSheet, applyChoices, reshapes, statsText, panelLibrary };

@@ -132,6 +132,9 @@ describe('choices in Studio (M15 14b)', () => {
     const p = C.panelLibrary(lib);
     expect(p.races.find(r => r.id === 'high-elf').name).toBe('High elf');
     expect(p.overlays.length).toBe(lib.overlays.size);
+    const region = id => p.parts.find(x => x.id === id).region;   // what a click on the part paints
+    expect([region('ram-horns'), region('cat-tail'), region('bat-wings'), region('horse-body'), region('hooves')]).toEqual(['horns', 'tail', 'wings', 'legs', 'feet']);
+    expect(p.parts.every(x => C.REGIONS.includes(x.region))).toBe(true);
     expect(p.parts.length).toBe(lib.parts.size);
     expect(p.regions).toContain('channels');
   });
