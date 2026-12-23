@@ -146,3 +146,23 @@ test('a generated state joins the story with its relations to the states that ar
   assert.deepEqual([a.seat, a.kind, a.relations, b.relations[0].to, b.relations[0].type], ['Aldgate', 'theocracy', [], a.id, 'vassal']);
   assert.throws(() => F.adopt(novel, view, 'saltmere', 1), /in the story already/);
 });
+
+test('a note the author wrote in stays when its entry leaves the story, also after more exports in between', () => {
+  const novel = story(), rel = 'Story Notes/Items/The Brass Key.md';
+  vault.exportNotes(novel);
+  novel.writeRaw(rel, `${novel.read(rel)}\nMy own words.\n`);
+  vault.exportNotes(novel);   // the note is up to date again, with the author's words in it
+  novel.store('roadmap.json', { nodes: [], links: [] });
+  const r = vault.exportNotes(novel);
+  assert.ok(novel.exists(rel) && novel.read(rel).includes('My own words.'));
+  assert.ok(r.kept >= 1);
+});
+
+test('a note whose marker lines the author took out is theirs: never written over', () => {
+  const novel = story(), rel = 'Story Notes/Items/The Brass Key.md';
+  vault.exportNotes(novel);
+  novel.writeRaw(rel, novel.read(rel).replace(vault.END, 'My own ending.'));
+  const mine = novel.read(rel);
+  vault.exportNotes(novel); vault.exportNotes(novel);
+  assert.equal(novel.read(rel), mine);
+});
