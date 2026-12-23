@@ -293,7 +293,7 @@ test('story setup people (A15): hero, villain, wanted and avoided tropes; Show a
     await expect(card(want, 'Face-slapping')).toHaveAttribute('aria-checked', 'true');
     // a trope that doesn't fit cultivation is behind "Show all"; avoiding it there
     await expect(card(avoid, 'Harem')).toHaveCount(0);
-    await sheet.getByRole('button', { name: /^Show all 81$/ }).nth(1).click();
+    await sheet.getByRole('button', { name: /^Show all 113$/ }).nth(1).click();
     await card(avoid, 'Harem').click();
     // the same trope in the other list moves it
     await card(avoid, 'Face-slapping').click();

@@ -2,6 +2,9 @@
 
 ## 1.15.0
 - **Story cards** (Plan): build the broad strokes of a story by picking cards. 54 questions, over 800 cards, about your hero, the world, enemies, secrets, turning points and the voice. Deal new hands, write your own cards, or ask your AI for more. The story grows beside them, and everything goes into the Story Bible. It works without any AI.
+- **Cards for one line of your plan:** press **Pick from cards…** under a field or list to add to it or replace it.
+- **More to choose from in the story setup:** 9 more Systems, 9 power ladders, 10 kinds of universe, 7 story structures, 12 heroes, 12 villains, 16 themes and 32 tropes.
+- **Better first suggestions:** space stories start with a galaxy and kingdom stories with a kingdom System, for example. Before, some genres got a card that did not fit.
 
 ## 1.14.0
 - **See your character while you fill in the sheet:** the Cast page now shows a figure next to the tabs. Height, weight, muscle, age, skin, eyes and hair change it at once. You don't need Unreal Engine. Only for characters aged 18 or older.

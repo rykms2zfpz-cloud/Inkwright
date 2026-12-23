@@ -6,8 +6,8 @@
 ## Now
 - **1.14.0 is next to be released** (moods, line-up, the figure beside the sheet, the checkup's fixes). `package.json` is already at
   1.15.0 for the new planning. ADRs are used up to 112; 111 is kept for Studio pictures.
-- **Planning is being revised (step 4 below):** story cards are in (ADR 112, `resources/story-cards/`). Next: cards for single fields of the
-  plan, more options in the older lists of the setup.
+- **Planning is being revised (step 4 below):** story cards are in (ADR 112, `resources/story-cards/`). Cards for single fields of the plan and
+  about 100 more choices in the older lists of the setup are in too. Look and names can change when the author has seen it.
 - **New order (author, 23 Dec):** 1. checkup of the whole app, 2. a full test run, 3. compare our workflow with other software and
   put improvements on the to-do list, 4. **revise the planning section** (more feel, more options everywhere, brainstorming by
   picking, so that the broad strokes are settled before the Story Bible), 5. see if Blender can improve the covers.
