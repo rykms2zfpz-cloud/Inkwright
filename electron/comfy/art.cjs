@@ -446,4 +446,4 @@ function setReference(novel, file) {
   return `${dir}/ref.png`;
 }
 
-module.exports = { ADD_ONS, missingAddOn, withReferences, referencesOf, templates, catalog, modelsFor, fill, pickModel, resolve, runnable, portraitPrompt, refusal, renderPortrait, moments, momentPrompt, renderMoment, coverPrompt, renderCover, tallSize, pickUpscaler, pngSize, gallery, setReference, STYLES, NEGATIVE };
+module.exports = { ADD_ONS, missingAddOn, withReferences, referencesOf, templates, catalog, modelsFor, fill, pickModel, resolve, runnable, portraitPrompt, refusal, renderPortrait, moments, momentPrompt, renderMoment, coverPrompt, renderCover, tallSize, pickUpscaler, pngSize, gallery, setReference, freeName, STYLES, NEGATIVE };

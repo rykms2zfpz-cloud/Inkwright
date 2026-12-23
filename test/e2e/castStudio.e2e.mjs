@@ -8,13 +8,17 @@ import { launch, tempNovel } from './app.mjs';
 
 /** Answers every bridge call and keeps what was sent. */
 async function fakeStudio() {
-  const sent = [];
+  const sent = [], pictures = [];
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', d => { body += d; });
     req.on('end', () => {
       const { functionName: fn, parameters } = JSON.parse(body);
       if (fn === 'apply_sheet') sent.push(JSON.parse(parameters.payload));
+      const shoot = fn === 'export' && JSON.parse(parameters.payload).pictures;
+      if (shoot?.folder) { pictures.push(shoot.shots); for (const s of shoot.shots) fs.writeFileSync(path.join(shoot.folder, `${s}.png`), png); }
+      if (shoot) return res.end(JSON.stringify({ ReturnValue: JSON.stringify({ ok: true, state: 'done', files: pictures.at(-1).map(s => `${s}.png`) }) }));
       const answer = fn === 'apply_sheet' ? { ok: true, report: { applied: ['height'], clamped: [], parts: { attached: [], missing: [] } } } : { ok: true, engine: '5.9', changes: {}, values: {} };
       res.end(JSON.stringify({ ReturnValue: JSON.stringify(answer) }));
     });
@@ -27,7 +31,7 @@ async function fakeStudio() {
   fs.mkdirSync(path.join(project, 'Saved'), { recursive: true });
   fs.writeFileSync(path.join(project, 'Test.uproject'), '{}');
   fs.writeFileSync(path.join(project, 'Saved', 'inkwright-bridge.json'), JSON.stringify({ objectPath: '/Test/Bridge' }));
-  return { sent, settings: { studioEngine: exe, studioProject: project }, host: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } };
+  return { sent, pictures, settings: { studioEngine: exe, studioProject: project }, host: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
 test('Studio bar: layers and moods are sent, a minor stands still, and a line-up sends each character in order (ADR 107 to 109)', async () => {
@@ -52,6 +56,16 @@ test('Studio bar: layers and moods are sent, a minor stands still, and a line-up
     await expect(page.getByText('Sent to Studio:').first()).toBeVisible();
     expect(studio.sent.at(-1)).toMatchObject({ sheet: { id: 'ada' }, mood: 'walking', inside: { bones: { skeleton: 'standard' } } });
 
+    // Pictures of whoever stands on the stage (ADR 111)
+    await bar.getByRole('button', { name: 'Pictures…' }).click();
+    const views = bar.getByRole('group');
+    await views.getByLabel('Back').uncheck();
+    if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'pictures.png') });
+    await views.getByRole('button', { name: 'Take pictures' }).click();
+    await expect(page.getByText('3 pictures saved in Art/Characters/Ada.').first()).toBeVisible();
+    expect(studio.pictures).toEqual([['front', 'side', 'face']]);
+    expect(fs.readdirSync(path.join(dir, 'Art', 'Characters', 'Ada')).filter(f => /^Studio (front|side|face)\b.*\.png$/.test(f))).toHaveLength(3);
+
     // The figure beside the sheet (ADR 110): something is drawn, it changes with the sheet, and a minor has none
     const figure = page.getByLabel('Figure', { exact: true }), canvas = figure.locator('canvas');
     await expect(canvas).toBeVisible();
@@ -73,6 +87,11 @@ test('Studio bar: layers and moods are sent, a minor stands still, and a line-up
     await expect(page.getByText('Only adults (18 or older) are posed').first()).toBeVisible();
     expect(studio.sent.at(-1).sheet.id).toBe('bo');
     expect(studio.sent.at(-1)).not.toHaveProperty('mood');
+    await bar.getByRole('button', { name: 'Pictures…' }).click();
+    await bar.getByRole('button', { name: 'Take pictures' }).click();
+    await expect(page.getByText('Pictures are only taken of adults').first()).toBeVisible();
+    expect(studio.pictures).toHaveLength(1);
+    await bar.getByRole('group').getByRole('button', { name: 'Cancel' }).click();
 
     studio.sent.length = 0;
     await bar.getByRole('button', { name: 'Line-up…' }).click();
@@ -87,5 +106,12 @@ test('Studio bar: layers and moods are sent, a minor stands still, and a line-up
     await expect(page.getByText('Side by side in Studio: Cy, Ada.').first()).toBeVisible();
     expect(studio.sent.map(p => [p.sheet.id, p.lineup, p.mood])).toEqual([['cy', { first: true, name: 'Cy' }, 'walking'], ['ada', { first: false, name: 'Ada' }, 'walking']]);
     await expect(line).toHaveCount(0);
+    await bar.getByRole('button', { name: 'Pictures…' }).click();
+    await expect(bar.getByLabel('Face', { exact: true })).toHaveCount(0);
+    await bar.getByRole('button', { name: 'Take pictures' }).click();
+    await expect(page.getByText('One picture saved in Art/Cast.').first()).toBeVisible();
+    await page.locator('.nav').getByRole('button', { name: 'Images', exact: true }).click();
+    await expect(page.getByText('photographed in Studio')).toHaveCount(4);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'gallery.png') });
   } finally { await app.close(); studio.close(); }
 });

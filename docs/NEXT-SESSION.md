@@ -4,13 +4,12 @@
 `docs/archive/SESSIONS-2026-12.md` (history, not instructions) and to the ADRs.
 
 ## Now
-- **1.14.0 is released** (23 Dec; the packaged app was started with an empty profile and all 15 pages opened). `package.json` is at 1.15.0:
-  the new planning, AI pictures in the KDP hints, 3D titles for covers, the stat history, levels and loot, plot lines as rows, the page Revise. ADRs are used up to 117; 111 is kept for Studio pictures.
+- **1.15.0 is released** (23 Dec; the packaged app was started with an empty profile and all 16 pages opened). `package.json` is at 1.16.0:
+  pictures from Studio. ADRs are used up to 117.
 - **Order from the author, 23 Dec:** checkup, full test run, comparison with other software and the new planning are done. The comparison's
-  to-do list in `docs/PLAN-OPEN-NOTES.md` (C1–C7) is done. Next: release 1.15.0, then the Studio.
-  **Studio only after all of that.** If something needs the author, skip it and go on. Look and names of the story cards can change when
+  to-do list in `docs/PLAN-OPEN-NOTES.md` (C1–C7) and release 1.15.0 are done, so **the Studio is next**. If something needs the author, skip it and go on. Look and names of the story cards can change when
   the author has seen them.
-- **Studio, waiting:** branch `feat/studio-pictures` (on this PC only) takes five pictures; then turntable, painted styles, poster,
+- **Studio, now:** pictures (ADR 111) are done; next the turntable (`photos.py` can already do it), then painted styles, poster,
   export, step 6.4 and items 27–28. Studio scripts can run without the editor window:
   `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=<file> -unattended -AllowCommandletRendering` (about 2 minutes;
   with `-nullrhi` materials can't be built).

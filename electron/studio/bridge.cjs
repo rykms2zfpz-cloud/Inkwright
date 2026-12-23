@@ -144,7 +144,7 @@ function applyPayload(sheet, lib, registered = [], show = {}) {
   metahuman.notes.push(...notes);
   const { mood, note } = require('./moods.cjs').moodFor(sheet, show);
   if (note) metahuman.notes.push(note);
-  return { ...(inside ? { inside } : {}), ...(mood ? { mood } : {}), sheet, race, asset: `/Game/Inkwright/Characters/${id}`, metahuman, parts: [...parts.studio, ...parts.later.filter(p => has.has(p))],
+  return { adult: require('./pictures.cjs').adult(sheet), ...(inside ? { inside } : {}), ...(mood ? { mood } : {}), sheet, race, asset: `/Game/Inkwright/Characters/${id}`, metahuman, parts: [...parts.studio, ...parts.later.filter(p => has.has(p))],
     tones: M.tonesOf(sheet, race, lib), hair: require('./hair.cjs').hairFor(sheet, race, all), face: require('./face.cjs').faceFor(sheet, lib), assets };
 }
 
