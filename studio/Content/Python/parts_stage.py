@@ -112,6 +112,7 @@ import body_cut  # noqa: E402
 import body_fit  # noqa: E402
 import ear_hide  # noqa: E402
 import head_swap  # noqa: E402
+import human_hair  # noqa: E402
 import glow  # noqa: E402
 import part_models  # noqa: E402
 import groom_parts  # noqa: E402
@@ -459,7 +460,7 @@ def _stand_in(actor, comps, entry, got, tones):
     return a, 2 * k * max(box.box_extent.x, box.box_extent.y, box.box_extent.z)
 
 
-def stage(character, parts, frame_camera=False, location=None, clear_first=True, tones=None, assets=None):
+def stage(character, parts, frame_camera=False, location=None, clear_first=True, tones=None, assets=None, hair=None):
     """Puts `character` on the stage with `parts` (ids). Returns {'attached': [...], 'missing': [...], 'later': [...]}.
     `tones`: {'skin', 'fur', 'eyes', 'mark': '#hex'} for parts in the character's colours (mark: glowing markings and
     rune seams). `assets`: registered models (step 15a, import_assets); one registered for a part takes the place of
@@ -471,7 +472,14 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
     if clear_first:
         clear()
     _sub.try_add_object_to_edit(character)  # stays open, so the stage actor follows every later change
-    _sub.assemble_for_preview(character)
+    bald = None
+    try:
+        bald = human_hair.put_on(_sub, character, hair)
+        if bald:
+            bald = 'Not on this PC: ' + ', '.join(bald)
+    except Exception as e:
+        bald = f'Could not put the hair on: {e}'
+        _sub.assemble_for_preview(character)
     actor = _sub.spawn_meta_human_actor(character, True)
     actor.tags = [TAG]
     actor.set_actor_label('Inkwright character')
@@ -481,6 +489,8 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
     comps = _components(actor)
     face, body = comps.get('Face'), comps.get('Body')
     report = {'attached': [], 'missing': [], 'later': []}
+    if bald:
+        report['hair_error'] = bald
     if registered is not None:
         report['registered'] = {k: v for k, v in registered.items() if k != 'assets'}
     if face is None or body is None:

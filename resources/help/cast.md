@@ -59,6 +59,9 @@ Every stat starts at **10** (a human). The race adds or takes away; a mix is ave
 
 **Stats at chapter** shows the numbers at that chapter. When the story set a number (the progression ledger, kept after each chapter), that number wins and the stat says *(story)*. **Now** shows the latest numbers. *Status window* shows the stats as a stat block for a chapter.
 
+## Hair in Studio
+Hair in Inkwright Studio follows the words on the sheet. Write the colour in the look's Hair field (red, platinum blond, blue …) and the style there or in the look's description: "long wavy hair", "a braid", "a short bob", "bald", "stubble", "a long grey beard". Hair and beard have one colour. Without a style, women get long hair and men short hair. The first time you use a style, Unreal prepares it, and the hair can take a few minutes to appear.
+
 ## Your own 3D models
 **3D models…** (top right) adds a model you made or downloaded for Inkwright Studio, for example ears or a tail made in Blender. Pick the file (.fbx works best), say which body part it is for, where it is from and under which licence you may use it, and which bones it has. Inkwright keeps its own copy on this PC and uses it in place of its built-in model the next time you press **Show in Studio**.
 

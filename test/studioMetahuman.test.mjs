@@ -59,7 +59,6 @@ describe('sheet → MetaHuman (M15 PR 14)', () => {
   it('colours MetaHuman cannot paint are reported; such eyes get a tint', () => {
     const mh = M.toMetaHuman(sheet({ look: { skin: 'green', eyes: 'violet', hair: 'silver' } }), lib);
     expect(mh.notes.join(' ')).toMatch(/"green" skin needs a material layer/);
-    expect(mh.notes.join(' ')).toMatch(/Hair comes in a later step/);
     expect(mh.iris.tint).toEqual(M.tintOf('#7a50a0'));
     expect(mh.iris.tint.b).toBe(1);
     expect(M.toMetaHuman(sheet({ look: { skin: 'plaid' } }), lib).notes[0]).toMatch(/not a colour Studio knows/);
