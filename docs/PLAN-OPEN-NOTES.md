@@ -208,7 +208,8 @@ Comes before Phase 5, except for the parts that need Studio. Large. Start each m
 ## Phase 7: Post-1.0 wish list
 
 The author left the choice to Claude (23 Dec). Done: chapter pictures with captions, EPUB cover from the Cover studio (ADR 088);
-cards with portraits on hover, typewriter scrolling and dimmed paragraphs (ADR 089).
+cards with portraits on hover, typewriter scrolling and dimmed paragraphs (ADR 089); recent novels in
+the taskbar menu (ADR 090).
 
 - **Books:** chapter pictures in the EPUB, EPUB cover from the Cover studio, picture captions, banners, art brief, hardcover covers.
 - **Editor pictures:** portraits on hover, reference sheets and LoRA training, inpainting, tagging story moments while writing.
