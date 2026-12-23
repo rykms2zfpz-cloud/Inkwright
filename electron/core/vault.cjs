@@ -200,6 +200,11 @@ function indexBody(title, gr) {
   return `${out.join('\n')}\n`;
 }
 
+/** Whether a note still has both marker lines, so its generated part can be told from the author's. @param {string} text */
+const ours = text => text.includes(START) && text.indexOf(END) > text.indexOf(START);
+/** Whether the author never wrote in a note. The end line is checked too: older versions noted the hash with the author's words in it. @param {string} text @param {string} hash of the generated note */
+const untouched = (text, hash) => ours(text) && !text.slice(text.indexOf(END) + END.length).trim() && sha(text) === hash;
+
 /** Replaces the generated part of a note and keeps the author's own text after it. @param {string} old @param {string} fresh */
 function merge(old, fresh) {
   const i = old.indexOf(END);
@@ -227,17 +232,17 @@ function exportNotes(novel) {
   let written = 0;
   const put = (/** @type {string} */ rel, /** @type {string} */ fresh) => {
     const old = novel.exists(rel) ? novel.read(rel) : null;
-    if (old != null && !old.includes(START) && !before.files?.[rel]) return;   // the author's own file with that name: never touched
+    if (old != null && !ours(old)) return;   // the author's own file, or a note without its marker lines: never touched
     const text = old == null ? fresh : merge(old, fresh);
     if (text !== old) { novel.writeRaw(rel, text); written++; }
-    files[rel] = sha(text);
+    files[rel] = sha(fresh);
   };
   put(`${VAULT_DIR}/${safeName(novel.title())}.md`, indexBody(novel.title(), gr));
   for (const g of gr.nodes) if (g.kind !== 'chapter') put(notePath(g), noteBody(g, gr));
   let removed = 0, kept = 0;
   for (const [rel, hash] of Object.entries(before.files || {})) {
     if (files[rel] || !novel.exists(rel)) continue;
-    if (sha(novel.read(rel)) === hash) { fs.rmSync(novel.abs(rel)); removed++; } else kept++;
+    if (untouched(novel.read(rel), hash)) { fs.rmSync(novel.abs(rel)); removed++; } else kept++;
   }
   const cfg = path.join(novel.root, '.obsidian');
   if (!fs.existsSync(cfg)) { fs.mkdirSync(cfg); fs.writeFileSync(path.join(cfg, 'graph.json'), JSON.stringify(obsidianGraph(), null, 2)); }
@@ -245,4 +250,4 @@ function exportNotes(novel) {
   return { notes: Object.keys(files).length, written, removed, kept, folder: VAULT_DIR };
 }
 
-module.exports = { graph, exportNotes, noteBody, merge, notePath, MANIFEST, START, END };
+module.exports = { graph, exportNotes, noteBody, merge, ours, untouched, notePath, MANIFEST, START, END };
