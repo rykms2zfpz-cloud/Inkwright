@@ -18,10 +18,19 @@ def _hash(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
+def _version(script):
+    """One hash of the scripts that shape the models; line endings don't count."""
+    both = hashlib.sha256()
+    for path in (script, os.path.join(os.path.dirname(script), 'make_heads.py')):
+        if os.path.exists(path):
+            with open(path, 'rb') as f:
+                both.update(f.read().replace(b'\r\n', b'\n'))
+    return both.hexdigest()
+
+
 def ensure(ids, folder, blender, script=SCRIPT, run=subprocess.run):
     """Makes the missing and outdated models of `ids`. Returns what went wrong as one sentence, or None."""
-    with open(script, 'rb') as f:  # line endings don't count
-        version = hashlib.sha256(f.read().replace(b'\r\n', b'\n')).hexdigest()
+    version = _version(script)
     try:
         with open(os.path.join(folder, MADE), encoding='utf8') as f:
             made = json.load(f)

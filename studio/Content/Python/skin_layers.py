@@ -12,7 +12,7 @@ import unreal
 import ear_hide
 
 FOLDER = '/Game/Inkwright/Parts'
-MASTER = f'{FOLDER}/M_Inkwright_SkinLayers_v9'  # bump the version when CODE changes
+MASTER = f'{FOLDER}/M_Inkwright_SkinLayers_v12'  # bump the version when CODE changes
 
 # layer id -> (parameter, channel). A = scales, coverage, bark, stone; B = crystal, runes, graft, markings;
 # C = gills, water, slime, metal joints; D = slit pupils, glowing eyes (painted on the front of the eyeballs, which are
@@ -58,8 +58,9 @@ float3 col = Sk; float al = 0; float3 glow = 0;
 float a;
 // scales: partial ones gather on the back, forearms, neck and cheeks
 if (A.x > 0) {
-  float bias = (P.y < -4 ? 0.3 : 0) + (abs(P.x) > J.z * 1.6 ? 0.3 : 0) + ((P.z > J.x - 8 && P.z < J.x + 6) ? 0.3 : 0)
-             + ((P.z > J.x + 8 && abs(P.x) > 3.5 && P.y > 4) ? 0.25 : 0);
+  float bias = 0.3 * (1 - smoothstep(-8, -1, P.y)) + 0.3 * smoothstep(J.z * 1.25, J.z * 1.8, abs(P.x))
+             + 0.3 * smoothstep(J.x - 16, J.x - 3, P.z) * (1 - smoothstep(J.x + 3, J.x + 9, P.z))
+             + 0.3 * smoothstep(J.x + 4, J.x + 12, P.z) * smoothstep(2.2, 6.0, abs(P.x)) * smoothstep(0.0, 6.0, P.y);
   float m = A.y >= 0.99 ? 1 : saturate((n.fbm(P * 0.035) + bias - (0.95 - A.y)) * 6);
   float2 v = n.vor(P / 1.2);
   float3 c = Sk * lerp(0.45, 1.08, smoothstep(0.0, 0.12, v.y)) * (0.85 + 0.3 * n.vn(P * 0.5));
@@ -141,6 +142,7 @@ if (abs(P.x) < K.w + 3 && P.z > K.x - 19 && P.z < K.x + 12) band = 1;
 float mx = max(S.r, max(S.g, S.b)), mn = min(S.r, min(S.g, S.b));
 float clothes = band * (1 - smoothstep(0.1, 0.16, (mx - mn) / max(mx, 0.0001)));
 al *= 1 - clothes; glow *= 1 - clothes;
+if (E.w > 0 && P.z > E.w) { al = 0; glow = 0; }  // an animal head stands here (head_swap)
 return Mode < 0.5 ? float4(col, al) : float4(glow, 0);
 '''
 
@@ -222,7 +224,7 @@ def _instance(values):
     """A material instance for one look (layers, colours, joints), kept and reused when the same look comes back."""
     import hashlib
     key = hashlib.sha1(repr(sorted((k, [round(x, 2) for x in v]) for k, v in values.items())).encode()).hexdigest()[:12]
-    path = f'{FOLDER}/MI_SkinLayers9_{key}'
+    path = f'{FOLDER}/MI_SkinLayers12_{key}'
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         return unreal.load_asset(path)
     mel = unreal.MaterialEditingLibrary
@@ -246,8 +248,9 @@ def _local(comp, bone):
     return comp.get_socket_transform(bone, unreal.RelativeTransformSpace.RTS_COMPONENT).translation
 
 
-def apply(comps, layer_ids, tones=None, coverage=0.35, no_ears=False):
-    """Draws the layers over the Body and Face meshes (`no_ears`: the human ears are hidden). Returns the layer ids it drew."""
+def apply(comps, layer_ids, tones=None, coverage=0.35, no_ears=False, neck=0.0):
+    """Draws the layers over the Body and Face meshes (`no_ears`: the human ears are hidden; `neck`: nothing above
+    this height, where an animal head stands). Returns the layer ids it drew."""
     want = [l for l in layer_ids if l in LAYERS]
     if not want:
         return []
@@ -255,7 +258,7 @@ def apply(comps, layer_ids, tones=None, coverage=0.35, no_ears=False):
     j = unreal.LinearColor(_local(body, 'neck_01').z, _local(body, 'spine_01').z, abs(_local(body, 'upperarm_l').x),
                            _local(body, 'calf_l').z)
     el, kn = _local(body, 'lowerarm_l'), _local(body, 'calf_l')
-    e = unreal.LinearColor(abs(el.x), el.z, abs(kn.x), 0)
+    e = unreal.LinearColor(abs(el.x), el.z, abs(kn.x), neck)
     k = [_local(body, 'pelvis').z, _local(body, 'spine_04').z, _local(body, 'spine_05').z, abs(_local(body, 'upperarm_l').x) + 1.5]
     vals = {'A': [0.0, coverage, 0.0, 0.0], 'B': [0.0] * 4, 'C': [0.0] * 4, 'D': [0.0] * 4}
     for l in want:
