@@ -19,7 +19,7 @@ export default function CoverStudio({ ctx }) {
   const load = () => call('cover.get').then(s => { setSt(s); setIdea(i => i || s.spec.idea || ''); }).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!job || job.status === 'running' || job.kind !== 'image') return;
+    if (!job || job.status === 'running' || !['image', 'title3d'].includes(job.kind)) return;
     if (job.status === 'error') notify(job.error, 'error');
     load();
   }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -55,8 +55,20 @@ export default function CoverStudio({ ctx }) {
             <label>Book number<input value={s.number} onChange={e => set({ number: e.target.value })} style={{ width: 70 }} /></label>
           </div>
           <label>Tagline<input value={s.tagline} onChange={e => set({ tagline: e.target.value })} /></label>
+          <div data-tour="cover-title3d">
+            <label>Lettering<select value={s.titleLook} onChange={e => set({ titleLook: e.target.value })}>
+              <option value="">Flat lettering</option>
+              {st.title3d.looks.map(l => <option key={l.id} value={l.id}>3D: {l.label}</option>)}
+            </select></label>
+            {s.titleLook && (st.title3d.blender
+              ? (st.title3d.ready ? <p className="muted small">The 3D title is ready.</p>
+                : <p><button className="primary" disabled={job?.status === 'running'} onClick={() => run('title', () => call('cover.title3d'))}>Make the 3D title</button> <span className="muted small">About half a minute.</span></p>)
+              : <div className="small"><p className="warn">3D lettering needs Blender 4.2 or newer. It is free, also for books you sell.</p>
+                <button onClick={() => call('shell.open', 'https://www.blender.org/download/')}>Get Blender</button>{' '}
+                <button onClick={() => run('blender', async () => { const p = await call('dialog.file', 'Pick blender.exe', ['exe']); if (p) { await call('settings.set', { blenderPath: p }); load(); } })}>Pick blender.exe…</button></div>)}
+          </div>
           <div className="grid2">
-            <label>Title colour<input type="color" value={s.titleColor} onChange={e => set({ titleColor: e.target.value })} /></label>
+            <label>Title colour<input type="color" value={s.titleColor} disabled={!!s.titleLook} onChange={e => set({ titleColor: e.target.value })} /></label>
             <label>Accent colour<input type="color" value={s.accent} onChange={e => set({ accent: e.target.value })} /></label>
           </div>
           <div className="grid2">

@@ -36,6 +36,7 @@ const DEFAULTS = {
   nightTempLimit: 83,             // °C: the overnight run pauses above this (HANDOFF Part 4 item 15)
   comfyHost: 'http://127.0.0.1:8188', // ComfyUI on this PC only (HANDOFF Part 5.1)
   comfyPath: '',                  // the ComfyUI folder the author picked; '' = look in the usual places
+  blenderPath: '',                // blender.exe for 3D titles (ADR 113); '' = the newest one in Program Files
   imageStyle: 'painterly',        // painterly | anime | realistic (Part 14: painterly fantasy)
   imageModels: {},                // { [style]: catalog id }: the image bake-off's winner goes first (ADR 027)
   monetize: true,                 // the book earns money (Patreon, KDP): hide non-commercial models (Part 14)

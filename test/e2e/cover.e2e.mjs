@@ -112,3 +112,41 @@ test('cover studio: paint art, see the KDP sizes, export the eBook JPEG and the 
     expect([...(await zip.file('OEBPS/pic2-1.jpg').async('nodebuffer')).subarray(0, 2)]).toEqual([0xff, 0xd8]);
   } finally { await app.close(); await comfy.close(); }
 });
+
+// 3D titles (ADR 113): Blender is never started in tests. Without it the page says what to do; with a finished title the
+// preview and both exports use it, and a changed book title is refused until the lettering is made again.
+test('cover studio: a 3D title needs Blender, lands on the cover, and never goes out with an old book title', async () => {
+  const t3 = require('../../electron/core/title3d.cjs');
+  const novel = tempNovel(), book = title => fs.writeFileSync(path.join(novel, '.margin', 'book.json'), JSON.stringify({ title, author: 'T. L. Writer', trim: '6x9' }));
+  fs.mkdirSync(path.join(novel, '.margin'), { recursive: true }); book('Ash');
+  const { app, page } = await launch({ novel, width: 1500, height: 1000, settings: { comfyHost: 'http://127.0.0.1:9', ollamaHost: 'http://127.0.0.1:9' } });
+  const invoke = (name, ...a) => page.evaluate(([n, x]) => window.inkwright.invoke(n, x), [name, a]);
+  try {
+    await app.evaluate(({ shell }) => { shell.showItemInFolder = () => {}; });
+    await page.locator('.nav').getByRole('button', { name: 'Book', exact: true }).click();
+    const studio = page.locator('.cover-studio');
+    await studio.getByLabel('Lettering').selectOption({ label: '3D: Gold' });
+    await expect(studio).toContainText('3D lettering needs Blender 4.2 or newer');
+    await expect(studio.getByRole('button', { name: 'Get Blender' })).toBeVisible();
+    await studio.getByLabel('Page count').fill('300');
+    await studio.getByRole('button', { name: 'Show preview' }).click();
+    await expect(studio).toContainText('The 3D title is not made yet');
+    expect((await invoke('cover.export')).error).toMatch(/3D title is not made yet/);
+
+    // a finished title, as Blender would leave it: a yellow block
+    const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 950; c.height = 350; const x = c.getContext('2d'); x.fillStyle = '#ffd000'; x.fillRect(0, 0, 950, 350); return c.toDataURL('image/png').split(',')[1]; });
+    fs.mkdirSync(path.join(novel, 'Upload', 'Covers'), { recursive: true });
+    fs.writeFileSync(path.join(novel, 'Upload', 'Covers', 'Ash - 3D title gold.png'), Buffer.from(png, 'base64'));
+    await invoke('cover.set', { title3d: { material: 'gold', key: t3.key('Ash', 'gold'), file: 'Upload/Covers/Ash - 3D title gold.png', lines: 1, width: 950, height: 350 } });
+    const shown = (await invoke('cover.preview')).value;
+    expect(shown.warnings.join(' ')).not.toMatch(/3D title|contrast/);
+    const yellow = await page.evaluate(async src => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return [...x.getImageData(i.width / 2, Math.round(i.height * 0.13), 1, 1).data]; }, shown.image);
+    expect(yellow[0]).toBeGreaterThan(200); expect(yellow[2]).toBeLessThan(60);
+    const out = await invoke('cover.export');
+    expect(out.error || '').toBe('');
+    expect(out.value.files).toHaveLength(2);
+
+    book('Ash and Bone');
+    expect((await invoke('cover.export')).error).toMatch(/not made yet for this title/);
+  } finally { await app.close(); }
+});

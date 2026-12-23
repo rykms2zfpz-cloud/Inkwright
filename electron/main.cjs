@@ -658,6 +658,7 @@ async function comfyBase(/** @type {(m: string) => void} */ onStage) {
 
 // ---------- covers (M9): rendered in a hidden offscreen window with the shipped fonts ----------
 const FONT_DIR = path.join(RESOURCES, 'fonts');
+const title3d = require('./core/title3d.cjs');
 /** A picture as part of the cover page itself. @param {string} abs */
 const pictureData = abs => `data:image/${/\.jpe?g$/i.test(abs) ? 'jpeg' : 'png'};base64,${fs.readFileSync(abs).toString('base64')}`;
 
@@ -749,8 +750,19 @@ function coverState(n) {
   const choices = require('./comfy/art.cjs').gallery(n).filter((/** @type {any} */ g) => g.kind === 'cover' || g.kind === 'moment').map((/** @type {any} */ g) => ({ file: g.file, kind: g.kind, license: g.license, model: g.model }));
   return { spec, pages, estimated: !Number(spec.pages), words, dims, sizeError, artError, warnings: ce.sharpness(art?.pixels, dims),
     art: art && { file: art.rel, pixels: art.pixels, model: art.sidecar?.model || '', license: art.sidecar?.license || '' },
+    title3d: { looks: title3d.MATERIALS, blender: !!blenderExe(), ready: !!title3d.current(n, spec) },
     choices, trims: cover.TRIMS, papers: Object.keys(cover.PER_PAGE), series: seriesState(n) };
 }
+
+/** Blender for 3D titles: the author's choice or the newest one installed. In-app tests bring their own. */
+function blenderExe() { return process.env.INKWRIGHT_E2E ? settings.get().blenderPath || '' : title3d.find({ picked: settings.get().blenderPath }); }
+
+/** The rendered title as parts of a cover page; empty for flat lettering. @param {any} n @param {any} spec */
+function solidTitle(n, spec) {
+  const t = title3d.current(n, spec);
+  return t ? { title3dUrl: pictureData(t.abs), title3dLines: t.lines, title3dShape: t.height / t.width } : {};
+}
+const NO_SOLID = 'The 3D title is not made yet for this title. Press “Make the 3D title”, or pick Flat lettering.';
 
 /** The series look this book uses, the presets on this PC, and what this cover changed (ADR 026). @param {any} n */
 function seriesState(n) {
@@ -779,14 +791,14 @@ async function renderEbookCover(n, forExport) {
     const s = Math.max(1600 / sz.width, 2560 / sz.height);
     artUrl = `data:image/jpeg;base64,${img.resize({ width: Math.ceil(sz.width * s), height: Math.ceil(sz.height * s), quality: 'best' }).toJPEG(92).toString('base64')}`;
   }
-  return coverWindow(layout.front({ ...spec, artUrl }, { fontDir: FONT_DIR }), { width: 1600, height: 2560 }, async (w, shot) => {
+  return coverWindow(layout.front({ ...spec, artUrl, ...solidTitle(n, spec) }, { fontDir: FONT_DIR }), { width: 1600, height: 2560 }, async (w, shot) => {
     const m = await w.webContents.executeJavaScript(layout.MEASURE);
     const img = nativeImage.createFromBuffer(await shot());
     const sz = img.getSize();
     if (sz.width !== 1600 || sz.height !== 2560) throw new Error(`The cover rendered at ${sz.width} × ${sz.height} px instead of 1600 × 2560. Nothing was saved.`);
-    const contrast = layout.contrast(spec.titleColor || '#f6efe4', m.rgb);
+    const contrast = layout.contrast(m.ink || spec.titleColor || '#f6efe4', m.rgb);
     const dims = coverState(n).dims;
-    return { jpeg: img.toJPEG(92), contrast, warnings: [...layout.thumbnailCheck({ titlePx: m.titlePx, contrast }), ...ce.sharpness(art?.pixels, dims)] };
+    return { jpeg: img.toJPEG(92), contrast, warnings: [...(spec.titleLook && !m.ink ? [NO_SOLID] : []), ...layout.thumbnailCheck({ titlePx: m.titlePx, contrast, solid: !!m.ink }), ...ce.sharpness(art?.pixels, dims)] };
   });
 }
 
@@ -1510,6 +1522,18 @@ const api = {
     ce.saveSpec(n, { art: job.result.file });
     job.setStage(`Saved ${job.result.file}`);
   }).snapshot(),
+  // The title in gold, steel, stone… made by Blender on this PC (ADR 113)
+  'cover.title3d': () => jobs.start('title3d', async job => {
+    const n = need(), ce = require('./core/coverExport.cjs'), spec = ce.spec(n), exe = blenderExe();
+    if (!exe) throw new Error('Blender was not found on this PC. Install it (it is free), or pick blender.exe.');
+    job.setStage('Blender is making the 3D title (less than a minute with a graphics card)');
+    const r = await title3d.render(exe, { title: spec.title, material: spec.titleLook }, { signal: job.signal });
+    const file = `Upload/Covers/${require('./core/novel.cjs').safeName(spec.title)} - 3D title ${spec.titleLook}.png`;
+    n.writeRaw(file, r.png);
+    ce.saveSpec(n, { title3d: { material: spec.titleLook, key: title3d.key(spec.title, spec.titleLook), file, lines: r.lines, width: r.width, height: r.height } });
+    job.result = { file };
+    job.setStage(`Saved ${file}`);
+  }).snapshot(),
   'cover.preview': async () => {
     const n = need();
     const r = await renderEbookCover(n, false);
@@ -1535,6 +1559,7 @@ const api = {
     const st = coverState(n);
     if (st.artError) throw new Error(st.artError);
     if (!st.dims) throw new Error(st.sizeError || 'Set the trim size, paper and page count first.');
+    if (st.spec.titleLook && !st.title3d.ready) throw new Error(NO_SOLID);
     const name = require('./core/novel.cjs').safeName(st.spec.title || n.title());
     const eb = await renderEbookCover(n, true);
     const problems = ce.checkEbook(eb.jpeg);
@@ -1542,7 +1567,7 @@ const api = {
     n.writeRaw(jpg, eb.jpeg);
     const pdf = `Upload/Covers/${name} - paperback cover ${st.spec.trim} ${st.dims.pages}p ${st.spec.paper}.pdf`;
     const art = ce.coverArt(n, st.spec.art);
-    const html = require('./core/coverLayout.cjs').wrap({ ...st.spec, artUrl: art ? pictureData(art.abs) : '' }, st.dims, { fontDir: FONT_DIR });
+    const html = require('./core/coverLayout.cjs').wrap({ ...st.spec, artUrl: art ? pictureData(art.abs) : '', ...solidTitle(n, st.spec) }, st.dims, { fontDir: FONT_DIR });
     const bytes = await coverWindow(html, { width: Math.round(st.dims.width * 96), height: Math.round(st.dims.height * 96) },
       w => w.webContents.printToPDF({ pageSize: { width: st.dims.width, height: st.dims.height }, printBackground: true, preferCSSPageSize: true }));
     problems.push(...ce.checkWrap(bytes, st.dims));
