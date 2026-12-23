@@ -101,6 +101,8 @@ export default function Settings({ ctx }) {
           <label>Line width<input type="number" min={480} max={1200} step={20} value={s.lineWidth} onChange={e => set({ lineWidth: Number(e.target.value) })} /></label>
         </div>
         <label className="check"><input type="checkbox" checked={s.smartQuotes} onChange={e => set({ smartQuotes: e.target.checked })} /> Smart quotes while typing</label>
+        <label className="check"><input type="checkbox" checked={!!s.typewriter} onChange={e => set({ typewriter: e.target.checked })} /> Typewriter: the line you write stays in the middle</label>
+        <label className="check"><input type="checkbox" checked={!!s.dimOthers} onChange={e => set({ dimOthers: e.target.checked })} /> Focus mode: dim the other paragraphs</label>
       </section>
       <section className="card">
         <h2>Look</h2>

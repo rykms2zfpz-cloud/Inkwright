@@ -242,6 +242,8 @@ export default function App() {
       { id: 'a:bigger', label: 'Bigger interface', group: 'Action', hint: `${Math.round(zoom * 100)}%`, run: () => saveSettings({ uiScale: UI_SIZES[Math.min(UI_SIZES.length - 1, i + 1)] || 1 }) },
       { id: 'a:smaller', label: 'Smaller interface', group: 'Action', hint: `${Math.round(zoom * 100)}%`, run: () => saveSettings({ uiScale: UI_SIZES[Math.max(0, i - 1)] || 1 }) },
       ...(novel ? [{ id: 'a:focus', label: focus ? 'Leave focus mode' : 'Focus mode', group: 'Action', hint: 'F11 · Ctrl+.', run: () => setFocusMode({ focus: !focus, fullscreen: false }) }] : []),
+      { id: 'a:typewriter', label: settings?.typewriter ? 'Typewriter off' : 'Typewriter: keep the line in the middle', group: 'Action', run: () => saveSettings({ typewriter: !settings?.typewriter }) },
+      { id: 'a:dim', label: settings?.dimOthers ? 'Focus mode: don’t dim other paragraphs' : 'Focus mode: dim the other paragraphs', group: 'Action', run: () => saveSettings({ dimOthers: !settings?.dimOthers }) },
       ...(novel ? [{ id: 'a:close', label: 'Close novel', group: 'Action', run: close }] : []),
     ];
   }

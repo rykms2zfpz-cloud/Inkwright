@@ -171,7 +171,7 @@ html.mica .workspace { background: var(--bg); }
 .done { border-color: var(--ok); }
 
 /* write */
-.write { display: grid; grid-template-columns: 230px minmax(0, 1fr) 380px; height: 100%; }
+.write { display: grid; grid-template-columns: 230px minmax(0, 1fr) 380px; grid-template-rows: minmax(0, 1fr); height: 100%; }
 .files { border-right: 1px solid var(--line); padding: 14px 8px; overflow: auto; display: flex; flex-direction: column; }
 .files h3 { padding-left: 6px; margin: 0; }
 .file-list { margin: 8px 0; }
@@ -191,7 +191,7 @@ html.mica .workspace { background: var(--bg); }
 .file-rename { width: 100%; }
 .file input { padding: 2px 4px; }
 .refs { margin-top: auto; }
-.editor-pane { display: flex; flex-direction: column; min-width: 0; background: var(--panel); }
+.editor-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); }
 .toolbar { display: flex; gap: 6px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--bg); flex-wrap: wrap; }
 .toolbar .count.warn { color: var(--warn); } .toolbar .save { font-size: 14px; color: var(--muted); min-width: 56px; text-align: right; } .toolbar .save.error { color: var(--bad); font-weight: 600; } .toolbar .save.unsaved { color: var(--accent); }
 .dropdown { position: relative; }
@@ -1026,3 +1026,9 @@ p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--w
 
 /* pictures in the chapters of the book (ADR 088) */
 .book-pictures { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 12px; } .book-pictures li { display: grid; grid-template-columns: 90px 1fr; gap: 12px; align-items: start; } .book-pictures img, .book-pictures .art-placeholder { width: 90px; height: 90px; object-fit: cover; border-radius: 6px; display: block; }
+
+/* the card about a name, typewriter and dimmed paragraphs (ADR 089) */
+.name-card { position: fixed; z-index: 40; width: 340px; max-height: 250px; overflow: auto; display: flex; gap: 12px; padding: 12px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 28px rgba(0, 0, 0, .25); font-size: 15px; }
+.name-card img { width: 84px; height: 84px; object-fit: cover; object-position: top; border-radius: 8px; flex: none; } .name-card p { margin: 4px 0 0; white-space: pre-line; }
+.editor-scroll.typewriter .prose { padding-top: 40vh; padding-bottom: 55vh; }
+.app.focus-mode .dim-others .prose:focus > *:not(.here) { opacity: .4; transition: opacity .2s; }
