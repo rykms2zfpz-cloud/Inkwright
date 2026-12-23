@@ -35,7 +35,8 @@ test('pictures and clips show, every page opens without blocked content, and fil
       rec.ondataavailable = e => parts.push(e.data);
       const done = new Promise(r => { rec.onstop = r; });
       rec.start(100);
-      for (let i = 0; i < 20; i++) { x.fillStyle = i % 2 ? 'red' : 'blue'; x.fillRect(0, 0, 64, 48); await new Promise(r => setTimeout(r, 40)); }
+      // on a busy PC the recorder starts late: go on until it has given pictures a few times
+      for (let i = 0; i < 20 || (i < 300 && parts.filter(p => p.size > 0).length < 5); i++) { x.fillStyle = i % 2 ? 'red' : 'blue'; x.fillRect(0, 0, 64, 48); await new Promise(r => setTimeout(r, 40)); }
       rec.stop(); await done;
       return { png, webm: await b64(new Blob(parts)) };
     });

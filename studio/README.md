@@ -46,6 +46,7 @@ curl -X PUT http://127.0.0.1:30010/remote/object/call -H "Content-Type: applicat
 | `Content/Python/groom_parts.py` | Fur and feathers: grows strands on the character's own body with Blender and binds them as an Unreal groom (step 15h; needs Blender 4.2+) |
 | `Content/Python/make_grooms.py` | The Blender script `groom_parts.py` runs: grows fur or feathers on a body and saves them as Alembic |
 | `Content/Python/face_shape.py` | The shape of the face from the sheet's words (`electron/studio/face.cjs`, ADR 104); leaves a hand-shaped face alone |
+| `Content/Python/inner_layers.py` | The inside of a character: mana channels that glow through the skin (ADR 106) |
 | `Content/Python/skin_tint.py` | Green, blue, grey and other skin colours no human has (ADR 105) |
 | `Content/Python/human_hair.py` | MetaHuman's own hair, brows, lashes and beards; the style and colour come from Inkwright (`electron/studio/hair.cjs`, ADR 103) |
 | `Content/Python/head_swap.py`, `make_heads.py` | Whole animal heads for a muzzle: hides the human head; Blender makes the reptile, bull and wolf (ADR 101) |

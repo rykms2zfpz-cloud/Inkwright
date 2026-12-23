@@ -119,8 +119,9 @@ function createClient({ projectDir, host = HOST, fetch = globalThis.fetch, info 
  * Studio has no model of its own for it.
  * @param {any} sheet @param {{ races: Map<string, any>, parts?: Map<string, any>, overlays?: Map<string, any> }} lib
  * @param {ReturnType<typeof import('./assets.cjs').forStudio>} [registered]
+ * @param {{ channels?: boolean }} [show] what to show inside the character
  */
-function applyPayload(sheet, lib, registered = []) {
+function applyPayload(sheet, lib, registered = [], show = {}) {
   const M = require('./metahuman.cjs');
   const main = M.baseRace(sheet);
   const race = main ? lib.races.get(main) ?? null : null;
@@ -139,7 +140,9 @@ function applyPayload(sheet, lib, registered = []) {
     const names = later.map(p => lib.parts?.get(p)?.name.toLowerCase() ?? p);
     metahuman.notes.push(`Studio cannot build ${names.join(', ')} yet (a later step).`);
   }
-  return { sheet, race, asset: `/Game/Inkwright/Characters/${id}`, metahuman, parts: [...parts.studio, ...parts.later.filter(p => has.has(p))],
+  const channels = show.channels ? require('./inside.cjs').channelsFor(sheet, race, lib, all) : null;
+  if (show.channels && !channels) metahuman.notes.push('This character has no mana channels yet. Pick some on the Anatomy tab.');
+  return { ...(channels ? { inside: { channels } } : {}), sheet, race, asset: `/Game/Inkwright/Characters/${id}`, metahuman, parts: [...parts.studio, ...parts.later.filter(p => has.has(p))],
     tones: M.tonesOf(sheet, race, lib), hair: require('./hair.cjs').hairFor(sheet, race, all), face: require('./face.cjs').faceFor(sheet, lib), assets };
 }
 
@@ -159,7 +162,7 @@ function launch({ exe, uproject, spawn = require('child_process').spawn }) {
  * @param {any} parts the parts report @param {any} [report] the whole report @returns {string[]}
  */
 function partProblems(parts, report) {
-  /** @type {string[]} */ const out = ['models_error', 'body_error', 'ear_error', 'head_error', 'layer_error', 'aura_error', 'hair_error', 'tint_error'].map(k => parts?.[k]).filter(x => typeof x === 'string' && x);
+  /** @type {string[]} */ const out = ['models_error', 'body_error', 'ear_error', 'head_error', 'layer_error', 'aura_error', 'hair_error', 'tint_error', 'inside_error'].map(k => parts?.[k]).filter(x => typeof x === 'string' && x);
   if (typeof report?.face_error === 'string') out.push(report.face_error);
   if (report?.face === 'kept') out.push('The face was shaped by hand in Unreal, so Inkwright left it as it is.');
   for (const [id, why] of Object.entries(parts?.groom_error || {})) out.push(`Hair or fur ${id}: ${why}`);

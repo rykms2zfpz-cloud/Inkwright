@@ -117,6 +117,7 @@ import skin_tint  # noqa: E402
 import glow  # noqa: E402
 import part_models  # noqa: E402
 import groom_parts  # noqa: E402
+import inner_layers  # noqa: E402  (mana channels that glow through the skin)
 import import_assets  # noqa: E402  (registered models, step 15a)
 import skin_layers  # noqa: E402  (scales, bark, stone, slit pupils … are drawn over the skin, not attached)
 TOP_OF_HEAD = 1.1  # the crown is about a tenth above the head bone
@@ -461,11 +462,12 @@ def _stand_in(actor, comps, entry, got, tones):
     return a, 2 * k * max(box.box_extent.x, box.box_extent.y, box.box_extent.z)
 
 
-def stage(character, parts, frame_camera=False, location=None, clear_first=True, tones=None, assets=None, hair=None, tint=None):
+def stage(character, parts, frame_camera=False, location=None, clear_first=True, tones=None, assets=None, hair=None, tint=None, inside=None):
     """Puts `character` on the stage with `parts` (ids). Returns {'attached': [...], 'missing': [...], 'later': [...]}.
     `tones`: {'skin', 'fur', 'eyes', 'mark': '#hex'} for parts in the character's colours (mark: glowing markings and
     rune seams). `assets`: registered models (step 15a, import_assets); one registered for a part takes the place of
     the model make_parts.py made.
+    `inside`: {'channels': …} what to show inside the character (inner_layers).
     `location` and `clear_first` let a test stand several characters side by side."""
     registered = None
     if assets:
@@ -679,6 +681,13 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
             a.root_component.attach_to_component(comps[bcomp], bbone, unreal.AttachmentRule.KEEP_WORLD,
                                                  unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, False)
         report['attached'].append(pid)
+    if (inside or {}).get('channels'):
+        try:
+            tall = (body.get_socket_location('head').z - body.get_world_location().z) * TOP_OF_HEAD
+            report['channels'] = inner_layers.draw_channels(comps, inside['channels'], tall, TAG, legs=not lower)
+            inner_layers.veil(comps)
+        except Exception as e:
+            report['inside_error'] = f'Could not show the inside: {e}'
     if f'head-{animal}' in report['attached']:  # said as the part the author knows
         report['attached'] = [p for p in report['attached'] if not p.startswith('head-')] + ['muzzle']
     if frame_camera:
