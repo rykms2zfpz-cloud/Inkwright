@@ -2205,6 +2205,14 @@ const api = {
     studioTurn = null;
     try { return bytes === null ? '' : P.saveTurn({ novel: t.novel, name: t.name, bytes, seconds: Math.round(t.frames / Math.max(1, Number(fps) || 24)) }); } finally { P.clear(t.temp); }
   },
+  // The novel's universe in Studio (M16a, ADR 062): the window sends the places and pictures, Studio reads them from the profile
+  'studio.universe': async (/** @type {any} */ world, /** @type {any} */ pictures, /** @type {string} */ to) => {
+    const file = require('./studio/worldCache.cjs').write(app.getPath('userData'), need().root, world, pictures);
+    studioLink?.stop('The universe is shown in Studio now.');
+    studioStage = null;
+    return studioClient().call('universe', { show: file, to: String(to || '') }, { timeoutMs: 300000 });
+  },
+  'studio.universeGo': (/** @type {{ to?: string, layers?: Record<string, boolean>, close?: boolean }} */ o) => studioClient().call('universe', { ...(o?.to ? { to: String(o.to) } : {}), ...(o?.layers ? { layers: o.layers } : {}), ...(o?.close ? { close: true } : {}) }),
   'studio.unlink': () => { studioLink?.stop(''); return null; },
   // Registered models for races and parts (M15 15a, ADR 061): kept in the profile, imported by Studio
   'studio.assets': () => require('./studio/assets.cjs').list(app.getPath('userData')),
