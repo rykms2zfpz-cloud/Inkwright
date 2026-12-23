@@ -6,6 +6,7 @@
 - **More to choose from in the story setup:** 9 more Systems, 9 power ladders, 10 kinds of universe, 7 story structures, 12 heroes, 12 villains, 16 themes and 32 tropes.
 - **Better first suggestions:** space stories start with a galaxy and kingdom stories with a kingdom System, for example. Before, some genres got a card that did not fit.
 - **3D titles for your cover** (Book › Cover studio): your title in gold, steel, old bronze, stone, ice or glowing embers, with real light and shadow. Made by Blender, a free program, on your PC. The title is also saved as a picture with a transparent background, for your own banners and ads.
+- **Stat history** (Write › Progression ledger): every number of a character, chapter by chapter, with a small line that shows how it grew. Save it as a table for Excel, or copy the status window of any chapter.
 - **AI pictures count too** (Publish): Amazon KDP wants to know about AI covers and pictures, not only text. The AI disclosure page now says so when your novel has some.
 - **How long your buffer lasts** (Publish): the day your last finished chapter goes out.
 

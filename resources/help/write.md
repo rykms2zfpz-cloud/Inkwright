@@ -66,6 +66,8 @@ a name that is almost right ("Firebolt" instead of "Fire Bolt"), days out of ord
   character when there is none. A row written in another way is left alone.
 - **Check the open chapter** runs the checks on the chapter you are reading. Tick "flashback" for a chapter set in
   the past, so the day order is not checked.
+- **Stat history…** (in the progression ledger) shows a character's numbers after every chapter. Bold means: changed in that chapter. **Copy window**
+  gives you the status window of that chapter for the text, and **Save as a table (CSV)** makes a file for Excel or Google Sheets in `Upload/Stats`.
 - **Characters and things** lists everyone the ledger knows, with their status and numbers. **Main** marks your
   main character.
 - Every new chapter also gets a short **summary** (3–6 sentences) written by your local helper model on this PC. For
