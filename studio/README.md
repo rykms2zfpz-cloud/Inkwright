@@ -56,6 +56,7 @@ curl -X PUT http://127.0.0.1:30010/remote/object/call -H "Content-Type: applicat
 | `Content/Python/part_models.py` | Runs Blender for the part models a character needs (ADR 100) |
 | `Content/Python/make_parts.py` | Blender: the static part models (horns, antlers, halo, tusks, claws, fins, 12 kinds of ears), tails, wings and ears with bones and a looping idle motion, the lower bodies and feet, harpy arm feathers, goat legs, face parts, leaf hair, extra arms and flame hair, made from code |
 | `Content/Python/sheet_to_metahuman.py` | Sheet → body constraints, skin, eyes (fill `SKIN_MAP`/`EYE_MAP` in the spike) |
+| `Content/Python/universe.py`, `space_math.py` | The novel's universe to fly through, and where things are in it (ADR 062) |
 | `Content/Python/character_files.py` | The character on the stage as a `.glb` (ADR 123) |
 | `Content/Python/turntable.py` | Stills and turntable frames with Movie Render Queue |
 | `sample-sheets/elf.json` | A high-elf woman (sheet + race template) for spike day 2 |

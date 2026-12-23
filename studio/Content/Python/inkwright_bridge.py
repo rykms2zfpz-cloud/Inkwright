@@ -17,6 +17,7 @@ import character_files
 import lineup
 import parts_stage
 import photos
+import universe
 
 try:  # the Choices panel (14b); a problem there must not take the bridge down
     import choices_panel
@@ -68,6 +69,7 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
         "assets": [registered models for its parts and race, step 15a: assets.forStudio entries],
         "panel": {"open": bool, "choices": {...}, "stats": "<text>"} (14b: fill the Choices panel; open it and the character)}"""
         try:
+            universe.close()
             req = json.loads(payload)
             character, report = sheet_to_metahuman.apply(req['sheet'], req.get('race'), req.get('asset'), req.get('metahuman'), req.get('face'))
             line = req.get('lineup')
@@ -143,6 +145,16 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
         except Exception as e:
             unreal.log_error(traceback.format_exc())
             return _err(f'Export failed: {e}')
+
+    @unreal.ufunction(static=True, params=[str], ret=str)
+    def universe(payload):
+        """payload: {"show": "<universe.json>", "to": "<place id>"} builds the universe and flies there; {"to"} flies on, {"layers": {…}}
+        switches layers, {"close": true} takes it away. Answers where the camera is (universe.py, ADR 062)"""
+        try:
+            return _ok(**universe.ask(json.loads(payload)))
+        except Exception as e:
+            unreal.log_error(traceback.format_exc())
+            return _err(f'The universe could not be shown: {e}')
 
     @unreal.ufunction(static=True, params=[str], ret=str)
     def render_turntable(payload):

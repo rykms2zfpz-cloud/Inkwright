@@ -9,7 +9,7 @@ const { appError } = require('../storage/atomic.cjs');
 
 const HOST = 'http://127.0.0.1:30010';
 /** The functions Studio's Remote Control allow-list (studio/Config/DefaultRemoteControl.ini) lets through. */
-const FUNCTIONS = ['ping', 'apply_sheet', 'poll_changes', 'export', 'render_turntable', 'poll_choices', 'show_stats'];
+const FUNCTIONS = ['ping', 'apply_sheet', 'poll_changes', 'export', 'render_turntable', 'poll_choices', 'show_stats', 'universe'];
 
 /**
  * Unreal Editor on this PC: the configured one first, then UE 5.x folders in the usual Epic install places,

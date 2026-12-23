@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { call } from '../api.js';
 import { onFlush } from '../flush.js';
 import { inside, rows, scaleName, SCALES, TYPES } from '../world.js';
+const StudioUniverse = lazy(() => import('../components/StudioUniverse.jsx'));
 const PlaneMap = lazy(() => import('../components/PlaneMap.jsx'));
 const SpaceView = lazy(() => import('../components/SpaceView.jsx'));
 const RegionMap = lazy(() => import('../components/RegionMap.jsx'));
@@ -77,7 +78,7 @@ export default function World({ ctx }) {
   const tabs = [['about', 'About'], ['laws', 'Laws'], ...(picture ? [picture] : []), ...(['body', 'system', 'galaxy'].includes(node?.scale) ? [['peoples', 'Peoples']] : []), ['ideas', 'Ideas']];
   return (
     <div className="page world" data-tour="world">
-      <header className="page-head"><h2>Universe</h2>{st.nodes.length > 0 && <div className="row" role="group" aria-label="Places or path"><button className={`chip${path ? '' : ' on'}`} aria-pressed={!path} onClick={() => setPath(false)}>Places</button><button className={`chip${path ? ' on' : ''}`} aria-pressed={path} onClick={() => flush().then(() => setPath(true))}>Path</button></div>}{st.nodes.length > 0 && <button className="small" disabled={!!making} title="One file with every place, to zoom through in any browser, without internet" onClick={offline}>Offline map…</button>}{making && <span className="muted small" role="status"><span className="spinner" /> {making}</span>}{node && !path && <span className="muted small" role="status">{saved ? 'Saved' : 'Saving…'}</span>}</header>
+      <header className="page-head"><h2>Universe</h2>{st.nodes.length > 0 && <div className="row" role="group" aria-label="Places or path"><button className={`chip${path ? '' : ' on'}`} aria-pressed={!path} onClick={() => setPath(false)}>Places</button><button className={`chip${path ? ' on' : ''}`} aria-pressed={path} onClick={() => flush().then(() => setPath(true))}>Path</button></div>}{st.nodes.length > 0 && <button className="small" disabled={!!making} title="One file with every place, to zoom through in any browser, without internet" onClick={offline}>Offline map…</button>}{node && !path && <Suspense fallback={null}><StudioUniverse node={node} title={ctx.novel?.title || 'Universe'} flush={flush} notify={notify} /></Suspense>}{making && <span className="muted small" role="status"><span className="spinner" /> {making}</span>}{node && !path && <span className="muted small" role="status">{saved ? 'Saved' : 'Saving…'}</span>}</header>
       {st.problems.length > 0 && <p className="warn">{st.problems.length === 1 ? 'A place' : `${st.problems.length} places`} can’t be read and {st.problems.length === 1 ? 'was' : 'were'} left alone ({st.problems.join(', ')}). Is it from a newer version of Inkwright?</p>}
       {!st.nodes.length ? (st.problems.length ? null : <Start st={st} onStart={o => call('world.start', o).then(r => { show(r); setSel(r.nodes[0].id); }).catch(e => notify(e.message, 'error'))} />)
         : path ? <Suspense fallback={<p className="muted">Loading…</p>}><StoryPath nodes={st.nodes} notify={notify} onOpen={id => { setPath(false); open(id); }} /></Suspense>

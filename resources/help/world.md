@@ -88,6 +88,18 @@ Tick **This place is in the story** (About) for places your chapters use.
 - Places that no map knows the spot of are drawn beside the map.
 - The file holds everything you wrote about your places, also secrets. Think before you share it. It does not follow later changes; save a new one.
 
+## Universe in Studio
+If Inkwright Studio is set up (**Cast** › any adult character › **Studio**), the top of this page also has **Open Studio** and then **Show in Studio**: your whole universe in 3D, in the Unreal window.
+
+- **Fly to …** takes you to the place that is open here, from the edge of the universe down to a town, without a loading screen. No flight takes longer than nine seconds.
+- **Fly yourself:** hold the right mouse button in the Unreal window and press **W**, **A**, **S**, **D**. You are fast where space is empty and slow near the ground.
+- **Names, Orbits, Realms, Clouds, Magic** and **States** switch what you see. Magic shows the ley lines and the places with a lot of energy.
+- Planets have their real sizes and distances, day and night, clouds and air. A flat world is flat. It is late morning where your story happens.
+- Lights stand for a town. How it is built is yours to say.
+- Changed something? Press **Send again**. **Leave the universe** brings back what was on the stage. Nothing here is saved into your Unreal project's level.
+
+The first time, Unreal needs about a minute to prepare. After that it takes a few seconds, more if you have many planets.
+
 ## Map for the book
 On the **Map** of a region or planet, open **Map for the book**. The page on the right shows what comes out.
 

@@ -1,5 +1,8 @@
 # What's new
 
+## 1.17.0
+- **Fly through your universe** (Universe): with Inkwright Studio, press **Show in Studio** and see every place in 3D, from the realms and galaxies down to a planet and its towns. **Fly to …** takes you there without a loading screen, or steer yourself. Clouds, magic and states can be switched on and off.
+
 ## 1.16.0
 - **The story setup is new** (Plan › Set up my story): the guided way now goes through the whole Story Bible, and every page opens with suggestions that fit your story. Keep them, swap them, change them, or write your own. It works without any AI, from a library of thousands of ideas. In a hurry? **Suggest the whole story** fills every page at once.
 - **The cast in the setup:** friends, rivals, teachers and enemies who fit, each with a name, a habit, a wish, a secret and a tie to your hero.

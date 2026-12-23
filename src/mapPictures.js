@@ -12,13 +12,14 @@ export function picture(w, h, paint, type = 'image/webp') {
 }
 export const round = (/** @type {number} */ n) => Math.round(n * 1e4) / 1e4;
 
-/** The pictures of a planet: landscapes, magic and, if anyone lives there, states. @param {any} r @param {any} q @param {{ type?: string, wide?: number }} [o] */
-export function planetPictures(r, q, { type, wide = 1400 } = {}) {
+/** The pictures of a planet: landscapes, magic and, if anyone lives there, states. @param {any} r @param {any} q @param {{ type?: string, wide?: number, soft?: number }} [o] soft: blurs the edges of the cells, in pixels */
+export function planetPictures(r, q, { type, wide = 1400, soft = 0 } = {}) {
   const p = r.planet, W = wide, H = r.disc ? W : W / 2, cells = raster(p, W, H, r.disc), at = (/** @type {number} */ i) => { const [u, v] = place(p.points[i * 3], p.points[i * 3 + 1], p.points[i * 3 + 2], r.disc); return [u * W, v * H]; };
   const draw = (/** @type {Uint8ClampedArray} */ c) => picture(W, H, g => {
     const img = g.createImageData(W, H);
     cells.forEach((k, i) => { if (k >= 0) { img.data.set([c[k * 3], c[k * 3 + 1], c[k * 3 + 2], 255], i * 4); } });
-    g.putImageData(img, 0, 0); g.strokeStyle = '#3f7fc0'; g.lineCap = 'round';
+    g.putImageData(img, 0, 0); if (soft) { g.filter = `blur(${soft}px)`; g.drawImage(g.canvas, 0, 0); g.filter = 'none'; }
+    g.strokeStyle = '#3f7fc0'; g.lineCap = 'round';
     for (const s of rivers(p)) { const [a, b] = at(s.from), [x, y] = at(s.to); if (Math.abs(a - x) < W / 4) { g.lineWidth = s.width * W / 1400; g.beginPath(); g.moveTo(a, b); g.lineTo(x, y); g.stroke(); } }
   }, type);
   const base = colours(p, 'biome', r.biomes), people = q?.people, tall = r.disc ? 1 : 0.5;

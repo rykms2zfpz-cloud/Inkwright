@@ -14,10 +14,13 @@ const galaxyPicture = g => picture(1400, 1400, c => {
 });
 
 /**
- * The whole file. @param {any} st the state of the Universe page @param {string} title @param {(done: number, of: number) => void} onStep
- * @returns {Promise<{ html: string, skipped: string[] }>} skipped: places whose map could not be made
+ * Every place with its spot, its pictures and its facts: for the offline map, and for Studio (ADR 062).
+ * @param {any} st the state of the Universe page @param {(done: number, of: number) => void} onStep
+ * @param {(n: any, made: any) => any} [more] what else to keep of a place, from what was made for it
+ * @param {{ type?: string, wide?: number, soft?: number }} [look] of the planets' pictures
+ * @returns {Promise<{ places: any[], stops: number[], skipped: string[] }>} skipped: places whose map could not be made
  */
-export async function buildMap(st, title, onStep) {
+export async function gather(st, onStep, more = () => ({}), look = {}) {
   const types = new Map(st.celestial.map((/** @type {any} */ c) => [c.id, c])), laws = new Map(st.laws.map((/** @type {any} */ l) => [l.id, l]));
   /** @type {Map<string, any>} */
   const seen = new Map(), art = new Map();
@@ -29,14 +32,14 @@ export async function buildMap(st, title, onStep) {
     await new Promise(r => setTimeout(r, 0));   // the window stays alive between two maps
     rules.set(n.id, (await call('world.laws', n.id)).laws.map((/** @type {any} */ l) => laws.get(l.id)?.name || l.id));
     try {
-      if (n.scale === 'galaxy') { const r = await call('world.space', n.id); seen.set(n.id, r); art.set(n.id, { pics: { land: galaxyPicture(r.galaxy) } }); }
+      if (n.scale === 'galaxy') { const r = await call('world.space', n.id); seen.set(n.id, r); art.set(n.id, { pics: { land: galaxyPicture(r.galaxy) }, ...more(n, r) }); }
       if (n.scale === 'system') {
         const r = await call('world.space', n.id), of = r.system.orbits.at(-1).au * 1.15;
         seen.set(n.id, r);
-        art.set(n.id, { sun: r.star.colour, orbits: r.system.orbits.map((/** @type {any} */ o) => ({ r: round(o.au / of), turn: round(o.turn), belt: o.type === 'asteroid-belt', ...(o.body ? {} : { name: o.name, colour: r.types[o.type]?.colour, note: `${r.types[o.type]?.name}: an idea, not a place of yours yet` }) })), warm: r.system.warm.map((/** @type {number} */ a) => round(a / of)) });
+        art.set(n.id, { sun: r.star.colour, ...more(n, r), orbits: r.system.orbits.map((/** @type {any} */ o) => ({ r: round(o.au / of), turn: round(o.turn), belt: o.type === 'asteroid-belt', ...(o.body ? {} : { name: o.name, colour: r.types[o.type]?.colour, note: `${r.types[o.type]?.name}: an idea, not a place of yours yet` }) })), warm: r.system.warm.map((/** @type {number} */ a) => round(a / of)) });
       }
-      if (n.scale === 'body') { const [r, q] = await Promise.all([call('world.planet', n.id), call('world.people', n.id)]); if (r.planet) { seen.set(n.id, { ground: true, disc: r.disc }); art.set(n.id, { ...planetPictures(r, q), lives: q.people?.states.map((/** @type {any} */ s) => s.name) }); } }
-      if (n.scale === 'region') { const r = await call('world.region', n.id); if (r.map) { seen.set(n.id, { region: r.map }); art.set(n.id, { ...regionPictures(r.map, r.biomes), lives: r.map.states?.map((/** @type {any} */ s) => s.name) }); } }
+      if (n.scale === 'body') { const [r, q] = await Promise.all([call('world.planet', n.id), call('world.people', n.id)]); if (r.planet) { seen.set(n.id, { ground: true, disc: r.disc }); art.set(n.id, { ...planetPictures(r, q, look), ...more(n, r), lives: q.people?.states.map((/** @type {any} */ s) => s.name) }); } }
+      if (n.scale === 'region') { const r = await call('world.region', n.id); if (r.map) { seen.set(n.id, { region: r.map }); art.set(n.id, { ...regionPictures(r.map, r.biomes, look.type ? { type: look.type } : {}), lives: r.map.states?.map((/** @type {any} */ s) => s.name) }); } }
     } catch { skipped.push(n.name); }
   }
   const places = layout(st.nodes, seen).map((p, i) => {
@@ -45,5 +48,11 @@ export async function buildMap(st, title, onStep) {
       ...facts(n, { type: t?.name, laws: rules.get(n.id), lives: lives || [], stops: path.stops.filter((/** @type {any} */ s) => s.place === n.id) }) };
   });
   const stops = path.stops.map((/** @type {any} */ s) => st.nodes.findIndex((/** @type {any} */ n) => n.id === s.place)).filter((/** @type {number} */ k) => k >= 0);
+  return { places, stops, skipped };
+}
+
+/** The whole file. @param {any} st @param {string} title @param {(done: number, of: number) => void} onStep @returns {Promise<{ html: string, skipped: string[] }>} */
+export async function buildMap(st, title, onStep) {
+  const { places, stops, skipped } = await gather(st, onStep);
   return { html: mapFile({ title: `${title}: map`, data: { title, places, stops, AU }, viewer, css }), skipped };
 }

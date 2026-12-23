@@ -31,7 +31,7 @@ describe('Studio bridge (M15 PR 13)', () => {
     const { fetch, calls } = fakeFetch({ ok: true });
     await expect(client(fetch).call('ExecutePythonCommand')).rejects.toThrow(/no function called/);
     expect(calls).toHaveLength(0);
-    expect(B.FUNCTIONS).toEqual(['ping', 'apply_sheet', 'poll_changes', 'export', 'render_turntable', 'poll_choices', 'show_stats']);
+    expect(B.FUNCTIONS).toEqual(['ping', 'apply_sheet', 'poll_changes', 'export', 'render_turntable', 'poll_choices', 'show_stats', 'universe']);
   });
 
   it('turns failures into plain sentences', async () => {

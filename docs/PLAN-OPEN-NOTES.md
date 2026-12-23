@@ -18,7 +18,7 @@ an open task. `[ASK]` = stop until the author answers. File and line hints are f
 
 1. One step = one branch = one PR, under about 400 changed lines. Split a step if it grows.
 2. Read the named ADR and code before editing. If the item is already done, tick it, say so, and move on.
-3. Bugs start with a failing test. New features need an ADR (next free number: **065**; 051–053 and 062 are reserved),
+3. Bugs start with a failing test. New features need an ADR (next free number: **124**; 051–053 are reserved),
    a help page, a tour step and a What's new entry (HANDOFF Part 16.4).
 4. `npm run check` green before every push; full `npm run e2e` if UI or tours changed. Merge only with all three CI checks green.
 5. **Never** touch `C:\Users\timlu\Documents\Novels` or the "TBD" novel. Use temp profiles and copies of the sample novel.
@@ -203,7 +203,7 @@ Comes before Phase 5, except for the parts that need Studio. Large. Start each m
   Plan and folder approved 22 Dec, in this order: ✓ world tree with laws (ADR 078); ✓ planet generator (ADR 079); ✓ globe, star system and galaxy views (ADR 080); ✓ region maps and Azgaar import (ADR 081); ✓ peoples, towns and states (ADR 082). Done 23 Dec.
 - [x] **6.2 M17** items 24–26: ✓ relationship graph with factions (ADR 083); ✓ main character's path (ADR 084); ✓ hooks and canon places (ADR 085). Done 23 Dec.
 - [ ] **6.3 M18** items 29–30: ✓ offline interactive map (ADR 086), ✓ printable maps (ADR 087). Done 23 Dec. Item 28: pictures and turntable video done 23 Dec (ADR 111, 118), poster done 23 Dec (ADR 120); item 27 (character files) done 23 Dec (ADR 123).
-- [ ] **6.4 M16a**: the universe in Studio. Needs 6.1 and Phase 5.
+- [x] **6.4 M16a**: the universe in Studio. Done 24 Dec (ADR 062). Left out on purpose: a landscape to walk on, volumetric clouds, own shapes for a world tree.
 
 ## Phase 7: Post-1.0 wish list
 
