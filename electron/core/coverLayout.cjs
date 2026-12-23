@@ -148,4 +148,4 @@ const MEASURE = `(async () => {
   return { rgb: [R / n, G / n, B / n], ink, titlePx: parseFloat(getComputedStyle(t).fontSize) };
 })()`;
 
-module.exports = { SOLID_MAX, front, wrap, contrast, thumbnailCheck, MEASURE, esc };
+module.exports = { SOLID_MAX, front, wrap, contrast, thumbnailCheck, MEASURE, esc, fontFaces, artUrl };

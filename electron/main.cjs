@@ -691,6 +691,28 @@ async function coverWindow(html, { width, height }, fn) {
   } finally { w.destroy(); try { fs.unlinkSync(tmp); } catch { /* gone */ } }
 }
 
+/** The novel's own pictures of a character, newest first; none of somebody under 18 or without an age. @param {any} n @param {any} sheet @returns {any[]} */
+function picturesOf(n, sheet) {
+  if (!require('./studio/pictures.cjs').adult(sheet)) return [];
+  const names = [sheet.name, ...(sheet.aliases || [])].map(x => String(x).toLowerCase());
+  return require('./comfy/art.cjs').gallery(n).filter((/** @type {any} */ p) => ['portrait', 'studio'].includes(p.kind) && names.includes(String(p.character).toLowerCase()));
+}
+
+/**
+ * A character's poster (ADR 120), drawn in the hidden window like a cover. @param {any} n @param {string} id @param {any} o the author's choices
+ * @returns {Promise<{ png: Buffer, fits: boolean, sheet: any, from: any }>}
+ */
+async function posterOf(n, id, o) {
+  const P = require('./core/poster.cjs'), S = require('./builders/sheets.cjs'), lib = templateLibrary(), sheet = S.get(n, String(id));
+  if (!sheet) throw new Error('Save the character first.');
+  const chapter = Number.isInteger(o?.chapter) ? o.chapter : null, from = o?.picture ? picturesOf(n, sheet).find(p => p.file === o.picture) : null;
+  if (o?.picture && !from) throw new Error('This picture can’t be used for the poster. Pick another one.');
+  const c = P.content(sheet, { show: Array.isArray(o?.show) ? o.show : [], chapter, line: o?.line, stats: S.resolve(n, sheet.id, chapter, lib).stats, race: S.raceLabel(sheet, lib), rank: S.rankName(n, sheet),
+    traits: lib.traits, skills: new Map(require('./builders/skills.cjs').library(n, lib).skills.map((/** @type {any} */ k) => [k.id, k])) });
+  const page = P.html(c, { look: String(o?.look || 'night'), art: from ? pictureData(n.abs(from.file)) : '', fontDir: FONT_DIR });
+  return coverWindow(page, P.SIZE, async (w, shot) => { const fits = await w.webContents.executeJavaScript(P.FIT); return { png: await shot(), fits: fits === true, sheet, from }; });
+}
+
 /** Publishing v2 (ADR 021): tiers, buffer health, the Stub Planner and the compliance numbers. @param {any} n */
 function releaseState(n) {
   const p = publish.plan(n);
@@ -1702,6 +1724,26 @@ const api = {
   'cast.save': (/** @type {any} */ sheet) => require('./builders/sheets.cjs').save(need(), sheet, templateLibrary()),
   // The figure beside the sheet, drawn without Unreal (ADR 110). Adults only, decided here
   'cast.figure': (/** @type {any} */ sheet) => require('./studio/figure.cjs').figureOf(sheet, templateLibrary()),
+  // a poster for readers (ADR 120): what can stand on it, a preview, and the picture for the Art folder
+  'cast.posterInfo': (/** @type {string} */ id) => {
+    const n = need(), P = require('./core/poster.cjs'), sheet = require('./builders/sheets.cjs').get(n, String(id));
+    if (!sheet) throw new Error('Save the character first.');
+    return { parts: P.PARTS, looks: Object.entries(P.LOOKS).map(([k, l]) => ({ id: k, title: l.title })), minor: !require('./studio/pictures.cjs').adult(sheet),
+      pictures: picturesOf(n, sheet).map(p => ({ file: p.file, label: p.kind === 'studio' ? `Studio: ${p.title}` : `Painted, ${path.basename(p.file, '.png')}` })) };
+  },
+  'cast.poster': async (/** @type {string} */ id, /** @type {any} */ o) => {
+    const r = await posterOf(need(), id, o);
+    return { fits: r.fits, url: `data:image/jpeg;base64,${require('electron').nativeImage.createFromBuffer(r.png).resize({ width: 840, quality: 'best' }).toJPEG(88).toString('base64')}` };
+  },
+  'cast.posterSave': async (/** @type {string} */ id, /** @type {any} */ o) => {
+    const n = need(), r = await posterOf(n, id, o);
+    if (!r.fits) throw new Error('Not everything fits on the poster. Leave something out.');
+    const file = require('./comfy/art.cjs').freeName(n, 'Art/Posters', `${require('./core/novel.cjs').safeName(r.sheet.name)} poster`);
+    n.writeRaw(file, r.png);
+    // with a painted picture on it the poster names its model too, so it counts as an AI picture (KDP)
+    n.writeRaw(file.replace(/\.png$/, '.json'), JSON.stringify({ version: 1, kind: 'poster', character: r.sheet.name, title: 'Poster', from: r.from?.file, model: r.from?.model, license: r.from?.license, created: new Date().toISOString() }, null, 2) + '\n');
+    return file;
+  },
   'cast.delete': (/** @type {string} */ id) => require('./builders/sheets.cjs').remove(need(), id),
   'cast.preview': (/** @type {any} */ sheet, /** @type {number | null} */ chapter) => require('./builders/sheets.cjs').preview(need(), sheet, chapter == null ? null : Number(chapter), templateLibrary()),
   // "Fill from a description" (ADR 072): the answer is only proposed; the Cast view applies what the author takes
@@ -2527,7 +2569,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: appPage.SCHEME, privileges: { st
 // A start from the taskbar menu names a novel; the window asks for it with `library.asked` (ADR 090).
 let askedNovel = require('./core/jumpList.cjs').argOf(process.argv);
 if (!app.requestSingleInstanceLock({ novel: askedNovel })) app.quit();
-app.on('second-instance', (_e, _argv, _dir, data) => { const dir = /** @type {any} */ (data)?.novel; if (typeof dir === 'string' && dir) { askedNovel = dir; send('open-novel', true); } if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on('second-instance', (_e, _argv, _dir, data) => { const dir = /** @type {any} */ (data)?.novel; if (typeof dir === 'string' && dir) { askedNovel = dir; send('open-novel', true); } if (win && !(process.env.INKWRIGHT_E2E && !process.env.INKWRIGHT_E2E_SHOW)) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
 app.whenReady().then(() => {
   // The taskbar and notification id: the installer's appId when installed, another one for dev and test copies.

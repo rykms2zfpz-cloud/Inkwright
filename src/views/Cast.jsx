@@ -4,6 +4,7 @@ import CastPsych from '../components/CastPsych.jsx';
 import Figure from '../components/Figure.jsx';
 import CastStudio from '../components/CastStudio.jsx';
 import CastModels from '../components/CastModels.jsx';
+import CastPoster from '../components/CastPoster.jsx';
 import CastDescribe from '../components/CastDescribe.jsx';
 import CastImport from '../components/CastImport.jsx';
 import BibleExport from '../components/BibleExport.jsx';
@@ -28,6 +29,7 @@ export default function Cast({ ctx }) {
   const [chapter, setChapter] = useState('');   // '' = now
   const [res, setRes] = useState(null);         // resolved stats of the draft
   const [problem, setProblem] = useState('');
+  const [poster, setPoster] = useState(false);  // the poster window is open
   const [models, setModels] = useState(false);  // the 3D models form is open
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -82,6 +84,7 @@ export default function Cast({ ctx }) {
           <button className="small" disabled={!lib} onClick={() => setModels(true)} title="Add your own models for Inkwright Studio">3D models…</button>
         </div></header>
       {exporting && <BibleExport ctx={ctx} unsaved={draft && !saved ? draft.name : ''} onClose={() => setExporting(false)} />}
+      {poster && draft && <CastPoster id={draft.id} name={draft.name} chapters={chapters} notify={notify} onClose={() => setPoster(false)} />}
       {models && lib && <CastModels lib={lib} notify={notify} onClose={() => setModels(false)} />}
       <div className="cast-body">
         <aside className="cast-list" aria-label="Characters" data-tour="cast-new">
@@ -102,6 +105,7 @@ export default function Cast({ ctx }) {
             {!saved && <span className="tag warn">not saved</span>}
             <button className="small" onClick={() => setTelling(telling === draft.id ? '' : draft.id)} aria-expanded={telling === draft.id}>Fill from a description…</button>
             <button className="primary small" disabled={saved && known && !draft.draft} onClick={save}>Save</button>
+            {known && <button className="small" disabled={!saved} title={saved ? 'A picture with stats and skills, for your readers' : 'Save the sheet first'} onClick={() => setPoster(true)}>Poster…</button>}
             {known && <button className="small" onClick={remove}>Delete…</button>}
           </div>
           {telling === draft.id && <CastDescribe key={draft.id} sheet={draft} ctx={ctx} onClose={() => setTelling('')}
