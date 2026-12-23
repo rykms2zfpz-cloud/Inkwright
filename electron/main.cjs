@@ -1946,6 +1946,8 @@ const api = {
   'graph.reveal': () => { const n = need(); shell.openPath(n.exists('Story Notes') ? n.abs('Story Notes') : n.root); return true; },
   // Obsidian's own link opens the novel folder as a vault (Obsidian asks before it adds a new vault)
   'graph.obsidian': () => shell.openExternal(`obsidian://open?path=${encodeURIComponent(need().root)}`).then(() => true, () => false),
+  'plotlines.get': () => require('./core/plotlines.cjs').load(need()),
+  'plotlines.plan': (/** @type {string} */ id, /** @type {number} */ number, /** @type {boolean} */ on) => require('./core/plotlines.cjs').plan(need(), String(id), Number(number), on === true),
   'roadmap.save': map => { const n = need(); n.store('roadmap.json', roadmap.normalize(map)); n.writeData('ROADMAP.md', roadmap.markdown(map, n.chapterPaths(), n.title(), [])); return roadmapState(); },
   'roadmap.settle': (accept, reject) => { const n = need(); const map = roadmap.settle(roadmap.normalize(n.load('roadmap.json', null)), { accept, reject }); n.store('roadmap.json', map); return roadmapState(); },
   'roadmap.ignore': (id, untilChapter) => { const n = need(); const map = roadmap.normalize(n.load('roadmap.json', null)); map.ignored = [...(map.ignored || []).filter(x => x.split('@')[0] !== id), untilChapter ? `${id}@${untilChapter}` : id]; n.store('roadmap.json', map); return roadmapState(); },

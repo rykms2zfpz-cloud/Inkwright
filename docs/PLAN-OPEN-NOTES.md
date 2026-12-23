@@ -231,7 +231,7 @@ covers with a calm place for the title and a contrast check. None of the tools f
 - [x] C3. **Calculators for LitRPG** (LittleTool has them): experience needed per level as a curve, and loot odds, saved with the power system so that the
   writer model and the stat check use them.
 - [x] C4. **Stat history** (Chronicle, WriteIDE): one table per character, chapter by chapter, from the ledger, with CSV export.
-- [ ] C5. **Plot lines as rows** (Plottr): the outline as a grid, chapters across, threads down, with gaps visible at a glance.
+- [x] C5. **Plot lines as rows** (Plottr): the outline as a grid, chapters across, threads down, with gaps visible at a glance.
 - [ ] C6. **Revision passes**: go through the book with one question at a time (openings, dialogue, repeated words, dangling threads) and tick chapters off.
 - [ ] C7. Translations: say so in the AI disclosure when Inkwright ever makes one. Nothing to do today.
 

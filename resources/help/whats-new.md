@@ -7,6 +7,7 @@
 - **Better first suggestions:** space stories start with a galaxy and kingdom stories with a kingdom System, for example. Before, some genres got a card that did not fit.
 - **3D titles for your cover** (Book › Cover studio): your title in gold, steel, old bronze, stone, ice or glowing embers, with real light and shadow. Made by Blender, a free program, on your PC. The title is also saved as a picture with a transparent background, for your own banners and ads.
 - **Stat history** (Write › Progression ledger): every number of a character, chapter by chapter, with a small line that shows how it grew. Save it as a table for Excel, or copy the status window of any chapter.
+- **Plot lines** (Roadmap): every setup as a row, with the chapters across. See at a glance where one went quiet, and plan where to come back to it. The same view shows who appears when.
 - **Levels and loot** (Power system): set once how much experience each level costs, and see every level as a table, with the chapter in which it is reached. The writer gets the right number, and the check after a chapter says when a level-up was missed. Loot tables show how often something really drops, and roll for you.
 - **AI pictures count too** (Publish): Amazon KDP wants to know about AI covers and pictures, not only text. The AI disclosure page now says so when your novel has some.
 - **How long your buffer lasts** (Publish): the day your last finished chapter goes out.
