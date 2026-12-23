@@ -1032,3 +1032,6 @@ p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--w
 .name-card img { width: 84px; height: 84px; object-fit: cover; object-position: top; border-radius: 8px; flex: none; } .name-card p { margin: 4px 0 0; white-space: pre-line; }
 .editor-scroll.typewriter .prose { padding-top: 40vh; padding-bottom: 55vh; }
 .app.focus-mode .dim-others .prose:focus > *:not(.here) { opacity: .4; transition: opacity .2s; }
+
+/* files dragged over the window (ADR 092) */
+.drop-zone { position: fixed; inset: 12px; z-index: 90; pointer-events: none; display: grid; place-items: center; text-align: center; font-size: 18px; background: color-mix(in srgb, var(--panel) 92%, transparent); color: var(--ink); border: 3px dashed var(--accent); border-radius: 16px; }

@@ -209,7 +209,7 @@ Comes before Phase 5, except for the parts that need Studio. Large. Start each m
 
 The author left the choice to Claude (23 Dec). Done: chapter pictures with captions, EPUB cover from the Cover studio (ADR 088);
 cards with portraits on hover, typewriter scrolling and dimmed paragraphs (ADR 089); recent novels in
-the taskbar menu (ADR 090); art brief (ADR 091).
+the taskbar menu (ADR 090); art brief (ADR 091); drag and drop (ADR 092).
 
 - **Books:** chapter pictures in the EPUB, EPUB cover from the Cover studio, picture captions, banners, art brief, hardcover covers.
 - **Editor pictures:** portraits on hover, reference sheets and LoRA training, inpainting, tagging story moments while writing.

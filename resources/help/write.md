@@ -9,6 +9,7 @@ The editor, with your chapters on the left and tools on the right.
 - **▤ Stat block** inserts a LitRPG box: Status window, Skill, Item, Quest or Notice. Write `Label: value` rows, an optional `[Title]` on the first line, and `---` for a divider. In the file it is a block that starts with ```` ```stat-status ```` (Margin shows it as a code block). Each export shows it the right way: a table on Royal Road, bold lines on Patreon and Wattpad, a box in the e-book and print PDF, and spoken sentences in the narration script.
 - **Rewrite selection** asks the AI to change a passage; you see before and after and choose.
 - **Who was that?** Rest the mouse on a name, or put the cursor in it and press F2. A card shows the portrait and what the Codex knows by this chapter, so nothing from later chapters. Esc closes it.
+- **Bring in chapters**: drag Word (.docx), Markdown or text files from the Explorer onto the window. A whole manuscript is cut at its headings (Heading 1), or at lines such as "Chapter 3: The Ledger". The chapters go after your last one, and nothing you have is changed. Bold, italic and scene breaks come along; pictures, comments and footnotes don't. The words count as yours in the authorship record.
 - **Typewriter** and **dimmed paragraphs**: Settings › Editor, or search for them with Ctrl+K. The line you write stays in the middle; in focus mode only your paragraph is at full strength.
 
 ## The side panel
