@@ -84,7 +84,7 @@ PLACEMENT['digitigrade-legs'] = {'pair': [('Body', 'thigh_l'), ('Body', 'thigh_r
                                  'second': 'hoof', 'legs': True}
 # Leaf hair (dryad, treefolk) and a second pair of arms (insectkin), step 15j.
 PLACEMENT['leaf-hair'] = {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'leaf', 'second': 'blossom'}
-PLACEMENT['extra-arms'] = {'anchor': ('Body', 'spine_03'), 'bone': ('Body', 'spine_03'), 'material': 'chitin', 'body': True}
+PLACEMENT['extra-arms'] = {'anchor': ('Body', 'spine_03'), 'bone': ('Body', 'spine_03'), 'material': 'chitin', 'body': True, 'skeletal': True}
 # Effects (step 15k). Flame hair is a glowing model; the aura is a glowing layer drawn over the body (glow.py).
 PLACEMENT['flame-hair'] = {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'flame'}
 # Arm wings (harpy): three feather pieces per arm, each following its own bone and stretched along its segment.
@@ -148,7 +148,6 @@ MATERIALS = {
     'root': ((0.17, 0.11, 0.06), 0.85, None),
     'leaf': ((0.02, 0.07, 0.012), 0.6, None),
     'blossom': ((0.9, 0.55, 0.65), 0.55, None),
-    'flame': ((0.5, 0.06, 0.0), 0.6, (3.2, 0.42, 0.02)),  # glows by itself; little green, or it burns white  # glows by itself
 }
 
 LAST = {'actor': None, 'stand_in': None}  # the character last put on the stage (tests and the camera use it)
@@ -271,6 +270,8 @@ def _skeletal_ok(mat):
 
 def material_for(kind):
     """The part material for a kind, made once and remade when its MATERIALS entry changes (a tag holds it)."""
+    if kind == 'flame':  # it moves (glow.py)
+        return glow.flame_material()
     path = f'{FOLDER}/M_Part_{kind}'
     made_from = repr(MATERIALS[kind])
     eal = unreal.EditorAssetLibrary
@@ -279,7 +280,7 @@ def material_for(kind):
         if eal.get_metadata_tag(old, 'InkwrightDef') == made_from:
             return old
         eal.delete_asset(path)
-    base, rough, glow = MATERIALS[kind]
+    base, rough, shine = MATERIALS[kind]
     mel = unreal.MaterialEditingLibrary
     mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(f'M_Part_{kind}', FOLDER, unreal.Material, unreal.MaterialFactoryNew())
     col = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -300, 0)
@@ -288,9 +289,9 @@ def material_for(kind):
     r = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -300, 200)
     r.set_editor_property('r', rough)
     mel.connect_material_property(r, '', unreal.MaterialProperty.MP_ROUGHNESS)
-    if glow:
+    if shine:
         e = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -300, 400)
-        e.set_editor_property('constant', unreal.LinearColor(*glow, 1.0))
+        e.set_editor_property('constant', unreal.LinearColor(*shine, 1.0))
         mel.connect_material_property(e, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     mel.recompile_material(mat)
     eal.set_metadata_tag(mat, 'InkwrightDef', made_from)

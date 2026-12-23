@@ -3,6 +3,7 @@
 ## 1.13.0
 - **Animal ears without human ears** (Studio): a character with cat, wolf, rabbit or other animal ears no longer has human ears below them. Scales and bark cover the place too.
 - **Animal heads** (Studio): lizardfolk and kobolds get a reptile's head, minotaurs a bull's head, and other mixes with a muzzle a wolf's head, instead of a snout on a human face.
+- **Things that move** (Studio): flame hair licks and flickers, the light of an elemental aura wanders over the body, and the extra arms of insectkin move a little.
 - **Better goat legs, snake, fish, horse and spider bodies** (Studio): goat legs start at the thigh and have real tufts of fur, and lower bodies fit the hips of your character, slim or wide.
 - **Studio makes its own models**: horns, tails, wings and the rest are built the first time a character needs them, and again when Inkwright has better ones. This needs Blender (free).
 - **Fixed:** partial scales ended in a straight line across the chest. They fade out now.

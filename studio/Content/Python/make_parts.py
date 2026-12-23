@@ -122,6 +122,7 @@ IDLE = {
     'tail': [('Z', 7.0, 1, 0.7, False), ('X', 3.0, 2, 0.5, False)],   # a slow side sway that runs down the tail
     'wing': [('X', 3.5, 1, 0.3, False)],                              # breathing: wings rise and settle
     'ear': [('X', 9.0, 1, 0.0, True)],                                # a flick now and then
+    'arm': [('X', 6.0, 1, 0.5, False), ('Z', 3.5, 2, 0.4, False)],    # extra arms: slow, each side on its own beat
     'tip': [('Z', 9.0, 1, 0.7, False)],                               # long bodies: only the last bones sway
 }
 
@@ -954,8 +955,9 @@ def leaf_hair(bm):  # anchor: forehead. Leaves laid over the scalp down to the h
     return {'solidify': 0.0012, 'slots': 2}
 
 
-def extra_arms(bm):  # anchor: spine_03 (lower ribs). A second, thinner pair of insect arms, bent forward
-    for s in SIDES:
+def extra_arms(bm):  # anchor: spine_03 (lower ribs). A second, thinner pair of insect arms, bent forward, that move
+    chains = {}
+    for s, name in ((1, 'armL'), (-1, 'armR')):
         shoulder = Vector((s * 0.12, 0.01, 0.09))
         elbow = Vector((s * 0.27, -0.03, -0.08))
         wrist = Vector((s * 0.2, -0.27, -0.04))
@@ -966,6 +968,8 @@ def extra_arms(bm):  # anchor: spine_03 (lower ribs). A second, thinner pair of 
         tube(bm, sample(lambda t: elbow.lerp(wrist, t), 8), taper(0.024, 0.016), segments=12)
         bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.019, matrix=Matrix.Translation(wrist))
         tube(bm, sample(smooth([wrist, wrist.lerp(tip, 0.5) + Vector((0, 0, 0.014)), tip]), 10), taper(0.016, 0.002), segments=10)
+        chains[name] = [shoulder, elbow, wrist, tip]
+    return {'bones': chains, 'idle': 'arm'}
 
 
 def flame_hair(bm):  # anchor: forehead. Tongues of fire rising from the scalp, swept up and back, longest at the crown
