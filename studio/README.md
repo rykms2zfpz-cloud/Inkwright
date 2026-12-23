@@ -40,6 +40,7 @@ curl -X PUT http://127.0.0.1:30010/remote/object/call -H "Content-Type: applicat
 | `Content/Python/region_paint.py` | The tinted shapes over the character: click a body part to give it a race (ADR 096) |
 | `Content/Python/ear_hide.py` | Takes the human ears off the head under animal ears (ADR 098) |
 | `Content/Python/skin_layers.py` | Scales, bark, stone, seams, markings, slit pupils … drawn over the skin (step 15d) |
+| `Content/Python/body_fit.py` | Measures the hips and thighs of the character, so lower bodies and goat legs fit (ADR 099) |
 | `Content/Python/body_cut.py` | Leaves out the legs (or feet) where a horse, snake, spider or fish body (or hooves) takes their place (step 15f) |
 | `Content/Python/glow.py` | The elemental aura: a glowing overlay material on every mesh of the character, in the element's colour (step 15k) |
 | `Content/Python/groom_parts.py` | Fur and feathers: grows strands on the character's own body with Blender and binds them as an Unreal groom (step 15h; needs Blender 4.2+) |

@@ -9,12 +9,13 @@ gets a live instance of that copy carrying all of the character's own skin setti
 import unreal
 
 FOLDER = '/Game/Inkwright/Parts/BodyCut'
-VERSION = 'v4'  # bump when the cut changes: the copied chain is made again
+VERSION = 'v5'  # bump when the cut changes: the copied chain is made again
 CUT = 'InkwrightCutZ'
+SIDE = 'InkwrightCutX'  # further out than this are the hands: they hang below the hips and stay
 mel = unreal.MaterialEditingLibrary
 
 # Keep a pixel when its rest-pose height is above the cut (a very low cut keeps everything).
-CODE = 'return P.z > Cut ? 1.0 : 0.0;'
+CODE = 'return P.z > Cut || abs(P.x) > Side ? 1.0 : 0.0;'
 
 
 def _chain(mat):
@@ -67,17 +68,21 @@ def _cut_master(base):
     cut = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -1400, 1500)
     cut.set_editor_property('parameter_name', CUT)
     cut.set_editor_property('default_value', -100000.0)
+    side = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -1400, 1600)
+    side.set_editor_property('parameter_name', SIDE)
+    side.set_editor_property('default_value', 100000.0)
     node = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -1200, 1400)
     node.set_editor_property('code', CODE)
     node.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT1)
     inputs = []
-    for name in ('P', 'Cut'):
+    for name in ('P', 'Cut', 'Side'):
         ci = unreal.CustomInput()
         ci.set_editor_property('input_name', name)
         inputs.append(ci)
     node.set_editor_property('inputs', inputs)
     mel.connect_material_expressions(vi, '', node, 'P')
     mel.connect_material_expressions(cut, '', node, 'Cut')
+    mel.connect_material_expressions(side, '', node, 'Side')
     out = node
     if old is not None:
         out = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -1000, 1400)
@@ -112,8 +117,8 @@ def _cut_parent(mid, master=_cut_master, mark=f'Cut_{VERSION}'):
     return parent
 
 
-def apply(body, cut_z):
-    """Leaves out the body below `cut_z` (cm, body at rest). Returns the live material, or None when nothing is cut."""
+def apply(body, cut_z, side=100000.0):
+    """Leaves out the body below `cut_z` (cm, body at rest) and not further out than `side` (the hands). Returns the live material, or None when nothing is cut."""
     if cut_z is None:
         return None
     mats = body.get_materials()
@@ -125,4 +130,5 @@ def apply(body, cut_z):
     if isinstance(current, unreal.MaterialInstance):
         mid.copy_material_instance_parameters(current, False)  # the character's own skin, textures included
     mid.set_scalar_parameter_value(CUT, float(cut_z))
+    mid.set_scalar_parameter_value(SIDE, float(side))
     return mid

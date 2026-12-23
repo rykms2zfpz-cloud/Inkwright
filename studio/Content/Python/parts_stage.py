@@ -72,10 +72,15 @@ PLACEMENT['spider-body'] = {'anchor': PELVIS, 'bone': PELVIS, 'material': 'chiti
 FEET = [('Body', 'foot_l'), ('Body', 'foot_r')]
 for _pid, _mat in (('hooves', 'hoof'), ('talons', 'talon'), ('root-feet', 'root')):
     PLACEMENT[_pid] = {'pair': FEET, 'bone': None, 'material': _mat, 'feet': True}
-# Goat legs: from just above the knee (the body is cut there), stretched so the hoof meets the floor.
-CUT_ABOVE_KNEE_CM = 6.0
-KNEE_REF_CM = 46.0  # knee height the goat leg is made for (make_parts.KNEE_REF)
-PLACEMENT['digitigrade-legs'] = {'pair': [('Body', 'calf_l'), ('Body', 'calf_r')], 'bone': None, 'material': 'fur',
+# Half width and depth of the waist the models are made for (make_parts HIP_W, HIP_D); they are scaled to the character's
+# own hips (body_fit), a little larger, so the ring lies over the skin.
+HIP_REF_CM = (20.5, 13.7)
+FIT = 1.03
+# Goat legs: from the middle of the thigh (the body is cut there), scaled to it and stretched so the hoof meets the floor.
+CUT_THIGH = 0.52  # how far up from the knee to the hip
+LEG_OVERLAP_CM = 1.5
+LEG_REF_CM = (8.5, 8.8, 78.0)  # half width, half depth and height of the thigh the leg is made for (make_parts)
+PLACEMENT['digitigrade-legs'] = {'pair': [('Body', 'thigh_l'), ('Body', 'thigh_r')], 'bone': None, 'material': 'fur',
                                  'second': 'hoof', 'legs': True}
 # Leaf hair (dryad, treefolk) and a second pair of arms (insectkin), step 15j.
 PLACEMENT['leaf-hair'] = {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'leaf', 'second': 'blossom'}
@@ -101,6 +106,7 @@ PLACEMENT['fangs'] = {'anchor': ('Face', 'FACIAL_C_LipUpper'), 'bone': HEAD, 'ma
 PLACEMENT['full-fur'] = {'groom': True, 'tone': 'fur'}
 PLACEMENT['feathers'] = {'groom': True, 'tone': 'fur'}
 import body_cut  # noqa: E402
+import body_fit  # noqa: E402
 import ear_hide  # noqa: E402
 import glow  # noqa: E402
 import groom_parts  # noqa: E402
@@ -328,6 +334,11 @@ def _local(comp, bone):
     return comp.get_socket_transform(bone, unreal.RelativeTransformSpace.RTS_COMPONENT).translation
 
 
+def _at(comp, fit):
+    """The middle of a measured slice of the body, in the world."""
+    return comp.get_world_transform().transform_location(unreal.Vector(fit['x'], fit['y'], fit['z']))
+
+
 def _part_component(a):
     return a.skeletal_mesh_component if isinstance(a, unreal.SkeletalMeshActor) else a.static_mesh_component
 
@@ -488,19 +499,26 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
     feet = any(PLACEMENT.get(p, {}).get('feet') for p in parts)
     legs = 'digitigrade-legs' in parts
     cut_z = None  # where the body is cut (its own space, cm): grooms grow only above it
+    fits = {}  # the hips or thighs a model grows from, measured on this body
     try:
+        side = abs(_local(body, 'hand_l').x) * 0.72  # between the hips and the hands
+        shape = body_fit.points(body) if lower or legs else []
         if lower:
             k = max(0.4, min(2.5, (body.get_socket_location('head').z - actor.get_actor_location().z) / HEIGHT_CM))
             pelvis = _local(body, 'pelvis').z
             lift = LOWER[lower] * 100.0 * k - pelvis
             actor.set_actor_location(actor.get_actor_location() + unreal.Vector(0, 0, lift), False, False)
             cut_z = pelvis - CUT_BELOW_PELVIS_CM
+            fits[lower] = {**(body_fit.ring(shape, cut_z, pelvis, -side, side) or {}), 'z': pelvis}
         elif legs:
-            cut_z = max(_local(body, 'calf_l').z, _local(body, 'calf_r').z) + CUT_ABOVE_KNEE_CM
+            knee, hip = _local(body, 'calf_l').z, _local(body, 'thigh_l').z
+            cut_z = knee + (hip - knee) * CUT_THIGH
+            for bone, a, b in (('thigh_l', 0, side), ('thigh_r', -side, 0)):
+                fits[bone] = {**(body_fit.ring(shape, cut_z, cut_z + LEG_OVERLAP_CM, a, b) or {}), 'z': cut_z + LEG_OVERLAP_CM}
         elif feet:
             cut_z = max(_local(body, 'foot_l').z, _local(body, 'foot_r').z) + CUT_ABOVE_ANKLE_CM
         if cut_z is not None:
-            body_cut.apply(body, cut_z)
+            body_cut.apply(body, cut_z, side)
     except Exception as e:
         report['body_error'] = f'Could not shape the body: {e}'
     no_ears = False
@@ -579,11 +597,14 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
                 bcomp, bbone = how['bone'] or (cname, bone)  # no bone given: the part follows its own (feet)
                 k = body_scale if how.get('feet') or how.get('legs') else scale
                 kz = k
-                if how.get('legs'):  # stretched so the hoof meets the floor
-                    kz = (comp.get_socket_location(bone).z - actor.get_actor_location().z) / KNEE_REF_CM
+                at, kx, ky = comp.get_socket_location(bone), k, k
+                fit = fits.get(bone) if how.get('legs') else None
+                if fit and 'w' in fit:  # on the thigh, as wide as it is, and the hoof meets the floor
+                    at = _at(comp, fit)
+                    kx, ky, kz = fit['w'] * FIT / LEG_REF_CM[0], fit['d'] * FIT / LEG_REF_CM[1], fit['z'] / LEG_REF_CM[2]
                 a = _spawn_part(mesh, mat, f'{pid} {bone}', anim)
-                a.set_actor_location_and_rotation(comp.get_socket_location(bone), rot, False, False)
-                a.set_actor_scale3d(unreal.Vector(sign * k, k, kz))
+                a.set_actor_location_and_rotation(at, rot, False, False)
+                a.set_actor_scale3d(unreal.Vector(sign * kx, ky, kz))
                 a.root_component.attach_to_component(comps[bcomp], bbone, unreal.AttachmentRule.KEEP_WORLD,
                                                      unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, False)
         elif 'frame' in how:
@@ -603,7 +624,12 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
                 skin_layers.scales_on(_part_component(a), tones)
             a.set_actor_location_and_rotation(at, rot, False, False)
             k = body_scale if how.get('body') else scale
-            a.set_actor_scale3d(unreal.Vector(k, k, k))
+            size = unreal.Vector(k, k, k)
+            fit = None if reg else fits.get(pid)
+            if fit and 'w' in fit:  # a lower body: on the hips, as wide and deep as they are
+                a.set_actor_location(_at(comps[acomp], fit), False, False)
+                size = unreal.Vector(fit['w'] * FIT / HIP_REF_CM[0], fit['d'] * FIT / HIP_REF_CM[1], k)
+            a.set_actor_scale3d(size)
             bcomp, bbone = how['bone']
             a.root_component.attach_to_component(comps[bcomp], bbone, unreal.AttachmentRule.KEEP_WORLD,
                                                  unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, False)
