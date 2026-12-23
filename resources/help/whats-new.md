@@ -3,6 +3,7 @@
 ## 1.13.0
 - **Animal ears without human ears** (Studio): a character with cat, wolf, rabbit or other animal ears no longer has human ears below them. Scales and bark cover the place too.
 - **Better goat legs, snake, fish, horse and spider bodies** (Studio): goat legs start at the thigh and have real tufts of fur, and lower bodies fit the hips of your character, slim or wide.
+- **Studio makes its own models**: horns, tails, wings and the rest are built the first time a character needs them, and again when Inkwright has better ones. This needs Blender (free).
 - **Fixed:** with a snake, fish, horse or spider body the fingertips were cut off.
 - **Fixed:** when Studio could not make a part of a character, Inkwright did not say so. Now it tells you which one and why.
 

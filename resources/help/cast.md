@@ -64,6 +64,8 @@ Every stat starts at **10** (a human). The race adds or takes away; a mix is ave
 
 **Open Studio** also puts Inkwright's newest files into the Studio project. If you changed one of them, your version is kept in the project's `Saved/inkwright-old-files` folder.
 
+Horns, tails, wings and other parts are made by **Blender** (free, blender.org) the first time a character needs them. That takes a few seconds. Studio finds Blender by itself when it is installed in the usual place.
+
 While a character is linked to Studio, the **body sliders** you move there (height, waist, muscle, …) are saved into the sheet as soon as they stand still. Skin, eyes and face stay as the sheet says. If horns or a tail no longer fit after a big change, press **Show in Studio** again.
 
 For a **chimera** you can click the body parts in Studio. On the Choices panel, pick a race at **Click body parts to give them**. Tinted shapes appear over the character in Studio's main view: click an arm, and it comes from that race. Click it again to give it back to the base body. Horns, tails and wings can be clicked too.

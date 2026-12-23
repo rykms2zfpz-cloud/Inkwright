@@ -2,7 +2,7 @@
 
 Each time Inkwright sends a character with its parts, Studio puts the character on the stage (a preview actor in the
 level, which follows every change to the MetaHuman Character) and attaches the parts it can build: the easy static
-parts of parts.json. Their models come from studio/tools/make_parts.py (Blender) as <project>/Parts/<id>.fbx and are
+parts of parts.json. Their models come from make_parts.py (Blender, run by part_models.py) as <project>/Parts/<id>.fbx and are
 imported once to /Game/Inkwright/Parts. Parts that need more (ears, tails, wings, scales …) come in later steps;
 Inkwright tells the author which.
 
@@ -109,6 +109,7 @@ import body_cut  # noqa: E402
 import body_fit  # noqa: E402
 import ear_hide  # noqa: E402
 import glow  # noqa: E402
+import part_models  # noqa: E402
 import groom_parts  # noqa: E402
 import import_assets  # noqa: E402  (registered models, step 15a)
 import skin_layers  # noqa: E402  (scales, bark, stone, slit pupils … are drawn over the skin, not attached)
@@ -499,6 +500,15 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
     feet = any(PLACEMENT.get(p, {}).get('feet') for p in parts)
     legs = 'digitigrade-legs' in parts
     cut_z = None  # where the body is cut (its own space, cm): grooms grow only above it
+    try:
+        need = [p for p in parts if p in PLACEMENT and not PLACEMENT[p].get('groom')
+                and not (registered and import_assets.for_part(registered, assets, p))]
+        need = [m for p in need for m in ([x[2] for x in PLACEMENT[p]['segments']] if 'segments' in PLACEMENT[p] else [p])]
+        problem = part_models.ensure(need, _parts_dir(), groom_parts.blender())
+    except Exception as e:
+        problem = f'Could not make the models: {e}'
+    if problem:
+        report['models_error'] = problem
     fits = {}  # the hips or thighs a model grows from, measured on this body
     try:
         side = abs(_local(body, 'hand_l').x) * 0.72  # between the hips and the hands
