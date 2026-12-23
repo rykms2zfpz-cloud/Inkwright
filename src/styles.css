@@ -658,6 +658,9 @@ blockquote.notice { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var
 .clip-queue li { padding: 4px 0; border-bottom: 1px solid var(--line); }
 .clip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
 .clip-grid figure { margin: 0; }
+.model-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.model-look { margin: 8px 0 0; }
+.model-look canvas { width: 100%; max-width: 640px; height: auto; aspect-ratio: 5 / 4; border-radius: var(--radius); background: var(--panel2); cursor: grab; touch-action: none; }
 .clip-grid video { width: 100%; border-radius: 6px; background: #000; }
 
 /* Settings › Crash reports (M11) */

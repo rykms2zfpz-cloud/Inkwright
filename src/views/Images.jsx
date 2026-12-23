@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Clips from './Clips.jsx';
+import Models3d from '../components/Models3d.jsx';
 import ImageBakeOff from '../components/ImageBakeOff.jsx';
 import { call } from '../api.js';
 
@@ -141,6 +142,8 @@ License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) retu
       </section>
 
       <Clips items={items} job={job} notify={notify} canStart={!!(status?.installs?.length || running)} />
+
+      <Models3d items={items} job={job} bgJob={bgJob} notify={notify} canStart={!!(status?.installs?.length || running)} />
 
       <section className="panel" data-tour="images-gallery">
         <h3>Gallery</h3>

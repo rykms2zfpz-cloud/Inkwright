@@ -4,14 +4,14 @@
 `docs/archive/SESSIONS-2026-12.md` (history, not instructions) and to the ADRs.
 
 ## Now
-- **1.16.0 is tagged** (24 Dec; check on GitHub that it is published). `package.json` is at 1.17.0, with the universe in Studio (ADR 062). 1.16.0 has
-  pictures, the turntable video and painted versions from Studio, character posters, scenes in the Story outline and the new story setup with suggestions on every page (author's list of 23 Dec evening, see the plan). ADRs are used up to 123.
+- **1.16.0 is out** (24 Dec). `package.json` is at 1.17.0, with the universe in Studio (ADR 062) and 3D models from words (ADR 124); release it when both are on main. 1.16.0 has
+  pictures, the turntable video and painted versions from Studio, character posters, scenes in the Story outline and the new story setup with suggestions on every page (author's list of 23 Dec evening, see the plan). ADRs are used up to 124.
 - **Story setup:** pages are in `resources/story-setup/steps.json`, ideas in `resources/story-cards/` and `resources/story-library/`, the chooser is `src/suggest.js`. New ideas are one line of text each; a test names every bad line.
 - **Order from the author, 23 Dec:** checkup, full test run, comparison with other software and the new planning are done. The comparison's
-  to-do list in `docs/PLAN-OPEN-NOTES.md` (C1–C7) and release 1.15.0 are done, so **the Studio is next**. If something needs the author, skip it and go on. Look and names of the story cards can change when
+  to-do list in `docs/PLAN-OPEN-NOTES.md` (C1–C7) and release 1.15.0 are done, and so is the Studio list. If something needs the author, skip it and go on. Look and names of the story cards can change when
   the author has seen them.
-- **Studio, now:** pictures (ADR 111) and the turntable video (ADR 118) and painted versions (ADR 119) the poster (ADR 120) and 3D files (ADR 123) and the universe (ADR 062) are done; next
-  image-to-3D and the CC5 import. Studio scripts can run without the editor window:
+- **Studio, now:** pictures (ADR 111) and the turntable video (ADR 118) and painted versions (ADR 119) the poster (ADR 120) and 3D files (ADR 123) and the universe (ADR 062) and 3D models
+  from words (ADR 124) are done. Phases 5 to 7 of the plan are finished except for `[ASK]` points and the wish list. Studio scripts can run without the editor window:
   `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=<file> -unattended -AllowCommandletRendering` (about 2 minutes;
   with `-nullrhi` materials can't be built).
 - **Waits for the author:** 2.2 (about 20 blind pairs per question), 2.5 (live checks with Claude), the installer in Windows Sandbox (1.6),

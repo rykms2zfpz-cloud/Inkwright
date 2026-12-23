@@ -162,7 +162,7 @@ function freeName(novel, dir, base) {
  * Picks the model, builds the prompt in the model's prompt style, renders through the GPU queue and saves the image
  * with its sidecar (never over an existing file).
  * @param {any} novel
- * @param {{ kind: string, build: (promptStyle: 'natural' | 'tags') => any, dir: string, landscape?: boolean, tall?: boolean, side?: Record<string, any>, refs?: { character: string, file: string }[], needsRefs?: boolean }} what
+ * @param {{ kind: string, build: (promptStyle: 'natural' | 'tags') => any, dir: string, landscape?: boolean, tall?: boolean, square?: boolean, side?: Record<string, any>, refs?: { character: string, file: string }[], needsRefs?: boolean }} what
  * @param {{ style?: string, monetizing?: boolean, prefer?: string }} o
  * @param {{ base: string, queue: { run: (kind: 'comfy', fn: () => Promise<any>) => Promise<any> }, models?: any, seed?: () => number, now?: () => Date, signal?: AbortSignal, onProgress?: (p: any) => void, onStage?: (m: string) => void, upscaleMs?: number }} deps
  */
@@ -184,7 +184,7 @@ async function render(novel, what, { style = 'painterly', monetizing = true, pre
   if (!t) throw new Error(`Workflow template not found: ${model.template}`);
   const seed = (deps.seed || (() => crypto.randomInt(1, 2 ** 31)))();
   const d = model.defaults || {};
-  const size = what.tall ? tallSize(d) : what.landscape ? { width: Math.max(d.width, d.height), height: Math.min(d.width, d.height) } : {};
+  const size = what.tall ? tallSize(d) : what.landscape ? { width: Math.max(d.width, d.height), height: Math.min(d.width, d.height) } : what.square ? { width: 1024, height: 1024 } : {};
   const values = { model: model.file, textEncoder: model.textEncoder, vae: model.vae, positive: p.positive, negative: p.negative, seed, ...d, ...size };
   let wf = fill(t.workflow, values);
   if (refs.length) {
@@ -471,4 +471,4 @@ function setReference(novel, file) {
   return `${dir}/ref.png`;
 }
 
-module.exports = { ADD_ONS, missingAddOn, withReferences, referencesOf, templates, catalog, modelsFor, fill, pickModel, resolve, runnable, portraitPrompt, refusal, renderPortrait, repaint, moments, momentPrompt, renderMoment, coverPrompt, renderCover, tallSize, pickUpscaler, pngSize, gallery, setReference, freeName, STYLES, NEGATIVE };
+module.exports = { ADD_ONS, missingAddOn, withReferences, referencesOf, templates, catalog, modelsFor, fill, pickModel, resolve, runnable, portraitPrompt, refusal, render, renderPortrait, repaint, moments, momentPrompt, renderMoment, coverPrompt, renderCover, tallSize, pickUpscaler, pngSize, gallery, setReference, freeName, STYLES, NEGATIVE };

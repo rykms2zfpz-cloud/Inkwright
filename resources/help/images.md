@@ -72,6 +72,18 @@ ComfyUI is emptied afterwards, so writing and painting never fight over memory.
 - Clips are saved in `Art/Clips/` as MP4, each with a `.json` note (picture, movement, seed, models, license: Wan 2.2 is Apache 2.0).
 - ComfyUI needs the Wan 2.2 image-to-video files: the high-noise and low-noise models, the two lightx2v 4-step LoRAs, the UMT5-XXL text encoder and the Wan 2.1 VAE. If any are missing, the Clips section lists them.
 
+## 3D models
+**3D models** makes a thing or a creature from your story as a 3D model with colours, on this PC, with TRELLIS.2.
+
+- Describe one thing ("a curved ram horn, dark brown, with deep ridges") and press **Make a 3D model**. Inkwright paints it first and then builds the model from that picture. This takes one to two minutes on a 12 GB card.
+- You can also start from a portrait, or use a painted thing again: pick it under **Or from a picture** and press **Make it 3D**.
+- **Look at it** shows the model right there: drag to turn it, scroll to zoom. **Show in folder** opens `Art/3D/`, where it is saved as a `.glb` with a note (picture, seed, license).
+- The file opens in Blender and other 3D programs, and is a start for 3D printing. To use it in Studio, add it under **Cast › 3D models…** and choose "Made from a picture by an AI model" as its source. It has no skeleton, so it can't move by itself.
+- If the model is wrong, the picture was: unusual things like six legs often come out as usual ones. Say it in other words and try again.
+- The rules for pictures hold here too: adults only, dressed, never a real person. Only pictures Inkwright painted can become models.
+- The first time, press **Download**: TRELLIS.2 is free (MIT license) and needs about 9 GB. ComfyUI must be version 0.34 or newer.
+- For your characters, **Cast › 3D file…** is better: that file has a skeleton and matches the sheet.
+
 ## Gallery
 Every picture is saved in the novel's `Art` folder (`Art/Characters/<name>/`), with a `.json` note beside it: the
 prompt, seed, model and license, so it can be made again and you know it is AI-made. **Use as reference** makes a
