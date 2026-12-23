@@ -190,8 +190,8 @@ M13 items 6–7 waited for choices in Studio (14b). That was finished on 20 Dec,
 - [x] **5.4 Slider changes flow back** `[note]`. Done 23 Dec (ADR 095). Before: Studio offers `poll_changes`; nothing in Inkwright calls it. Same rule as
   14b: Inkwright checks and saves, Studio never writes novel files.
 - [x] **5.5 Click body parts on the 3D model** to give them a race `[note]`. Done 23 Dec (ADR 096).
-- [ ] **5.6 Looks** `[note]`, by D11: hair and face shapes; moving flames and extra arms; an animal head instead of a snout; hidden human
-  ears under animal ears; wide-hip waist ring; goat legs. One PR each, checked by render. Done 23 Dec: human ears hidden (ADR 098), goat legs and waist ring (ADR 099), animal heads (ADR 101), moving flames and extra arms (ADR 102), hair and beards (ADR 103), face shapes (ADR 104). D11 by its default: Blender only.
+- [x] **5.6 Looks** `[note]`, by D11: hair and face shapes; moving flames and extra arms; an animal head instead of a snout; hidden human
+  ears under animal ears; wide-hip waist ring; goat legs. One PR each, checked by render. Done 23 Dec: human ears hidden (ADR 098), goat legs and waist ring (ADR 099), animal heads (ADR 101), moving flames and extra arms (ADR 102), hair and beards (ADR 103), face shapes (ADR 104), fantasy skin colours (ADR 105). D11 by its default: Blender only.
 - [ ] **5.7 Rest of M15** `[note]`: item 16 (X-ray, breathing, poses), 17 (three.js viewer), 18 (illustrations), then image-to-3D and
   CC5 import from 15a. Moving `studio/` to its own repo and passing the sheet folder: `[ASK]` whether still wanted.
 

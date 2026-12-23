@@ -159,7 +159,7 @@ function launch({ exe, uproject, spawn = require('child_process').spawn }) {
  * @param {any} parts the parts report @param {any} [report] the whole report @returns {string[]}
  */
 function partProblems(parts, report) {
-  /** @type {string[]} */ const out = ['models_error', 'body_error', 'ear_error', 'head_error', 'layer_error', 'aura_error', 'hair_error'].map(k => parts?.[k]).filter(x => typeof x === 'string' && x);
+  /** @type {string[]} */ const out = ['models_error', 'body_error', 'ear_error', 'head_error', 'layer_error', 'aura_error', 'hair_error', 'tint_error'].map(k => parts?.[k]).filter(x => typeof x === 'string' && x);
   if (typeof report?.face_error === 'string') out.push(report.face_error);
   if (report?.face === 'kept') out.push('The face was shaped by hand in Unreal, so Inkwright left it as it is.');
   for (const [id, why] of Object.entries(parts?.groom_error || {})) out.push(`Hair or fur ${id}: ${why}`);

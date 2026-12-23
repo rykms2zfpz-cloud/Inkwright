@@ -113,6 +113,7 @@ import body_fit  # noqa: E402
 import ear_hide  # noqa: E402
 import head_swap  # noqa: E402
 import human_hair  # noqa: E402
+import skin_tint  # noqa: E402
 import glow  # noqa: E402
 import part_models  # noqa: E402
 import groom_parts  # noqa: E402
@@ -460,7 +461,7 @@ def _stand_in(actor, comps, entry, got, tones):
     return a, 2 * k * max(box.box_extent.x, box.box_extent.y, box.box_extent.z)
 
 
-def stage(character, parts, frame_camera=False, location=None, clear_first=True, tones=None, assets=None, hair=None):
+def stage(character, parts, frame_camera=False, location=None, clear_first=True, tones=None, assets=None, hair=None, tint=None):
     """Puts `character` on the stage with `parts` (ids). Returns {'attached': [...], 'missing': [...], 'later': [...]}.
     `tones`: {'skin', 'fur', 'eyes', 'mark': '#hex'} for parts in the character's colours (mark: glowing markings and
     rune seams). `assets`: registered models (step 15a, import_assets); one registered for a part takes the place of
@@ -496,6 +497,10 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
     if face is None or body is None:
         report['error'] = 'The stage character has no Body or Face mesh.'
         return report
+    try:  # before the cuts below: they copy the skin's settings
+        skin_tint.apply(comps, tint, any(p in skin_layers.LAYERS for p in parts))
+    except Exception as e:
+        report['tint_error'] = f'Could not colour the skin: {e}'
     whole = import_assets.for_race(registered, assets) if registered else None
     if whole and whole[0]['skeleton'] != 'metahuman-body':
         a, size = _stand_in(actor, comps, whole[0], whole[1], tones)
