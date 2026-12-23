@@ -293,7 +293,7 @@ test('story setup people (A15): hero, villain, wanted and avoided tropes; Show a
     await expect(card(want, 'Face-slapping')).toHaveAttribute('aria-checked', 'true');
     // a trope that doesn't fit cultivation is behind "Show all"; avoiding it there
     await expect(card(avoid, 'Harem')).toHaveCount(0);
-    await sheet.getByRole('button', { name: /^Show all 81$/ }).nth(1).click();
+    await sheet.getByRole('button', { name: /^Show all 113$/ }).nth(1).click();
     await card(avoid, 'Harem').click();
     // the same trope in the other list moves it
     await card(avoid, 'Face-slapping').click();
@@ -519,6 +519,17 @@ test('story cards: keep, deal, write my own, fill the rest; the cards become the
     expect(s().values['core.premise']).toContain('Mara Venn');
     expect(s().lists.characters.map((/** @type {any} */ c) => c.name)[0]).toBe('Mara Venn');
     expect(s().lists.factions.length).toBeGreaterThan(0);
+
+    // one field of the plan from cards, without the setup
+    const tone = s().values['core.tone'];
+    await page.locator('.topics .topic', { hasText: 'Heart of the story' }).click();
+    await page.getByRole('button', { name: 'Pick cards for Tone' }).click();
+    const box = page.getByRole('dialog', { name: 'Cards for Tone' });
+    await box.locator('.story-card').nth(1).click();
+    await page.screenshot({ path: 'test-results/plan-cards.png' });
+    await box.getByRole('button', { name: 'Add to what is there' }).click();
+    await expect(box).toBeHidden();
+    expect(s().values['core.tone'].startsWith(tone + ' ')).toBe(true);
 
     // later: another feeling for the reader, and only that line of the plan changes
     const before = s().values;

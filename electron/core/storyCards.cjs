@@ -103,6 +103,30 @@ function seeds(bp, acts = load()) {
   return { values, lists };
 }
 
+/** The plan fields and lists that have a deck. @param {Act[]} [acts] */
+const keys = (acts = load()) => [...new Set(allDecks(acts).flatMap(d => d.to))].filter(t => !/[.:](hero|foe)$|^(hero|foe)\./.test(t));
+
+/**
+ * Puts cards into a running plan: as text of a field, or as entries of a list. An entry that is there already stays as it is.
+ * @param {any} s the plan @param {string} key @param {{ title: string, text?: string }[]} items @param {boolean} add keep what the field says and add to it
+ * @param {(s: any, list: string, name: string, rename: string | undefined, fields: Record<string, string>) => void} upsert
+ */
+function use(s, key, items, add, upsert) {
+  if (!keys().includes(key)) throw new Error('There are no cards for that part of the plan.');
+  const cards = (Array.isArray(items) ? items : []).filter(c => typeof c?.title === 'string' && c.title.trim()).slice(0, 12);
+  if (!cards.length) return;
+  if (LIST_FIELD[key]) {
+    for (const c of cards) {
+      const e = entry(key, c);
+      if (!(s.lists[key] || []).some((/** @type {any} */ x) => x.name.toLowerCase() === e.name.toLowerCase())) { upsert(s, key, e.name, undefined, e.fields); s.edited = [...new Set([...(s.edited || []), `${key}:${e.name}`])]; }
+    }
+  } else {
+    s.values[key] = [add && s.values[key], ...cards.map(line)].filter(Boolean).join(' ');
+    s.edited = [...new Set([...(s.edited || []), key])];
+  }
+  s.reviewed = false;
+}
+
 /** The picked titles, one line per act, for the prompts. @param {any} bp @param {Act[]} [acts] @returns {{ act: string, text: string }[]} */
 function lines(bp, acts = load()) {
   const picked = new Map((bp?.cards || []).map((/** @type {any} */ p) => [p.deck, p.items || []]));
@@ -143,4 +167,4 @@ async function ideas(bp, deckId, { direction = '', seen = [], context = '' }, as
   return out;
 }
 
-module.exports = { DIR, load, seeds, lines, ideas, entry, SCHEMA };
+module.exports = { DIR, load, seeds, lines, ideas, entry, keys, use, SCHEMA };

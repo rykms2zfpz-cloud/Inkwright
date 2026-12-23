@@ -37,7 +37,7 @@ The quickest way from no idea to a story. Press **Set up my story**, then **Genr
 - **Your story so far** on the right grows with every card. Click a question there to change it. **Fill the rest for me** answers every open question by chance and leaves your own picks alone. Ctrl+Z undoes it.
 - Every question can wait. The planning session asks about what is still open.
 
-When you press **Start planning**, your cards become the Story Bible: premise, characters, world, places, factions, secrets, turning points, voice. Only the details are left to fill in. The cards need no AI, except for the new ideas. **Edit story setup** brings them back later.
+When you press **Start planning**, your cards become the Story Bible: premise, characters, world, places, factions, secrets, turning points, voice. Only the details are left to fill in. The cards need no AI, except for the new ideas. **Story cards…** on the left brings them back later, and lists what would change. In the plan on the right, **Pick from cards…** gives you cards for one field or list only.
 
 ## Story setup
 A new novel can start with **Set up my story**: pick genres and a size, then a System, power ladder, universe and arcs if your genre has them. The planning session then treats these as decided.

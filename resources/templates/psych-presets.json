@@ -39,6 +39,25 @@
     {"id":"antagonist.warlord","ids":["psychopathy-secondary","sensation-seeking"],"dims":{"risk-appetite":85,"impulsivity":70}},
     {"id":"antagonist.hunter","ids":["grit"],"dims":{"moral-rigidity":70,"need-for-control":65}},
     {"id":"antagonist.original-heroine","ids":["narcissism-vulnerable","anxious-preoccupied"],"dims":{}},
-    {"id":"antagonist.rival-love","ids":["tsundere"],"dims":{}}
+    {"id":"antagonist.rival-love","ids":["tsundere"],"dims":{}},
+    {"id":"protagonist.parent","ids":["secure","fight"],"dims":{"risk-appetite":35,"affective-empathy":80}},
+    {"id":"protagonist.outlaw-with-a-code","ids":["humour","dismissive-avoidant"],"dims":{"moral-rigidity":75,"risk-appetite":80}},
+    {"id":"protagonist.diplomat","ids":["need-for-cognition","intellectualisation"],"dims":{"cognitive-empathy":90,"agreeableness":65}},
+    {"id":"protagonist.heir-who-refuses","ids":["flight","humour"],"dims":{"need-for-control":30,"conscientiousness":35}},
+    {"id":"protagonist.apprentice","ids":["grit","anxious-preoccupied"],"dims":{"openness":80,"self-esteem-stability":40}},
+    {"id":"protagonist.cursed-one","ids":["fearful-avoidant","denial"],"dims":{"shame-proneness":70,"trust-baseline":30}},
+    {"id":"protagonist.bodyguard","ids":["kuudere","grit"],"dims":{"conscientiousness":85,"trust-baseline":30}},
+    {"id":"protagonist.impostor","ids":["perfectionism-social","fawn"],"dims":{"honesty-humility":30,"shame-proneness":75}},
+    {"id":"protagonist.merchant","ids":["locus-internal","rationalisation"],"dims":{"cognitive-empathy":80,"risk-appetite":65}},
+    {"id":"protagonist.explorer","ids":["sensation-seeking","dismissive-avoidant"],"dims":{"openness":95,"risk-appetite":85}},
+    {"id":"protagonist.medium","ids":["sensory-sensitivity","humour"],"dims":{"affective-empathy":80,"extraversion":30}},
+    {"id":"protagonist.two-in-one-body","ids":["splitting","need-for-cognition"],"dims":{"self-esteem-stability":35}},
+    {"id":"antagonist.old-friend","ids":["rationalisation","anxious-preoccupied"],"dims":{"cognitive-empathy":85,"trust-baseline":35}},
+    {"id":"antagonist.kind-host","ids":["machiavellianism","fearful-avoidant"],"dims":{"agreeableness":80,"need-for-control":90}},
+    {"id":"antagonist.collector","ids":["perfectionism-self","intellectualisation"],"dims":{"affective-empathy":15,"need-for-control":85}},
+    {"id":"antagonist.the-law","ids":["authoritarianism","intellectualisation"],"dims":{"moral-rigidity":95,"honesty-humility":80}},
+    {"id":"antagonist.creditor","ids":["machiavellianism","locus-internal"],"dims":{"affective-empathy":20,"conscientiousness":80}},
+    {"id":"antagonist.beloved-saint","ids":["narcissism-grandiose","reaction-formation"],"dims":{"extraversion":80,"honesty-humility":15}},
+    {"id":"antagonist.the-past-self","ids":["projection","fight"],"dims":{"shame-proneness":80,"self-esteem-stability":25}}
   ]
 }

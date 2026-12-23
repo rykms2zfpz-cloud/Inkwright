@@ -8,9 +8,10 @@ import BibleExport from '../components/BibleExport.jsx';
 import Reconcile from '../components/Reconcile.jsx';
 
 const StorySetup = lazy(() => import('../components/StorySetup.jsx'));
+const PlanCards = lazy(() => import('../components/PlanCards.jsx'));
 const VoicePicker = lazy(() => import('../components/VoicePicker.jsx'));
 
-function FieldEditor({ field, value, onSave }) {
+function FieldEditor({ field, value, onSave, onCards }) {
   const [v, setV] = useState(value || '');
   const [edit, setEdit] = useState(false);
   useEffect(() => setV(value || ''), [value]);
@@ -23,6 +24,7 @@ function FieldEditor({ field, value, onSave }) {
           <div className="row"><button className="primary" onClick={() => { onSave(v); setEdit(false); }}>Save</button><button onClick={() => { setV(value || ''); setEdit(false); }}>Cancel</button></div>
         </div>
       ) : <div className="value" {...asButton} onClick={() => setEdit(true)}>{value || <span className="muted">Open. Click to write it yourself.</span>}</div>}
+      {!edit && onCards && <button className="link small" aria-label={`Pick cards for ${field.title}`} onClick={onCards}>Pick from cards…</button>}
     </div>
   );
 }
@@ -64,6 +66,7 @@ export default function Planner({ ctx }) {
   const [deep, setDeep] = useState(false);
   const [bsActive, setBsActive] = useState(false);
   // a novel just created with "Create and set up my story" opens the setup right away (Home, A16)
+  const [cardsFor, setCardsFor] = useState(/** @type {any} */ (null));
   const [setupOpen, setSetupOpen] = useState(/** @returns {boolean | string} */ () => { const o = sessionStorage.getItem('plan.setup') === '1'; sessionStorage.removeItem('plan.setup'); return o; });
   const [draft, setDraft] = useState(null);
   const [exporting, setExporting] = useState(false);
@@ -223,7 +226,8 @@ export default function Planner({ ctx }) {
         <h2>{topic.title}</h2>
         <p className="muted">{topic.blurb}</p>
         {topic.id === 'voice' && <Suspense fallback={null}><VoicePicker onPlan={() => call('plan.state').then(setSt)} /></Suspense>}
-        {topic.keys.map(k => fieldOf(k) && <FieldEditor key={k} field={fieldOf(k)} value={s.values[k]} onSave={v => run(call('plan.setField', k, v).then(setSt))} />)}
+        {topic.keys.map(k => fieldOf(k) && <FieldEditor key={k} field={fieldOf(k)} value={s.values[k]} onSave={v => run(call('plan.setField', k, v).then(setSt))}
+          onCards={catalog.cards.includes(k) ? () => setCardsFor({ key: k, title: fieldOf(k).title, value: s.values[k] }) : undefined} />)}
         {topic.lists.map(id => {
           const l = listOf(id); if (!l) return null;
           const es = s.lists[id] || [];
@@ -232,13 +236,15 @@ export default function Planner({ ctx }) {
               <h3>{l.title} <small className="muted">{l.hint}</small></h3>
               {es.map(e => <EntryEditor key={e.name} list={l} entry={e} onSave={(name, f, rename) => run(call('plan.setEntry', id, name, f, rename).then(setSt))} onRemove={n => n && run(call('plan.removeEntry', id, n).then(setSt))} />)}
               {adding === id ? <EntryEditor list={l} onSave={(name, f) => { setAdding(null); run(call('plan.setEntry', id, name, f).then(setSt)); }} onRemove={() => setAdding(null)} />
-                : <button className="link" onClick={() => setAdding(id)}>+ Add {l.singular}</button>}
+                : <div className="row"><button className="link" onClick={() => setAdding(id)}>+ Add {l.singular}</button>
+                  {catalog.cards.includes(id) && <button className="link" aria-label={`Pick cards for ${l.title}`} onClick={() => setCardsFor({ key: id, title: l.title, list: true })}>Pick from cards…</button>}</div>}
             </div>
           );
         })}
       </aside>
 
       {setupOpen && <Suspense fallback={null}><StorySetup ctx={ctx} editing at={setupOpen === 'step.cards' ? setupOpen : undefined} onClose={() => setSetupOpen(false)} onStart={() => {}} onApplied={p => { setSetupOpen(false); setSt(p); refreshNovel(); }} /></Suspense>}
+      {cardsFor && <Suspense fallback={null}><PlanCards ctx={ctx} target={cardsFor} onPlan={setSt} onClose={() => setCardsFor(null)} /></Suspense>}
       {exporting && <BibleExport ctx={ctx} onClose={() => { setExporting(false); refreshNovel(); }} />}
       {doc && <div className="modal" onClick={() => setDoc(null)}><div className="modal-body doc" onClick={e => e.stopPropagation()}><header><h2>{doc.name}</h2><button className="icon" aria-label="Close" onClick={() => setDoc(null)}>×</button></header><pre>{doc.text}</pre></div></div>}
     </div>

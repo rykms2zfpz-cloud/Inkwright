@@ -202,15 +202,22 @@ test('acceptance: grimdark with cozy warns (R19); cozy fantasy with cozy LitRPG 
 });
 
 // ---------- A15: archetypes, themes and tropes ----------
-test('people library: 24 protagonists, 20 antagonists, 24 themes and the genre tropes; every genre gets 3 tropes that fit', () => {
-  assert.equal(kind('protagonist').length, 24);
-  assert.equal(kind('antagonist').length, 20);
-  assert.equal(kind('theme').length, 24);
+test('people library: 36 protagonists, 32 antagonists, 40 themes and the genre tropes; every genre gets 3 tropes that fit', () => {
+  assert.equal(kind('protagonist').length, 36);
+  assert.equal(kind('antagonist').length, 32);
+  assert.equal(kind('theme').length, 40);
   assert.ok(kind('trope').length >= 60);
   for (const gen of ['genre.litrpg', 'genre.cultivation', 'genre.isekai', 'genre.romantasy', 'genre.epic', 'genre.grimdark', 'genre.urban-fantasy', 'genre.space-opera', 'genre.cyberpunk', 'genre.postapoc', 'genre.mystery-horror', 'genre.cozy', 'genre.kingdom']) {
     const s = rules.scores(lib, 'trope', rules.facts(withGenres([gen]), lib));
     assert.equal(s.filter(x => x.recommended).length, 3, gen);
   }
+});
+
+test('the first pick of a genre is a card made for it', () => {
+  const first = (/** @type {string} */ g, /** @type {string} */ k) => rules.scores(lib, k, rules.facts(withGenres([g]), lib))[0].id;
+  for (const [g, k, id] of [['genre.dungeon-core', 'system', 'system.dungeon-core'], ['genre.monster-evolution', 'system', 'system.monster-host'], ['genre.kingdom', 'system', 'system.territory'], ['genre.space-opera', 'universe', 'universe.galaxy'],
+    ['genre.military-sf', 'universe', 'universe.galaxy'], ['genre.postapoc', 'universe', 'universe.postapoc'], ['genre.epic', 'universe', 'universe.continent'], ['genre.cozy', 'universe', 'universe.border-town'], ['genre.isekai', 'universe', 'universe.isekai'],
+    ['genre.cultivation', 'ladder', 'ladder.xianxia'], ['genre.academy', 'universe', 'universe.academy']]) assert.equal(first(g, k), id, `${g} ${k}`);
 });
 
 test('a wanted harem in a 3M+ story gives R22; avoiding it does not; wanting hard magic with a gacha shop gives R12', () => {

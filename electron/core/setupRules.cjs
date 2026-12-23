@@ -174,8 +174,10 @@ function scores(lib, kind, f) {
     ];
     return { id: it.id, score, conflicts };
   });
-  // equal arcs come in story order (where they typically sit), so the recommended ones are the openers
-  const at = (/** @type {string} */ id) => (kind === 'arc' ? lib.byId.get(id)?.placement?.typical ?? 0.5 : 0);
+  // equal arcs come in story order (where they typically sit), so the recommended ones are the openers; other equal cards
+  // keep the order of the library, which starts with the common ones
+  const order = new Map((lib.byKind[kind] || []).map((it, i) => [it.id, i]));
+  const at = (/** @type {string} */ id) => (kind === 'arc' ? lib.byId.get(id)?.placement?.typical ?? 0.5 : order.get(id) ?? 0);
   scored.sort((a, b) => (a.conflicts.length ? 1 : 0) - (b.conflicts.length ? 1 : 0) || b.score - a.score || at(a.id) - at(b.id) || a.id.localeCompare(b.id));
   let shown = 0;
   // only a card with a reason (a positive score) is recommended; ties at zero would be alphabetical, not advice
