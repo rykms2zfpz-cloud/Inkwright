@@ -596,15 +596,22 @@ WINGS = {
 # --- custom bodies (step 15f; anchor: the pelvis bone; Studio cuts the body below the hips and lifts the character so
 # its pelvis sits at the model's waist height: the floor is at z = -WAIST[...]) -------------------------------------
 WAIST = {'fish-tail': 0.94, 'snake-body': 0.94, 'horse-body': 1.30, 'spider-body': 1.05}
-HIP_W, HIP_D = 0.162, 0.118  # half width and depth of the ring that covers the cut (about the hips)
+HIP_W, HIP_D = 0.205, 0.137  # half width and depth of the ring over the cut; Studio scales it to the character's hips
 
 
-def ellipse(rx, ry):
-    """radius(t, a) for tube(): an ellipse rx (first ring axis) by ry, each a function of t."""
+def ellipse(rx, ry, square=lambda t: 2.0):
+    """radius(t, a) for tube(): an ellipse rx (first ring axis) by ry, each a function of t; `square` above 2 fills its corners."""
     def r(t, a):
-        x, y = rx(t), ry(t)
-        return x * y / max(1e-6, math.sqrt((y * math.cos(a)) ** 2 + (x * math.sin(a)) ** 2))
+        x, y, n = rx(t), ry(t), square(t)
+        return 1.0 / max(1e-6, (abs(math.cos(a)) / x) ** n + (abs(math.sin(a)) / y) ** n) ** (1 / n)
     return r
+
+
+HIP_SQUARE = 2.8  # hips are squarer than an ellipse (body_fit.SQUARE)
+
+
+def waist_square(until):
+    return lambda t: 2.0 + (HIP_SQUARE - 2.0) * max(0.0, 1 - t / until)
 
 
 def lerp_pts(pts, t):
@@ -636,9 +643,9 @@ def fish_tail(bm):
     fl = -WAIST['fish-tail']
     pts = [(0, 0, 0.0), (0, 0.0, -0.25), (0, 0.04, -0.52), (0, 0.16, fl + 0.16), (0, 0.48, fl + 0.07), (0, 0.82, fl + 0.12)]
     path = smooth(pts)
-    rx = blend(lambda t: HIP_W - 0.02 * t / 0.25, lambda t: 0.16 * (1 - t) ** 0.9 + 0.03, 0.15, 0.45)
-    ry = blend(lambda t: HIP_D, lambda t: 0.12 * (1 - t) ** 0.9 + 0.022, 0.15, 0.45)
-    tube(bm, sample(path, 48), ellipse(rx, ry), segments=20, open_start=True)
+    rx = blend(lambda t: HIP_W - 0.02 * t / 0.25, lambda t: 0.19 * (1 - t) ** 0.9 + 0.03, 0.15, 0.45)
+    ry = blend(lambda t: HIP_D, lambda t: 0.135 * (1 - t) ** 0.9 + 0.022, 0.15, 0.45)
+    tube(bm, sample(path, 48), ellipse(rx, ry, waist_square(0.4)), segments=28, open_start=True)
     end = path(1.0)
     for sx in SIDES:  # flat lobes, spreading sideways and back
         lobe = smooth([end - Vector((0, 0.03, 0)), end + Vector((sx * 0.12, 0.12, 0.01)), end + Vector((sx * 0.3, 0.2, 0.03))])
@@ -653,9 +660,9 @@ def snake_body(bm):
     pts = [(0, 0, 0.0), (0, 0.0, -0.3), (0, 0.06, -0.6), (0, 0.24, fl + 0.13), (0.05, 0.62, fl + 0.12), (0.42, 0.98, fl + 0.1),
            (0.25, 1.45, fl + 0.08), (-0.28, 1.62, fl + 0.06), (-0.62, 1.3, fl + 0.05), (-0.55, 0.92, fl + 0.06)]
     path = smooth(pts)
-    rx = blend(lambda t: HIP_W - 0.02 * t / 0.12, lambda t: 0.155 * (1 - t) ** 0.75 + 0.012, 0.06, 0.2)
-    ry = blend(lambda t: HIP_D, lambda t: 0.13 * (1 - t) ** 0.75 + 0.012, 0.06, 0.2)
-    tube(bm, sample(path, 90), ellipse(rx, ry), segments=20, open_start=True)
+    rx = blend(lambda t: HIP_W - 0.02 * t / 0.12, lambda t: 0.185 * (1 - t) ** 0.8 + 0.012, 0.06, 0.2)
+    ry = blend(lambda t: HIP_D, lambda t: 0.145 * (1 - t) ** 0.8 + 0.012, 0.06, 0.2)
+    tube(bm, sample(path, 90), ellipse(rx, ry, waist_square(0.2)), segments=28, open_start=True)
     return {'bones': {'tail': sample(path, 10)}, 'idle': 'tip'}
 
 
@@ -664,7 +671,7 @@ def horse_body(bm):
     barrel, four legs with hooves (slot 1), a long tail."""
     fl = -WAIST['horse-body']
     tube(bm, sample(smooth([(0, 0, 0.0), (0, 0.0, -0.08), (0, 0.02, -0.16)]), 6),
-         ellipse(lambda t: HIP_W + 0.03 * t, lambda t: HIP_D + 0.04 * t), segments=20, open_start=True)  # waist into the back
+         ellipse(lambda t: HIP_W + 0.03 * t, lambda t: HIP_D + 0.04 * t, waist_square(1.5)), segments=28, open_start=True)  # waist into the back
     prof = lambda t: (math.sin(math.pi * min(1.0, 0.04 + t * 0.92)) ** 0.42)
     tube(bm, sample(smooth([(0, -0.38, -0.36), (0, 0.05, -0.31), (0, 0.55, -0.29), (0, 0.98, -0.27)]), 30),
          ellipse(lambda t: 0.3 * prof(t), lambda t: 0.25 * prof(t) * (1 - 0.08 * t)), segments=22)  # chest and barrel
@@ -731,7 +738,7 @@ def spider_body(bm):
     """An arachne's spider half: the hips flow into the front body; a large abdomen behind; eight jointed legs."""
     fl = -WAIST['spider-body']
     tube(bm, sample(smooth([(0, 0, 0.0), (0, 0.03, -0.1), (0, 0.1, -0.2)]), 8),
-         ellipse(lambda t: HIP_W + 0.04 * t, lambda t: HIP_D + 0.05 * t), segments=20, open_start=True)
+         ellipse(lambda t: HIP_W + 0.04 * t, lambda t: HIP_D + 0.05 * t, waist_square(1.5)), segments=28, open_start=True)
     prof = lambda t: math.sin(math.pi * min(1.0, 0.03 + t * 0.94)) ** 0.5
     tube(bm, sample(smooth([(0, -0.02, -0.26), (0, 0.3, -0.27), (0, 0.6, -0.25)]), 20),
          ellipse(lambda t: 0.2 * prof(t), lambda t: 0.26 * prof(t)), segments=20)               # front body
@@ -797,20 +804,48 @@ def feathers(seg, count, length, width, spread):
     return build
 
 
-# Goat legs (satyr): from just above the knee, a furred leg bending backwards at the hock down to a hoof (slot 1).
-# Origin: the knee; made for the left leg; Studio stretches Z so the hoof meets the floor (the floor is KNEE_REF down).
-KNEE_REF = 0.46
+# Goat legs (satyr): from the middle of the thigh, a shaggy leg with the knee forward, the hock back, a thin shank and a
+# cloven hoof (slot 1). Origin: the middle of the thigh where the fur begins; made for the left leg. Studio scales it to
+# the character's thigh (THIGH_W, THIGH_D: half width and depth there) and height (the floor is LEG_TOP down).
+LEG_TOP, THIGH_W, THIGH_D = 0.78, 0.085, 0.088
 
 
 def goat_leg(bm):
-    fl = -KNEE_REF
-    leg = smooth([(0, 0.0, 0.1), (0, -0.06, -0.05), (0, 0.05, -0.16), (0, 0.15, -0.24), (0, 0.075, fl + 0.12), (0, 0.04, fl + 0.07)])
-    tube(bm, sample(leg, 30), lambda t, a: 0.095 * (1 - t) ** 2.6 + 0.026 + 0.012 * math.exp(-((t - 0.62) / 0.06) ** 2),
-         segments=16)  # the lid sits inside the thigh, so no gap shows from above
+    rnd = random.Random(7)
+    fl = -LEG_TOP
+    path = smooth([(0, 0, 0), (0, -0.02, -0.13), (0, -0.055, -0.28), (0, 0.03, -0.42), (0, 0.13, -0.53), (0, 0.075, -0.65), (0, 0.035, fl + 0.075)])
+    rx = smooth([(THIGH_W, 0, 0), (0.082, 0, 0), (0.066, 0, 0), (0.05, 0, 0), (0.034, 0, 0), (0.026, 0, 0), (0.031, 0, 0)])
+    ry = smooth([(THIGH_D, 0, 0), (0.09, 0, 0), (0.078, 0, 0), (0.058, 0, 0), (0.04, 0, 0), (0.027, 0, 0), (0.033, 0, 0)])
+    n = 40
+    ring = [(Vector(path(i / n)), rx(i / n).x, ry(i / n).x) for i in range(n + 1)]
+    # rings laid flat, turning with the leg only half, so the first one lies on the thigh
+    seg, rows = 20, []
+    for i, (p, x, y) in enumerate(ring):
+        tan = (ring[min(i + 1, n)][0] - ring[max(i - 1, 0)][0]).normalized()
+        lean = Vector((0, -tan.z, tan.y)).lerp(Vector((0, 1, 0)), max(0.0, 1 - i / 8)).normalized()
+        rows.append([bm.verts.new(p + Vector((math.cos(a) * x, 0, 0)) + lean * math.sin(a) * y) for a in (2 * math.pi * k / seg for k in range(seg))])
+    for i in range(n):
+        for k in range(seg):
+            bm.faces.new((rows[i][k], rows[i][(k + 1) % seg], rows[i + 1][(k + 1) % seg], rows[i + 1][k]))
+    # locks of fur, lying down along the leg; long at the thigh and the back of the hock, short on the shank
+    spots = [(rnd.uniform(0.0, 0.035), 2 * math.pi * (k + rnd.random() * 0.8) / 46) for k in range(46)]
+    spots += [(0.03 + 0.93 * (k + rnd.random()) / 420, rnd.uniform(0, 2 * math.pi)) for k in range(420)]
+    for t, a in spots:
+        p, x, y = Vector(path(t)), rx(t).x, ry(t).x
+        down = (Vector(path(min(1.0, t + 0.03))) - Vector(path(max(0.0, t - 0.03)))).normalized()
+        lean = Vector((0, -down.z, down.y)).lerp(Vector((0, 1, 0)), max(0.0, 1 - t * 5)).normalized()
+        out = (Vector((math.cos(a) / x, 0, 0)) + lean * math.sin(a) / y).normalized()
+        root = p + Vector((math.cos(a) * x, 0, 0)) + lean * math.sin(a) * y
+        size = (1.0 if t < 0.55 else 0.75 if t < 0.72 else 0.42) * rnd.uniform(0.75, 1.25)
+        lock = 0.075 * size
+        side = down.cross(out) * rnd.uniform(-0.3, 0.3)
+        pts = [root - out * 0.004, root + (down + side * 0.4) * lock * 0.4 + out * 0.005 * size,
+               root + (down + side) * lock * 0.8 + out * 0.007 * size, root + (down + side) * lock * 1.15 + out * 0.004]
+        tube(bm, sample(smooth(pts), 6), taper(0.0105 * size, 0.0006, 0.8), segments=6)
     fur = set(bm.faces)
     for sx in SIDES:  # cloven hoof
-        tube(bm, [Vector((sx * 0.017, 0.03, fl + 0.075)), Vector((sx * 0.019, 0.015, fl + 0.03)), Vector((sx * 0.021, -0.015, fl + 0.003))],
-             ellipse(lambda t: 0.022 + 0.008 * t, lambda t: 0.03 + 0.016 * t), segments=12)
+        tube(bm, [Vector((sx * 0.017, 0.03, fl + 0.08)), Vector((sx * 0.019, 0.012, fl + 0.035)), Vector((sx * 0.021, -0.018, fl + 0.003))],
+             ellipse(lambda t: 0.022 + 0.007 * t, lambda t: 0.03 + 0.016 * t), segments=14)
     for f in bm.faces:
         f.material_index = 0 if f in fur else 1
     return {'slots': 2}
