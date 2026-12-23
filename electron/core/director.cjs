@@ -15,7 +15,7 @@ Canon is binding: the writing brief, the author's changes to the Story Bible (th
 Inside canon, be bold: invent the concrete obstacles, minor characters, places, objects, details and surprises that canon leaves open, and prefer the surprising choice that still follows from the characters over the obvious one. List what you invented that later chapters must remember (a new named character, place, rule or object) in "inventions". Return JSON only.`;
 
 // The canon check (ADR 045): a second, short call that reports only contradictions, never new ideas.
-const CHECK_SYSTEM = `You check a web novel's scene cards against its canon before the prose is written. Report only real contradictions: a card that goes against something the canon states (a fact, a rule or cost of a power, a relationship, who knows what, an event, the order of the plan). If a story outline gives THIS CHAPTER AS PLANNED, a point it says must happen that no card makes happen is a conflict too, and so is a card that makes the next chapter's events happen now. Something new that the canon does not rule out is not a problem: inventions are wanted, never report them. Return JSON only.`;
+const CHECK_SYSTEM = `You check a web novel's scene cards against its canon before the prose is written. Report only real contradictions: a card that goes against something the canon states (a fact, a rule or cost of a power, a relationship, who knows what, an event, the order of the plan). If a story outline gives THIS CHAPTER AS PLANNED, a point it says must happen that no card makes happen is a conflict too, and so is a card that changes or leaves out what a worked-out scene of this chapter says, and a card that makes the next chapter's events happen now. Something new that the canon does not rule out is not a problem: inventions are wanted, never report them. Return JSON only.`;
 const CHECK_SCHEMA = { type: 'object', properties: { conflicts: { type: 'array', items: { type: 'object', properties: { scene: { type: 'integer' }, problem: { type: 'string' }, fix: { type: 'string' } }, required: ['problem', 'fix'] } } }, required: ['conflicts'] };
 
 const CARD_SCHEMA = { type: 'object', properties: {
@@ -99,7 +99,7 @@ function context(novel, pending = []) {
   const card = guide ? { id: `outline-${nextNumber}`, title: guide.chapter.title, synopsis: ol.synopsis(guide.chapter) } : cards[pending.length] || null;
   // The next few cards after it: the director must not make them happen early (nor make them impossible).
   const later = guide ? '' : cards.slice(pending.length + 1, pending.length + 5).map((/** @type {any} */ c) => `- “${c.title}”${c.synopsis ? `: ${String(c.synopsis).slice(0, 300)}` : ''}`).join('\n');
-  return { card, later, changes, guide: ol.guideText(guide), title: setup.title || novel.title(), brief, rules, codex: codexEntries, exemplars, summary, logText, prevText, nextNumber };
+  return { card, later, changes, guide: ol.guideText(guide), planned: guide?.chapter.scenes || [], title: setup.title || novel.title(), brief, rules, codex: codexEntries, exemplars, summary, logText, prevText, nextNumber };
 }
 
 /**
@@ -194,26 +194,36 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   const craft = notes && `HOW STRONG SCENES LIKE THESE WORK (craft notes from published web novels). Use what fits in the goals, turns and beats; everything above wins:\n${notes}`;
   const prompt = [`Plan chapter ${ctx.nextNumber} of "${ctx.title}".`, `WRITING BRIEF:\n${pb.head(ctx.brief, 6000)}`, `WHAT HAS HAPPENED SO FAR:\n${ctx.logText || '(nothing yet: this is the first chapter)'}`,
     ctx.changes && `THE AUTHOR'S OWN CHANGES TO THE STORY BIBLE (newer than the brief; where they disagree, these win):\n${ctx.changes}`,
-    ctx.guide && `THE AUTHOR'S STORY OUTLINE (the guideline, so the book doesn't drift). Every scene card together must make everything THIS CHAPTER AS PLANNED says must happen, happen in this chapter, in a way and order that feel natural from where the story really is (what has happened so far wins over the plan). The scenes, obstacles and details are yours. Leave the next chapter's events for the next chapter, but make them possible:\n${ctx.guide}`,
+    ctx.guide && `THE AUTHOR'S STORY OUTLINE (the guideline, so the book doesn't drift). Every scene card together must make everything THIS CHAPTER AS PLANNED says must happen, happen in this chapter, in a way and order that feel natural from where the story really is (what has happened so far wins over the plan). ${ctx.planned.length ? 'Its scenes are already worked out: return exactly one scene card for each of them, in their order, keep what happens, who is there, where, the turn and the steps, and spread the steps over the beats. Only details, small obstacles and texture are yours.' : 'The scenes, obstacles and details are yours.'} Leave the next chapter's events for the next chapter, but make them possible:\n${ctx.guide}`,
     !ctx.guide && ctx.card && `THIS CHAPTER'S PLAN CARD (follow it: the scenes must make these things happen, in this chapter): “${ctx.card.title}” — ${ctx.card.synopsis || ''}`,
     ctx.later && `PLANNED FOR LATER CHAPTERS (don't make these happen in this chapter, and don't make them impossible):\n${ctx.later}`,
     note.trim() && `AUTHOR'S NOTE FOR THIS CHAPTER: ${note.trim()}`,
     craft,
     deps.fade && FADE_PLAN,
-    `LENGTH: about ${en(total)} words in total (${en(lo)}–${en(hi)}), so ${sc[0]}–${sc[1]} scenes; the beats' words must add up to that.`,
+    `LENGTH: about ${en(total)} words in total (${en(lo)}–${en(hi)}), so ${ctx.planned.length || `${sc[0]}–${sc[1]}`} scene${ctx.planned.length === 1 ? '' : 's'}; the beats' words must add up to that.`,
     'Return JSON: "title"; "scenes": the scene cards, each with "summary", "pov", "place", "goal", "conflict", "turn", "cast" (names as in the Story Bible), "mature" ("none", "violence" or "sexual"), "words" (target), and "beats": 2–4 beats, each {"goal": what happens in it, "words": 400–700}; and "inventions": what you invented that later chapters must remember (may be empty).'].filter(Boolean).join('\n\n');
-  const first = await direct({ guard: { purpose: 'scene-cards' }, system: DIRECTOR_SYSTEM, prompt, schema: CARD_SCHEMA, kind: 'plan', signal });
+  // room for as many cards as the author's outline has scenes
+  const schema = ctx.planned.length ? { ...CARD_SCHEMA, properties: { ...CARD_SCHEMA.properties, scenes: { ...CARD_SCHEMA.properties.scenes, minItems: ctx.planned.length, maxItems: ctx.planned.length } } } : CARD_SCHEMA;
+  let first = await direct({ guard: { purpose: 'scene-cards' }, system: DIRECTOR_SYSTEM, prompt, schema, kind: 'plan', signal });
   const valid = (/** @type {any} */ p) => p && Array.isArray(p.scenes) && p.scenes.length;
+  // The author's scenes are followed one by one (ADR 121): a plan with another number of scenes is asked for once more.
+  if (valid(first) && ctx.planned.length && first.scenes.length !== ctx.planned.length) {
+    onStage?.('The plan left the scenes of your outline; asking again');
+    const again = await direct({ guard: { purpose: 'scene-cards' }, system: DIRECTOR_SYSTEM, schema, kind: 'plan', signal,
+      prompt: `${prompt}\n\nYour last plan had ${first.scenes.length} scene cards. The author's outline has ${ctx.planned.length} scenes: return exactly one card for each, in their order.` });
+    if (valid(again)) first = again;
+  }
   if (!valid(first)) throw new Error('The director returned no scene cards. Try again, or plan the chapter by hand.');
   // The canon check (ADR 045): contradictions are sent back once to be fixed; the rest of the plan stays as it was.
   const conflicts = await checkCanon(first, craft ? prompt.replace(`${craft}\n\n`, '') : prompt);
   let plan = first;
   if (conflicts.length) {
     onStage?.(`Fixing ${conflicts.length} canon conflict(s) in the scene plan`);
-    const fixed = await direct({ guard: { purpose: 'scene-cards' }, system: DIRECTOR_SYSTEM, kind: 'plan', signal, schema: CARD_SCHEMA,
+    const fixed = await direct({ guard: { purpose: 'scene-cards' }, system: DIRECTOR_SYSTEM, kind: 'plan', signal, schema,
       prompt: `${prompt}\n\nYOUR FIRST PLAN:\n${JSON.stringify({ title: first.title, scenes: first.scenes })}\n\nA CANON CHECK FOUND THESE CONTRADICTIONS IN IT:\n${conflicts.map(c => `- ${c.scene ? `Scene ${c.scene}: ` : ''}${c.problem} Fix: ${c.fix}`).join('\n')}\n\nReturn the whole plan again with these fixed. Keep everything else, including your inventions.` });
     if (valid(fixed)) plan = fixed;
   }
+  if (ctx.planned.length && plan.scenes.length !== ctx.planned.length) plan.inventions = [`the plan has ${plan.scenes.length} scene${plan.scenes.length === 1 ? '' : 's'}, your outline has ${ctx.planned.length}: check that nothing is missing`, ...(Array.isArray(plan.inventions) ? plan.inventions : [])];
   plan.canonFixed = conflicts.map(c => c.problem);
   return plan;
   }
@@ -486,4 +496,4 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
   };
 }
 
-module.exports = { draftChapter, localWriter, koboldWriter, realDeps, directorOf, localDirectorSettings, chatPrompt, context, CARD_SCHEMA, SAMPLER };
+module.exports = { lengthOf, draftChapter, localWriter, koboldWriter, realDeps, directorOf, localDirectorSettings, chatPrompt, context, CARD_SCHEMA, SAMPLER };

@@ -55,11 +55,15 @@ export function WriteNextPanel({ ctx, rel }) {
   const mode = writeMode(settings, ai);
   const [kind, setKind] = useState('auto');
   const [extra, setExtra] = useState('');
+  const [many, setMany] = useState(() => Math.max(2, Math.min(20, Number(localStorage.getItem('write.many')) || 3)));
   const [next, setNext] = useState(null);
   const [log, setLog] = useState([]);
   const running = job?.status === 'running';
   useEffect(() => { call('write.next', kind).then(setNext).catch(() => setNext(null)); call('write.log').then(setLog); }, [kind, novel.chapters.length]);
   const start = loop => call(loop ? 'write.loop' : 'write.chapter', { kind, extra }).then(() => setExtra('')).catch(e => notify(e.message, 'error'));
+  // several chapters in a row (author, 2026-12-23): Claude writes and saves them; the local writer drafts them for review
+  const several = () => { localStorage.setItem('write.many', String(many));
+    return (mode === 'local' ? call('night.start', { chapters: many, note: extra, tempLimit: settings.nightTempLimit || 83, clips: false }) : call('write.loop', { kind, extra, chapters: many })).then(() => setExtra('')).catch(e => notify(e.message, 'error')); };
   const [drafts, setDrafts] = useState([]);
   const [review, setReview] = useState(null);
   const loadDrafts = () => call('draft.list').then(setDrafts).catch(() => setDrafts([]));
@@ -98,6 +102,8 @@ export function WriteNextPanel({ ctx, rel }) {
       <label>Note for this chapter (optional)<textarea rows={4} value={extra} onChange={e => setExtra(e.target.value)} placeholder="e.g. She finally confronts her brother; keep the fight short and ugly." /></label>
       <div className="row wrap">
         <button className="primary" disabled={running || !novel.hasBible} onClick={() => (mode === 'local' ? draft() : start(false))}>Write chapter</button>
+        <span className="write-many"><button disabled={running || !novel.hasBible} onClick={several} title={mode === 'local' ? 'The local writer drafts them one after the other; each waits for your review. The note goes to every chapter.' : 'Claude writes and saves them one after the other. The note is for the first one.'}>Write {many} chapters</button>
+          <input type="number" min={2} max={20} value={many} aria-label="How many chapters to write" title="How many chapters" onChange={e => setMany(Math.max(2, Math.min(20, Number(e.target.value) || 2)))} /></span>
         {mode === 'claude' && <button disabled={running || !novel.hasBible} onClick={() => start(true)} title="Keeps writing chapters until you stop it. Keeps the PC awake.">Auto-write…</button>}
         {rel && <button disabled={running} onClick={() => call('write.revise', rel, extra).catch(e => notify(e.message, 'error'))} title="Revises the open chapter scene by scene against the style rules, as a new version">Revise open chapter</button>}
       </div>

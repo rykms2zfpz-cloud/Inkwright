@@ -10,6 +10,7 @@ import NameCard from '../components/NameCard.jsx';
 import Ask from '../components/Ask.jsx';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { WriteNextPanel, StylePanel, NotesPanel, HistoryPanel, MusePanel, AgentPanel } from '../components/SidePanels.jsx';
+import { ScenesPanel } from '../components/OutlineScenes.jsx';
 import { CodexPanel, ContextPanel } from '../components/ContinuityPanels.jsx';
 
 const PRESETS = [
@@ -23,7 +24,7 @@ const PRESETS = [
 const countWords = t => (String(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
 
 // Side panel tabs. On the ultrawide Writer's desk they split into two columns: this scene's context, and AI tools.
-const CONTEXT_TABS = [['next', 'Write next'], ['style', 'Style'], ['notes', 'Notes'], ['codex', 'Codex']];
+const CONTEXT_TABS = [['next', 'Write next'], ['scenes', 'Scenes'], ['style', 'Style'], ['notes', 'Notes'], ['codex', 'Codex']];
 const TOOL_TABS = [['history', 'History'], ['muse', 'Muse'], ['agent', 'Agent'], ['context', 'Context']];
 
 export default function Write({ ctx }) {
@@ -52,6 +53,7 @@ export default function Write({ ctx }) {
   // Chapter list ("binder") and side panel ("inspector") can be collapsed; the choice is remembered.
   const [binderClosed, setBinderClosed] = useState(() => localStorage.getItem('write.binderClosed') === '1');
   const [inspectorClosed, setInspectorClosed] = useState(() => localStorage.getItem('write.inspectorClosed') === '1');
+  const [refsOpen, setRefsOpen] = useState(() => { const v = localStorage.getItem('write.refsOpen'); return v ? v === '1' : !novel.chapters.length; });
   const [binderOpen, setBinderOpen] = useState(false);   // the slide-out chapter list in narrow windows
   useEffect(() => { localStorage.setItem('write.binderClosed', binderClosed ? '1' : '0'); }, [binderClosed]);
   useEffect(() => { localStorage.setItem('write.inspectorClosed', inspectorClosed ? '1' : '0'); }, [inspectorClosed]);
@@ -68,6 +70,7 @@ export default function Write({ ctx }) {
       if (target === 'binder') { setBinderClosed(false); setBinderOpen(true); } else setBinderOpen(false);
       if (target === 'inspector') setInspectorClosed(false);
       if (target === 'local-draft') { setInspectorClosed(false); setTab('next'); }
+      if (target === 'outline-scenes') { setInspectorClosed(false); setTab('scenes'); }
       if (target === 'prose-check') { setInspectorClosed(false); setTab('style'); }
       if (target === 'continuity') { setInspectorClosed(false); setTab('next'); }
       if (target === 'codex') { setInspectorClosed(false); setTab('codex'); }
@@ -245,7 +248,7 @@ export default function Write({ ctx }) {
           ))}
           {!novel.chapters.length && <p className="muted small">No chapters yet. Write one yourself (+) or let the AI write the first one (right).</p>}
         </div>
-        <details className="refs" open={!novel.chapters.length}>
+        <details className="refs" open={refsOpen} onToggle={e => { const v = e.currentTarget.open; if (v !== refsOpen) { setRefsOpen(v); localStorage.setItem('write.refsOpen', v ? '1' : '0'); } }}>
           <summary>Reference ({novel.references.length})</summary>
           {novel.references.map(r => <div key={r.path} className={`file ref ${r.path === rel ? 'on' : ''}`} {...asButton} onClick={() => open(r.path)} title={r.path}><span className="t">{r.name}</span></div>)}
           <button className="link small" onClick={() => setAsk('note')}>+ New note</button>
@@ -301,6 +304,7 @@ export default function Write({ ctx }) {
             <div className="tabs">{tabs.map(([t, l]) => <button key={t} className={cur === t ? 'on' : ''} onClick={() => pickTab(t)}>{t === 'style' && flags.length ? `${l} ${flags.length}` : l}</button>)}{(!desk || col === 1) && <button className="collapse" title="Hide the side panel (Ctrl+Alt+B)" onClick={() => setInspectorClosed(true)}>»</button>}</div>
             <div className="side-body">
               {cur === 'next' && <WriteNextPanel ctx={ctx} rel={isChapter ? rel : null} />}
+              {cur === 'scenes' && <ScenesPanel ctx={ctx} open={isChapter ? novel.chapters.findIndex(c => c.path === rel) + 1 : null} />}
               {cur === 'style' && <StylePanel flags={flags} lintIssues={lintIssues} stats={stats} prose={prose} onPick={pick} onFix={fix} onIgnore={ignore} enabled={highlight} setEnabled={setHighlight} />}
               {cur === 'notes' && <NotesPanel ctx={ctx} rel={rel} onPick={pickQuote} getSelection={selection} />}
               {cur === 'history' && <HistoryPanel ctx={ctx} rel={rel} stamp={loaded} onRestored={() => open(rel)} />}
