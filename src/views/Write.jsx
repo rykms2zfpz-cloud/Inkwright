@@ -7,6 +7,7 @@ import { forgetJump, jumpTo } from '../jump.js';
 import Recovered from '../components/Recovered.jsx';
 import Editor from '../components/Editor.jsx';
 import NameCard from '../components/NameCard.jsx';
+import Ask from '../components/Ask.jsx';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { WriteNextPanel, StylePanel, NotesPanel, HistoryPanel, MusePanel, AgentPanel } from '../components/SidePanels.jsx';
 import { CodexPanel, ContextPanel } from '../components/ContinuityPanels.jsx';
@@ -199,6 +200,7 @@ export default function Write({ ctx }) {
     const a = area.current; return a ? text.slice(a.selectionStart, a.selectionEnd) : '';
   };
 
+  const [ask, setAsk] = useState('');   // 'note' | 'rewrite': the question window that is open
   const startRewrite = async instruction => {
     const passage = selection();
     if (!passage.trim()) return notify('Select a passage first.');
@@ -246,7 +248,7 @@ export default function Write({ ctx }) {
         <details className="refs" open={!novel.chapters.length}>
           <summary>Reference ({novel.references.length})</summary>
           {novel.references.map(r => <div key={r.path} className={`file ref ${r.path === rel ? 'on' : ''}`} {...asButton} onClick={() => open(r.path)} title={r.path}><span className="t">{r.name}</span></div>)}
-          <button className="link small" onClick={async () => { const n = prompt('Name of the new note'); if (n) { const r = await call('novel.newReference', n); await refreshNovel(); open(r); } }}>+ New note</button>
+          <button className="link small" onClick={() => setAsk('note')}>+ New note</button>
         </details>
       </aside>
 
@@ -273,7 +275,7 @@ export default function Write({ ctx }) {
             <button disabled={!rel}>Rewrite selection ▾</button>
             <div className="menu">
               {PRESETS.map(([l, ins]) => <button key={l} onClick={() => startRewrite(ins)}>{l}</button>)}
-              <button onClick={() => { const ins = prompt('How should the selected passage change?'); if (ins) startRewrite(ins); }}>Your own instruction…</button>
+              <button onClick={() => { if (selection().trim()) setAsk('rewrite'); else notify('Select a passage first.'); }}>Your own instruction…</button>
             </div>
           </div>}
           {mode === 'read' && <label className="check"><input type="checkbox" checked={phone} onChange={e => setPhone(e.target.checked)} /> Phone width</label>}
@@ -311,6 +313,8 @@ export default function Write({ ctx }) {
         );
       })}
 
+      {ask === 'note' && <Ask title="New note" label="Name of the new note" ok="Make the note" onClose={() => setAsk('')} onDone={n => call('novel.newReference', n).then(async r => { await refreshNovel(); open(r); }).catch(e => notify(e.message, 'error'))} />}
+      {ask === 'rewrite' && <Ask title="Rewrite the selection" label="How should the selected passage change?" ok="Rewrite" onClose={() => setAsk('')} onDone={startRewrite} />}
       {rewrite && <div className="modal"><div className="modal-body">
         <header><h2>Rewrite</h2><span className="muted small">{rewrite.instruction}</span></header>
         <div className="compare"><div><h4>Before</h4><pre>{rewrite.passage}</pre></div><div><h4>After {rewrite.busy && <span className="spinner" />}</h4><pre>{rewrite.out}</pre></div></div>

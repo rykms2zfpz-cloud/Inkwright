@@ -43,6 +43,7 @@ export default function SeriesLook({ st, setSt, notify }) {
           </select></label>
           <button disabled={busy || !chosen} onClick={() => run(() => call('series.apply', chosen), 'This book now has the series look.')}>Use for this book</button>
           <button disabled={busy || !chosen} onClick={() => showOverview(chosen)}>Series overview</button>
+          <button disabled={busy || !chosen} onClick={() => { if (window.confirm('Delete this series preset from this PC? Your books and their covers stay as they are.')) run(() => call('series.remove', chosen), 'Deleted the series preset.'); }}>Delete preset</button>
         </div>
       )}
       <div className="series-row">

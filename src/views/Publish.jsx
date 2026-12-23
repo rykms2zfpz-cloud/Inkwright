@@ -109,7 +109,7 @@ export default function Publish({ ctx }) {
           <div className="grid2"><label>Before the chapter<textarea rows={3} value={notes.defaultBefore} onChange={e => saveNotes({ ...notes, defaultBefore: e.target.value })} /></label><label>After the chapter<textarea rows={3} value={notes.defaultAfter} onChange={e => saveNotes({ ...notes, defaultAfter: e.target.value })} placeholder="Thanks for reading! Patreon is 10 chapters ahead…" /></label></div>
         </section>}
         {noteFor && notes && <div className="modal" onClick={() => setNoteFor(null)}><div className="modal-body" onClick={e => e.stopPropagation()}>
-          <header><h2>Author’s note: {noteFor.split('/').pop().replace(/\.md$/, '')}</h2><button className="icon" onClick={() => setNoteFor(null)}>×</button></header>
+          <header><h2>Author’s note: {noteFor.split('/').pop().replace(/\.md$/, '')}</h2><button className="icon" aria-label="Close" onClick={() => setNoteFor(null)}>×</button></header>
           {['before', 'after'].map(k => <label key={k}>{k === 'before' ? 'Before' : 'After'} (empty = default)<textarea rows={4} value={notes.chapters[noteFor]?.[k] ?? ''} onChange={e => saveNotes({ ...notes, chapters: { ...notes.chapters, [noteFor]: { ...(notes.chapters[noteFor] || {}), [k]: e.target.value || undefined } } })} /></label>)}
         </div></div>}
       </>}

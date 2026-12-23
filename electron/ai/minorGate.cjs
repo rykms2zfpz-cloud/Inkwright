@@ -24,7 +24,12 @@ function parseAge(text) {
 
 /** @typedef {{ name: string, aliases: string[], age: string, appearance: string }} BibleEntry */
 
-/** The cast of the Story Bible: planning characters and supporting cast (setup.json), with roadmap aliases. @param {any} novel */
+/** @type {any} */ let templates = null;
+/**
+ * Everyone the novel knows: planning characters and supporting cast (setup.json), roadmap characters with their aliases, and
+ * the sheets of the Cast page. When a sheet and the plan give different ages the lower one counts, so no source can make a
+ * minor an adult. @param {any} novel
+ */
 function bibleFrom(novel) {
   const s = novel.load('setup.json', null) || {};
   const map = novel.load('roadmap.json', null) || {};
@@ -42,6 +47,19 @@ function bibleFrom(novel) {
     const b = out.get(key(n.title));
     if (b) b.aliases = [...new Set([...b.aliases, ...(n.aliases || [])])];
     else out.set(key(n.title), { name: n.title, aliases: [...(n.aliases || [])], age: String(n.age ?? ''), appearance: String(n.appearance ?? n.look ?? '') });
+  }
+  const sheets = require('../builders/sheets.cjs');
+  for (const s of sheets.list(novel)) {
+    if (!s?.name) continue;
+    const age = typeof s.age === 'number' ? String(s.age) : '';
+    const look = s.look?.description?.trim() || sheets.appearance(s, templates ||= require('../builders/templates.cjs').loadAll());
+    const names = [s.name, ...(s.aliases || [])].map(key);
+    const b = [...out.values()].find(x => [x.name, ...x.aliases].some(n => names.includes(key(n))));
+    if (!b) { out.set(key(s.name), { name: s.name, aliases: [...(s.aliases || [])], age, appearance: look }); continue; }
+    b.aliases = [...new Set([...b.aliases, ...(s.aliases || []), ...(key(s.name) === key(b.name) ? [] : [s.name])])];
+    const known = parseAge(b.age);
+    if (age && (!b.age.trim() || (known !== null && Number(age) < known))) b.age = age;   // an age in words stays, and fails closed
+    if (!b.appearance.trim()) b.appearance = look;
   }
   return [...out.values()];
 }

@@ -29,6 +29,24 @@ const schema = {
   required: ['react'],
 };
 
+/**
+ * What a local model must answer. Small models leave out whatever the schema doesn't demand: the next question, the field an
+ * answer belongs to, or they invent a field name. @param {any} s @param {string} msg
+ */
+function strict(s, msg) {
+  const p = structuredClone(schema.properties);
+  const topics = topicsOf(s);
+  p.set.items.properties.key.enum = topics.flatMap(t => t.keys);
+  p.add.items.properties.list.enum = topics.flatMap(t => t.lists);
+  const answers = /^\[(ANSWER|YOU DECIDE|FILL)\]|THE AUTHOR'S IDEA/.test(msg);
+  // a topic made of lists only (the cast, places) saves entries; any other saves fields
+  const now = topics.find(t => t.id === (s.card?.topic || s.topic)), entry = answers && !!now && !now.keys.length;
+  if (entry) p.add.minItems = 1; else if (answers) p.set.minItems = 1;
+  p.next.properties.topic.enum = topics.map(t => t.id);
+  p.next.properties.options.minItems = 3; p.next.properties.options.maxItems = 4;
+  return { ...schema, properties: p, required: isComplete(s) ? ['react'] : ['react', entry ? 'add' : 'set', 'next'] };
+}
+
 const adoptedMode = `planning a novel that is already partly written. The written chapters are canon unless the author says otherwise, and the author's own documents are the starting point: fill what they settle, ask the author to confirm what you inferred or had to guess, and fill the gaps together. Never contradict a written chapter without flagging it. App message [ADOPT] hands you the documents and chapters once; later turns build on it.`;
 
 const completeMode = `COMPLETE SERIES PLAN: the author wants most of the novel planned before writing — a long serial that must not drift over millions of words. Work like a showrunner: fix the scale (length, arcs, budget) first; settle the ending and the load-bearing beats before the middle and plan backwards from them; decide the truth of every mystery before its clues and put each clue in an arc before the reveal; give the antagonist a hidden plan that runs offscreen on its own timeline; fix the whole power scale and its ceiling now (controlled escalation — each arc one step bigger, climaxes about different things); plan deaths, exits and betrayals so they can be foreshadowed; give every arc its own antagonist, question, new world element and consequence. Name what may flex. Ask in arc numbers ("Arc 3") so the order can be checked.`;
@@ -227,7 +245,7 @@ async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: 
     if (backend === 'claude') return llm.complete({ guard: { purpose: 'plan.turn' }, system: sys, prompt: msg, schema, kind: 'plan', session, signal, cwd: novel.dir });
     const history = (s.turns || []).slice(-12);
     const seed = history.length ? [] : [{ role: 'user', content: '[START] Continuing a plan.\n' + digest(s) }, { role: 'assistant', content: '{"react":"Picking up the plan."}' }];
-    return llm.complete({ guard: { purpose: 'plan.turn' }, system: sys, prompt: msg, history: [...seed, ...history], schema, kind: 'plan', signal, temperature: 0.8, maxTokens: 3000 });
+    return llm.complete({ guard: { purpose: 'plan.turn' }, system: sys, prompt: msg, history: [...seed, ...history], schema: strict(s, action), kind: 'plan', signal, temperature: 0.8, maxTokens: 3000 });
   };
   let res;
   try {
@@ -242,6 +260,8 @@ async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: 
   }
   const r = res.value || {};
   apply(s, r, msg);
+  // the idea the author typed is the premise until something better is written
+  if (msg.includes("THE AUTHOR'S IDEA") && s.spark.trim() && !value(s, 'core.premise')) set(s, 'core.premise', s.spark.trim());
   const answer = (s.pendingAnswer || '').trim();
   if (answer) s.history.push({ question: s.pendingQuestion || '', answer, date: new Date().toISOString() });
   s.pendingAnswer = ''; s.pendingQuestion = '';
@@ -616,4 +636,4 @@ function adoptMessage(novel) {
   return m + `${ch.length} chapters exist in total.`;
 }
 
-module.exports = { planningCards, seedLedger, preview, blank, keepAuthorEdits, system, schema, fresh, message, apply, turn, answerAction, referenceCheck, render, brief, negativeSheet, writeDocs, finish, syncRoadmap, summary, digest, adoptMessage, openIn, upsert, set };
+module.exports = { strict, planningCards, seedLedger, preview, blank, keepAuthorEdits, system, schema, fresh, message, apply, turn, answerAction, referenceCheck, render, brief, negativeSheet, writeDocs, finish, syncRoadmap, summary, digest, adoptMessage, openIn, upsert, set };

@@ -134,7 +134,7 @@ function nextInfo(novel, kind) {
   if (logged) notes.push(`The chapter log lists ${log.length} chapter${log.length === 1 ? '' : 's'}, but the book has ${chapters.length} chapter file${chapters.length === 1 ? '' : 's'}: ${logged} entr${logged === 1 ? 'y is' : 'ies are'} for chapters that are no longer in the book (deleted or moved?). The writers still read them as what happened, and the roadmap still shows what came from them.`);
   const plan = card && setup ? (setup.lists?.chapters || []).find((/** @type {Data} */ e) => e.name.toLowerCase() === card.title.toLowerCase()) : null;
   const spans = (setup?.lists?.arcs || []).map((/** @type {Data} */ a) => a.fields?.span || '');
-  return { number, label: interlude ? `Interlude (after chapter ${number - 1})` : `Chapter ${number}`, interlude, reason: reason || (guide ? `Story outline, chapter ${number}: ${card?.title}.` : card ? `Next plan card: ${card.title}.` : 'No plan card left: Claude picks what happens next, inside canon.'), pov, prev, allowed, card, plan, arc: arcFor(number, spans), guide, notes, stale: logged };
+  return { number, label: interlude ? `Interlude (after chapter ${number - 1})` : `Chapter ${number}`, interlude, reason: reason || (guide ? `Story outline, chapter ${number}: ${card?.title}.` : card ? `Next plan card: ${card.title}.` : 'No plan card left: the planner picks what happens next, inside canon.'), pov, prev, allowed, card, plan, arc: arcFor(number, spans), guide, notes, stale: logged };
 }
 
 /** @param {Data} setup @returns {string[]} */

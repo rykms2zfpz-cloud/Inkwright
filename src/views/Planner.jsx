@@ -239,7 +239,7 @@ export default function Planner({ ctx }) {
 
       {setupOpen && <Suspense fallback={null}><StorySetup ctx={ctx} editing onClose={() => setSetupOpen(false)} onStart={() => {}} onApplied={p => { setSetupOpen(false); setSt(p); refreshNovel(); }} /></Suspense>}
       {exporting && <BibleExport ctx={ctx} onClose={() => { setExporting(false); refreshNovel(); }} />}
-      {doc && <div className="modal" onClick={() => setDoc(null)}><div className="modal-body doc" onClick={e => e.stopPropagation()}><header><h2>{doc.name}</h2><button className="icon" onClick={() => setDoc(null)}>×</button></header><pre>{doc.text}</pre></div></div>}
+      {doc && <div className="modal" onClick={() => setDoc(null)}><div className="modal-body doc" onClick={e => e.stopPropagation()}><header><h2>{doc.name}</h2><button className="icon" aria-label="Close" onClick={() => setDoc(null)}>×</button></header><pre>{doc.text}</pre></div></div>}
     </div>
   );
 }
