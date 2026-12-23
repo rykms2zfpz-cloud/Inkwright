@@ -146,9 +146,13 @@ async function pull(host, model, { onProgress, signal }) {
 // helper together), one request at a time, flash attention so the q8_0 KV cache works, and no cloud models.
 const SERVE_ENV = { OLLAMA_MAX_LOADED_MODELS: '1', OLLAMA_NUM_PARALLEL: '1', OLLAMA_FLASH_ATTENTION: '1', OLLAMA_KV_CACHE_TYPE: 'q8_0', OLLAMA_NO_CLOUD: '1' };
 
-/** Starts `ollama serve` if Ollama is installed but not running. */
+/** Starts `ollama serve` on its own, so it goes on when Inkwright closes. Rejects with a sentence when Ollama is not there. @returns {Promise<void>} */
 function ensureRunning() {
-  try { spawn('ollama', ['serve'], { detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, ...SERVE_ENV } }).unref(); } catch { /* not installed */ }
+  return new Promise((done, fail) => {
+    const p = spawn('ollama', ['serve'], { detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, ...SERVE_ENV } });
+    p.on('error', () => fail(new Error('Ollama was not found on this PC. Install it from ollama.com, then try again.')));
+    p.on('spawn', () => { p.unref(); done(); });
+  });
 }
 
 /** Only this PC: the host Ollama is reached at (explicit chapters may not go anywhere else). @param {string} host */

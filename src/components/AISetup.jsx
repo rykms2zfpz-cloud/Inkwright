@@ -110,7 +110,7 @@ function LocalModels({ ctx }) {
           <>
             <p className="bad">Ollama isn’t running.</p>
             <p>Install it from <a href="#" onClick={e => { e.preventDefault(); call('shell.open', 'https://ollama.com/download'); }}>ollama.com</a>, then start it.</p>
-            <button onClick={() => call('ollama.start').then(() => setTimeout(recheck, 2500))}>Start Ollama</button>
+            <button onClick={() => call('ollama.start').then(() => setTimeout(recheck, 2500)).catch(e => notify(e.message, 'error'))}>Start Ollama</button>
           </>
         ) : (
           <>

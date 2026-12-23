@@ -389,6 +389,7 @@ function agent(opts) {
       }
     });
     p.stderr.on('data', d => { err += d; });
+    p.on('error', e => { try { fs.unlinkSync(sysFile); } catch { /* gone */ } reject(blocked || e); });   // e.g. Claude Code was moved
     p.stdin.on('error', () => {});
     p.stdin.end(opts.prompt, 'utf8');
     p.on('close', code => {

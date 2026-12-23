@@ -11,6 +11,7 @@
 - **Fixed:** the Images page did not know the characters from your Cast page. They can have portraits now (adults only, as always).
 - **Fixed:** "+ New note" and "Your own instruction…" on the Write page did nothing. Both ask in a window now.
 - **Fixed:** Esc closes every window now.
+- **Fixed:** when Ollama, ComfyUI or Claude Code is missing or damaged, Inkwright now says so. Before, a start could fail without a word.
 - **Fixed:** every time you sent a character to Studio, the one before stayed on the stage behind it.
 - **Fixed:** with a snake, fish, horse or spider body, scales and an aura also showed the hidden human legs.
 

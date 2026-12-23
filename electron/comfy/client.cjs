@@ -228,15 +228,20 @@ async function start(install, { port = 8188, waitMs = 180000, onStage, logFile, 
     out = fs.openSync(logFile, 'a');
     fs.writeSync(out, `\n===== ${new Date().toISOString()} Inkwright starts ComfyUI in ${install.root} =====\n`);
   }
-  const p = spawn(install.python, ['main.py', '--listen', '127.0.0.1', '--port', String(port), '--disable-auto-launch'], { cwd: install.root, windowsHide: true, stdio: ['ignore', out, out] });
-  if (typeof out === 'number') fs.closeSync(out);   // the child keeps its own handle
+  const cannot = (/** @type {any} */ e) => appError('COMFY_START', `ComfyUI could not be started (${e.message}). Pick its folder again in Settings › Images.`);
+  let p;
+  try { p = spawn(install.python, ['main.py', '--listen', '127.0.0.1', '--port', String(port), '--disable-auto-launch'], { cwd: install.root, windowsHide: true, stdio: ['ignore', out, out] }); } catch (e) { throw cannot(e); }
+  finally { if (typeof out === 'number') fs.closeSync(out); }   // the child keeps its own handle
   const tail = () => { if (!logFile) return ''; try { const t = fs.readFileSync(logFile, 'utf8').trim().split(/\r?\n/).slice(-4).join(' / '); return t ? ` Its last words: ${t.slice(-400)}` : ''; } catch { return ''; } };
   live.add(p);
+  /** @type {Error | null} */ let failed = null;
+  p.on('error', e => { failed = e; live.delete(p); });   // e.g. the Python was moved or is damaged
   if (pidFile && p.pid) require('./orphan.cjs').record(pidFile, { pid: p.pid, python: install.python, root: install.root, port });
   p.on('close', () => { live.delete(p); if (pidFile) require('./orphan.cjs').forget(pidFile); });
   const base = `http://127.0.0.1:${port}`;
   const t = Date.now();
   while (Date.now() - t < waitMs) {
+    if (failed) throw cannot(failed);
     if (p.exitCode != null) throw appError('COMFY_START', `ComfyUI stopped while starting (exit code ${p.exitCode}).${tail() || ' Start it once by hand to see the error.'}`);
     onStage?.(`Starting ComfyUI (${Math.round((Date.now() - t) / 1000)} s)`);
     if ((await probe(base)).running) return base;
