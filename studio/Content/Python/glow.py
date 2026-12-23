@@ -8,6 +8,9 @@ Unreal's particle systems can't be built from Python.
 """
 import unreal
 
+import body_cut
+import ear_hide
+
 FOLDER = '/Game/Inkwright/Parts'
 PUSH_CM = 0.8  # how far the glow sits outside the skin
 STRENGTH = 2.2
@@ -79,7 +82,7 @@ def _lin(hexcol):
 
 def aura_material(hexcol):
     hexcol = (hexcol or '#ff6a10').lower()
-    path = f'{FOLDER}/M_Aura3_{hexcol.lstrip("#")}'  # 3: it moves; the name changes with the look
+    path = f'{FOLDER}/M_Aura4_{hexcol.lstrip("#")}'  # 4: it stops where the body is cut; the name changes with the look
     eal = unreal.EditorAssetLibrary
     if eal.does_asset_exist(path):
         return unreal.load_asset(path)
@@ -100,24 +103,39 @@ def aura_material(hexcol):
     moving = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -150, 100)
     mel.connect_material_expressions(mul, '', moving, 'A')
     mel.connect_material_expressions(_shader(mat, WANDER, place, 700), '', moving, 'B')
-    mel.connect_material_property(moving, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    # not where another creature's legs or head stand, and not round human ears that are hidden
+    _, _, off, rest = ear_hide.offset(mat, -1900, 1100)
+    vi = mel.create_material_expression(mat, unreal.MaterialExpressionVertexInterpolator, -900, 1000)
+    mel.connect_material_expressions(rest, '', vi, '')
+    there = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, 0, 100)
+    mel.connect_material_expressions(moving, '', there, 'A')
+    mel.connect_material_expressions(body_cut.keep(mat, vi, -700, 1000), '', there, 'B')
+    mel.connect_material_property(there, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     nrm = mel.create_material_expression(mat, unreal.MaterialExpressionVertexNormalWS, -600, 400)
     push = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -300, 400)
     push.set_editor_property('const_b', PUSH_CM)
     mel.connect_material_expressions(nrm, '', push, 'A')
-    mel.connect_material_property(push, '', unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    both = mel.create_material_expression(mat, unreal.MaterialExpressionAdd, -100, 400)
+    mel.connect_material_expressions(push, '', both, 'A')
+    mel.connect_material_expressions(off, '', both, 'B')
+    mel.connect_material_property(both, '', unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     mel.recompile_material(mat)
     eal.save_loaded_asset(mat)
     return mat
 
 
-def aura_on(comps, hexcol):
-    """Puts the aura over every mesh of the character (comps: name -> skeletal mesh component)."""
+def aura_on(comps, hexcol, below=None, side=100000.0, above=0.0, no_ears=False):
+    """Puts the aura over every mesh of the character (comps: name -> skeletal mesh component), but not where the body is
+    left out (body_cut.gone); `no_ears`: the human ears are hidden."""
     mat = aura_material(hexcol)
     done = 0
-    for comp in comps.values():
+    for name, comp in comps.items():
         if isinstance(comp, unreal.MeshComponent):
-            comp.set_overlay_material(mat)
+            mid = unreal.MaterialLibrary.create_dynamic_material_instance(comp, mat)
+            mid.set_vector_parameter_value('Gone', unreal.LinearColor(*body_cut.gone(name, below, side, above)))
+            for key, v in (ear_hide.where(comp) if no_ears and name == 'Face' else {}).items():
+                mid.set_vector_parameter_value(key, unreal.LinearColor(*v))
+            comp.set_overlay_material(mid)
             done += 1
     if not done:
         raise RuntimeError('no meshes to put the aura on')

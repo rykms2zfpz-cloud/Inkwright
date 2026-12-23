@@ -117,6 +117,37 @@ def _cut_parent(mid, master=_cut_master, mark=f'Cut_{VERSION}'):
     return parent
 
 
+NOTHING = (-100000.0, 100000.0, 100000.0, 0.0)  # 'Gone' for a whole body: below, side, above
+
+
+def keep(mat, pos, x, y):
+    """For materials drawn over the body (scales, aura, the view inside): 1 where the body is there, 0 where it was left
+    out, by the 'Gone' setting. They draw the whole mesh again, so without this a snake body has human legs too.
+    `pos`: the node with the pixel's place at rest."""
+    gone = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, x, y + 150)
+    gone.set_editor_property('parameter_name', 'Gone')
+    gone.set_editor_property('default_value', unreal.LinearColor(*NOTHING))
+    node = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, x + 400, y)
+    node.set_editor_property('code', 'return (P.z > G.x || abs(P.x) > G.y) && P.z < G.z ? 1.0 : 0.0;')
+    node.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    inputs = []
+    for name in 'PG':
+        ci = unreal.CustomInput()
+        ci.set_editor_property('input_name', name)
+        inputs.append(ci)
+    node.set_editor_property('inputs', inputs)
+    mel.connect_material_expressions(pos, '', node, 'P')
+    mel.connect_material_expressions(gone, 'RGBA', node, 'G')
+    return node
+
+
+def gone(name, below=None, side=100000.0, above=0.0):
+    """The 'Gone' setting for the Body or Face mesh: the body is left out below a height but not further out than `side`
+    (the hands), the head above one."""
+    low = below if name == 'Body' and below is not None else NOTHING[0]
+    return [float(low), float(side), float(above or NOTHING[2]), 0.0]
+
+
 def apply(body, cut_z, side=100000.0):
     """Leaves out the body below `cut_z` (cm, body at rest) and not further out than `side` (the hands). Returns the live material, or None when nothing is cut."""
     if cut_z is None:

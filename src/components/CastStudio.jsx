@@ -11,7 +11,7 @@ import { call, on } from '../api.js';
 export default function CastStudio({ id, notify }) {
   const [st, setSt] = useState(null);
   const [busy, setBusy] = useState('');
-  const [channels, setChannels] = useState(false);   // show the mana channels through the skin
+  const [show, setShow] = useState({});   // what glows through the skin: channels, organs, bones
   const [linked, setLinked] = useState(null);   // the character linked to Studio's Choices panel
   useEffect(() => on('studio', e => { if (e?.stopped) setLinked(null); }), []);
   const refresh = () => call('studio.status').then(setSt).catch(() => setSt(null));
@@ -33,7 +33,7 @@ export default function CastStudio({ id, notify }) {
     if (r?.files?.kept?.length) notify(`Studio got new files. ${r.files.kept.length === 1 ? 'One was' : `${r.files.kept.length} were`} different from the ones Inkwright put there; the old ${r.files.kept.length === 1 ? 'file is' : 'files are'} kept in ${r.files.backup}.`, 'warn');
     else if (r?.files?.updated?.length) notify('Studio got the newest files from Inkwright.');
   });
-  const send = () => act('studio.apply', 'Sending…', id, { channels }).then(r => {
+  const send = () => act('studio.apply', 'Sending…', id, show).then(r => {
     if (!r) return;
     setLinked(r.linked || null);
     const looks = ['skin', 'eyes'].filter(k => r.report?.applied?.includes(k));
@@ -58,7 +58,9 @@ export default function CastStudio({ id, notify }) {
       {!st.project && <button className="small" disabled={!!busy} onClick={() => act('studio.chooseProject', 'Picking…')}>Pick Studio folder…</button>}
       {st.project && !st.bridge && !st.started && <button className="small" disabled={!!busy} onClick={openStudio} title="Frees the graphics card (unloads the writer model), then opens Studio in its own window">Open Studio</button>}
       {st.bridge && <button className="small" disabled={!!busy || !id} onClick={send} title={id ? 'Shape this character in Studio from the sheet' : 'Save the sheet first'}>Show in Studio</button>}
-      {st.bridge && <label className="check small" title="The character's mana channels glow through a dark veil. Press Show in Studio after changing this"><input type="checkbox" checked={channels} disabled={!!busy} onChange={e => setChannels(e.target.checked)} /> Mana channels</label>}
+      {st.bridge && [['channels', 'Mana channels'], ['organs', 'Organs'], ['bones', 'Bones']].map(([k, label]) => (
+        <label key={k} className="check small" title="Shows through a dark veil over the body. Press Show in Studio after changing this"><input type="checkbox" checked={!!show[k]} disabled={!!busy} onChange={e => setShow({ ...show, [k]: e.target.checked })} /> {label}</label>
+      ))}
       {st.started && <button className="small" disabled={!!busy} onClick={() => act('studio.close', 'Closing…')}>Close Studio</button>}
       {st.bridge && linked && <span className="muted small" title="Choices you make in Studio's Choices panel are checked and saved here">Linked: choices in Studio save here</span>}
       {st.bridge && linked && <button className="small" disabled={!!busy} onClick={() => act('studio.unlink', 'Unlinking…').then(() => setLinked(null))}>Unlink</button>}

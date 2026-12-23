@@ -59,8 +59,14 @@ Every stat starts at **10** (a human). The race adds or takes away; a mix is ave
 
 **Stats at chapter** shows the numbers at that chapter. When the story set a number (the progression ledger, kept after each chapter), that number wins and the stat says *(story)*. **Now** shows the latest numbers. *Status window* shows the stats as a stat block for a chapter.
 
-## Mana channels in Studio
-Tick **Mana channels** next to **Show in Studio** and send the character again. The body gets a dark veil and its core, gates and channels glow through it. The layout comes from the **Anatomy** tab; without a choice there it comes from the character's power system, then from their race. Channels to a tail or wings only show when the character has them. While the channels show, scales, bark and an aura are hidden. Untick it and send again to get the normal look back.
+## Inside a character in Studio
+**Mana channels**, **Organs** and **Bones** can each be ticked, alone or together. The first time you show bones or organs, Studio needs Blender for about a minute to make them.
+
+Tick **Mana channels** next to **Show in Studio** and send the character again. The body gets a dark veil and its core, gates and channels glow through it. The layout comes from the **Anatomy** tab; without a choice there it comes from the character's power system, then from their race. Channels to a tail or wings only show when the character has them. 
+
+**Organs** shows a human's organs and those the race, an overlay or the sheet adds, such as a mana core, a beast core or a second heart. **Bones** shows a skeleton as thick or fine as the one on the Anatomy tab. Slimes and other bodies without bones have none.
+
+While the inside shows, scales, bark and an aura are hidden. Untick everything and send again to get the normal look back.
 
 ## Hair in Studio
 Hair in Inkwright Studio follows the words on the sheet. Write the colour in the look's Hair field (red, platinum blond, blue …) and the style there or in the look's description: "long wavy hair", "a braid", "a short bob", "bald", "stubble", "a long grey beard". Hair and beard have one colour. Without a style, women get long hair and men short hair. The first time you use a style, Unreal prepares it, and the hair can take a few minutes to appear.
