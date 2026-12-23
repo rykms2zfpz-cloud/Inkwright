@@ -219,7 +219,7 @@ function deepChecks(s, known, add) {
     if (missing.length) add('opp-missing', 'warning', `No antagonist planned for Arc ${missing.join(', ')}.`, 'antagonists');
   }
   for (const i of entries(s, 'interludes')) if (i.fields?.pov && !knows(i.fields.pov)) add(`int-pov-${i.name}`, 'error', `Interlude “${i.name}”: POV “${i.fields.pov}” isn't in the cast.`, `interludes:${i.name}`);
-  for (const r of entries(s, 'relationships')) for (const p of r.name.split(/[&+/,]/).map((/** @type {string} */ x) => x.trim()).filter(Boolean)) if (!knows(/** @type {string} */ (p))) add(`rel-${r.name}-${p}`, 'warning', `Relationship “${r.name}”: “${p}” isn't in the cast.`, `relationships:${r.name}`);
+  for (const r of entries(s, 'relationships')) for (const p of (/[&+/]/.test(r.name) ? r.name.split(/[&+/,]/) : []).map((/** @type {string} */ x) => x.trim()).filter(Boolean)) if (!knows(/** @type {string} */ (p))) add(`rel-${r.name}-${p}`, 'warning', `Relationship “${r.name}”: “${p}” isn't in the cast.`, `relationships:${r.name}`);
   if (planned > 0 && arcs > planned) add('arc-count', 'warning', `${arcs} arcs are planned but the scale says ${planned}. Update one of them.`, 'plan.arcCount');
   for (const t of entries(s, 'threads')) { const b = beyond(t.fields?.payoff || ''); if (b) add(`payoff-beyond-${t.name}`, 'error', `Setup “${t.name}” pays off in Arc ${b}, outside the plan.`, `threads:${t.name}`); }
 }

@@ -1,7 +1,7 @@
 // Story cards (ADR 112): pure helpers for the renderer. What is kept lives in the Blueprint as `cards`; every function
 // returns a new Blueprint and never changes the one it gets.
 
-/** @typedef {{ id?: string, title: string, text?: string, tags?: string[] }} Card */
+/** @typedef {{ id?: string, title: string, text?: string, tags?: string[], auto?: boolean }} Card */
 
 /** The kept cards of a question. @param {any} bp @param {string} deck @returns {Card[]} */
 export const keptOf = (bp, deck) => (bp.cards || []).find((/** @type {any} */ p) => p.deck === deck)?.items || [];
@@ -12,15 +12,15 @@ export const isKept = (/** @type {any} */ bp, /** @type {string} */ deck, /** @t
 /** @param {any} bp @param {string} deck @param {Card[]} items */
 export function setKept(bp, deck, items) {
   const rest = (bp.cards || []).filter((/** @type {any} */ p) => p.deck !== deck);
-  return { ...bp, cards: items.length ? [...rest, { deck, items: items.map(({ id, title, text = '' }) => ({ ...(id ? { id } : {}), title, text })) }] : rest };
+  return { ...bp, cards: items.length ? [...rest, { deck, items: items.map(({ id, title, text = '', auto }) => ({ ...(id ? { id } : {}), title, text, ...(auto ? { auto } : {}) })) }] : rest };
 }
 
-/** Keeps a card or takes it out. A question with one answer swaps it; a full question stays as it is. @param {any} bp @param {any} deck @param {Card} card */
+/** Keeps a card or takes it out. A question with one answer swaps it; the others take as many as the author likes. @param {any} bp @param {any} deck @param {Card} card */
 export function toggleCard(bp, deck, card) {
   const now = keptOf(bp, deck.id);
   if (now.some(x => same(x, card))) return setKept(bp, deck.id, now.filter(x => !same(x, card)));
   if (deck.max === 1) return setKept(bp, deck.id, [card]);
-  return now.length >= deck.max ? bp : setKept(bp, deck.id, [...now, card]);
+  return setKept(bp, deck.id, [...now, card]);
 }
 
 /** A small random generator, so a hand stays the same until the author asks for a new one. @param {string} seed */

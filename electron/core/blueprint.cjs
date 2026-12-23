@@ -84,7 +84,7 @@ function updated(bp, lib) {
 
 /** What the renderer needs from the library: the cards and steps (rules stay in main; check() runs them). @param {any} lib */
 function library(lib) {
-  return { hash: lib.hash, items: lib.items, steps: lib.steps, acts: storyCards.load() };
+  return { hash: lib.hash, items: lib.items, steps: lib.steps, acts: storyCards.load(), parts: require('./storyLibrary.cjs').load() };
 }
 
 // ---------- what the Blueprint gives the planner (PR A11; Part A §5) ----------
@@ -105,6 +105,8 @@ const TOPIC_KINDS = /** @type {Record<string, string[]>} */ ({
 });
 /** The acts of the story cards → the catalog topics they matter to. */
 const ACT_TOPICS = /** @type {Record<string, string[]>} */ ({
+  power: ['power', 'world'], system: ['world', 'power', 'format'], universe: ['world', 'places', 'scale'], peoples: ['world', 'places', 'history'], love: ['bonds', 'arc', 'fates'], other: ['core', 'world'], casebook: ['arc', 'chapters'], cosy: ['core', 'chapters'],
+  plan: ['spine', 'endgame', 'fates'], craft: ['voice', 'craft', 'format'],
   promise: ['spark', 'core', 'chapters'], hero: ['core', 'cast', 'bonds', 'arc'], world: ['world', 'history', 'power', 'places'], against: ['opposition', 'cast', 'bonds', 'places', 'mysteries', 'endgame'],
   road: ['spine', 'arc', 'fates', 'endgame'], voice: ['voice', 'craft'],
 });
@@ -143,6 +145,54 @@ function fill(text, values, item) {
   });
 }
 
+const low = (/** @type {string} */ t) => t.charAt(0).toLowerCase() + t.slice(1).replace(/\.$/, '');
+const some = (/** @type {Record<string, string | undefined>} */ o) => /** @type {Record<string, string>} */ (Object.fromEntries(Object.entries(o).filter(([, v]) => v)));
+/** Ideas as text: "Title. Text Title. Text". @param {any[] | undefined} items */
+const told = items => (items || []).map(c => `${c.title}${/[.?!…"”]$/.test(c.title) ? '' : '.'}${c.text ? ` ${c.text}` : ''}`).join(' ');
+
+/** What the author said about an arc, in the fields of the arc list (ADR 122). @param {any} a @param {string} summary the card's own line */
+function arcFields(a, summary) {
+  const p = a.parts || {}, events = (p.events || []).map((/** @type {any} */ c, /** @type {number} */ i) => `${i + 1}. ${told([c])}`).join(' ');
+  return some({ question: told(p.questions), goal: [a.note || summary, events && `What happens: ${events}`].filter(Boolean).join(' '), antagonist: told(p.foes), newworld: told(p.places), relationships: told(p.bonds), progression: told(p.gains), climax: told(p.climaxes), hook: told(p.hooks) });
+}
+
+/** The people around the hero: the important ones as main characters, the others as supporting cast. @param {any} bp @returns {{ characters: any[], cast: any[] }} */
+function company(bp) {
+  /** @type {{ characters: any[], cast: any[] }} */ const out = { characters: [], cast: [] };
+  const side = { ally: 'On the hero’s side.', foe: 'Against the hero.', other: '' };
+  for (const m of bp.company || []) {
+    const p = m.parts || {}, t = (/** @type {string} */ k) => told(p[k]), role = [t('role') || `${m.role}.`, side[/** @type {'ally'} */ (m.side)] || ''].filter(Boolean).join(' ');
+    if (m.important) out.characters.push({ name: m.name, fields: some({ role, age: (p.age || []).map((/** @type {any} */ c) => c.title).join(', '), look: t('look'), want: t('want'), personality: t('way'), voice: t('voice'), power: t('skill'), relationships: t('tie'), arc: t('path'), secrets: t('secret') }) });
+    else out.cast.push({ name: m.name, fields: some({ role: [role, p.want?.length ? `Wants: ${low(t('want'))}.` : '', p.tie?.length ? `Tie to the hero: ${low(t('tie'))}.` : '', p.secret?.length ? `Secret: ${low(t('secret'))}.` : '', p.skill?.length ? `Good at: ${low(t('skill'))}.` : ''].filter(Boolean).join(' '), look: [t('look'), t('way')].filter(Boolean).join(' '), voice: t('voice'), status: (p.age || []).map((/** @type {any} */ c) => c.title).join(', ') }) });
+  }
+  return out;
+}
+
+/**
+ * Ties the parts together (ADR 122): who matters in which arc, how the hero stands with them, who presses in each arc, and
+ * in which arc a step of the ladder is reached. Only where the author filled the arcs or the cast. @param {any} bp @param {Record<string, any[]>} lists
+ */
+function weave(bp, lists) {
+  const arcs = lists.arcs || [], main = (bp.company || []).filter((/** @type {any} */ m) => m.important), told1 = bp.arcs.some((/** @type {any} */ a) => a.parts);
+  const hero = (lists.characters || []).find(c => /^Protagonist/.test(c.fields?.role || ''))?.name;
+  main.forEach((/** @type {any} */ m, /** @type {number} */ i) => {
+    const p = m.parts || {};
+    if (hero && hero !== m.name && p.tie?.length) (lists.relationships ||= []).push({ name: `${hero} & ${m.name}`, fields: some({ start: told(p.tie), end: told(p.path) }) });
+    if (!arcs.length) return;
+    // everybody important gets an arc of their own, spread over the story
+    const f = arcs[Math.floor((i * arcs.length) / main.length)].fields;
+    f.relationships = [f.relationships, `Important here: ${m.name}.`].filter(Boolean).join(' ');
+  });
+  if (!told1) return;
+  const seen = new Set();
+  bp.arcs.forEach((/** @type {any} */ a, /** @type {number} */ i) => { for (const f of a.parts?.foes || []) {
+    if (seen.has(f.title)) continue;
+    seen.add(f.title);
+    (lists.antagonists ||= []).push({ name: f.title, fields: some({ arc: `Arc ${i + 1}`, method: f.text }) });
+  } });
+  (lists.tiers || []).forEach((t, i, all) => { t.fields.arcs ||= `Arc ${all.length < 2 ? 1 : 1 + Math.round((i * (arcs.length - 1)) / (all.length - 1))}`; });
+}
+
 const stepValue = (/** @type {any} */ bp, /** @type {string} */ step, /** @type {string} */ key) => (bp.picks || []).find((/** @type {any} */ p) => p.step === step)?.items?.[0]?.values?.find((/** @type {any} */ kv) => kv.key === key)?.value || '';
 
 /**
@@ -174,7 +224,7 @@ function seeds(bp, lib) {
     const cap = { hard: 'hard caps: a wall until a breakthrough', soft: 'soft caps: slower and slower', open: 'no fixed ceiling' }[/** @type {'hard'} */ (l.cap)] || l.cap;
     put('world.progression', `${name(l.fromTemplate?.id) || 'Custom ladder'}: ${tiers} (${cap})${l.costs ? `. Advancing costs: ${l.costs}` : ''}`);
     put('plan.powerScale', tiers);
-    lists.tiers = l.tiers.map((/** @type {any} */ t) => ({ name: t.name, fields: t.feat ? { abilities: t.feat } : {} }));
+    lists.tiers = l.tiers.map((/** @type {any} */ t) => ({ name: t.name, fields: some({ abilities: [t.feat, t.sign && `Others notice: ${low(t.sign)}.`, t.sub?.length ? `Smaller steps: ${t.sub.join(', ')}.` : ''].filter(Boolean).join(' '), limit: t.cost ? `Takes: ${low(t.cost)}.` : '', others: t.share }) }));
     lists.rules = [{ name: 'Power caps', fields: { rule: `Between tiers: ${cap}.`, cost: l.costs || '' } }];
   }
   const u = bp.universe;
@@ -188,7 +238,7 @@ function seeds(bp, lib) {
   }
   if (bp.arcs?.length) {
     put('plan.arcCount', String(bp.arcs.length));
-    lists.arcs = bp.arcs.map((/** @type {any} */ a, /** @type {number} */ i) => ({ name: a.name, fields: { span: `Arc ${i + 1}, about ${fmtWords(a.words)} words`, goal: a.note || lib.byId.get(a.fromTemplate?.id)?.summary || '' } }));
+    lists.arcs = bp.arcs.map((/** @type {any} */ a, /** @type {number} */ i) => ({ name: a.name, fields: { span: `Arc ${i + 1}, about ${fmtWords(a.words)} words`, ...arcFields(a, lib.byId.get(a.fromTemplate?.id)?.summary || '') } }));
   }
   if (sys?.fromTemplate && (sys.values?.find((/** @type {any} */ kv) => kv.key === 'crunch')?.value || lib.byId.get(sys.fromTemplate.id)?.crunch) === 'crunchy') {
     lists.tracked = [{ name: 'Status screen', fields: { who: 'The protagonist', meaning: 'Level, stats and skills, shown when they change' } }];
@@ -197,6 +247,9 @@ function seeds(bp, lib) {
   const c = storyCards.seeds(bp);
   for (const [k, v] of Object.entries(c.values)) { if (values[k]) values[k] = `${values[k]} ${v}`; else put(k, v); }
   for (const [k, es] of Object.entries(c.lists)) lists[k] = [...(lists[k] || []), ...es.filter(e => !lists[k]?.some(x => x.name === e.name))];
+  const people = company(bp);
+  for (const k of /** @type {('characters' | 'cast')[]} */ (['characters', 'cast'])) if (people[k].length) lists[k] = [...(lists[k] || []), ...people[k].filter(e => !lists[k]?.some(x => x.name === e.name))];
+  weave(bp, lists);
   // the chosen cards' own seeds fill what is still empty
   for (const { item, values: v } of chosenItems(bp, lib)) for (const s of item.seeds || []) put(s.field, fill(s.text, v, item));
   for (const k of Object.keys(lists)) if (!catalog.list(k)) delete lists[k];

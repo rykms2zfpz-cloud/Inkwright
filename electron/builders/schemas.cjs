@@ -735,7 +735,8 @@ const itemBase = {
   slots: z.array(Slot).default([]),
   ai: Ai,
 };
-const Tier = z.strictObject({ name: Text, sub: z.array(z.string()).default([]), feat: z.string().optional() });
+// feat: what this step can do; sign: how others notice it; share: how many get here; cost: what it takes (ADR 122)
+const Tier = z.strictObject({ name: Text, sub: z.array(z.string()).default([]), feat: z.string().optional(), sign: z.string().optional(), share: z.string().optional(), cost: z.string().optional() });
 const Beat = z.strictObject({ id: SetupId, name: Text, purpose: z.string(), at: z.number().min(0).max(1), optional: z.boolean().default(false) });
 const Placement = z.strictObject({ from: z.number().min(0).max(1), to: z.number().min(0).max(1), typical: z.number().min(0).max(1) });
 
@@ -775,7 +776,9 @@ const Cond = z.lazy(() => z.union([
 const StoryStep = z.strictObject({
   id: SetupId, order: z.number().int(), title: Text, intro: z.string().max(300),     // intro = the scripted line
   question: z.string(), pick: z.array(z.enum(STORY_ITEM_KINDS)),
-  multi: z.boolean().default(false), max: z.number().int().positive().optional(),
+  multi: z.boolean().default(false),
+  group: z.string().default(''),           // the heading in the list of steps
+  decks: z.array(z.string()).default([]),  // questions of resources/story-cards/ shown on this step (ADR 122)
   showIf: Cond.optional(), optional: z.boolean().default(false),
   slots: z.array(Slot).default([]),        // step-level choices with no card (heat, crossover type …); a key with a dot writes that Blueprint field
   nextLabel: Text,                                                                   // "Continue to Universe"
@@ -799,25 +802,32 @@ const StoryRulesFile = z.strictObject({ kind: z.literal('rule'), libraryVersion:
 // The author's Blueprint (.margin/inkwright/blueprint.json): loose, so keys a newer Inkwright wrote survive.
 const Ref = z.strictObject({ id: SetupId, version: z.number().int() });
 const Pick = z.looseObject({ fromTemplate: Ref.nullable(), values: z.array(KV).default([]), mode: z.enum(['chosen', 'brainstorm']).default('chosen') });
+/** One idea the author keeps. `auto`: the wizard suggested it and the author has not touched it yet. */
+const Idea = z.looseObject({ id: z.string().optional(), title: z.string().min(1).max(300), text: z.string().max(2000).default(''), auto: z.boolean().optional() });
+/** A person of the cast: a role from the library and one idea per question. */
+const Member = z.looseObject({ uid: z.string(), role: z.string().default(''), name: z.string().min(1).max(120), side: z.enum(['ally', 'foe', 'other']).default('ally'), important: z.boolean().default(false), auto: z.boolean().optional(), parts: z.record(z.string(), z.array(Idea)).default({}) });
 const Blueprint = z.looseObject({
   schemaVersion: z.literal(SCHEMA_VERSION), libraryHash: z.string(),
   status: z.enum(['draft', 'applied']), step: z.string(), updatedAt: z.string(),
-  genres: z.array(z.looseObject({ fromTemplate: Ref, role: z.enum(['primary', 'secondary']) })).max(3).default([]),
+  genres: z.array(z.looseObject({ fromTemplate: Ref, role: z.enum(['primary', 'secondary']) })).default([]),
   picks: z.array(z.looseObject({ step: z.string(), items: z.array(Pick) })).default([]),
+  suggested: z.array(z.string()).default([]),    // steps the wizard has filled with suggestions once; it never fills them again by itself (ADR 122)
   ladder: z.looseObject({ fromTemplate: Ref.nullable(), tiers: z.array(Tier), cap: z.string(), costs: z.string().default('') }).nullable().default(null),
   structure: Ref.nullable().default(null),
-  arcs: z.array(z.looseObject({ uid: z.string(), fromTemplate: Ref.nullable(), name: z.string(), words: z.number().int().positive(), note: z.string().default('') })).default([]),
+  arcs: z.array(z.looseObject({ uid: z.string(), fromTemplate: Ref.nullable(), name: z.string(), words: z.number().int().positive(), note: z.string().default(''),
+    parts: z.record(z.string(), z.array(Idea)).optional() })).default([]),     // where it happens, what happens, who presses, how it ends … (ADR 122)
   universe: z.looseObject({ fromTemplate: Ref.nullable(), worlds: z.number().int(), regions: z.number().int(), floors: z.number().int().default(0), note: z.string().default('') }).nullable().default(null),
   length: z.looseObject({ words: z.number().int().positive(), chapterWords: z.number().int().positive(), volumes: z.number().int().positive(), perWeek: z.number().optional() }),
   pov: z.number().int().min(1).default(1),
   cast: z.looseObject({ ages: z.enum(['adult', 'teen', 'mixed']).default('adult'), recurring: z.number().int().optional() }).default({ ages: 'adult' }),
+  company: z.array(Member).default([]),        // the people around the hero (ADR 122)
   romance: z.looseObject({ heat: z.number().int().min(0).max(5).default(0), promise: z.string().default('none') }).default({ heat: 0, promise: 'none' }),
   endingTone: z.string().default('bittersweet'),
   endingBy: z.enum(['genre', 'author', 'open']).optional(),     // who decided the ending tone; missing = nobody did (before 1.8)
   people: z.array(Pick).default([]),
   tropes: z.array(z.looseObject({ fromTemplate: Ref, stance: z.enum(['want', 'avoid']) })).default([]),
   // story cards (ADR 112): what the author kept, question by question; the text is copied, so new decks change no story
-  cards: z.array(z.looseObject({ deck: z.string(), items: z.array(z.looseObject({ id: z.string().optional(), title: z.string().min(1).max(200), text: z.string().max(2000).default('') })).max(12) })).default([]),
+  cards: z.array(z.looseObject({ deck: z.string(), items: z.array(Idea).max(100) })).default([]),
   unresolved: z.array(z.string()).default([]),
   dismissed: z.array(SetupId).default([]),
   spark: z.string().default(''),

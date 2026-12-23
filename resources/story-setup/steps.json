@@ -1,6 +1,6 @@
 {
   "kind": "step",
-  "libraryVersion": 1,
+  "libraryVersion": 2,
   "items": [
     {
       "id": "step.start",
@@ -15,19 +15,37 @@
       "id": "step.genre",
       "order": 1,
       "title": "Genre and size",
-      "intro": "Pick one main genre and up to two more. The first one you pick is the main genre.",
+      "intro": "Pick as many genres as you like. The first one is the main genre.",
       "question": "What kind of story is it, and how big is it?",
       "pick": [
         "genre",
         "length"
       ],
       "nextLabel": "Continue",
-      "multi": true,
-      "max": 3
+      "multi": true
+    },
+    {
+      "id": "step.promise",
+      "order": 2,
+      "title": "The promise",
+      "intro": "What readers get from this story, and what starts it.",
+      "question": "What does this story promise?",
+      "pick": [],
+      "nextLabel": "Continue",
+      "optional": true,
+      "decks": [
+        "feel",
+        "opening",
+        "question",
+        "themes",
+        "tone",
+        "reader",
+        "limits"
+      ]
     },
     {
       "id": "step.system",
-      "order": 2,
+      "order": 3,
       "title": "Your System",
       "intro": "LitRPG lives or dies by its System. Choose how it works and how visible the numbers are.",
       "question": "What kind of System does your world have?",
@@ -43,11 +61,18 @@
           "gamelit",
           "system"
         ]
-      }
+      },
+      "decks": [
+        "sys-voice",
+        "sys-shows",
+        "sys-catch",
+        "sys-from"
+      ],
+      "group": "Power"
     },
     {
       "id": "step.crossover",
-      "order": 3,
+      "order": 4,
       "title": "How the hero arrives",
       "intro": "Portal, rebirth or second chance: this decides what your hero knows that others don't.",
       "question": "How does the hero get here?",
@@ -108,11 +133,17 @@
           ],
           "aiFill": true
         }
-      ]
+      ],
+      "decks": [
+        "iso-how",
+        "iso-brought",
+        "iso-back"
+      ],
+      "group": "Power"
     },
     {
       "id": "step.realms",
-      "order": 4,
+      "order": 5,
       "title": "Realms and sects",
       "intro": "Cultivation stories climb through realms. Choose the flavour and who the hero belongs to.",
       "question": "What kind of cultivation story is it?",
@@ -162,11 +193,212 @@
           ],
           "aiFill": false
         }
-      ]
+      ],
+      "group": "Power"
+    },
+    {
+      "id": "step.magic",
+      "order": 6,
+      "title": "Power and magic",
+      "intro": "No ladder needed: only where power comes from and what it costs.",
+      "question": "How does power work here?",
+      "pick": [],
+      "nextLabel": "Continue",
+      "optional": true,
+      "decks": [
+        "world-power",
+        "world-cost",
+        "pow-fail",
+        "pow-price"
+      ],
+      "showIf": {
+        "not": {
+          "fact": "tags",
+          "op": "containsAny",
+          "value": [
+            "progression",
+            "litrpg",
+            "cultivation",
+            "system"
+          ]
+        }
+      },
+      "group": "Power"
+    },
+    {
+      "id": "step.ladder",
+      "order": 7,
+      "title": "Power ladder",
+      "intro": "Growth needs steps readers can see. Here is a ladder that fits. Change its names, its height and what each step can do.",
+      "question": "How does power grow in this story?",
+      "pick": [
+        "ladder"
+      ],
+      "nextLabel": "Continue to Structure and arcs",
+      "showIf": {
+        "fact": "tags",
+        "op": "containsAny",
+        "value": [
+          "progression",
+          "litrpg",
+          "cultivation",
+          "system"
+        ]
+      },
+      "decks": [
+        "pow-fuel",
+        "pow-gain",
+        "pow-wall",
+        "pow-paths",
+        "world-cost",
+        "pow-fail",
+        "pow-price",
+        "pow-cheat",
+        "pow-top"
+      ],
+      "group": "Power"
+    },
+    {
+      "id": "step.universe",
+      "order": 8,
+      "title": "Universe",
+      "intro": "Long stories need room to grow: new regions, realms or worlds.",
+      "question": "How big is the world, and how is it built?",
+      "pick": [
+        "universe"
+      ],
+      "nextLabel": "Continue to Characters and tropes",
+      "decks": [
+        "uni-shape",
+        "uni-regions",
+        "uni-travel",
+        "uni-danger",
+        "uni-riches",
+        "uni-edge",
+        "uni-time"
+      ],
+      "group": "World"
+    },
+    {
+      "id": "step.world",
+      "order": 9,
+      "title": "World and rules",
+      "intro": "Laws, money, food, faith: the small things that make a place real.",
+      "question": "What is it like to live here?",
+      "pick": [],
+      "nextLabel": "Continue",
+      "optional": true,
+      "decks": [
+        "wr-peoples",
+        "world-society",
+        "world-daily",
+        "wr-tech",
+        "wr-money",
+        "wr-law",
+        "wr-taboo",
+        "world-gods",
+        "wr-faith",
+        "wr-food",
+        "wr-feast",
+        "wr-beasts",
+        "wr-school",
+        "world-names"
+      ],
+      "group": "World"
+    },
+    {
+      "id": "step.places",
+      "order": 10,
+      "title": "Places, groups and history",
+      "intro": "Where the story opens, who pulls the strings, and what happened long ago.",
+      "question": "Who and what was here before the hero?",
+      "pick": [],
+      "nextLabel": "Continue",
+      "optional": true,
+      "decks": [
+        "world-place",
+        "world-factions",
+        "world-past",
+        "wr-war"
+      ],
+      "group": "World"
+    },
+    {
+      "id": "step.people",
+      "order": 11,
+      "title": "Types and tropes",
+      "intro": "The kind of hero and villain, themes, and tropes you want or want to avoid. Take as many as you like.",
+      "question": "Who carries the story, and what should it play with?",
+      "pick": [
+        "protagonist",
+        "antagonist",
+        "theme",
+        "trope"
+      ],
+      "nextLabel": "Continue to Length and pacing",
+      "multi": true,
+      "optional": true,
+      "group": "People"
+    },
+    {
+      "id": "step.hero",
+      "order": 12,
+      "title": "Your hero",
+      "intro": "Everything the plan needs to know about the hero. Change whatever does not fit.",
+      "question": "Who is your hero?",
+      "pick": [],
+      "nextLabel": "Continue",
+      "optional": true,
+      "decks": [
+        "hero-name",
+        "hero-start",
+        "hero-look",
+        "hero-want",
+        "hero-wound",
+        "hero-need",
+        "hero-edge",
+        "hero-flaw",
+        "hero-voice",
+        "hero-never",
+        "hero-arc"
+      ],
+      "group": "People"
+    },
+    {
+      "id": "step.foe",
+      "order": 13,
+      "title": "The opponent",
+      "intro": "A good opponent wants something, too.",
+      "question": "Who stands in the way?",
+      "pick": [],
+      "nextLabel": "Continue",
+      "optional": true,
+      "decks": [
+        "foe-name",
+        "foe-who",
+        "foe-goal",
+        "foe-method",
+        "foe-link"
+      ],
+      "group": "People"
+    },
+    {
+      "id": "step.cast",
+      "order": 14,
+      "title": "The cast",
+      "intro": "The people around the hero: who might fit, what they want and what they hide.",
+      "question": "Who walks beside the hero, and who does not?",
+      "pick": [],
+      "nextLabel": "Continue",
+      "optional": true,
+      "decks": [
+        "bonds"
+      ],
+      "group": "People"
     },
     {
       "id": "step.romance",
-      "order": 5,
+      "order": 15,
       "title": "Romance",
       "intro": "Readers choose romance by its heat and its promise. Set both now so the plan keeps them.",
       "question": "How hot is the romance, and what does the ending promise?",
@@ -260,11 +492,17 @@
           ],
           "aiFill": true
         }
-      ]
+      ],
+      "decks": [
+        "love-kind",
+        "love-wall",
+        "love-scenes"
+      ],
+      "group": "People"
     },
     {
       "id": "step.case",
-      "order": 6,
+      "order": 16,
       "title": "Cases and cost",
       "intro": "Mystery and horror run on cases and on what investigating costs the hero.",
       "question": "How do cases work, and what do they cost?",
@@ -309,11 +547,17 @@
           ],
           "aiFill": false
         }
-      ]
+      ],
+      "decks": [
+        "case-kind",
+        "case-method",
+        "case-end"
+      ],
+      "group": "People"
     },
     {
       "id": "step.stakes",
-      "order": 7,
+      "order": 17,
       "title": "Stakes ceiling",
       "intro": "Cozy stories promise that the stakes stay small. Decide how small.",
       "question": "How high can the stakes go?",
@@ -355,83 +599,125 @@
           ],
           "aiFill": false
         }
-      ]
+      ],
+      "decks": [
+        "cosy-stake",
+        "cosy-day",
+        "cosy-trouble"
+      ],
+      "group": "People"
     },
     {
-      "id": "step.ladder",
-      "order": 8,
-      "title": "Power ladder",
-      "intro": "Growth needs a ladder readers can see. Pick a shape, then rename the tiers.",
-      "question": "How does power grow in this story?",
+      "id": "step.length",
+      "order": 18,
+      "title": "Length",
+      "intro": "Fine-tune the length. The suggestions below follow from it.",
+      "question": "How long, in what chapters and volumes?",
       "pick": [
-        "ladder"
+        "length"
       ],
-      "nextLabel": "Continue to Structure and arcs",
-      "showIf": {
-        "fact": "tags",
-        "op": "containsAny",
-        "value": [
-          "progression",
-          "litrpg",
-          "cultivation",
-          "system"
-        ]
-      }
+      "nextLabel": "Continue to Story cards",
+      "group": "Plot"
     },
     {
       "id": "step.arcs",
-      "order": 9,
-      "title": "Structure and arcs",
-      "intro": "Put the big arcs in order. The bar shows whether they add up to your target length.",
+      "order": 19,
+      "title": "Arcs",
+      "intro": "The big parts of the story, in order. Open an arc to see where it happens, what happens in it and how it ends.",
       "question": "Which arcs, in which order?",
       "pick": [
         "structure",
         "arc"
       ],
       "nextLabel": "Continue to Universe",
-      "multi": true
-    },
-    {
-      "id": "step.universe",
-      "order": 10,
-      "title": "Universe",
-      "intro": "Long stories need room to grow: new regions, realms or worlds.",
-      "question": "How big is the world, and how is it built?",
-      "pick": [
-        "universe"
-      ],
-      "nextLabel": "Continue to Characters and tropes"
-    },
-    {
-      "id": "step.people",
-      "order": 11,
-      "title": "Characters and tropes",
-      "intro": "Optional: the kind of hero and villain, themes, and tropes you want or want to avoid.",
-      "question": "Who carries the story, and what should it play with?",
-      "pick": [
-        "protagonist",
-        "antagonist",
-        "theme",
-        "trope"
-      ],
-      "nextLabel": "Continue to Length and pacing",
       "multi": true,
-      "optional": true
+      "group": "Plot"
     },
     {
-      "id": "step.length",
-      "order": 12,
-      "title": "Length and pacing",
-      "intro": "Fine-tune the length. The suggestions below follow from it.",
-      "question": "How long, in what chapters and volumes?",
-      "pick": [
-        "length"
+      "id": "step.road",
+      "order": 20,
+      "title": "Turns and ending",
+      "intro": "The moments readers will remember, and how it all ends.",
+      "question": "What will readers talk about?",
+      "pick": [],
+      "nextLabel": "Continue",
+      "optional": true,
+      "decks": [
+        "turns",
+        "seeds",
+        "escalation",
+        "secrets",
+        "fates",
+        "dark",
+        "finale",
+        "ending",
+        "last"
       ],
-      "nextLabel": "Continue to Story cards"
+      "group": "Plot"
+    },
+    {
+      "id": "step.plan",
+      "order": 21,
+      "title": "Plan rules",
+      "intro": "What must stay as it is while you write, and what may move.",
+      "question": "What is fixed, and what may change?",
+      "pick": [],
+      "nextLabel": "Continue",
+      "optional": true,
+      "decks": [
+        "plan-fixed",
+        "plan-flex",
+        "plan-close",
+        "plan-side",
+        "plan-track"
+      ],
+      "group": "Plot"
+    },
+    {
+      "id": "step.voice",
+      "order": 22,
+      "title": "Voice",
+      "intro": "How the story sounds, scene by scene.",
+      "question": "How should it sound?",
+      "pick": [],
+      "nextLabel": "Continue",
+      "optional": true,
+      "decks": [
+        "pov",
+        "sound",
+        "humour",
+        "notices",
+        "feelings",
+        "pace",
+        "fights",
+        "talk",
+        "worldtalk",
+        "craft-look",
+        "craft-format",
+        "craft-ban"
+      ],
+      "group": "On the page"
+    },
+    {
+      "id": "step.release",
+      "order": 23,
+      "title": "Publishing",
+      "intro": "Where people read it and how often a chapter comes out.",
+      "question": "How will people read it?",
+      "pick": [],
+      "nextLabel": "Continue",
+      "optional": true,
+      "decks": [
+        "where",
+        "rhythm",
+        "craft-notes",
+        "craft-ahead"
+      ],
+      "group": "On the page"
     },
     {
       "id": "step.cards",
-      "order": 13,
+      "order": 24,
       "title": "Story cards",
       "intro": "Pick the cards you like, or write your own. Every question can wait.",
       "question": "What is your story about?",
@@ -442,7 +728,7 @@
     },
     {
       "id": "step.review",
-      "order": 14,
+      "order": 25,
       "title": "Review",
       "intro": "Here is everything you chose, the warnings, and what the AI will see.",
       "question": "Ready to start planning?",

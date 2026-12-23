@@ -1,0 +1,89 @@
+{
+ "id": "system",
+ "title": "How the System behaves",
+ "intro": "The voice, the rules, and what it wants.",
+ "more": true,
+ "decks": [
+  {
+   "id": "sys-voice",
+   "question": "How does the System speak?",
+   "to": "world.system",
+   "max": 2,
+   "cards": [
+    "Dry and exact | Nouns, numbers, no comfort. | litrpg",
+    "Like a tired clerk | \"Form received. Do not die in the waiting area.\" | cozy urban",
+    "Like a game that loves you | Confetti at level two. It never gets better than that. | gamelit vr cozy",
+    "Old and formal | It says \"thou\" and means it. | fantasy epic cultivation",
+    "Sarcastic | It has seen a lot of heroes. | apocalypse antihero",
+    "Only in pictures | Signs, colours and one small bell. | fantasy occult",
+    "In the voice of someone they lost | | dark horror",
+    "In the hero's own handwriting | | mystery occult",
+    "As advertising | Two free skips a day, with sponsor. | cyberpunk vr gacha",
+    "It gets warmer with time | The first joke comes at level thirty. | cozy",
+    "It never says why | | mystery dark",
+    "Badly translated | \"Congratulation of kill.\" | isekai gamelit"
+   ]
+  },
+  {
+   "id": "sys-shows",
+   "question": "What does it show?",
+   "to": "world.system",
+   "max": 5,
+   "cards": [
+    "Level and experience | | litrpg gamelit",
+    "Five core stats | | litrpg",
+    "Skills with their own levels | | litrpg progression",
+    "A class, with a choice every ten levels | | litrpg",
+    "Titles that really do something | | litrpg",
+    "Quests with a clock | | system tower",
+    "Inventory | Forty slots, and one that is always warm. | gamelit vr",
+    "Item descriptions with a story in them | | litrpg crafting",
+    "Health as a colour, not a number | | dark cozy",
+    "Friendship as a number, which is a terrible idea | | romance vr",
+    "A map that fills in as they walk | | dungeon gamelit",
+    "The names of everything, and nothing else | | mystery",
+    "Achievements for embarrassing things | | cozy gamelit",
+    "A shop that opens at midnight | | shop gacha",
+    "Only the hero's own page | Other people's stay closed. | litrpg"
+   ]
+  },
+  {
+   "id": "sys-from",
+   "question": "Who made it, and what for?",
+   "to": "mysteries",
+   "max": 1,
+   "cards": [
+    "A dead people's school | Who built the System? A vanished people, as a school for whoever came next; nobody has graduated yet. | mystery epic",
+    "A harvest | Who built the System? Something that lives on strength, and has patience; every rank is a rung towards its mouth. | dark horror",
+    "A lifeboat | Who built the System? Survivors of the last end of the world, so the next one could be fought. | apocalypse epic",
+    "A bet | Who built the System? Two bored gods, over a wager; the hero is the last piece in play. | epic tower",
+    "A prison | Who built the System? The jailers: the levels are locks, and something below is waiting for the last one. | mystery dungeon grimdark",
+    "A game that kept running | Who built the System? A studio that closed years ago; the servers never heard about it. | vr gamelit cyberpunk",
+    "The world itself | Who built the System? Nobody: it is how the planet talks to people who would not listen. | cozy fantasy",
+    "A future hero | Who built the System? The hero, much later, and badly; they have been trying to fix it since. | mystery isekai",
+    "A translation | Who built the System? No one: it is only the way a human mind can bear to see magic. | occult",
+    "An office | Who built the System? A department with a budget, a deadline and one honest employee. | urban cozy system"
+   ]
+  },
+  {
+   "id": "sys-catch",
+   "question": "What is its catch?",
+   "to": "rules",
+   "max": 2,
+   "cards": [
+    "Every quest refused makes the next one worse | | system dark",
+    "It counts everything, also what they are ashamed of | | dark",
+    "Strong people are visible on the map | | apocalypse tower",
+    "Skills not used for a year go to someone else | | litrpg progression",
+    "It cannot help anyone who asks for it | | mystery",
+    "The dead pay out | Whoever kills a user gets a tenth of them. | grimdark permadeath",
+    "Points cannot be moved once they are set | | litrpg",
+    "It only heals what it has seen break | | litrpg",
+    "Its rewards are true, its words need not be | | mystery",
+    "It takes a small tax on luck | | gacha shop",
+    "Names are contracts | Never tell it what to call you. | occult",
+    "It sleeps on the seventh day | | cozy fantasy"
+   ]
+  }
+ ]
+}

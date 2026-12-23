@@ -1,0 +1,64 @@
+{
+ "id": "cosy",
+ "title": "Small stakes, big heart",
+ "intro": "What is at risk when the world is not.",
+ "more": true,
+ "decks": [
+  {
+   "id": "cosy-stake",
+   "question": "What can be lost?",
+   "to": "plan.escalation",
+   "max": 2,
+   "cards": [
+    "The shop | | cozy",
+    "The recipe book | | cozy crafting",
+    "The tree in the square | | cozy",
+    "A friendship of thirty years | | cozy slice-of-life",
+    "The summer | | cozy",
+    "The right to stay | | cozy fantasy",
+    "The only bus | | urban cozy",
+    "One very old dog's last good year | | cozy",
+    "First place in the jam contest | | cozy",
+    "A child's trust in adults | | cozy",
+    "A quiet place, now that it has been written about | | cozy",
+    "Somebody's courage to begin again | | cozy romance"
+   ]
+  },
+  {
+   "id": "cosy-day",
+   "question": "What does a good day look like?",
+   "to": "world.everyday",
+   "max": 3,
+   "cards": [
+    "The bell over the door, eleven times before noon | | cozy shop",
+    "Bread at five, gossip at seven | | cozy",
+    "A customer comes back only to say it worked | | cozy crafting",
+    "Rain, and nobody has to go anywhere | | cozy slice-of-life",
+    "The goat is where the goat should be | | cozy",
+    "A long table, and one chair too few | | cozy",
+    "Something finally grows in the bad corner | | cozy base-building",
+    "The cat allows it | | cozy",
+    "An evening with the shutters down and the good lamp on | | cozy",
+    "Someone laughs in the kitchen who has not laughed for a year | | cozy"
+   ]
+  },
+  {
+   "id": "cosy-trouble",
+   "question": "What small trouble walks in?",
+   "to": "threads",
+   "max": 3,
+   "cards": [
+    "An order for forty, by tomorrow | It is noted on the first page that the oven is moody. | cozy crafting",
+    "A crate without a sender | It ticks once a week, and gets a name long before it is opened. | cozy mystery",
+    "The inspector | He finds the crumb each time; in the end he asks for the recipe. | cozy",
+    "A dragon that is afraid of the dark | People hear crying from the hill for several chapters. | cozy fantasy",
+    "The rival from across the square | She copies everything, and has nobody to eat with. | cozy",
+    "A will with a condition | It is read out at the start, and everyone skips the last line. | cozy mystery",
+    "Twins who swap places on Tuesdays | There are small mistakes nobody can explain. | cozy",
+    "A ghost that wants its library book renewed | One book has been overdue for ninety years. | cozy occult",
+    "The festival committee | It has a chairwoman, a sub-committee and a feud. | cozy",
+    "Somebody famous who wants to be nobody for a week | The face is on the biscuit tin. | cozy urban"
+   ]
+  }
+ ]
+}

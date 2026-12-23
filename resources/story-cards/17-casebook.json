@@ -1,0 +1,63 @@
+{
+ "id": "casebook",
+ "title": "Cases and clues",
+ "intro": "The kind of puzzle, the method and the price.",
+ "more": true,
+ "decks": [
+  {
+   "id": "case-kind",
+   "question": "What kind of cases come to them?",
+   "to": "world.everyday",
+   "max": 3,
+   "cards": [
+    "Small thefts with large shadows | | cozy mystery",
+    "Missing people, and one who should be missing | | mystery horror",
+    "Hauntings with paperwork | | occult urban cozy",
+    "Things that break the treaty | | urban paranormal",
+    "Crimes that have not happened yet | | sf occult",
+    "Cases the police closed too quickly | | urban noir",
+    "Families who all lie about the same evening | | mystery",
+    "Objects that have to go back where they came from | | occult mystery",
+    "Forgeries: pictures, people, memories | | cyberpunk noir",
+    "What the river washes up | | horror fantasy",
+    "Old cases, with new victims | | mystery",
+    "Complaints about neighbours. It is never about the neighbours | | cozy urban"
+   ]
+  },
+  {
+   "id": "case-method",
+   "question": "How do they solve them?",
+   "to": "core.edge",
+   "max": 2,
+   "cards": [
+    "They listen, and leave long pauses | | mystery cozy",
+    "They ask the dead, who are bad witnesses | | occult paranormal",
+    "On foot: every door, every floor | | noir urban",
+    "A wall full of string | | mystery",
+    "By walking through it as the culprit | | dark mystery",
+    "With a nose that is not quite human | | paranormal",
+    "They know which question is missing | | mystery",
+    "By cooking for people | | cozy",
+    "Through records nobody files properly except one clerk | | urban academy",
+    "With a small rite, and a cost each time | | occult horror",
+    "They provoke, and watch who gets polite | | noir"
+   ]
+  },
+  {
+   "id": "case-end",
+   "question": "How does a case usually end?",
+   "to": "style.pacing",
+   "max": 1,
+   "cards": [
+    "Everybody in one room, and tea | | cozy mystery",
+    "With the truth, and no proof | | noir",
+    "Justice of the other kind | | paranormal urban dark",
+    "Solved, and one line of it does not fit | It goes on the wall. | mystery",
+    "A confession that is almost true | | mystery",
+    "The culprit is sent home | | cozy occult",
+    "Paid for, in a small, exact way | | occult horror",
+    "Somebody else takes the credit | | noir urban"
+   ]
+  }
+ ]
+}

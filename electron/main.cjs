@@ -1710,12 +1710,12 @@ const api = {
     return plannerState();
   },
   // Six more story cards for one question, from the planner's AI (ADR 112)
-  'cards.ideas': (/** @type {any} */ bp, /** @type {string} */ deck, /** @type {{ direction?: string, seen?: string[] }} */ o = {}) => jobs.start('cards', async job => {
+  'cards.ideas': (/** @type {any} */ bp, /** @type {any} */ deck, /** @type {{ direction?: string, seen?: string[] }} */ o = {}) => jobs.start('cards', async job => {
     const b = require('./core/blueprint.cjs'), v = validBlueprint(bp), premise = need().load('setup.json', null)?.values?.['core.premise'];
     job.setStage('Thinking of more cards');
-    const cards = await require('./core/storyCards.cjs').ideas(v, String(deck), { direction: String(o.direction || '').slice(0, 600), seen: (Array.isArray(o.seen) ? o.seen : []).map(String), context: [b.compile(v, setupLib(), { audience: 'local', budget: 300, warnings: false }).text, premise && `Premise: ${premise}`].filter(Boolean).join('\n') },
+    const cards = await require('./core/storyCards.cjs').ideas(v, typeof deck === 'string' ? deck : { ...deck }, { direction: String(o.direction || '').slice(0, 600), seen: (Array.isArray(o.seen) ? o.seen : []).map(String), context: [b.compile(v, setupLib(), { audience: 'local', budget: 300, warnings: false }).text, premise && `Premise: ${premise}`].filter(Boolean).join('\n') },
       async q => (await llm.complete({ guard: { purpose: 'plan.cards' }, ...q, kind: 'plan', temperature: 0.9, maxTokens: 1500, signal: job.signal })).value);
-    job.result = { deck, cards };
+    job.result = { deck: typeof deck === 'string' ? deck : deck?.id, cards };
     job.setStage(`${cards.length} new cards`);
   }).snapshot(),
   'blueprint.templates': () => require('./core/storySetup.cjs').loadUser(app.getPath('userData')),

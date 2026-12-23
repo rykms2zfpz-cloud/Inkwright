@@ -39,14 +39,13 @@ export const endingOf = bp => (['genre', 'author'].includes(bp.endingBy) ? bp.en
 export const setEnding = (bp, tone) => (tone ? { ...bp, endingTone: tone, endingBy: 'author' } : { ...bp, endingTone: 'bittersweet', endingBy: 'open' });
 
 /**
- * Adds or removes a genre; the first one is the main genre. At most `max`. The main genre's own ending tone (grimdark:
+ * Adds or removes a genre, as many as the author likes; the first one is the main genre. The main genre's own ending tone (grimdark:
  * ambiguous) is taken over until the author decides it.
- * @param {any} bp @param {{id: string, version: number}} it @param {number} [max] @param {Map<string, any>} [byId]
+ * @param {any} bp @param {{id: string, version: number}} it @param {Map<string, any>} [byId]
  */
-export function toggleGenre(bp, it, max = 3, byId = new Map()) {
+export function toggleGenre(bp, it, byId = new Map()) {
   const ids = bp.genres.map((/** @type {any} */ g) => g.fromTemplate.id);
   const has = ids.includes(it.id);
-  if (!has && ids.length >= max) return bp;
   const list = has ? bp.genres.filter((/** @type {any} */ g) => g.fromTemplate.id !== it.id) : [...bp.genres, { fromTemplate: ref(it) }];
   const next = { ...bp, genres: list.map((/** @type {any} */ g, /** @type {number} */ i) => ({ fromTemplate: g.fromTemplate, role: i ? 'secondary' : 'primary' })) };
   if (bp.endingBy === 'author' || bp.endingBy === 'open') return next;
@@ -152,8 +151,9 @@ export function summary(bp, byId) {
     ['Arcs', bp.arcs.map((/** @type {any} */ a) => a.name).join(' → ') || null],
     ['Universe', name(bp.universe?.fromTemplate?.id)],
     ['Ending', ENDINGS.find(([k]) => k === endingOf(bp))?.[1] || null],
-    ['Characters and themes', bp.people.map((/** @type {any} */ p) => name(p.fromTemplate?.id)).filter(Boolean).join(', ') || null],
-    ['Story cards', bp.cards?.length ? `${bp.cards.length} question${bp.cards.length === 1 ? '' : 's'} answered` : null],
+    ['The cast', bp.company?.length ? bp.company.map((/** @type {any} */ m) => `${m.name} (${String(m.role).toLowerCase()})`).join(', ') : null],
+    ['Types and themes', bp.people.map((/** @type {any} */ p) => name(p.fromTemplate?.id)).filter(Boolean).join(', ') || null],
+    ['Ideas', bp.cards?.length ? `${bp.cards.length} question${bp.cards.length === 1 ? '' : 's'} answered` : null],
     ['Tropes wanted', bp.tropes.filter((/** @type {any} */ t) => t.stance === 'want').map((/** @type {any} */ t) => name(t.fromTemplate.id)).filter(Boolean).join(', ') || null],
     ['Tropes to avoid', bp.tropes.filter((/** @type {any} */ t) => t.stance === 'avoid').map((/** @type {any} */ t) => name(t.fromTemplate.id)).filter(Boolean).join(', ') || null],
   ];
@@ -304,18 +304,14 @@ export function lengthAdvice(bp, byId) {
 }
 
 // ---------- Characters and tropes (A15) ----------
-/** How many cards of each kind the people step allows. */
-export const PEOPLE_MAX = { protagonist: 2, antagonist: 2, theme: 3 };
-
 /** Ids the author picked for a people kind (protagonist, antagonist, theme). @param {any} bp @param {string} kind @param {Map<string, any>} byId */
 export function peopleOf(bp, kind, byId) {
   return bp.people.map((/** @type {any} */ p) => p.fromTemplate?.id).filter((/** @type {string} */ id) => id && byId.get(id)?.kind === kind);
 }
 
-/** Adds or removes a hero, villain or theme card (deep-copied reference, ADR 049). @param {any} bp @param {any} it @param {Map<string, any>} byId */
-export function togglePerson(bp, it, byId) {
+/** Adds or removes a hero, villain or theme card (deep-copied reference, ADR 049). @param {any} bp @param {any} it */
+export function togglePerson(bp, it) {
   if (bp.people.some((/** @type {any} */ p) => p.fromTemplate?.id === it.id)) return { ...bp, people: bp.people.filter((/** @type {any} */ p) => p.fromTemplate?.id !== it.id) };
-  if (peopleOf(bp, it.kind, byId).length >= (PEOPLE_MAX[/** @type {keyof PEOPLE_MAX} */ (it.kind)] ?? 1)) return bp;
   return { ...bp, people: [...bp.people, { fromTemplate: { id: it.id, version: it.version }, values: [], mode: 'chosen' }] };
 }
 
@@ -340,6 +336,13 @@ export function shortList(items, scores, selected, min = 9) {
   const keep = new Set(items.filter(it => (score.get(it.id) ?? 0) > 0 || selected.includes(it.id)).map(it => it.id));
   for (const it of [...items].sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0))) { if (keep.size >= min) break; keep.add(it.id); }
   return items.filter(it => keep.has(it.id));
+}
+
+/** The cards a page shows first: the best ones, the chosen one and the author's own; the rest is behind "Show all". @param {any[]} items @param {{ id: string, score: number }[] | undefined} scores @param {string[]} selected @param {number} [max] */
+export function bestCards(items, scores, selected, max = 10) {
+  const score = new Map((scores || []).map(s => [s.id, s.score])), mine = (/** @type {any} */ it) => selected.includes(it.id) || String(it.id).startsWith('mine.');
+  const top = new Set([...items].sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0)).slice(0, max).map(it => it.id));
+  return items.filter(it => top.has(it.id) || mine(it));
 }
 
 // ---------- the author's own templates (A16, ADR 058: shared by all novels) ----------

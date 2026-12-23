@@ -8,7 +8,7 @@ import path from 'node:path';
 import * as ui from '../src/storySetup.js';
 import { nav, nextLabel, backLabel, toggleGenre, pick, chosen, leaveOpen, preselect, history, debounce, summary,
   BP_FIELDS, slotValue, setSlot, lockedOption, move, editLadder, reorder, lengthBar, editArc, removeArc,
-  tierFor, setLength, setUniverse, deepOf, lengthAdvice, PEOPLE_MAX, peopleOf, togglePerson, tropesOf, setTrope, shortList } from '../src/storySetup.js';
+  tierFor, setLength, setUniverse, deepOf, lengthAdvice, peopleOf, togglePerson, tropesOf, setTrope, shortList } from '../src/storySetup.js';
 const require = createRequire(import.meta.url);
 const lib = require('../electron/core/storySetup.cjs').load();
 const blueprint = require('../electron/core/blueprint.cjs');
@@ -25,10 +25,10 @@ test('navigation and destination-named buttons', () => {
   expect(backLabel({ title: 'Arcs' })).toBe('Back to Arcs');
 });
 
-test('genres: the first is the main one, at most 3, removing promotes the next', () => {
+test('genres: the first is the main one, as many as the author likes, removing promotes the next', () => {
   let bp = fresh();
   for (const id of ['genre.litrpg', 'genre.tower', 'genre.progression', 'genre.gamelit']) bp = toggleGenre(bp, it(id));
-  expect(bp.genres.map(g => [g.fromTemplate.id, g.role])).toEqual([['genre.litrpg', 'primary'], ['genre.tower', 'secondary'], ['genre.progression', 'secondary']]);
+  expect(bp.genres.map(g => [g.fromTemplate.id, g.role])).toEqual([['genre.litrpg', 'primary'], ['genre.tower', 'secondary'], ['genre.progression', 'secondary'], ['genre.gamelit', 'secondary']]);
   bp = toggleGenre(bp, it('genre.litrpg'));
   expect(bp.genres[0]).toEqual({ fromTemplate: { id: 'genre.tower', version: 1 }, role: 'primary' });
 });
@@ -227,18 +227,17 @@ test('planning the whole series: on from 400k words by rule R7, and the author c
   expect(at({ ...setLength(fresh(), { words: 120000 }, lib.byId), deep: true })).toBe(true);
 });
 
-test('people (A15): heroes, villains and themes toggle within their limits; the Blueprint stays valid', () => {
+test('people (A15): heroes, villains and themes toggle, as many as the author likes; the Blueprint stays valid', () => {
   let bp = fresh();
-  bp = togglePerson(bp, it('protagonist.underdog'), lib.byId);
-  bp = togglePerson(bp, it('protagonist.regressor'), lib.byId);
-  expect(togglePerson(bp, it('protagonist.healer'), lib.byId)).toBe(bp);            // at the limit of 2
-  bp = togglePerson(bp, it('antagonist.young-master'), lib.byId);
+  bp = togglePerson(bp, it('protagonist.underdog'));
+  bp = togglePerson(bp, it('protagonist.regressor'));
+  expect(peopleOf(togglePerson(bp, it('protagonist.healer')), 'protagonist', lib.byId)).toHaveLength(3);
+  bp = togglePerson(bp, it('antagonist.young-master'));
   expect(peopleOf(bp, 'protagonist', lib.byId)).toEqual(['protagonist.underdog', 'protagonist.regressor']);
   expect(peopleOf(bp, 'antagonist', lib.byId)).toEqual(['antagonist.young-master']);
-  bp = togglePerson(bp, it('protagonist.underdog'), lib.byId);
+  bp = togglePerson(bp, it('protagonist.underdog'));
   expect(peopleOf(bp, 'protagonist', lib.byId)).toEqual(['protagonist.regressor']);
   expect(bp.people[0].fromTemplate).toEqual({ id: 'protagonist.regressor', version: 1 });
-  expect(PEOPLE_MAX.theme).toBe(3);
   expect(require('../electron/builders/schemas.cjs').Blueprint.safeParse(bp).success).toBe(true);
 });
 
@@ -249,8 +248,8 @@ test('tropes (A15): want and avoid exclude each other; a second click clears', (
   expect([tropesOf(bp, 'want'), tropesOf(bp, 'avoid')]).toEqual([[], ['trope.harem']]);
   bp = setTrope(bp, it('trope.harem'), 'avoid');
   expect(bp.tropes).toEqual([]);
-  const sum = summary(setTrope(setTrope(togglePerson(fresh(), it('protagonist.healer'), lib.byId), it('trope.slow-burn'), 'want'), it('trope.harem'), 'avoid'), lib.byId);
-  expect(sum.find(r => r.label === 'Characters and themes')?.value).toBe('Healer');
+  const sum = summary(setTrope(setTrope(togglePerson(fresh(), it('protagonist.healer')), it('trope.slow-burn'), 'want'), it('trope.harem'), 'avoid'), lib.byId);
+  expect(sum.find(r => r.label === 'Types and themes')?.value).toBe('Healer');
   expect(sum.find(r => r.label === 'Tropes wanted')?.value).toBe('Slow burn');
   expect(sum.find(r => r.label === 'Tropes to avoid')?.value).toBe('Harem');
 });
@@ -280,15 +279,15 @@ test('genre groups: every genre is in one, the counts add up, and a chosen genre
 
 test('ending tone: grimdark starts as ambiguous, other genres leave it open, and the author\'s choice is never replaced', () => {
   const bp = blueprint.fresh(lib), g = id => lib.byId.get(id);
-  const grim = ui.toggleGenre(bp, g('genre.grimdark'), 3, lib.byId);
+  const grim = ui.toggleGenre(bp, g('genre.grimdark'), lib.byId);
   assert.deepEqual([grim.endingTone, ui.endingOf(grim)], ['ambiguous', 'ambiguous']);
-  assert.equal(ui.endingOf(ui.toggleGenre(bp, g('genre.epic'), 3, lib.byId)), '');
-  assert.equal(ui.endingOf(ui.toggleGenre(ui.toggleGenre(bp, g('genre.epic'), 3, lib.byId), g('genre.grimdark'), 3, lib.byId)), '', 'only the main genre counts');
-  assert.equal(ui.endingOf(ui.toggleGenre(grim, g('genre.grimdark'), 3, lib.byId)), '', 'gone with the genre');
+  assert.equal(ui.endingOf(ui.toggleGenre(bp, g('genre.epic'), lib.byId)), '');
+  assert.equal(ui.endingOf(ui.toggleGenre(ui.toggleGenre(bp, g('genre.epic'), lib.byId), g('genre.grimdark'), lib.byId)), '', 'only the main genre counts');
+  assert.equal(ui.endingOf(ui.toggleGenre(grim, g('genre.grimdark'), lib.byId)), '', 'gone with the genre');
   const mine = ui.setEnding(grim, 'tragic');
-  assert.equal(ui.endingOf(ui.toggleGenre(mine, g('genre.grimdark'), 3, lib.byId)), 'tragic');
+  assert.equal(ui.endingOf(ui.toggleGenre(mine, g('genre.grimdark'), lib.byId)), 'tragic');
   const open = ui.setEnding(grim, '');
-  assert.equal(ui.endingOf(ui.toggleGenre(open, g('genre.cozy'), 3, lib.byId)), '', 'left open on purpose');
+  assert.equal(ui.endingOf(ui.toggleGenre(open, g('genre.cozy'), lib.byId)), '', 'left open on purpose');
   assert.ok(ui.summary(mine, lib.byId).some(r => r.label === 'Ending' && r.value === 'Tragic'));
   assert.ok(!ui.summary(open, lib.byId).some(r => r.label === 'Ending'));
   blueprint.save(createNovel(fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-end-'))), mine, lib);

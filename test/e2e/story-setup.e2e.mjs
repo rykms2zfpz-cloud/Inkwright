@@ -28,7 +28,7 @@ test('story setup: LitRPG + Tower climbing, a long serial, Esc, then Resume on t
     await sheet.getByRole('button', { name: 'Guided setup (recommended)' }).click();
     await expect(sheet.getByRole('heading', { name: /What kind of story is it/ })).toBeFocused();
 
-    const genres = sheet.getByRole('group', { name: /Genres, up to 3/ });
+    const genres = sheet.getByRole('group', { name: /^Genres/ });
     await card(genres, 'LitRPG').click();
     await card(genres, 'Tower climbing').click();
     await expect(sheet).toContainText('Main genre: LitRPG, with Tower climbing');
@@ -38,11 +38,11 @@ test('story setup: LitRPG + Tower climbing, a long serial, Esc, then Resume on t
     await card(size, 'Mega-serial').click();
     await card(size, 'Long serial').click();
 
-    await sheet.getByRole('button', { name: 'Continue to Your System' }).click();
+    await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Your System/ }).click();
     await expect(sheet.getByRole('heading', { name: 'What kind of System does your world have?' })).toBeFocused();
     await expect(sheet.locator('.setup-card[aria-checked="true"]')).toHaveCount(1);          // the best card is pre-selected
     await expect(sheet.locator('.setup-card[aria-checked="true"] .badge.rec')).toHaveText('Recommended');
-    await expect(sheet.getByRole('button', { name: 'Back to Genre and size' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Back to The promise' })).toBeVisible();
 
     // axe on the open sheet: no serious or critical issues
     await page.evaluate(() => document.documentElement.classList.remove('mica'));
@@ -63,7 +63,7 @@ test('story setup: LitRPG + Tower climbing, a long serial, Esc, then Resume on t
 
     await page.getByRole('button', { name: 'Resume story setup' }).click();
     await expect(sheet.getByRole('heading', { name: 'What kind of System does your world have?' })).toBeVisible();
-    await sheet.getByRole('button', { name: 'Back to Genre and size' }).click();
+    await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Genre and size/ }).click();
     await expect(card(genres, 'LitRPG')).toHaveAttribute('aria-checked', 'true');
     await expect(card(genres, 'Tower climbing')).toHaveAttribute('aria-checked', 'true');
     await expect(card(size, 'Long serial')).toHaveAttribute('aria-checked', 'true');
@@ -101,20 +101,20 @@ test('story setup: the rail follows the genres; the System dial and the ladder t
     const sheet = page.getByRole('dialog', { name: 'Story setup' });
     const rail = sheet.getByRole('navigation', { name: 'Setup steps' });
     await sheet.getByRole('button', { name: 'Guided setup (recommended)' }).click();
-    const genres = sheet.getByRole('group', { name: /Genres, up to 3/ });
+    const genres = sheet.getByRole('group', { name: /^Genres/ });
 
     await card(genres, 'GameLit').click();                                        // a System, but no power ladder
     await expect(rail.getByRole('button', { name: /Your System/ })).toBeVisible();
     await expect(rail.getByRole('button', { name: /Power ladder/ })).toHaveCount(0);
-    await expect(rail).toContainText('Step 2 of 9');
+    await expect(rail).toContainText('Step 2 of 19');
     await card(genres, 'GameLit').click();
     await card(genres, 'LitRPG').click();
     await expect(rail.getByRole('button', { name: /Power ladder/ })).toBeVisible();
-    await expect(rail).toContainText('Step 2 of 10');
+    await expect(rail).toContainText('Step 2 of 19');
     // the automatic size followed the main genre from GameLit (a novel) to LitRPG (a long serial)
     await expect(card(sheet.getByRole('radiogroup', { name: /Story size/ }), 'Long serial')).toHaveAttribute('aria-checked', 'true');
 
-    await sheet.getByRole('button', { name: 'Continue to Your System' }).click();
+    await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Your System/ }).click();
     await card(sheet, 'VRMMO game world').click();
     await sheet.getByLabel('How visible are the numbers?').selectOption('light');
     await sheet.getByRole('checkbox', { name: 'quest window' }).check();
@@ -124,17 +124,20 @@ test('story setup: the rail follows the genres; the System dial and the ladder t
     expect(saved().picks.find((/** @type {any} */ p) => p.step === 'step.system').items[0].values.find((/** @type {any} */ v) => v.key === 'modules').value).toContain('quest window');
 
     await sheet.getByRole('button', { name: 'Continue to Power ladder' }).click();
+    await expect(sheet.getByRole('textbox', { name: 'Tier 1 name' })).toBeVisible();              // a ladder that fits stands there at once
+    await expect(sheet.getByText('Nothing said about this step yet.')).toHaveCount(0);
+    await sheet.getByText(/^Start from a known ladder instead/).click();
     await card(sheet, 'Simple metal ranks').click();
     const first = sheet.getByRole('textbox', { name: 'Tier 1 name' });
     await expect(first).toHaveValue('Iron');
     await first.fill('Tin');
     await first.press('Enter');
-    await sheet.getByRole('button', { name: 'Move Tin down' }).focus();
+    await sheet.getByRole('button', { name: 'Move Tin up' }).focus();
     await page.keyboard.press('Enter');
     await expect(sheet.getByText('Tin moved to position 2 of 6')).toBeAttached();
-    await expect(sheet.getByRole('button', { name: 'Move Tin down' })).toBeFocused();   // the focus follows the tier
+    await expect(sheet.getByRole('button', { name: 'Move Tin up' })).toBeFocused();   // the focus follows the tier
     await sheet.getByRole('button', { name: 'Remove Transcendent' }).click();
-    await sheet.getByLabel('Caps between tiers').selectOption('soft');
+    await sheet.getByRole('combobox', { name: 'Between two steps' }).selectOption('soft');
     await expect.poll(() => saved()?.ladder?.tiers?.map((/** @type {any} */ t) => t.name)).toEqual(['Bronze', 'Tin', 'Silver', 'Gold', 'Diamond']);
     expect(saved().ladder).toMatchObject({ fromTemplate: { id: 'ladder.metal', version: 1 }, cap: 'soft', customized: true });
     await page.screenshot({ path: 'test-results/story-setup-ladder.png' });
@@ -152,15 +155,19 @@ test('story setup arcs: structure follows the size; keyboard-only reorder, Move 
     await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
     const sheet = page.getByRole('dialog', { name: 'Story setup' });
     await sheet.getByRole('button', { name: 'Guided setup (recommended)' }).click();
-    await card(sheet.getByRole('group', { name: /Genres, up to 3/ }), 'LitRPG').click();
-    await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Structure and arcs/ }).click();
+    await card(sheet.getByRole('group', { name: /^Genres/ }), 'LitRPG').click();
+    await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Arcs$/ }).click();
     await expect(card(sheet, 'Serial Arc Engine')).toHaveAttribute('aria-checked', 'true');   // 2M words: the serial default
 
-    const add = sheet.getByLabel('Add an arc');
-    for (const a of ['arc.tutorial', 'arc.tournament', 'arc.raid']) {
-      await add.selectOption(a);
-      await sheet.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect.poll(() => names().length).toBeGreaterThan(3);                                 // a whole story of arcs is suggested at once
+    await sheet.getByRole('button', { name: 'Clear this page' }).click();
+    await expect.poll(names).toEqual([]);
+    await sheet.getByRole('button', { name: '+ Add an arc' }).click();
+    for (const a of ['Tutorial', 'Tournament', 'World boss / raid']) {
+      await sheet.getByLabel('Search arcs').fill(a);
+      await sheet.locator('.idea-card', { has: page.locator('b', { hasText: new RegExp(`^${a}$`) }) }).click();
     }
+    await sheet.getByRole('button', { name: 'Done', exact: true }).click();
     await expect.poll(names).toEqual(['Tutorial', 'Tournament', 'World boss / raid']);
 
     // keyboard only: Alt+↓ on the first row's name moves Tutorial down; the focus stays on it
@@ -169,7 +176,7 @@ test('story setup arcs: structure follows the size; keyboard-only reorder, Move 
     await expect(sheet.getByText('Tutorial moved to position 2 of 3')).toBeAttached();
     await expect(sheet.getByRole('textbox', { name: 'Arc 2 name' })).toBeFocused();
     await expect(sheet.getByRole('textbox', { name: 'Arc 2 name' })).toHaveValue('Tutorial');
-    await expect(sheet.locator('.arc-row').nth(1).locator('.badge.unusual')).toHaveText(/Usually near 2%/);
+    await expect(sheet.locator('.arc-item').nth(1).locator('.badge.unusual')).toHaveText(/Usually near 2%/);
     await sheet.getByLabel('Move World boss / raid to position').selectOption({ label: 'Position 1' });
     await expect.poll(names).toEqual(['World boss / raid', 'Tournament', 'Tutorial']);
     await expect(sheet.getByText('World boss / raid moved to position 1 of 3')).toBeAttached();
@@ -203,9 +210,11 @@ test('story setup advice: 10M+ in a single city warns (R1); dismissing persists;
     const advice = sheet.getByRole('region', { name: 'Advice' });
     const r1 = advice.locator('.setup-warning', { hasText: /rarely stay in one world/ });
     await sheet.getByRole('button', { name: 'Guided setup (recommended)' }).click();
-    await card(sheet.getByRole('group', { name: /Genres, up to 3/ }), 'LitRPG').click();
+    await card(sheet.getByRole('group', { name: /^Genres/ }), 'LitRPG').click();
     await card(sheet.getByRole('radiogroup', { name: /Story size/ }), '10M\\+').click();
-    await rail.getByRole('button', { name: /Universe/ }).click();
+    await rail.getByRole('button', { name: /Universe$/ }).click();
+    const more = sheet.getByRole('button', { name: /^Show all/ }).first();                       // the ten that fit best come first
+    if (!await card(sheet, 'Single city / district').isVisible()) await more.click();
     await card(sheet, 'Single city / district').click();
     await expect(r1).toBeVisible();
 
@@ -226,7 +235,7 @@ test('story setup advice: 10M+ in a single city warns (R1); dismissing persists;
     await expect.poll(() => saved().universe?.fromTemplate?.id).toBe('universe.realms');
 
     // the length step: exact words pick the tier; the suggestions follow
-    await rail.getByRole('button', { name: /Length and pacing/ }).click();
+    await rail.getByRole('button', { name: /Length$/ }).click();
     const words = sheet.getByLabel('Target words');
     await words.fill('4000000');
     await words.press('Enter');
@@ -245,7 +254,7 @@ test('story setup apply (A11): What the AI sees, then Start planning seeds the e
     await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
     const sheet = page.getByRole('dialog', { name: 'Story setup' });
     await sheet.getByRole('button', { name: 'Quick start: genre and size only' }).click();
-    await sheet.getByRole('group', { name: /Genres, up to 3/ }).locator('.setup-card', { has: page.locator('b', { hasText: /^LitRPG$/ }) }).click();
+    await sheet.getByRole('group', { name: /^Genres/ }).locator('.setup-card', { has: page.locator('b', { hasText: /^LitRPG$/ }) }).click();
     await sheet.getByRole('button', { name: /^Continue to / }).click();
     await sheet.getByText('What the AI sees').click();
     await expect(sheet.locator('.ai-sees pre').first()).toContainText('STORY BLUEPRINT (the author chose this in the setup wizard');
@@ -278,9 +287,13 @@ test('story setup people (A15): hero, villain, wanted and avoided tropes; Show a
     await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
     const sheet = page.getByRole('dialog', { name: 'Story setup' });
     await sheet.getByRole('button', { name: 'Guided setup (recommended)' }).click();
-    await card(sheet.getByRole('group', { name: /Genres, up to 3/ }), 'Cultivation (xianxia, wuxia, xuanhuan)').click();
-    await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Characters and tropes/ }).click();
+    await card(sheet.getByRole('group', { name: /^Genres/ }), 'Cultivation (xianxia, wuxia, xuanhuan)').click();
+    await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Types and tropes/ }).click();
     const hero = sheet.getByRole('group', { name: /^Your hero/ });
+    // the page opens with suggestions; this test starts from an empty one
+    await expect.poll(() => saved()?.people?.length).toBeGreaterThan(3);
+    await sheet.getByRole('button', { name: 'Clear this page' }).click();
+    await expect.poll(() => saved()?.people).toEqual([]);
     await card(hero, 'Underdog / Trash-to-Genius').click();
     await card(sheet.getByRole('group', { name: /^The opposition/ }), 'Arrogant Young Master').click();
     // cast psychology (B4): the chosen types show their typical psychology as a starting point
@@ -322,8 +335,8 @@ test('templates (A16): a System saved as my template is offered in a second nove
     await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
     const sheet = page.getByRole('dialog', { name: 'Story setup' });
     await sheet.getByRole('button', { name: 'Guided setup (recommended)' }).click();
-    await card(sheet.getByRole('group', { name: /Genres, up to 3/ }), 'LitRPG').click();
-    await sheet.getByRole('button', { name: 'Continue to Your System' }).click();
+    await card(sheet.getByRole('group', { name: /^Genres/ }), 'LitRPG').click();
+    await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Your System/ }).click();
     await card(sheet, 'VRMMO game world').click();
     await sheet.getByLabel('How visible are the numbers?').selectOption('light');
     await sheet.getByLabel('Template name').fill('My light VRMMO');
@@ -348,8 +361,8 @@ test('templates (A16): a System saved as my template is offered in a second nove
     const sheet = page.getByRole('dialog', { name: 'Story setup' });
     await expect(sheet).toBeVisible();
     await sheet.getByRole('button', { name: 'Guided setup (recommended)' }).click();
-    await card(sheet.getByRole('group', { name: /Genres, up to 3/ }), 'LitRPG').click();
-    await sheet.getByRole('button', { name: 'Continue to Your System' }).click();
+    await card(sheet.getByRole('group', { name: /^Genres/ }), 'LitRPG').click();
+    await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Your System/ }).click();
     await expect(card(sheet, 'My light VRMMO').locator('.badge.mine')).toHaveText('Mine');
     await sheet.getByRole('navigation', { name: 'Setup steps' }).getByRole('button', { name: /Review/ }).click();
     await expect(sheet.getByRole('textbox').last()).toHaveValue('A tower that eats its climbers.');   // the idea came along
@@ -366,7 +379,7 @@ test('story setup: genres by group with the size question in view; Grimdark ends
     await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
     const sheet = page.getByRole('dialog', { name: 'Story setup' });
     await sheet.getByRole('button', { name: 'Quick start: genre and size only' }).click();
-    const genres = sheet.getByRole('group', { name: /Genres, up to 3/ });
+    const genres = sheet.getByRole('group', { name: /^Genres/ });
     const size = sheet.getByRole('heading', { name: 'How big is this story?' });
     await expect(genres.locator('.setup-card')).toHaveCount(27);
     await expect(size).not.toBeInViewport();
@@ -479,7 +492,7 @@ test('story cards: keep, deal, write my own, fill the rest; the cards become the
     await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
     const sheet = page.getByRole('dialog', { name: 'Story setup' });
     await sheet.getByRole('button', { name: 'Genre and story cards' }).click();
-    await sheet.getByRole('group', { name: /Genres, up to 3/ }).getByRole('checkbox', { name: /Epic fantasy/ }).click();
+    await sheet.getByRole('group', { name: /^Genres/ }).getByRole('checkbox', { name: /Epic fantasy/ }).click();
     await sheet.getByRole('button', { name: 'Continue to Story cards' }).click();
     const hand = sheet.locator('.story-card'), sofar = sheet.getByRole('region', { name: 'Your story so far' });
     await expect(hand).toHaveCount(6);
@@ -542,5 +555,87 @@ test('story cards: keep, deal, write my own, fill the rest; the cards become the
     await expect(sheet).toContainText('Story');
     await page.screenshot({ path: 'test-results/story-cards-edit.png' });
     expect(s().values).toEqual(before);                                                // nothing changes before the author says so
+  } finally { await app.close(); }
+});
+
+// ADR 122: every page opens with suggestions; the author keeps, swaps, changes and adds; the whole story can be suggested.
+test('suggestions: a page is filled at once, what the author touched stays, a person and an arc are changed, and it all reaches the plan', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  const file = path.join(novel, '.margin', 'inkwright', 'blueprint.json');
+  const saved = () => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {});
+  const kept = (/** @type {string} */ deck) => (saved().cards || []).find((/** @type {any} */ c) => c.deck === deck)?.items || [];
+  const axe = async () => {
+    await page.evaluate(() => document.documentElement.classList.remove('mica'));
+    await page.evaluate(AXE);
+    expect(await page.evaluate(() => window.axe.run('.setup-sheet', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })
+      .then(r => r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.nodes[0]?.target}`)))).toEqual([]);
+  };
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' }), rail = sheet.getByRole('navigation', { name: 'Setup steps' });
+    await sheet.getByRole('button', { name: 'Guided setup (recommended)' }).click();
+    const genres = sheet.getByRole('group', { name: /^Genres/ });
+    for (const g of [/LitRPG/, /Academy/, /Tower climbing/, /Epic fantasy/]) await genres.getByRole('checkbox', { name: g }).first().click();   // no limit of three
+    await expect.poll(() => saved().genres?.length).toBe(4);
+
+    await rail.getByRole('button', { name: /World and rules/ }).click();
+    const law = sheet.getByRole('region', { name: 'Which law surprises every stranger?' });
+    await expect(law.locator('.idea.auto')).toHaveCount(2);
+    await law.getByRole('button', { name: /^Keep/ }).first().click();
+    await expect(law.locator('.idea.auto')).toHaveCount(1);
+    const mine = (await law.locator('.idea').first().locator('b').textContent()) || '', other = await law.locator('.idea').nth(1).locator('b').textContent();
+    await sheet.getByRole('button', { name: 'Suggest again' }).click();
+    await expect(law.locator('.idea').first()).toContainText(mine);
+    await expect(law.locator('.idea').nth(1)).not.toContainText(String(other));
+    await law.getByRole('button', { name: '+ Add' }).click();
+    await law.getByLabel(/^Your own/).fill('Nobody whistles after dark');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => kept('wr-law').map((/** @type {any} */ c) => c.title)).toContain('Nobody whistles after dark');
+    await law.getByLabel(/^Search ideas/).fill('street');
+    await expect(law.locator('.idea-card').first()).toBeVisible();
+    await axe();
+    await law.getByRole('button', { name: 'Done' }).click();
+    await law.getByRole('button', { name: /^Change/ }).first().click();
+    await law.getByLabel(/: idea$/).fill('A changed law');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => kept('wr-law')[0]?.title).toBe('A changed law');
+    await page.screenshot({ path: 'test-results/story-setup-world.png' });
+
+    await rail.getByRole('button', { name: /The cast$/ }).click();
+    await expect.poll(() => saved().company?.length).toBeGreaterThan(5);
+    const first = sheet.locator('.setup-person').first();
+    await first.getByLabel(/^Name of/).fill('Ada Quill');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => saved().company?.some((/** @type {any} */ m) => m.name === 'Ada Quill' && !m.auto)).toBe(true);
+    await sheet.getByRole('button', { name: 'Suggest again' }).click();
+    await expect(first.getByLabel(/^Name of/)).toHaveValue('Ada Quill');
+    await first.getByRole('button', { name: 'Details of Ada Quill' }).click();
+    await axe();
+    await page.screenshot({ path: 'test-results/story-setup-cast.png' });
+
+    await rail.getByRole('button', { name: /Arcs$/ }).click();
+    await expect.poll(() => saved().arcs?.length).toBeGreaterThan(3);
+    await sheet.getByRole('button', { name: /^What happens… in/ }).first().click();
+    const events = sheet.getByRole('region', { name: 'What happens, in order' });
+    await expect(events.locator('.idea')).toHaveCount(6);
+    const second = await events.locator('.idea').nth(1).locator('b').textContent();
+    await events.getByRole('button', { name: /^Move .* up$/ }).nth(1).click();
+    await expect(events.locator('.idea').first().locator('b')).toHaveText(String(second));
+    await axe();
+    await page.screenshot({ path: 'test-results/story-setup-arc-details.png' });
+
+    // the rest of the story from the libraries; what was decided stays; then it is all in the plan
+    await rail.getByRole('button', { name: /Genre and size/ }).click();
+    await sheet.getByRole('button', { name: 'Suggest the whole story' }).click();
+    await expect(sheet.getByRole('heading', { name: 'Ready to start planning?' })).toBeVisible({ timeout: 20000 });
+    await expect(sheet.locator('.setup-review dl')).toContainText('Ada Quill');
+    await sheet.getByRole('button', { name: 'Start planning' }).click();
+    await expect(sheet).toBeHidden();
+    const setup = JSON.parse(fs.readFileSync(path.join(novel, '.margin', 'setup.json'), 'utf8'));
+    expect(JSON.stringify(setup.lists)).toContain('A changed law');
+    expect([...setup.lists.characters, ...setup.lists.cast].map((/** @type {any} */ c) => c.name)).toContain('Ada Quill');
+    expect(setup.lists.arcs[0].fields.goal).toContain(`What happens: 1. ${second}`);
   } finally { await app.close(); }
 });

@@ -30,7 +30,7 @@ In the file these lines start with **To fill:**. Delete the ones you don't need,
 The ideas are made without your rules, so a rule never stops a good idea. Afterwards, **Check against my rules** compares the new entries with your rules. For each conflict you get two fixes: change the new idea a little, or change the old rule (with what else that touches). Or **keep it as an exception**, with a note. Nothing changes until you pick. **Check the whole bible** does the same for every entry. Write next reminds you when new entries are not checked yet.
 
 ## Story cards
-The quickest way from no idea to a story. Press **Set up my story**, then **Genre and story cards** (or meet them near the end of the guided setup). You get 54 questions in six parts: the promise, your hero, the world, friends and enemies, the road, and how it sounds. Each question deals six cards that fit your genres.
+The quickest way from no idea to a story. Press **Set up my story**, then **Genre and story cards** (the guided setup asks most of them too). You get 54 questions in six parts: the promise, your hero, the world, friends and enemies, the road, and how it sounds. Each question deals six cards that fit your genres.
 
 - **Keep** a card with a click or its number. **Deal new cards** (D) shows six others, **Show all** shows every card of the question, **Surprise me** picks one.
 - **Write my own…** adds a card of yours. **New ideas from the AI** writes six more that fit what you have kept; you can give a direction, such as *darker*.
@@ -40,9 +40,22 @@ The quickest way from no idea to a story. Press **Set up my story**, then **Genr
 When you press **Start planning**, your cards become the Story Bible: premise, characters, world, places, factions, secrets, turning points, voice. Only the details are left to fill in. The cards need no AI, except for the new ideas. **Story cards…** on the left brings them back later, and lists what would change. In the plan on the right, **Pick from cards…** gives you cards for one field or list only.
 
 ## Story setup
-A new novel can start with **Set up my story**: pick genres and a size, then a System, power ladder, universe and arcs if your genre has them. The planning session then treats these as decided.
+A new novel can start with **Set up my story**. The **guided setup** goes through your whole Story Bible page by page: the promise, power, the world, the people, the plot and how it sounds. Pages your genres don't need are left out. The planning session then treats everything you kept as decided.
 
-- **Show genres** narrows the 27 genres to one group. The first genre you pick is the main one.
+Every page opens with **suggestions** that fit what you chose so far. They have a dashed border until you touch them:
+
+- **✓** keeps an idea, **↻** swaps it for another, **✎** changes its words, **×** takes it out.
+- **+ Add** (or **Choose**) opens all ideas for that question, the best fitting ones first. Search them, write your own, or press **Ask the AI** for more.
+- **Suggest again** replaces only what is still dashed. **Keep all** makes the page yours, **Clear this page** empties it.
+- **Suggest the whole story** (on the page *Genre and size*) fills every page at once. You can still change everything.
+
+The suggestions come from a library inside Inkwright and need no AI and no internet.
+
+- **Power ladder:** choose what the steps are named after, what they are about, how high they go and how many there are. **Details** on a step says what it can do, what others notice, what it costs and how many get that far.
+- **Arcs:** press **What happens…** on an arc to see where it happens, what happens step by step, who presses, how it comes to a head and what leads into the next one. **Fit the arcs** makes them add up to your target length.
+- **The cast:** people who fit, each with a role, a name, a habit, a wish, a secret and a tie to your hero. **Names sound** sets the style of the names. Tick **Important** for a full sheet in the Story Bible.
+
+- **Show genres** narrows the 27 genres to one group. Pick as many as you like; the first one is the main one.
 - **How should it end?** on the last step tells the planner the ending tone. Grimdark starts as *Ambiguous*; for other genres it stays open until you choose.
 - **Edit story setup** (left, while planning) changes these choices later. You work on a draft; the last step lists every field of your plan that would change, now and new, and only what you tick is changed. Lines you or the planner have worked on are not ticked. **Throw this edit away** forgets the draft.
 - A novel that already has chapters can use the setup too, before **Read my novel and start planning**. What your chapters and documents say wins over it.

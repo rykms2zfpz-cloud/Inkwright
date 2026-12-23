@@ -1,0 +1,110 @@
+{
+ "id": "plan",
+ "title": "The whole plan",
+ "intro": "What must not change, what may, and how the threads close.",
+ "more": true,
+ "decks": [
+  {
+   "id": "plan-fixed",
+   "question": "Which moments must never change, whatever happens while writing?",
+   "to": "plan.fixed",
+   "max": 3,
+   "cards": [
+    "The first meeting of hero and enemy | They like each other. |",
+    "The death that ends the first half | |",
+    "The day the hero says no to what they always wanted | |",
+    "The betrayal, and who sees it | |",
+    "The last conversation with the mentor | |",
+    "The truth about how the world began | | epic mystery",
+    "The moment the hero gives the power away | | progression litrpg",
+    "The wedding, or the empty chair at it | | romance romantasy",
+    "The first victory that feels wrong | | grimdark antihero",
+    "The last image | |",
+    "The hero's name is said aloud | | occult",
+    "The return to the first place | |",
+    "The one person who is saved against all reason | | grimdark"
+   ]
+  },
+  {
+   "id": "plan-flex",
+   "question": "What may change while you write?",
+   "to": "plan.flex",
+   "max": 3,
+   "cards": [
+    "The order of the middle arcs | |",
+    "Who of the companions survives | | grimdark epic",
+    "How long the journey takes | |",
+    "Side characters readers love may stay longer | |",
+    "The love story, if two people refuse to cooperate | | romance",
+    "All place names | |",
+    "Which skill the hero learns next | | litrpg progression",
+    "The number of floors | | tower",
+    "Every fight except the last | |",
+    "Jokes | | cozy",
+    "Whether the rival turns into a friend | |",
+    "The size of the war | | military epic"
+   ]
+  },
+  {
+   "id": "plan-close",
+   "question": "How do the threads close?",
+   "to": "plan.resolutions",
+   "max": 3,
+   "cards": [
+    "Every promise from the first arc is kept, also the bad ones | |",
+    "The mystery is solved before the last battle, and changes what it is about | | mystery epic",
+    "The smallest thread closes last | | cozy",
+    "The rival gets the last word | | academy progression",
+    "The debt is paid by someone who did not owe it | |",
+    "Love is settled before the war is | | romantasy",
+    "Two threads turn out to be one | | mystery",
+    "One question stays open, on purpose, and the book says so | | horror occult",
+    "The villain's plan works, in a way that harms nobody | | cozy epic",
+    "Each companion gets one short chapter of their own | | epic",
+    "The empire does not fall, it is reorganised | | kingdom space",
+    "What was stolen in chapter one is given back, worn smooth | |",
+    "The ones who were lost are named | | grimdark military"
+   ]
+  },
+  {
+   "id": "plan-side",
+   "question": "Whose eyes do readers get for a chapter now and then?",
+   "to": "interludes",
+   "max": 3,
+   "cards": [
+    "The enemy's servant | Shows what the enemy is like at breakfast. |",
+    "A child in the city | Shows what the heroes look like from below. | epic",
+    "The monster | Shows that it was asleep, and happy. | nonhuman-lead horror",
+    "The rival | Shows how hard \"easy\" is. | academy progression",
+    "The one who stayed at home | Shows what the silence of the letters does. | epic military",
+    "A clerk of the System | Shows the reports that are written about the hero. | system tower",
+    "The forum | Shows what players think is going on. It is wrong and funny. | vr litrpg",
+    "Someone who dies at the end of the chapter | Shows the price before the hero knows it. | grimdark horror",
+    "The mentor, forty years ago | Shows the same mistake, once before. | cultivation epic",
+    "The city itself | Shows one night, twenty windows. | urban fantasy",
+    "The dungeon | Shows the visit from the other side. | dungeon litrpg",
+    "The love interest | Shows that they noticed on the first day. | romance"
+   ]
+  },
+  {
+   "id": "plan-track",
+   "question": "Which numbers will the book keep count of?",
+   "to": "tracked",
+   "max": 3,
+   "cards": [
+    "Days until the date | A countdown that the reader sees too. | apocalypse mystery",
+    "Level and core stats | Shown when they change. | litrpg",
+    "Money | To the last coin, as long as there is too little of it. | shop cozy economy",
+    "Food for how many people, for how many days | The real enemy of the first winter. | survival kingdom postapoc",
+    "Names on the list | Crossed out one by one. | grimdark",
+    "Uses left | Each use of the great power, counted. | occult",
+    "Citizens | The town's size at the end of each arc. | base-building kingdom",
+    "Debts and favours | Who owes whom. | noir kingdom",
+    "Loops | The number of the current try. | occult",
+    "The dead | He writes them down every evening. | military grimdark",
+    "Ships | How many can still fly. | space military",
+    "Letters without an answer | | romance epic"
+   ]
+  }
+ ]
+}

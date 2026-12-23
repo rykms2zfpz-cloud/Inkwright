@@ -1,6 +1,11 @@
 # What's new
 
 ## 1.16.0
+- **The story setup is new** (Plan › Set up my story): the guided way now goes through the whole Story Bible, and every page opens with suggestions that fit your story. Keep them, swap them, change them, or write your own. It works without any AI, from a library of thousands of ideas. In a hurry? **Suggest the whole story** fills every page at once.
+- **The cast in the setup:** friends, rivals, teachers and enemies who fit, each with a name, a habit, a wish, a secret and a tie to your hero.
+- **Arcs in detail:** first where an arc happens, then what happens in it step by step, who presses, how it comes to a head and what leads on. Inkwright can suggest all arcs of your story, sized to its length.
+- **A new power ladder page:** choose what the steps are named after, what they are about, how high they go and how many there are. Every step says what it can do, what others notice, what it costs and how many people get there.
+- **No more limits:** pick as many genres, heroes, villains, themes and cards as you like.
 - **Pictures from Studio** (Cast): press **Pictures…** and Inkwright photographs the character in Studio from the front, the side, the back and close up, with studio light. You find them on the Images page. Works for a line-up too. Only for characters aged 18 or older.
 - **Scenes in the Story outline**: let the AI work out the scenes of your next chapters in full detail (who, where, what turns, every step), or write them yourself. The new tab **Scenes** next to the editor shows them while you write, and the local writer and Claude follow them scene by scene.
 - **Write several chapters** (Write next): a button next to **Write chapter**, with the number you like. The local writer drafts them for your review; Claude writes and saves them.

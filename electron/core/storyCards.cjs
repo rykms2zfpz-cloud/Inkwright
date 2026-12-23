@@ -8,13 +8,13 @@ const catalog = require('./catalog.cjs');
 
 const DIR = path.join(__dirname, '..', '..', 'resources', 'story-cards');
 /** Lists whose entries come from cards, and the field a card's text goes into. */
-const LIST_FIELD = /** @type {Record<string, string>} */ ({ places: 'look', factions: 'goal', cast: 'role', history: 'what', rules: 'rule', fates: 'what', threads: 'payoff', relationships: 'start', mysteries: 'question' });
+const LIST_FIELD = /** @type {Record<string, string>} */ ({ places: 'look', factions: 'goal', cast: 'role', history: 'what', rules: 'rule', fates: 'what', threads: 'payoff', relationships: 'start', mysteries: 'question', interludes: 'purpose', banned: 'why', tracked: 'meaning' });
 const ROLE = /** @type {Record<string, string>} */ ({ hero: 'Protagonist.', foe: 'Antagonist.' });
 const PEOPLE = /** @type {Record<string, string>} */ ({ hero: 'The hero', foe: 'The opponent' });
 
 /** @typedef {{ id: string, title: string, text: string, tags: string[] }} Card */
 /** @typedef {{ id: string, act: string, question: string, to: string[], max: number, own: string, cards: Card[] }} Deck */
-/** @typedef {{ id: string, title: string, intro: string, decks: Deck[] }} Act */
+/** @typedef {{ id: string, title: string, intro: string, more?: boolean, decks: Deck[] }} Act  `more`: only on the pages of the guided setup (ADR 122) */
 
 const slug = (/** @type {string} */ t) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -32,9 +32,9 @@ function load(dir = DIR) {
   if (dir === DIR && shipped) return shipped;
   /** @type {string[]} */ const bad = [];
   const seen = new Set();
-  const acts = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => {
+  const acts = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort((a, b) => parseInt(a, 10) - parseInt(b, 10)).map(f => {
     const a = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
-    return { id: a.id, title: a.title, intro: a.intro, decks: a.decks.map((/** @type {any} */ d) => {
+    return { id: a.id, title: a.title, intro: a.intro, ...(a.more ? { more: true } : {}), decks: a.decks.map((/** @type {any} */ d) => {
       if (seen.has(d.id)) bad.push(`${f}: the deck "${d.id}" is there twice`);
       seen.add(d.id);
       const to = String(d.to).split(',').map(x => x.trim());
@@ -43,7 +43,7 @@ function load(dir = DIR) {
       const cards = d.cards.map((/** @type {string} */ line) => {
         const [title = '', text = '', tags = ''] = line.split('|').map(x => x.trim());
         const id = `${d.id}.${slug(title)}`;
-        if (!title || !text) bad.push(`${f}: ${d.id}: "${line}" needs a title and a text`);
+        if (!title) bad.push(`${f}: ${d.id}: "${line}" needs a title`);
         if (ids.has(id)) bad.push(`${f}: ${d.id}: "${title}" is there twice`);
         ids.add(id);
         return { id, title, text, tags: tags.split(/\s+/).filter(Boolean) };
@@ -113,7 +113,7 @@ const keys = (acts = load()) => [...new Set(allDecks(acts).flatMap(d => d.to))].
  */
 function use(s, key, items, add, upsert) {
   if (!keys().includes(key)) throw new Error('There are no cards for that part of the plan.');
-  const cards = (Array.isArray(items) ? items : []).filter(c => typeof c?.title === 'string' && c.title.trim()).slice(0, 12);
+  const cards = (Array.isArray(items) ? items : []).filter(c => typeof c?.title === 'string' && c.title.trim()).slice(0, 60);
   if (!cards.length) return;
   if (LIST_FIELD[key]) {
     for (const c of cards) {
@@ -139,11 +139,13 @@ const COUNT = 6;
 
 /**
  * Asks for six more cards that fit the story so far.
- * @param {any} bp @param {string} deckId @param {{ direction?: string, seen?: string[], context?: string }} o
+ * @param {any} bp @param {string | { id: string, question: string, examples?: { title: string, text?: string }[] }} deckId a question of the cards, or any other one with examples
+ * @param {{ direction?: string, seen?: string[], context?: string }} o
  * @param {(q: { system: string, prompt: string, schema: any }) => Promise<any>} ask @param {Act[]} [acts] @returns {Promise<Card[]>}
  */
 async function ideas(bp, deckId, { direction = '', seen = [], context = '' }, ask, acts = load()) {
-  const d = allDecks(acts).find(x => x.id === deckId);
+  const d = typeof deckId === 'string' ? allDecks(acts).find(x => x.id === deckId)
+    : { id: String(deckId?.id || 'own'), question: String(deckId?.question || '').slice(0, 200), to: [], cards: (deckId?.examples || []).slice(0, 3).map(c => ({ title: String(c?.title || '').slice(0, 200), text: String(c?.text || '').slice(0, 400) })) };
   if (!d) throw new Error('That question does not exist.');
   const story = lines(bp, acts).map(l => l.text).join('\n');
   const naming = d.to[0]?.startsWith('name:');

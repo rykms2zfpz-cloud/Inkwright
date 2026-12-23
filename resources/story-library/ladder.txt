@@ -1,0 +1,183 @@
+# namings
+Metals | Copper, Iron, Bronze, Steel, Silver, Electrum, Gold, Platinum, Mithril, Orichalcum, Adamant, Starmetal | litrpg guild fantasy crafting
+Gemstones | Quartz, Amber, Jade, Garnet, Topaz, Amethyst, Emerald, Sapphire, Ruby, Diamond, Black Opal, Heartstone | fantasy kingdom economy romantasy
+Letters | F, E, D, C, B, A, S, SS, SSS, EX | litrpg system urban apocalypse gamelit
+Belts and sashes | White, Yellow, Green, Blue, Purple, Brown, Red, Black, Unbelted | academy progression
+Classic cultivation | Body Tempering, Qi Gathering, Foundation, Golden Core, Nascent Soul, Soul Formation, Void Refining, Unity, Great Vehicle, Tribulation, Earth Immortal, Heaven Immortal | cultivation sect
+Mortal to eternal | Mortal, Awakened, Marked, Forged, Tempered, Exalted, Transcendent, Saint, Demigod, Ascendant, Undying, Eternal | progression epic litrpg
+Fire | Spark, Ember, Candle, Hearth, Torch, Pyre, Furnace, Wildfire, Dawn, Sun | fantasy progression epic
+Water | Dew, Spring, Brook, Stream, River, Lake, Flood, Sea, Ocean, The Deep | cozy cultivation fantasy
+Trees | Seed, Sprout, Sapling, Young Tree, Heartwood, Old Growth, Grove, Forest, World Tree | cozy nonhuman-lead fantasy
+Weather | Breeze, Drizzle, Rain, Gust, Squall, Storm, Tempest, Hurricane, Clear Sky | cultivation fantasy
+Stars | Dust, Ember, Dwarf, Main Star, Giant, Supergiant, Hypergiant, Neutron, Black Hole, Galaxy | space sf cyberpunk
+Night sky | Dusk, First Star, Crescent, Half Moon, Full Moon, Eclipse, Comet, Constellation, Dawn | romantasy paranormal occult
+Army | Recruit, Private, Corporal, Sergeant, Lieutenant, Captain, Major, Colonel, General, Marshal | military space
+Court | Page, Squire, Knight, Baron, Viscount, Count, Marquis, Duke, Prince, Sovereign | kingdom epic romantasy
+Guild | Porter, Novice, Member, Journeyman, Veteran, Expert, Master, Grandmaster, Founder | crafting guild fantasy cozy
+Crafts | Handyman, Apprentice, Journeyman, Artisan, Master, Grandmaster, Living Treasure, Maker | crafting cozy economy
+Books | Letter, Word, Line, Verse, Page, Chapter, Volume, Library, The Unwritten | academy occult mystery
+Music | Note, Scale, Melody, Harmony, Movement, Symphony, Silence | romantasy fantasy
+Doors | Knock, Latch, Threshold, Hall, Stair, Gallery, Vault, Roof, Open Sky | occult mystery tower
+Hunger | Peckish, Hungry, Ravenous, Starving, Devourer, Famine, Maw | horror grimdark evolution nonhuman-lead
+Beast forms | Hatchling, Runt, Prowler, Hunter, Alpha, Elder Beast, Calamity, Primordial | evolution nonhuman-lead dungeon
+Dragons | Egg, Wyrmling, Drake, Wyvern, Young Dragon, Adult Dragon, Elder Dragon, Ancient Wyrm | fantasy nonhuman-lead evolution
+Snake and lotus | Shed Skin, First Coil, Venom, Jade Scale, Horned Serpent, Flood Dragon, True Dragon | cultivation evolution
+Bones | Skin, Flesh, Sinew, Bone, Marrow, Heart, Mind, Soul | cultivation grimdark horror
+Masks | Bare Face, Paper Mask, Clay Mask, Wooden Mask, Bronze Mask, Silver Mask, No Mask | occult mystery paranormal
+Paths of the hidden order | Seeker, Listener, Reader, Keeper, Interpreter, Speaker, Angel, The Name | occult mystery horror
+Numbers | Ninth, Eighth, Seventh, Sixth, Fifth, Fourth, Third, Second, First, Zero | occult mystery academy
+Rings | One Ring, Two Rings, Three Rings, Four Rings, Five Rings, Six Rings, Seven Rings, Eight Rings, Nine Rings | academy fantasy progression
+Floors | Lobby, First Ten, Twenties, Thirties, Fifties, Seventies, Nineties, Hundredth, The Roof | tower litrpg
+Depth | Shallows, First Dark, Lamp Line, Wet Halls, The Quiet, Pressure, Black Water, The Floor | dungeon horror survival
+Implants | Stock, Chipped, Wired, Boosted, Chromed, Full Conversion, Ghost, Network | cyberpunk sf
+Hacker names | Tourist, Script Kid, Runner, Breaker, Phantom, Architect, Root | cyberpunk
+Ship crews | Passenger, Deckhand, Rated, Mate, Navigator, Captain, Commodore, Legend | space space-opera fantasy
+Licences | Unlicensed, Learner, Provisional, Licensed, Senior, Restricted, Unlimited, Classified | urban system
+Streaming | Nobody, Followed, Partner, Trending, Front Page, Household Name, Icon | vr urban gacha
+Rarity | Common, Uncommon, Rare, Epic, Legendary, Mythic, Unique | gacha litrpg gamelit shop
+Kingdom growth | Camp, Hamlet, Village, Town, City, Capital, Realm, Empire | kingdom base-building economy
+Survival | Straggler, Scavenger, Scrapper, Guard, Warden, Settler, Founder | postapoc survival apocalypse
+Tea house | Leaf, First Steep, Second Steep, Rich Cup, Aged Cake, Old Tree, Empty Cup | cozy cultivation
+Kitchen | Dishwasher, Cook, Line Chef, Sous-Chef, Head Chef, Star Chef, The Spoon | cozy crafting
+Witch circles | Curious, Dabbler, Hedge Witch, Coven Sister, Circle Elder, Crone, The Ninth | cozy occult paranormal
+Blood | Thin Blood, Fledgling, Turned, Old Blood, Elder, Ancient, First Night | paranormal horror romance
+Pack | Pup, Runner, Hunter, Beta, Alpha, First Wolf | paranormal romance
+Oaths | Unsworn, Sworn, Bound, Proven, Oathkeeper, Oathlord, The Promise | epic grimdark kingdom
+Swords | Stick, Wooden Sword, Dull Iron, Sharp Steel, Named Blade, Heart Sword, No Sword | cultivation progression epic
+Chess | Pawn, Knight, Bishop, Rook, Queen, King, Player | kingdom academy noir
+Seasons | Thaw, Blossom, High Summer, Harvest, First Frost, Midwinter, Turning of the Year | cozy fantasy romantasy
+Virtue and burden | Doubt, Patience, Courage, Mercy, Sacrifice, Wisdom, Peace | epic grimdark
+Threat levels | Harmless, Nuisance, Local Threat, Disaster, City Killer, National Threat, Extinction | urban apocalypse litrpg
+Office of the System | Unregistered, User, Verified, Moderator, Operator, Administrator, Architect | system litrpg tower
+# feats
+1 | body | Wins a fair fight against two ordinary people. |
+1 | magic | Lights a candle without a match, and has to sit down afterwards. |
+1 | mind | Notices when someone is lying about something small. |
+1 | craft | Makes one thing that holds longer than it should. |
+1 | beast | Hunts alone for the first time. |
+1 | tech | One implant, one trick, one headache. |
+2 | body | Lifts a cart, runs all night, heals a cut by morning. |
+2 | magic | Moves a cup, warms a room, stops a knife once a day. |
+2 | mind | Keeps a clear head where others freeze. |
+2 | craft | Repairs what the maker had given up on. |
+2 | beast | Hide that turns a knife. |
+2 | tech | Reflexes a second ahead of everybody else. |
+3 | body | Fights ten trained people and walks home. |
+3 | magic | Fire that goes where it is told, for as long as a breath lasts. |
+3 | mind | Reads a room like a page. |
+3 | craft | Work that carries a small, lasting charm. |
+3 | beast | Speaks, a little, and is understood. |
+3 | tech | Opens any lock with a wire in it. |
+4 | body | Jumps a house. Arrows are a nuisance. |
+4 | magic | One spell can hold a street. |
+4 | mind | Plants a thought and lets it grow. |
+4 | craft | People cross borders to buy one piece. |
+4 | beast | Rules a valley, and everything in it knows. |
+4 | tech | Three bodies on one mind. |
+5 | body | Breaks a gate alone. |
+5 | magic | Weather listens, unwillingly. |
+5 | mind | Wins a battle by choosing the place. |
+5 | craft | Builds tools that learn their owner. |
+5 | beast | Takes a human shape, and gets the eyes wrong. |
+5 | tech | Holds a city block's machines like breath. |
+6 | body | A company of soldiers is a warm-up. |
+6 | magic | Flies, and makes others fly by accident. |
+6 | mind | Walks through dreams with muddy boots. |
+6 | craft | A bridge, a ship or a wall in one night. |
+6 | beast | Its name is used to frighten children, with good reason. |
+6 | tech | Exists in two places, and argues with itself. |
+7 | body | The duel changes the shape of the hill. |
+7 | magic | Turns a river, and is sorry about the village. |
+7 | mind | A whole army hears the same quiet voice. |
+7 | craft | Makes life, briefly. |
+7 | beast | Sleeps for a century, and the forest grows round it. |
+7 | tech | No system on the planet is closed to them. |
+8 | body | Walks into a siege and ends it. |
+8 | magic | Raises an island. Keeping it up is harder. |
+8 | mind | Knows what will be decided before the council meets. |
+8 | craft | Forges a law of the world into a thing you can hold. |
+8 | beast | Where it settles, the climate changes. |
+8 | tech | Rewrites its own body between two heartbeats. |
+9 | body | Nations sign papers about what this person may do. |
+9 | magic | Seals or opens the road between two worlds. |
+9 | mind | Remembers a thousand lives, and has to choose which one is speaking. |
+9 | craft | Builds a small world, with its own weather. |
+9 | beast | Maps leave its territory white. |
+9 | tech | Moves stars like furniture, slowly. |
+10 | body | A step here is an earthquake there. |
+10 | magic | Says a word, and it has always been so. |
+10 | mind | Everything that thinks of them is a door. |
+10 | craft | Repairs time in one place, for a price in another. |
+10 | beast | It is no longer an animal. It is a season. |
+10 | tech | The network dreams, and this is who it dreams about. |
+11 | body | Holds up a falling sky, literally, once. |
+11 | magic | Writes rules that others call nature. |
+11 | mind | Can forget a thing so hard that it stops existing. |
+11 | craft | Makes the tools that gods borrow. |
+11 | beast | Eats suns. Prefers red ones. |
+11 | tech | Runs a universe as a background task. |
+12 | body | Nothing left to fight, except themselves. |
+12 | magic | Ends an age, or begins one. |
+12 | mind | Is read about, and reads back. |
+12 | craft | Leaves one thing unfinished, so that the world can go on. |
+12 | beast | The first and the last of its kind. |
+12 | tech | Turns off the lights, and decides about the switch. |
+# signs
+Nothing at all, and that is the giveaway | |
+Their breath steams in summer | | cultivation fantasy
+Dogs go quiet | | horror paranormal evolution
+A faint mark on the back of the hand | | litrpg occult
+The air tastes of metal | |
+Lamps burn a little higher near them | | fantasy occult
+People stand straighter without knowing why | | kingdom cultivation
+Their shadow is half a second late | | occult horror
+Grass grows in their footprints | | cozy cultivation
+Eyes with a ring of light | | litrpg romantasy paranormal
+A pressure behind the ears | | cultivation litrpg
+Birds sit down around them | | cozy
+Every screen flickers | | cyberpunk urban sf
+Snow does not land on them | | cultivation epic
+Their voice arrives before the sound | | cultivation occult
+A title over their head that others can read | | litrpg vr
+Glass sings when they are angry | |
+Sentries salute before they are told | | military space
+Rain stops at an arm's length | | cultivation
+Clocks near them run right again | | occult mystery
+You remember them as taller | |
+Wounds in the room begin to itch and heal | |
+The stars look nearer | | epic space
+A silence with an edge | | grimdark
+# costs
+Sleep: one night for every step | |
+A memory they have to choose | | occult
+A year of their life | | grimdark cultivation occult
+Money no ordinary person ever sees | | economy shop cultivation
+A teacher who is willing | | academy cultivation
+A fight they may really lose | | progression litrpg
+A monster core of the same rank | | litrpg dungeon evolution
+Weeks of nothing but the basics | | progression cozy
+The loss of a comfort: taste, warmth, colour | | occult grimdark horror
+An oath that cannot be taken back | | epic kingdom
+Pain, and more of it each time | | grimdark cultivation
+Giving up an older skill | | litrpg
+Admitting a truth about themselves | | cultivation cozy epic
+A place that is ruined by it | | cultivation postapoc
+The trust of somebody who warned them | |
+A licence, three stamps and a bribe | | urban cyberpunk kingdom
+Parts nobody sells legally | | cyberpunk sf
+A masterpiece, given away | | crafting cozy
+Silence for a month | | cultivation occult
+Being seen by those above | | system tower cultivation
+# shares
+Nearly everyone |
+One in three |
+One in ten |
+One in a hundred: every village has one |
+One in a thousand: every town has one |
+One in ten thousand: they have a price and a title |
+A few hundred in the whole country |
+A few dozen, and they know each other |
+Fewer than ten alive |
+Three. Two of them do not speak to each other |
+One, and nobody has seen them for a century |
+None on record |
