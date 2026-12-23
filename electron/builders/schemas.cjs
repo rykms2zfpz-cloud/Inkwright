@@ -636,6 +636,21 @@ const Factions = z.looseObject({
   })).default([]),
 });
 
+/** The main character's path (ADR 084). */
+const StoryPath = z.looseObject({
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  who: z.string().default(''),           // a character sheet; empty: the main character
+  stops: z.array(z.looseObject({
+    id: Id,
+    place: z.string().default(''),       // a place of the universe; empty: not picked yet
+    from: z.number().int().positive().optional(), to: z.number().int().positive().optional(),   // chapters
+    goal: z.string().default(''),
+    method: z.string().default('foot'),  // how they got here from the stop before
+    days: z.number().min(0).optional(),  // how long that takes in the story
+    events: z.array(z.string()).default([]),   // entries of the roadmap
+  })).default([]),
+});
+
 const WorldNode = z.looseObject({
   schemaVersion: z.literal(SCHEMA_VERSION),
   id: Id,
@@ -878,6 +893,6 @@ module.exports = {
   StatsFile, TraitsFile, PartsFile, AnatomyFile, RacesFile, PowerSystemsFile, SkillsFile, LawsFile,
   CosmologiesFile, SpaceFile, PopulationFile, HooksFile, OutfitsFile,
   Trait, Race, Overlay, RacePart, Organ, ManaLayout, PowerSystem, Skill, Law, Cosmology, Biome, SettlementTier,
-  Polity, Organization, Hook, Outfit, CharacterSheet, WorldNode, Factions, Ancestry, SkillState,
+  Polity, Organization, Hook, Outfit, CharacterSheet, WorldNode, Factions, StoryPath, Ancestry, SkillState,
   TEMPLATE_KINDS, PsychItem, PsychologyFile, PSYCH_KINDS, PsychProfile, PsychRule, PsychRulesFile, PsychPreset, PsychPresetsFile,
 };

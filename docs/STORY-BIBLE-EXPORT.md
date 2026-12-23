@@ -15,7 +15,7 @@ The numbered headings of `resources/templates/Story Bible — Template.md` stay 
 | `## 3. Characters — main cast` | **done:** one block per saved sheet: role, age, race, appearance, traits, handicaps, rank and skills, relationships | per character: To fill for goal, need, wound |
 | `## 6. Places` | later: canon world nodes (M16) | per place: To fill for history |
 | `## 7. Factions & organisations` | the factions of the story (ADR 083), one block each | — |
-| `## 8. Timeline` | later: the main character's path and confirmed events (M17) | — |
+| `## 8. Timeline` | the main character's path (ADR 084), one line per stop | — |
 | the others | — (author, plan) | — |
 
 ## Format

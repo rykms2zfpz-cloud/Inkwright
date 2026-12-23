@@ -312,3 +312,38 @@ test('factions and relationships on the story graph: a state joins the story, a 
     await expect(graph.locator('.edge')).toHaveCount(1);
   } finally { await app.close(); }
 });
+
+test('the path of the main character: two stops, a warning for a trip that is too quick, and it goes with a faster way (ADR 084)', async () => {
+  const dir = tempNovel(), { app, page } = await launch({ novel: dir, width: 1500, height: 1100 });
+  try {
+    const view = page.locator('.world');
+    await page.evaluate(async () => {
+      const { invoke } = /** @type {any} */ (window).inkwright, { value } = await invoke('world.start', [{ cosmology: 'single-world', preset: 'classic-high-fantasy', world: 'Saltmere' }]), body = value.nodes.find((/** @type {any} */ n) => n.name === 'Saltmere').id;
+      await invoke('world.add', [{ parent: body, scale: 'region', name: 'Westmark', at: { lat: 10, lon: 20, km: 1200 } }]);
+      await invoke('world.add', [{ parent: body, scale: 'region', name: 'Eastmark', at: { lat: 10, lon: 60, km: 1200 } }]);
+    });
+    await page.locator('.nav').getByRole('button', { name: 'Universe', exact: true }).click();
+    await view.getByRole('button', { name: 'Path', exact: true }).click();
+    await view.getByRole('button', { name: 'Add a stop' }).click();
+    const one = view.getByRole('listitem', { name: 'Stop 1' }), two = view.getByRole('listitem', { name: 'Stop 2' });
+    await one.getByLabel('Place').selectOption({ label: '\u2003\u2003\u2003\u2003Westmark' });
+    await one.getByLabel('What for').fill('Find a ship');
+    await view.getByRole('button', { name: 'Add a stop' }).click();
+    await two.getByLabel('Place').selectOption({ label: '\u2003\u2003\u2003\u2003Eastmark' });
+    await expect(two).toContainText('No chapter lies between');
+    await expect(view.locator('.story-path [role=status]')).toHaveText('2 stops, 1 thing to look at');
+    await page.screenshot({ path: 'test-results/world-path.png' });
+    await axe(page);
+    await two.getByLabel('The way there').selectOption('flying-mount');
+    await two.getByLabel('Days it takes in the story').fill('9');
+    await expect(two).toContainText('on a flying mount: about 9 days');
+    await expect(view.locator('.story-path [role=status]')).toHaveText('2 stops');
+    // it is there again after leaving the page
+    await page.locator('.nav').getByRole('button', { name: 'Cast', exact: true }).click();
+    await page.locator('.nav').getByRole('button', { name: 'Universe', exact: true }).click();
+    await view.getByRole('button', { name: 'Path', exact: true }).click();
+    await expect(one.getByLabel('What for')).toHaveValue('Find a ship');
+    await one.getByRole('button', { name: 'Open Westmark' }).click();
+    await expect(view.getByRole('button', { name: 'Westmark', exact: true })).toHaveAttribute('aria-current', 'true');
+  } finally { await app.close(); }
+});

@@ -201,7 +201,7 @@ Comes before Phase 5, except for the parts that need Studio. Large. Start each m
 
 - [x] **6.1 M16** items 19–23: world tree, space views, planet generator, region maps and Azgaar import, population.
   Plan and folder approved 22 Dec, in this order: ✓ world tree with laws (ADR 078); ✓ planet generator (ADR 079); ✓ globe, star system and galaxy views (ADR 080); ✓ region maps and Azgaar import (ADR 081); ✓ peoples, towns and states (ADR 082). Done 23 Dec.
-- [ ] **6.2 M17** items 24–26: ✓ relationship graph with factions (ADR 083); main character's path; hooks and canon places.
+- [ ] **6.2 M17** items 24–26: ✓ relationship graph with factions (ADR 083); ✓ main character's path (ADR 084); hooks and canon places.
 - [ ] **6.3 M18** items 29–30: offline interactive map, printable maps. Items 27–28 (character files, turntable) need Phase 5.
 - [ ] **6.4 M16a**: the universe in Studio. Needs 6.1 and Phase 5.
 

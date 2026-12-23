@@ -6,6 +6,7 @@ const PlaneMap = lazy(() => import('../components/PlaneMap.jsx'));
 const SpaceView = lazy(() => import('../components/SpaceView.jsx'));
 const RegionMap = lazy(() => import('../components/RegionMap.jsx'));
 const Peoples = lazy(() => import('../components/Peoples.jsx'));
+const StoryPath = lazy(() => import('../components/StoryPath.jsx'));
 const PlanetMap = lazy(() => import('../components/PlanetMap.jsx'));
 
 /** The picture of a place, by its scale: the tab's id and name. */
@@ -21,6 +22,7 @@ export default function World({ ctx }) {
   const [st, setSt] = useState(/** @type {any} */ (null));
   const [sel, setSel] = useState('');
   const [tab, setTab] = useState('about');
+  const [path, setPath] = useState(false);   // the main character's path instead of the places
   const [closed, setClosed] = useState(/** @type {Set<string>} */ (new Set()));
   const [saved, setSaved] = useState(true);
   const pending = useRef(/** @type {any} */ (null));
@@ -64,9 +66,10 @@ export default function World({ ctx }) {
   const tabs = [['about', 'About'], ['laws', 'Laws'], ...(picture ? [picture] : []), ...(['body', 'system', 'galaxy'].includes(node?.scale) ? [['peoples', 'Peoples']] : [])];
   return (
     <div className="page world" data-tour="world">
-      <header className="page-head"><h2>Universe</h2>{node && <span className="muted small" role="status">{saved ? 'Saved' : 'Saving…'}</span>}</header>
+      <header className="page-head"><h2>Universe</h2>{st.nodes.length > 0 && <div className="row" role="group" aria-label="Places or path"><button className={`chip${path ? '' : ' on'}`} aria-pressed={!path} onClick={() => setPath(false)}>Places</button><button className={`chip${path ? ' on' : ''}`} aria-pressed={path} onClick={() => flush().then(() => setPath(true))}>Path</button></div>}{node && !path && <span className="muted small" role="status">{saved ? 'Saved' : 'Saving…'}</span>}</header>
       {st.problems.length > 0 && <p className="warn">{st.problems.length === 1 ? 'A place' : `${st.problems.length} places`} can’t be read and {st.problems.length === 1 ? 'was' : 'were'} left alone ({st.problems.join(', ')}). Is it from a newer version of Inkwright?</p>}
       {!st.nodes.length ? (st.problems.length ? null : <Start st={st} onStart={o => call('world.start', o).then(r => { show(r); setSel(r.nodes[0].id); }).catch(e => notify(e.message, 'error'))} />)
+        : path ? <Suspense fallback={<p className="muted">Loading…</p>}><StoryPath nodes={st.nodes} notify={notify} onOpen={id => { setPath(false); open(id); }} /></Suspense>
         : <div className="world-grid">
           <nav className="world-tree" aria-label="Places">
             <ul>{list.map(({ node: n, depth, more }) => (

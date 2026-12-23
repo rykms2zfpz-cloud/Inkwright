@@ -71,6 +71,9 @@ The story starts her weaker than a human and lets her grow into the body.
 `{ schemaVersion, factions: [{ id, name, kind, place?, state?: { place, n }, seat, notes, members: [{ who, role, fromChapter?, untilChapter? }], relations: [{ to, type, strength, fromChapter?, untilChapter? }] }] }`.
 `who` is a character sheet, `kind` a polity or organisation of `population.json`, `state` the generated state it began as.
 
+## Path (`.margin/inkwright/path.json`, ADR 084)
+`{ schemaVersion, who, stops: [{ id, place, from?, to?, goal, method, days?, events: [roadmap ids] }] }`. Distances and times are worked out, never stored.
+
 ## World node (`.margin/inkwright/world/<id>.json`)
 
 `id`, `parent`, `scale`, `name`, `seed`, `generator` (`planet@1`), `template`, `laws[]` (overrides), `edits[]`

@@ -19,6 +19,7 @@ const SECTIONS = /** @type {Record<number, { heading: string, like: RegExp }>} *
   2: { heading: '## 2. World rules', like: /^world( rules)?$|^worldbuilding$/i },
   3: { heading: '## 3. Characters — main cast', like: /^(main )?(characters?|cast)$|^characters?\b.*\bmain\b/i },
   7: { heading: '## 7. Factions & organisations', like: /^factions?\b/i },
+  8: { heading: '## 8. Timeline', like: /^timeline$/i },
 });
 
 /** The kind of its steps in History: not 'edit', which counts as words written today. */
@@ -108,6 +109,9 @@ function render(novel, lib) {
       ...item('Relations', list(f.relations.filter((/** @type {any} */ r) => called.has(r.to)).map((/** @type {any} */ r) => `${called.get(r.to)} (${list([lib.relations.get(r.type)?.name || r.type, during(r)])})`))),
       ...item('Notes', say(f.notes))]);
   }
+  const path = require('../world/path.cjs').read(novel), places = new Map(require('../world/store.cjs').list(novel).nodes.map(n => [n.id, one(n.name)]));
+  add('path', 8, `Path of ${names.get(path.who) || 'the main character'}`, path.stops.filter((/** @type {any} */ s) => places.has(s.place)).flatMap((/** @type {any} */ s, /** @type {number} */ i) =>
+    item(s.from ? (s.to && s.to > s.from ? `Chapters ${s.from} to ${s.to}` : `Chapter ${s.from}`) : `Stop ${i + 1}`, say(places.get(s.place), s.goal))));
   /** @type {string[]} */
   const left = [];
   const clean = blocks.filter(b => !isSexual(b.title)).map(b => {
