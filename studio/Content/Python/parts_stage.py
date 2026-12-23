@@ -93,7 +93,10 @@ ARM_SEGMENTS = [('upperarm', 'lowerarm', 'arm-wings-upper', 28.0), ('lowerarm', 
 PLACEMENT['arm-wings'] = {'segments': ARM_SEGMENTS, 'material': 'fur'}
 # Face parts (step 15i): around a face bone, following the head (fangs and the muzzle too: the face rests closed).
 NOSE_TIP = ('Face', 'FACIAL_C_NoseTip')
-PLACEMENT['muzzle'] = {'anchor': NOSE_TIP, 'bone': HEAD, 'material': 'skin'}
+PLACEMENT['muzzle'] = {'head': True}  # a whole animal head (make_heads, head_swap)
+for _kind, _mat in (('reptile', 'skin'), ('bull', 'fur'), ('wolf', 'fur')):
+    PLACEMENT[f'head-{_kind}'] = {'anchor': FOREHEAD, 'bone': HEAD, 'material': _mat, 'second': 'snout', 'scales': _kind == 'reptile'}
+    PLACEMENT[f'head-{_kind}-face'] = {'anchor': FOREHEAD, 'bone': HEAD, 'material': 'iris', 'second': 'pupil'}
 PLACEMENT['beak'] = {'anchor': NOSE_TIP, 'bone': HEAD, 'material': 'talon'}
 PLACEMENT['whiskers'] = {'anchor': NOSE_TIP, 'bone': HEAD, 'material': 'whisker'}
 PLACEMENT['mandibles'] = {'anchor': ('Face', 'FACIAL_C_LipLower'), 'bone': ('Face', 'FACIAL_C_Jaw'), 'material': 'chitin'}
@@ -108,6 +111,7 @@ PLACEMENT['feathers'] = {'groom': True, 'tone': 'fur'}
 import body_cut  # noqa: E402
 import body_fit  # noqa: E402
 import ear_hide  # noqa: E402
+import head_swap  # noqa: E402
 import glow  # noqa: E402
 import part_models  # noqa: E402
 import groom_parts  # noqa: E402
@@ -136,6 +140,9 @@ MATERIALS = {
     'chitin': ((0.012, 0.01, 0.014), 0.38, None),
     'insect-eyes': ((0.004, 0.004, 0.004), 0.45, None),  # dark, dull-shining eyes
     'compound': ((0.012, 0.003, 0.0015), 0.55, None),  # faceted insect eyes: matte, or the facets mirror the room
+    'snout': ((0.012, 0.009, 0.009), 0.35, None),  # nose, nostrils and lips of an animal head
+    'iris': ((0.6, 0.3, 0.02), 0.12, None),
+    'pupil': ((0.0, 0.0, 0.0), 0.1, None),
     'whisker': ((0.86, 0.84, 0.8), 0.45, None),
     'talon': ((0.36, 0.28, 0.12), 0.55, None),
     'root': ((0.17, 0.11, 0.06), 0.85, None),
@@ -499,6 +506,12 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
         parts = [p for p in parts if not PLACEMENT.get(p, {}).get('feet')]
     feet = any(PLACEMENT.get(p, {}).get('feet') for p in parts)
     legs = 'digitigrade-legs' in parts
+    animal = None  # an animal head: the human one goes, with what was made for a human face
+    if 'muzzle' in parts and not (registered and import_assets.for_part(registered, assets, 'muzzle')):
+        animal = head_swap.kind_for(parts)
+        gone = [p for p in parts if p in head_swap.HUMAN_FACE]
+        report.setdefault('covered', []).extend(gone)
+        parts = [m for p in parts if p not in gone for m in ([f'head-{animal}', f'head-{animal}-face'] if p == 'muzzle' else [p])]
     cut_z = None  # where the body is cut (its own space, cm): grooms grow only above it
     try:
         need = [p for p in parts if p in PLACEMENT and not PLACEMENT[p].get('groom')
@@ -532,7 +545,7 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
     except Exception as e:
         report['body_error'] = f'Could not shape the body: {e}'
     no_ears = False
-    if any(p in ANIMAL_EARS for p in parts):  # they sit on top of the head: the human ears would show below them
+    if animal is None and any(p in ANIMAL_EARS for p in parts):  # they sit on top of the head: the human ears would show below them
         try:
             no_ears = ear_hide.apply(face) > 0
         except Exception as e:
@@ -540,10 +553,16 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
     eye_l, eye_r = face.get_socket_location('FACIAL_L_Eye'), face.get_socket_location('FACIAL_R_Eye')
     scale = max(0.5, min(2.0, (eye_l - eye_r).length() / EYES_CM))
     body_scale = max(0.4, min(2.5, (body.get_socket_location('head').z - actor.get_actor_location().z) / HEIGHT_CM))
+    neck = 0.0
+    if animal:
+        try:
+            neck = head_swap.hide_head(actor, face, scale)
+        except Exception as e:
+            report['head_error'] = f'Could not hide the human head: {e}'
     rot = actor.get_actor_rotation()
     fwd = actor.get_actor_right_vector()  # a preview MetaHuman faces its +Y
     try:
-        drawn = skin_layers.apply(comps, parts, tones, no_ears=no_ears)
+        drawn = skin_layers.apply(comps, parts, tones, no_ears=no_ears, neck=neck)
     except Exception as e:
         drawn = []
         report['layer_error'] = f'Could not draw the skin layers: {e}'
@@ -644,6 +663,8 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
             a.root_component.attach_to_component(comps[bcomp], bbone, unreal.AttachmentRule.KEEP_WORLD,
                                                  unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, False)
         report['attached'].append(pid)
+    if f'head-{animal}' in report['attached']:  # said as the part the author knows
+        report['attached'] = [p for p in report['attached'] if not p.startswith('head-')] + ['muzzle']
     if frame_camera:
         head = body.get_socket_location('head')
         unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(

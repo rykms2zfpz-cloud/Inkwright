@@ -40,9 +40,9 @@ def _copy(asset, name):
     return unreal.EditorAssetLibrary.duplicate_asset(asset.get_path_name().split('.')[0], path), True
 
 
-def _cut_master(base):
+def _cut_master(base, code=CODE, mark=None):
     """A copy of the skin base material whose opacity mask also drops pixels below `InkwrightCutZ`."""
-    mat, new = _copy(base, f'{_leaf(base.get_path_name())}_Cut_{VERSION}')
+    mat, new = _copy(base, f'{_leaf(base.get_path_name())}_{mark or f"Cut_{VERSION}"}')
     if not new:
         return mat
     # MetaHuman's skin bundles its outputs into one 'material attributes' value: unpack it, cut its mask, pack it again
@@ -72,7 +72,7 @@ def _cut_master(base):
     side.set_editor_property('parameter_name', SIDE)
     side.set_editor_property('default_value', 100000.0)
     node = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -1200, 1400)
-    node.set_editor_property('code', CODE)
+    node.set_editor_property('code', code)
     node.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT1)
     inputs = []
     for name in ('P', 'Cut', 'Side'):

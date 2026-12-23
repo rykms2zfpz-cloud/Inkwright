@@ -20,6 +20,10 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import make_heads  # noqa: E402
+
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = argv[0] if argv else os.path.join(os.getcwd(), 'Parts')
 ONLY = set(argv[1:])
@@ -1009,6 +1013,7 @@ PARTS = {
     **WINGS,
     **BODIES,
     **FACE,
+    **make_heads.PARTS,
 }
 
 def write_shared(name, ear):
