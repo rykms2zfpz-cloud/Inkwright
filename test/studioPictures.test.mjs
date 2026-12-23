@@ -31,7 +31,7 @@ describe('pictures from Studio (ADR 111)', () => {
   it('saves the views of one character into their folder, with a note of how they were made', async () => {
     const s = studio();
     const r = await s.go([ada], ['face', 'front', 'nonsense']);
-    expect(r).toEqual({ turn: 0, dir: 'Art/Characters/Ada the Red', files: ['Art/Characters/Ada the Red/Studio front.png', 'Art/Characters/Ada the Red/Studio face.png'] });
+    expect(r).toEqual({ turn: 0, dir: 'Art/Characters/Ada- the -Red-', files: ['Art/Characters/Ada- the -Red-/Studio front.png', 'Art/Characters/Ada- the -Red-/Studio face.png'] });
     expect(s.asked[0]).toEqual(['export', { pictures: { folder: s.temp, shots: ['front', 'face'] } }]);
     expect(s.written[r.files[0]].equals(png)).toBe(true);   // without what Unreal left behind the picture
     const side = JSON.parse(s.written[r.files[1].replace('.png', '.json')]);
@@ -71,19 +71,19 @@ describe('pictures from Studio (ADR 111)', () => {
       call: async (_fn, p) => { if (p.pictures !== 'status') for (const n of names) fs.writeFileSync(path.join(temp, n), Buffer.concat([png, Buffer.from('rest')])); return { state: 'done', files: names, turn }; } });
     await expect(go(3)).rejects.toThrow('every picture of the turntable');
     expect(fs.existsSync(temp)).toBe(false);
-    expect(await go(2)).toEqual({ dir: 'Art/Characters/Ada the Red', files: [], turn: 2 });
+    expect(await go(2)).toEqual({ dir: 'Art/Characters/Ada- the -Red-', files: [], turn: 2 });
     expect(P.frame(temp, 1).equals(png)).toBe(true);
     for (const i of [-1, 1.5, '1', '../x', 1000]) expect(() => P.frame(temp, i)).toThrow('no such picture');
     fs.writeFileSync(path.join(temp, 'mine.txt'), 'x');
     P.clear(temp);
     expect(fs.readdirSync(temp)).toEqual(['mine.txt']);
 
-    const written = { 'Art/Clips/Ada the Red turntable.mp4': 'older' }, novel = { exists: f => f in written, writeRaw: (f, b) => { written[f] = b; } };
+    const written = { 'Art/Clips/Ada- the -Red- turntable.mp4': 'older' }, novel = { exists: f => f in written, writeRaw: (f, b) => { written[f] = b; } };
     const mp4 = new Uint8Array(2000);
     mp4.set(Buffer.from('ftyp'), 4);
     const file = P.saveTurn({ novel, name: ada.name, bytes: mp4, seconds: 6 });
-    expect(file).toBe('Art/Clips/Ada the Red turntable (2).mp4');
-    expect(JSON.parse(written['Art/Clips/Ada the Red turntable (2).json'])).toMatchObject({ kind: 'studio', seconds: 6, character: ada.name });
+    expect(file).toBe('Art/Clips/Ada- the -Red- turntable (2).mp4');
+    expect(JSON.parse(written['Art/Clips/Ada- the -Red- turntable (2).json'])).toMatchObject({ kind: 'studio', seconds: 6, character: ada.name });
     for (const bytes of [null, 'ftyp', new Uint8Array(2000), mp4.subarray(0, 500)]) expect(() => P.saveTurn({ novel, name: 'Ada', bytes, seconds: 6 })).toThrow('not a video');
   });
   it('the window and the bridge know the same views, and the bridge checks the age itself', () => {

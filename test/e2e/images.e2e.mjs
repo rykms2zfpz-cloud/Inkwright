@@ -84,3 +84,26 @@ test('images: a model whose ComfyUI add-on is missing says so and offers no down
     await expect(row.getByRole('button')).toHaveCount(0);
   } finally { await app.close(); await comfy.close(); }
 });
+
+test('images: a picture from Studio is painted with clothes on by a model that reads pictures (ADR 119)', async () => {
+  const comfy = await fakeComfy({ models: { diffusion_models: ['flux-2-klein-4b.safetensors'], text_encoders: ['qwen3_4b_fp8_scaled.safetensors'], vae: ['flux2-vae.safetensors'] },
+    nodes: ['EmptyFlux2LatentImage', 'RandomNoise', 'KSamplerSelect', 'Flux2Scheduler', 'CFGGuider', 'SamplerCustomAdvanced', 'PreviewImage', 'ImageScaleToTotalPixels', 'VAEEncode', 'ReferenceLatent', 'UNETLoader', 'CLIPLoader', 'VAELoader', 'CLIPTextEncode', 'VAEDecode', 'LoadImage'] });
+  const novel = tempNovel(), dir = path.join(novel, 'Art', 'Characters', 'Mara');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(path.join(novel, '.margin'), { recursive: true });
+  fs.writeFileSync(path.join(novel, '.margin', 'setup.json'), JSON.stringify({ title: 'T', lists: { characters: [{ name: 'Mara', fields: { age: '30', look: 'tall, dark hair' } }] } }));
+  fs.writeFileSync(path.join(dir, 'Studio front.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
+  fs.writeFileSync(path.join(dir, 'Studio front.json'), JSON.stringify({ version: 1, kind: 'studio', character: 'Mara', title: 'Front', shot: 'front', created: '2026-12-23T00:00:00Z' }));
+  const { app, page } = await launch({ novel, width: 1500, height: 1000, settings: { comfyHost: comfy.base, ollamaHost: 'http://127.0.0.1:9' } });
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Images', exact: true }).click();
+    const card = page.locator('.art-card', { hasText: 'photographed in Studio' });
+    await card.getByRole('button', { name: 'Paint it…' }).click();
+    await card.getByLabel('Clothes').fill('a dark leather coat');
+    await card.getByRole('button', { name: 'Paint', exact: true }).click();
+    await expect(page.locator('.art-card')).toHaveCount(2, { timeout: 30000 });
+    expect(comfy.calls.uploads).toHaveLength(1);
+    expect(JSON.stringify(comfy.calls.prompts[0].prompt)).toContain('Fully dressed in a dark leather coat');
+    await expect(page.locator('.art-card').first()).toContainText('flux-2-klein');
+  } finally { await app.close(); await comfy.close(); }
+});

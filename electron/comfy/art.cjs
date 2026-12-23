@@ -162,7 +162,7 @@ function freeName(novel, dir, base) {
  * Picks the model, builds the prompt in the model's prompt style, renders through the GPU queue and saves the image
  * with its sidecar (never over an existing file).
  * @param {any} novel
- * @param {{ kind: string, build: (promptStyle: 'natural' | 'tags') => any, dir: string, landscape?: boolean, tall?: boolean, side?: Record<string, any>, refs?: { character: string, file: string }[] }} what
+ * @param {{ kind: string, build: (promptStyle: 'natural' | 'tags') => any, dir: string, landscape?: boolean, tall?: boolean, side?: Record<string, any>, refs?: { character: string, file: string }[], needsRefs?: boolean }} what
  * @param {{ style?: string, monetizing?: boolean, prefer?: string }} o
  * @param {{ base: string, queue: { run: (kind: 'comfy', fn: () => Promise<any>) => Promise<any> }, models?: any, seed?: () => number, now?: () => Date, signal?: AbortSignal, onProgress?: (p: any) => void, onStage?: (m: string) => void, upscaleMs?: number }} deps
  */
@@ -173,6 +173,7 @@ async function render(novel, what, { style = 'painterly', monetizing = true, pre
   const installed = deps.models || await client.models(deps.base);
   // With reference pictures and a model that reads them, the people keep their faces; otherwise they are described only.
   const refModel = what.refs?.length ? runnable(installed, { style, monetizing, reference: true })[0] : null;
+  if (what.needsRefs && !refModel) throw appError('IMAGE_NO_MODEL', 'This needs an image model that reads pictures: FLUX.2 [klein] 4B. The Images page can download it (Models for this style).');
   const model = refModel || pickModel(installed, { style, monetizing, prefer });
   if (!model) throw appError('IMAGE_NO_MODEL', `No installed image model fits the “${style}” style${monetizing ? ' for a book you sell' : ''}. The Images view lists what to install.`);
   const p = what.build(model.promptStyle);
@@ -294,6 +295,30 @@ function character(novel, name) {
 function renderPortrait(novel, name, { style = 'painterly', monetizing = true, extra = '', prefer = '' } = {}, deps) {
   const who = character(novel, name)?.name || name;
   return render(novel, { kind: 'portrait', build: ps => portraitPrompt(novel, name, { style, extra, promptStyle: ps }), dir: `Art/Characters/${safeName(who)}`, side: { character: who } }, { style, monetizing, prefer }, deps);
+}
+
+// ---------- painted versions of Studio pictures (M15 item 18, ADR 119) ----------
+const VIEWS = /** @type {Record<string, string>} */ ({ front: 'Full-length picture from the front', side: 'Full-length picture from the side', back: 'Full-length picture from behind', face: 'Head and shoulders portrait', view: 'Full-length picture' });
+/**
+ * Paints a Studio picture of one character again, in the novel's style and with clothes on: Studio's characters wear plain grey things. The same rules as a
+ * portrait's, and only with a model that reads the picture; described only, it would be somebody else.
+ * @param {any} novel @param {string} file @param {{ style?: string, monetizing?: boolean, extra?: string }} o @param {any} deps
+ */
+async function repaint(novel, file, { style = 'painterly', monetizing = true, extra = '' } = {}, deps) {
+  if (!/^Art\/Characters\/[^/]+\/[^/]+\.png$/.test(file) || file.includes('..')) throw appError('BAD_PATH', 'Only a picture in Art/Characters can be painted.');
+  const from = JSON.parse(fs.readFileSync(novel.abs(file.replace(/\.png$/, '.json')), 'utf8'));
+  if (from.kind !== 'studio' || !from.character) throw appError('BAD_PATH', 'Only a picture from Studio with one character can be painted again.');
+  const [lead] = (STYLES[style] || STYLES.painterly).natural;
+  const build = () => {
+    const p = portraitPrompt(novel, from.character, { style });   // the age, the look and the refusals
+    if (!p.ok) return p;
+    const who = character(novel, from.character), clothes = String(extra).trim().replace(/[.\s]+$/, '');
+    const positive = [lead, `${VIEWS[from.shot] || VIEWS.view}, the same pose and body as in the reference picture.`, `A ${p.age}-year-old adult: ${String(who?.appearance || '').trim().replace(/[.\s]+$/, '')}.`,
+      `Fully dressed in ${clothes || 'complete, practical, detailed fantasy clothes that suit the character'}, nothing grey or plain from the reference picture is left.`, 'Dramatic soft light, detailed atmospheric background.'].join(' ');
+    const why = refusal(positive);
+    return why ? { ok: false, message: why } : { ...p, positive };
+  };
+  return render(novel, { kind: 'portrait', build, needsRefs: true, dir: file.slice(0, file.lastIndexOf('/')), side: { character: from.character, from: file }, refs: [{ character: from.character, file }] }, { style, monetizing }, deps);
 }
 
 // ---------- moments (HANDOFF Part 5.4 step 1) ----------
@@ -423,7 +448,7 @@ function gallery(novel) {
       try { side = JSON.parse(fs.readFileSync(abs.replace(/\.png$/i, '.json'), 'utf8')); } catch { continue; }   // not one of ours
       let reference = false;
       try { reference = JSON.parse(fs.readFileSync(path.join(dir, 'ref.json'), 'utf8')).from === novel.rel(abs); } catch { /* no reference picked yet */ }
-      out.push({ file: novel.rel(abs), character: side.character || '', title: side.title || '', book: side.book || '', kind: side.kind, style: side.style, seed: side.seed, model: side.model, license: side.license, created: side.created, reference });
+      out.push({ file: novel.rel(abs), shot: side.shot, character: side.character || '', title: side.title || '', book: side.book || '', kind: side.kind, style: side.style, seed: side.seed, model: side.model, license: side.license, created: side.created, reference });
     }
   };
   walk(root);
@@ -446,4 +471,4 @@ function setReference(novel, file) {
   return `${dir}/ref.png`;
 }
 
-module.exports = { ADD_ONS, missingAddOn, withReferences, referencesOf, templates, catalog, modelsFor, fill, pickModel, resolve, runnable, portraitPrompt, refusal, renderPortrait, moments, momentPrompt, renderMoment, coverPrompt, renderCover, tallSize, pickUpscaler, pngSize, gallery, setReference, freeName, STYLES, NEGATIVE };
+module.exports = { ADD_ONS, missingAddOn, withReferences, referencesOf, templates, catalog, modelsFor, fill, pickModel, resolve, runnable, portraitPrompt, refusal, renderPortrait, repaint, moments, momentPrompt, renderMoment, coverPrompt, renderCover, tallSize, pickUpscaler, pngSize, gallery, setReference, freeName, STYLES, NEGATIVE };

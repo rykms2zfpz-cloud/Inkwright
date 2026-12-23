@@ -6,8 +6,9 @@ import { call } from '../api.js';
 const STYLE_NAMES = { painterly: 'Painterly fantasy', anime: 'Anime / light novel', realistic: 'Realistic' };
 
 /** One picture of the gallery; the bytes are loaded when it is shown. */
-function Picture({ item, onReference }) {
+function Picture({ item, onReference, onRepaint }) {
   const [src, setSrc] = useState('');
+  const [clothes, setClothes] = useState(null);   // what they wear in the painted version; null = not asked yet
   useEffect(() => { let live = true; call('images.data', item.file).then(d => { if (live) setSrc(d); }).catch(() => {}); return () => { live = false; }; }, [item.file]);
   return (
     <figure className={`art-card${item.reference ? ' ref' : ''}`}>
@@ -16,6 +17,12 @@ function Picture({ item, onReference }) {
         <b>{item.kind === 'moment' ? item.title : item.character || item.title}</b>{item.reference && <span className="tag">Reference</span>}
         {item.kind === 'studio' ? <div className="muted small">{item.character ? `${item.title} · ` : ''}photographed in Studio</div> : <div className="muted small">{item.model} · seed {item.seed}{item.license === 'check' ? ' · check the license before publishing' : item.license ? ` · ${item.license}` : ''}</div>}
         {!item.reference && (item.kind === 'portrait' || (item.kind === 'studio' && item.character)) && <button className="small" onClick={() => onReference(item.file)}>Use as reference</button>}
+        {onRepaint && item.kind === 'studio' && item.character && (clothes === null
+          ? <button className="small" onClick={() => setClothes('')}>Paint it…</button>
+          : <form className="art-repaint" onSubmit={e => { e.preventDefault(); onRepaint(item.file, clothes); setClothes(null); }}>
+            <label className="small">Clothes<input autoFocus value={clothes} onChange={e => setClothes(e.target.value)} placeholder="dark leather coat, silver clasps" /></label>
+            <div className="row"><button className="small primary">Paint</button><button type="button" className="small" onClick={() => setClothes(null)}>Cancel</button></div>
+          </form>)}
       </figcaption>
     </figure>
   );
@@ -53,6 +60,7 @@ export default function Images({ ctx }) {
   const pick = status?.picks?.[style];
   const setStyle = v => call('novel.settings', { imageStyle: v }).then(refreshNovel).then(() => { loadStatus(); return call('images.models', v).then(setModels); }).catch(e => notify(e.message, 'error'));
   const paint = name => call('images.portrait', name, { extra: extra[name] || '' }).catch(e => notify(e.message, 'error'));
+  const repaint = (file, clothes) => call('images.repaint', file, { extra: clothes }).then(() => notify('Painting starts. The picture appears in the gallery.')).catch(e => notify(e.message, 'error'));
   const install = m => {
     if (!window.confirm(`Download ${m.title} (${m.sizeGB} GB) into ComfyUI's models folder?
 
@@ -137,7 +145,7 @@ License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) retu
       <section className="panel" data-tour="images-gallery">
         <h3>Gallery</h3>
         {!items.length ? <p className="muted">No pictures yet. They are saved in the novel's Art folder, each with a note of how it was made.</p>
-          : <div className="art-grid">{items.map(it => <Picture key={it.file} item={it} onReference={reference} />)}</div>}
+          : <div className="art-grid">{items.map(it => <Picture key={it.file} item={it} onReference={reference} onRepaint={!busy && (status?.installs?.length || running) ? repaint : null} />)}</div>}
       </section>
     </div>
   );
