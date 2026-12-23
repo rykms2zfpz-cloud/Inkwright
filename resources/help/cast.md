@@ -85,6 +85,16 @@ Next to **Show in Studio** you can pick what the character does: stand still, br
 - No AI paints these pictures, so they don't count as AI pictures for Amazon KDP.
 - **Paint it…** on the Images page paints such a picture in your novel's style, with clothes on. **Use as reference** there lets the AI see it for story moments, too. Epic allows that since its licence of October 2026: accept the new terms in the Epic Games Launcher first.
 
+## A 3D file of the character
+**3D file…** saves the character who stands in Studio as a `.glb`: a 3D model with skeleton, skin, clothes, hair and the solid parts (horns, tails, wings). Blender, most game engines and many 3D viewers open it. You find it in the novel's folder under `Art/Characters/<name>/3D`, with a note of how it was made.
+
+- Tick **Also as .fbx** for programs that want that older kind of file. It needs Blender on this PC.
+- Studio takes about a minute and stands still meanwhile.
+- The character stands with the arms a little away from the body. That is the pose other programs start from when they move it.
+- A 3D file can't hold everything: fur, scales, glowing marks, auras and lashes stay in Studio. Inkwright says what was left out. Hair goes along as flat strips.
+- Only characters aged 18 or older, with the age on the sheet, and one at a time.
+- The model is made with Epic's MetaHuman, so Epic's licence decides what you may do with it. Read it before you sell or share the file.
+
 ## A poster for your readers
 **Poster…** at the top of a saved sheet makes a picture of 1600 × 2400 pixels with the character's name, stats, traits and skills, for example for Patreon or Royal Road.
 

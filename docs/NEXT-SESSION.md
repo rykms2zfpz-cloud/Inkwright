@@ -5,13 +5,13 @@
 
 ## Now
 - **1.15.0 is released** (23 Dec; the packaged app was started with an empty profile and all 16 pages opened). `package.json` is at 1.16.0:
-  pictures, the turntable video and painted versions from Studio, character posters, scenes in the Story outline and the new story setup with suggestions on every page (author's list of 23 Dec evening, see the plan). ADRs are used up to 122.
+  pictures, the turntable video and painted versions from Studio, character posters, scenes in the Story outline and the new story setup with suggestions on every page (author's list of 23 Dec evening, see the plan). ADRs are used up to 123.
 - **Story setup:** pages are in `resources/story-setup/steps.json`, ideas in `resources/story-cards/` and `resources/story-library/`, the chooser is `src/suggest.js`. New ideas are one line of text each; a test names every bad line.
 - **Order from the author, 23 Dec:** checkup, full test run, comparison with other software and the new planning are done. The comparison's
   to-do list in `docs/PLAN-OPEN-NOTES.md` (C1–C7) and release 1.15.0 are done, so **the Studio is next**. If something needs the author, skip it and go on. Look and names of the story cards can change when
   the author has seen them.
-- **Studio, now:** pictures (ADR 111) and the turntable video (ADR 118) and painted versions (ADR 119) and the poster (ADR 120) are done; next
-  export, step 6.4 and items 27–28. Studio scripts can run without the editor window:
+- **Studio, now:** pictures (ADR 111) and the turntable video (ADR 118) and painted versions (ADR 119) the poster (ADR 120) and 3D files (ADR 123) are done; next
+  step 6.4, image-to-3D and the CC5 import. Studio scripts can run without the editor window:
   `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=<file> -unattended -AllowCommandletRendering` (about 2 minutes;
   with `-nullrhi` materials can't be built).
 - **Waits for the author:** 2.2 (about 20 blind pairs per question), 2.5 (live checks with Claude), the installer in Windows Sandbox (1.6),

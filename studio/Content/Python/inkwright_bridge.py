@@ -11,9 +11,9 @@ import traceback
 import unreal
 
 import sheet_to_metahuman
-import export_character
 import turntable
 
+import character_files
 import lineup
 import parts_stage
 import photos
@@ -85,6 +85,7 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
             except Exception as e:
                 unreal.log_error(traceback.format_exc())
                 report['parts'] = {'error': f'Could not attach the parts: {e}'}
+            _state['parts'] = None if line else report['parts']
             _state['adults'] = _adult(req) and (before or not line or bool(line.get('first')))
             panel = req.get('panel')
             if panel and choices_panel is not None:
@@ -120,8 +121,8 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
 
     @unreal.ufunction(static=True, params=[str], ret=str)
     def export(payload):
-        """payload: {"formats": ["glb", "fbx", "png"], "folder": "<absolute path>", "name": "<file stem>", "minor": false}
-        or {"pictures": {"folder", "shots"}} to photograph the stage (photos.py), then {"pictures": "status"} until it is done"""
+        """payload: {"pictures": {"folder", "shots"}} to photograph the stage (photos.py), then {"pictures": "status"} until it is done;
+        or {"model": {"folder"}} for the character as a 3D file (character_files.py), then {"model": "status"}"""
         try:
             req = json.loads(payload)
             if 'pictures' in req:
@@ -130,10 +131,15 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
                         return _err('Pictures are only taken of characters aged 18 or older.')
                     photos.start(req['pictures']['folder'], req['pictures']['shots'])
                 return _ok(**photos.status())
-            if _state['character'] is None:
-                return _err('No character is open in Studio.')
-            files = export_character.export(_state['character'], req)
-            return _ok(files=files)
+            if 'model' in req:
+                if req['model'] != 'status':
+                    if not _state['adults']:
+                        return _err('3D files are only made of characters aged 18 or older.')
+                    if _state['character'] is None:
+                        return _err('A 3D file holds one character. Show that character alone first.')
+                    character_files.start(req['model']['folder'], _state.get('parts'))
+                return _ok(**character_files.status())
+            return _err('This Studio does not know that kind of export. Close and open Studio to update it.')
         except Exception as e:
             unreal.log_error(traceback.format_exc())
             return _err(f'Export failed: {e}')

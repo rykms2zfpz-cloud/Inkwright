@@ -22,9 +22,11 @@ export default function CastStudio({ id, cast, notify }) {
   const [linked, setLinked] = useState(null);   // the character linked to Studio's Choices panel
   const [line, setLine] = useState(null);   // ids picked for a line-up; null = closed
   const [shoot, setShoot] = useState(null);   // the views to photograph; null = closed
+  const [pack, setPack] = useState(null);   // the 3D file's choices; null = closed
   const [stage, setStage] = useState(0);   // how many stand on the stage
   useEffect(() => on('studio', e => {
     const step = text => setBusy(b => b && text);   // one that comes in after the answer is old news
+    if (e?.step) step(e.step);
     if (e?.pictures) step(`Taking picture ${e.pictures.at} of ${e.pictures.of}…`);
     if (e?.stopped) setLinked(null);
     if (e?.lineup) step(`Sending ${e.lineup.name} (${e.lineup.at} of ${e.lineup.of})…`);
@@ -86,6 +88,12 @@ export default function CastStudio({ id, cast, notify }) {
     notify(`${r.files.length === 1 ? 'One picture' : `${r.files.length} pictures`} saved in ${r.dir}. You find ${r.files.length === 1 ? 'it' : 'them'} on the Images page.`);
   });
 
+  const file = () => act('studio.model', 'Studio is packing the character…', pack).then(r => {
+    if (!r) return;
+    setPack(null);
+    notify([`Saved in ${r.dir}: ${r.files.map(f => f.split('/').at(-1)).join(' and ')}.`, r.left.length && `A 3D file can't hold: ${r.left.join(', ')}.`, r.problem].filter(Boolean).join(' '), r.problem ? 'warn' : undefined);
+  });
+
   if (!st) return null;
   if (!st.engine) return <p className="muted small studio-bar">3D in Inkwright Studio needs Unreal Engine 5 with MetaHuman (free, from the Epic Games Launcher).</p>;
   return (
@@ -110,6 +118,13 @@ export default function CastStudio({ id, cast, notify }) {
         <button className="small" onClick={() => setLine(null)}>Cancel</button>
       </fieldset>}
       {st.bridge && stage > 0 && !shoot && !line && <button className="small" disabled={!!busy} onClick={() => setShoot(stage > 1 ? ['front'] : ['front', 'side', 'back', 'face'])} title="Adults only. Photographs whoever stands in Studio">Pictures…</button>}
+      {st.bridge && stage === 1 && !shoot && !line && !pack && <button className="small" disabled={!!busy} onClick={() => setPack({ fbx: false })} title="Adults only. For Blender, game engines and 3D viewers">3D file…</button>}
+      {st.bridge && pack && <fieldset className="row studio-bar" disabled={!!busy}>
+        <legend className="small">The character in Studio as a 3D file (.glb), with skeleton, skin and clothes</legend>
+        <label className="check small" title="An older kind of file that some programs prefer. Blender on this PC makes it"><input type="checkbox" checked={pack.fbx} onChange={e => setPack({ fbx: e.target.checked })} /> Also as .fbx (needs Blender)</label>
+        <button className="small" onClick={file}>Save 3D file</button>
+        <button className="small" onClick={() => setPack(null)}>Cancel</button>
+      </fieldset>}
       {st.bridge && shoot && <fieldset className="row studio-bar" disabled={!!busy}>
         <legend className="small">Pictures of {stage > 1 ? 'the line-up' : 'the character in Studio'}, with a plain background and studio light</legend>
         {VIEWS.filter(([k]) => stage === 1 || !['side', 'face', 'turn'].includes(k)).map(([k, label]) => <label key={k} className="check small"><input type="checkbox" checked={shoot.includes(k)} onChange={e => setShoot(e.target.checked ? [...shoot, k] : shoot.filter(x => x !== k))} /> {label}</label>)}

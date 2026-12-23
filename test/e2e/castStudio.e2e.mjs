@@ -5,7 +5,9 @@ import http from 'http';
 import os from 'os';
 import path from 'path';
 import zlib from 'zlib';
+import { createRequire } from 'module';
 import { launch, tempNovel } from './app.mjs';
+const Files = createRequire(import.meta.url)('../../electron/studio/files3d.cjs');
 
 /** A grey picture big enough for a video. */
 function grey(shade, wide = 180, tall = 240) {
@@ -15,6 +17,12 @@ function grey(shade, wide = 180, tall = 240) {
   const rows = Buffer.alloc((wide + 1) * tall, shade);
   for (let y = 0; y < tall; y++) rows[y * (wide + 1)] = 0;
   return Buffer.concat([Buffer.from('iVBORw0KGgo=', 'base64'), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+/** A body and a head with a picture each, the way Studio writes them: not in the file's scene. */
+function tinyModel() {
+  const skin = { pbrMetallicRoughness: { baseColorTexture: { index: 0 } } }, mesh = { primitives: [{ material: 0, attributes: {} }] };
+  return Files.close({ asset: { version: '2.0' }, scenes: [{}], nodes: [{ name: 'Body', mesh: 0 }, { name: 'Face', mesh: 1 }], meshes: [mesh, mesh], materials: [skin] }, Buffer.alloc(8));
 }
 
 /** Answers every bridge call and keeps what was sent. */
@@ -31,6 +39,9 @@ async function fakeStudio() {
       const shoot = fn === 'export' && JSON.parse(parameters.payload).pictures;
       if (shoot?.folder) { pictures.push(shoot.shots); files = shoot.shots.flatMap(s => (s === 'turn' ? Array.from({ length: 12 }, (_, i) => `turn_0${String(i).padStart(2, '0')}.png`) : [`${s}.png`])); for (const f of files) fs.writeFileSync(path.join(shoot.folder, f), f.startsWith('turn') ? grey(Number(f.slice(5, 8)) * 20) : png); }
       if (shoot) return res.end(JSON.stringify({ ReturnValue: JSON.stringify({ ok: true, state: 'done', files, turn: 12 }) }));
+      const model = fn === 'export' && JSON.parse(parameters.payload).model;
+      if (model?.folder) fs.writeFileSync(path.join(model.folder, 'character.glb'), tinyModel());
+      if (model) return res.end(JSON.stringify({ ReturnValue: JSON.stringify({ ok: true, state: 'done', left: ['eyelashes'] }) }));
       const answer = fn === 'apply_sheet' ? { ok: true, report: { applied: ['height'], clamped: [], parts: { attached: [], missing: [] } } } : { ok: true, engine: '5.9', changes: {}, values: {} };
       res.end(JSON.stringify({ ReturnValue: JSON.stringify(answer) }));
     });
@@ -84,6 +95,14 @@ test('Studio bar: layers and moods are sent, a minor stands still, and a line-up
     await views.getByLabel('Once around (video)').check();
     await views.getByRole('button', { name: 'Take pictures' }).click();
     await expect(page.getByText('The video is saved as Art/Clips/Ada turntable.mp4.').first()).toBeVisible({ timeout: 20000 });
+
+    // A 3D file for other programs (ADR 123)
+    await bar.getByRole('button', { name: '3D file…' }).click();
+    if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'file3d.png') });
+    await bar.getByRole('button', { name: 'Save 3D file' }).click();
+    await expect(page.getByText('Saved in Art/Characters/Ada/3D: Ada.glb.').first()).toBeVisible();
+    await expect(page.getByText("A 3D file can't hold: eyelashes.").first()).toBeVisible();
+    expect(Files.open(fs.readFileSync(path.join(dir, 'Art', 'Characters', 'Ada', '3D', 'Ada.glb'))).json.scenes).toEqual([{ name: 'Ada', nodes: [0, 1] }]);
 
     // The figure beside the sheet (ADR 110): something is drawn, it changes with the sheet, and a minor has none
     const figure = page.getByLabel('Figure', { exact: true }), canvas = figure.locator('canvas');
