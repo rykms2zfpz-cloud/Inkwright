@@ -23,6 +23,7 @@ export default function SkillAdvice({ sheet, ctx, ready, onPlan, onClose }) {
       <div className="row wrap">
         <label>Who chooses
           <select value={by} onChange={e => setBy(e.target.value)}>
+            {!by && <option value="">Pick one…</option>}
             <option value="claude" disabled={!ai?.claude?.loggedIn}>Claude{ai?.claude?.loggedIn ? '' : ' (sign in first)'}</option>
             {(ai?.ollama?.models || []).map((/** @type {string} */ m) => <option key={m} value={m}>{m} (on this PC)</option>)}
           </select>

@@ -132,6 +132,10 @@ async function studioStatus() {
 }
 /** The shipped builder templates (ADR 049), read once on first use: they never change while the app runs. */
 let templateLib = /** @type {any} */ (null);
+/** The codex and the pages of the places in the story (ADR 085). The place itself is saved already, so a problem here is only told. @param {any} n */
+function canonPlaces(n) {
+  try { require('./world/canon.cjs').sync(n, templateLibrary()); } catch (e) { console.warn('[inkwright] The pages of your places were not updated:', /** @type {any} */ (e)?.code || 'error'); }
+}
 /** The path of the main character with its distances (ADR 084). */
 async function pathView() {
   const n = need();
@@ -1619,8 +1623,8 @@ const api = {
   },
   'world.start': (/** @type {any} */ o) => require('./world/store.cjs').start(need(), { cosmology: String(o?.cosmology), preset: String(o?.preset), world: String(o?.world || '') }, templateLibrary()),
   'world.add': (/** @type {any} */ o) => { const W = require('./world/store.cjs'), n = need(); const node = W.add(n, { parent: String(o?.parent), scale: String(o?.scale), name: String(o?.name || ''), ...(o?.template ? { template: String(o.template) } : {}), ...(o?.at ? { at: { lat: Number(o.at.lat), lon: Number(o.at.lon), km: Number(o.at.km) } } : {}) }); return { node, ...W.list(n) }; },
-  'world.save': (/** @type {any} */ node) => require('./world/store.cjs').save(need(), node, templateLibrary()),
-  'world.remove': (/** @type {string} */ id) => { const W = require('./world/store.cjs'), n = need(); W.remove(n, String(id)); return W.list(n); },
+  'world.save': (/** @type {any} */ node) => { const n = need(), r = require('./world/store.cjs').save(n, node, templateLibrary()); canonPlaces(n); return r; },
+  'world.remove': (/** @type {string} */ id) => { const W = require('./world/store.cjs'), n = need(); W.remove(n, String(id)); canonPlaces(n); return W.list(n); },
   'world.laws': (/** @type {string} */ id) => { const W = require('./world/store.cjs'); return W.lawsAt(W.list(need()).nodes, String(id), templateLibrary()); },
   // A star system with the author's planets on its orbits, or a galaxy (ADR 080)
   'world.space': (/** @type {string} */ id) => {
@@ -1645,7 +1649,24 @@ const api = {
   'world.people': (/** @type {string} */ id) => { const n = need(); return require('./world/peoples.cjs').view(n, String(id), templateLibrary(), require('./builders/sheets.cjs').list(n).flatMap((/** @type {any} */ s) => (s.ancestry || []).map((/** @type {any} */ a) => a.race))).then((/** @type {any} */ v) => ({ ...v, inStory: require('./world/factions.cjs').list(n).filter(f => f.state?.place === String(id)).map(f => f.state.n) })); },
   // The main character's path (ADR 084)
   'path.view': () => pathView(),
-  'path.save': (/** @type {any} */ p) => { require('./world/path.cjs').save(need(), { who: String(p?.who || ''), stops: Array.isArray(p?.stops) ? p.stops : [] }); return pathView(); },
+  'path.save': (/** @type {any} */ p) => { require('./world/path.cjs').save(need(), { who: String(p?.who || ''), stops: Array.isArray(p?.stops) ? p.stops : [] }); canonPlaces(need()); return pathView(); },
+  // Story ideas for a place (ADR 085)
+  'world.ideas': (/** @type {string} */ id, /** @type {number} */ round) => require('./world/hooks.cjs').ideas(need(), String(id), Number(round) || 0, templateLibrary()),
+  'world.wordIdeas': (/** @type {{ id: string, round: number, by: string }} */ o) => jobs.start('ideas', async job => {
+    const n = need(), via = o.by === 'claude' ? 'claude' : 'local';
+    job.setStage(`${via === 'claude' ? 'Claude' : o.by} is thinking about this place`);
+    const ask = async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: q.purpose }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.8, maxTokens: 3000,
+      signal: q.signal, onStage: m => job.setStage(m), via, ...(via === 'local' ? { model: o.by } : {}) })).value;
+    job.result = { place: String(o.id), cards: await require('./world/hooks.cjs').worded(n, String(o.id), Number(o.round) || 0, templateLibrary(), { by: via, ask, signal: job.signal }) };
+    job.setStage('Ideas are ready. Keep the ones you like.');
+  }).snapshot(),
+  'world.ideaToRoadmap': (/** @type {any} */ idea) => {
+    const n = need(), title = String(idea?.title || '').trim(), map = roadmap.normalize(n.load('roadmap.json', null));
+    if (!title) throw new Error('Give the idea a title first.');
+    map.nodes.push({ id: roadmap.newID('thread', title), kind: 'thread', title, summary: String(idea.text || '') });
+    n.store('roadmap.json', map);
+    return true;
+  },
   // Region maps (ADR 081): made from the planet, or imported from Azgaar's Fantasy Map Generator
   'world.region': (/** @type {string} */ id) => require('./world/regions.cjs').view(need(), String(id), templateLibrary()),
   'world.keepTown': (/** @type {string} */ id, /** @type {number} */ key) => require('./world/regions.cjs').keep(need(), String(id), Number(key), templateLibrary()),

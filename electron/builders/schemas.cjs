@@ -667,6 +667,7 @@ const WorldNode = z.looseObject({
   inhabitants: z.array(z.string()).default([]),
   links: z.array(z.looseObject({ to: Id, via: z.string(), twoWay: z.boolean().default(true) })).default([]),   // ways to other planes
   order: z.number().int().optional(),
+  hooks: z.array(z.looseObject({ hook: Id, title: z.string(), text: z.string(), growth: z.string().default(''), risk: z.string().default(''), roadmap: z.boolean().optional() })).optional(),   // ideas the author kept (ADR 085)
   slot: z.number().int().optional(),   // the orbit of a kept planet (ADR 080), the number of a kept town (ADR 081)
   at: z.looseObject({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180), km: z.number().min(100).max(5000) }).optional(),   // where a region is on its planet, and how wide
   edits: z.array(z.looseObject({ path: z.string(), value: z.unknown() })).default([]),

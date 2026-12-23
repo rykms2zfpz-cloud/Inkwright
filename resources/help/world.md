@@ -63,3 +63,18 @@ The AI doesn't read this page. Everything is saved while you type, in your novel
 - Another planet or star needs a way that gets there, and the laws of the place count too: with "Speed of light limit" nobody flies faster than light.
 - Events of the roadmap can be put on a stop. Inkwright tells you when the event happens in a chapter outside it.
 - The path goes into section 8 of your Story Bible with **Export to Story Bible** (Cast page).
+
+## Ideas
+**Ideas** shows eight openings for your main character that can happen at this place. Inkwright picks them by the size of the place,
+its laws, its states and factions, and your power system. What an idea still needs is written under it.
+
+- **Keep** saves an idea with the place, and you can change its words. The others are never saved. **Other ideas** shows eight more.
+- **Make them fit** lets Claude or a model on this PC word the eight for your world, with the names of your states and factions.
+- **Put it on the roadmap** adds a kept idea as an open thread.
+
+## Places in the story
+Tick **This place is in the story** (About) for places your chapters use.
+
+- The codex gets an entry with the notes of the place, so the writer knows it when a chapter names it. Once you change the text in the codex, yours stays.
+- The place gets a page in **Reference Material › World** with its laws, factions, chapters, notes and kept ideas. Your own words below its end line stay.
+- Without the tick, the page goes away unless you wrote in it. The codex entry stays; delete it in the codex if you don't need it.
