@@ -15,10 +15,13 @@ Things and creatures of the author's own (a special horn, a beast, a relic) need
 4. **Result:** `Art/3D/<title>.glb` with 100,000 triangles and a 2048 texture, never over an older one, and a note `<title>.model.json` (picture, seed, files, licence, "ai-generated").
 5. **A small viewer of our own** (`src/glb.js`), which reads only what Inkwright itself writes: one piece with one picture. No 3D library is added. The window gets the bytes through a checked handler; the page rules (ADR 067) stay as they are.
 6. **A start, not a finished part.** The model has no skeleton. To use it in Studio, register it under Cast › 3D models as "Made from a picture by an AI model"; that form checks the file, its size and the licence as for any other model.
-   Tried in Unreal 5.9: the dragon as a whole body without bones stands on the stage in its colours, at the character's height. The horn as a body part is a metre wide and hangs by its middle, so a part first needs its size and zero point set in Blender. Doing that in the app is a possible next step.
+   Tried in Unreal 5.9: the dragon as a whole body without bones stands on the stage in its colours, at the character's height. The horn as a body part is a metre wide and hangs by its middle, so a part first needs its size and zero point set in Blender.
+7. **Less detail when the card is full.** A bushy fox tail ran out of memory once (18 GB wanted) and took 290 s the next time, with patchy fur. Building from the stage before the finest one took 46 s and looked better;
+   the dragon took 21 s and looked almost the same. So the author can tick "Less detail", and after an "out of memory" Inkwright does it by itself.
 
 ## Checked with the real programs
 ComfyUI 0.44 on a 12 GB card (its makers recommend 24): a horn in 66 s, a dragon in 34 s, a knight in 38 s, up to 10.5 GB of graphics memory in use. Painting adds about 20 s. From words alone: a lantern, a marble statue and a wolf; the six-legged wolf got four legs, because the picture model paints it so. All open in Blender 5.3 with colours, and their backs, which the picture does not show, make sense.
 
 ## Left out
+Fitting a made horn, tail or wing to the body in Studio by itself: from words, a pair of horns comes with a ram's whole head, so there is often no clean part to fit. (Wings came with an angel until "angel wings" stopped counting as a person.)
 CC5 characters need no new code: an FBX from Character Creator 5 can already be registered (ADR 061). Reallusion's Auto Setup plugin needs the author's own licence and is not used, because the author chose Blender only (D11).

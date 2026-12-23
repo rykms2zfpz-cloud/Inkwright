@@ -53,6 +53,8 @@ test('the picture for a model shows one whole thing; names go, and someone is al
     assert.match(p.positive, /adult, fully dressed/i, who);
     assert.doesNotMatch(p.positive, /Mara|Venn/);
   }
+  for (const thing of ['angel wings', 'a demon’s horns', 'an old knight’s helmet with a plume', 'two curved horns']) assert.match(m3.objectPrompt(novel, thing).positive, /no person/, thing);
+  for (const who of ['a knight with a sword', 'an angel with white wings', 'a demon woman with horns']) assert.match(m3.objectPrompt(novel, who).positive, /adult, fully dressed/i, who);
   assert.equal(m3.objectPrompt(novel, '  ').ok, false);
   for (const bad of ['a nude statue', 'a school girl figurine', 'a small child with a lamp']) assert.equal(m3.objectPrompt(novel, bad).ok, false, bad);
 });
@@ -86,6 +88,22 @@ test('a model is built from the picture and saved with its note, never over anot
   assert.equal(m3.place(novel, r.file), novel.abs(r.file));
   for (const f of ['Art/3D/../../setup.json', 'Art/3D/none.glb', 'setup.json', 'Art/3D/a/b.glb']) assert.throws(() => m3.place(novel, f), e => e.code === 'BAD_PATH');
   await assert.rejects(m3.make(novel, from, deps({ models: { ...READY, vae: [] } })), e => e.code === 'MODEL_NO_MODEL' && /shape VAE/.test(e.message));
+});
+
+test('when the graphics card is full it is built again with less detail; the author can ask for that at once', async () => {
+  const fine = wf => Object.values(wf).some(n => n.class_type === 'VaeDecodeShapeTrellis' && n.inputs.samples[0] === '21');
+  fake = await fakeComfy({ fail: fine });
+  const novel = novelFixture(), from = picture(novel, { kind: 'object', title: 'Fox tail' }), said = [];
+  const r = await m3.make(novel, from, deps({ onStage: m => said.push(m) }));
+  assert.equal(r.sidecar.lessDetail, true);
+  assert.deepEqual(fake.calls.prompts.map(p => fine(p.prompt)), [true, false]);
+  assert.ok(said.some(m => /again with less/.test(m)));
+  await m3.make(novel, from, deps({ light: true }));
+  assert.equal(fake.calls.prompts.length, 3);
+  await fake.close();
+  fake = await fakeComfy({ fail: true });
+  await assert.rejects(m3.make(novel, from, deps()), /out of memory/);
+  assert.equal(fake.calls.prompts.length, 2, 'only one more try');
 });
 
 test('the viewer reads a model of one piece and refuses anything else', () => {
