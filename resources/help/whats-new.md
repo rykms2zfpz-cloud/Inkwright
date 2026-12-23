@@ -1,6 +1,7 @@
 # What's new
 
 ## 1.14.0
+- **See your character while you fill in the sheet:** the Cast page now shows a figure next to the tabs. Height, weight, muscle, age, skin, eyes and hair change it at once. You don't need Unreal Engine. Only for characters aged 18 or older.
 - **Mana channels in 3D** (Studio): tick **Mana channels** next to **Show in Studio**, and a character's core, gates and channels glow through the body, with light running along them. Pick the layout on the **Anatomy** tab.
 - **Organs and bones in 3D** (Studio): two more ticks show the skeleton and the organs inside the body, with a dragon's heart, a mana core or a second heart where the race or the sheet has one.
 - **Characters that move** (Studio): pick **Breathing**, **Walking** or a mood such as **Angry** next to **Show in Studio**. Horns, tails and hair move along. Only for characters aged 18 or older.

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { call, on } from '../api.js';
 import CastPsych from '../components/CastPsych.jsx';
+import Figure from '../components/Figure.jsx';
 import CastStudio from '../components/CastStudio.jsx';
 import CastModels from '../components/CastModels.jsx';
 import CastDescribe from '../components/CastDescribe.jsx';
@@ -108,10 +109,13 @@ export default function Cast({ ctx }) {
           <div className="tabs" role="tablist" aria-label="Sheet parts">
             {TABS.map(([id, label]) => <button key={id} role="tab" id={`cast-tab-${id}`} aria-controls="cast-panel" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
           </div>
+          <div className="cast-beside">
           <div className="cast-panel" role="tabpanel" id="cast-panel" aria-labelledby={`cast-tab-${tab}`}>
             {draft.draft && <p className="small">This is a draft, made from what your novel says. Check it, then press Save: only then does it reach the codex.</p>}
             {problem && <p className="warn small">{problem}</p>}
             {lib && <Panel tab={tab} d={draft} edit={edit} lib={lib} res={res} list={list} chapter={chapter} setChapter={setChapter} chapters={chapters} ctx={ctx} saved={saved && known} />}
+          </div>
+          {WITH_FIGURE.has(tab) && <Figure key={draft.id} sheet={draft} />}
           </div>
         </section> : <p className="muted cast-empty">Pick a character, or make a new one.</p>}
       </div>
@@ -119,6 +123,7 @@ export default function Cast({ ctx }) {
   );
 }
 
+const WITH_FIGURE = new Set(['identity', 'ancestry', 'body', 'look']);   // the tabs whose fields change the figure
 const TABS = [['identity', 'Identity'], ['ancestry', 'Ancestry'], ['body', 'Body'], ['look', 'Look'], ['anatomy', 'Anatomy'], ['stats', 'Stats'], ['traits', 'Traits & handicaps'], ['skills', 'Skills'], ['relations', 'Relations'], ['psychology', 'Psychology'], ['notes', 'Notes']];
 const STAT_NAMES = { STR: 'Strength', AGI: 'Agility', VIT: 'Vitality', INT: 'Intelligence', WIS: 'Wisdom', PER: 'Perception', CHA: 'Charisma', MAN: 'Mana' };
 const BUILDS = ['frail', 'slender', 'lean', 'average', 'athletic', 'stocky', 'heavy', 'massive'];
@@ -241,7 +246,7 @@ function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters, ct
         <label>Build<select value={b.build || ''} onChange={e => set({ build: e.target.value || undefined })}><option value="">From the race</option>{BUILDS.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
         <label>Muscle<input type="range" min={0} max={1} step={0.05} value={b.muscle ?? preset?.muscle ?? 0.5} onChange={e => set({ muscle: Number(e.target.value) })} /></label>
         <label>Body fat<input type="range" min={0} max={1} step={0.05} value={b.bodyFat ?? preset?.bodyFat ?? 0.25} onChange={e => set({ bodyFat: Number(e.target.value) })} /></label>
-        <p className="muted small">Empty fields come from the race{race ? ` (${race.name}, ${sex})` : ''}; for a chimera, from the base body. The 3D views read these values later.</p>
+        <p className="muted small">Empty fields come from the race{race ? ` (${race.name}, ${sex})` : ''}; for a chimera, from the base body. The figure and Inkwright Studio use these values.</p>
       </div>
     );
   }

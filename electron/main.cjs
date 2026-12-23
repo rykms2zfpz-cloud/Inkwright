@@ -1633,6 +1633,8 @@ const api = {
     return { claude: b.compile(v, lib, { audience: 'claude' }), local: b.compile(v, lib, { audience: 'local' }), start: b.startBlock(v, lib, []), seeds: b.seeds(v, lib) };
   },
   'cast.save': (/** @type {any} */ sheet) => require('./builders/sheets.cjs').save(need(), sheet, templateLibrary()),
+  // The figure beside the sheet, drawn without Unreal (ADR 110). Adults only, decided here
+  'cast.figure': (/** @type {any} */ sheet) => require('./studio/figure.cjs').figureOf(sheet, templateLibrary()),
   'cast.delete': (/** @type {string} */ id) => require('./builders/sheets.cjs').remove(need(), id),
   'cast.preview': (/** @type {any} */ sheet, /** @type {number | null} */ chapter) => require('./builders/sheets.cjs').preview(need(), sheet, chapter == null ? null : Number(chapter), templateLibrary()),
   // "Fill from a description" (ADR 072): the answer is only proposed; the Cast view applies what the author takes

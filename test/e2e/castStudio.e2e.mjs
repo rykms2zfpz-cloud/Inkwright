@@ -52,7 +52,23 @@ test('Studio bar: layers and moods are sent, a minor stands still, and a line-up
     await expect(page.getByText('Sent to Studio:').first()).toBeVisible();
     expect(studio.sent.at(-1)).toMatchObject({ sheet: { id: 'ada' }, mood: 'walking', inside: { bones: { skeleton: 'standard' } } });
 
+    // The figure beside the sheet (ADR 110): something is drawn, it changes with the sheet, and a minor has none
+    const figure = page.getByLabel('Figure', { exact: true }), canvas = figure.locator('canvas');
+    await expect(canvas).toBeVisible();
+    await expect.poll(async () => (await canvas.screenshot()).length).toBeGreaterThan(8000);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'figure.png') });
+    await page.getByRole('tab', { name: 'Body' }).click();
+    const before = await canvas.screenshot();
+    await page.getByLabel('Weight (kg)').fill('120');
+    await expect.poll(async () => (await canvas.screenshot()).equals(before)).toBe(false);
+    await figure.getByRole('button', { name: 'Face' }).click();
+    await expect(figure.getByRole('button', { name: 'Whole body' })).toBeVisible();
+    if (process.env.SHOT_DIR) { await page.waitForTimeout(300); await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'figure2.png') }); }
+    await page.locator('.cast').getByRole('button', { name: 'Save', exact: true }).click();
+
     await open('Bo');
+    await expect(figure).toContainText('Only adults (18 or older) are drawn');
+    await expect(canvas).toHaveCount(0);
     await bar.getByRole('button', { name: 'Show in Studio' }).click();
     await expect(page.getByText('Only adults (18 or older) are posed').first()).toBeVisible();
     expect(studio.sent.at(-1).sheet.id).toBe('bo');
