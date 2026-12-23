@@ -20,7 +20,7 @@ Maps from the Universe page stand in front of the first chapter; see [Universe](
 Make the Kindle cover and the paperback cover for KDP.
 
 1. **Picture.** Describe the picture and click **Paint cover art** (ComfyUI on your PC, see [Images](images.md)), or pick a picture from your Art folder. The picture never has text in it: AI models write letters badly, so Inkwright sets the type.
-2. **Type.** Series, book number, tagline, colours, where the title sits and how big it is. The title and author come from Details above. The fonts (Cinzel and EB Garamond) are free for commercial use.
+2. **Type.** Series, book number, tagline, colours, where the title sits and how big it is. Under **Lettering** you can have the title in 3D: gold, steel, old bronze, stone, ice or glowing embers. Press **Make the 3D title** (about half a minute). It needs [Blender](https://www.blender.org/download/) 4.2 or newer, which is free, also for books you sell. After you change the book's title, make it again. The title is also saved in `Upload/Covers` as a picture with a transparent background, for banners and ads. The title and author come from Details above. The fonts (Cinzel and EB Garamond) are free for commercial use.
 3. **Paperback size.** Pick the trim size and paper and enter the page count from your interior PDF. Inkwright shows the spine width and the full size with bleed, using KDP's own formulas. Spine text only appears on books with more than 79 pages. Always compare with KDP's cover calculator before you upload.
 4. **Preview** shows the cover large and at Amazon's search size. Warnings tell you when the title is too small or too faint, or the picture has too few pixels.
 5. **Export for KDP** saves two files in `Upload/Covers`: the eBook cover (1600 × 2560 JPEG) and the paperback full wrap (PDF). Both are measured after saving. Leave the white box on the back free: KDP prints the barcode there.
@@ -33,7 +33,7 @@ Some readers dislike AI covers. **Make the brief** writes a PDF for a human desi
 
 Make every book of a series look like it belongs to the same series.
 
-- **Save this look as a preset** keeps this cover's series name, title colour, title position and size, and the art style (Painterly, Anime, Realistic), with a name you choose. It is kept on this PC, and the novel keeps its own copy. **Delete preset** takes it off this PC; your books and covers stay as they are.
+- **Save this look as a preset** keeps this cover's series name, lettering, title colour, title position and size, and the art style (Painterly, Anime, Realistic), with a name you choose. It is kept on this PC, and the novel keeps its own copy. **Delete preset** takes it off this PC; your books and covers stay as they are.
 - In the next book, pick the preset and click **Use for this book**. The book gets the same look and **its own accent colour** (Book 1 ember, Book 2 storm blue, and so on), and its book number. Tagline, blurb and picture stay as they are.
 - If a cover drifts from the series (for example you changed the title colour), Inkwright says what is different. **Match the series** puts it back; **Use this look for the whole series** makes your change the new series look, for every book.
 - **Series overview** shows the last exported eBook cover of every book side by side, large and at Amazon's search size, so you can see whether they belong together. Inkwright only reads the other books' folders; it never changes them.

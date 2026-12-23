@@ -14,6 +14,7 @@ const STYLES = ['painterly', 'anime', 'realistic'];
 // Book 1 ember, Book 2 storm blue, then moss, violet, gold, crimson, teal, steel; repeats after 8.
 const PALETTE = ['#c8692a', '#3a6ea5', '#5b8c4a', '#8a4fa3', '#b8902f', '#a33b3b', '#2f8f8a', '#6b6f78'];
 const HEX = /^#[0-9a-f]{6}$/i;
+const LOOKS = require('./title3d.cjs').MATERIALS.map(m => m.id);
 
 const file = (/** @type {string} */ profile) => path.join(profile, 'series-presets.json');
 const same = (/** @type {string} */ a, /** @type {string} */ b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
@@ -28,6 +29,7 @@ function clean(p) {
     series: str(p?.series, 120),
     titleColor: HEX.test(p?.titleColor) ? String(p.titleColor).toLowerCase() : ce.DEFAULTS.titleColor,
     titlePosition: p?.titlePosition === 'bottom' ? 'bottom' : 'top',
+    titleLook: LOOKS.includes(p?.titleLook) ? String(p.titleLook) : '',
     titlePx: Number.isFinite(px) && px > 0 ? Math.max(100, Math.min(320, Math.round(px))) : ce.DEFAULTS.titlePx,
     imageStyle: STYLES.includes(p?.imageStyle) ? p.imageStyle : '',
     palette: (Array.isArray(p?.palette) ? p.palette : []).slice(0, 50).map((/** @type {unknown} */ c) => (HEX.test(String(c)) ? String(c).toLowerCase() : null)),
@@ -88,7 +90,7 @@ function takeLook(p, novel, n) {
   const palette = [...p.palette];
   for (let i = 0; i < n; i++) if (!palette[i]) palette[i] = PALETTE[i % PALETTE.length];
   palette[n - 1] = s.accent;
-  return clean({ ...p, series: s.series, titleColor: s.titleColor, titlePosition: s.titlePosition, titlePx: s.titlePx,
+  return clean({ ...p, series: s.series, titleColor: s.titleColor, titlePosition: s.titlePosition, titlePx: s.titlePx, titleLook: s.titleLook,
     imageStyle: novel.settings.imageStyle || p.imageStyle || '', palette });
 }
 
@@ -119,7 +121,7 @@ function updateFromCover(profile, novel) {
 function apply(profile, novel, id) {
   const p = get(profile, id);
   const n = numberOf(novel, p);
-  ce.saveSpec(novel, { series: p.series, number: String(n), titleColor: p.titleColor, titlePosition: p.titlePosition, titlePx: p.titlePx, accent: accentFor(p, n) });
+  ce.saveSpec(novel, { series: p.series, number: String(n), titleColor: p.titleColor, titlePosition: p.titlePosition, titlePx: p.titlePx, titleLook: p.titleLook, accent: accentFor(p, n) });
   if (p.imageStyle) novel.saveSettings({ imageStyle: p.imageStyle });
   register(p, novel, n);
   link(novel, p, n);
@@ -154,6 +156,7 @@ function drift(profile, novel) {
   if (String(s.titleColor).toLowerCase() !== p.titleColor) out.push('title colour');
   if (s.titlePosition !== p.titlePosition) out.push('title position');
   if (Number(s.titlePx) !== p.titlePx) out.push('title size');
+  if ((s.titleLook || '') !== p.titleLook) out.push('title lettering');
   if (String(s.accent).toLowerCase() !== accentFor(p, n)) out.push(`accent colour for Book ${n}`);
   if (p.imageStyle && (novel.settings.imageStyle || '') !== p.imageStyle) out.push('art style');
   return out;

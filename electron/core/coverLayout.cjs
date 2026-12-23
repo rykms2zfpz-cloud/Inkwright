@@ -24,7 +24,8 @@ function artUrl(u) {
 
 /**
  * @typedef {{ title: string, series?: string, number?: number | string, author?: string, tagline?: string, blurb?: string, artUrl?: string,
- *   accent?: string, titleColor?: string, titlePosition?: 'top' | 'bottom', titlePx?: number }} CoverSpec
+ *   accent?: string, titleColor?: string, titlePosition?: 'top' | 'bottom', titlePx?: number,
+ *   title3dUrl?: string, title3dLines?: number, title3dShape?: number }} CoverSpec  title3d…: a rendered title (ADR 113), its lines and height ÷ width
  */
 
 /** @param {{ fontDir: string }} o */
@@ -33,11 +34,15 @@ function fontFaces({ fontDir }) {
 @font-face { font-family: 'EB Garamond'; src: url('${fontUrl(fontDir, 'EBGaramond.ttf')}'); font-weight: 400 800; }`;
 }
 
+const SOLID_MAX = 1420;   // of 1600: on paper this leaves 0.2 in to the cut edge (KDP wants 0.125 in)
+
 /** The front cover's parts, sized in `unit` per 1600 px of cover width. @param {CoverSpec} s @param {(px: number) => string} u */
 function frontParts(s, u) {
   const accent = color(s.accent, '#c8692a'), ink = color(s.titleColor, '#f6efe4');
   const top = (s.titlePosition || 'top') === 'top';
   const titlePx = Math.max(60, Math.min(320, Number(s.titlePx) || 200));
+  // a 3D title is nearly as wide as the cover from the middle of the size slider on; its letters are about 0.7 of a line high
+  const solid = s.title3dUrl ? artUrl(s.title3dUrl) : '', solidPx = SOLID_MAX * Math.min(1, titlePx / 200);
   const css = `
 .art { position: absolute; inset: 0; background: #1b1714 ${s.artUrl ? `url('${artUrl(s.artUrl)}')` : ''} center / cover no-repeat; }
 .shade { position: absolute; left: 0; right: 0; ${top ? 'top: 0' : 'bottom: 0'}; height: 42%; background: linear-gradient(${top ? '180deg' : '0deg'}, rgba(0,0,0,.72), rgba(0,0,0,0)); }
@@ -45,11 +50,12 @@ function frontParts(s, u) {
 .block { position: absolute; left: ${u(110)}; right: ${u(110)}; ${top ? `top: ${u(150)}` : `bottom: ${u(260)}`}; text-align: center; color: ${ink}; }
 .series { font: 600 ${u(54)} 'Cinzel', serif; letter-spacing: .32em; text-transform: uppercase; color: ${accent}; text-shadow: 0 ${u(3)} ${u(10)} rgba(0,0,0,.8); }
 .title { font: 700 ${u(titlePx)} / 1.02 'Cinzel', serif; margin: ${u(30)} 0; text-shadow: 0 ${u(6)} ${u(24)} rgba(0,0,0,.85), 0 0 ${u(4)} rgba(0,0,0,.9); overflow-wrap: break-word; }
+.title3d { display: block; width: ${u(solidPx)}; position: relative; left: 50%; transform: translateX(-50%); margin: ${u(24)} 0; font-size: ${u(solidPx * (s.title3dShape || 0.5) / Math.max(1, s.title3dLines || 1))}; filter: drop-shadow(0 ${u(10)} ${u(22)} rgba(0,0,0,.75)); }
 .badge { display: inline-block; font: 600 ${u(46)} 'Cinzel', serif; letter-spacing: .2em; padding: ${u(10)} ${u(34)}; border: ${u(3)} solid ${accent}; color: ${ink}; background: rgba(0,0,0,.35); }
 .tagline { font: italic 500 ${u(58)} 'EB Garamond', serif; margin-top: ${u(26)}; text-shadow: 0 ${u(3)} ${u(12)} rgba(0,0,0,.85); }
 .author { position: absolute; left: 0; right: 0; ${top ? `bottom: ${u(120)}` : `top: ${u(120)}`}; text-align: center; font: 600 ${u(84)} 'Cinzel', serif; letter-spacing: .14em; color: ${ink}; text-shadow: 0 ${u(4)} ${u(16)} rgba(0,0,0,.9); }`;
   const html = `<div class="art"></div><div class="shade"></div><div class="foot"></div>
-<div class="block">${s.series ? `<div class="series">${esc(s.series)}</div>` : ''}<div class="title" id="cover-title">${esc(s.title)}</div>${s.number ? `<div class="badge">Book ${esc(s.number)}</div>` : ''}${s.tagline ? `<div class="tagline">${esc(s.tagline)}</div>` : ''}</div>
+<div class="block">${s.series ? `<div class="series">${esc(s.series)}</div>` : ''}${solid ? `<img class="title3d" id="cover-title" src="${solid}" alt="${esc(s.title)}">` : `<div class="title" id="cover-title">${esc(s.title)}</div>`}${s.number ? `<div class="badge">Book ${esc(s.number)}</div>` : ''}${s.tagline ? `<div class="tagline">${esc(s.tagline)}</div>` : ''}</div>
 ${s.author ? `<div class="author">${esc(s.author)}</div>` : ''}`;
   return { css, html, titlePx, ink };
 }
@@ -98,22 +104,22 @@ ${p.css}
 </body></html>`;
 }
 
-/** WCAG contrast ratio between a hex colour and an [r, g, b] average. @param {string} hex @param {number[]} rgb */
+/** WCAG contrast ratio between the ink (a hex colour or an [r, g, b] average) and an [r, g, b] average. @param {string | number[]} hex @param {number[]} rgb */
 function contrast(hex, rgb) {
   const lum = (/** @type {number[]} */ c) => { const [r, g, b] = c.map(v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const h = String(hex).replace('#', '');
-  const a = lum([0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16))), b = lum(rgb);
+  const a = lum(Array.isArray(hex) ? hex : [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16))), b = lum(rgb);
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
 /**
  * Amazon shows covers about 100 px tall in search results. Below ~4 px of letter height the title can't be read,
- * and below a contrast of 3:1 it fades into the art. @param {{ titlePx: number, contrast: number, height?: number }} o
+ * and below a contrast of 3:1 it fades into the art. @param {{ titlePx: number, contrast: number, height?: number, solid?: boolean }} o
  */
-function thumbnailCheck({ titlePx, contrast: c, height = 2560 }) {
+function thumbnailCheck({ titlePx, contrast: c, height = 2560, solid = false }) {
   const out = [];
   if (titlePx * 0.7 * (100 / height) < 4) out.push('The title is too small to read at Amazon’s thumbnail size (about 100 px tall). Make it bigger.');
-  if (c < 3) out.push(`The title has too little contrast with the picture behind it (${c.toFixed(1)}:1, aim for 3:1 or more). Pick a lighter or darker title colour, or move the title.`);
+  if (c < 3) out.push(`The title has too little contrast with the picture behind it (${c.toFixed(1)}:1, aim for 3:1 or more). Pick a ${solid ? 'lighter or darker material' : 'lighter or darker title colour'}, or move the title.`);
   return out;
 }
 
@@ -134,7 +140,12 @@ const MEASURE = `(async () => {
   const d = ctx.getImageData(Math.max(0, r.left), Math.max(0, r.top), Math.max(1, Math.min(r.width, 1600)), Math.max(1, Math.min(r.height, 2560))).data;
   let R = 0, G = 0, B = 0, n = 0;
   for (let i = 0; i < d.length; i += 16) { R += d[i]; G += d[i + 1]; B += d[i + 2]; n++; }
-  return { rgb: [R / n, G / n, B / n], titlePx: parseFloat(getComputedStyle(t).fontSize) };
+  let ink = null;   // a 3D title has no single colour: the average of its letters
+  if (t.tagName === 'IMG') { await t.decode(); cv.width = 400; cv.height = Math.max(1, Math.round(400 * t.naturalHeight / t.naturalWidth)); ctx.drawImage(t, 0, 0, cv.width, cv.height);
+    const q = ctx.getImageData(0, 0, cv.width, cv.height).data; const c = [0, 0, 0]; let k = 0;
+    for (let i = 0; i < q.length; i += 4) if (q[i + 3] > 200) { c[0] += q[i]; c[1] += q[i + 1]; c[2] += q[i + 2]; k++; }
+    if (k) ink = c.map(x => x / k); }
+  return { rgb: [R / n, G / n, B / n], ink, titlePx: parseFloat(getComputedStyle(t).fontSize) };
 })()`;
 
-module.exports = { front, wrap, contrast, thumbnailCheck, MEASURE, esc };
+module.exports = { SOLID_MAX, front, wrap, contrast, thumbnailCheck, MEASURE, esc };

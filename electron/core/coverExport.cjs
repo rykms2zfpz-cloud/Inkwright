@@ -6,7 +6,7 @@ const cover = require('./cover.cjs');
 const { appError } = require('../storage/atomic.cjs');
 
 const DEFAULTS = Object.freeze({ art: '', idea: '', series: '', number: '', tagline: '', blurb: '', accent: '#c8692a', titleColor: '#f6efe4',
-  titlePosition: 'top', titlePx: 200, briefNotes: '', briefPeople: null, trim: '6x9', paper: 'cream', pages: 0 });
+  titlePosition: 'top', titlePx: 200, titleLook: '', title3d: null, briefNotes: '', briefPeople: null, trim: '6x9', paper: 'cream', pages: 0 });
 const OWN = ['title', 'author'];   // these come from the Book settings, never from cover.json
 
 /** The cover design: defaults, then what was saved, then the book's title and author. @param {any} novel */
