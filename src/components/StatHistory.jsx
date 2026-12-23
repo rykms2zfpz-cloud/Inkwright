@@ -31,7 +31,7 @@ export default function StatHistory({ ctx, who = '', onClose }) {
             <span className="grow" />
             <button onClick={() => call('stats.csv', p.name).then(f => notify(`Saved ${f}.`)).catch(e => notify(e.message, 'error'))}>Save as a table (CSV)</button>
           </div>
-          <div className="stat-scroll"><table className="chapters-table">
+          <div className="stat-scroll" tabIndex={0} role="region" aria-label="Numbers by chapter"><table className="chapters-table">
             <thead><tr><th>Chapter</th>{p.stats.map((/** @type {string} */ s) => <th key={s}>{s}<br /><Line values={p.rows.map((/** @type {any} */ r) => r.values[s])} /></th>)}<th /></tr></thead>
             <tbody>{rows.map((/** @type {any} */ r) => <tr key={r.chapter}>
               <th>{r.chapter || 'Start'}</th>

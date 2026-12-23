@@ -5,9 +5,9 @@
 
 ## Now
 - **1.14.0 is released** (23 Dec; the packaged app was started with an empty profile and all 15 pages opened). `package.json` is at 1.15.0:
-  the new planning, AI pictures in the KDP hints, and 3D titles for covers. ADRs are used up to 113; 111 is kept for Studio pictures.
+  the new planning, AI pictures in the KDP hints, 3D titles for covers and the stat history. ADRs are used up to 114; 111 is kept for Studio pictures.
 - **Order from the author, 23 Dec:** checkup, full test run, comparison with other software and the new planning are done. The comparison's
-  to-do list is in `docs/PLAN-OPEN-NOTES.md` (C1–C7; C3 to C6 are open). Blender for covers is in work (3D titles).
+  to-do list is in `docs/PLAN-OPEN-NOTES.md` (C1–C7; C3, C5 and C6 are open).
   **Studio only after all of that.** If something needs the author, skip it and go on. Look and names of the story cards can change when
   the author has seen them.
 - **Studio, waiting:** branch `feat/studio-pictures` (on this PC only) takes five pictures; then turntable, painted styles, poster,
