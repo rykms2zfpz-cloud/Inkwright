@@ -33,7 +33,7 @@
   textures (ADR 093). 5.2 too: whole bodies and creatures are shown (ADR 094). 5.3 too: `.glb` import works (addendum in ADR 061). 5.4 too:
   body sliders are saved into the sheet (ADR 095). 5.5 too: body parts can be clicked (ADR 096). Inkwright now keeps
   the project's Python files up to date itself (ADR 097). 1.12.0 has all of that. **5.6**: the
-  human ears are gone under animal ears (ADR 098), goat legs and the waist ring fit the measured body (ADR 099); next: animal head, extra arms, flames, hair and face. Import scripts can be tested without MetaHuman in a small throwaway project:
+  human ears are gone under animal ears (ADR 098), goat legs and the waist ring fit the measured body (ADR 099); Studio makes its part models itself with Blender (ADR 100); next: animal head, extra arms, flames, hair and face. Import scripts can be tested without MetaHuman in a small throwaway project:
   `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=<file> -unattended -AllowCommandletRendering` (about 2 minutes;
   with `-nullrhi` materials can't be built).
 

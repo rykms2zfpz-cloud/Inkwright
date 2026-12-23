@@ -158,7 +158,7 @@ function launch({ exe, uproject, spawn = require('child_process').spawn }) {
  * the piece, so without these nobody would know why it is not there. @param {any} parts the parts report @returns {string[]}
  */
 function partProblems(parts) {
-  /** @type {string[]} */ const out = ['body_error', 'ear_error', 'layer_error', 'aura_error'].map(k => parts?.[k]).filter(x => typeof x === 'string' && x);
+  /** @type {string[]} */ const out = ['models_error', 'body_error', 'ear_error', 'layer_error', 'aura_error'].map(k => parts?.[k]).filter(x => typeof x === 'string' && x);
   for (const [id, why] of Object.entries(parts?.groom_error || {})) out.push(`Hair or fur ${id}: ${why}`);
   return out;
 }

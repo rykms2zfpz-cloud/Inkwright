@@ -12,9 +12,9 @@ The realistic character creator for Inkwright (see `docs/UNREAL-STUDIO.md`). The
 4. Pick the project folder in Inkwright (Cast › Pick Studio folder…). Each time Inkwright opens Studio it puts its
    `Content/Python/` files there (ADR 097); before the first time, or without Inkwright, copy them by hand.
 5. Project Settings → Plugins → Python → enable *Developer Mode* (gives Python type hints).
-6. Fantasy parts (M15 step 15): with Blender installed, make the part models into the project's `Parts` folder:
-   `blender -b --factory-startup --python tools/make_parts.py -- <project>/Parts`. Studio imports them the first time
-   a character needs them, and again when the file changes.
+6. Fantasy parts (M15 step 15): install Blender. Studio makes the models a character needs into the project's `Parts`
+   folder by itself, and again when `make_parts.py` changes (ADR 100). By hand, for all of them:
+   `blender -b --factory-startup --python Content/Python/make_parts.py -- <project>/Parts`.
    Registry assets (step 15a) are made only when named: `-- <folder> horse-body-rigged quadruped-ref` (the centaur's
    horse body with its own skeleton, and the pony that carries the shared four-legged idle), and `elf-ears-shared`
    (needs `mh_body_ref.fbx` and `.json`, which Studio writes into `Parts` from a MetaHuman body; set
@@ -45,7 +45,8 @@ curl -X PUT http://127.0.0.1:30010/remote/object/call -H "Content-Type: applicat
 | `Content/Python/glow.py` | The elemental aura: a glowing overlay material on every mesh of the character, in the element's colour (step 15k) |
 | `Content/Python/groom_parts.py` | Fur and feathers: grows strands on the character's own body with Blender and binds them as an Unreal groom (step 15h; needs Blender 4.2+) |
 | `Content/Python/make_grooms.py` | The Blender script `groom_parts.py` runs: grows fur or feathers on a body and saves them as Alembic |
-| `tools/make_parts.py` | Blender: the static part models (horns, antlers, halo, tusks, claws, fins, 12 kinds of ears), tails, wings and ears with bones and a looping idle motion, the lower bodies and feet, harpy arm feathers, goat legs, face parts, leaf hair, extra arms and flame hair, made from code |
+| `Content/Python/part_models.py` | Runs Blender for the part models a character needs (ADR 100) |
+| `Content/Python/make_parts.py` | Blender: the static part models (horns, antlers, halo, tusks, claws, fins, 12 kinds of ears), tails, wings and ears with bones and a looping idle motion, the lower bodies and feet, harpy arm feathers, goat legs, face parts, leaf hair, extra arms and flame hair, made from code |
 | `Content/Python/sheet_to_metahuman.py` | Sheet → body constraints, skin, eyes (fill `SKIN_MAP`/`EYE_MAP` in the spike) |
 | `Content/Python/export_character.py` | Build, export geometry, `.glb` and `.fbx` |
 | `Content/Python/turntable.py` | Stills and turntable frames with Movie Render Queue |

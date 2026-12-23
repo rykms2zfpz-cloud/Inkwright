@@ -104,7 +104,7 @@ function toMetaHuman(sheet, lib) {
   };
 }
 
-// M15 step 15: the parts Studio builds now (static models from studio/tools/make_parts.py, placed by
+// M15 step 15: the parts Studio builds now (static models from studio/Content/Python/make_parts.py, placed by
 // studio/Content/Python/parts_stage.py). Keep the two lists the same.
 const STUDIO_PARTS = new Set(['ram-horns', 'bull-horns', 'demon-horns', 'dragon-horns', 'oni-horns', 'antlers', 'unicorn-horn',
   'halo', 'mushroom-cap', 'tusks', 'claws', 'fins', 'visible-core',
