@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'node:module';
+import { fakeOllama } from '../fakes/ollama.mjs';
 import { launch, tempNovel as plain } from './app.mjs';
 
 /** A novel with a fixed title: a universe's seed comes from the title, so these tests get the same planets each time. */
@@ -346,4 +347,40 @@ test('the path of the main character: two stops, a warning for a trip that is to
     await one.getByRole('button', { name: 'Open Westmark' }).click();
     await expect(view.getByRole('button', { name: 'Westmark', exact: true })).toHaveAttribute('aria-current', 'true');
   } finally { await app.close(); }
+});
+
+test('ideas for a place: keep one, put it on the roadmap; a place in the story gets a codex entry and a page (ADR 085)', async () => {
+  // The model answers for every pattern there is; only the eight on screen may be used
+  const ollama = await fakeOllama({ plan: () => ({ cards: JSON.parse(fs.readFileSync('resources/templates/hooks.json', 'utf8')).hooks.map((/** @type {any} */ h) => ({ hook: h.id, title: `Saltmere calls: ${h.name}`, text: 'The harbour needs her.' })) }) });
+  const dir = tempNovel(), { app, page } = await launch({ novel: dir, width: 1500, height: 1200, settings: { backend: 'ollama', ollamaHost: ollama.host, ollamaModel: 'fake-writer:12b' } }), read = (/** @type {string[]} */ ...p) => JSON.parse(fs.readFileSync(path.join(dir, '.margin', ...p), 'utf8'));
+  try {
+    const view = page.locator('.world');
+    await page.evaluate(() => /** @type {any} */ (window).inkwright.invoke('world.start', [{ cosmology: 'single-world', preset: 'classic-high-fantasy', world: 'Saltmere' }]));
+    await page.locator('.nav').getByRole('button', { name: 'Universe', exact: true }).click();
+    await view.getByRole('button', { name: 'Saltmere', exact: true }).click();
+    await view.getByLabel('This place is in the story').check();
+    await expect.poll(() => fs.existsSync(path.join(dir, 'Reference Material', 'World', 'Saltmere.md'))).toBe(true);
+    expect(read('inkwright', 'codex.json').map((/** @type {any} */ e) => e.name)).toContain('Saltmere');
+    await view.getByRole('tab', { name: 'Ideas' }).click();
+    const cards = view.locator('.skill-cards > li');
+    await expect(cards).toHaveCount(8);
+    const name = await cards.first().locator('b').first().innerText();
+    await page.screenshot({ path: 'test-results/world-ideas.png' });
+    await axe(page);
+    await cards.first().getByRole('button', { name: 'Keep' }).click();
+    await expect(cards).toHaveCount(7);
+    await view.getByLabel('Idea', { exact: true }).fill('The storm tournament');
+    await view.getByRole('button', { name: 'Put it on the roadmap' }).click();
+    await expect(view.getByText('On the roadmap.')).toBeVisible();
+    expect(read('roadmap.json').nodes.map((/** @type {any} */ n) => [n.kind, n.title])).toContainEqual(['thread', 'The storm tournament']);
+    await expect.poll(() => fs.readFileSync(path.join(dir, 'Reference Material', 'World', 'Saltmere.md'), 'utf8')).toContain('The storm tournament');
+    await axe(page);
+    await view.getByRole('button', { name: 'Other ideas' }).click();
+    await expect(cards.first().locator('b').first()).not.toHaveText(name);
+    await view.getByRole('button', { name: 'Drop The storm tournament' }).click();
+    await expect(view.getByLabel('Idea', { exact: true })).toHaveCount(0);
+    await view.getByRole('button', { name: 'Make them fit' }).click();
+    await expect(cards.filter({ hasText: 'Saltmere calls: ' })).toHaveCount(8);
+    await expect(cards).toHaveCount(8);
+  } finally { await app.close(); await ollama.close(); }
 });

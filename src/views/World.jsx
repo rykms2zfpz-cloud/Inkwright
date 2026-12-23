@@ -6,6 +6,7 @@ const PlaneMap = lazy(() => import('../components/PlaneMap.jsx'));
 const SpaceView = lazy(() => import('../components/SpaceView.jsx'));
 const RegionMap = lazy(() => import('../components/RegionMap.jsx'));
 const Peoples = lazy(() => import('../components/Peoples.jsx'));
+const Ideas = lazy(() => import('../components/Ideas.jsx'));
 const StoryPath = lazy(() => import('../components/StoryPath.jsx'));
 const PlanetMap = lazy(() => import('../components/PlanetMap.jsx'));
 
@@ -63,7 +64,7 @@ export default function World({ ctx }) {
     call('world.remove', node.id).then(r => { show(r); setSel(r.nodes.some((/** @type {any} */ n) => n.id === node.parent) ? node.parent : r.nodes[0]?.id || ''); setTab('about'); }).catch(e => notify(e.message, 'error'));
   };
   const picture = PICTURE[node?.scale], up = st.nodes.find((/** @type {any} */ n) => n.id === node?.parent);
-  const tabs = [['about', 'About'], ['laws', 'Laws'], ...(picture ? [picture] : []), ...(['body', 'system', 'galaxy'].includes(node?.scale) ? [['peoples', 'Peoples']] : [])];
+  const tabs = [['about', 'About'], ['laws', 'Laws'], ...(picture ? [picture] : []), ...(['body', 'system', 'galaxy'].includes(node?.scale) ? [['peoples', 'Peoples']] : []), ['ideas', 'Ideas']];
   return (
     <div className="page world" data-tour="world">
       <header className="page-head"><h2>Universe</h2>{st.nodes.length > 0 && <div className="row" role="group" aria-label="Places or path"><button className={`chip${path ? '' : ' on'}`} aria-pressed={!path} onClick={() => setPath(false)}>Places</button><button className={`chip${path ? ' on' : ''}`} aria-pressed={path} onClick={() => flush().then(() => setPath(true))}>Path</button></div>}{node && !path && <span className="muted small" role="status">{saved ? 'Saved' : 'Saving…'}</span>}</header>
@@ -90,6 +91,7 @@ export default function World({ ctx }) {
                 : tab === 'space' ? <Suspense fallback={<p className="muted">Loading…</p>}><SpaceView key={node.id} node={node} stamp={stamp} onOpen={enter} notify={notify} onKeep={yours} /></Suspense>
                 : tab === 'map' ? <Suspense fallback={<p className="muted">Loading…</p>}><PlanetMap key={node.id} node={node} stamp={stamp} change={change} notify={notify} regions={st.nodes.filter((/** @type {any} */ n) => n.parent === node.id && n.scale === 'region')} onOpen={enter} onRegion={at => add({ scale: 'region', name: `Region of ${node.name}`, at }).then(goTo)} /></Suspense>
                 : tab === 'peoples' ? <Suspense fallback={<p className="muted">Loading…</p>}><Peoples key={node.id} node={node} stamp={stamp} change={change} notify={notify} onMap={() => setTab(picture?.[0] || 'about')} /></Suspense>
+                : tab === 'ideas' ? <Suspense fallback={<p className="muted">Loading…</p>}><Ideas key={node.id} node={node} ctx={ctx} change={change} save={flush} /></Suspense>
                 : tab === 'region' ? <Suspense fallback={<p className="muted">Loading…</p>}><RegionMap key={node.id} node={node} stamp={stamp} change={change} notify={notify} onOpen={open} onKeep={yours} /></Suspense>
                 : <About key={node.id} st={st} node={node} change={change} onAdd={add} onOpen={open} onRemove={remove} onImport={importMap} />}
             </div>
@@ -139,6 +141,7 @@ function About({ st, node, change, onAdd, onOpen, onRemove, onImport }) {
         <span className="muted small">{own.find((/** @type {any} */ c) => c.id === node.template)?.description}</span></label>}
       <label>Notes<textarea rows={5} value={node.notes} onChange={e => change({ notes: e.target.value })} /></label>
       <label className="check"><input type="checkbox" checked={node.canon} onChange={e => change({ canon: e.target.checked })} /> This place is in the story</label>
+      {node.canon && <p className="muted small">The codex knows it now, and it has a page in Reference Material › World.</p>}
       {node.links.length > 0 && <div><b>Ways out</b><ul className="world-links">{node.links.map((/** @type {any} */ l, /** @type {number} */ i) => <li key={i}><button className="link" onClick={() => onOpen(l.to)}>{st.nodes.find((/** @type {any} */ n) => n.id === l.to)?.name || l.to}</button> <span className="muted small">{l.via}{l.twoWay === false ? ' (one way)' : ''}</span></li>)}</ul></div>}
       {can.length > 0 && <fieldset><legend>Inside</legend>
         {!kids.length && <p className="muted small">Nothing yet.</p>}
