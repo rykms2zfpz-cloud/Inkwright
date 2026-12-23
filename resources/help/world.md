@@ -78,3 +78,12 @@ Tick **This place is in the story** (About) for places your chapters use.
 - The codex gets an entry with the notes of the place, so the writer knows it when a chapter names it. Once you change the text in the codex, yours stays.
 - The place gets a page in **Reference Material › World** with its laws, factions, chapters, notes and kept ideas. Your own words below its end line stay.
 - Without the tick, the page goes away unless you wrote in it. The codex entry stays; delete it in the codex if you don't need it.
+
+## Offline map
+**Offline map…** at the top saves your whole universe as one web page. It opens in any browser and needs no internet and no Inkwright.
+
+- **Scroll** to zoom from the planes down to a town, **drag** to move, **click** a place to read about it. Or pick a place in the list and fly there.
+- **Show** switches between landscapes, states and magic. Path, ways and rivers, and names can be switched off.
+- Distances and sizes are the true ones, so planets are only dots until you come close. The bar at the bottom right shows the scale.
+- Places that no map knows the spot of are drawn beside the map.
+- The file holds everything you wrote about your places, also secrets. Think before you share it. It does not follow later changes; save a new one.

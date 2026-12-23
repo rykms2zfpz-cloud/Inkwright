@@ -384,3 +384,74 @@ test('ideas for a place: keep one, put it on the roadmap; a place in the story g
     await expect(cards).toHaveCount(8);
   } finally { await app.close(); await ollama.close(); }
 });
+
+test('the offline map: one small file that opens anywhere, zooms from the universe to a town and asks the network for nothing (ADR 086)', async () => {
+  const dir = tempNovel(), { app, page } = await launch({ novel: dir, width: 1400, height: 900 }), out = path.join(dir, 'Tales of Saltmere map.html');
+  const errors = /** @type {string[]} */ ([]);
+  try {
+    await app.evaluate(({ dialog, shell }, file) => { dialog.showSaveDialog = /** @type {any} */ (async () => ({ canceled: false, filePath: file })); shell.showItemInFolder = () => {}; }, out);
+    await page.evaluate(async () => {
+      const call = async (/** @type {string} */ name, /** @type {any[]} */ ...a) => { const r = await /** @type {any} */ (window).inkwright.invoke(name, a); if (!r.ok) throw new Error(r.error?.message || name); return r.value; };
+      const { nodes } = await call('world.start', { cosmology: 'single-world', preset: 'classic-high-fantasy', world: 'Saltmere' }), body = nodes.find((/** @type {any} */ n) => n.scale === 'body');
+      await call('world.save', { ...body, edits: [{ path: 'races', value: ['human', 'dwarf'] }], notes: 'Storms </script> never end.' });
+      const land = (await call('world.add', { parent: body.id, scale: 'region', name: 'The Coast' })).node, map = (await call('world.region', land.id)).map;
+      const town = (await call('world.keepTown', land.id, map.towns[0].key)).node;
+      await call('world.save', { ...town, name: 'Aldgate' });
+      await call('path.save', { who: '', stops: [{ id: 'a', place: town.id, from: 1, to: 2, goal: 'Find a ship' }, { id: 'b', place: body.id, from: 3 }] });
+    });
+    await page.locator('.nav').getByRole('button', { name: 'Universe', exact: true }).click();
+    await page.getByRole('button', { name: 'Offline map…' }).click();
+    await expect(page.getByText(/Tales of Saltmere map\.html is saved/)).toBeVisible({ timeout: 60000 });
+    expect(fs.statSync(out).size).toBeLessThan(2.5e6);
+
+    const opened = app.waitForEvent('window');
+    await app.evaluate(({ BrowserWindow }, file) => {   // unseen, but not hidden: a hidden window draws once a second
+      const w = new BrowserWindow({ show: false, opacity: 0, skipTaskbar: true, focusable: false, width: 1300, height: 850, webPreferences: { backgroundThrottling: false } });
+      w.setIgnoreMouseEvents(true); w.showInactive(); w.loadFile(file);
+    }, out);
+    const map = await opened;
+    map.on('pageerror', e => errors.push(e.message)); map.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); map.on('request', r => { if (/^(https?|wss?):/.test(r.url())) errors.push(r.url()); });
+    await map.waitForFunction(() => 'inkwrightMap' in window);
+    const at = () => map.evaluate(() => /** @type {any} */ (window).inkwrightMap.at());
+    await map.screenshot({ path: 'test-results/offline-universe.png' });
+    for (const [name, file] of [['Home system', 'system'], ['Saltmere', 'planet'], ['The Coast', 'region'], ['Aldgate', 'town']]) {
+      await map.getByLabel('Find a place').fill(name);
+      await map.locator('#found button').first().click();
+      await expect.poll(async () => (await at()).name, { timeout: 15000 }).toBe(name);
+      await map.waitForTimeout(400);
+      await map.screenshot({ path: `test-results/offline-${file}.png` });
+    }
+    await expect(map.locator('#right')).toContainText('Chapters 1 to 2: Find a ship');
+    await expect(map.locator('#bar')).toContainText(/ (km|m)$/);
+    // scroll out to the whole universe and in again to the planet, on the dot
+    const box = { x: 650, y: 425 };
+    await map.mouse.move(box.x, box.y);
+    for (let i = 0; i < 90; i++) await map.mouse.wheel(0, 300);
+    expect((await at()).f).toBe(0);
+    for (const name of ['Home system', 'Saltmere']) {
+      const spot = await map.evaluate(n => { const m = /** @type {any} */ (window).inkwrightMap; return m.where(m.P.findIndex((/** @type {any} */ p) => p.name === n)); }, name);
+      await map.mouse.move(spot.x + 4, spot.y - 3);   // not quite on it
+      for (let i = 0; i < 60 && (await at()).name !== name; i++) await map.mouse.wheel(0, -200);
+      expect((await at()).name).toBe(name);
+    }
+    await map.getByLabel('Find a place').fill('Saltmere');
+    await map.locator('#found button').first().click();
+    await map.waitForTimeout(1500);
+    await expect(map.locator('#right')).toContainText('Storms </script> never end.');
+    // a small laptop and a phone: "fit on the screen" must not be so small that the map hands over to the place around
+    for (const [width, height] of [[1008, 700], [390, 760]]) {
+      await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows().find(x => x.webContents.getURL().startsWith('file:'))?.setContentSize(w, h), [width, height]);
+      await expect.poll(() => map.evaluate(() => innerWidth)).toBe(width);
+      for (const name of ['Home system', 'The Coast']) {
+        await map.evaluate(n => { const m = /** @type {any} */ (window).inkwrightMap; m.go(m.P.findIndex((/** @type {any} */ p) => p.name === n)); }, name);
+        await map.waitForTimeout(2500);
+        expect((await at()).name, `${name} at ${width} pixels`).toBe(name);
+      }
+    }
+    await map.getByLabel('Show').selectOption('states');
+    await map.waitForTimeout(300);
+    await map.screenshot({ path: 'test-results/offline-states.png' });
+    await axe(map, 'body');
+    expect(errors).toEqual([]);
+  } finally { await app.close(); }
+});
