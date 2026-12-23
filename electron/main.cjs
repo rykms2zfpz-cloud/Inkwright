@@ -1508,6 +1508,19 @@ const api = {
     const small = require('electron').nativeImage.createFromBuffer(r.jpeg).resize({ width: 480, quality: 'best' });
     return { image: `data:image/jpeg;base64,${small.toJPEG(85).toString('base64')}`, warnings: r.warnings, contrast: r.contrast };
   },
+  // A brief for a human designer (ADR 091): a PDF in Upload/Covers. Nothing is sent anywhere.
+  'cover.brief': async () => {
+    const n = need(), st = coverState(n), brief = require('./core/artBrief.cjs');
+    const url = (/** @type {string} */ abs) => `data:image/jpeg;base64,${photo(abs, 900).data.toString('base64')}`;
+    const faces = require('./comfy/art.cjs').gallery(n).filter((/** @type {any} */ g) => g.reference), chosen = Array.isArray(st.spec.briefPeople) ? st.spec.briefPeople : [];
+    const people = require('./ai/minorGate.cjs').bibleFrom(n).filter(p => chosen.includes(p.name)).map(p => { const f = faces.find((/** @type {any} */ g) => g.character === p.name); return { ...p, picture: f ? url(n.abs(f.file)) : '' }; });
+    const html = brief.html({ spec: st.spec, dims: st.dims, estimated: st.estimated, ...brief.story(n), people, picture: st.art ? url(n.abs(st.art.file)) : '' });
+    const file = `Upload/Covers/${require('./core/novel.cjs').safeName(st.spec.title || n.title())} - brief for the designer.pdf`;
+    fs.mkdirSync(path.dirname(n.abs(file)), { recursive: true });
+    await printPDF(html, 8.27, 11.69, n.abs(file));
+    shell.showItemInFolder(n.abs(file));
+    return file;
+  },
   'cover.export': async () => {
     const n = need();
     const ce = require('./core/coverExport.cjs');

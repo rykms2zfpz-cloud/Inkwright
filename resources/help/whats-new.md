@@ -5,6 +5,7 @@
 - **Cover studio cover for the e-book**: one click on the Book page, and the EPUB gets the cover you made.
 - **Who was that again?** Rest the mouse on a name in the Write view, or press F2: a small card shows the portrait and what is known by that chapter.
 - **Typewriter** (Settings): the line you write stays in the middle of the screen. In focus mode the other paragraphs can be dimmed.
+- **Brief for a cover designer** (Book › Cover studio › Hire a designer instead): a PDF with your idea, the people on the cover, colours and the exact sizes.
 - **Recent novels in the taskbar**: right-click the Inkwright button in the Windows taskbar and pick a novel. Settings › Files turns it off, so nobody sees your titles there.
 - **Fixed:** in a long chapter the toolbar and the side panel scrolled out of sight with the text. Now only the text scrolls.
 

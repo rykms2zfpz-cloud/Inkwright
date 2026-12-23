@@ -74,6 +74,16 @@ test('cover studio: paint art, see the KDP sizes, export the eBook JPEG and the 
     expect(ce.checkWrap(pdf, dims)).toEqual([]);
     expect(ce.pdfPageSize(pdf)).toEqual({ width: 13.5, height: 9.25, pages: 1 });
 
+    // the brief for a human designer
+    await app.evaluate(({ shell }) => { shell.showItemInFolder = () => {}; });
+    await studio.getByText('Hire a designer instead').click();
+    await studio.getByLabel('Notes for the designer').fill('No swords, please.');
+    await studio.getByRole('button', { name: 'Make the brief' }).click();
+    const brief = path.join(dir, 'The Keeper’s Light - brief for the designer.pdf');
+    await expect.poll(() => fs.existsSync(brief), { timeout: 20000 }).toBe(true);
+    expect(ce.pdfPageSize(fs.readFileSync(brief)).width).toBeCloseTo(8.27, 1);
+    fs.copyFileSync(brief, 'test-results/brief.pdf');
+
     // the same cover in the e-book, and the painted picture under a chapter title (ADR 088)
     await page.getByRole('button', { name: 'Use the Cover studio' }).click();
     await expect(page.getByText('from the Cover studio below')).toBeVisible();
