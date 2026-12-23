@@ -24,6 +24,7 @@ Inkwright helps you plan, write and publish a novel. Your chapters are ordinary 
 - [Write](write.md): the editor, the next chapter, style checks and history.
 - [Style & voice](style.md): voice profiles, lessons and checks.
 - [Notes desk](notes.md): notes about the whole book.
+- [Revise](revise.md): go through the book with one question at a time.
 
 **Publishing**
 - [Images](images.md): covers and pictures.

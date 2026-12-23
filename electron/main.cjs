@@ -1946,6 +1946,12 @@ const api = {
   'graph.reveal': () => { const n = need(); shell.openPath(n.exists('Story Notes') ? n.abs('Story Notes') : n.root); return true; },
   // Obsidian's own link opens the novel folder as a vault (Obsidian asks before it adds a new vault)
   'graph.obsidian': () => shell.openExternal(`obsidian://open?path=${encodeURIComponent(need().root)}`).then(() => true, () => false),
+  // Revision passes (ADR 117): local checks only, no model
+  'revision.state': (/** @type {string} */ pass) => require('./core/revision.cjs').state(need(), pass ? String(pass) : undefined),
+  'revision.look': (/** @type {string} */ pass, /** @type {string} */ rel) => require('./core/revision.cjs').look(need(), String(pass), String(rel)),
+  'revision.tick': (/** @type {string} */ pass, /** @type {string} */ rel, /** @type {boolean} */ on) => require('./core/revision.cjs').tick(need(), String(pass), String(rel), on === true),
+  'revision.restart': (/** @type {string} */ pass) => require('./core/revision.cjs').restart(need(), String(pass)),
+  'revision.own': (/** @type {any} */ o) => require('./core/revision.cjs').own(need(), { question: o?.question, remove: o?.remove ? String(o.remove) : undefined }),
   'plotlines.get': () => require('./core/plotlines.cjs').load(need()),
   'plotlines.plan': (/** @type {string} */ id, /** @type {number} */ number, /** @type {boolean} */ on) => require('./core/plotlines.cjs').plan(need(), String(id), Number(number), on === true),
   'roadmap.save': map => { const n = need(); n.store('roadmap.json', roadmap.normalize(map)); n.writeData('ROADMAP.md', roadmap.markdown(map, n.chapterPaths(), n.title(), [])); return roadmapState(); },

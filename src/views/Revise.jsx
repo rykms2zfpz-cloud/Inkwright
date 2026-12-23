@@ -1,0 +1,79 @@
+// Revise (ADR 117): the book with one question at a time. Pick a question, go from chapter to chapter, tick them off.
+import { useEffect, useState } from 'react';
+import { call } from '../api.js';
+import { askFor } from '../jump.js';
+
+/** Where the author was, so that coming back from Write goes on there. @type {Record<string, string>} */
+const last = {};
+
+/** @param {{ ctx: any }} props */
+export default function Revise({ ctx }) {
+  const { notify, novel, setOpenFile, setView } = ctx;
+  const [s, setS] = useState(/** @type {any} */ (null));
+  const [rel, setRel] = useState(/** @type {string} */ (last[novel.root] || ''));
+  const [seen, setSeen] = useState(/** @type {any} */ (null));
+  const [mine, setMine] = useState('');
+  const bad = (/** @type {any} */ e) => notify(e.message, 'error');
+  useEffect(() => { let on = true; call('revision.state').then(r => { if (on) setS(r); }).catch(bad); return () => { on = false; }; }, [novel.chapters.length]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const chapters = s?.chapters || [], at = chapters.find((/** @type {any} */ c) => c.path === rel) || chapters.find((/** @type {any} */ c) => c.state !== 'done') || chapters[0], path = at?.path || '';
+  useEffect(() => {
+    if (!path || !s) return undefined;
+    let on = true;
+    last[novel.root] = path;
+    setSeen(null);
+    call('revision.look', s.pass, path).then(r => { if (on) setSeen(r); }).catch(bad);
+    return () => { on = false; };
+  }, [path, s?.pass]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (!s) return <div className="page">Loading…</div>;
+
+  const pass = s.passes.find((/** @type {any} */ p) => p.id === s.pass);
+  const go = (/** @type {string} */ id) => call('revision.state', id).then(r => { setS(r); setRel(''); }).catch(bad);
+  const tick = async (/** @type {boolean} */ on) => {
+    try {
+      const r = await call('revision.tick', s.pass, path, on), i = r.chapters.findIndex((/** @type {any} */ c) => c.path === path), next = [...r.chapters.slice(i + 1), ...r.chapters.slice(0, i)].find((/** @type {any} */ c) => c.state !== 'done');
+      setS(r);
+      if (on && next) setRel(next.path);
+      if (on && !next) notify(`“${pass.question}”: every chapter is done.`);
+    } catch (e) { bad(e); }
+  };
+  const show = (/** @type {any} */ f) => { if (f?.line) askFor(path, f.line, f.nth); setOpenFile(path); setView('write'); };
+  const leave = (/** @type {any} */ f) => call('style.feedback', f.check, 'ignored', f.mark, true).then(() => call('revision.look', s.pass, path)).then(setSeen).catch(bad);
+
+  return (
+    <div className="revise">
+      <nav className="revise-list" aria-label="Questions" data-tour="revise-list">
+        <h1>Revise</h1>
+        {s.passes.map((/** @type {any} */ p) => <button key={p.id} className={`pass${p.id === s.pass ? ' on' : ''}`} aria-pressed={p.id === s.pass} onClick={() => go(p.id)}>
+          <span>{p.own ? p.question : p.label}<small>{p.done} / {p.total}</small></span><progress max={p.total || 1} value={p.done} aria-label={`${p.own ? p.question : p.label}: ${p.done} of ${p.total} chapters done`} /></button>)}
+        <form className="row" onSubmit={e => { e.preventDefault(); call('revision.own', { question: mine }).then(r => { setS(r); setRel(''); setMine(''); }).catch(bad); }}>
+          <input className="grow" value={mine} maxLength={200} placeholder="Your own question…" aria-label="Your own question" onChange={e => setMine(e.target.value)} /><button className="small" disabled={!mine.trim()}>Add</button></form>
+      </nav>
+      <section className="revise-page">
+        <h2>{pass.question}</h2>
+        <p className="muted">{pass.tip}</p>
+        {!chapters.length ? <p>There are no chapters yet. Write one first; then come back here.</p> : <>
+          <div className="revise-chapters" role="group" aria-label="Chapters">
+            {chapters.map((/** @type {any} */ c) => <button key={c.path} className={`${c.state}${c.path === path ? ' on' : ''}`} aria-pressed={c.path === path} title={`${c.name}${c.state === 'changed' ? ' (changed since you ticked it)' : ''}`}
+              aria-label={`Chapter ${c.number}, ${c.name}: ${c.state === 'done' ? 'done' : c.state === 'changed' ? 'changed since it was ticked' : 'open'}`} onClick={() => setRel(c.path)}>{c.number}{c.state === 'done' ? ' ✓' : ''}</button>)}
+          </div>
+          <h3>{at.name} {at.state === 'changed' && <span className="tag warn">Changed since you ticked it</span>}</h3>
+          {!seen ? <p className="muted">Reading…</p> : <>
+            {seen.excerpt && <><p className="muted small">{seen.excerpt.label}</p><div className="revise-text">{seen.excerpt.text || 'This chapter has no text yet.'}</div></>}
+            {seen.findings.length > 0 ? <ul className="revise-found">
+              {seen.findings.map((/** @type {any} */ f, /** @type {number} */ i) => <li key={i}>{f.message}{f.quote && !seen.excerpt && <q>{f.before}<b>{f.quote}</b>{f.after}</q>}
+                {f.line && <div className="row small"><button className="link" onClick={() => show(f)}>Show in Write</button>{f.check && <button className="link" title="This text is not pointed at again, and the check learns from it" onClick={() => leave(f)}>Leave it</button>}</div>}</li>)}
+            </ul> : <p className="muted">{pass.own ? 'Read the chapter with this question in mind, then tick it off.' : 'Nothing stands out here. Your own eye decides.'}</p>}
+            {seen.more > 0 && <p className="muted small">And {seen.more} more. Settle some of these first.</p>}
+          </>}
+          <div className="row wrap revise-bar" data-tour="revise-done">
+            {at.state === 'done' ? <button onClick={() => tick(false)}>Take the tick back</button> : <button className="primary" onClick={() => tick(true)}>Done, next chapter</button>}
+            <button onClick={() => show(null)}>Open in Write</button>
+            <span className="grow" />
+            {pass.done > 0 && <button className="link" onClick={() => confirm(`Start “${pass.question}” again? Its ${pass.done} ticks are removed.`) && call('revision.restart', s.pass).then(r => { setS(r); setRel(''); }).catch(bad)}>Start this one again</button>}
+            {pass.own && <button className="link" onClick={() => confirm(`Remove your question “${pass.question}” and its ticks?`) && call('revision.own', { remove: pass.id }).then(r => { setS(r); setRel(''); }).catch(bad)}>Remove this question</button>}
+          </div>
+        </>}
+      </section>
+    </div>
+  );
+}

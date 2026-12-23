@@ -7,7 +7,7 @@ import path from 'path';
 import { launch, tempNovel } from './app.mjs';
 
 const SKIP = /start comfyui|delete|remove|install|download|restart|quit|update|sign in|reset|close novel|training|open studio|forget|dark mode|light mode|[🗑]/iu;
-const GROUPS = [['Library', 'Reference books', 'Plan'], ['Story outline', 'Cast', 'Roadmap'], ['Power system'], ['Universe', 'Story graph', 'Style & voice'], ['Write', 'Notes desk', 'Images'], ['Book', 'Publish', 'Help', 'Settings']];
+const GROUPS = [['Library', 'Reference books', 'Plan'], ['Story outline', 'Cast', 'Roadmap'], ['Power system'], ['Universe', 'Story graph', 'Style & voice'], ['Write', 'Notes desk', 'Revise', 'Images'], ['Book', 'Publish', 'Help', 'Settings']];
 
 /** Marks the next button not pressed yet, in the window on top if there is one. @param {string[]} done */
 function markNext(done) {

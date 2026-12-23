@@ -27,6 +27,7 @@ import Palette from './components/Palette.jsx';
 import Tour from './components/Tour.jsx';
 const References = lazy(() => import('./views/References.jsx'));
 const Help = lazy(() => import('./views/Help.jsx'));
+const Revise = lazy(() => import('./views/Revise.jsx'));
 import { TOURS } from './tour/tours.js';
 import { HELP_PAGES, VIEW_HELP as HELP_FOR, whatsNewNote } from './help.js';
 import Wizard from './components/Wizard.jsx';
@@ -36,7 +37,7 @@ import { focusKey } from './focus.js';
 /** The views of an open novel, in the order the work happens. */
 const NAV_GROUPS = [
   { title: 'Planning', views: [['plan', 'Plan', '✎'], ['outline', 'Story outline', '☰'], ['cast', 'Cast', '♙'], ['powers', 'Power system', '✦'], ['world', 'Universe', '◎'], ['roadmap', 'Roadmap', '⟿'], ['graph', 'Story graph', '✺']] },
-  { title: 'Writing', views: [['write', 'Write', '¶'], ['style', 'Style & voice', '♪'], ['notes', 'Notes desk', '✉']] },
+  { title: 'Writing', views: [['write', 'Write', '¶'], ['style', 'Style & voice', '♪'], ['notes', 'Notes desk', '✉'], ['revise', 'Revise', '☑']] },
   { title: 'Publishing', views: [['images', 'Images', '◩'], ['book', 'Book', '❒'], ['publish', 'Publish', '⇪']] },
 ];
 const NAV = NAV_GROUPS.flatMap(g => g.views);
@@ -312,6 +313,7 @@ export default function App() {
         {novel && view === 'graph' && <Graph ctx={ctx} />}
         {novel && view === 'style' && <StyleLab ctx={ctx} />}
         {novel && view === 'notes' && <Notes ctx={ctx} />}
+        {novel && view === 'revise' && <Revise ctx={ctx} />}
         {novel && view === 'publish' && <Publish ctx={ctx} />}
         {novel && view === 'book' && <Book ctx={ctx} />}
         {novel && view === 'images' && <Images ctx={ctx} />}
