@@ -279,4 +279,4 @@ function newId(novel, name) {
   return id;
 }
 
-module.exports = { DIR, CODEX, list, get, save, saveDraft, remove, ledgerAt, resolve, preview, newId, statusBlock, appearance, syncCodex };
+module.exports = { DIR, CODEX, list, get, save, saveDraft, remove, ledgerAt, resolve, preview, newId, statusBlock, appearance, syncCodex, raceLabel, rankName };

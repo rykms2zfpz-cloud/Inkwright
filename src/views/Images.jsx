@@ -12,10 +12,10 @@ function Picture({ item, onReference, onRepaint }) {
   useEffect(() => { let live = true; call('images.data', item.file).then(d => { if (live) setSrc(d); }).catch(() => {}); return () => { live = false; }; }, [item.file]);
   return (
     <figure className={`art-card${item.reference ? ' ref' : ''}`}>
-      {src ? <img src={src} alt={item.kind === 'moment' ? `Story moment: ${item.title || ''}` : item.character ? `Portrait of ${item.character}` : item.title} /> : <div className="art-placeholder" aria-busy="true" />}
+      {src ? <img src={src} alt={item.kind === 'moment' ? `Story moment: ${item.title || ''}` : item.character ? `${item.kind === 'poster' ? 'Poster' : 'Portrait'} of ${item.character}` : item.title} /> : <div className="art-placeholder" aria-busy="true" />}
       <figcaption>
         <b>{item.kind === 'moment' ? item.title : item.character || item.title}</b>{item.reference && <span className="tag">Reference</span>}
-        {item.kind === 'studio' ? <div className="muted small">{item.character ? `${item.title} · ` : ''}photographed in Studio</div> : <div className="muted small">{item.model} · seed {item.seed}{item.license === 'check' ? ' · check the license before publishing' : item.license ? ` · ${item.license}` : ''}</div>}
+        {item.kind === 'studio' ? <div className="muted small">{item.character ? `${item.title} · ` : ''}photographed in Studio</div> : item.kind === 'poster' ? <div className="muted small">Poster</div> : <div className="muted small">{item.model} · seed {item.seed}{item.license === 'check' ? ' · check the license before publishing' : item.license ? ` · ${item.license}` : ''}</div>}
         {!item.reference && (item.kind === 'portrait' || (item.kind === 'studio' && item.character)) && <button className="small" onClick={() => onReference(item.file)}>Use as reference</button>}
         {onRepaint && item.kind === 'studio' && item.character && (clothes === null
           ? <button className="small" onClick={() => setClothes('')}>Paint it…</button>

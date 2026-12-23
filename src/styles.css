@@ -818,6 +818,8 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .cast-head { gap: 8px; padding: 10px 14px 0; }
 .cast-head h3 { margin: 0; }
 .studio-bar { gap: 8px; margin: 0; flex-wrap: wrap; justify-content: flex-end; }
+.cast-poster-body { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(200px, 420px); gap: 22px; align-items: start; } .cast-poster-body img, .cast-poster-body .art-placeholder { width: 100%; aspect-ratio: 2 / 3; border-radius: 6px; border: 1px solid var(--line); }
+.cast-poster fieldset { border: 1px solid var(--line); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 12px; margin: 0; } .cast-poster p { margin: 0; } .cast-poster fieldset label { display: flex; gap: 6px; align-items: center; }
 .cast-models { width: min(640px, 92vw); }
 .cast-models .cast-form { margin-top: 14px; } .cast-models .row { align-items: center; } .cast-models h3, .cast-models .cast-form p { margin: 0; }
 .cast-model-list { list-style: none; margin: 8px 0; padding: 0; }

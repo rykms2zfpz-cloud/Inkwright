@@ -2,6 +2,7 @@
 
 ## 1.16.0
 - **Pictures from Studio** (Cast): press **Pictures…** and Inkwright photographs the character in Studio from the front, the side, the back and close up, with studio light. You find them on the Images page. Works for a line-up too. Only for characters aged 18 or older.
+- **Character posters** (Cast): press **Poster…** and get a page for your readers with the picture, stats, traits and skills of a character, in three looks. Pick a chapter, and it shows only the stats and skills of that moment.
 - **Paint a picture from Studio** (Images): press **Paint it…**, say what the character wears, and get the same person in the same pose, painted in your novel's style. Needs the free model FLUX.2 [klein].
 - **Turntable video** (Cast): tick **Once around (video)** there, and Inkwright films the character from all sides: a six-second MP4 for your readers, walking or breathing if you like.
 

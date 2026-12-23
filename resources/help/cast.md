@@ -85,6 +85,14 @@ Next to **Show in Studio** you can pick what the character does: stand still, br
 - No AI paints these pictures, so they don't count as AI pictures for Amazon KDP.
 - **Paint it…** on the Images page paints such a picture in your novel's style, with clothes on. **Use as reference** there lets the AI see it for story moments, too. Epic allows that since its licence of October 2026: accept the new terms in the Epic Games Launcher first.
 
+## A poster for your readers
+**Poster…** at the top of a saved sheet makes a picture of 1600 × 2400 pixels with the character's name, stats, traits and skills, for example for Patreon or Royal Road.
+
+- Pick one of the character's pictures from the Images page, painted or photographed in Studio, or none. Characters under 18, or without an age, have a poster without a picture.
+- Pick a look: **Night**, **Parchment** or **System window**.
+- **As of chapter** shows the stats and skills of that chapter, so readers don't learn too much. Role, rank, traits and handicaps are as they stand on the sheet: untick what would give something away.
+- The poster is saved in `Art/Posters` and shown on the Images page. With a painted picture on it, it counts as an AI picture for Amazon KDP.
+
 ## Inside a character in Studio
 **Mana channels**, **Organs** and **Bones** can each be ticked, alone or together. The first time you show bones or organs, Studio needs Blender for about a minute to make them.
 
