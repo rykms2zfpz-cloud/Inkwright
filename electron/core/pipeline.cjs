@@ -78,12 +78,13 @@ function compressLog(log, keepFull = 5) {
   return [...head, ...tail].join('\n');
 }
 
-/** @param {Data} ledger */
-function ledgerText(ledger) {
+/** Every current number, and with the novel what the next level costs (ADR 115). @param {Data} ledger @param {Novel} [novel] */
+function ledgerText(ledger, novel) {
   const cur = ledger?.current || {};
   if (!Object.keys(cur).length) return '';
+  const next = novel ? require('./levels.cjs').hint(require('../builders/powers.cjs').get(novel).system, ledger) : '';
   return Object.entries(cur).map(([who, stats]) => `- ${who}: ` + Object.entries(/** @type {Record<string, unknown>} */ (stats)).map(([k, v]) => `${k} ${v}`).join(', ')).join('\n') +
-    (ledger.items?.length ? '\nItems & abilities: ' + ledger.items.map((/** @type {Data} */ i) => `${i.who}: ${i.item}${i.note ? ` (${i.note})` : ''}`).join('; ') : '');
+    (ledger.items?.length ? '\nItems & abilities: ' + ledger.items.map((/** @type {Data} */ i) => `${i.who}: ${i.item}${i.note ? ` (${i.note})` : ''}`).join('; ') : '') + (next ? `\n${next}` : '');
 }
 
 /** @param {Data} ledger @param {string} title */
@@ -175,7 +176,7 @@ function referenceBlocks(novel, info, focus) {
   // Story memory (ADR 039): closed arcs come as one summary each, so long serials still fit.
   blocks.push({ priority: 0, label: 'Chapter log (what has happened so far)', text: require('./memory.cjs').logText(novel, chapterLog(novel)) });
   const ledger = novel.load('ledger.json', null);
-  if (ledger) blocks.push({ priority: 0, label: 'Progression ledger (every current number)', text: ledgerText(ledger) || '(nothing tracked yet)' });
+  if (ledger) blocks.push({ priority: 0, label: 'Progression ledger (every current number)', text: ledgerText(ledger, novel) || '(nothing tracked yet)' });
   const map = roadmap.normalize(novel.load('roadmap.json', null));
   if (map.nodes.length) blocks.push({ priority: 1, label: 'Story roadmap', text: roadmap.packet(map, novel.chapterPaths(), { includeProposed: false }) });
   // Other reference notes (a wiki, a shop list…), scored by how often the recent story mentions them.

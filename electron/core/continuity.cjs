@@ -7,6 +7,7 @@
 const crypto = require('crypto');
 const { distance } = require('./checks.cjs');
 const statblock = require('./statblock.cjs');
+const levels = require('./levels.cjs');
 
 const STORE = 'inkwright/continuity.json';
 const ACT = 'said|says|asked|replied|answered|shouted|yelled|whispered|called|muttered|laughed|smiled|nodded|grinned|sighed|ran|walked|climbed|came|went|stepped|stood|sat|turned|looked|grabbed|took|pulled|pushed|held|opened|closed|drew|struck|spat|raised|reached|caught|threw|kissed|leaned|waved';
@@ -172,10 +173,10 @@ function blockStats(b) {
 
 /**
  * Deterministic checks of one chapter against the ledger. Pending diffs for this chapter count as the expected state.
- * @param {any} s @param {{ chapter: number, text: string, flashback?: boolean, skills?: { skill: string, owner: string, names: string[], from: number, until: number }[] }} o
+ * @param {any} s @param {{ chapter: number, text: string, flashback?: boolean, skills?: { skill: string, owner: string, names: string[], from: number, until: number }[], leveling?: any }} o
  * @returns {{ kind: string, severity: 'error'|'warn', message: string, entityId?: string, quote?: string, found?: string, canonical?: string }[]}
  */
-function validate(s, { chapter, text, flashback = false, skills = [] }) {
+function validate(s, { chapter, text, flashback = false, skills = [], leveling = null }) {
   /** @type {any[]} */
   const issues = [];
   const t = String(text || '');
@@ -216,12 +217,20 @@ function validate(s, { chapter, text, flashback = false, skills = [] }) {
   for (const w of windowStats(rest)) windowCheck(main, { ...w, values: [w.value] });
   for (const b of blocks) {
     const { name, stats } = blockStats(b);
+    const off = leveling && b.kind === 'status' ? levels.windowMismatch(leveling, b.rows.flatMap(r => ('label' in r ? [r] : []))) : '';
+    if (off) issues.push({ kind: 'level', severity: 'warn', message: off });
     // A skill's or an item's level is its own, not the character's.
     const who = !['status', 'notice'].includes(b.kind) ? null : name ? resolve(s, name) : main;
     for (const w of stats) {
       if (w.right !== undefined && w.says !== w.right) issues.push({ kind: 'arithmetic', severity: 'error', quote: w.line, message: `A stat block says “${w.line}”, but that makes ${w.right}.` });
       windowCheck(who, w);
     }
+  }
+
+  // level against experience (ADR 115), only for a character whose numbers this chapter changed
+  if (leveling) for (const [id, fresh] of Object.entries(expected)) {
+    const e = s.entities[id], off = e && Object.keys(fresh).some(k => levels.COUNTS.test(k)) ? levels.mismatch(leveling, { ...Object.fromEntries(Object.entries(e.fields).map(([k, v]) => [k.toLowerCase(), v])), ...fresh }, e.name) : '';
+    if (off) issues.push({ kind: 'level', severity: 'warn', entityId: id, message: off });
   }
 
   // 3. near-miss spellings of canonical names (skills, items, characters, places)
@@ -313,7 +322,7 @@ function afterChapter(novel, { number, text, reported = [], flashback = false })
   /** @type {any[]} */
   let skills = [];
   try { skills = require('../builders/skillAdvice.cjs').timed(novel); } catch (e) { console.warn('[inkwright] the skill check was skipped:', /** @type {any} */ (e).code || 'error'); }   // the other checks still run
-  const issues = validate(s, { chapter: number, text, flashback, skills });
+  const issues = validate(s, { chapter: number, text, flashback, skills, leveling: require('../builders/powers.cjs').get(novel).system?.leveling });
   s.issues = { ...(s.issues || {}), [String(number)]: issues };
   save(novel, s);
   return { diffs, issues };

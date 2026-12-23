@@ -337,6 +337,9 @@ const NovelPowerSystem = z.looseObject({
   statLinks: z.array(z.looseObject({ stat: StatId, effect: FreeText })).default([]),
   growth: z.looseObject({ method: FreeText, bottlenecks: FreeLines, accelerators: FreeLines }).default({ method: '', bottlenecks: [], accelerators: [] }),
   costs: FreeLines, skillTypes: z.array(z.string()).default([]), storyHooks: FreeLines, pitfalls: FreeLines,
+  // the numbers (ADR 115): what each level costs, and what drops how often
+  leveling: z.looseObject({ kind: z.enum(['steady', 'power', 'growth']), first: z.number(), by: z.number(), cap: z.number().int() }).optional(),
+  loot: z.array(z.looseObject({ id: Id, name: FreeText, entries: z.array(z.looseObject({ name: FreeText, weight: z.number().min(0).default(1) })).default([]) })).optional(),
   updatedAt: z.string().optional(),
 });
 

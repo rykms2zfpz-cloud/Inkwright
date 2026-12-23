@@ -1,13 +1,14 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '../api.js';
 import BibleExport from '../components/BibleExport.jsx';
+import Numbers from '../components/Numbers.jsx';
 import { onFlush } from '../flush.js';
 import { addEntry, editEntry, moveEntry, PARTS, removeEntry, setOpposed } from '../powers.js';
 import { checkSystem } from '../powersCheck.js';
 const PowerGraph = lazy(() => import('../components/PowerGraph.jsx'));
 
 const STATS = [['STR', 'Strength'], ['AGI', 'Agility'], ['VIT', 'Vitality'], ['INT', 'Intelligence'], ['WIS', 'Wisdom'], ['PER', 'Perception'], ['CHA', 'Charisma'], ['MAN', 'Mana']];
-const TABS = [['overview', 'Overview'], ...PARTS.map(p => [p.id, p.title]), ['growth', 'Growth and costs'], ['graph', 'Picture'], ['check', 'Check']];
+const TABS = [['overview', 'Overview'], ...PARTS.map(p => [p.id, p.title]), ['growth', 'Growth and costs'], ['numbers', 'Levels and loot'], ['graph', 'Picture'], ['check', 'Check']];
 
 /**
  * The novel's power system (Builders M14 item 8, ADR 074): started from one or more templates, then edited in tabs. It
@@ -66,6 +67,7 @@ export default function Powers({ ctx }) {
             {part ? <Entries key={part.id} at={at} part={part} sys={sys} change={change} />
               : tab === 'graph' ? <Suspense fallback={<p className="muted">Loading…</p>}><PowerGraph sys={sys} findings={findings} onOpen={open} /></Suspense>
               : tab === 'check' ? <Check findings={findings} onOpen={open} />
+              : tab === 'numbers' ? <Numbers sys={sys} change={change} ctx={ctx} />
               : tab === 'growth' ? <Growth sys={sys} change={change} /> : <Overview sys={sys} change={change} names={Object.fromEntries(st.templates.map((/** @type {any} */ t) => [t.id, t.name]))} />}
           </div>
         </div>}
@@ -182,7 +184,7 @@ function Overview({ sys, change, names }) {
       <Field kind="lines" label="Story ideas it gives, one per line" value={sys.storyHooks} onChange={storyHooks => change({ ...sys, storyHooks })} />
       <Field kind="lines" label="Traps to avoid, one per line" value={sys.pitfalls} onChange={pitfalls => change({ ...sys, pitfalls })} />
       {sys.from.length > 0 && <p className="muted small">Started from {sys.from.map((/** @type {string} */ id) => names[id] || id).join(' + ')}. This is your own copy.</p>}
-      <p className="muted small">The AI doesn&apos;t read this page yet. What it should know belongs in your plan or Story Bible for now.</p>
+      <p className="muted small">The AI doesn&apos;t read this page yet, except the level curve under Levels and loot. What it should know belongs in your plan or Story Bible for now.</p>
     </div>
   );
 }

@@ -74,3 +74,41 @@ test('power system: LitRPG on top of cultivation, edited, saved while typing, st
     await expect(missing).toHaveCount(0);
   } finally { await app.close(); }
 });
+
+test('levels and loot: a curve with chapters and fights, saved with the system; odds and a roll', async () => {
+  const dir = tempNovel(), file = path.join(dir, '.margin', 'inkwright', 'powers', 'system.json');
+  const { app, page } = await launch({ novel: dir, width: 1500, height: 1000 });
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Power system', exact: true }).click();
+    const view = page.locator('.powers');
+    await view.getByRole('button', { name: /^LitRPG system/ }).click();
+    await view.getByRole('button', { name: /^Start with/ }).click();
+    await view.getByRole('tab', { name: 'Levels and loot' }).click();
+    await view.getByRole('button', { name: 'Set up levels' }).click();
+    await view.getByRole('button', { name: 'Steady' }).click();
+    await view.getByLabel('Highest level').fill('20');
+    await view.getByLabel('XP in a usual chapter').fill('60');
+    await view.getByLabel('XP in a usual fight').fill('30');
+    const rows = view.locator('.levels-table tbody tr');
+    await expect(rows).toHaveCount(20);
+    await expect(rows.nth(2)).toHaveText('320025067');   // level 3, 200 to the next, 250 in all, chapter 6, 7 fights
+    await view.getByRole('button', { name: 'Exploding' }).click();
+    await view.getByLabel('% more each level').fill('180');
+    await expect(view.locator('.warn')).toContainText('a billion');
+    await view.getByLabel('% more each level').fill('10');
+
+    await view.getByRole('button', { name: 'Add a loot table' }).click();
+    const loot = view.locator('.loot');
+    await expect(loot.locator('tbody tr').nth(2)).toContainText('5%');
+    await loot.getByLabel('Weight 1').fill('0'); await loot.getByLabel('Weight 2').fill('0');
+    await loot.getByRole('button', { name: 'Roll 10 times' }).click();
+    await expect(loot.getByRole('status')).toContainText('A rare weapon × 10');
+    await loot.getByRole('button', { name: 'Copy as a notice' }).click();
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('```stat-notice\n[A common chest]\nA rare weapon × 10\n```');
+    await axe(page);
+    await view.evaluate(e => e.scrollTo(0, 0));
+    await page.screenshot({ path: 'test-results/powers-numbers.png', fullPage: true });
+    await expect.poll(() => JSON.parse(fs.readFileSync(file, 'utf8')).leveling).toMatchObject({ kind: 'growth', by: 10, cap: 20, perChapter: 60 });
+    await expect.poll(() => JSON.parse(fs.readFileSync(file, 'utf8')).loot?.[0].entries.map(e => e.weight)).toEqual([0, 0, 5]);
+  } finally { await app.close(); }
+});
