@@ -13,6 +13,13 @@ Press **New character**, type the name and press Enter. Fill in the tabs, then *
 - **Skills**: what this character can do, and from which chapter. See *Skills* below.
 - **Stats**, **Traits & handicaps**, **Relations** (to other saved characters, −5 to 5) and **Notes**.
 
+## The figure
+Next to the first four tabs stands a figure of the character. It follows the sheet while you type: sex, age, height, weight, muscle, body fat, proportions, skin, eyes and hair. Drag to turn it, use the wheel or **+** and **−** to come closer, and press **Face** for the head. It needs no other program.
+
+- It is a stand-in, not a portrait: everyone of the same age and sex has the same face, and hair is none, short or long.
+- Ears, horns, tails, wings and bodies like a snake's show in Inkwright Studio only.
+- A character under 18, or without an age, has no figure.
+
 ## Skills
 Pick ready-made skills of your [power system](powers.md), or press **New skill of your own…**. Your own skills, and your changes to ready-made ones, count for the whole novel.
 
