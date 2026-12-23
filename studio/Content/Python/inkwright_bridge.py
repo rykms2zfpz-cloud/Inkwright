@@ -5,6 +5,7 @@ API: PUT http://127.0.0.1:30010/remote/object/call with
 Each function takes one JSON string and returns one JSON string, so the HTTP contract stays stable when the
 internals change. API names follow the UE 5.8 MetaHuman Python docs; verify them in the spike (PR 12)."""
 import json
+import time
 import traceback
 
 import unreal
@@ -21,7 +22,14 @@ except Exception:
     choices_panel = None
     unreal.log_error('[Inkwright] Choices panel not loaded:\n' + traceback.format_exc())
 
-_state = {'character': None, 'sheet': None, 'last_values': {}}
+_state = {'character': None, 'sheet': None, 'last_values': {}, 'rest': 0}
+
+
+def _touched(asset):
+    """Whether the asset was changed since it was saved. Reading the sliders stops Studio for a fifth of a second and
+    Inkwright asks once a second, so they are only read when this says so (step 5.4, ADR 095)."""
+    name = asset.get_outermost().get_name()
+    return any(p.get_name() == name for p in unreal.EditorLoadingAndSavingUtils.get_dirty_content_packages())
 
 
 def _ok(**data):
@@ -72,15 +80,22 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
 
     @unreal.ufunction(static=True, params=[str], ret=str)
     def poll_changes(payload):
-        """Returns values the author changed in Studio since the last poll (body constraints, skin, eyes)."""
+        """payload: {"id"?: "<character id>"} -> {"changes": <body sliders moved since the last poll>, "values": <all in use>}
+        (step 5.4). Nothing for another character than the one last sent."""
         try:
             ch = _state['character']
-            if ch is None:
-                return _ok(changes={})
+            want = json.loads(payload or '{}').get('id')
+            if ch is None or (want and want != (_state['sheet'] or {}).get('id')):
+                return _ok(changes={}, values={})
+            if not _touched(ch) or time.time() < _state['rest']:
+                return _ok(changes={}, values={})
             now = sheet_to_metahuman.read_values(ch)
-            changes = {k: v for k, v in now.items() if _state['last_values'].get(k) != v}
+            changes = {k: v for k, v in now.items() if (_state['last_values'] or {}).get(k) != v}
             _state['last_values'] = now
-            return _ok(changes=changes)
+            if not changes:  # the sliders stand still: saved, so the next asks are free again
+                unreal.EditorAssetLibrary.save_loaded_asset(ch)
+                _state['rest'] = time.time() + 10 if _touched(ch) else 0
+            return _ok(changes=changes, values=now)
         except Exception as e:
             return _err(f'Could not read changes: {e}')
 

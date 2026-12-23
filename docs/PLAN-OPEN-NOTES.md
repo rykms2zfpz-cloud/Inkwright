@@ -187,7 +187,7 @@ M13 items 6–7 waited for choices in Studio (14b). That was finished on 20 Dec,
   part's colour when an entry lists textures (`mat = None`, two places). Fix the colour loss first, then import textures, then let the form accept them.
 - [x] **5.2 Whole bodies** `[note]`. Done 23 Dec (ADR 094). Before: `body` and `creature` are imported but never placed on the stage.
 - [x] **5.3 Test `.glb` import** in Studio `[note]`. Done 23 Dec: it did not work; fixed (addendum in ADR 061).
-- [ ] **5.4 Slider changes flow back** `[note]`: Studio offers `poll_changes`; nothing in Inkwright calls it. Same rule as
+- [x] **5.4 Slider changes flow back** `[note]`. Done 23 Dec (ADR 095). Before: Studio offers `poll_changes`; nothing in Inkwright calls it. Same rule as
   14b: Inkwright checks and saves, Studio never writes novel files.
 - [ ] **5.5 Click body parts on the 3D model** to give them a race `[note]`.
 - [ ] **5.6 Looks** `[note]`, by D11: hair and face shapes; moving flames and extra arms; an animal head instead of a snout; hidden human

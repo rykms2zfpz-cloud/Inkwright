@@ -3,21 +3,23 @@
 // keeps only the latest snapshot). Each change is applied to the sheet, checked and saved with the Cast view's rules,
 // and the stats go back to the panel (show_stats). When the body changes (sex, races, parts painted), Studio reshapes
 // the character (apply_sheet). Inkwright asks Studio, never the other way round: Studio opens no port and writes no
-// novel file. A refused change (an invalid sheet) leaves the saved sheet as it was and shows the reason in the panel.
+// novel file. Body sliders moved in MetaHuman Creator come back the same way (poll_changes; step 5.4, ADR 095), once
+// they have stopped moving. A refused change (an invalid sheet) leaves the saved sheet as it was and shows the reason in the panel.
 const C = require('./choices.cjs');
 
 /**
  * @param {{ call: (fn: string, payload?: unknown, o?: { timeoutMs?: number }) => Promise<any>,
  *   load: (id: string) => any, save: (sheet: any) => { sheet: any }, preview: (sheet: any) => any,
- *   payload: (sheet: any) => any, onSaved?: (id: string) => void, onStop?: (reason: string) => void,
+ *   payload: (sheet: any) => any, race?: (sheet: any) => any, onSaved?: (id: string) => void, onStop?: (reason: string) => void,
  *   every?: number, timers?: { set: typeof setInterval, clear: typeof clearInterval } }} deps
  */
 function createLink(deps) {
-  const { call, load, save, preview, payload, onSaved = () => {}, onStop = () => {}, every = 1000 } = deps;
+  const { call, load, save, preview, payload, race = () => null, onSaved = () => {}, onStop = () => {}, every = 1000 } = deps;
   const timers = deps.timers || { set: setInterval, clear: clearInterval };
-  /** @type {{ id: string, sheet: any } | null} */ let cur = null;
+  /** @type {{ id: string } | null} */ let cur = null;
   /** @type {ReturnType<typeof setInterval> | null} */ let timer = null;
-  let busy = false, misses = 0;
+  /** @type {{ changes: Record<string, number>, values?: Record<string, number> } | null} */ let moved = null;   // sliders that may still be moving
+  let busy = false, misses = 0, deaf = 0;
 
   /** Shapes the character in Studio and fills the panel with the sheet's choices and stats. @param {any} sheet */
   async function show(sheet, { open = false } = {}) {
@@ -26,17 +28,37 @@ function createLink(deps) {
   }
 
   /** One change from the panel. @param {import('./choices.cjs').Choices} ch */
-  async function handle(ch) {
+  const handle = ch => store(before => C.applyChoices(before, ch));
+
+  /** Asks for moved body sliders; saves them once a second ask finds them still, or at once with `now`. */
+  async function sliders({ now = false } = {}) {
+    if (!cur || deaf >= 3) return;
+    let r;
+    try { r = await call('poll_changes', { id: cur.id }, { timeoutMs: 5000 }); deaf = 0; }
+    catch { deaf++; return; }   // the Choices panel alone decides whether Studio is gone
+    const more = Object.keys(r?.changes || {}).length > 0;
+    if (more) moved = { changes: { ...moved?.changes, ...r.changes }, values: r.values };
+    if (!moved || (more && !now)) return;
+    const m = moved;
+    moved = null;
+    await store(before => require('./sliders.cjs').applySliders(before, race(before), m.changes, m.values));
+  }
+
+  /**
+   * Changes the sheet as it is saved now (the Cast view may have saved it since), checks and saves it, and tells Studio.
+   * @param {(before: any) => any} change
+   */
+  async function store(change) {
     if (!cur) return null;
-    const { id, sheet: before } = cur;
+    const { id } = cur;
+    const before = load(id);
     let saved;
-    try { saved = save(C.applyChoices(before, ch)).sheet; }
+    try { saved = save(change(before)).sheet; }
     catch (e) {
       await call('show_stats', { id, error: `Not saved: ${/** @type {Error} */ (e).message}`, choices: C.fromSheet(before) });
       return { saved: false, error: /** @type {Error} */ (e).message };
     }
     if (cur?.id !== id) return null;   // unlinked meanwhile
-    cur = { id, sheet: saved };
     onSaved(id);
     if (C.reshapes(before, saved)) await show(saved);
     else await call('show_stats', { id, stats: C.statsText(preview(saved)), choices: C.fromSheet(saved) });
@@ -49,6 +71,7 @@ function createLink(deps) {
     try {
       const r = await call('poll_choices', { id: cur.id }, { timeoutMs: 5000 });
       misses = 0;
+      await sliders({ now: !!r?.choices });   // first: a choice can reshape the body
       if (r?.choices) await handle(r.choices);
     } catch {
       if (++misses >= 10) stop('Inkwright Studio stopped answering, so the character is no longer linked.');   // closed or crashed
@@ -60,8 +83,8 @@ function createLink(deps) {
     stop('');
     const sheet = load(id);
     const shown = await show(sheet, { open: true });
-    cur = { id, sheet };
-    misses = 0;
+    cur = { id };
+    misses = 0; deaf = 0; moved = null;
     timer = timers.set(() => { void tick(); }, every);
     return { ...shown, choices: C.fromSheet(sheet) };
   }
