@@ -125,4 +125,15 @@ function validate(e) {
   return { ...e, priority: Math.max(0, Math.min(10, Number(e.priority) || 0)), tokenBudget: Number(e.tokenBudget) };
 }
 
-module.exports = { automaton, scan, select, textFor, seed, merge, validate, STORE };
+/**
+ * What the page shows about a name: the text as it stands in this chapter, never a later one. Entries the author switched off stay out.
+ * @param {any[]} entries @param {number} chapter @param {{ character: string, file: string }[]} [faces] the portraits picked as reference
+ */
+function cards(entries, chapter, faces = []) {
+  return entries.filter(e => e.enabled !== false).map(e => {
+    const names = [e.name, ...(e.aliases || [])].filter(Boolean), mine = new Set(names.map(n => n.toLowerCase()));
+    return { id: e.id, name: e.name, kind: e.kind || '', names, text: head(textFor(e, chapter) || '', 160), picture: faces.find(f => mine.has(String(f.character).toLowerCase()))?.file || '' };
+  });
+}
+
+module.exports = { cards, automaton, scan, select, textFor, seed, merge, validate, STORE };

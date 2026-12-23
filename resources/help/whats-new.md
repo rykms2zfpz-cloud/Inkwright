@@ -3,6 +3,9 @@
 ## 1.11.0
 - **Pictures in your book** (Book › Pictures in the chapters): put portraits and story moments from the Images page under a chapter title, with a caption if you like. They go into the EPUB and the PDF.
 - **Cover studio cover for the e-book**: one click on the Book page, and the EPUB gets the cover you made.
+- **Who was that again?** Rest the mouse on a name in the Write view, or press F2: a small card shows the portrait and what is known by that chapter.
+- **Typewriter** (Settings): the line you write stays in the middle of the screen. In focus mode the other paragraphs can be dimmed.
+- **Fixed:** in a long chapter the toolbar and the side panel scrolled out of sight with the text. Now only the text scrolls.
 
 ## 1.10.0
 - **Relationships and factions** (Story graph): add the realms, guilds and clans of your story, say who belongs to them and how they stand with each other, and from which chapter on. **Relationships only** shows just people and factions, and a slider shows how things stand in a chapter. States of your planets can join with one click. Factions also go into the Story Bible with **Export to Story Bible**.

@@ -8,6 +8,7 @@
 | Tab / Shift+Tab | Move between buttons and fields |
 | F11 | Focus mode, full screen (Esc leaves) |
 | Ctrl+. | Focus mode in the window |
+| F2 | Who or what is this? Shows the card of the name at the cursor (Esc closes) |
 | Ctrl+Shift+B | Hide or show the chapter list |
 | Ctrl+Alt+B | Hide or show the side panel |
 | Ctrl+B / Ctrl+I | Bold / italic |

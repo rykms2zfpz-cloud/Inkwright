@@ -32,6 +32,16 @@ const Flags = Extension.create({
   },
 });
 
+/** Marks the paragraph (or table, or list) the cursor is in, for "dim the other paragraphs". */
+const Here = Extension.create({
+  name: 'here',
+  addProseMirrorPlugins() {
+    return [new Plugin({ props: { decorations({ doc, selection: { $from } }) {
+      return $from.depth ? DecorationSet.create(doc, [Decoration.node($from.before(1), $from.after(1), { class: 'here' })]) : null;
+    } } })];
+  },
+});
+
 /** Plain text of the doc, blocks joined by blank lines, headings prefixed "# ", plus a map back to positions. */
 export function plainText(doc) {
   const segs = [];
@@ -109,6 +119,18 @@ const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings,
   const lastSet = useRef(null);
   // ADR 043: would the editor write this file back as it is? Reported once per text it is given.
   const check = (ed, src) => { if (!onFidelity) return; const md = fromEditorMarkdown(ed.storage.markdown.getMarkdown()); onFidelity(sameMarkdown(src, md) ? null : firstDifference(src, md)); };
+  // Typewriter (ADR 089): after a key press the line with the cursor goes to the middle. Never after a click: the text would jump away under the mouse.
+  const typewriter = useRef(false), typed = useRef(false);
+  useEffect(() => { typewriter.current = !!settings.typewriter; }, [settings.typewriter]);
+  const centre = ed => {
+    if (!typewriter.current || !typed.current) return;
+    requestAnimationFrame(() => {
+      const box = ed.isDestroyed ? null : ed.view.dom.closest('.editor-scroll');
+      if (!box || !ed.view.hasFocus()) return;
+      const at = ed.view.coordsAtPos(ed.state.selection.head), r = box.getBoundingClientRect();
+      box.scrollTop += (at.top + at.bottom) / 2 - (r.top + r.height / 2);
+    });
+  };
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ link: false, horizontalRule: false, hardBreak: false }),
@@ -119,19 +141,22 @@ const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings,
       Markdown.configure({ html: false, breaks: true, tightLists: true, transformPastedText: true, linkify: false }),
       SmartQuotes.configure({ enabled: settings.smartQuotes }),
       Flags,
+      Here,
     ],
     content: toEditorMarkdown(markdown),
     onCreate: ({ editor }) => check(editor, markdown),
-    editorProps: { attributes: { spellcheck: 'true', class: 'prose', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Chapter text' } },
+    editorProps: { handleDOMEvents: { keydown: () => { typed.current = true; return false; }, mousedown: () => { typed.current = false; return false; } }, attributes: { spellcheck: 'true', class: 'prose', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Chapter text' } },
     onUpdate: ({ editor }) => {
       let md = fromEditorMarkdown(editor.storage.markdown.getMarkdown());
       if (!md.endsWith('\n')) md += '\n';
       lastSet.current = md;
       onChange?.(md);
+      centre(editor);
     },
     onSelectionUpdate: ({ editor }) => {
       const { from, to } = editor.state.selection;
       onSelection?.(from === to ? '' : editor.state.doc.textBetween(from, to, '\n\n'));
+      centre(editor);
     },
   });
 

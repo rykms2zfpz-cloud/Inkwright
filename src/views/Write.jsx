@@ -6,6 +6,7 @@ import { onFlush } from '../flush.js';
 import { forgetJump, jumpTo } from '../jump.js';
 import Recovered from '../components/Recovered.jsx';
 import Editor from '../components/Editor.jsx';
+import NameCard from '../components/NameCard.jsx';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { WriteNextPanel, StylePanel, NotesPanel, HistoryPanel, MusePanel, AgentPanel } from '../components/SidePanels.jsx';
 import { CodexPanel, ContextPanel } from '../components/ContinuityPanels.jsx';
@@ -284,7 +285,7 @@ export default function Write({ ctx }) {
 
         {recovered && recovered.rel === rel && <Recovered offer={recovered} current={text} onRestore={() => decide('recovery.restore')} onDelete={() => decide('recovery.drop')} />}
         {!rel ? <div className="empty-editor"><p>Pick a chapter, create one, or let the AI write the next chapter.</p></div>
-          : mode === 'write' && !(unsafe?.key === loaded && unsafe.diff) ? <div className={`editor-scroll${isChapter ? '' : ' ref-doc'}`}><Editor key={loaded} ref={editor} markdown={text} onChange={onChange} flags={shownFlags} settings={settings} onFidelity={diff => { if (diff && !(unsafe?.key === loaded && unsafe.override)) setUnsafe({ key: loaded, diff }); }} /></div>
+          : mode === 'write' && !(unsafe?.key === loaded && unsafe.diff) ? <NameCard editor={editor} rel={rel} className={`editor-scroll${isChapter ? '' : ' ref-doc'}${settings.typewriter ? ' typewriter' : ''}${settings.dimOthers ? ' dim-others' : ''}`}><Editor key={loaded} ref={editor} markdown={text} onChange={onChange} flags={shownFlags} settings={settings} onFidelity={diff => { if (diff && !(unsafe?.key === loaded && unsafe.override)) setUnsafe({ key: loaded, diff }); }} /></NameCard>
           : mode === 'markdown' || (mode === 'write' && unsafe?.key === loaded) ? <>{mode === 'write' && <div className="md-kept" role="status"><p className="small"><b>Shown as Markdown so nothing changes.</b> This file has formatting the Write view would change when saving (line {unsafe.diff.line}: <code>{unsafe.diff.file.slice(0, 80) || '(empty)'}</code>). Edit it here; it is saved exactly as you type.</p><button className="small" onClick={() => setUnsafe({ key: loaded, override: true })}>Use the Write view anyway</button></div>}<textarea ref={area} className="md-area" value={text} onChange={e => onChange(e.target.value)} spellCheck style={{ fontSize: settings.editorSize - 2 }} /></>
           : <div className="editor-scroll ebook-bg"><article className={`ebook ${phone ? 'phone' : ''}${isChapter ? '' : ' ref-doc'}`} dangerouslySetInnerHTML={{ __html: marked.parse(text.replace(/^---\n[\s\S]*?\n---\n/, ''), { breaks: true }) }} /></div>}
       </section>

@@ -1771,6 +1771,10 @@ const api = {
   'cast.brainstormCard': (/** @type {any} */ sheet, /** @type {string} */ part) => require('./builders/psych.cjs').brainstormCard(sheet, templateLibrary(), String(part)),
   'cast.resolve': (/** @type {string} */ id, /** @type {number | null} */ chapter) => require('./builders/sheets.cjs').resolve(need(), id, chapter == null ? null : Number(chapter), templateLibrary()),
   'codex.list': () => require('./core/director.cjs').context(need()).codex,
+  'codex.cards': (/** @type {string} */ rel) => {
+    const n = need(), at = n.chapterPaths().indexOf(rel), ctx = require('./core/director.cjs').context(n);
+    return require('./core/codex.cjs').cards(ctx.codex, at < 0 ? ctx.nextNumber : at + 1, require('./comfy/art.cjs').gallery(n).filter((/** @type {any} */ g) => g.reference));
+  },
   'codex.save': (/** @type {any} */ entry) => {
     const n = need();
     const cx = require('./core/codex.cjs');

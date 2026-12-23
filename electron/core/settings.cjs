@@ -53,6 +53,8 @@ const DEFAULTS = {
   editorSize: 20,
   lineWidth: 720,
   smartQuotes: true,
+  typewriter: false,              // the line you write stays in the middle (ADR 089)
+  dimOthers: false,               // focus mode: only the paragraph you write in is at full strength
   autoUpdate: true,
   onboarded: false,
   tour: {},                       // tour progress: { [chapterId]: 'done' | stepIndex } (HANDOFF 16.2)
