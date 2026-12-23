@@ -2173,6 +2173,44 @@ ipcMain.handle('call', async (e, name, args) => {
   } catch (err) { return { ok: false, error: err.message || String(err), code: err.code, cancelled: !!err.cancelled }; }
 });
 
+/** Files or a folder dropped onto the window: asks first, then does it (ADR 092). @param {string[]} files @returns {Promise<any>} */
+async function takeDropped(files) {
+  const im = require('./core/importChapters.cjs'), isDir = (/** @type {string} */ f) => fs.statSync(f).isDirectory();
+  const ask = async (/** @type {string} */ message, /** @type {string} */ detail, /** @type {string} */ yes) => (await dialog.showMessageBox(win, { type: 'question', message, detail, buttons: [yes, 'Cancel'], defaultId: 0, cancelId: 1, noLink: true })).response === 0;
+  const busy = () => { if (jobs.current?.status === 'running') throw new Error('Inkwright is still working on this novel. Try again when it is done.'); };
+  if (!files.length) throw new Error('Drop a file or folder from the Explorer.');
+  if (files.length === 1 && isDir(/** @type {string} */ (files[0]))) {
+    const dir = /** @type {string} */ (files[0]);
+    busy();
+    if (!await ask(`Open “${path.basename(dir)}” as a novel?`, 'Its Markdown files become the chapters. Inkwright adds a hidden .margin folder for its own data.', 'Open')) return null;
+    picked.add(windowGuard.key(dir));
+    return { open: dir };
+  }
+  if (files.every(f => /\.epub$/i.test(f) && !isDir(f))) {
+    if (!await ask(`Add ${files.length === 1 ? `“${path.basename(/** @type {string} */ (files[0]))}”` : `${files.length} books`} to your reference books?`, 'They stay on this PC. The local writer can learn from their style.', 'Add')) return null;
+    const sv = require('./library/service.cjs');
+    refsImportJob(files.map(f => sv.place(f)));
+    return { message: 'Reading the books. You find them under Reference books.' };
+  }
+  if (!files.every(f => im.TYPES.test(f) && !isDir(f))) throw new Error('You can drop Word (.docx), Markdown and text files, EPUB books, or one novel folder.');
+  const n = need();
+  busy();
+  const chapters = [];
+  for (const f of [...files].sort((x, y) => x.localeCompare(y, undefined, { numeric: true }))) chapters.push(...await im.read(f));
+  if (!chapters.length) throw new Error('There is no text in there.');
+  const names = chapters.slice(0, 12).map(c => `• ${c.title}`).join('\n') + (chapters.length > 12 ? `\n… and ${chapters.length - 12} more` : '');
+  if (!await ask(`Add ${chapters.length === 1 ? 'one chapter' : `${chapters.length} chapters`} to “${n.title()}”?`, `${names}\n\nThey go after your last chapter. Nothing you have is changed. Pictures, comments and footnotes don’t come along.`, 'Add')) return null;
+  if (n !== novel) throw new Error('Another novel is open now. Drop the files again.');
+  busy();
+  im.add(n, chapters, rel => ownWrites.set(rel, Date.now()));
+  return { message: `Added ${chapters.length === 1 ? 'one chapter' : `${chapters.length} chapters`}.`, refresh: true };
+}
+ipcMain.handle('dropped', async (e, files) => {
+  if (!windowGuard.fromApp(e, win?.webContents, HOME)) throw new Error('This page may not use Inkwright.');
+  try { return { ok: true, value: await takeDropped((Array.isArray(files) ? files : []).filter(f => typeof f === 'string' && path.isAbsolute(f))) }; }
+  catch (err) { return { ok: false, error: /** @type {any} */ (err).message || String(err) }; }
+});
+
 // The colour the window shows before the page has loaded, so a dark setup doesn't flash white.
 function startBackground() {
   const t = settings.get().theme;

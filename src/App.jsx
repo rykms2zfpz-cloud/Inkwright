@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef, lazy, Suspense } from 'react';
 import { asButton, nextRegion, REGIONS } from './keyboard.js';
 import { call, on } from './api.js';
+import DropZone from './components/DropZone.jsx';
 import { answerFlush, flushAll } from './flush.js';
 import Home from './views/Home.jsx';
 const Planner = lazy(() => import('./views/Planner.jsx'));
@@ -284,6 +285,7 @@ export default function App() {
         {novel && <button title="Close novel" onClick={close}><span aria-hidden="true">×</span><span className="lbl">Close novel</span></button>}
       </aside>
       <div className="workspace">
+      <DropZone notify={notify} onResult={async r => { try { if (r.open) { if (novel) await flushAll(); opened(await call('library.open', r.open), ''); } if (r.refresh) await refreshNovel(); if (r.message) notify(r.message); } catch (e) { notify(e.message, 'error'); } }} />
       <main className="main" data-region="page">
         {novel?.warnings?.filter(w => !dismissed.has(w.key)).map(w => (
           <div key={w.key} className={`warning-bar ${w.kind}`} role="status">
