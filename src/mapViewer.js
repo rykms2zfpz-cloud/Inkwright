@@ -20,7 +20,7 @@
   const holds = (c, x, y) => Math.abs(x - c.x) <= c.s && Math.abs(y - c.y) <= c.s * P[c.f].tall;
   /** Hands over to the place around, or to the one inside that is under the mouse (or in the middle). */
   const settle = (ax = W / 2, ay = H / 2) => {
-    while (P[cam.f].up >= 0 && cam.s < 200) cam = outOf(cam);
+    while (P[cam.f].up >= 0 && cam.s < Math.min(200, fit(P[cam.f]) * 0.8)) cam = outOf(cam);   // on a small screen a whole place can be under 200
     for (;;) { const k = P[cam.f].kids.map(x => into(cam, x)).find(c => c.s > 320 && holds(c, ax, ay)); if (!k) break; cam = k; }
     const p = P[cam.f], most = Math.max(8000, ...p.kids.map(k => 500 / k.r)), s = Math.min(most, Math.max(p.up < 0 ? 80 : 0, cam.s));
     if (s !== cam.s) { const k = s / cam.s; cam = { ...cam, x: ax + (cam.x - ax) * k, y: ay + (cam.y - ay) * k, s }; }

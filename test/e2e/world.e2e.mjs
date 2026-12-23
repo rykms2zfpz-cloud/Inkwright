@@ -438,6 +438,16 @@ test('the offline map: one small file that opens anywhere, zooms from the univer
     await map.locator('#found button').first().click();
     await map.waitForTimeout(1500);
     await expect(map.locator('#right')).toContainText('Storms </script> never end.');
+    // a small laptop and a phone: "fit on the screen" must not be so small that the map hands over to the place around
+    for (const [width, height] of [[1008, 700], [390, 760]]) {
+      await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows().find(x => x.webContents.getURL().startsWith('file:'))?.setContentSize(w, h), [width, height]);
+      await expect.poll(() => map.evaluate(() => innerWidth)).toBe(width);
+      for (const name of ['Home system', 'The Coast']) {
+        await map.evaluate(n => { const m = /** @type {any} */ (window).inkwrightMap; m.go(m.P.findIndex((/** @type {any} */ p) => p.name === n)); }, name);
+        await map.waitForTimeout(2500);
+        expect((await at()).name, `${name} at ${width} pixels`).toBe(name);
+      }
+    }
     await map.getByLabel('Show').selectOption('states');
     await map.waitForTimeout(300);
     await map.screenshot({ path: 'test-results/offline-states.png' });
