@@ -2,6 +2,7 @@
 
 ## 1.16.0
 - **Pictures from Studio** (Cast): press **Pictures…** and Inkwright photographs the character in Studio from the front, the side, the back and close up, with studio light. You find them on the Images page. Works for a line-up too. Only for characters aged 18 or older.
+- **Turntable video** (Cast): tick **Once around (video)** there, and Inkwright films the character from all sides: a six-second MP4 for your readers, walking or breathing if you like.
 
 ## 1.15.0
 - **Story cards** (Plan): build the broad strokes of a story by picking cards. 54 questions, over 800 cards, about your hero, the world, enemies, secrets, turning points and the voice. Deal new hands, write your own cards, or ask your AI for more. The story grows beside them, and everything goes into the Story Bible. It works without any AI.

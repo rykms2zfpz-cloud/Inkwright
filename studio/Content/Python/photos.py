@@ -10,8 +10,8 @@ import unreal
 import parts_stage
 
 SHOTS = ('front', 'side', 'back', 'face', 'view', 'turn')
-TURN = 96  # pictures once around; Inkwright makes a video of 24 a second from them
-WALL = 'M_Backdrop_v2'  # bump when the look changes
+TURN = 144  # pictures once around: six seconds of video, 24 a second
+WALL = 'M_Backdrop_v3'  # bump when the look changes
 SETTLE = 14  # frames per picture before it is saved
 _job = {'state': 'idle', 'files': [], 'error': None}
 _run = {}
@@ -40,7 +40,7 @@ def start(folder, shots):
 
 
 def status():
-    return dict(_job, files=list(_job['files']))
+    return dict(_job, files=list(_job['files']), turn=TURN)
 
 
 def _cast():
@@ -120,7 +120,9 @@ def _backdrop():
     mel.connect_material_expressions(place, '', node, 'P')
     mel.connect_material_property(node, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     mel.recompile_material(mat)
+    mel.get_statistics(mat)  # waits until the shaders are made: until then Unreal shows its grey pattern
     unreal.EditorAssetLibrary.save_asset(path, False)
+    _run['fresh'] = True
     return mat
 
 
@@ -187,7 +189,7 @@ def _set_up(shot):
             post.set_editor_property(name, 100.0)
         k.post_process_settings = post
         k.post_process_blend_weight = 1.0
-    _run.update(name=shot, camera=k, target=target, wait=SETTLE)
+    _run.update(name=shot, camera=k, target=target, wait=SETTLE * (8 if _run.pop('fresh', False) else 1))
     if shot == 'turn':  # light and wall hang on the camera, so everything goes around together
         for a in _run['made'][:-2] + _run['made'][-1:]:
             a.attach_to_actor(camera, '', unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, False)
@@ -237,7 +239,7 @@ def _finish(error=None):
 
 def _tick(_seconds):
     try:
-        if time.time() - _run['since'] > 240:
+        if time.time() - _run['since'] > (600 if _run['name'] == 'turn' else 240):
             return _finish('The pictures took too long.')
         if not _run['name']:
             if not _run['todo']:

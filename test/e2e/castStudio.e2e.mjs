@@ -4,11 +4,23 @@ import fs from 'fs';
 import http from 'http';
 import os from 'os';
 import path from 'path';
+import zlib from 'zlib';
 import { launch, tempNovel } from './app.mjs';
+
+/** A grey picture big enough for a video. */
+function grey(shade, wide = 180, tall = 240) {
+  const chunk = (type, data) => { const b = Buffer.alloc(12 + data.length); b.writeUInt32BE(data.length); b.write(type, 4, 'latin1'); data.copy(b, 8); b.writeUInt32BE(zlib.crc32(b.subarray(4, 8 + data.length)), 8 + data.length); return b; };
+  const head = Buffer.from([0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0]);
+  head.writeUInt32BE(wide); head.writeUInt32BE(tall, 4);
+  const rows = Buffer.alloc((wide + 1) * tall, shade);
+  for (let y = 0; y < tall; y++) rows[y * (wide + 1)] = 0;
+  return Buffer.concat([Buffer.from('iVBORw0KGgo=', 'base64'), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+}
 
 /** Answers every bridge call and keeps what was sent. */
 async function fakeStudio() {
   const sent = [], pictures = [];
+  let files = [];
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
   const server = http.createServer((req, res) => {
     let body = '';
@@ -17,8 +29,8 @@ async function fakeStudio() {
       const { functionName: fn, parameters } = JSON.parse(body);
       if (fn === 'apply_sheet') sent.push(JSON.parse(parameters.payload));
       const shoot = fn === 'export' && JSON.parse(parameters.payload).pictures;
-      if (shoot?.folder) { pictures.push(shoot.shots); for (const s of shoot.shots) fs.writeFileSync(path.join(shoot.folder, `${s}.png`), png); }
-      if (shoot) return res.end(JSON.stringify({ ReturnValue: JSON.stringify({ ok: true, state: 'done', files: pictures.at(-1).map(s => `${s}.png`) }) }));
+      if (shoot?.folder) { pictures.push(shoot.shots); files = shoot.shots.flatMap(s => (s === 'turn' ? Array.from({ length: 12 }, (_, i) => `turn_0${String(i).padStart(2, '0')}.png`) : [`${s}.png`])); for (const f of files) fs.writeFileSync(path.join(shoot.folder, f), f.startsWith('turn') ? grey(Number(f.slice(5, 8)) * 20) : png); }
+      if (shoot) return res.end(JSON.stringify({ ReturnValue: JSON.stringify({ ok: true, state: 'done', files, turn: 12 }) }));
       const answer = fn === 'apply_sheet' ? { ok: true, report: { applied: ['height'], clamped: [], parts: { attached: [], missing: [] } } } : { ok: true, engine: '5.9', changes: {}, values: {} };
       res.end(JSON.stringify({ ReturnValue: JSON.stringify(answer) }));
     });
@@ -66,6 +78,13 @@ test('Studio bar: layers and moods are sent, a minor stands still, and a line-up
     expect(studio.pictures).toEqual([['front', 'side', 'face']]);
     expect(fs.readdirSync(path.join(dir, 'Art', 'Characters', 'Ada')).filter(f => /^Studio (front|side|face)\b.*\.png$/.test(f))).toHaveLength(3);
 
+    // The turntable (ADR 118): the window makes a real video from Studio's pictures
+    await bar.getByRole('button', { name: 'Pictures…' }).click();
+    for (const v of ['Front', 'Side', 'Back', 'Face']) await views.getByLabel(v, { exact: true }).uncheck();
+    await views.getByLabel('Once around (video)').check();
+    await views.getByRole('button', { name: 'Take pictures' }).click();
+    await expect(page.getByText('The video is saved as Art/Clips/Ada turntable.mp4.').first()).toBeVisible({ timeout: 20000 });
+
     // The figure beside the sheet (ADR 110): something is drawn, it changes with the sheet, and a minor has none
     const figure = page.getByLabel('Figure', { exact: true }), canvas = figure.locator('canvas');
     await expect(canvas).toBeVisible();
@@ -90,7 +109,7 @@ test('Studio bar: layers and moods are sent, a minor stands still, and a line-up
     await bar.getByRole('button', { name: 'Pictures…' }).click();
     await bar.getByRole('button', { name: 'Take pictures' }).click();
     await expect(page.getByText('Pictures are only taken of adults').first()).toBeVisible();
-    expect(studio.pictures).toHaveLength(1);
+    expect(studio.pictures).toHaveLength(2);
     await bar.getByRole('group').getByRole('button', { name: 'Cancel' }).click();
 
     studio.sent.length = 0;
@@ -112,6 +131,9 @@ test('Studio bar: layers and moods are sent, a minor stands still, and a line-up
     await expect(page.getByText('One picture saved in Art/Cast.').first()).toBeVisible();
     await page.locator('.nav').getByRole('button', { name: 'Images', exact: true }).click();
     await expect(page.getByText('photographed in Studio')).toHaveCount(4);
+    const video = page.getByLabel('Clip from Art/Clips/Ada turntable.mp4');
+    await expect.poll(() => video.evaluate(v => [v.videoWidth, v.videoHeight, Math.round(v.duration * 100) / 100])).toEqual([180, 240, 0.5]);
+    await expect(page.getByText('Ada, once around, filmed in Studio')).toBeVisible();
     if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'gallery.png') });
   } finally { await app.close(); studio.close(); }
 });

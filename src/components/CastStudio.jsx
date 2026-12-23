@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { call, on } from '../api.js';
+import { film, FPS } from './turntable.js';
 
-const VIEWS = [['front', 'Front'], ['side', 'Side'], ['back', 'Back'], ['face', 'Face'], ['view', 'As it stands in Studio']];   // electron/studio/pictures.cjs's SHOTS
+const VIEWS = [['front', 'Front'], ['side', 'Side'], ['back', 'Back'], ['face', 'Face'], ['view', 'As it stands in Studio'], ['turn', 'Once around (video)']];   // electron/studio/pictures.cjs's SHOTS
 const MAX_LINE = 6;   // electron/studio/lineup.cjs's MAX
 // what the character does in Studio; the ids are electron/studio/moods.cjs's
 const MOODS = [['', 'Standing still'], ['breathing', 'Breathing'], ['walking', 'Walking'], ['happy', 'Happy'], ['angry', 'Angry'], ['sad', 'Sad'], ['afraid', 'Afraid'], ['surprised', 'Surprised']];
@@ -70,9 +71,18 @@ export default function CastStudio({ id, cast, notify }) {
     for (const p of r.problems) notify(p, 'warn');
   });
 
-  const take = () => act('studio.pictures', 'Taking pictures…', shoot).then(r => {
+  const take = () => act('studio.pictures', 'Taking pictures…', shoot).then(async r => {
     if (!r) return;
     setShoot(null);
+    if (r.turn) {
+      setBusy('Making the video…');
+      try {
+        const bytes = await film({ frames: r.turn, read: i => call('studio.turnFrame', i), onStep: n => setBusy(`Making the video… ${Math.round(100 * n / r.turn)} %`) });
+        notify(`The video is saved as ${await call('studio.turnSave', bytes, FPS)}. You find it on the Images page, under Clips.`);
+      } catch (e) { notify(`The video could not be made. ${e.message}`, 'error'); call('studio.turnSave', null).catch(() => {}); }
+      setBusy('');
+    }
+    if (!r.files.length) return;
     notify(`${r.files.length === 1 ? 'One picture' : `${r.files.length} pictures`} saved in ${r.dir}. You find ${r.files.length === 1 ? 'it' : 'them'} on the Images page.`);
   });
 
@@ -102,7 +112,7 @@ export default function CastStudio({ id, cast, notify }) {
       {st.bridge && stage > 0 && !shoot && !line && <button className="small" disabled={!!busy} onClick={() => setShoot(stage > 1 ? ['front'] : ['front', 'side', 'back', 'face'])} title="Adults only. Photographs whoever stands in Studio">Pictures…</button>}
       {st.bridge && shoot && <fieldset className="row studio-bar" disabled={!!busy}>
         <legend className="small">Pictures of {stage > 1 ? 'the line-up' : 'the character in Studio'}, with a plain background and studio light</legend>
-        {VIEWS.filter(([k]) => stage === 1 || (k !== 'side' && k !== 'face')).map(([k, label]) => <label key={k} className="check small"><input type="checkbox" checked={shoot.includes(k)} onChange={e => setShoot(e.target.checked ? [...shoot, k] : shoot.filter(x => x !== k))} /> {label}</label>)}
+        {VIEWS.filter(([k]) => stage === 1 || !['side', 'face', 'turn'].includes(k)).map(([k, label]) => <label key={k} className="check small"><input type="checkbox" checked={shoot.includes(k)} onChange={e => setShoot(e.target.checked ? [...shoot, k] : shoot.filter(x => x !== k))} /> {label}</label>)}
         <button className="small" disabled={!shoot.length} onClick={take}>Take pictures</button>
         <button className="small" onClick={() => setShoot(null)}>Cancel</button>
       </fieldset>}

@@ -5,11 +5,11 @@
 
 ## Now
 - **1.15.0 is released** (23 Dec; the packaged app was started with an empty profile and all 16 pages opened). `package.json` is at 1.16.0:
-  pictures from Studio. ADRs are used up to 117.
+  pictures and the turntable video from Studio. ADRs are used up to 118.
 - **Order from the author, 23 Dec:** checkup, full test run, comparison with other software and the new planning are done. The comparison's
   to-do list in `docs/PLAN-OPEN-NOTES.md` (C1–C7) and release 1.15.0 are done, so **the Studio is next**. If something needs the author, skip it and go on. Look and names of the story cards can change when
   the author has seen them.
-- **Studio, now:** pictures (ADR 111) are done; next the turntable (`photos.py` can already do it), then painted styles, poster,
+- **Studio, now:** pictures (ADR 111) and the turntable video (ADR 118) are done; next painted styles, poster,
   export, step 6.4 and items 27–28. Studio scripts can run without the editor window:
   `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=<file> -unattended -AllowCommandletRendering` (about 2 minutes;
   with `-nullrhi` materials can't be built).
