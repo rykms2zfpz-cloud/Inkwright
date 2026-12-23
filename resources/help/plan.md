@@ -55,7 +55,7 @@ The suggestions come from a library inside Inkwright and need no AI and no inter
 - **Arcs:** press **What happens…** on an arc to see where it happens, what happens step by step, who presses, how it comes to a head and what leads into the next one. **Fit the arcs** makes them add up to your target length.
 - **The cast:** people who fit, each with a role, a name, a habit, a wish, a secret and a tie to your hero. **Names sound** sets the style of the names. Tick **Important** for a full sheet in the Story Bible.
 
-- **Show genres** narrows the 27 genres to one group. Pick as many as you like; the first one is the main one.
+- **Show genres** narrows the 38 genres to one group. Pick as many as you like; the first one is the main one.
 - **How should it end?** on the last step tells the planner the ending tone. Grimdark starts as *Ambiguous*; for other genres it stays open until you choose.
 - **Edit story setup** (left, while planning) changes these choices later. You work on a draft; the last step lists every field of your plan that would change, now and new, and only what you tick is changed. Lines you or the planner have worked on are not ticked. **Throw this edit away** forgets the draft.
 - A novel that already has chapters can use the setup too, before **Read my novel and start planning**. What your chapters and documents say wins over it.

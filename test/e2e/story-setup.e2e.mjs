@@ -381,10 +381,10 @@ test('story setup: genres by group with the size question in view; Grimdark ends
     await sheet.getByRole('button', { name: 'Quick start: genre and size only' }).click();
     const genres = sheet.getByRole('group', { name: /^Genres/ });
     const size = sheet.getByRole('heading', { name: 'How big is this story?' });
-    await expect(genres.locator('.setup-card')).toHaveCount(27);
+    await expect(genres.locator('.setup-card')).toHaveCount(38);
     await expect(size).not.toBeInViewport();
     await sheet.getByLabel('Show genres').selectOption('fantasy');
-    await expect(genres.locator('.setup-card')).toHaveCount(6);
+    await expect(genres.locator('.setup-card')).toHaveCount(12);
     await expect(size).toBeInViewport();
     await page.screenshot({ path: 'test-results/story-setup-groups.png' });
     await genres.getByRole('checkbox', { name: /Grimdark/ }).click();

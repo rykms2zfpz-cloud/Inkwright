@@ -21,8 +21,13 @@
     "First place in the jam contest | | cozy",
     "A child's trust in adults | | cozy",
     "A quiet place, now that it has been written about | | cozy",
-    "Somebody's courage to begin again | | cozy romance"
-   ]
+    "Somebody's courage to begin again | | cozy romance",
+"The last baker of the street | | cozy shop",
+"A recipe only one person remembers | On good days. | cozy crafting",
+"The old tree in the square | Somebody has painted a cross on it. | cozy",
+"The tea house has a new neighbour | With a bigger sign. | cozy economy",
+"A language with one speaker | She has lost another word this week. | cozy"
+]
   },
   {
    "id": "cosy-day",
@@ -39,8 +44,13 @@
     "Something finally grows in the bad corner | | cozy base-building",
     "The cat allows it | | cozy",
     "An evening with the shutters down and the good lamp on | | cozy",
-    "Someone laughs in the kitchen who has not laughed for a year | | cozy"
-   ]
+    "Someone laughs in the kitchen who has not laughed for a year | | cozy",
+"A parcel for somebody who has moved | They deliver it. It takes all day. | cozy",
+"Jam | | cozy crafting",
+"The market, in the rain | | cozy shop",
+"Teaching a dragon to queue | | cozy fantasy",
+"Sweeping up after a hero | | cozy litrpg"
+]
   },
   {
    "id": "cosy-trouble",
@@ -57,8 +67,13 @@
     "Twins who swap places on Tuesdays | There are small mistakes nobody can explain. | cozy",
     "A ghost that wants its library book renewed | One book has been overdue for ninety years. | cozy occult",
     "The festival committee | It has a chairwoman, a sub-committee and a feud. | cozy",
-    "Somebody famous who wants to be nobody for a week | The face is on the biscuit tin. | cozy urban"
-   ]
+    "Somebody famous who wants to be nobody for a week | The face is on the biscuit tin. | cozy urban",
+"The oven sulks | | cozy crafting",
+"A guest who does not leave | And does not pay, and is good company. | cozy",
+"Two festivals on one day | | cozy",
+"The health inspector is a ghost | | cozy paranormal",
+"A child has adopted something | It has adopted them back. | cozy fantasy"
+]
   }
  ]
 }

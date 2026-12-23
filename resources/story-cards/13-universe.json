@@ -61,8 +61,9 @@
     "The University Islands | Every rock has a faculty, a feud and a ferry. | academy cozy",
     "The Seam | Where this world was sewn to another, by somebody in a hurry. | portal multiverse occult",
     "The Deep Roads | Built by nobody anyone remembers, still lit. | dungeon epic",
-    "The Belt | Miners, monks and people who changed their names. | space sf noir"
-   ]
+    "The Belt | Miners, monks and people who changed their names. | space sf noir",
+"Islands, each with one law nobody understands | | sea comedy"
+]
   },
   {
    "id": "uni-travel",
@@ -127,8 +128,12 @@
     "The Memory Bank | People pawn their best days here. | cyberpunk occult",
     "The Order of the Bridge | One bridge, two countries, no exceptions. | kingdom epic",
     "The Core Exchange | Prices go up when parties do not come back. | litrpg dungeon economy",
-    "The Lamplighters | They keep the dark out, and raise their fee each year. | horror cozy fantasy"
-   ]
+    "The Lamplighters | They keep the dark out, and raise their fee each year. | horror cozy fantasy",
+"Quiet | There is a quarter where nobody can hear the machines. | cyberpunk",
+"Old seeds | One envelope buys a valley. | postapoc base-building",
+"Permission | Stamps, seals and somebody's nephew. | kingdom noir",
+"Heat | | survival space"
+]
   },
   {
    "id": "uni-edge",
@@ -147,8 +152,12 @@
     "The makers' yard | Spare moons, unused mountains and one dusty footprint. | epic sf",
     "Nothing yet | The edge moves outwards every time somebody is brave. | cozy epic",
     "A country that has already won | It sends polite letters, and the last one has a date in it. | kingdom military",
-    "The hunter's ground | Tracks lead out, never in; later we see who was let through. | grimdark survival"
-   ]
+    "The hunter's ground | Tracks lead out, never in; later we see who was let through. | grimdark survival",
+"A wall, and it is being repaired | From the other side. | horror epic",
+"The place where maps get cheaper | Because they are guesses. | epic",
+"More of the same, but a little wrong | | horror portal",
+"A customs office | Open Tuesdays. | cozy isekai"
+]
   },
   {
    "id": "uni-time",
@@ -167,8 +176,12 @@
     "By countdown, in the corner of the eye | | system tower",
     "In cups of tea and sticks of incense | | cultivation cozy",
     "In lifetimes, for those who have had several | | isekai cultivation",
-    "Badly, and everybody is late | | cozy"
-   ]
+    "Badly, and everybody is late | | cozy",
+"By harvests | Nobody knows how old they are, only how many winters. | epic cozy",
+"By rulers | It is the third year of somebody who died last week. | kingdom",
+"By shifts | There is no day out here, only blue, green and night watch. | space sf",
+"By resets | The world restarts, and a few people count. | gamelit litrpg"
+]
   }
  ]
 }

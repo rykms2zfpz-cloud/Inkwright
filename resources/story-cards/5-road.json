@@ -19,7 +19,12 @@
 "The wedding | For one chapter everything is good, and the reader holds their breath.",
 "The army arrives | It is the wrong one.",
 "A small kindness returns | Someone the hero helped at the start opens a gate.",
-"The hero is on trial | They are guilty, and everybody knows why they did it."
+"The hero is on trial | They are guilty, and everybody knows why they did it.",
+"The mask is taken off on live television | | superhero urban",
+"The day goes on | It is Wednesday, and they have no plan. | time-loop",
+"The coach sold the game | | sports noir",
+"They could lift the curse, and don't | | fairy-tale dark",
+"The strangers have been here longer than us | | exploration epic"
 ] },
 { "id": "seeds", "question": "What is planted early and pays off late?", "to": "threads", "max": 4, "cards": [
 "The useless gift | Someone laughs about it in chapter two. It decides the last battle.",
@@ -51,7 +56,14 @@
 "The clock runs | Everyone knows the date, and each arc eats a piece of the time. | apocalypse isekai military",
 "The truth gets worse | Each answer is true, and opens a darker question. | mystery noir sf",
 "The rules turn over | Every arc ends by breaking a rule the reader thought was safe. | portal gamelit occult",
-"The world pushes back | The more the hero changes things, the harder the world tries to put them back. | isekai epic"
+"The world pushes back | The more the hero changes things, the harder the world tries to put them back. | isekai epic",
+"The rooms get smaller | The dangers become fewer, nearer, and know their names. | horror mystery",
+"Every win wakes someone bigger | And they had been sleeping badly. | progression cultivation",
+"The bill grows | First money, then time, then people. | dark",
+"More people to lose | In book one there was nobody. | cozy epic",
+"Every round lets them see one street further | | time-loop mystery",
+"From the school yard to the national team | | sports",
+"From one street to the whole sky | | superhero progression"
 ] },
 { "id": "dark", "question": "What is the darkest hour?", "to": "plan.turns", "max": 1, "cards": [
 "Alone | Everyone is gone, by death, by choice or because the hero sent them away.",
@@ -65,7 +77,11 @@
 "The children are sent to fight | Because nobody else is left.",
 "Nobody remembers them | The victory cost the memory of everyone they love.",
 "The friend asks to be killed | And has a good reason.",
-"The hero says yes | They take the enemy's offer, and mean it."
+"The hero says yes | They take the enemy's offer, and mean it.",
+"Told afterwards | It has happened. We see the washing-up. | mystery",
+"Quick and without music | | grimdark military",
+"The narrator looks away | And says so. | horror",
+"Black humour | They laugh, because the other thing would take all day. | military"
 ] },
 { "id": "fates", "question": "Whose fate is already sealed?", "to": "fates", "max": 3, "cards": [
 "The mentor dies | Near the middle, and too early, so the hero must finish the lesson alone.",
@@ -101,7 +117,13 @@
 "By mercy | And everybody is angry about it.",
 "By the one nobody counted | Not the hero. The cook, the clerk or the child.",
 "By running, all together | They do not win. They get everyone out.",
-"By remembering | They find the old name of the thing, and say it kindly."
+"By remembering | They find the old name of the thing, and say it kindly.",
+"In extra time | | sports",
+"With a joke that is also a spell | | comedy fantasy",
+"Ship against ship, in fog | | sea military",
+"With the exact words of the first bargain | | fairy-tale",
+"By letting the day end | | time-loop",
+"By switching everything off, and listening | | exploration horror sf"
 ] },
 { "id": "ending", "question": "What does the ending promise?", "to": "core.ending,plan.end", "max": 2, "cards": [
 "Happy and earned | They get what they need, and most of what they want.",
@@ -117,7 +139,12 @@
 "A question | The last line makes the reader look at the first one again.",
 "Together | Whatever else is lost, those two hold hands on the last page.",
 "Justice, not peace | The guilty are named, and healing will take longer.",
-"Peace, not justice | Some things are left unsaid so that people can live."
+"Peace, not justice | Some things are left unsaid so that people can live.",
+"Everybody is at the table, and one chair stays free | | epic cozy",
+"They win, and hand back the crown | | kingdom epic",
+"The door closes from the other side | | portal isekai",
+"They live, and not only happily | | fairy-tale romantasy",
+"The cup is small and dented, and nobody lets go of it | | sports cozy"
 ] },
 { "id": "last", "question": "What is the last picture?", "to": "plan.epilogue", "max": 1, "cards": [
 "A door left open | Light falls out onto the snow, in case somebody still comes.",
@@ -133,6 +160,9 @@
 "Two cups on a table | One is still warm.",
 "The bell rings again | The one that was silent since the first chapter.",
 "A stranger with a familiar smile | They do not know each other. Not this time.",
-"The seat at the top, empty | With a note on it."
+"The seat at the top, empty | With a note on it.",
+"Two cups | | cozy romance",
+"A light goes on in the window | | horror mystery",
+"The first line of the book, again, and now it means something else"
 ] }
 ] }

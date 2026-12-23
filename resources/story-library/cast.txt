@@ -59,7 +59,7 @@ doctor | The doctor with a side door | Does not ask where the holes came from. |
 pilot | The pilot | Talks to the ship, and it helps. | ally important | space sf space-opera
 captain | The captain | Took the job for one season, eleven years ago. | ally | space space-opera fantasy
 hacker | The hacker | Opens every door but their own. | ally | cyberpunk sf urban
-smuggler | The smuggler | Knows three ways out of any place, and two of them are open. | ally | space noir fantasy
+runner | The blockade runner | Knows three ways out of any place, and two of them are open. | ally | space noir fantasy
 bounty-hunter | The hunter on their trail | Professional, patient, and starting to like them. | foe important | space noir fantasy cyberpunk
 corporate | The one from the company | Offers a contract with every threat. | foe | cyberpunk sf urban
 survivor | The one who has been alone too long | Sleeps by the door, and shares nothing but useful warnings. | ally | postapoc survival horror
@@ -87,6 +87,26 @@ monster-friend | The first of the monsters | Was meant to be a guard, and has op
 rival-core | The core next door | Older, deeper and very insecure. | foe | dungeon
 god | The small god | Three believers left, one of them the hero. | other | epic occult isekai fantasy
 narrator | The one who writes it all down | Was there, and left one thing out. | other | epic mystery
+harbour-master | The gatekeeper | Decides who gets in, and has no idea how much power that is. | other | kingdom space urban
+go-between | The go-between | Everything the hero says to the others goes through this one mouth. | ally | epic isekai space
+gravedigger | The undertaker | Knows who died, when, and who did not. | other | horror mystery grimdark cozy
+collector | The collector | Buys what nobody should sell, and never haggles. | other | occult economy noir
+twin | The other twin | Same face, different side of the river. | foe important | epic dark mystery
+landlady | The landlady | Rent on Friday, soup on Saturday, no questions on Sunday. | ally | cozy urban noir
+prisoner | The prisoner | Tells the truth through the bars, in small pieces, for small things. | other | occult dark noir mystery
+prophet | The bad prophet | Always right about the weather and always wrong about people. | ally | epic occult cozy
+quartermaster | The quartermaster | Can get anything, except a straight answer. | ally | military litrpg economy
+defector | The defector | Changed sides for a good reason, and will be asked for it for ever. | other important | military noir epic space
+idol | The faded star | Was the best, once, and still signs autographs. | ally | gamelit urban vr cozy
+child-ruler | The ruler who is ten | Bored, clever, and guarded by people who are neither. | other | kingdom epic
+inspector | The inspector | Has a form for everything the hero does. | foe | economy cozy litrpg noir
+storyteller | The storyteller | Is already telling the hero's story, a little wrong. | other | cozy epic fantasy
+smuggler | The smuggler | Knows three ways across every border and is wanted on all of them. | ally | noir space-opera space epic
+tracker | The tracker | Patient, fair, and good with dogs. | foe important | noir survival nonhuman-lead paranormal
+understudy | The understudy | Has practised being the hero for years, just in case. | other | gamelit epic dark
+beekeeper | The neighbour with the bees | Says little. The bees say the rest. | ally | cozy slice-of-life
+copy | The copy | Has all the hero's memories up to a certain day. | foe important | sf cyberpunk horror
+last-elder | The last of a people | Speaks a language with nobody. | other | epic nonhuman-lead postapoc
 # looks
 Ink on every finger | and a pencil in the hair that they are looking for |
 A coat two sizes too big | from somebody who is not there any more |
@@ -123,6 +143,21 @@ Tattooed numbers, one crossed out every month | | dark cyberpunk
 Always a little out of breath | | cozy
 Fine gloves, never taken off | | occult kingdom romantasy
 Nothing special, until they pick up a blade | | cultivation fantasy progression
+A coat with someone else's name sewn in | |
+Reads with a finger under the line | | cozy academy
+Dust in every fold, even at a wedding | | postapoc base-building
+Never the same hair twice | | cyberpunk urban
+A missing button, always the same one | | cozy noir
+Boots polished like mirrors, the left one better | | military
+Eyes that take a moment to find you | | paranormal occult
+A child's bracelet on a big wrist | | grimdark epic
+Ink stains up to the elbow | | academy occult
+Smells faintly of smoke and oranges | | romantasy fantasy
+A tattoo that has been corrected | | noir cyberpunk
+Moves like someone who used to be taller | | isekai paranormal
+A smile that arrives late | | horror noir
+Everything they wear has a pocket too many | | crafting survival
+Casts a shadow a little to the left | | occult horror
 # ways
 Says yes to everyone, then lies awake | |
 Counts things when nervous | |
@@ -159,6 +194,21 @@ Copies the accent of whoever is near | |
 Follows every order, in the most annoying way | | military
 Fixes what is broken, also people, also uninvited | |
 Trusts numbers more than faces | | litrpg sf
+Sits where they can see the door | | noir military
+Gives every weapon a boring name | | litrpg cozy
+Folds paper while thinking; the shapes tell on them | |
+Says goodbye as if it were the last time | | grimdark military
+Collects spoons from every inn | | cozy epic
+Tidies other people's desks | | cozy academy
+Answers letters the same evening | | kingdom romantasy
+Never steps on a threshold | | occult cultivation
+Bets on everything, pays every debt | | economy noir
+Talks to machines and thanks them | | sf space cyberpunk
+Leaves a light on for somebody | |
+Knocks on wood, metal and people | | cozy
+Practises the same sword stroke while waiting for tea | | cultivation
+Checks the sky before every sentence that matters | | epic
+Eats standing up | | military survival
 # wants
 To be chosen first, for once | |
 To buy back the house | | cozy kingdom
@@ -190,6 +240,21 @@ To leave something that lasts longer than they do | | crafting epic
 To see their enemy apologise | |
 To be free of the contract by midsummer | | occult urban romantasy
 To know whether they would do it again | | grimdark
+To sleep eight hours without a dream | | horror grimdark
+To be thanked, once, by the right person | |
+A letter back | | romance epic
+To finish what their teacher started | | cultivation crafting
+To buy back the family house | | economy noir
+To prove that the map is wrong | | epic mystery
+A rival worth the name | | progression
+To hear one voice again | | dark occult
+To stop being useful to bad people | | noir cyberpunk
+To win against their own record | | gamelit progression
+To give the power to somebody better | | epic
+To be the one who stays, this time | |
+A small garden and a large wall | | cozy survival
+To see the sea | | cozy epic
+To know whether they are the original | | sf cyberpunk
 # secrets
 They have been paid to be here | |
 They can read, and pretend not to | |
@@ -221,6 +286,20 @@ They swore an oath that ends the friendship | | epic sect
 They were the one who was supposed to be chosen | | epic isekai
 They know what is on the last floor | | tower dungeon
 They still get orders | | military space noir
+They voted against the hero | |
+They have already seen how this ends | | occult epic
+There is a price on their head, and it is embarrassingly low | | cozy noir
+The medal belongs to someone else | | military
+They can't read | | kingdom cozy
+They write to the enemy every month | | noir romantasy
+They gave up their power for someone who never found out | | cultivation romance
+They know where the body is | | mystery noir
+They were meant to be the chosen one | | epic
+They sold the recipe | | cozy crafting shop
+They hear the hero's System when it is quiet | | system litrpg
+Their name is on the monument to the dead | | military mystery
+They are paid by three sides | | noir kingdom
+They are afraid of the thing they are famous for | |
 # skills
 Opens anything with a hinge | | noir fantasy
 Remembers every face | |
@@ -252,6 +331,21 @@ Dances so well that nobody asks questions | | romantasy
 Can stop their own heart for a minute | | cultivation occult
 Finds what was lost, and not what was hidden | | mystery
 Draws maps of places they have only heard about | | epic
+Sews wounds and wedding dresses | | cozy survival
+Falls well | | progression
+Tells poison by the sound of the spoon | | kingdom noir
+Lands anything with wings, once | | space military
+Remembers every price they ever paid | | economy shop
+Makes traps out of kitchen things | | cozy survival
+Gets a table anywhere | | urban noir
+Counts a crowd at a glance | | military kingdom
+Finds the one honest official | | kingdom cozy
+Binds a spirit with string and patience | | occult cultivation
+Beats every game by reading the rules | | gamelit litrpg vr
+Writes in anybody's hand | | mystery
+Can be overlooked | | noir
+Sharpens anything, tempers included | | crafting
+Knows which mushroom, and why | | cozy survival
 # voices
 Short sentences. No jokes. Then one. | |
 Talks in proverbs that may be invented | |
@@ -273,6 +367,16 @@ Sentences like instructions for a machine | | sf
 Tells a story when a yes would do | | cozy fantasy
 Long pauses, and then something kind | |
 Slang from a place that no longer exists | | postapoc isekai
+Starts every sentence in the middle | |
+Talks to the hero through the dog | | cozy
+Rhymes when frightened | | cozy fantasy
+Uses three words where nobody else needs any | |
+Never says no, only: interesting | | kingdom noir
+Reads out signs, labels and warnings | | litrpg cozy
+Speaks softly and in orders | | military
+Quotes books that do not exist | | academy
+Corrects grammar during fights | | academy cozy
+Is only honest in questions | |
 # ties
 They grew up in the same street | |
 They saved each other once, and disagree about who was first | |
@@ -298,6 +402,16 @@ They share a wall, and hear too much | | urban cozy academy
 They bet against the hero, and lost everything | | shop litrpg
 They fought on opposite sides of the same hill | | military epic
 They carry one half of the same thing | | epic romantasy
+They were hired to watch the hero, and stopped reporting | | noir
+They wear the armour the hero lost | | litrpg epic
+They named the hero | |
+They applied for the hero's place, and came second | | academy progression
+They share a debt | | economy noir
+The hero spared them, and they never understood why | | grimdark
+They believe a story about the hero that is not true | |
+They taught the hero the one move that matters | | cultivation progression
+They were both left behind at the same station | | isekai
+They dream the same dream on the same nights | | occult romantasy
 # paths
 From follower to leader | |
 From rival to family | |
@@ -319,6 +433,16 @@ Takes over the place of the mentor | |
 Becomes the villain of the next book | |
 From comic to tragic, in one scene | |
 Finally says it | |
+Takes over the inn, the guild or the ship | | cozy
+Leaves before the last battle, and comes back in the middle of it | | epic
+Becomes what they were hunting | | dark horror
+Stops keeping score | |
+Tells the truth, and loses the job | | noir
+Finds a pupil and becomes the teacher they needed | | cultivation academy
+Dies of something small, in peace, much later | | epic
+Marries the enemy's bookkeeper | | cozy economy
+Goes home, and home fits again | |
+Is right in the end, and does not enjoy it | |
 # ages
 child | about 10
 teen | about 16
@@ -355,3 +479,9 @@ Applegarth, Byrne, Clover, Dunne, Ellwood, Finch, Gorse, Hawthorn, Innes, Jarrow
 ## dark | Harsh and short | grimdark dark horror nonhuman-lead dungeon evolution
 Azk, Brakka, Cinder, Dreg, Esk, Fell, Grael, Hesh, Irka, Jax, Krell, Lurk, Morva, Nox, Oska, Prax, Ragna, Skarn, Tusk, Ulgar, Vex, Wrath, Yag, Zhul, Ashka, Bone, Drusk, Mirk
 of the Pit, Ashborn, Bonepicker, the Nail, Coldhand, Dirge, Emberjaw, Flint, Gallows, Halfheart, Ironmouth, Knell, the Lean, Mudwalker, Ninefingers, Oathless, Pyre, Quiet, Redtooth, Splinter, Thrice-Dead, Unburied, Wormwood
+## harbour | Trade ports, mixed | economy space-opera epic
+Aldo, Bettine, Corvin, Dalia, Emeric, Fenna, Goran, Hesper, Ilja, Jonna, Kasimir, Liv, Matteo, Noor, Odile, Piet, Rosalin, Sander, Tamsin, Yorick
+Brandt, Castellan, Dekker, Estevan, Farrow, Grimaldi, Haverkamp, Ismay, Jansen, Keller, Lindqvist, Moreau, Navarro, Oster, Prins, Rasmussen, Santoro, Tolvaj, Verhagen, Zeller
+## frost | Northern and hard | grimdark survival military
+Asta, Bjarne, Dagny, Eirik, Freydis, Gunnar, Halla, Ivar, Jorunn, Ketil, Leif, Magnhild, Njal, Oddny, Ragna, Sigurd, Torvi, Ulf, Vigdis, Yngvar
+Ashfjord, Bearhold, Coldwater, Dunmark, Elkstrand, Frostad, Grimsby, Hallgard, Isvik, Jarnsen, Kaldvik, Langdal, Mornes, Nordheim, Ravnsborg, Skarde, Tarnfell, Ulvang, Vinterby, Wolfsund

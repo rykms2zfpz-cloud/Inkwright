@@ -17,7 +17,11 @@
 "Loot and lucky finds | Readers come for the treasure chest and what is inside it. | litrpg gacha shop dungeon",
 "Moral vertigo | Readers come for choices where both answers are wrong. | grimdark noir cyberpunk",
 "Found family | Readers come for strangers who become people worth dying for. | space-opera cozy epic",
-"Healing | Readers come to see someone broken become whole again, slowly. | cozy romance slice-of-life"
+"Healing | Readers come to see someone broken become whole again, slowly. | cozy romance slice-of-life",
+"The team made it | Readers come for the moment when eleven people think one thought. | sports superhero",
+"Laughing out loud on the train | | comedy cozy",
+"Salt, wind and freedom | | sea historical",
+"The puzzle is solved with a paper clip | | exploration sf steampunk"
 ] },
 { "id": "opening", "question": "What sets everything in motion?", "to": "plan.start", "max": 1, "cards": [
 "The day the rules changed | Without warning a new law of nature arrives, and nobody knows how it works yet. | system apocalypse litrpg",
@@ -39,7 +43,18 @@
 "The hero does it themselves | Tired of waiting, the hero steals, breaks or opens the one thing they must not. | antihero cyberpunk urban",
 "The teacher disappears | The only person who knew the truth is gone, and left half a lesson. | academy mystery fantasy",
 "War is declared | By evening the hero has a uniform, a number and no choice. | military epic space",
-"A stranger asks for shelter | The hero opens the door, and with that the quiet years are over. | cozy romance fantasy"
+"A stranger asks for shelter | The hero opens the door, and with that the quiet years are over. | cozy romance fantasy",
+"The third time today | They know what the postman will say, and say it with him. | time-loop",
+"The mask in the drawer | It belonged to somebody they buried last week. | superhero urban",
+"A ship without a crew comes into the harbour | The kettle is still warm. | sea mystery horror",
+"The spindle, the apple, the wish | It is offered on a Tuesday, by somebody with lovely manners. | fairy-tale occult",
+"The team is one player short | And they were only carrying the bags. | sports",
+"An inventor hands them a parcel | And explodes, in a manner of speaking. | steampunk comedy",
+"A signal from where nothing is | It is answering a question from last year. | exploration space sf",
+"The prophecy has a typing error | It says baker. | comedy cozy fantasy",
+"They are born, and remember everything | Also the lorry. | isekai kingdom fantasy",
+"The letter with the king's seal | It takes nine weeks to arrive, and much has happened since. | historical kingdom",
+"The hero of the story knocks on their door | They are the one he has come to defeat. | antihero dark comedy"
 ] },
 { "id": "question", "question": "Which question keeps readers turning pages to the very end?", "to": "core.question", "max": 1, "cards": [
 "Who did this to the world? | Who made the world the way it is, and are they still watching? | system apocalypse epic",
@@ -91,7 +106,11 @@
 "Young adults | First love, first loss, first real choice. | academy romantasy fantasy",
 "Readers who have seen it all | They know the genre and want it turned round. | isekai antihero system",
 "People who love clever heroes | They want plans, tricks and good counter-tricks. | kingdom military noir",
-"Readers who loved the genre as children | They want that feeling back, for grown-ups. | epic urban space-opera"
+"Readers who loved the genre as children | They want that feeling back, for grown-ups. | epic urban space-opera",
+"People who left the genre | They come back if somebody promises it will be different, and it is.",
+"Night-shift workers | They read at four in the morning and need to know at once where they are.",
+"Appendix readers | They start at the back, with the family trees. | epic",
+"Romance readers on holiday from romance | They want the feelings, and dragons as well. | romantasy"
 ] },
 { "id": "tone", "question": "How does it feel to be in this story?", "to": "core.tone", "max": 3, "cards": [
 "Warm with sharp edges | Mostly kind, and it hurts all the more when it is not. | cozy romance",

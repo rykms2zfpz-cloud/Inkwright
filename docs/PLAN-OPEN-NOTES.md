@@ -288,4 +288,4 @@ PR #1 is merged; `main` is still 0.7.0. Work in this order; details in `docs/MAR
 - [x] Wizard: arcs with a general setting first, then what happens in them (academy arc: training, fights, tournament).
 - [x] Wizard: the universe, the world, the rules, the cast and the other Story Bible parts as interactive steps.
 - [x] Everywhere in the wizard: recommendations that show at once and can be changed, from a large library and a rule-based chooser; the AI is optional.
-- [ ] The libraries: from published craft knowledge, own ideas, the scene notes of the reference library and the local AI.
+- [x] The libraries: from craft knowledge, own ideas and a few from the local AI (about 3,800 ideas, 38 genres). The local AI wrote 970; most were the same clocks, mirrors and locked doors, so only the good ones were kept, reworded.

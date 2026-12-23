@@ -27,7 +27,7 @@ test('the libraries: every arc has ideas, every part has plenty, nothing sexual,
   const tags = new Set(lib.items.flatMap((/** @type {any} */ i) => i.tags));
   const all = [...P.families.flatMap((/** @type {any} */ f) => Object.values(f.parts).flat()), ...Object.values(P.cast.parts).flat(), ...P.cast.names, ...P.ladder.namings, ...P.ladder.signs, ...P.ladder.costs, ...view.acts.flatMap((/** @type {any} */ a) => a.decks.flatMap((/** @type {any} */ d) => d.cards))];
   for (const c of all) for (const t of c.tags) assert.ok(tags.has(t), `no genre, System or arc has the tag "${t}" (${c.title || c.id})`);
-  assert.ok(all.length > 2500, String(all.length));
+  assert.ok(all.length > 3500, String(all.length));
   const text = JSON.stringify(P);
   assert.equal(minorGate.isSexual(text), false);
   for (const n of knowledge.bannedNames) assert.ok(!new RegExp(`\\b${n}\\b`, 'i').test(text), n);
@@ -102,7 +102,7 @@ test('the cast: a friend, a challenge and an enemy; names nobody has twice; the 
 });
 
 test('a whole story without AI: every page filled, valid, and nearly all of it lands in the plan', () => {
-  for (const genres of [['genre.litrpg', 'genre.academy', 'genre.crafting-litrpg', 'genre.epic'], ['genre.romantasy'], ['genre.mystery-horror'], ['genre.cozy'], ['genre.space-opera']]) {
+  for (const genres of [['genre.litrpg', 'genre.academy', 'genre.crafting-litrpg', 'genre.epic'], ['genre.romantasy'], ['genre.mystery-horror'], ['genre.cozy'], ['genre.space-opera'], ['genre.superhero', 'genre.time-loop'], ['genre.sea', 'genre.comic'], ['genre.sports'], ['genre.second-life', 'genre.villain-lead'], ['genre.exploration-sf', 'genre.steampunk']]) {
     const bp = whole(story(...genres));
     const r = Blueprint.safeParse(bp);
     assert.ok(r.success, r.success ? '' : JSON.stringify(r.error.issues.slice(0, 3)));

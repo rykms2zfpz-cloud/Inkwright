@@ -46,7 +46,7 @@ export default function SetupCast({ ctx, bp, cast, tags, onChange }) {
                     <button className="small" onClick={() => put(m.uid, { name: newName(cast, takenNames(bp), tags, Math.random, set) })}>Another name</button>
                   </div>
                   <IdeaSlot ctx={ctx} bp={bp} id={`${m.uid}.role`} label="Role in the story" items={m.parts.role || []} pool={cast.parts.roles} tags={tags} one onChange={items => put(m.uid, { role: items[0]?.title || m.role, parts: { ...m.parts, role: items } })} />
-                  {PERSON_PARTS.map(p => <IdeaSlot key={p.key} ctx={ctx} bp={bp} id={`${m.uid}.${p.key}`} label={p.label} items={m.parts[p.key] || []} pool={cast.parts[p.from]} tags={tags} one={p.key === 'age'} onChange={items => put(m.uid, { parts: { ...m.parts, [p.key]: items } })} />)}
+                  {PERSON_PARTS.map(p => <IdeaSlot key={p.key} ctx={ctx} bp={bp} id={`${m.uid}.${p.key}`} label={p.label} about={`A person in the story: ${m.name}, ${m.role}`} items={m.parts[p.key] || []} pool={cast.parts[p.from]} tags={tags} one={p.key === 'age'} onChange={items => put(m.uid, { parts: { ...m.parts, [p.key]: items } })} />)}
                 </div>}
                 <span className="idea-tools">
                   {m.auto && <button className="icon" aria-label={`Keep ${m.name}`} title="Keep this person: “Suggest again” leaves them alone" onClick={() => put(m.uid, {})}>✓</button>}

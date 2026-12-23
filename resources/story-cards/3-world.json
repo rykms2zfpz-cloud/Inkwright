@@ -19,7 +19,13 @@
 "The starter zone | Rabbits, slimes and a guide who has gone off script. | vr game gamelit",
 "The last library | They burn one shelf each winter to stay warm. | postapoc fantasy academy",
 "The night train | It stops at stations that closed long ago. | paranormal mystery portal",
-"The sect's kitchen yard | Where the talentless scrub pots and hear every secret. | cultivation progression"
+"The sect's kitchen yard | Where the talentless scrub pots and hear every secret. | cultivation progression",
+"A city with a hero on every roof | And insurance to match. | superhero urban",
+"The port where three empires buy their rope | | sea historical economy",
+"Under the glass roof of the great exhibition | | steampunk historical",
+"A wood with a house that has been waiting | | fairy-tale occult",
+"A small town with a very bad team | | sports slice-of-life",
+"A ring of ice, forty people, one heater | | exploration space survival"
 ] },
 { "id": "world-power", "question": "Where does power come from?", "to": "world.power", "max": 2, "cards": [
 "From memory | People burn memories as fuel, and the strongest can hardly remember their own name. | occult dark fantasy",
@@ -41,7 +47,11 @@
 "From writing | Every spell is written down, so paper is worth more than gold. | mystery academy fantasy",
 "From stolen gods | The gods did not leave. They were taken apart. | grimdark epic cyberpunk",
 "From debt | Power is borrowed from your own future. | dark urban system",
-"There is no magic | Only people, steel, money and what they believe. | noir military mystery"
+"There is no magic | Only people, steel, money and what they believe. | noir military mystery",
+"One day, some people woke up with it | Nobody knows how they were chosen, and everybody has a theory. | superhero urban",
+"Steam, brass and stubbornness | | steampunk",
+"Exact words | A promise is a tool, and a trap. | fairy-tale occult",
+"Doing the same day better | | time-loop progression"
 ] },
 { "id": "world-cost", "question": "What does using it cost, and what can it never do?", "to": "rules", "max": 3, "cards": [
 "It shortens life | Every use takes days from the end, and nobody can see how many are left.",
@@ -61,7 +71,11 @@
 "No one can hold two kinds | Those who try come apart along the seam.",
 "It fails before witnesses | In front of a crowd it simply will not come.",
 "It can never undo a choice | Time only runs one way, whatever the stories say.",
-"It breaks what is precious | The more a thing means to the user, the better it burns."
+"It breaks what is precious | The more a thing means to the user, the better it burns.",
+"The city sends the bill | | superhero comedy economy",
+"Every round, one memory less | | time-loop dark",
+"Three wishes, and the third one is always for undoing the second | | fairy-tale",
+"The boiler wants to be fed | | steampunk crafting"
 ] },
 { "id": "world-society", "question": "What did power do to the people?", "to": "world.society", "max": 2, "cards": [
 "The strong are the law | There are courts, but only for those who cannot fight. | cultivation litrpg dark",
@@ -115,7 +129,10 @@
 "Two who hate each other | Every war down here is an argument up there. | epic high-fantasy",
 "The dead go somewhere real | You can visit, if you do not eat there. | paranormal romantasy portal",
 "The world itself | It is alive, and it has begun to notice people. | survival epic nonhuman-lead",
-"The place is open | One throne is empty, and climbing up to it is allowed. | progression cultivation tower"
+"The place is open | One throne is empty, and climbing up to it is allowed. | progression cultivation tower",
+"A small god of one street | It knows everybody's birthday. | cozy urban",
+"Gods who can be voted out | It has happened twice. | kingdom litrpg",
+"Nobody, and there is a church for that | | sf grimdark"
 ] },
 { "id": "world-past", "question": "What happened long before page one?", "to": "history", "max": 3, "cards": [
 "The war nobody won | It ended when both sides forgot the reason; the ruins are still warm.",
@@ -155,7 +172,12 @@
 "The Young Crowns | Rich heirs who play at revolution until it becomes real. | academy kingdom",
 "The Wardens | They keep something in, and will not say what. | dungeon horror epic",
 "The Neighbourhood Watch | Seven pensioners with a kettle and frightening skills. | cozy gamelit urban",
-"The Hollow Crown | Whoever leads it wears a mask, and nobody has noticed that it changed heads. | mystery dark kingdom"
+"The Hollow Crown | Whoever leads it wears a mask, and nobody has noticed that it changed heads. | mystery dark kingdom",
+"The league, and the people who left it | | superhero sports",
+"The Company, with its own flag and navy | | sea historical economy",
+"The union of henchmen | They have a dental plan. | comedy antihero superhero",
+"The thirteen godmothers | One is never invited. | fairy-tale kingdom",
+"The academy of sciences and its enemies | | steampunk academy"
 ] },
 { "id": "world-names", "question": "What do names sound like here?", "to": "world.naming", "max": 2, "cards": [
 "Short and hard | One or two syllables, closed at the end: Brannoc, Tove, Kesk.",
@@ -169,6 +191,11 @@
 "Names from nature | Heron, Ash, Little Rain; the higher the rank, the bigger the thing.",
 "Numbers and letters | The state gives out codes, and friends turn them into names.",
 "Nicknames win | Nobody uses the name on the paper.",
-"Each people its own sound | One has soft names, one has names full of k and r, and mixed children have both."
+"Each people its own sound | One has soft names, one has names full of k and r, and mixed children have both.",
+"Names with a price | Every syllable is taxed, so the poor are called Bo. | economy cozy",
+"Names of the month | They change with the calendar, and nobody minds except the post office. | cozy",
+"Named after the trade | Whoever changes jobs, changes names. | kingdom crafting",
+"A name one earns | Until then: hey, you. | grimdark cultivation",
+"Handles | The real name is for the police, and for one other person. | cyberpunk vr"
 ] }
 ] }

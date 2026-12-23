@@ -209,8 +209,10 @@
     "Early printing presses, and the first bad newspapers | | kingdom mystery",
     "A visitor from outside is about to ruin the balance | | isekai kingdom",
     "Solar panels, bicycles, crossbows | | postapoc",
-    "Biology instead of metal: grown houses, bred lamps | | sf"
-   ]
+    "Biology instead of metal: grown houses, bred lamps | | sf",
+"Airships, but no aspirin | | steampunk comedy historical",
+"Sails, cannon, and one thing that should not exist yet | | historical sea"
+]
   },
   {
    "id": "wr-school",
@@ -229,8 +231,12 @@
     "Downloads, and it shows | | cyberpunk sf",
     "Nobody: reading was forbidden after the fire | | grimdark postapoc",
     "A library that lends knowledge and wants it back | | occult academy",
-    "Everybody teaches one thing to one person | It is the law. | cozy epic"
-   ]
+    "Everybody teaches one thing to one person | It is the law. | cozy epic",
+"From whoever has time | Usually the cook. | cozy",
+"In the family, or not at all | | cultivation kingdom",
+"By buying it | One lesson, one price, no refunds. | cyberpunk shop",
+"Children teach adults | It changed too fast for anybody older. | apocalypse postapoc"
+]
   },
   {
    "id": "wr-war",
@@ -247,8 +253,13 @@
     "The War in Heaven | It rained feathers for a month; people still find them. | epic occult",
     "The Colony Revolt | The victors changed the flag and kept the contracts. | space",
     "The Cookbook Affair | Officially it never happened, and the recipe is lost. | cozy",
-    "The Night Hunt | Whoever had the gift hid; the old ones still do not light candles. | paranormal occult urban"
-   ]
+    "The Night Hunt | Whoever had the gift hid; the old ones still do not light candles. | paranormal occult urban",
+"It ended by accident | Someone read out the wrong paper, and nobody corrected it. | cozy military",
+"Both sides hold a victory parade | On the same day. | kingdom military",
+"The bridge toll is still collected | For a bridge that is gone. | epic cozy",
+"Only one side has noticed that it is over | | military dark",
+"The embassy burned down | The diplomats still write to it, and get answers. | comedy epic"
+]
   }
  ]
 }

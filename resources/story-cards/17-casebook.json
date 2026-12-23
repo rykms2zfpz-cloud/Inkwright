@@ -21,8 +21,12 @@
     "Forgeries: pictures, people, memories | | cyberpunk noir",
     "What the river washes up | | horror fantasy",
     "Old cases, with new victims | | mystery",
-    "Complaints about neighbours. It is never about the neighbours | | cozy urban"
-   ]
+    "Complaints about neighbours. It is never about the neighbours | | cozy urban",
+"The same crime, every seven years | Same room, same hour, other guests. | horror mystery",
+"Things that vanish and come back better | | cozy mystery",
+"People who were never missing | Their families say so. All with the same words. | mystery horror",
+"Contracts signed by the dead | | occult noir"
+]
   },
   {
    "id": "case-method",
@@ -40,8 +44,13 @@
     "By cooking for people | | cozy",
     "Through records nobody files properly except one clerk | | urban academy",
     "With a small rite, and a cost each time | | occult horror",
-    "They provoke, and watch who gets polite | | noir"
-   ]
+    "They provoke, and watch who gets polite | | noir",
+"Makes tea and waits | People can't bear an empty minute. | cozy",
+"Follows the money, on foot | | noir economy",
+"Rebuilds the evening with chairs | | mystery",
+"Asks the wrong question on purpose | | noir",
+"Smells, tastes, listens | The others look away. | paranormal"
+]
   },
   {
    "id": "case-end",
@@ -56,8 +65,12 @@
     "A confession that is almost true | | mystery",
     "The culprit is sent home | | cozy occult",
     "Paid for, in a small, exact way | | occult horror",
-    "Somebody else takes the credit | | noir urban"
-   ]
+    "Somebody else takes the credit | | noir urban",
+"The guilty one is safe, and lonely | | noir",
+"The answer goes in a drawer | | noir mystery",
+"A handshake with somebody they should arrest | | noir cozy",
+"One detail stays open | It is on the last page of the notebook. | mystery horror"
+]
   }
  ]
 }

@@ -22,8 +22,11 @@
     "The last image | |",
     "The hero's name is said aloud | | occult",
     "The return to the first place | |",
-    "The one person who is saved against all reason | | grimdark"
-   ]
+    "The one person who is saved against all reason | | grimdark",
+"Who dies, and when | Everything else may move. | grimdark epic",
+"The last sentence | It has been written since the first week.",
+"What the villain wants | | epic"
+]
   },
   {
    "id": "plan-flex",
@@ -42,8 +45,11 @@
     "Every fight except the last | |",
     "Jokes | | cozy",
     "Whether the rival turns into a friend | |",
-    "The size of the war | | military epic"
-   ]
+    "The size of the war | | military epic",
+"Which side road they take",
+"Who falls in love with whom | | romance",
+"How strong the hero is at the end | As long as it hurts. | progression"
+]
   },
   {
    "id": "plan-close",
@@ -63,8 +69,11 @@
     "Each companion gets one short chapter of their own | | epic",
     "The empire does not fall, it is reorganised | | kingdom space",
     "What was stolen in chapter one is given back, worn smooth | |",
-    "The ones who were lost are named | | grimdark military"
-   ]
+    "The ones who were lost are named | | grimdark military",
+"The first promise | From chapter one, the reader remembers it.",
+"Whether they ever eat that cake | | cozy",
+"Who wrote the letter | | mystery"
+]
   },
   {
    "id": "plan-side",
@@ -83,8 +92,11 @@
     "The mentor, forty years ago | Shows the same mistake, once before. | cultivation epic",
     "The city itself | Shows one night, twenty windows. | urban fantasy",
     "The dungeon | Shows the visit from the other side. | dungeon litrpg",
-    "The love interest | Shows that they noticed on the first day. | romance"
-   ]
+    "The love interest | Shows that they noticed on the first day. | romance",
+"The cook's youth | | cozy",
+"How the enemy lost the first war | | epic military",
+"A day off | Nobody fights. Everybody talks about it for years. | cozy"
+]
   },
   {
    "id": "plan-track",
@@ -103,8 +115,12 @@
     "Loops | The number of the current try. | occult",
     "The dead | He writes them down every evening. | military grimdark",
     "Ships | How many can still fly. | space military",
-    "Letters without an answer | | romance epic"
-   ]
+    "Letters without an answer | | romance epic",
+"Who knows which secret | | mystery noir",
+"Injuries, and how long they take | | grimdark survival",
+"What is in the bag | | survival litrpg",
+"Who owes whom a dinner | | cozy economy"
+]
   }
  ]
 }

@@ -11,10 +11,10 @@ const plain = (/** @type {any} */ c) => { const { auto: _a, ...rest } = c; retur
 
 /**
  * @param {{ ctx: any, bp: any, id: string, label: string, items: any[], pool: any[], tags: string[], onChange: (items: any[]) => void,
- *   one?: boolean, ordered?: boolean, hint?: string, own?: string, deck?: string, onAgain?: () => void }} props
- * `one`: a question with one answer. `ordered`: the order matters. `deck`: the question's id when it is one of the story cards.
+ *   one?: boolean, ordered?: boolean, hint?: string, own?: string, deck?: string, about?: string, onAgain?: () => void }} props
+ * `about`: what the question is about, for the AI (an arc, a person). `one`: a question with one answer. `ordered`: the order matters. `deck`: the question's id when it is one of the story cards.
  */
-export default function IdeaSlot({ ctx, bp, id, label, items, pool, tags, onChange, one = false, ordered = false, hint = '', own = '', deck = '', onAgain }) {
+export default function IdeaSlot({ ctx, bp, id, label, items, pool, tags, onChange, one = false, ordered = false, hint = '', own = '', deck = '', about = '', onAgain }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(-1);
   const put = (/** @type {number} */ i, /** @type {any} */ c) => onChange(items.map((x, j) => (j === i ? c : x)));
@@ -50,7 +50,7 @@ export default function IdeaSlot({ ctx, bp, id, label, items, pool, tags, onChan
             </span>
           </li>))}
       </ul>}
-      {open && <Picker ctx={ctx} bp={bp} id={id} label={label} items={items} pool={pool} tags={tags} own={own} deck={deck} onAdd={add} />}
+      {open && <Picker ctx={ctx} bp={bp} id={id} label={label} items={items} pool={pool} tags={tags} own={own} deck={deck} about={about} onAdd={add} />}
     </section>
   );
 }
@@ -67,8 +67,8 @@ function IdeaForm({ start, label, onDone }) {
   </div>;
 }
 
-/** @param {{ ctx: any, bp: any, id: string, label: string, items: any[], pool: any[], tags: string[], own: string, deck: string, onAdd: (c: any) => void }} props */
-function Picker({ ctx, bp, id, label, items, pool, tags, own, deck, onAdd }) {
+/** @param {{ ctx: any, bp: any, id: string, label: string, items: any[], pool: any[], tags: string[], own: string, deck: string, about: string, onAdd: (c: any) => void }} props */
+function Picker({ ctx, bp, id, label, items, pool, tags, own, deck, about, onAdd }) {
   const { job, notify } = ctx;
   const [q, setQ] = useState('');
   const [all, setAll] = useState(false);
@@ -83,7 +83,7 @@ function Picker({ ctx, bp, id, label, items, pool, tags, own, deck, onAdd }) {
     if (job?.kind !== 'cards' || job.status === 'running' || job.result?.deck !== (deck || id)) return;
     setMore(m => [...job.result.cards.filter((/** @type {any} */ c) => !m.some(x => x.title === c.title)), ...m]);
   }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const ask = () => call('cards.ideas', bp, deck || { id, question: label, examples: list.slice(0, 3).map(c => ({ title: c.title, text: c.text })) }, { direction: q.trim(), seen: [...items, ...more, ...list].map(c => c.title) }).catch(e => notify(e.message, 'error'));
+  const ask = () => call('cards.ideas', bp, deck || { id, question: about ? `${about}. ${label}` : label, examples: list.slice(0, 3).map(c => ({ title: c.title, text: c.text })) }, { direction: q.trim(), seen: [...items, ...more, ...list].map(c => c.title) }).catch(e => notify(e.message, 'error'));
   const keep = () => { if (mine.trim()) { onAdd({ title: mine.trim(), text: '' }); setMine(''); } };
   return (
     <div className="idea-picker" onKeyDown={e => { if (e.key === 'Escape' && (q || mine)) { e.preventDefault(); e.stopPropagation(); setQ(''); setMine(''); } }}>

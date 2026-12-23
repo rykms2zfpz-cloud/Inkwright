@@ -25,7 +25,7 @@ export function backLabel(/** @type {{title: string} | null} */ prev) {
   return prev ? `Back to ${prev.title}` : '';
 }
 
-/** The groups of the genre step (27 cards are two screens; the size question sits below them). */
+/** The groups of the genre step (38 cards are more than two screens; the size question sits below them). */
 export const GENRE_GROUPS = /** @type {[string, string][]} */ ([['system', 'LitRPG and Systems'], ['power', 'Power growth'], ['fantasy', 'Fantasy'], ['romance', 'Romance'], ['sf', 'Science fiction'], ['mystery', 'Mystery and horror']]);
 /** The groups with how many genres each has. @param {any[]} genres */
 export const genreGroups = genres => GENRE_GROUPS.map(([id, title]) => ({ id, title, count: genres.filter(g => g.group === id).length }));
