@@ -62,6 +62,11 @@ Every stat starts at **10** (a human). The race adds or takes away; a mix is ave
 ## Hair in Studio
 Hair in Inkwright Studio follows the words on the sheet. Write the colour in the look's Hair field (red, platinum blond, blue …) and the style there or in the look's description: "long wavy hair", "a braid", "a short bob", "bald", "stubble", "a long grey beard". Hair and beard have one colour. Without a style, women get long hair and men short hair. The first time you use a style, Unreal prepares it, and the hair can take a few minutes to appear.
 
+## Faces in Studio
+Studio shapes the face from the look's description. It understands words about the jaw (square, strong, narrow), chin (pointed, long, weak), nose (hooked, snub, long, broad, thin), lips (full, thin), mouth (wide, small), cheekbones (high), cheeks (hollow, round), eyes (large, narrow, slanted, wide-set, close-set), brow (heavy), forehead (high, low) and the whole face (round, long, broad, gaunt, angular, delicate).
+
+What the words leave open comes from the race and sex, with a small difference for every character. If you shape a face yourself in Unreal, Inkwright leaves it as it is and says so.
+
 ## Your own 3D models
 **3D models…** (top right) adds a model you made or downloaded for Inkwright Studio, for example ears or a tail made in Blender. Pick the file (.fbx works best), say which body part it is for, where it is from and under which licence you may use it, and which bones it has. Inkwright keeps its own copy on this PC and uses it in place of its built-in model the next time you press **Show in Studio**.
 

@@ -7,6 +7,8 @@ remove_object_to_edit. Property names inside skin/eyes settings are not listed i
 (dir(character.skin_settings)) and fill SKIN_MAP / EYE_MAP below."""
 import unreal
 
+import face_shape
+
 SUB = unreal.MetaHumanCharacterEditorSubsystem
 
 
@@ -62,7 +64,7 @@ def to_constraints(body, sex):
     return out
 
 
-def apply(sheet, race=None, asset_path=None, mh=None):
+def apply(sheet, race=None, asset_path=None, mh=None, face=None):
     """Applies body constraints and looks. Returns (character, report). Unknown constraint names are skipped and
     listed, so one renamed slider never blocks the rest. `mh` is what Inkwright worked out (PR 14:
     electron/studio/metahuman.cjs): {constraints: {real name: value}, skin: {u, v}, iris: {u, v, tint?}, coverage};
@@ -104,6 +106,11 @@ def apply(sheet, race=None, asset_path=None, mh=None):
             _apply_mh_looks(sub, character, mh, report)
         else:
             _apply_looks(sub, character, sheet, report)
+        if face is not None:
+            try:
+                report['face'] = face_shape.apply(sub, character, face)
+            except Exception as e:  # the body and colours still count
+                report['face_error'] = f'Could not shape the face: {e}'
     finally:
         if added:
             sub.remove_object_to_edit(character)
