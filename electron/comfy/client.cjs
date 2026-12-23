@@ -120,6 +120,8 @@ async function models(base = DEFAULT) {
     text_encoders: combo(info, 'CLIPLoader', 'clip_name'),
     loras: combo(info, 'LoraLoader', 'lora_name'),
     upscale_models: combo(info, 'UpscaleModelLoader', 'model_name'),
+    clip_vision: combo(info, 'CLIPVisionLoader', 'clip_name'),
+    background_removal: combo(info, 'LoadBackgroundRemovalModel', 'bg_removal_name'),
     nodes: Object.keys(info),
   };
 }
@@ -186,7 +188,7 @@ async function run(base, workflow, { onProgress, onStage, signal, timeoutMs = 30
   const h = (await (await req(`${b}/history/${promptId}`)).json())[promptId] || {};
   const images = [];
   for (const out of Object.values(h.outputs || {})) {
-    for (const im of /** @type {any} */ (out).images || []) {
+    for (const im of [.../** @type {any} */ (out).images || [], .../** @type {any} */ (out)['3d'] || []]) {   // pictures, clips and 3D models
       const q = new URLSearchParams({ filename: im.filename, subfolder: im.subfolder || '', type: im.type || 'output' });
       images.push({ filename: im.filename, subfolder: im.subfolder || '', type: im.type || 'output', bytes: Buffer.from(await (await req(`${b}/view?${q}`)).arrayBuffer()) });
     }

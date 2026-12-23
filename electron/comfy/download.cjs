@@ -10,7 +10,7 @@ const { appError } = require('../storage/atomic.cjs');
 
 const PART = '.inkwright-part';
 const HOSTS = ['huggingface.co'];
-const FOLDERS = new Set(['checkpoints', 'diffusion_models', 'unet', 'text_encoders', 'clip', 'vae', 'loras', 'upscale_models', 'controlnet']);
+const FOLDERS = new Set(['checkpoints', 'diffusion_models', 'unet', 'text_encoders', 'clip', 'vae', 'loras', 'upscale_models', 'controlnet', 'clip_vision', 'background_removal']);
 const SPARE = 512 * 1024 * 1024;   // keep half a GB free besides the file
 
 const size = (/** @type {string} */ p) => { try { return fs.statSync(p).size; } catch { return -1; } };

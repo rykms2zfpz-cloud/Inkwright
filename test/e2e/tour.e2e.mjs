@@ -194,7 +194,7 @@ test('tour chapter "Make pictures of your story" runs end to end', async () => {
     await page.keyboard.press('Enter');
     const card = page.locator('.tour-card');
     const total = Number((await page.locator('.tour-count').textContent()).match(/of (\d+)/)[1]);
-    expect(total).toBe(6);   // + the image bake-off
+    expect(total).toBe(7);   // + 3D models (ADR 124)
     for (let i = 1; i <= total; i++) {
       await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
       await expect(card).not.toContainText('not open right now');

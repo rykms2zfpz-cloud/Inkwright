@@ -60,16 +60,20 @@ const esc = (/** @type {string} */ s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'
  * @returns {{ ok: true, positive: string, negative: string } | { ok: false, message: string }}
  */
 function motionPrompt(novel, motion) {
-  let text = String(motion || '').trim();
-  if (!text) return { ok: false, message: 'Describe the movement first, for example “she turns her head, the lantern swings, the camera slowly pushes in”.' };
-  // full names, aliases, and the first name of a full name ("Mara" of "Mara Venn"; not "The" of "The Keeper")
-  const first = (/** @type {string} */ n) => { const w = n.split(/\s+/); return w.length > 1 && w[0].length > 2 && !/^(the|a|an|lord|lady|sir|dr|mr|mrs|ms)$/i.test(w[0]) ? [w[0]] : []; };
-  const names = [...new Set(minorGate.bibleFrom(novel).flatMap(b => [b.name, ...b.aliases]).filter(Boolean).flatMap(n => [n, ...first(n)]))].sort((a, b) => b.length - a.length);
-  for (const n of names) text = text.replace(new RegExp(`\\b${esc(n)}\\b`, 'giu'), 'the person');
-  text = text.replace(/(^|[.!?]\s+)(\p{Ll})/gu, (_m, p, c) => p + c.toUpperCase());
+  if (!String(motion || '').trim()) return { ok: false, message: 'Describe the movement first, for example “she turns her head, the lantern swings, the camera slowly pushes in”.' };
+  const text = withoutNames(novel, String(motion).trim());
   const why = art.refusal(text);
   if (why) return { ok: false, message: why.replace('The description', 'The movement') };
   return { ok: true, positive: `${text.replace(/[.\s]+$/, '')}. Smooth natural motion, consistent with the picture.`, negative: NEGATIVE };
+}
+
+/** A text for a picture model without the names of the cast. @param {any} novel @param {string} text @param {string} [who] what stands in their place */
+function withoutNames(novel, text, who = 'the person') {
+  // full names, aliases, and the first name of a full name ("Mara" of "Mara Venn"; not "The" of "The Keeper")
+  const first = (/** @type {string} */ n) => { const w = n.split(/\s+/); return w.length > 1 && w[0].length > 2 && !/^(the|a|an|lord|lady|sir|dr|mr|mrs|ms)$/i.test(w[0]) ? [w[0]] : []; };
+  const names = [...new Set(minorGate.bibleFrom(novel).flatMap(b => [b.name, ...b.aliases]).filter(Boolean).flatMap(n => [n, ...first(n)]))].sort((a, b) => b.length - a.length);
+  for (const n of names) text = text.replace(new RegExp(`\\b${esc(n)}\\b`, 'giu'), who);
+  return text.replace(/(^|[.!?]\s+)(\p{Ll})/gu, (_m, p, c) => p + c.toUpperCase());
 }
 
 /** The picture a clip starts from: only Inkwright's own art with a sidecar, never a chapter marked explicit. @param {any} novel @param {string} file */
@@ -182,4 +186,4 @@ function clips(novel) {
   }).sort((a, b) => String(/** @type {any} */ (b).created).localeCompare(String(/** @type {any} */ (a).created)));
 }
 
-module.exports = { findWan, clipSize, motionPrompt, source, renderClip, queue, enqueue, dequeue, runQueue, clips, WAN, FPS, LICENSE };
+module.exports = { findWan, clipSize, motionPrompt, withoutNames, source, renderClip, queue, enqueue, dequeue, runQueue, clips, WAN, FPS, LICENSE };

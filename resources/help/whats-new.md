@@ -2,6 +2,7 @@
 
 ## 1.17.0
 - **Fly through your universe** (Universe): with Inkwright Studio, press **Show in Studio** and see every place in 3D, from the realms and galaxies down to a planet and its towns. **Fly to …** takes you there without a loading screen, or steer yourself. Clouds, magic and states can be switched on and off.
+- **3D models from words** (Images): describe a thing or a creature, and Inkwright paints it and builds a 3D model with colours from it, in one to two minutes. Turn it around in the app, or use the file in Blender, for 3D printing, or as the body of a race in Studio. Needs the free model TRELLIS.2 (9 GB) in ComfyUI.
 
 ## 1.16.0
 - **The story setup is new** (Plan › Set up my story): the guided way now goes through the whole Story Bible, and every page opens with suggestions that fit your story. Keep them, swap them, change them, or write your own. It works without any AI, from a library of thousands of ideas. In a hurry? **Suggest the whole story** fills every page at once.

@@ -153,10 +153,10 @@ test('M7 has its own tour chapter: continuity, the story outline (ADR 038, 046, 
   expect(ch.steps.map(s => s.target)).toEqual(['continuity', 'ledger', 'story-outline', 'outline-talk', 'outline-scenes', 'memory-open', 'plots-open', 'revise-list', 'codex', 'context-inspector', 'story-graph', 'story-notes']);
 });
 
-test('M8 has its own tour chapter: ComfyUI, portraits, moments, the image bake-off, clips (M10) and the gallery', () => {
+test('M8 has its own tour chapter: ComfyUI, portraits, moments, the image bake-off, clips (M10), 3D models (ADR 124) and the gallery', () => {
   const ch = TOURS.find(c => c.id === 'images');
   expect(ch?.title).toBe('Make pictures of your story');
-  expect(ch.steps.map(s => s.target)).toEqual(['images-status', 'images-bakeoff', 'images-cast', 'images-moments', 'images-clips', 'images-gallery']);
+  expect(ch.steps.map(s => s.target)).toEqual(['images-status', 'images-bakeoff', 'images-cast', 'images-moments', 'images-clips', 'images-models3d', 'images-gallery']);
   expect(ch.steps.every(s => s.view === 'images')).toBe(true);
 });
 

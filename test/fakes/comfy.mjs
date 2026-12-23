@@ -10,6 +10,17 @@ export const MP4 = Buffer.from('000000186674797069736f6d0000020069736f6d69736f32
 // a 1×1 PNG
 export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
+// the smallest 3D model: one triangle
+export const GLB = (() => {
+  const bin = Buffer.alloc(44);
+  [0, 0, 0, 2, 0, 0, 0, 2, 0].forEach((v, i) => bin.writeFloatLE(v, i * 4));
+  [0, 1, 2].forEach((v, i) => bin.writeUInt16LE(v, 36 + i * 2));
+  const text = JSON.stringify({ asset: { version: '2.0' }, buffers: [{ byteLength: 44 }], bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: 36 }, { buffer: 0, byteOffset: 36, byteLength: 6 }],
+    accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3' }, { bufferView: 1, componentType: 5123, count: 3, type: 'SCALAR' }], meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }] });
+  const json = Buffer.from(text.padEnd(Math.ceil(text.length / 4) * 4)), n = (/** @type {number[]} */ ...v) => { const b = Buffer.alloc(v.length * 4); v.forEach((x, i) => b.writeUInt32LE(x, i * 4)); return b; };
+  return Buffer.concat([n(0x46546c67, 2, 28 + json.length + bin.length, json.length, 0x4e4f534a), json, n(bin.length, 0x004e4942), bin]);
+})();
+
 function frame(text) {
   const data = Buffer.from(text);
   const len = data.length;
@@ -34,6 +45,8 @@ export async function fakeComfy({ argv = ['main.py'], models = {}, fail = false,
     CLIPLoader: ['clip_name', models.text_encoders || []],
     LoraLoader: ['lora_name', models.loras || []],
     UpscaleModelLoader: ['model_name', models.upscale_models || []],
+    CLIPVisionLoader: ['clip_name', models.clip_vision || []],
+    LoadBackgroundRemovalModel: ['bg_removal_name', models.background_removal || []],
   };
   const objectInfo = Object.fromEntries(Object.entries(loaders).filter(([k]) => k !== 'UnetLoaderGGUF' || models.gguf)
     .map(([k, [field, list]]) => [k, { input: { required: { [field]: k === 'UNETLoader' ? ['COMBO', { options: list }] : [list, {}] } } }]));
@@ -61,14 +74,17 @@ export async function fakeComfy({ argv = ['main.py'], models = {}, fail = false,
         for (let i = 1; i <= steps; i++) send(p.client_id, { type: 'progress', data: { value: i, max: steps, prompt_id: id, node: '3' } });
         if (typeof hang === 'function' ? hang(p.prompt) : hang) return;   // a ComfyUI that froze: no result, ever
         if (fail) { send(p.client_id, { type: 'execution_error', data: { prompt_id: id, exception_message: 'CUDA out of memory' } }); history[id] = { status: { status_str: 'error', completed: false }, outputs: {} }; return; }
+        if (Object.values(p.prompt).some(x => x.class_type === 'SaveGLB')) history[id] = { status: { status_str: 'success', completed: true }, outputs: { 9: { '3d': [{ filename: `model_${n}.glb`, subfolder: '', type: 'output' }] } } };
+        else {
         const isVideo = Object.values(p.prompt).some(x => x.class_type === 'SaveVideo');
         history[id] = { status: { status_str: 'success', completed: true }, outputs: { 9: { images: [{ filename: `inkwright_${String(n).padStart(5, '0')}_.${isVideo ? 'mp4' : 'png'}`, subfolder: '', type: 'output' }], ...(isVideo ? { animated: [true] } : {}) } } };
+        }
         send(p.client_id, { type: 'executing', data: { node: null, prompt_id: id } });
       }, 20);
       return;
     }
     if (url.pathname.startsWith('/history/')) { const id = url.pathname.slice(9); return json(res, history[id] ? { [id]: history[id] } : {}); }
-    if (url.pathname === '/view') { const mp4 = /[.]mp4$/.test(url.searchParams.get('filename') || ''); res.writeHead(200, { 'content-type': mp4 ? 'video/mp4' : 'image/png' }); return res.end(mp4 ? MP4 : PNG); }
+    if (url.pathname === '/view') { if (/[.]glb$/.test(url.searchParams.get('filename') || '')) { res.writeHead(200, { 'content-type': 'model/gltf-binary' }); return res.end(GLB); } const mp4 = /[.]mp4$/.test(url.searchParams.get('filename') || ''); res.writeHead(200, { 'content-type': mp4 ? 'video/mp4' : 'image/png' }); return res.end(mp4 ? MP4 : PNG); }
     if (url.pathname === '/interrupt') { calls.interrupts++; return json(res, {}); }
     if (url.pathname === '/free') { calls.frees.push(JSON.parse((await body(req)).toString() || '{}')); return json(res, {}); }
     if (url.pathname === '/upload/image') { const b = await body(req); calls.uploads.push(b.length); return json(res, { name: 'ref.png', subfolder: 'inkwright', type: 'input' }); }

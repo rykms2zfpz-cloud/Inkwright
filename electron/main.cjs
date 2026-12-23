@@ -1551,6 +1551,23 @@ const api = {
     return `data:image/jpeg;base64,${img.resize({ width: Math.min(900, img.getSize().width), quality: 'best' }).toJPEG(88).toString('base64')}`;
   },
   'imagebake.vote': (/** @type {string} */ id, /** @type {number} */ i, /** @type {'a'|'b'|'tie'} */ pick) => imageBakeView(require('./comfy/imageBakeoff.cjs').vote(app.getPath('userData'), id, i, pick)),
+  // 3D models from words or a picture (ADR 124): { what } is painted first, { file } is one of Inkwright's own pictures
+  'images.models3d': async () => {
+    const n = need(), m = require('./comfy/model3d.cjs'), c = require('./comfy/client.cjs'), base = comfyHost();
+    const can = (await c.probe(base)).running ? m.find(await c.models(base)) : null;   // not running: checked when it is
+    return { id: m.ID, can, sizeGB: Math.round(m.catalog().files.reduce((/** @type {number} */ s, /** @type {any} */ f) => s + f.size, 0) / 1e8) / 10, models: m.list(n) };
+  },
+  'images.model3d': (/** @type {{ what?: string, file?: string }} */ o) => jobs.start('image', async job => {
+    const n = need(), m = require('./comfy/model3d.cjs'), base = await comfyBase(x => job.setStage(x)), deps = gpuDeps(job, base), can = m.find(await require('./comfy/client.cjs').models(base));
+    if (!can.ok) throw new Error('This needs TRELLIS.2 in ComfyUI. The section “3D models” on the Images page says what is missing.');   // before anything is painted
+    let file = String(o?.file || '');
+    if (!file) { job.setStage('Painting it'); file = (await m.paint(n, String(o?.what || ''), imageOpts(n), deps)).file; }
+    job.setStage('Building the 3D model (about a minute)');
+    job.result = await m.make(n, file, deps);
+    job.setStage(`Saved ${job.result.file}`);
+  }).snapshot(),
+  'images.modelBytes': (/** @type {string} */ file) => fs.readFileSync(require('./comfy/model3d.cjs').place(need(), file)),
+  'images.showModel': (/** @type {string} */ file) => { shell.showItemInFolder(require('./comfy/model3d.cjs').place(need(), file)); },
   'images.log': () => { const f = comfyLog(); if (!fs.existsSync(f)) return false; shell.showItemInFolder(f); return true; },
   'images.gallery': () => require('./comfy/art.cjs').gallery(need()),
   'images.reference': (/** @type {string} */ file) => require('./comfy/art.cjs').setReference(need(), file),
