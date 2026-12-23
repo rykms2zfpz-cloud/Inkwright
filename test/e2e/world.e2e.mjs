@@ -3,7 +3,15 @@ import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'node:module';
-import { launch, tempNovel } from './app.mjs';
+import { launch, tempNovel as plain } from './app.mjs';
+
+/** A novel with a fixed title: a universe's seed comes from the title, so these tests get the same planets each time. */
+function tempNovel() {
+  const dir = plain();
+  fs.mkdirSync(path.join(dir, '.margin', 'inkwright'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.margin', 'inkwright', 'novel.json'), JSON.stringify({ title: 'Tales of Saltmere' }));
+  return dir;
+}
 import { azgaarMap } from '../azgaarFixture.mjs';
 
 const AXE = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -181,9 +189,9 @@ test('a region cut from the globe: the map, a kept town, another width; and a ma
     await view.getByRole('tab', { name: 'Map' }).click();
     const cut = view.getByRole('button', { name: 'Make a map of the region here' });
     await expect(cut).toBeDisabled();
-    const where = view.locator('.planet [role=status]');
-    for (const [x, y] of [[280, 280], [280, 200], [200, 280], [360, 280], [280, 360], [200, 200], [360, 200], [420, 300], [140, 300]]) { await view.getByRole('img', { name: /^Globe of Saltmere/ }).click({ position: { x, y } }); if (!/ocean|sea|ice/i.test(await where.innerText())) break; }   // on land
-    await expect(where).not.toContainText(/ocean|sea/i);
+    const where = view.locator('.planet [role=status]'), WET = /^(Deep ocean|Coastal sea|Ice sheet)/;   // by its name: a desert's description has "sand seas"
+    for (const [x, y] of [[280, 280], [280, 200], [200, 280], [360, 280], [280, 360], [200, 200], [360, 200], [420, 300], [140, 300]]) { await view.getByRole('img', { name: /^Globe of Saltmere/ }).click({ position: { x, y } }); if (!WET.test(await where.innerText())) break; }   // on land
+    await expect(where).not.toHaveText(WET);
     await cut.click();
     const map = view.getByRole('img', { name: /^Map of Region of Saltmere, 1,200 km wide/ });
     await expect(map).toBeVisible();
@@ -213,11 +221,7 @@ test('peoples: pick them, rename a state, change a relation, see states on the g
   const dir = tempNovel(), { app, page } = await launch({ novel: dir, width: 1500, height: 1250 });
   try {
     const nav = page.locator('.nav'), view = page.locator('.world'), tree = view.getByRole('navigation', { name: 'Places' });
-    // Always the same planet: on a random one, a click can land in wild land that no state owns.
-    await page.evaluate(async () => {
-      const { invoke } = /** @type {any} */ (window).inkwright, { value } = await invoke('world.start', [{ cosmology: 'single-world', preset: 'classic-high-fantasy', world: 'Saltmere' }]);
-      await invoke('world.save', [{ ...value.nodes.find((/** @type {any} */ n) => n.name === 'Saltmere'), seed: 3 }]);
-    });
+    await page.evaluate(() => /** @type {any} */ (window).inkwright.invoke('world.start', [{ cosmology: 'single-world', preset: 'classic-high-fantasy', world: 'Saltmere' }]));
     await nav.getByRole('button', { name: 'Universe', exact: true }).click();
     await tree.getByRole('button', { name: 'Saltmere', exact: true }).click();
     await view.getByRole('tab', { name: 'Peoples' }).click();
