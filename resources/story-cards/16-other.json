@@ -21,8 +21,11 @@
     "On purpose, with luggage | | cozy portal",
     "The world came to them | | apocalypse",
     "They followed someone | | portal romance",
-    "Nobody knows, including the people who are supposed to | | mystery"
-   ]
+    "Nobody knows, including the people who are supposed to | | mystery",
+"On a Tuesday, through the wrong lift | | isekai urban",
+"As the second choice | The one who was called did not answer. | isekai",
+"In exchange | Somebody from there is in their flat now. | isekai cozy"
+]
   },
   {
    "id": "iso-brought",
@@ -44,8 +47,10 @@
     "Soil science | | cozy base-building",
     "No fear of the gods | | epic",
     "The habit of asking why | | academy",
-    "A dead person's memories, next to their own | | isekai cultivation"
-   ]
+    "A dead person's memories, next to their own | | isekai cultivation",
+"A bad cold | It is the most dangerous thing in the kingdom. | isekai",
+"A shopping bag | Onions, tape, and a birthday candle. | isekai cozy"
+]
   },
   {
    "id": "iso-back",
@@ -59,8 +64,13 @@
     "They are already there | What if this is home, later? | mystery postapoc",
     "It only opens for the person they were | Can they still be that person? | isekai",
     "Someone is holding it shut from the other side | Who, and to protect whom? | portal mystery",
-    "They could go at any time, and every chapter gives one more reason to stay | Which reason will be the last? | cozy isekai"
-   ]
+    "They could go at any time, and every chapter gives one more reason to stay | Which reason will be the last? | cozy isekai",
+"Yes, but the time does not match | | isekai epic",
+"Yes, for one hour a year | | isekai romance",
+"Only for things, not for people | | isekai economy",
+"The way is open. They don't tell anybody. | | isekai cozy",
+"Someone from home comes looking | | isekai"
+]
   }
  ]
 }

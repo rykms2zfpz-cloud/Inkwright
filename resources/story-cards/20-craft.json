@@ -64,8 +64,12 @@
     "Numbers only | | noir grimdark",
     "Place and date above a chapter when the place changes | | military space",
     "A short list of who is who at the start of each volume | | epic cultivation",
-    "Stat sheets only at the end of an arc | | litrpg"
-   ]
+    "Stat sheets only at the end of an arc | | litrpg",
+"Letters and reports between chapters | | epic mystery",
+"System windows in boxes, five lines at most | | litrpg system",
+"Thoughts in italics, rarely",
+"A line of somebody's diary above each arc | | epic"
+]
   },
   {
    "id": "craft-notes",
@@ -81,8 +85,12 @@
     "Thanks to new supporters once a week | |",
     "The next date, always the same day | |",
     "A reader's theory of the week | | mystery",
-    "Words written this week, honestly | |"
-   ]
+    "Words written this week, honestly | |",
+"A short recap at the start of an arc | It helps those who read thirty stories at once.",
+"No excuses under a chapter | Say thank you, say when the next one comes.",
+"A poll, twice a year | About side things, never about the end.",
+"Warn before a hard chapter | | dark horror"
+]
   },
   {
    "id": "craft-ahead",
@@ -96,8 +104,12 @@
     "Twenty chapters, three levels | Needs a buffer of a month. |",
     "A whole arc | |",
     "Early e-books instead of early chapters | |",
-    "Side stories only for supporters, the main story for all | |"
-   ]
+    "Side stories only for supporters, the main story for all | |",
+"Ten chapters | Two bad weeks are covered.",
+"One whole arc | Nothing goes out before the end of it is written.",
+"Thirty, for a launch",
+"None, on purpose | It keeps the writer awake. Not for everybody."
+]
   }
  ]
 }

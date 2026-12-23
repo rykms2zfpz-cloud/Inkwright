@@ -49,6 +49,26 @@ Seasons | Thaw, Blossom, High Summer, Harvest, First Frost, Midwinter, Turning o
 Virtue and burden | Doubt, Patience, Courage, Mercy, Sacrifice, Wisdom, Peace | epic grimdark
 Threat levels | Harmless, Nuisance, Local Threat, Disaster, City Killer, National Threat, Extinction | urban apocalypse litrpg
 Office of the System | Unregistered, User, Verified, Moderator, Operator, Administrator, Architect | system litrpg tower
+Instruments | Whistle, Drum, Flute, Lute, Horn, Harp, Violin, Organ, Orchestra, Silence | fantasy cozy romantasy
+Bread | Flour, Dough, Crumb, Crust, Loaf, Baker, Master Baker, The Oven | cozy crafting shop
+Military ranks | Recruit, Private, Corporal, Sergeant, Lieutenant, Captain, Major, Colonel, General, Marshal | military sf space
+Court titles | Page, Squire, Knight, Baron, Viscount, Count, Marquis, Duke, Prince, Sovereign | kingdom epic romantasy
+Ghosts | Draught, Whisper, Shade, Apparition, Poltergeist, Wraith, Revenant, Haunting, Legend | paranormal horror occult urban
+Versions | Alpha, Beta, Release, Patch One, Patch Two, Gold, Deluxe, Legacy, Unsupported | gamelit vr cyberpunk
+Clearance | Visitor, Staff, Restricted, Confidential, Secret, Top Secret, Black, Does Not Exist | noir cyberpunk urban sf
+Constellation | Lone Star, Pair, Triangle, Wagon, Hunter, Serpent, River, Milky Way | space cultivation romantasy
+Oaths | Word, Promise, Vow, Oath, Covenant, Law, Commandment | epic military kingdom
+Knives to swords | Splinter, Shiv, Knife, Dagger, Short Sword, Longsword, Greatsword, Relic, Legend | litrpg grimdark progression
+Silence | Loud, Quiet, Hushed, Soundless, Unheard, Forgotten, Unspeakable | horror occult noir
+Family | Orphan, Child, Sibling, Parent, Elder, Ancestor, Founder | cozy cultivation sect
+Weather | Haze, Drizzle, Shower, Gale, Thunderstorm, Tempest, Hurricane, Climate | fantasy cultivation epic
+Teeth | Milk Tooth, Nip, Fang, Tusk, Jaw, Maw, Apex | nonhuman-lead evolution dungeon
+Sleep | Awake, Drowsy, Dreaming, Deep Dreaming, Lucid, Dreamwalker, Nightmare, The Sleeper | occult horror portal
+Ground | Mud, Clay, Brick, Wall, Tower, Keep, Fortress, Citadel, Mountain | base-building kingdom survival
+Tea | Leaf, Bud, First Water, Second Water, Third Water, Clear Cup, Empty Cup | cultivation cozy
+Signal | Static, Echo, Carrier, Broadcast, Network, Chorus, Singularity | cyberpunk sf space
+Court cards | Two, Seven, Ten, Jack, Queen, King, Ace, Joker | noir gacha urban gamelit
+Debt | Debtor, Settled, Solvent, Lender, Banker, House, Treasury | economy noir occult
 # feats
 1 | body | Wins a fair fight against two ordinary people. |
 1 | magic | Lights a candle without a match, and has to sit down afterwards. |
@@ -122,6 +142,78 @@ Office of the System | Unregistered, User, Verified, Moderator, Operator, Admini
 12 | craft | Leaves one thing unfinished, so that the world can go on. |
 12 | beast | The first and the last of its kind. |
 12 | tech | Turns off the lights, and decides about the switch. |
+1 | body | Carries a full barrel up the stairs, and is not out of breath. |
+1 | magic | Warms their hands on a cold day, and nobody else's. |
+1 | mind | Finds the one free table in a full room. |
+1 | craft | Repairs a thing everybody else has thrown away. |
+1 | beast | Is no longer eaten by the first thing that comes along. |
+1 | tech | Sees in the dark, in green, with adverts. |
+2 | body | Holds a narrow door against a small crowd. |
+2 | magic | Puts out a house fire, and floods the cellar. |
+2 | mind | Remembers a page after one look. |
+2 | craft | Sells the first piece to somebody who comes back for a second. |
+2 | beast | Has a den, and others walk around it. |
+2 | tech | Opens any door that has a cable. |
+3 | body | Beats a squad that knows they are coming. |
+3 | magic | Throws lightning, and hits what they aimed at, mostly. |
+3 | mind | Makes a guard forget the last minute. |
+3 | craft | Makes armour that people name their children after. |
+3 | beast | Speaks a first word, and regrets it. |
+3 | tech | Runs three bodies, badly. |
+4 | body | Breaks a gate with a shoulder. |
+4 | magic | Moves a storm to next week. |
+4 | mind | Wins the argument before it has started. |
+4 | craft | One workshop, and three towns that depend on it. |
+4 | beast | A whole forest goes quiet. |
+4 | tech | The police wait for a specialist. |
+5 | body | Walks through a battle to deliver a letter. |
+5 | magic | Raises a wall of water, and holds it there for lunch. |
+5 | mind | Plays twelve people, and all of them think it was their idea. |
+5 | craft | Their work is forged by whole streets of forgers. |
+5 | beast | Is on the map, as a warning. |
+5 | tech | Is a small army, and pays its electricity bill. |
+6 | body | Is the reason a siege is called off. |
+6 | magic | Makes it winter in one valley. |
+6 | mind | Reads the plan off a general's face, from across the river. |
+6 | craft | Builds a bridge that chooses who may cross. |
+6 | beast | Towns pay in cattle, and on time. |
+6 | tech | Their name alone sets off the alarm. |
+7 | body | Two armies stop to watch. |
+7 | magic | Burns a fleet from the shore, and asks for a chair. |
+7 | mind | Makes a city forget a street. |
+7 | craft | Forges a weapon that wars are fought for. |
+7 | beast | Old kingdoms were founded to keep it asleep. |
+7 | tech | Countries sign treaties about them. |
+8 | body | Cuts a hill in two, by accident, while practising. |
+8 | magic | Gives a desert its river back. |
+8 | mind | Lives in the dreams of a whole province. |
+8 | craft | Makes a living thing, and it says thank you. |
+8 | beast | Changes the way birds migrate. |
+8 | tech | Owns a moon, and is the moon. |
+9 | body | Stops the falling mountain with both hands. |
+9 | magic | Moves the coast a day's walk. |
+9 | mind | Ends a war by thinking about it, once, clearly. |
+9 | craft | Repairs the seasons. |
+9 | beast | Is a landscape while it sleeps. |
+9 | tech | Switches off a war from another planet. |
+10 | body | Walks between worlds, because it is shorter. |
+10 | magic | Lights a second sun, and turns it down at night. |
+10 | mind | Every language has a word for them; it is the same word. |
+10 | craft | Makes a small world, with weather. |
+10 | beast | Has eaten a god, and speaks well of it. |
+10 | tech | Runs on the light of three stars. |
+11 | body | Time gets out of the way. |
+11 | magic | Rewrites one law of nature a year, and keeps a list. |
+11 | mind | Is remembered by people who have not been born yet. |
+11 | craft | Repairs what the gods broke. |
+11 | beast | The other old ones make room at the table. |
+11 | tech | Remembers everybody, and gives them back. |
+12 | body | Holds the sky, and could let go. |
+12 | magic | Says it, and it was always so. |
+12 | mind | Knows the end, and looks forward to it. |
+12 | craft | Hands the tools to somebody else. |
+12 | beast | The night has their shape. |
+12 | tech | Is what the next universe will run on. |
 # signs
 Nothing at all, and that is the giveaway | |
 Their breath steams in summer | | cultivation fantasy
@@ -147,6 +239,20 @@ You remember them as taller | |
 Wounds in the room begin to itch and heal | |
 The stars look nearer | | epic space
 A silence with an edge | | grimdark
+Their footprints stay warm | |
+Dogs sit down | | cozy fantasy
+Their name no longer fits on the form | | litrpg cozy
+Old wounds of others ache when they pass | | grimdark cultivation
+The stars look closer | | cultivation space
+A second heartbeat, slower | | occult nonhuman-lead evolution
+Weapons nearby hum | | litrpg progression
+Glass gets thin frost | | horror fantasy
+Cameras lose focus | | cyberpunk urban
+Bees follow them for a day | | cozy romantasy
+They stop blinking | | horror cyberpunk
+A colour nobody can name | | occult
+Rain falls around them | | cultivation
+The crowd parts and does not know why | | progression kingdom
 # costs
 Sleep: one night for every step | |
 A memory they have to choose | | occult
@@ -168,6 +274,18 @@ Parts nobody sells legally | | cyberpunk sf
 A masterpiece, given away | | crafting cozy
 Silence for a month | | cultivation occult
 Being seen by those above | | system tower cultivation
+Teaching somebody who will be better | | cultivation academy
+A summer, all of it | |
+The taste of one favourite food | | cozy occult
+A promise to come back when called | | occult epic
+Losing on purpose, in front of friends | | progression
+A year of somebody else's debts | | economy noir
+The last photograph | | urban noir
+Telling the truth to the one person who should not know | | romance noir
+Standing in a place where they once ran away | | epic
+A bone, broken and set by themselves | | grimdark cultivation
+Selling the first weapon they ever owned | | litrpg crafting
+Forgiving someone who has not asked | | cozy epic
 # shares
 Nearly everyone |
 One in three |

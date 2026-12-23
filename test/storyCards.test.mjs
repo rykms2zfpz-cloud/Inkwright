@@ -120,3 +120,11 @@ test('more cards from an AI: it sees the story so far, and repeats and empty ans
   assert.deepEqual(names.map(c => c.title), ['Bram Tolliver']);
   assert.match(asked.system, /only the name/);
 });
+
+test('ideas for a question that has no deck: an arc or a person, with examples; the rest works the same', async () => {
+  let asked;
+  const cards = await S.ideas({ ...blueprint.fresh(lib), cards: [] }, { id: 'arc-1.events', question: 'An arc of the story: Academy. What happens, in order', examples: [{ title: 'The entrance test', text: 'It measures something else.' }] },
+    { seen: ['The entrance test'] }, async q => { asked = q; return { cards: [{ title: 'The entrance test', text: 'x' }, { title: 'A bed too many', text: 'Nobody says whose.' }] }; });
+  assert.match(asked.prompt, /Question: An arc of the story: Academy\. What happens, in order[\s\S]*- The entrance test: It measures/);
+  assert.deepEqual(cards, [{ id: 'ai.arc-1.events.a-bed-too-many', title: 'A bed too many', text: 'Nobody says whose.', tags: [] }]);
+});

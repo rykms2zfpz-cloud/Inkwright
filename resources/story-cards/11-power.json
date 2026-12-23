@@ -77,8 +77,12 @@
     "A debt that falls due | The one who lent it comes to look at the result. | occult",
     "A masterpiece | It has to be made, and judged by someone who hates them. | crafting",
     "An operation | One in nine does not wake up. | cyberpunk sf",
-    "Letting go of the old way | What carried them here is what holds them back. | progression cultivation"
-   ]
+    "Letting go of the old way | What carried them here is what holds them back. | progression cultivation",
+"The body has to grow into it | Months of bad sleep and broken cups. | cultivation evolution",
+"A question they cannot answer | It is the same for everybody; the answers are not. | cultivation occult",
+"There is no teacher from here | | progression",
+"The place is taken | Only so many may stand on a step. | tower grimdark"
+]
   },
   {
    "id": "pow-fail",
@@ -97,8 +101,12 @@
     "It works, a little to the left | They wanted fire and got warmth. | cozy",
     "The warranty is void | The company takes back what it built in. | cyberpunk",
     "They sleep, and nobody knows for how long | | fantasy",
-    "A piece is missing | They cannot say what it is; their friends can. | occult"
-   ]
+    "A piece is missing | They cannot say what it is; their friends can. | occult",
+"It works, on the wrong person | | fantasy",
+"Everybody feels it, for a day | Dogs howl, milk turns. | fantasy occult",
+"A bill in the post | With interest. | litrpg economy cozy",
+"They forget why they did it | | occult dark"
+]
   },
   {
    "id": "pow-price",
@@ -189,8 +197,12 @@
     "Retirement | A garden, a teapot and very polite dragons. | cozy cultivation",
     "A switch | | sf cyberpunk",
     "The first one who ever climbed it. They look like the hero | | mystery occult",
-    "A quiet voice that asks: and now? | | progression"
-   ]
+    "A quiet voice that asks: and now? | | progression",
+"A committee | They meet every hundred years and argue about the minutes. | cozy cultivation",
+"Somebody who wants to resign | | cultivation cozy",
+"An empty step, still warm | | mystery tower",
+"The first who ever climbed | They never came down, and nobody asked why. | tower progression"
+]
   }
  ]
 }

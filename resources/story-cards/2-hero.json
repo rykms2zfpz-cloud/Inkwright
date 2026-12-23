@@ -53,7 +53,17 @@
 "A prisoner with one year left | They know every guard, and one of them is kind. | dark military tower",
 "A parent looking for a child | Nothing on the way frightens them as much as arriving late. | postapoc horror portal",
 "A nobody with a perfect memory | They forget nothing, which is not a gift. | mystery academy isekai",
-"A hunter in the wrong season | The beasts have gone, and something else left tracks. | survival fantasy base-building"
+"A hunter in the wrong season | The beasts have gone, and something else left tracks. | survival fantasy base-building",
+"A sidekick, retired at nineteen | With a bad knee and no surname. | superhero",
+"A substitute goalkeeper | Three years on the bench, and knows every player's habits. | sports",
+"A clerk of the Admiralty | They have read about the sea. | historical sea",
+"A clockmaker's widow | She has finished his last machine, and it works. | steampunk historical",
+"The youngest of three, as usual | | fairy-tale comedy",
+"A ship's cook | Knows what everybody can't stand. | sea exploration",
+"The only one who remembers the last round | | time-loop",
+"A dark lord in the second year | Still paying off the tower. | antihero comedy dark",
+"A baby with an old soul | Good at listening, bad at walking. | isekai fantasy kingdom",
+"A surveyor on an empty planet | It was empty. | exploration space sf"
 ] },
 { "id": "hero-look", "question": "What do people notice first about them?", "to": "hero.look", "max": 3, "cards": [
 "Hands that tell their trade | Scarred, stained or steady: the hands give them away.",
@@ -155,7 +165,13 @@
 "They grow with their people | Each person who trusts them makes them stronger; each betrayal costs double. | base-building kingdom system",
 "They have no gift at all | Only stubbornness, planning and a long memory. | grimdark military cyberpunk",
 "They can go back one minute | Once a day, and only they remember. | sf mystery vr",
-"They are bound to a beast | They share its strength, and its hunger. | fantasy evolution romantasy"
+"They are bound to a beast | They share its strength, and its hunger. | fantasy evolution romantasy",
+"They can take back ten seconds | Once an hour. | time-loop superhero",
+"Fairies can't lie to them | They find ways around it. | fairy-tale",
+"They read water | | sea",
+"They see the pass before it is played | | sports",
+"A power that is only funny at first | | superhero comedy",
+"They repair what they have never seen | | steampunk exploration"
 ] },
 { "id": "hero-flaw", "question": "What gets them into trouble?", "to": "hero.personality", "max": 3, "cards": [
 "Too proud to ask | They will walk ten miles before they admit to being lost.",
@@ -177,7 +193,10 @@
 "Holds a grudge | They call it a good memory.",
 "Takes the blame | They say sorry for the weather.",
 "Feels better than others | They are often right, which makes it worse.",
-"Forgets to eat and sleep | The work comes first, until they drop."
+"Forgets to eat and sleep | The work comes first, until they drop.",
+"Has stopped treating people as real | They will have forgotten it by tomorrow anyway. | time-loop dark",
+"Never says no to a bet | | sea comedy",
+"Plays on when hurt | | sports superhero"
 ] },
 { "id": "hero-voice", "question": "How do they talk and think?", "to": "hero.voice", "max": 2, "cards": [
 "Short and dry | They say half of it, and mean the other half.",
@@ -193,7 +212,10 @@
 "Swears with imagination | Never the same curse twice.",
 "Quiet, then exact | One sentence in an evening, and it is the one that matters.",
 "Sarcastic inside, meek outside | The reader hears what nobody else in the room does.",
-"Childlike and direct | They have not learned which things are not said."
+"Childlike and direct | They have not learned which things are not said.",
+"Counts when it gets loud | | military survival",
+"Apologises to furniture | | cozy",
+"Tells it like a report, until it hurts | | military sf"
 ] },
 { "id": "hero-never", "question": "What would they never do?", "to": "hero.never", "max": 2, "cards": [
 "Leave someone behind | They go back, even when it is stupid.",
@@ -209,7 +231,10 @@
 "Kneel | Not to a king, not to a god.",
 "Lie to the dying | They sit down, and tell them.",
 "Sell what they made | They give it, or they break it.",
-"Admit that they are afraid | They say it is the cold."
+"Admit that they are afraid | They say it is the cold.",
+"Eats before the others | | military survival",
+"Reads other people's letters | They have asked for that. | noir",
+"Uses the wish | It is in the drawer, and it stays there. | occult cozy"
 ] },
 { "id": "hero-arc", "question": "Who will they be at the end?", "to": "hero.arc", "max": 1, "cards": [
 "From weapon to person | They begin as something others aim, and end by choosing for themselves.",
@@ -225,6 +250,9 @@
 "From revenge to mercy | They begin with a list of names, and end by crossing out the last one unread.",
 "From control to trust | They begin by holding everything, and end by opening their hands.",
 "They do not change; the world does | They begin with a simple decency, and end having bent the world towards it.",
-"From guest to native | They begin by wanting to go home, and end by being home."
+"From guest to native | They begin by wanting to go home, and end by being home.",
+"From being needed to being wanted | | cozy romance",
+"From obeying to answering | | military kingdom",
+"From collecting to giving away | | litrpg progression"
 ] }
 ] }

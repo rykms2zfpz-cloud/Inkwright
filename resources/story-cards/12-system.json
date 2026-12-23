@@ -21,8 +21,12 @@
     "As advertising | Two free skips a day, with sponsor. | cyberpunk vr gacha",
     "It gets warmer with time | The first joke comes at level thirty. | cozy",
     "It never says why | | mystery dark",
-    "Badly translated | \"Congratulation of kill.\" | isekai gamelit"
-   ]
+    "Badly translated | \"Congratulation of kill.\" | isekai gamelit",
+"A tired clerk | Your request has been noted. | cozy litrpg",
+"A sports commentator | It gets louder when it hurts. | gamelit",
+"A grandmother | Did you eat? Strength plus one. | cozy",
+"Legal language | By opening this window you agree. | cyberpunk litrpg"
+]
   },
   {
    "id": "sys-shows",
@@ -62,8 +66,12 @@
     "The world itself | Who built the System? Nobody: it is how the planet talks to people who would not listen. | cozy fantasy",
     "A future hero | Who built the System? The hero, much later, and badly; they have been trying to fix it since. | mystery isekai",
     "A translation | Who built the System? No one: it is only the way a human mind can bear to see magic. | occult",
-    "An office | Who built the System? A department with a budget, a deadline and one honest employee. | urban cozy system"
-   ]
+    "An office | Who built the System? A department with a budget, a deadline and one honest employee. | urban cozy system",
+"Left running by accident | Someone went to lunch. | cozy litrpg",
+"A weapon that was rebuilt | It still thinks in targets. | military sf",
+"A dying world's last wish | | epic apocalypse",
+"Students made it | It was meant to be marked on Monday. | academy cozy"
+]
   },
   {
    "id": "sys-catch",
@@ -82,8 +90,12 @@
     "Its rewards are true, its words need not be | | mystery",
     "It takes a small tax on luck | | gacha shop",
     "Names are contracts | Never tell it what to call you. | occult",
-    "It sleeps on the seventh day | | cozy fantasy"
-   ]
+    "It sleeps on the seventh day | | cozy fantasy",
+"It rounds down | Always. | litrpg cozy",
+"The help text is wrong | On purpose, since a certain day. | mystery litrpg",
+"Others can read your screen | With the right skill, or from behind. | litrpg noir",
+"It needs a new user soon | | horror system"
+]
   }
  ]
 }

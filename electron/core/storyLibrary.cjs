@@ -31,10 +31,10 @@ function load(dir = DIR) {
   /** @type {Family[]} */ const families = [];
   for (const f of fs.readdirSync(dir).filter(x => /^arcs.*\.txt$/.test(x)).sort()) {
     let part = '';
+    /** @type {Family | undefined} */ let fam;
     for (const { text, at } of read(dir, f)) {
       if (text.startsWith('## ')) { part = text.slice(3).trim(); if (!ARC_PARTS.includes(part)) bad.push(`${at}: there is no part "${part}"`); continue; }
-      if (text.startsWith('# ')) { const [id = '', title = '', arcs = ''] = cells(text.slice(2)); families.push({ id, title, arcs: words(arcs), parts: {} }); part = ''; continue; }
-      const fam = families[families.length - 1];
+      if (text.startsWith('# ')) { const [id = '', title = '', arcs = ''] = cells(text.slice(2)); fam = families.find(x => x.id === id); if (!fam) { fam = { id, title, arcs: words(arcs), parts: {} }; families.push(fam); } part = ''; continue; }   // a later file adds to a family
       if (!fam || !part) { bad.push(`${at}: this line belongs to nothing`); continue; }
       const c = cells(text), phase = part === 'events' ? Number(c.shift()) : undefined;
       if (part === 'events' && !(Number(phase) >= 1 && Number(phase) <= 5)) bad.push(`${at}: an event starts with a number from 1 to 5`);

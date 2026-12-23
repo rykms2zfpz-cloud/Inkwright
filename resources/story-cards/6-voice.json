@@ -9,7 +9,10 @@
 "A narrator with opinions | Someone outside tells it, and comments on it.",
 "Letters and files | Part of the story comes in letters, logs, reports and notices.",
 "Close, and right now | Close third person, present tense: quick and nervous.",
-"I, with visits elsewhere | First person for the hero, and short third-person interludes for everyone else."
+"I, with visits elsewhere | First person for the hero, and short third-person interludes for everyone else.",
+"Two people who disagree about everything | One chapter each. | romance romantasy",
+"The hero, and one enemy | He is not always wrong. | epic grimdark",
+"A chorus | A town tells it, in short pieces. | horror cozy"
 ] },
 { "id": "sound", "question": "Which words describe the voice?", "to": "style.voice", "max": 3, "cards": [
 "Dry | It understates, and lets the reader do the laughing.",
@@ -41,7 +44,11 @@
 "One comic character | And a scene in which they are not funny at all.",
 "Running jokes | They come back changed, and the last time it hurts.",
 "Hardly any | It is a serious story, with a rare, surprising smile.",
-"Absurd rules | The magic insists on the paperwork."
+"Absurd rules | The magic insists on the paperwork.",
+"The straight face | The world is absurd, and has forms for it. | litrpg cozy",
+"At the villain's expense | And they are starting to notice. | cozy",
+"The System has opinions | | system litrpg",
+"Running gags with an end | The goose comes back in the last chapter. | cozy"
 ] },
 { "id": "notices", "question": "What does the story look at first?", "to": "style.notices", "max": 3, "cards": [
 "Hands | What people do with them while they say something else.",
@@ -57,7 +64,10 @@
 "What is missing | The pale square where a picture hung.",
 "The body | Cold feet, a dry mouth, a rib that has not healed.",
 "Old marks | Scratches, repairs, names in the wood.",
-"Small comforts | The warm cup, the good chair, the dry socks."
+"Small comforts | The warm cup, the good chair, the dry socks.",
+"Who is missing | They count people without meaning to. | military horror",
+"What things are worth | | economy shop",
+"Exits | | noir survival"
 ] },
 { "id": "feelings", "question": "How do feelings show?", "to": "style.emotion", "max": 2, "cards": [
 "Through what people do | Nobody says that they are sad. They wash the same cup twice.",
@@ -69,7 +79,11 @@
 "In jokes | The funnier they are, the worse it is.",
 "Afterwards | Nothing in the moment, everything two chapters later.",
 "In memories | A smell, and they are eight years old again.",
-"In dialogue | They talk about the soup, and mean the marriage."
+"In dialogue | They talk about the soup, and mean the marriage.",
+"Through the hands | What they do with a cup says all of it.",
+"In what they notice | A sad person sees shut shops.",
+"Named straight out | They are angry, so it says: angry. | litrpg",
+"Too late | The feeling comes two scenes after the reason. | dark"
 ] },
 { "id": "pace", "question": "How do chapters run and end?", "to": "style.pacing", "max": 3, "cards": [
 "End on a question | The last line opens a door the reader cannot see through.",
@@ -83,7 +97,11 @@
 "Long, slow chapters | Room to live in.",
 "Short and quick | It can be read at a bus stop.",
 "Each chapter one step forward | Something can be ticked off: a skill, a clue, a kiss.",
-"Two threads in turn | When one stops at the worst moment, the other goes on."
+"Two threads in turn | When one stops at the worst moment, the other goes on.",
+"Tides | Two fast chapters, one slow, and readers learn to breathe with it.",
+"A long fuse | Little happens, and everybody can smell it. | horror mystery",
+"Episodes | Each chapter closes a door, the arc closes the house. | cozy mystery",
+"Sprint and count | A run, then the loot, then the plan. | litrpg dungeon"
 ] },
 { "id": "where", "question": "Where will people read it?", "to": "plan.platform", "max": 2, "cards": [
 "Royal Road | A web serial, chapter by chapter, with readers who comment.",
@@ -96,7 +114,11 @@
 "My own website and newsletter | No platform between the story and its readers.",
 "A printed book | It should lie heavily in the hand.",
 "An audiobook | Written for the ear: clear voices, few numbers.",
-"Only for me and my friends | No audience, no rules."
+"Only for me and my friends | No audience, no rules.",
+"A forum for serials | Free chapters, comments under each, and a front page to climb.",
+"A members' page | The newest chapters for those who pay, the rest free later.",
+"By e-mail | It arrives, like a letter used to.",
+"Audio first | Written so that one voice can carry it."
 ] },
 { "id": "rhythm", "question": "How often does a new chapter come out?", "to": "plan.schedule", "max": 1, "cards": [
 "Every day | 7 chapters per week, a buffer of at least 30, short chapters.",
@@ -108,7 +130,11 @@
 "In seasons | One arc without a break, then some weeks off to write the next.",
 "Whole books only | No schedule for chapters; a book comes out when it is ready.",
 "When it is ready | No promise, and a note to the readers about it.",
-"Double at weekends | 2 chapters each on Saturday and Sunday, a buffer of 12."
+"Double at weekends | 2 chapters each on Saturday and Sunday, a buffer of 12.",
+"Two chapters a week | Enough to live on and to be missed.",
+"Daily for a month, then twice a week | A launch, and then a life.",
+"A season, then a break | Forty chapters, six weeks off, and the date is announced.",
+"When a part is finished | Whole arcs at once, for people who hate to wait."
 ] },
 { "id": "fights", "question": "What are fights like?", "to": "style.action", "max": 2, "cards": [
 "Short and ugly | Three seconds, and someone is on the floor.",
@@ -122,7 +148,12 @@
 "Mostly avoided | They talk, hide, trade or run.",
 "Told by the aftermath | We see who comes back, and how.",
 "From the middle | Mud, noise, and no idea who is winning.",
-"A contest of wills | They do not move, and one of them is losing."
+"A contest of wills | They do not move, and one of them is losing.",
+"Won before it starts | The preparation is the scene. | noir antihero",
+"Teamwork like a clock | Everybody has one thing to do, and one of them is late. | litrpg military",
+"Ugly and short | | grimdark",
+"A conversation with blades | They get to know each other. | cultivation romantasy",
+"Puzzles with teeth | Find the rule, then survive it. | dungeon tower"
 ] },
 { "id": "talk", "question": "How do people talk to each other?", "to": "style.dialogue", "max": 2, "cards": [
 "Past each other | Each answers the question they wish they had been asked.",
@@ -134,7 +165,11 @@
 "With their hands busy | They mend, cook or load while they speak.",
 "In long, good speeches | When someone has something to say, they may say it.",
 "In slang of their own | The reader learns it on the way.",
-"Plain and modern | However old the world is."
+"Plain and modern | However old the world is.",
+"They interrupt | | cozy",
+"What is meant is not said | And the other one knows. | kingdom noir",
+"Every group has its own words | New people have to learn them. | space military academy",
+"Long talks at night | Fires, kitchens, bridges. | epic cozy"
 ] },
 { "id": "worldtalk", "question": "How do readers learn about the world?", "to": "style.worldbuilding", "max": 2, "cards": [
 "By walking through it | Nobody explains; people use things.",
@@ -146,6 +181,10 @@
 "Through work | We learn the world by how a job is done.",
 "From an unreliable guide | They tell it with great confidence, and a third of it is wrong.",
 "By objects | A coin, a stamp, a toy: each has a history.",
-"A line at a time | Never more than two sentences in a row."
+"A line at a time | Never more than two sentences in a row.",
+"From a newcomer's eyes | They ask what the reader wants to ask. | isekai portal",
+"Notices, menus and price lists | | shop cozy",
+"Wrong first | People explain it with confidence, and the truth comes later. | mystery",
+"Never explained, always consistent | | epic grimdark"
 ] }
 ] }

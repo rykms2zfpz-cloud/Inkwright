@@ -128,7 +128,7 @@ function ArcDetails({ ctx, bp, arc, item, families, tags, onChange }) {
         <button className="small" title="New suggestions for everything here you have not kept or changed" onClick={() => save({ parts: detailArc(arc, families, tags, Math.random, true, arcTitles(bp, arc.uid)).parts })}>Suggest again</button>
       </div>
       {ARC_PARTS.map(p => <IdeaSlot key={p.key} ctx={ctx} bp={bp} id={`${arc.uid}.${p.key}`} label={p.label} items={arc.parts?.[p.key] || []} pool={arcPool(families, arc.fromTemplate?.id || '', p.key)} tags={tags}
-        one={!!p.one} ordered={p.key === 'events'} onChange={items => save({ parts: { ...(arc.parts || {}), [p.key]: items } })} />)}
+        about={`An arc of the story: ${arc.name}${item ? ` (${item.summary})` : ''}`} one={!!p.one} ordered={p.key === 'events'} onChange={items => save({ parts: { ...(arc.parts || {}), [p.key]: items } })} />)}
     </div>
   );
 }
