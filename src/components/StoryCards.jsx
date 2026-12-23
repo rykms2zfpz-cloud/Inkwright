@@ -2,6 +2,7 @@
 // genres, new hands as often as the author likes, cards of their own, and more from the AI. Works without any AI.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '../api.js';
+import { usual } from '../suggest.js';
 import { HAND, dealStory, hand, isKept, keptOf, progress, random, sentence, shuffled, toggleCard } from '../storyCards.js';
 
 const SIGN = /** @type {Record<string, string>} */ ({ promise: '✦', hero: '☉', world: '◈', against: '⚔\uFE0E', road: '➳', voice: '♪' });
@@ -19,7 +20,7 @@ export function StoryDeck({ ctx, bp, deck, act, tags, onChange, onNext, nextLabe
   const [own, setOwn] = useState(/** @type {{ title: string, text: string } | null} */ (null));
   const naming = deck.to[0].startsWith('name:');
   const [direction, setDirection] = useState('');
-  const kept = keptOf(bp, deck.id), full = deck.max > 1 && kept.length >= deck.max;
+  const kept = keptOf(bp, deck.id);
   // chance, but the same order until the page is closed: going back to a question shows the hand again
   const order = useMemo(() => [...more, ...shuffled(deck, tags, random(`${bp.libraryHash}${deck.id}`))], [deck, tags, more]);   // eslint-disable-line react-hooks/exhaustive-deps
   const shown = all ? order : hand(order, round);
@@ -33,13 +34,9 @@ export function StoryDeck({ ctx, bp, deck, act, tags, onChange, onNext, nextLabe
     else if (job.result?.deck === deck.id) { setMore(m => [...job.result.cards.filter((/** @type {any} */ c) => !m.some(x => x.id === c.id)), ...m]); setRound(0); }
   }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const toggle = (/** @type {any} */ c) => {
-    const next = toggleCard(bp, deck, c);
-    if (next === bp) notify(`You can keep up to ${deck.max} here. Take one out first.`);
-    else onChange(next);
-  };
+  const toggle = (/** @type {any} */ c) => onChange(toggleCard(bp, deck, c));
   const deal = () => { setAll(false); setRound(r => r + 1); };
-  const surprise = () => { const open = order.filter(c => !isKept(bp, deck.id, c)); if (open.length) onChange(toggleCard(full ? { ...bp, cards: bp.cards.filter((/** @type {any} */ p) => p.deck !== deck.id) } : bp, deck, open[Math.floor(Math.random() * open.length)])); };
+  const surprise = () => { const open = order.filter(c => !isKept(bp, deck.id, c)); if (open.length) onChange(toggleCard(bp, deck, open[Math.floor(Math.random() * open.length)])); };
   const keepOwn = () => { if (own?.title.trim()) { toggle({ title: own.title.trim(), text: own.text.trim() }); setOwn(null); } };
 
   useEffect(() => {
@@ -56,7 +53,7 @@ export function StoryDeck({ ctx, bp, deck, act, tags, onChange, onNext, nextLabe
   return (
     <div className={`story-deck act-${act.id}`}>
       <h2 className="deck-question" tabIndex={-1}>{deck.question}</h2>
-      <p className="muted small deck-hint">{deck.max === 1 ? 'Keep one card' : `Keep up to ${deck.max} cards`}{kept.length > 0 && deck.max > 1 ? ` · ${kept.length} kept` : ''}</p>
+      <p className="muted small deck-hint">{deck.max === 1 ? 'Keep one card' : `Keep as many as you like; ${usual(deck.max)} or ${usual(deck.max) + 1} are plenty for most stories`}{kept.length > 0 && deck.max > 1 ? ` · ${kept.length} kept` : ''}</p>
       {away.length > 0 && <ul className="deck-kept" aria-label="Kept cards">
         {away.map(c => <li key={c.id || c.title}><span><b>{c.title}</b>{c.text ? ` ${c.text}` : ''}</span><button className="icon" aria-label={`Take out “${c.title}”`} title="Take this card out" onClick={() => toggle(c)}>×</button></li>)}
       </ul>}

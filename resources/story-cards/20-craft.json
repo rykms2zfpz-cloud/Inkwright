@@ -1,0 +1,103 @@
+{
+ "id": "craft",
+ "title": "On the page",
+ "intro": "Small rules that make a long book hold together.",
+ "more": true,
+ "decks": [
+  {
+   "id": "craft-look",
+   "question": "How are people and places described?",
+   "to": "style.description",
+   "max": 3,
+   "cards": [
+    "One detail that nobody else would notice, then on | |",
+    "Smell first | |",
+    "By what is broken, mended or missing | | postapoc cozy",
+    "New people get two lines, and one of them is about their hands | |",
+    "Places are described by what they do to the body: cold neck, wet socks | |",
+    "Through prices | | economy noir",
+    "Never a mirror scene | |",
+    "Faces only when they change | |",
+    "Big places through one small thing in them | | epic space",
+    "Clothes tell rank, shoes tell the truth | | kingdom noir",
+    "The hero misjudges people, and the reader can tell | |",
+    "Weather only when it matters | |",
+    "A full portrait for a beloved character, once, late | | romance"
+   ]
+  },
+  {
+   "id": "craft-ban",
+   "question": "What do you never want to read in this book?",
+   "to": "banned",
+   "max": 4,
+   "cards": [
+    "\"Let out a breath they did not know they were holding\" | Worn out. |",
+    "Villains who explain the plan | They have better things to do. |",
+    "Orbs instead of eyes | |",
+    "Training montages without a cost | | progression",
+    "Status screens longer than half a page | Readers skip them. | litrpg",
+    "\"Little did they know\" | |",
+    "Dreams as a way to explain things | One is allowed. | occult",
+    "Love at first sight | At least not from both. | romance",
+    "\"Suddenly\" | |",
+    "Jokes in the middle of a death | | grimdark",
+    "Three adjectives in a row | |",
+    "A chapter that ends with falling asleep | |",
+    "Everybody smirking | One person may. | romantasy",
+    "Foreign words with the translation right behind | | isekai cultivation",
+    "Kings called Bob, unless it is funny on purpose | | cozy"
+   ]
+  },
+  {
+   "id": "craft-format",
+   "question": "How do special texts look?",
+   "to": "style.format",
+   "max": 2,
+   "cards": [
+    "System messages in boxes, short | | litrpg system",
+    "Letters indented, signed, and dated | | epic romance",
+    "Thoughts in italics, never in quotation marks | |",
+    "Texts and chats as a script | | urban vr",
+    "A line from an invented book at the head of each arc | | epic occult",
+    "Scene breaks with three small marks | |",
+    "Chapter titles that are half a joke | | cozy litrpg",
+    "Numbers only | | noir grimdark",
+    "Place and date above a chapter when the place changes | | military space",
+    "A short list of who is who at the start of each volume | | epic cultivation",
+    "Stat sheets only at the end of an arc | | litrpg"
+   ]
+  },
+  {
+   "id": "craft-notes",
+   "question": "What do you say to readers around the chapters?",
+   "to": "plan.notes",
+   "max": 1,
+   "cards": [
+    "One friendly line, no spoilers | |",
+    "A question about the chapter, to start the comments | |",
+    "Nothing. The chapter ends the chapter | | horror grimdark",
+    "A small drawing, map or stat sheet now and then | | litrpg epic",
+    "A recipe | | cozy",
+    "Thanks to new supporters once a week | |",
+    "The next date, always the same day | |",
+    "A reader's theory of the week | | mystery",
+    "Words written this week, honestly | |"
+   ]
+  },
+  {
+   "id": "craft-ahead",
+   "question": "How far ahead can supporters read?",
+   "to": "plan.advance",
+   "max": 1,
+   "cards": [
+    "Not at all: everyone reads together | |",
+    "Five chapters | A small step that is easy to keep. |",
+    "Ten chapters, two levels | |",
+    "Twenty chapters, three levels | Needs a buffer of a month. |",
+    "A whole arc | |",
+    "Early e-books instead of early chapters | |",
+    "Side stories only for supporters, the main story for all | |"
+   ]
+  }
+ ]
+}

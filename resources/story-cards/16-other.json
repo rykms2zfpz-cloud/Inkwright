@@ -1,0 +1,66 @@
+{
+ "id": "other",
+ "title": "The other world",
+ "intro": "What was brought along, what was lost, and whether there is a way back.",
+ "more": true,
+ "decks": [
+  {
+   "id": "iso-how",
+   "question": "How did they get there?",
+   "to": "plan.start",
+   "max": 1,
+   "cards": [
+    "They died, quite ordinarily | A wet stair. No lorry. | isekai",
+    "They answered a letter meant for someone else | | portal cozy",
+    "The whole class was taken, and only one came late | | academy isekai",
+    "They fell asleep over a book they hated | | isekai romantasy",
+    "Summoned, by mistake, with a refund policy | | cozy isekai",
+    "Through the back of a shop that was not there yesterday | | portal urban",
+    "They were born there, and remember more each birthday | | isekai cultivation",
+    "They were traded | Somebody wanted to come here. | mystery dark",
+    "On purpose, with luggage | | cozy portal",
+    "The world came to them | | apocalypse",
+    "They followed someone | | portal romance",
+    "Nobody knows, including the people who are supposed to | | mystery"
+   ]
+  },
+  {
+   "id": "iso-brought",
+   "question": "What did they bring that nobody there has?",
+   "to": "core.edge",
+   "max": 2,
+   "cards": [
+    "How to wash hands | | cozy kingdom",
+    "Double-entry bookkeeping | | economy kingdom",
+    "A phone with eleven percent | | portal",
+    "The end of the book: they have read it | | isekai romantasy",
+    "Recipes | | cozy crafting",
+    "A very ordinary idea about rights | | kingdom epic",
+    "Stage magic | | cozy noir",
+    "Game sense: aggro, pulls, cooldowns | | litrpg gamelit",
+    "Six years as a nurse | | grimdark isekai",
+    "Songs. They will claim to have written them | | cozy",
+    "An accent that is noble here, by accident | | kingdom",
+    "Soil science | | cozy base-building",
+    "No fear of the gods | | epic",
+    "The habit of asking why | | academy",
+    "A dead person's memories, next to their own | | isekai cultivation"
+   ]
+  },
+  {
+   "id": "iso-back",
+   "question": "What about the way home?",
+   "to": "core.question",
+   "max": 1,
+   "cards": [
+    "It is open, one night a year | Will they go, this time? | portal cozy",
+    "It needs another life in exchange | Would they pay it? | dark isekai",
+    "They have been told there is none. Who said so, and why? | | mystery",
+    "They are already there | What if this is home, later? | mystery postapoc",
+    "It only opens for the person they were | Can they still be that person? | isekai",
+    "Someone is holding it shut from the other side | Who, and to protect whom? | portal mystery",
+    "They could go at any time, and every chapter gives one more reason to stay | Which reason will be the last? | cozy isekai"
+   ]
+  }
+ ]
+}

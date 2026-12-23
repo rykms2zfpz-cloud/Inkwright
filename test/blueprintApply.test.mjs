@@ -89,7 +89,7 @@ test('compile: best first, inside the Claude and local budgets; an oversized Blu
   assert.ok(c.tokens <= blueprint.BUDGET.claude);
   assert.deepEqual(c.dropped, []);
   assert.ok(c.text.indexOf('Genre: LitRPG') < c.text.indexOf('Arcs in order:'), 'genre (95) before arcs (75)');
-  assert.ok(c.text.includes('Left to brainstorming (invent freely within the blueprint): Characters and tropes.'));
+  assert.ok(c.text.includes('Left to brainstorming (invent freely within the blueprint): Types and tropes.'));
   // 300 arcs with long names: far over budget
   const big = { ...litrpg(), arcs: Array.from({ length: 300 }, (_, i) => arc('arc.raid', 30000, `The long and winding raid on the sky citadel number ${i + 1}`)) };
   for (const [audience, max] of /** @type {const} */ ([['claude', 2500], ['local', 900]])) {
@@ -117,7 +117,7 @@ test('the [START] block: decided, filled, ask first; at most 400 tokens even wit
   assert.match(t, /Genre: LitRPG \(primary\), Tower climbing \(secondary\)\. Target: Long serial, about 2,000,000 words, 9 volume\(s\), ~2,600-word chapters\./);
   assert.match(t, /Ladder: F → E → .* → Godhood \(hard caps\)/);
   assert.match(t, /Already filled from the wizard: Genre, Power system\. Refine them, don't re-ask them\./);
-  assert.match(t, /Ask first about \(left to brainstorming\): Characters and tropes\./);
+  assert.match(t, /Ask first about \(left to brainstorming\): Types and tropes\./);
   assert.match(t, /Warnings the author accepted: none\./);
   const long = { ...litrpg(), arcs: Array.from({ length: 60 }, (_, i) => arc('arc.raid', 30000, `Raid on the sky citadel ${i + 1}`)) };
   const lt = blueprint.startBlock(long, lib, []);

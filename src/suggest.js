@@ -1,0 +1,310 @@
+// The chooser of the story setup (ADR 122): picks ideas from the libraries that fit what the author chose, without any AI.
+// Every idea carries tags; an idea is likelier the more tags it shares with the story, and likelier still when it shares
+// them with ideas already kept, so a page grows into one piece. Pure functions: a new Blueprint comes back, never the old
+// one changed. What the wizard suggested carries `auto`, until the author keeps, changes or replaces it.
+import { pick, shortList, tierFor } from './storySetup.js';
+import { keptOf } from './storyCards.js';
+
+/** @typedef {{ id?: string, title: string, text?: string, tags?: string[], auto?: boolean, phase?: number }} Idea */
+/** @typedef {() => number} Rnd */
+
+/** Moods that rarely live in one story: an idea with only the wrong one is left out unless the story has it too. */
+const AGAINST = /** @type {Record<string, string[]>} */ ({
+  cozy: ['grimdark', 'dark', 'horror', 'permadeath'], grimdark: ['cozy', 'slice-of-life'], dark: ['cozy'], horror: ['cozy'], 'slice-of-life': ['grimdark'],
+});
+
+/** How well an idea fits. @param {Idea} c @param {string[]} tags the story's @param {Map<string, number>} [echo] tags of what is kept already */
+export function weight(c, tags, echo) {
+  const own = c.tags || [];
+  if (!own.length) return 1;
+  const hits = own.filter(t => tags.includes(t)).length;
+  if (!hits && !tags.length) return 1;
+  const wrong = own.some(t => tags.some(s => AGAINST[s]?.includes(t)) && !tags.includes(t));
+  const base = hits ? 1 + 2 * hits : 0.08;
+  const more = echo ? Math.min(3, own.reduce((n, t) => n + (echo.get(t) || 0), 0) * 0.5) : 0;
+  return (base + (hits ? more : 0)) * (wrong ? 0.05 : 1);
+}
+
+/** @param {Idea[]} list */
+const count = list => { const m = new Map(); for (const c of list) for (const t of c.tags || []) m.set(t, (m.get(t) || 0) + 1); return m; };
+
+/**
+ * Picks `n` ideas by chance, close to the story and to each other. Titles in `not` never come back.
+ * @template {Idea} T @param {T[]} pool @param {{ tags: string[], n: number, rnd: Rnd, not?: string[], near?: Idea[] }} o @returns {T[]}
+ */
+export function choose(pool, { tags, n, rnd, not = [], near = [] }) {
+  const out = /** @type {T[]} */ ([]), left = pool.filter(c => !not.includes(c.title));
+  while (out.length < n && left.length) {
+    const echo = count([...near, ...out]);
+    const ws = left.map(c => weight(c, tags, echo));
+    let r = rnd() * ws.reduce((a, b) => a + b, 0), i = 0;
+    while (i < left.length - 1 && (r -= ws[i]) >= 0) i++;
+    out.push(left.splice(i, 1)[0]);
+  }
+  return out;
+}
+
+/** The pool with the best fitting ideas first, for the list the author picks from. @template {Idea} T @param {T[]} pool @param {string[]} tags @returns {T[]} */
+export const ranked = (pool, tags) => pool.map((c, i) => ({ c, i, w: weight(c, tags) })).sort((a, b) => b.w - a.w || a.i - b.i).map(x => x.c);
+
+/** An idea as the Blueprint keeps it. @param {Idea} c @param {boolean} [auto] */
+export const idea = (c, auto = false) => ({ ...(c.id ? { id: c.id } : {}), title: c.title, text: c.text || '', ...(auto ? { auto: true } : {}) });
+/** @param {Idea[]} cs */
+const autos = cs => cs.map(c => idea(c, true));
+
+// ---------- questions with cards ----------
+/** How many ideas a question gets at first: enough to be rich, never the most a story could have. @param {number} max */
+export const usual = max => (max >= 5 ? 4 : max >= 4 ? 3 : max >= 2 ? 2 : 1);
+
+/** @param {any} bp @param {string} deck @param {any[]} items */
+export function setIdeas(bp, deck, items) {
+  const rest = (bp.cards || []).filter((/** @type {any} */ p) => p.deck !== deck);
+  return { ...bp, cards: items.length ? [...rest, { deck, items }] : rest };
+}
+
+/**
+ * Suggestions for questions: empty ones are filled; with `again`, what the wizard suggested before is replaced as well.
+ * What the author kept, wrote or changed always stays.
+ * @param {any} bp @param {any[]} decks @param {string[]} tags @param {Rnd} rnd @param {boolean} [again]
+ */
+export function suggestDecks(bp, decks, tags, rnd, again = false) {
+  let next = bp;
+  for (const d of decks) {
+    const now = keptOf(next, d.id), mine = now.filter((/** @type {any} */ c) => !c.auto);
+    if (now.length && !again) continue;
+    const n = usual(d.max) - mine.length;
+    if (n <= 0) { if (mine.length !== now.length) next = setIdeas(next, d.id, mine); continue; }
+    next = setIdeas(next, d.id, [...mine, ...autos(choose(d.cards, { tags, n, rnd, not: now.map((/** @type {any} */ c) => c.title) }))]);
+  }
+  return next;
+}
+
+// ---------- the power ladder ----------
+/** How far a ladder goes; the number is the level of its last step in the library (1 to 12). */
+export const CEILINGS = /** @type {[number, string][]} */ ([[3, 'A dangerous person'], [5, 'An army of one'], [7, 'Feared by nations'], [9, 'Shakes the world'], [12, 'Beyond the gods']]);
+/** What the steps are about. */
+export const STYLES = /** @type {[string, string][]} */ ([['mixed', 'A bit of everything'], ['body', 'Body and blade'], ['magic', 'Magic'], ['mind', 'Mind and will'], ['craft', 'Making things'], ['beast', 'Beasts and monsters'], ['tech', 'Technology']]);
+const STYLE_OF = /** @type {[string, string][]} */ ([['nonhuman-lead', 'beast'], ['evolution', 'beast'], ['cyberpunk', 'tech'], ['sf', 'tech'], ['crafting', 'craft'], ['military', 'body'], ['occult', 'mind'], ['fantasy', 'magic'], ['academy', 'magic']]);
+export const styleFor = (/** @type {string[]} */ tags) => STYLE_OF.find(([t]) => tags.includes(t))?.[1] || 'mixed';
+/** @param {string[]} tags @param {number} words */
+export const ceilingFor = (tags, words) => (tags.includes('cozy') ? 5 : words >= 3000000 || tags.includes('cultivation') ? 12 : words >= 800000 ? 9 : 7);
+/** The level of step `i` of `n`. */
+export const levelAt = (/** @type {number} */ i, /** @type {number} */ n, /** @type {number} */ top) => (n < 2 ? top : Math.round(1 + (i * (top - 1)) / (n - 1)));
+
+/** `n` names spread over the whole list, first and last included. @param {string[]} names @param {number} n */
+export const spread = (names, n) => Array.from({ length: Math.min(n, names.length) }, (_, i) => names[Math.round((i * (names.length - 1)) / Math.max(1, Math.min(n, names.length) - 1))]);
+
+/** One fitting line about what a step can do. @param {any} lib @param {number} level @param {string} style @param {Rnd} rnd @param {string} [not] */
+export function feat(lib, level, style, rnd, not = '') {
+  const near = lib.feats.filter((/** @type {any} */ f) => f.level === level && f.text !== not), fit = near.filter((/** @type {any} */ f) => style === 'mixed' || f.style === style);
+  const from = fit.length ? fit : near;
+  return from[Math.floor(rnd() * from.length)]?.text || '';
+}
+
+/** Fills what a ladder's steps leave open: what they can do, what others notice, what it costs, how many get there. @param {any[]} tiers @param {any} lib @param {{ style: string, top: number, tags: string[] }} o @param {Rnd} rnd @param {boolean} [all] also what is there already */
+export function fillTiers(tiers, lib, { style, top, tags }, rnd, all = false) {
+  const signs = choose(lib.signs, { tags, n: tiers.length, rnd }), costs = choose(lib.costs, { tags, n: tiers.length, rnd });
+  return tiers.map((t, i) => {
+    const level = levelAt(i, tiers.length, top), has = (/** @type {string} */ k) => !all && t[k];
+    return { ...t, feat: has('feat') || feat(lib, level, style, rnd), sign: has('sign') || signs[i]?.title || '', cost: has('cost') || (i ? costs[i]?.title || '' : ''), share: has('share') || lib.shares[level - 1]?.title || '' };
+  });
+}
+
+/** A whole ladder from a set of names. @param {any} lib @param {{ naming: string, count: number, style: string, top: number, tags: string[] }} o @param {Rnd} rnd */
+export function buildLadder(lib, o, rnd) {
+  const set = lib.namings.find((/** @type {any} */ n) => n.id === o.naming) || lib.namings[0];
+  return fillTiers(spread(set.tiers, o.count).map((/** @type {string} */ name) => ({ name, sub: [] })), lib, o, rnd, true);
+}
+
+/** Names that fit the story, best first. @param {any} lib @param {string[]} tags */
+export const namingsFor = (lib, tags) => ranked(lib.namings, tags);
+
+// ---------- arcs ----------
+/** The parts of an arc: the key in the Blueprint, the question, and how many ideas it gets at first. */
+export const ARC_PARTS = /** @type {{ key: string, label: string, n: number, one?: boolean, hint?: string }[]} */ ([
+  { key: 'places', label: 'Where it happens', n: 1 },
+  { key: 'questions', label: 'The question of the arc', n: 1, one: true },
+  { key: 'events', label: 'What happens, in order', n: 6 },
+  { key: 'foes', label: 'Who or what presses', n: 1 },
+  { key: 'climaxes', label: 'How it comes to a head', n: 1, one: true },
+  { key: 'gains', label: 'What the hero gains', n: 1 },
+  { key: 'bonds', label: 'What shifts between people', n: 1 },
+  { key: 'hooks', label: 'What leads into the next arc', n: 1, one: true },
+]);
+
+/** The ideas for one part of an arc: those of its own kind first, then the ones that fit anywhere. @param {any[]} families @param {string} arcId @param {string} key @returns {Idea[]} */
+export function arcPool(families, arcId, key) {
+  const mine = families.filter(f => f.arcs.includes(arcId));
+  return [...mine, ...families.filter(f => f.id === 'all')].flatMap(f => f.parts[key] || []);
+}
+
+/** Events in story order: opening, building, middle, turn, after. @param {any[]} families @param {string} arcId @param {string[]} tags @param {Rnd} rnd @param {string[]} [not] @param {number} [n] */
+export function suggestEvents(families, arcId, tags, rnd, not = [], n = 6) {
+  const pool = arcPool(families, arcId, 'events'), plan = n >= 6 ? [1, 2, 2, 3, 3, 4] : [1, 2, 3, 4].slice(0, n);
+  /** @type {Idea[]} */ const out = [];
+  for (const phase of plan) out.push(...choose(pool.filter(c => c.phase === phase), { tags, n: 1, rnd, not: [...not, ...out.map(c => c.title)], near: out }));
+  return out;
+}
+
+/** @param {any} arc @param {any[]} families @param {string[]} tags @param {Rnd} rnd @param {boolean} [again] @param {string[]} [not] titles other arcs use */
+export function detailArc(arc, families, tags, rnd, again = false, not = []) {
+  const parts = { ...(arc.parts || {}) }, id = arc.fromTemplate?.id || '';
+  for (const p of ARC_PARTS) {
+    const now = parts[p.key] || [], mine = now.filter((/** @type {any} */ c) => !c.auto);
+    if (now.length && !again) continue;
+    const seen = [...not, ...now.map((/** @type {any} */ c) => c.title)], n = p.n - mine.length;
+    if (n <= 0) { parts[p.key] = mine; continue; }
+    const add = p.key === 'events' ? suggestEvents(families, id, tags, rnd, seen, n) : choose(arcPool(families, id, p.key), { tags, n, rnd, not: seen });
+    parts[p.key] = [...mine, ...autos(add)];
+  }
+  return { ...arc, parts };
+}
+
+/** @param {any} bp @param {string} [but] an arc to leave out */
+export const arcTitles = (bp, but = '') => bp.arcs.filter((/** @type {any} */ a) => a.uid !== but).flatMap((/** @type {any} */ a) => Object.values(a.parts || {}).flat().map((/** @type {any} */ c) => c.title));
+
+/** How many arcs the length usually has, within what fits on a page. @param {any} bp @param {Map<string, any>} byId */
+export function arcCount(bp, byId) {
+  const r = (byId.get(bp.length.tier) || tierFor(bp.length.words, byId))?.arcs;
+  const lo = r?.min ?? 3, hi = Math.min(r?.max ?? lo + 3, 12);
+  return Math.max(1, Math.min(12, Math.round((lo + Math.max(lo, hi)) / 2)));
+}
+
+/**
+ * A whole story in arcs: one for each place in the story, chosen by genre and by where such an arc usually sits, sized so
+ * that they add up to the target length, each with its details.
+ * @param {any} bp @param {{ items: any[], scores: any[], byId: Map<string, any>, families: any[], tags: string[], rnd: Rnd }} o
+ */
+export function suggestArcs(bp, { items, scores, byId, families, tags, rnd }) {
+  const n = arcCount(bp, byId), score = new Map((scores || []).map(s => [s.id, s]));
+  const pool = items.filter(it => !score.get(it.id)?.conflicts?.length);
+  /** @type {any[]} */ const chosenArcs = [];
+  for (let i = 0; i < n; i++) {
+    const at = n < 2 ? 0.5 : i / (n - 1);
+    const free = pool.filter(it => !chosenArcs.includes(it));
+    const ws = free.map(it => {
+      const s = score.get(it.id)?.score ?? 0, off = Math.abs((it.placement?.typical ?? 0.5) - at);
+      const inside = at >= (it.placement?.from ?? 0) - 0.03 && at <= (it.placement?.to ?? 1) + 0.03;
+      return Math.max(0.01, s > 0 ? 1 + s * 2 : 0.15) * Math.exp(-off * 7) * (inside ? 1 : 0.15);
+    });
+    let r = rnd() * ws.reduce((a, b) => a + b, 0), k = 0;
+    while (k < free.length - 1 && (r -= ws[k]) >= 0) k++;
+    if (free[k]) chosenArcs.push(free[k]);
+  }
+  chosenArcs.sort((a, b) => (a.placement?.typical ?? 0.5) - (b.placement?.typical ?? 0.5));
+  let next = { ...bp, arcs: [] };
+  for (const it of chosenArcs) next = pick(next, 'step.arcs', it);
+  next = fitWords(next);
+  for (const a of next.arcs) next = { ...next, arcs: next.arcs.map((/** @type {any} */ x) => (x.uid === a.uid ? detailArc(x, families, tags, rnd, false, arcTitles(next)) : x)) };
+  return next;
+}
+
+/** Sizes the arcs so that they add up to the target, in steps a person would write. @param {any} bp */
+export function fitWords(bp) {
+  const total = bp.arcs.reduce((/** @type {number} */ s, /** @type {any} */ a) => s + a.words, 0);
+  if (!total || !bp.length.words) return bp;
+  const f = bp.length.words / total, step = bp.length.words >= 500000 ? 10000 : 1000;
+  return { ...bp, arcs: bp.arcs.map((/** @type {any} */ a) => ({ ...a, words: Math.max(1000, Math.round((a.words * f) / step) * step) })) };
+}
+
+// ---------- the cast ----------
+/** What the wizard asks about a person; `from` is the part of the library. */
+export const PERSON_PARTS = /** @type {{ key: string, from: string, label: string }[]} */ ([
+  { key: 'age', from: 'ages', label: 'Age' }, { key: 'look', from: 'looks', label: 'What people notice' }, { key: 'way', from: 'ways', label: 'Habit' },
+  { key: 'want', from: 'wants', label: 'Wants' }, { key: 'secret', from: 'secrets', label: 'Secret' }, { key: 'skill', from: 'skills', label: 'Good at' },
+  { key: 'voice', from: 'voices', label: 'Voice' }, { key: 'tie', from: 'ties', label: 'Tie to the hero' }, { key: 'path', from: 'paths', label: 'Where it leads' },
+]);
+
+/** A name nobody in the story has, best with a first letter nobody has either. @param {any} cast the library @param {string[]} taken @param {string[]} tags @param {Rnd} rnd @param {string} [set] a set of names */
+export function newName(cast, taken, tags, rnd, set = '') {
+  const from = cast.names.find((/** @type {any} */ n) => n.id === set) || ranked(cast.names.map((/** @type {any} */ n) => ({ ...n, title: n.label })), tags)[0];
+  const initials = new Set(taken.map(t => t.trim()[0]?.toUpperCase())), used = new Set(taken.flatMap(t => t.split(/\s+/)));
+  const free = from.first.filter((/** @type {string} */ f) => !used.has(f)), fresh = free.filter((/** @type {string} */ f) => !initials.has(f[0]));
+  const pickOf = (/** @type {string[]} */ l) => l[Math.floor(rnd() * l.length)];
+  const first = pickOf(fresh.length ? fresh : free.length ? free : from.first), last = pickOf(from.last.filter((/** @type {string} */ l) => !used.has(l) && l[0] !== first[0]));
+  return ['jade', 'sakura'].includes(from.id) ? `${last} ${first}` : `${first} ${last}`;
+}
+
+/** Everyone who has a name already. @param {any} bp */
+export const takenNames = bp => [...(bp.company || []).map((/** @type {any} */ m) => m.name), ...['hero-name', 'foe-name'].flatMap(d => keptOf(bp, d).map((/** @type {any} */ c) => c.title))];
+
+/** One person for a role. @param {any} bp @param {any} cast the library @param {any} role @param {{ tags: string[], rnd: Rnd, set?: string, auto?: boolean }} o */
+export function newPerson(bp, cast, role, { tags, rnd, set = '', auto = false }) {
+  const others = bp.company || [], seen = others.flatMap((/** @type {any} */ m) => Object.values(m.parts || {}).flat().map((/** @type {any} */ c) => c.title));
+  const near = role.tags?.filter((/** @type {string} */ t) => tags.includes(t)).length ? [role] : [];
+  /** @type {Record<string, any[]>} */ const parts = {};
+  for (const p of PERSON_PARTS) parts[p.key] = autos(choose(cast.parts[p.from], { tags, n: 1, rnd, not: p.key === 'age' ? [] : seen, near }));
+  // ages: only roles that may be young are; somebody to love is a grown-up unless the story's own leads are teenagers
+  const teens = bp.cast?.ages === 'teen' || (bp.cast?.ages === 'mixed' && role.tags?.includes('academy')), love = role.tags?.includes('romance');
+  const ages = cast.parts.ages.filter((/** @type {any} */ a) => (love && teens ? a.id === 'teen' : love ? ['young', 'adult', 'middle', 'ageless'].includes(a.id) : a.id !== 'child' && (a.id !== 'teen' || (teens && role.side === 'ally' && role.tags?.includes('academy')))));
+  parts.age = autos(choose(ages, { tags, n: 1, rnd }));
+  if (role.id === 'found-child' || role.id === 'younger-sibling') parts.age = autos(cast.parts.ages.filter((/** @type {any} */ a) => a.id === (role.id === 'found-child' ? 'child' : 'teen')));
+  if (['grandmother', 'elder', 'spirit'].includes(role.id)) parts.age = autos(cast.parts.ages.filter((/** @type {any} */ a) => a.id === 'old'));
+  let n = 1;
+  while (others.some((/** @type {any} */ m) => m.uid === `${role.id}-${n}`)) n++;
+  return { uid: `${role.id}-${n}`, role: role.title, name: newName(cast, takenNames(bp), tags, rnd, set), side: role.side, important: !!role.important, ...(auto ? { auto: true } : {}), parts: { role: [idea({ title: role.title, text: role.text })], ...parts } };
+}
+
+/** How many people a story of this length can carry at first. @param {number} words */
+export const castSize = words => (words < 150000 ? 5 : words < 500000 ? 7 : words < 2000000 ? 9 : 11);
+
+/** Roles that fit: always a friend, somebody who teaches or challenges, and somebody from the other side; the rest by genre. @param {any} cast @param {{ tags: string[], n: number, rnd: Rnd, not?: string[] }} o @returns {any[]} */
+export function chooseRoles(cast, { tags, n, rnd, not = [] }) {
+  const roles = cast.parts.roles;
+  /** @type {any[]} */ const out = [];
+  const add = (/** @type {any[]} */ from) => out.push(...choose(from, { tags, n: 1, rnd, not: [...not, ...out.map(r => r.title)], near: out }));
+  for (const want of [(/** @type {any} */ r) => r.side === 'ally' && r.important, (/** @type {any} */ r) => ['mentor', 'rival', 'teacher-rival', 'senior', 'partner'].includes(r.id), (/** @type {any} */ r) => r.side === 'foe', (/** @type {any} */ r) => r.side === 'other']) if (out.length < n) add(roles.filter(want));
+  while (out.length < n && out.length < roles.length) add(roles);
+  return out;
+}
+
+/** People around the hero. Those the author touched stay; with `again` the untouched ones are replaced. @param {any} bp @param {any} cast @param {{ tags: string[], rnd: Rnd, set?: string }} o @param {boolean} [again] */
+export function suggestCast(bp, cast, { tags, rnd, set = '' }, again = false) {
+  const now = bp.company || [], mine = again ? now.filter((/** @type {any} */ m) => !m.auto) : now;
+  if (now.length && !again) return bp;
+  let next = { ...bp, company: mine };
+  for (const role of chooseRoles(cast, { tags, n: Math.max(0, castSize(bp.length.words) - mine.length), rnd, not: now.map((/** @type {any} */ m) => m.role) })) next = { ...next, company: [...next.company, newPerson(next, cast, role, { tags, rnd, set, auto: true })] };
+  return next;
+}
+
+// ---------- a whole page, a whole story ----------
+/**
+ * Fills one step with suggestions. `again` replaces what was suggested before; without it only empty places are filled.
+ * @param {any} bp @param {any} step @param {{ lib: any, byId: Map<string, any>, scores: Record<string, any[]>, tags: string[], rnd: Rnd }} o @param {boolean} [again]
+ */
+export function suggestStep(bp, step, { lib, byId, scores, tags, rnd }, again = false) {
+  const decks = lib.acts.flatMap((/** @type {any} */ a) => a.decks).filter((/** @type {any} */ d) => step.decks?.includes(d.id));
+  let next = { ...suggestDecks(bp, decks, tags, rnd, again), suggested: [...new Set([...(bp.suggested || []), step.id])] };
+  if (step.id === 'step.ladder' && next.ladder) next = { ...next, ladder: { ...next.ladder, tiers: fillTiers(next.ladder.tiers, lib.parts.ladder, { style: next.ladder.style || styleFor(tags), top: next.ladder.top || ceilingFor(tags, next.length.words), tags }, rnd) } };
+  if (step.id === 'step.arcs' && (again || !next.arcs.length)) next = suggestArcs(next, { items: lib.items.filter((/** @type {any} */ it) => it.kind === 'arc'), scores: scores.arc, byId, families: lib.parts.families, tags, rnd });
+  if (step.id === 'step.cast') next = suggestCast(next, lib.parts.cast, { tags, rnd, set: next.names || '' }, again);
+  if (step.id === 'step.people') for (const [kind, n] of /** @type {[string, number][]} */ ([['protagonist', 1], ['antagonist', 1], ['theme', 2]])) {
+    if (next.people.some((/** @type {any} */ p) => byId.get(p.fromTemplate?.id)?.kind === kind)) continue;
+    const fit = (scores[kind] || []).filter(s => !s.conflicts.length && s.score > 0).slice(0, 8).map(s => byId.get(s.id));
+    const from = fit.length ? fit : shortList(lib.items.filter((/** @type {any} */ it) => it.kind === kind), scores[kind], []);
+    for (const it of choose(from.map((/** @type {any} */ x) => ({ ...x, title: x.name })), { tags, n, rnd })) next = { ...next, people: [...next.people, { fromTemplate: { id: it.id, version: it.version }, values: [], mode: 'chosen' }] };
+  }
+  return next;
+}
+
+/** Is there anything on this step the wizard suggested and the author has not touched? @param {any} bp @param {any} step */
+export const hasAuto = (bp, step) => (step.decks || []).some((/** @type {string} */ d) => keptOf(bp, d).some((/** @type {any} */ c) => c.auto))
+  || (step.id === 'step.cast' && (bp.company || []).some((/** @type {any} */ m) => m.auto)) || (step.id === 'step.arcs' && bp.arcs.some((/** @type {any} */ a) => Object.values(a.parts || {}).flat().some((/** @type {any} */ c) => c.auto)));
+
+/** Everything on this step counts as the author's own now. @param {any} bp @param {any} step */
+export function keepAll(bp, step) {
+  const own = (/** @type {any} */ x) => { const { auto: _a, ...rest } = x; return rest; };
+  const parts = (/** @type {any} */ p) => Object.fromEntries(Object.entries(p || {}).map(([k, v]) => [k, /** @type {any[]} */ (v).map(own)]));
+  let next = { ...bp, cards: (bp.cards || []).map((/** @type {any} */ p) => (step.decks?.includes(p.deck) ? { ...p, items: p.items.map(own) } : p)) };
+  if (step.id === 'step.cast') next = { ...next, company: (next.company || []).map((/** @type {any} */ m) => ({ ...own(m), parts: parts(m.parts) })) };
+  if (step.id === 'step.arcs') next = { ...next, arcs: next.arcs.map((/** @type {any} */ a) => (a.parts ? { ...a, parts: parts(a.parts) } : a)) };
+  return next;
+}
+
+/** @param {any} bp @param {any} step */
+export function clearStep(bp, step) {
+  let next = { ...bp, cards: (bp.cards || []).filter((/** @type {any} */ p) => !step.decks?.includes(p.deck)) };
+  if (step.id === 'step.cast') next = { ...next, company: [] };
+  if (step.id === 'step.arcs') next = { ...next, arcs: [] };
+  return next;
+}

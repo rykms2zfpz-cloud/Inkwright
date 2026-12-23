@@ -1,0 +1,478 @@
+# school | School and training | arc.academy arc.sect-exam arc.outer-disciple arc.boot-camp arc.time-skip arc.learning-rules arc.joins-order
+## places
+The academy on the cliff | One bridge, nine towers, and a bell that only the staff can hear. | academy fantasy
+The war college | Beds in rows, mud before breakfast, and marks that decide who is sent where. | military academy
+The outer court of a sect | Two thousand disciples, forty cushions in the lecture hall. | cultivation sect
+The school that moves | It is in a different city every season; the doors are the only part that stays. | portal urban
+A single teacher's hut | No classes, no marks, and no explanation for any of the chores. | cultivation cozy
+The night school | Lessons start when the humans have gone home. | urban occult paranormal
+The training simulator | Pain is set to forty percent. Somebody keeps turning it up. | sf vr cyberpunk space
+The old monastery | Silence until noon, and a library with a guard who never sleeps. | occult mystery fantasy
+The trial grounds | A valley fenced off by the guild and stocked with things that bite. | litrpg dungeon progression
+The palace school | The heirs of six houses, taught in one room to keep the peace. | kingdom romantasy epic
+The orbital academy | A ring with a view of the front, and no window without a scar. | space military sf
+The guild's back yard | Retired adventurers teach whoever pays, or whoever makes them laugh. | litrpg cozy fantasy
+## questions
+Will they be allowed to stay? | One bad report ends it, and somebody is writing one. |
+Can they catch up with people who started ten years earlier? | The others had tutors; they had a fence and a stick. | progression cultivation
+What is the school really for? | The best graduates are never heard of again. | mystery dark occult
+Who do they want to be when nobody at home is watching? | For the first time they get to choose their own name for things. | cozy romantasy
+Is the teacher worth the trust? | The lessons work. That is what is worrying. | dark occult
+What will they give up to be first? | Friends, sleep and honesty are all on the list. | progression antihero
+Can a whole class survive one year? | The odds are printed above the door. | grimdark military survival
+## events
+1 | Arrival with the wrong things | They bring what they were told to bring, and everybody laughs at it. |
+1 | The entrance test | It measures something nobody warned them about. |
+1 | A room with strangers | Three beds, one window, and a line drawn on the floor. |
+1 | The rules are read out | The last rule has clearly been added this year. | mystery
+1 | The lowest place | They are ranked last, in public, on a board that stays up. | progression cultivation
+2 | Training until it hurts | The same movement a thousand times, then the lesson why. |
+2 | Extra work at night | They find a place to practise alone, and find they are not alone there. |
+2 | The first sparring match | They lose to someone smaller, and learn more than from a win. |
+2 | A teacher takes notice | Not kindly, but it is notice. |
+2 | The library after closing | One shelf is chained. The book they need is on it. | mystery occult academy
+2 | The class they are bad at | It is the one that turns out to matter. |
+2 | Study group | Four people who can't stand each other pass because of each other. | cozy academy
+2 | Job for pocket money | The kitchen hears everything first. | cozy slice-of-life
+3 | A few real fights | A corridor, a courtyard, and one behind the stables that no one admits to. |
+3 | The field trip goes wrong | The practice dungeon has a second floor this time. | litrpg dungeon academy
+3 | The prank war | It is funny until it hits the wrong door. | cozy academy
+3 | The exam week | Nobody sleeps, and someone cheats well. | academy
+3 | The rival's side of it | They see the letters the rival gets from home. |
+3 | Visiting day | Family sits in the front row, or does not come at all. |
+3 | A disciple disappears | The bed is made, the name is taken off the list. | mystery horror dark
+3 | A forbidden technique | It works at once, which is the first bad sign. | cultivation occult dark
+3 | The tournament | Three rounds, a stand full of buyers, and a draw somebody arranged. | progression cultivation litrpg
+4 | A teacher betrays the school | The one who was always fair. | dark mystery
+4 | Expelled for the right thing | They would do it again, and say so. |
+4 | The school is attacked | The youngest are in the cellar, and the cellar has no lock inside. | military epic apocalypse
+4 | The truth about the founders | The statue in the hall is holding the wrong thing. | mystery occult
+4 | A place in the inner circle, with a price | Someone else has to lose theirs. | cultivation sect
+5 | Graduation without a ceremony | The names are read out to an empty hall. |
+5 | First posting | The envelope has a place in it that is not on the map. | military space
+5 | They teach the next beginner | And hear their old teacher's words come out. |
+## foes
+The heir who has always been first | Polite, prepared, and frightened of dropping one place. |
+The bursar | He never raises his voice; he raises the fees. | cozy academy
+The examiner | She fails people for their own good, and may be right. |
+A clique with a cellar | They meet on Thursdays, and the marks change on Fridays. | dark mystery
+The teacher who was passed over | Every success of the hero proves the wrong colleague right. | cultivation sect
+Something that lives under the school | It has been fed for a hundred years by people who meant well. | horror occult
+The recruiting officer | He needs forty names by spring, and does not care about the marks. | military space
+Their own teacher's old enemy | He came for the teacher, and found something better. | cultivation progression
+## climaxes
+The final exam becomes real | The barrier comes down with the wrong thing on the inside. |
+The last match of the tournament | They can win, or stop the man in the third row. | progression cultivation
+One night to defend the gate | Students on the wall, teachers down, and dawn very far off. | military epic
+The duel nobody may watch | Two people, one rule, and the rule gets broken. | cultivation romantasy
+The hearing | They defend a friend with a truth that ruins them both. | mystery academy
+The teacher's last lesson | It cannot be survived with what was taught, only with what was not. | dark occult
+The practice mission that was not practice | The voice on the line stops answering. | space sf cyberpunk
+## hooks
+A letter with the school's own seal, from a school that burned down | | mystery
+The rival is waiting at the gate, packed | "You are going the wrong way without me." |
+The mark on their hand opens a door in the city | | occult urban
+Their name is on two lists: honours, and wanted | | antihero
+The war came while they were studying | | military epic
+
+# contest | Contests and tournaments | arc.tournament arc.alchemy-contest arc.auction arc.festival
+## places
+The sunken arena | Eight thousand seats, cut into the crater of something that fell. | epic progression
+The festival field | Ribbons, ropes and a judge who has had two beers. | cozy slice-of-life
+The great hall of cauldrons | Sixty fires in rows; the roof has been replaced four times. | cultivation crafting
+The auction house without windows | Every bidder wears the same mask, and the staff know all of them. | cultivation cyberpunk noir
+The ranked ladder | Matches at every hour, and the queue is where people really fight. | vr gamelit litrpg
+The harbour, cleared for the races | Boats, bets, and one lane that is always given to the favourite. | fantasy cozy
+The duelling court of the palace | White sand, raked after every bout, whatever is in it. | kingdom romantasy
+The kill house | Walls that move between rounds, and sponsors behind glass. | cyberpunk dark sf
+The valley between two sects | Neutral ground for nine days every ten years. | cultivation sect
+## questions
+What are they willing to show, and to whom? | Every trick used to win is a trick everybody knows tomorrow. |
+Who arranged the draw? | The pairs are too good to be chance. | mystery
+Is the prize worth being seen? | Winning means a name, and a name can be found. |
+Can they lose the right way? | Someone they love needs the prize more. | cozy romance
+What happens to the ones who are carried out? | Nobody comes back to the stands. | dark horror
+Can a nobody win without a backer? | Every other fighter has a tent with a crest. | progression
+## events
+1 | Signing up under another name | The clerk writes it down, and smiles. |
+1 | The field is shown | The favourite does not look at anybody. |
+1 | The draw | Their first opponent is the one nobody wants. |
+1 | The prize is unveiled | It is not what the poster said, and that is worse. | mystery
+2 | A quick first round | It is over too fast, and now people are looking. |
+2 | Studying the others | Notes, bad seats, and a friend who notices breathing. |
+2 | A repair overnight | The blade, the boat or the cauldron will hold for one more round. | crafting
+2 | An offer behind the tents | A bag of money for a slip on the stairs. | noir antihero
+2 | The crowd picks a favourite | They get a nickname they never asked for. |
+2 | Betting on themselves | Everything they own, at bad odds. | shop
+3 | A bout against a friend | Both promised to try. Only one of them did. |
+3 | An injury they hide | The healer keeps quiet, for a price. |
+3 | Somebody is poisoned | The cup was meant for the next seat. | dark mystery
+3 | A style nobody has seen | An old woman in the stand stands up. | cultivation
+3 | The opponent who will not stop | The bell is ringing. It has been ringing. | dark grimdark
+3 | A win that feels like theft | They used the other one's grief, and it worked. | antihero
+3 | A quiet dinner with a rival | They talk about everything except tomorrow. | romance cozy
+3 | The judges are changed at night | The new ones all have the same ring. | mystery
+4 | The rules change before the final | "For safety," says the announcer, reading it for the first time. |
+4 | They are recognised | A voice from the cheap seats shouts their real name. |
+4 | The prize is stolen | And they are the only one who was alone. | mystery cozy
+4 | Forced to choose the stage or the street | The raid begins during the semi-final. | urban
+5 | Second place, and the better deal | The winner is led away by people in grey. |
+5 | The feast afterwards | The ones who lost sing loudest. | cozy
+5 | Everyone knows their move now | Children in the lane are copying it. | progression
+## foes
+The undefeated champion | Bored, brilliant, and looking for a reason to care. |
+The patron in the private box | He does not mind who wins, only who owes him. |
+The young master with nine guards | He has never lost where people could see. | cultivation sect
+A fixer with a kind voice | She has never threatened anyone. She describes things. | noir cyberpunk
+The best friend on the other side of the draw | They know every weakness, because they were told. |
+The three-time winner of the jam prize | Sweet as sugar, and she will burn your kitchen down. | cozy
+The house itself | The odds, the floor and the clock all belong to it. | dark vr
+## climaxes
+The final, with the wrong opponent | The champion's chair is empty, and someone much older walks in. |
+Winning with the thing they are ashamed of | The crowd loves it. Their teacher leaves. | progression
+The masterpiece, made with broken tools | Sixty fires go out; one does not. | crafting cultivation
+Throwing the last round | It costs a title, and saves a town. | cozy epic
+The bid nobody else dares to make | They pay with something that cannot be weighed. | cultivation occult
+The arena turns on its owners | The fighters look up at the boxes, all at once. | dark grimdark cyberpunk
+## hooks
+An invitation, in the winner's cup | | mystery
+The loser sends a gift, and it is exactly right | |
+The recruiter from a place they thought was a story | | progression cultivation
+A picture of them is on every wall in the city | | urban cyberpunk
+
+# delve | Dungeons, towers and raids | arc.first-dungeon arc.floor arc.raid arc.secret-realm arc.tutorial arc.integration
+## places
+The mine that found something | The last three shifts did not come up. | dungeon horror
+Floor of the drowned streets | A whole city under a green sky of water. | tower litrpg
+The garden behind the bronze door | Nothing here has been picked for four hundred years. | cultivation occult
+The library that sorts its visitors | Wrong answers are shelved. | mystery dungeon
+The arena of the tutorial | Grass, a clear sky, and a counter in the corner of the eye. | litrpg system apocalypse
+The hull of a dead ship | Forty decks, no air, and a light on deck nine. | space sf horror
+The shopping centre after the change | The escalators still run. So does something else. | apocalypse urban system
+A floor that is one long staircase | You can rest, but the steps below you are going away. | tower
+The boss room that is a village | Children, washing, a well. The timer has already started. | litrpg dark
+The root cathedral | The pillars drink. | fantasy horror dungeon
+The practice cave of an old master | Every trap is polite, and explains itself afterwards. | cultivation cozy
+The frozen battlefield | Two armies, mid-charge, waiting for someone to touch one. | epic military
+## questions
+Who comes out, and who lied about being able to? | Six go in; the exit counts. |
+What did the place want from the last ones? | It is not a trap. It is a question. | mystery occult
+Can they clear it before the others arrive? | A second party has already lit its lamps. | progression
+What is the reward doing to them? | It fits too well. | dark
+Is there a way that does not involve killing? | One of them has been counting the doors that opened. | cozy crafting
+What lies below the last floor? | The map ends; the stairs do not. | tower dungeon
+## events
+1 | The entrance closes | It was supposed to stay open for a day. |
+1 | Meeting the party | Someone is overqualified, and will not say why. |
+1 | First kill | It is easier than it should be, and afterwards it is not. | litrpg system
+1 | The rules of this floor | They are written on the wall, in handwriting. | tower
+1 | Buying supplies | They cannot afford the rope, and will think about the rope later. | litrpg fantasy
+2 | A safe room | Warm water, four beds and one hour. |
+2 | Mapping it by sound | One of them turns out to be good at the dull part. |
+2 | Grinding in the first halls | The numbers go up; so does the noise further in. | litrpg progression
+2 | A locked door with a fair price | It asks for a memory, and lets them choose which. | occult
+2 | Looting the ones who came before | The bag still has a sandwich in it. | dark apocalypse
+2 | A trick with the terrain | The big one cannot turn around in the corridor. |
+2 | A new skill at the worst moment | They have to read the description while running. | litrpg system
+3 | The party splits | Not in anger. That comes later. |
+3 | A rival party in trouble | Helping costs the lead. |
+3 | The miniboss that talks | It asks what year it is. | mystery
+3 | The healer runs out | Now every cut is arithmetic. |
+3 | Food for two days, distance for five | They find out who counts out loud. | survival
+3 | A shortcut that skips the lesson | They will miss the lesson at the end. | progression
+3 | Someone wants to go back | And they are right. |
+3 | A monster that is protecting something | They see what, too late or just in time. | nonhuman-lead cozy
+3 | The hidden room | Behind the painting of a door is a door. | dungeon
+4 | The core speaks | It has been trying to close for years. | dungeon mystery
+4 | One of them is not from outside | He has never once asked about the way home. | horror
+4 | The floor collapses early | Whatever was holding it up has left. |
+4 | The boss is somebody they knew | It still has the bracelet. | dark
+5 | Dividing the loot | Friendly until the last item. |
+5 | Daylight | It has been longer up here than down there. | tower
+5 | The gate stays dead | The town that lived from it goes quiet. | cozy economy
+## foes
+The guild that owns the entrance | They tax what comes out, and who. | litrpg guild
+The architect | Everything here was designed to be fair. It is horribly fair. | tower
+The party that sells its rookies | They always come back rich and one short. | dark grimdark
+The thing on floor zero | Nobody made a floor zero. | horror
+The timer | It does not hate them, and it never stops. | litrpg system
+The warden beast | It has kept something in, not people out. | cultivation dungeon
+The rival climber | One floor ahead, leaving helpful, wrong notes. | tower
+## climaxes
+The boss with a second bar | The room was the first one. | litrpg gamelit
+Holding a door for twelve minutes | Everyone else is on the far side of it. |
+They beat it by leaving it something | It stops, looks at the offering, and steps aside. | cozy occult
+The raid breaks, and six people go on | No plan, no healer, and very good timing. | litrpg guild
+A choice between the prize and the way out | Both close at the same moment. |
+Turning the floor against its master | They have been moving the traps for three chapters. | base-building crafting
+The guardian asks for a successor | Winning is what it wanted. | cultivation dark
+## hooks
+The exit opens somewhere else | | portal
+A message arrives: "Floor cleared. Admin notified." | | litrpg system
+The item in the bag starts to hum near one of them | |
+Someone has walked out of the gate after them | | horror
+The next door has their mother's handwriting on it | | tower mystery
+
+# war | War and battle | arc.faction-war arc.desperate-alliance arc.pyrrhic-victory arc.fleet-battle arc.first-deployment arc.command arc.border-skirmish arc.rebellion arc.raiders
+## places
+The river line | Two bridges; both sides have mined both. | military epic
+The siege city | Bread by ticket, and music every night to show they can. | grimdark epic
+The fleet at anchor in the dust of a moon | Four hundred ships, and forty that would survive the first hour. | space
+The border farm that became a headquarters | Maps on the kitchen table, children told to stay upstairs. | kingdom military
+The occupied quarter | The curfew bell is their old school bell. | urban cyberpunk
+The mountain pass in the wrong season | The enemy has to come this way. So does the snow. | epic grimdark
+The market street with shutters down | Raiders are three days out. The wall is one day short. | postapoc
+The spirit vein both sects claim | The ground glows where people have died on it. | cultivation sect
+The bridge of the flagship | Everyone looks at the hero now. | space military
+The trench called Home | There is a doormat. | dark military
+## questions
+What is a victory allowed to cost? | Somebody has already done the sum and says nothing. |
+Can enemies hold one wall together? | They have three days, and forty years of reasons. | grimdark epic
+Who started it, really? | Both sides have the same letter, with the same forged seal. | mystery politics
+Will they give the order? | Everyone in the tent knows which order. | military dark
+What do they become if they win like this? | The other side has begun to sing songs about them, and not kind ones. | grimdark antihero
+Who do the soldiers belong to when it is over? | An army that is not paid does not go home. | kingdom politics
+## events
+1 | The declaration | It is delivered by someone they used to play with. |
+1 | Raising people who are not soldiers | Bakers, a priest, two very good poachers. | kingdom postapoc
+1 | The first shot, by mistake | Nobody will ever believe that. |
+1 | Orders that make no sense | They follow them, and take notes. | military
+2 | Digging in | The dull work that saves everyone. |
+2 | Scouting the other camp | They are frying onions too. |
+2 | A supply train to save, or to burn | It decides the month, not the day. | economy
+2 | Teaching a formation to farmers | On the ninth try, it holds. | kingdom military
+2 | An alliance signed badly | One clause is in a language only one side reads. | politics
+2 | The funeral with half a speech | He runs out of words, so they finish it. |
+3 | A small battle won | It gets a name, and the name is wrong. |
+3 | A friend does not come back | His bunk is given away the same evening. | military dark
+3 | A prisoner who will not hate them | She corrects their map. |
+3 | The deserter | They know why he ran. | grimdark
+3 | A retreat that is a trap | It works, and costs the rearguard. |
+3 | The weapon nobody should use | The other side has a crate of it too. | grimdark sf occult
+3 | A truce to bury the dead | Two hours. Someone brings tea. |
+3 | A city changes hands | The same clerks open the same office in the morning. | politics
+4 | The ally changes sides | In the middle of the line. |
+4 | The commander falls | The chain of command ends with the hero. | military space
+4 | The reason for the war turns out to be a lie | Nobody can afford to stop. | dark
+4 | The order they refuse | A hundred people hear it. |
+5 | Counting | The number is written on a door in chalk. | grimdark
+5 | The enemy's children need bread as well | It is the first order of the peace. | kingdom cozy
+5 | Medals | They leave theirs on a grave. | military
+## foes
+A general who hates waste | He is winning because he is careful with people. | military
+The house that sells to both sides | Its ledgers would end the war in a day. | politics cyberpunk
+The zealot in the hero's own camp | Every defeat proves him right, and so does every victory. | grimdark
+An army that does not get tired | It walks. It just walks. | apocalypse dark
+The old marshal, on the other side | He taught them everything, and says so in his letters. | epic military
+The horde's quiet leader | She has never once raised her voice. | postapoc
+Winter | It takes both sides equally, and does not negotiate. | grimdark survival
+The occupier with good manners | He pays for what he takes. | military space-opera
+## climaxes
+The battle in the wrong place | They choose the ground, and it is their own town. |
+One ship turns broadside | It buys nine minutes for everyone else. | space military
+They win the field and lose the reason | The person it was for is not there to see it. | grimdark
+The gates are opened from inside | By someone whose name nobody will say afterwards. | epic dark
+The enemy army sits down | One man started it. | cozy epic
+The charge that should not work | It works for as long as nobody looks back. | epic fantasy
+A duel between the lines | Both armies agreed to it. One of them is lying. | cultivation epic
+## hooks
+The peace has a secret paragraph | | politics
+The dead on the far bank have begun to stand up | | dark occult horror
+A third flag on the horizon | | epic kingdom
+They get what they wanted: command of something much worse | | military space
+A child asks which side they were on | | grimdark
+
+# court | Politics and intrigue | arc.political-entanglement arc.supernatural-politics arc.diplomacy arc.unification arc.governing arc.clan-humiliation
+## places
+The winter palace | Forty warm rooms, and everyone listens for whose door opens. | kingdom romantasy epic
+The council of the night houses | They meet in a restaurant that has no sign and never closes. | urban paranormal
+The station where six empires dock | Neutral, underfunded, and full of microphones. | space space-opera
+The clan's great hall | Seats in rows by worth. Someone has moved the hero's cushion. | cultivation sect
+The boardroom on floor ninety | No windows open, and one of them has been replaced lately. | cyberpunk noir
+The wedding that is a treaty | Eleven days, three religions, and a seating plan like a minefield. | romantasy kingdom
+The tax office of a very small country | All of politics, in one filing cabinet. | kingdom cozy
+The hunting lodge | Everyone is armed and nobody may mention it. | kingdom mystery
+## questions
+Whose piece are they on this board? | Everybody is so very helpful. |
+Can they keep one honest friend here? | Friendship is the first thing people offer, and the first they sell. | romance
+What does the smallest vote want? | It decides everything, and nobody has asked. | politics
+Will they rule, or be used to? | The seal is heavy, and someone else always carries it. | kingdom
+Which promise will they break? | They have made three, and they cannot all be true. | dark
+How do you bring down someone everyone needs? | The food, the water and the light run through his hands. | cyberpunk
+## events
+1 | Presented at court | They bow to the wrong person, who is delighted. |
+1 | An insult that has to be answered | Before dessert. | cultivation kingdom
+1 | A gift with a meaning | It takes them two days to find out which. |
+1 | A room with a view, and a guard | "For your safety." | kingdom
+2 | Learning who owes whom | It is a map, and it has a hole in the middle. |
+2 | The dance | Three conversations, one song each. | romantasy kingdom
+2 | A favour for the person nobody notices | The one who sorts the letters. |
+2 | The petition day | A goat, a well, and by the end an old murder. | kingdom cozy
+2 | Buying time with a rumour | It grows legs. | noir
+3 | A speech that goes wrong and then right | They put the paper away. |
+3 | A trade nobody is proud of | Both sides wash their hands afterwards. | dark politics
+3 | A servant is blamed | The hero can save them, or keep the seat at the table. |
+3 | Blackmail, politely | The envelope has a ribbon. | noir mystery
+3 | Two old enemies need one roof | Dinner is long. | politics
+3 | A poisoned cup, and a mistake | The wrong person thanks them for the wine. | kingdom dark
+3 | The vote | They were two short in the morning. | politics
+3 | A betrothal used as a bridge | Nobody asked either of them. | romantasy
+4 | The friend was reporting on them | Kindly. In full. | dark
+4 | The ruler is much sicker than anyone said | Now everyone is in a hurry. | kingdom
+4 | Exile, by a very small majority | They have until sunset. |
+4 | A treaty with a hole in it | They wrote that line themselves. |
+5 | The first law | It is about wells. | kingdom cozy
+5 | Everyone smiles a little less | That is what power sounds like. |
+5 | They learn to say no | It is taken as a joke, once. |
+## foes
+The chancellor who remembers everything | He was kind to their father too. | kingdom
+The patriarch | He has nine sons, and counts them like coins. | cultivation sect
+The heir who would be good at it | That is the worst part. | kingdom romantasy
+The elder of the oldest house | She has seen four of these young hopefuls, and buried four. | paranormal urban
+The envoy | Whatever he offers is worth exactly what he says, and ruins them later. | space politics
+The crowd | It loves them today. | epic
+## climaxes
+The trial before the whole court | The accused calls one witness: the king. | kingdom mystery
+A coup in one night | It is decided in a kitchen. | kingdom dark
+The wedding, with one word changed | Half the guests stand up. | romantasy
+Signing it with the wrong hand | The treaty is void, and only the hero knows. | politics
+The hall of the clan, a second time | The cushion is where it belongs now. They leave it empty. | cultivation
+The vote is lost, and the city walks out | The chamber has never been so quiet. | urban cyberpunk
+## hooks
+The old seal does not fit the new letters | | kingdom mystery
+Someone has been answering their mail | | mystery
+The border has moved in the night | | epic
+"Congratulations," writes the enemy, "I could not do it" | |
+
+# travel | Journeys and new lands | arc.journey arc.fellowship arc.new-region arc.arrival arc.exodus arc.return-home arc.disruption arc.imperial-pursuit
+## places
+The salt road | Eleven days without shade, and one inn that nobody recommends. | fantasy epic
+The forest that is on no two maps in the same place | The path is honest; the distance is not. | fantasy occult cozy
+A caravan of sixty wagons | It has a law, a feud and a very good cook. | economy cozy
+The jump lanes at the edge | Three systems without a beacon. | space sf
+A coast where every village has a different god | And one shared ferry. | fantasy epic
+The motorway after the end | Twelve lanes of rust, and gardens in the lorries. | postapoc
+The new world's first village | They speak the language and none of the jokes. | isekai portal
+The mountains the maps are politely silent about | | epic mystery
+A night train with one carriage too many | It is only there between two stations. | urban occult
+The river, downstream | It is easier than the road, and it knows it. | cozy fantasy
+## questions
+What are they running from, that keeps up? | |
+Who would they still travel with if they did not have to? | |
+Is the place they are going to still there? | Every traveller tells it differently. | mystery postapoc
+What does this land want from strangers? | It has a custom for them, and nobody explains it. | horror fantasy
+Would they go home if the door were open? | It is. For one evening. | isekai portal
+How much can they carry? | They find out what the others packed secretly. | survival
+## events
+1 | Leaving at the wrong hour | The one goodbye that matters is missed. |
+1 | The company comes together | Nobody would have picked this company. | epic
+1 | Hands up, in a language they don't know | The first word they learn is "sorry". | isekai portal
+1 | Everything fits in one bag | One thing in it makes no sense, and stays. |
+2 | The border post | The officer looks at the paper for a long time. |
+2 | Paying with work | Three days of roofing for a cart. | cozy
+2 | The campfire, second week | The true reasons come out, one by one. |
+2 | First market in the new land | The wrong coin, the right joke. | isekai economy
+2 | A local with a price | She takes them through, and tells them half. |
+2 | Learning to eat the food | One of them finds a new favourite; one of them pays for it. | cozy isekai
+3 | The bridge is out | The long way round goes through somebody's war. |
+3 | A village with one rule too many | They break it before they hear it. | horror
+3 | A chase across bad ground | They lose the horses and win the hour. |
+3 | The storm, and a stranger's barn | He never asks their names. They notice that later. | cozy mystery
+3 | One of them wants to stay here | It is a good place. That is the trouble. |
+3 | The guide leaves in the night | He took nothing. He left a warning. | mystery
+3 | A shrine on the pass | They each leave something, and look at what the others leave. | cozy epic
+3 | Old ruins, fresh footprints | | mystery
+3 | Illness on the road | The strong one has to be carried. |
+4 | The map was drawn by the enemy | It has been right until now. |
+4 | The company breaks | Two roads, two groups, one compass. | epic
+4 | They are expected | The table is laid for the right number. | horror occult
+4 | The home they came back to has moved on | Their room is a pantry now. |
+5 | First sight of it | Nobody says anything for a while. |
+5 | Unpacking | Someone hangs up their coat, and it stays there. | cozy
+5 | A name for the road they took | Others will use it. | epic
+## foes
+The hunter who likes them | She leaves food, to keep the chase fair. |
+The toll keepers | Every one of them wants something small. By the end it adds up. |
+The customs of the land | Nobody is cruel. It is simply how it is done. | isekai horror
+The cousin with the better claim | He is on the same road, with better horses. | epic
+A patrol with their picture | An old picture. It was enough. | space cyberpunk
+The desert | It does not have to do anything. | survival
+Homesickness | It speaks in their mother's voice, and it may not be a figure of speech. | horror isekai
+## climaxes
+The last pass before winter | They get everyone over, except the one who held the rope. |
+The door is open for one hour | They stand in it. | isekai portal
+The border closes behind the last cart | They are not on the last cart. | postapoc
+The chase ends in a place with two exits | They leave by the one that is not there. | space urban
+Asking a whole people for shelter | In their own words, with the grammar wrong. | epic cozy
+The company fights as one for the first time | Nobody planned it, and nobody forgets it. | epic
+## hooks
+The city's gate has their face carved on it, worn by weather | | mystery isekai
+The road ends at a pier | | epic
+Someone at home has lit the signal fire | | epic kingdom
+The compass now points at one of them | | occult
+
+# build | Building a place | arc.town-building arc.ruined-domain arc.first-winter arc.recruiting arc.tech-leap arc.new-home arc.new-hope arc.the-group arc.survival
+## places
+The domain with three roofs left | Two of them leak. | kingdom isekai
+The old mill | It has a wheel, a ghost and a good price. | cozy fantasy
+The clearing next to the crack in the world | Land here is free, for a reason. | litrpg apocalypse
+The supermarket with sandbags | Aisle nine is the nursery. | postapoc apocalypse
+The corner shop nobody can make work | Four owners in five years, all of them happy to leave. | cozy urban
+The crater base | Six pods, one greenhouse and a flag someone sewed by hand. | space sf
+The dungeon's first empty room | It is theirs, it is a cave, and it echoes. | dungeon nonhuman-lead
+The river bend | Everyone who ever settled here was right, until spring. | kingdom survival
+The abandoned metro station | Dry, warm, and it has two ends. | postapoc cyberpunk
+## questions
+Will there be enough by the first snow? | They count sacks, then people, then sacks again. | survival kingdom
+Who gets to come in? | The gate has to have a rule, and somebody has to say it. | postapoc
+What kind of place will it be? | The first quarrel decides more than the first wall. |
+How long before someone powerful notices? | A little success is invisible. A lot is a target. | kingdom litrpg
+Whose land was it before? | | mystery epic
+Can they build it without becoming what they fled? | | dark postapoc
+## events
+1 | Taking stock | Eleven chickens, a cracked bell, and forty people looking at them. |
+1 | The first night under a roof | It rains, and it mostly works. | cozy
+1 | The first settlers | One is a liar, one is a mason. It is the same man. |
+1 | A contract with small print | The land comes with a duty. | mystery kingdom
+2 | Clean water | Nobody sings songs about it. Everyone lives because of it. |
+2 | The first trade | They pay too much, and buy a friend. | economy
+2 | Hiring the impossible specialist | He drinks, he is rude, and the oven works. | crafting cozy
+2 | Building the wall | Slow, dull and argued about every evening. | base-building
+2 | The harvest, or the haul | They weigh it twice, because it cannot be true. |
+2 | A school in the stable | The first word they write is the name of the place. | cozy kingdom
+2 | Something new that works | Half the village comes to look; the other half says it is sinful. | crafting kingdom
+3 | The thief is a child | | cozy postapoc
+3 | A fire | They save the seed, and lose the store. |
+3 | The neighbours' visit | Very friendly. They count the windows. | kingdom politics
+3 | An argument that splits the hall | It is about the bell, and not about the bell. |
+3 | The first birth | And, the same week, the first grave. |
+3 | Strangers at the gate at night | Twenty, one of them coughing. | postapoc
+3 | The rival copies them | Worse, cheaper and faster. | economy cozy
+3 | The machine that nearly kills them | The second version has a rope and a rule. | crafting
+3 | The tax collector | He has a list, a pencil and six guards. | kingdom
+4 | The store is empty, and the books say full | | mystery
+4 | The land's old owner comes back | With papers. With a point. |
+4 | The founder has to step down, or step up | |
+5 | A festival they made up | Next year it will be a tradition. | cozy
+5 | The first map with their name on it | Spelled wrong. | kingdom
+5 | Lights in every window | Somebody counts them from the hill. | cozy
+## foes
+The baron next door | He let them build it first. | kingdom
+The winter | |
+The company that owns the water | | cyberpunk postapoc
+The steward who was here before | He is right about almost everything. | kingdom cozy
+The council that wants a leader to blame | | postapoc
+Rats, rot and a slow leak | The enemies nobody writes ballads about. | survival cozy
+The investor | He believes in them. In exactly the way that hurts. | economy urban
+## climaxes
+The flood comes at night, and everyone comes too | | cozy kingdom
+Holding the gate with pitchforks and one good idea | | kingdom litrpg
+Opening day | One customer. Then the bell does not stop. | cozy economy
+They burn the bridge they were proudest of | | kingdom military
+The last sack is shared with the enemy's children | | survival postapoc
+The hero leaves for a week, and it still stands | It is the greatest victory of all. | kingdom base-building
+## hooks
+A road is being built towards them, from the other side | | kingdom
+The foundation goes deeper than the house | | dungeon mystery
+A second settlement asks to join | It is bigger than they are. | kingdom
+A message in the first bottle of their own wine | | cozy mystery

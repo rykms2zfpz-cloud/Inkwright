@@ -9,10 +9,29 @@ import SetupPeople from './SetupPeople.jsx';
 import SetupTemplate from './SetupTemplate.jsx';
 import SetupChanges from './SetupChanges.jsx';
 import StoryCards, { StorySoFar } from './StoryCards.jsx';
+import SetupCast from './SetupCast.jsx';
+import IdeaBoard, { SuggestBar } from './IdeaBoard.jsx';
+import { suggestStep } from '../suggest.js';
 import { LengthDetails, UniverseDetails } from './SetupScale.jsx';
-import { SLOT_OF, backLabel, chosen, deepOf, genreGroups, inGroup, setSlot, slotValue, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre, TEMPLATE_KINDS, acceptUpdates } from '../storySetup.js';
+import { SLOT_OF, shortList, backLabel, chosen, deepOf, genreGroups, inGroup, setSlot, slotValue, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre, TEMPLATE_KINDS, acceptUpdates } from '../storySetup.js';
 
 const QUICK = ['step.start', 'step.genre', 'step.review'], CARDS = [...QUICK, 'step.cards'];
+const guided = (/** @type {any} */ bp) => !bp.quick && bp.path !== 'cards';
+/** Pages the wizard has suggestions for. */
+const suggests = (/** @type {any} */ step) => step.decks.length > 0 || ['step.ladder', 'step.arcs', 'step.people', 'step.cast'].includes(step.id);
+
+/** Goes through every page that applies and fills it, asking the rules again after each: a System chosen on one page decides which pages follow. @param {any} bp @param {{ lib: any, byId: Map<string, any>, rnd: () => number, on: (title: string) => void }} o */
+async function fillAll(bp, { lib, byId, rnd, on }) {
+  let next = bp;
+  for (const step of lib.steps) {
+    const c = await call('blueprint.check', next, []);
+    if (['step.start', 'step.genre', 'step.cards', 'step.review'].includes(step.id) || !c.visibleSteps.includes(step.id) || next.unresolved.includes(step.id)) continue;
+    on(step.title);
+    next = preselect(next, step, c.scores, byId);
+    if (suggests(step)) next = suggestStep(next, step, { lib, byId, scores: c.scores, tags: c.facts.tags, rnd });
+  }
+  return next;
+}
 const typing = (/** @type {any} */ el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.isContentEditable);
 
 /**
@@ -30,6 +49,8 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
   const [focus, setFocus] = useState(/** @type {any} */ (null));
   const [base, setBase] = useState(/** @type {any} */ (null));   // editing: the setup in use
   const [group, setGroup] = useState('');   // the genre step shows one group of genres, or all
+  const [all, setAll] = useState('');       // the step whose cards are all shown, not only those that fit
+  const [filling, setFilling] = useState('');   // "Suggest the whole story": the page it is on
   const undo = useRef(history());
   const heading = useRef(/** @type {HTMLHeadingElement | null} */ (null));
   const save = useMemo(() => debounce((/** @type {any} */ b) => call(editing ? 'blueprint.editSave' : 'blueprint.save', b).catch(e => notify(e.message, 'error')), 400), [notify, editing]);
@@ -53,7 +74,9 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
       if (!live) return;
       setChk(c);
       const at = lib.steps.find((/** @type {any} */ s) => s.id === bp.step);
-      const next = at ? preselect(bp, at, c.scores, byId) : bp;
+      let next = at ? preselect(bp, at, c.scores, byId) : bp;
+      // the guided pages open with suggestions, once (ADR 122); a setup in use is only changed by the author
+      if (at && guided(bp) && !editing && !filling && suggests(at) && !bp.suggested?.includes(at.id) && !bp.unresolved.includes(at.id)) next = suggestStep(next, at, { lib, byId, scores: c.scores, tags: c.facts.tags, rnd: Math.random });
       if (next !== bp) { setBp(next); save(next); }
     }).catch(() => {});
     return () => { live = false; };
@@ -68,7 +91,7 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
   };
 
   const steps = lib?.steps || [];
-  const visible = (chk?.visibleSteps || steps.filter((/** @type {any} */ s) => !s.showIf).map((/** @type {any} */ s) => s.id)).filter((/** @type {string} */ id) => (bp?.path === 'cards' ? CARDS.includes(id) : !bp?.quick || QUICK.includes(id)));
+  const visible = (chk?.visibleSteps || steps.filter((/** @type {any} */ s) => !s.showIf).map((/** @type {any} */ s) => s.id)).filter((/** @type {string} */ id) => (bp?.path === 'cards' ? CARDS.includes(id) : bp?.quick ? QUICK.includes(id) : id !== 'step.cards'));
   const step = steps.find((/** @type {any} */ s) => s.id === bp?.step) || steps[0];
   const where = nav(visible, step?.id);
   const stepOf = (/** @type {string | null} */ id) => steps.find((/** @type {any} */ s) => s.id === id) || null;
@@ -101,6 +124,13 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
   };
   const cardKind = step.pick.find((/** @type {string} */ k) => k in SLOT_OF);
   const chosenItem = cardKind ? byId.get(chosen(bp, cardKind, step.id)) : null;
+  const cards = cardKind ? kind(cardKind) : [], fits = cardKind ? shortList(cards, scores[cardKind], [chosen(bp, cardKind, step.id)].filter(Boolean)) : [];
+  const decks = (lib.acts || []).flatMap((/** @type {any} */ a) => a.decks).filter((/** @type {any} */ d) => step.decks.includes(d.id)).sort((/** @type {any} */ a, /** @type {any} */ b) => step.decks.indexOf(a.id) - step.decks.indexOf(b.id));
+  const again = () => change(suggestStep(bp, step, { lib, byId, scores, tags, rnd: Math.random }, true));
+  const suggestAll = () => {
+    setFilling('…');
+    fillAll(bp, { lib, byId, rnd: Math.random, on: setFilling }).then(next => { change({ ...next, step: 'step.review' }); }).catch(e => notify(e.message, 'error')).finally(() => setFilling(''));
+  };
   const start = () => { save.flush(); onStart({ ...bp, deep: deepOf(bp, chk?.warnings || []) }); };
 
   const apply = (/** @type {string[]} */ approved) => {
@@ -116,7 +146,8 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
         <ol>
           {visible.map((/** @type {string} */ id, /** @type {number} */ i) => {
             const s = stepOf(id);
-            return <li key={id}><button className={`link${id === step.id ? ' on' : ''}`} aria-current={id === step.id ? 'step' : undefined} onClick={() => go(id)}>
+            const before = i ? stepOf(visible[i - 1])?.group : '';
+            return <li key={id}>{s?.group && s.group !== before && <span className="setup-group">{s.group}</span>}<button className={`link${id === step.id ? ' on' : ''}`} aria-current={id === step.id ? 'step' : undefined} onClick={() => go(id)}>
               <span aria-hidden="true">{i < where.index ? '✓' : `${i + 1}.`}</span> {s?.title}{bp.unresolved.includes(id) ? ' (open)' : ''}
             </button></li>;
           })}
@@ -134,7 +165,7 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
           <button onClick={() => change({ ...bp, quick: true, path: undefined, step: 'step.genre' })}>Quick start: genre and size only</button>
         </div>}
         {step.id === 'step.start' && <ul className="muted">
-          <li><b>Guided setup:</b> the System, the power ladder, arcs, universe and characters, then the story cards.</li>
+          <li><b>Guided setup:</b> page by page through the whole Story Bible: power, world, cast, arcs and style. Every page opens with suggestions that fit; keep, swap or change them. No AI needed.</li>
           <li><b>Genre and story cards:</b> pick a genre, then build your story by keeping cards you like. No AI needed.</li>
           <li><b>Quick start:</b> the brainstorm asks about everything else.</li>
         </ul>}
@@ -147,26 +178,34 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
               {genreGroups(kind('genre')).map(g => <option key={g.id} value={g.id}>{g.title} ({g.count})</option>)}
             </select>
           </label>
-          <SetupCards label="Genres, up to 3" items={inGroup(kind('genre'), group, genreIds)} scores={scores.genre} selected={genreIds} multi max={step.max || 3}
-            onToggle={it => change(toggleGenre(bp, it, step.max || 3, byId))} onFocusItem={setFocus} />
+          <SetupCards label="Genres, as many as you like" items={inGroup(kind('genre'), group, genreIds)} scores={scores.genre} selected={genreIds} multi
+            onToggle={it => change(toggleGenre(bp, it, byId))} onFocusItem={setFocus} />
           {genreIds.length > 0 && <p className="small">Main genre: <b>{byId.get(genreIds[0])?.name}</b>{genreIds.length > 1 ? `, with ${genreIds.slice(1).map((/** @type {string} */ g) => byId.get(g)?.name).join(' and ')}` : ''}.</p>}
           <h3>How big is this story?</h3>
           <SetupCards label="Story size" items={kind('length')} scores={scores.length} selected={[bp.length.tier].filter(Boolean)}
             onToggle={it => change(pick(bp, step.id, it))} onFocusItem={setFocus} />
+          {!bp.quick && bp.path !== 'cards' && !editing && genreIds.length > 0 && <div className="suggest-bar row wrap">
+            <span className="grow small">In a hurry? Let the wizard suggest the whole story from its libraries, then change whatever you like. What you decided already stays.</span>
+            <button disabled={!!filling} onClick={suggestAll}>{filling ? `Suggesting: ${filling}` : 'Suggest the whole story'}</button>
+          </div>}
         </>}
 
+        {suggests(step) && step.id !== 'step.arcs' && guided(bp) && <SuggestBar bp={bp} step={step} onAgain={again} onChange={change} />}
+
         {cardKind && step.id !== 'step.genre' && <>
-          <SetupCards label={step.title} items={kind(cardKind)} scores={scores[cardKind]} selected={[chosen(bp, cardKind, step.id)].filter(Boolean)}
+          <SetupCards label={step.title} items={all === step.id ? cards : fits} scores={scores[cardKind]} selected={[chosen(bp, cardKind, step.id)].filter(Boolean)}
             onToggle={it => change(pick(bp, step.id, it))} onFocusItem={setFocus} />
+          {fits.length < cards.length && <button className="link small" aria-expanded={all === step.id} onClick={() => setAll(all === step.id ? '' : step.id)}>{all === step.id ? 'Show only what fits best' : `Show all ${cards.length}`}</button>}
           {cardKind === 'system' && chosenItem && <>
             <h3>Customize {chosenItem.name}</h3>
             <SetupSlots slots={chosenItem.slots} bp={bp} value={k => slotValue(bp, step.id, k)} onChange={(k, v) => change(setSlot(bp, step.id, k, v))} />
           </>}
-          {cardKind === 'ladder' && <SetupLadder bp={bp} onChange={change} />}
+          {cardKind === 'ladder' && <SetupLadder bp={bp} lib={lib.parts.ladder} tags={tags} onChange={change} />}
           {cardKind === 'universe' && <UniverseDetails bp={bp} byId={byId} onChange={change} />}
           {TEMPLATE_KINDS.includes(cardKind) && chosenItem && <SetupTemplate key={chosenItem.id} bp={bp} kind={cardKind} step={step.id} item={chosenItem} byId={byId} notify={notify} onChange={change} onLibrary={reloadLibrary} />}
           {cardKind === 'length' && <LengthDetails bp={bp} byId={byId} warnings={chk?.warnings || []} onChange={change} />}
-          {step.id === 'step.arcs' && <><h3>Arcs, in story order</h3><SetupArcs bp={bp} byId={byId} arcs={kind('arc')} scores={scores.arc} onChange={change} /></>}
+          {step.id === 'step.arcs' && <><h3>Arcs, in story order</h3>{guided(bp) && <SuggestBar bp={bp} step={step} onAgain={again} onChange={change} />}
+            <SetupArcs ctx={ctx} bp={bp} byId={byId} arcs={kind('arc')} scores={scores.arc} families={lib.parts.families} tags={tags} onChange={change} /></>}
           <div className="row wrap">
             <button className="small" onClick={() => surprise(cardKind)}>Surprise me</button>
             <button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button>
@@ -178,12 +217,15 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
           <div className="row wrap"><button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button></div>
         </>}
 
+        {step.id === 'step.cast' && <SetupCast ctx={ctx} bp={bp} cast={lib.parts.cast} tags={tags} onChange={change} />}
+        {decks.length > 0 && step.id !== 'step.cards' && <IdeaBoard key={step.id} ctx={ctx} bp={bp} decks={decks} tags={tags} onChange={change} />}
+
         {!cardKind && step.slots.length > 0 && <>
           <SetupSlots slots={step.slots} bp={bp} value={k => slotValue(bp, step.id, k)} onChange={(k, v) => change(setSlot(bp, step.id, k, v))} />
           <div className="row wrap"><button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button></div>
         </>}
 
-        {!cardKind && !step.slots.length && !['step.start', 'step.genre', 'step.people', 'step.cards', 'step.review'].includes(step.id) && <div className="card inset">
+        {!cardKind && !step.slots.length && !decks.length && !['step.start', 'step.genre', 'step.people', 'step.cards', 'step.review'].includes(step.id) && <div className="card inset">
           <p>The choices for this step arrive in a later update. For now the planner will ask about it.</p>
           <button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button>
         </div>}

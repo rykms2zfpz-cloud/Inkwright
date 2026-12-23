@@ -1,0 +1,71 @@
+{
+ "id": "love",
+ "title": "How the love story goes",
+ "intro": "The shape of it, the obstacle, and the moments readers wait for.",
+ "more": true,
+ "decks": [
+  {
+   "id": "love-kind",
+   "question": "What kind of love story is it?",
+   "to": "relationships",
+   "max": 2,
+   "cards": [
+    "Enemies first | They start as enemies with good reasons, turns when one of them bandages the other in silence, and end unable to remember who gave in first. | romantasy",
+    "Friends who are the last to know | They start as best friends, turn on a night with one candle, and end exactly where everyone expected them. | cozy romance",
+    "A bargain | They start with a contract for one year, turn when both hope the other forgets the date, and end by tearing it up. | romantasy kingdom paranormal",
+    "The second chance | They start with a door slammed ten years ago, turn when the old letter turns up, and end slower and better than the first time. | cozy romance",
+    "A bond nobody asked for | They start tied together by magic, turn when it could be cut, and end by leaving it. | paranormal romantasy occult",
+    "Guard and guarded | They start with ten rules, turn when the ninth is broken, and end with only one rule left. | kingdom romantasy cyberpunk",
+    "Rivals at the same desk | They start by correcting each other, turn when one of them loses and the other minds, and end on one shared line of credit. | academy urban",
+    "Opposite sides | They start in two armies, turn in a cellar during the shelling, and end where neither flag hangs. | military epic romantasy",
+    "The slow one | They start with a nod every morning, turn after a hundred chapters over a mended coat, and end with a whole village breathing out. | cozy cultivation",
+    "Three hearts, one house | They start as a pair and a stranger, turn when the stranger is missed, and end with a bigger table. | romance",
+    "A human and something older | They start with a warning, turn when the old one is the one who is afraid, and end with fewer years for one and more life for both. | paranormal",
+    "Married already | They start as strangers after ten years of marriage, turn on a journey that goes wrong, and end by introducing themselves again. | cozy epic"
+   ]
+  },
+  {
+   "id": "love-wall",
+   "question": "What keeps them apart?",
+   "to": "plan.turns",
+   "max": 2,
+   "cards": [
+    "A lie at the very beginning | It was small, and it has grown a house. | romance",
+    "Duty | One of them belongs to a country. | kingdom romantasy",
+    "They want different lives, and both are right | | cozy urban",
+    "One of them will not grow old | | paranormal cultivation",
+    "A rule of the order | | academy sect military",
+    "An honest, kind other person | | romance",
+    "Somebody died of it last time | | grimdark paranormal",
+    "They have never said it, and each is sure the other knows | | cozy",
+    "A prophecy about the first kiss | | occult romantasy",
+    "Pride, twice | | academy romantasy",
+    "A border | | epic space",
+    "Money | | urban cozy",
+    "The job: they are supposed to hand the other one over | | noir cyberpunk space"
+   ]
+  },
+  {
+   "id": "love-scenes",
+   "question": "Which moments must be in it?",
+   "to": "threads",
+   "max": 4,
+   "cards": [
+    "Only one bed | It is mentioned early that the inn is small; the scene comes when they are still angry. | romance romantasy",
+    "The coat | A borrowed coat goes back and forth, and at the end nobody knows whose it is. | cozy romance",
+    "The dance where they talk about nothing | A step is learned in chapter five and used in the hall. | romantasy kingdom",
+    "Looking after the other one's wound | The kit is packed at the start, \"for emergencies\". | military romantasy",
+    "The almost | They are interrupted three times, and the fourth time they lock the door. | romance",
+    "A gift that proves they listened | It is mentioned once, in passing, in the first chapters. | cozy",
+    "Saying the name for the first time | Until then it is a title, a nickname or nothing. | kingdom cultivation",
+    "The fight that is really about fear | It starts with a small remark three chapters earlier. | romance",
+    "A letter that is read too late | It is posted in the first half, and falls behind a drawer. | romance epic",
+    "The rescue that goes the other way round | Someone promised to do the rescuing. | romantasy epic",
+    "Laughing in the wrong place | A church, a throne room, a funeral. | cozy",
+    "The question whether to stay | A packed bag has stood by the door since the beginning. | urban cozy",
+    "Meeting the family | Warned about it for ten chapters; it is worse, and lovely. | cozy paranormal",
+    "A quiet morning | The first one without a crisis. It is the whole reward. | cozy grimdark"
+   ]
+  }
+ ]
+}

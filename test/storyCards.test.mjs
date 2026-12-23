@@ -18,10 +18,11 @@ const acts = S.load(), decks = acts.flatMap(a => a.decks);
 const lib = blueprint.defaultLib();
 const keep = (bp, id, ...n) => n.reduce((b, i) => toggleCard(b, decks.find(d => d.id === id), decks.find(d => d.id === id).cards[i]), bp);
 
-test('the decks: six acts, plenty of cards for every question, nothing sexual, no banned names', () => {
-  assert.deepEqual(acts.map(a => a.id), ['promise', 'hero', 'world', 'against', 'road', 'voice']);
-  for (const d of decks) assert.ok(d.cards.length >= 10, `${d.id} has only ${d.cards.length} cards`);
-  assert.ok(decks.reduce((n, d) => n + d.cards.length, 0) > 700);
+test('the decks: six acts for the card path, the others for the guided pages; plenty of cards for every question, nothing sexual, no banned names', () => {
+  assert.deepEqual(acts.filter(a => !a.more).map(a => a.id), ['promise', 'hero', 'world', 'against', 'road', 'voice']);
+  assert.equal(acts.length, 16);
+  for (const d of decks) assert.ok(d.cards.length >= 7, `${d.id} has only ${d.cards.length} cards`);
+  assert.ok(decks.reduce((n, d) => n + d.cards.length, 0) > 1400);
   const text = decks.filter(d => d.id !== 'limits').flatMap(d => d.cards).map(c => `${c.title} ${c.text}`).join('\n');
   assert.equal(minorGate.isSexual(text), false);
   for (const n of knowledge.bannedNames) assert.ok(!new RegExp(`\\b${n}\\b`, 'i').test(text), n);
@@ -29,8 +30,8 @@ test('the decks: six acts, plenty of cards for every question, nothing sexual, n
 
 test('a broken deck is refused with every problem named', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-cards-'));
-  fs.writeFileSync(path.join(dir, 'a.json'), JSON.stringify({ id: 'a', title: 'A', intro: '', decks: [{ id: 'x', question: '?', to: 'no.where', cards: ['Only a title', 'Twice | a', 'Twice | b'] }] }));
-  assert.throws(() => S.load(dir), /3 problem.*no "no.where".*needs a title and a text.*there twice/s);
+  fs.writeFileSync(path.join(dir, 'a.json'), JSON.stringify({ id: 'a', title: 'A', intro: '', decks: [{ id: 'x', question: '?', to: 'no.where', cards: [' | only a text', 'Twice | a', 'Twice | b'] }] }));
+  assert.throws(() => S.load(dir), /3 problem.*no "no.where".*needs a title.*there twice/s);
 });
 
 test('kept cards become plan fields, people, entries and a premise', () => {
@@ -95,15 +96,15 @@ test('dealing: the same hand until the author asks for a new one; genres come fi
   assert.ok(early > late * 1.5, `${early} early, ${late} late`);
 });
 
-test('keeping: one answer swaps, a full question stays, a second click takes the card out', () => {
+test('keeping: one answer swaps, the others take as many as the author likes, a second click takes the card out', () => {
   const one = decks.find(d => d.id === 'hero-arc'), three = decks.find(d => d.id === 'feel');
   let bp = toggleCard(toggleCard({ cards: [] }, one, one.cards[0]), one, one.cards[1]);
   assert.deepEqual(keptOf(bp, 'hero-arc').map(c => c.title), [one.cards[1].title]);
   bp = { cards: [] };
   for (let i = 0; i < 5; i++) bp = toggleCard(bp, three, three.cards[i]);
-  assert.equal(keptOf(bp, 'feel').length, 3);
+  assert.equal(keptOf(bp, 'feel').length, 5);
   bp = toggleCard(bp, three, three.cards[0]);
-  assert.equal(keptOf(bp, 'feel').length, 2);
+  assert.equal(keptOf(bp, 'feel').length, 4);
 });
 
 test('more cards from an AI: it sees the story so far, and repeats and empty answers are dropped', async () => {

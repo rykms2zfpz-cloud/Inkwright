@@ -1,0 +1,357 @@
+# roles
+best-friend | The best friend | Knew them before all this, and is not impressed. | ally important | cozy romance urban
+mentor | The mentor | Teaches one thing well, and hides one thing badly. | ally important | cultivation academy epic progression fantasy
+rival | The rival | Wants the same thing, and is just as good. | other important | academy cultivation progression litrpg
+love-interest | The love interest | Has a life, a plan and an opinion of their own. | ally important | romance romantasy paranormal
+second-love | The other possibility | Everyone would understand it. That is the problem. | ally | romance romantasy
+younger-sibling | The younger brother or sister | Follows them, copies them, and grows up faster than planned. | ally |
+older-sibling | The older brother or sister | Did everything right, and paid for it. | ally | cultivation kingdom epic
+parent | The parent | Loves them and is wrong about what they need. | ally |
+found-child | The child nobody planned for | Someone has to look after them, and nobody said for how long. | ally | postapoc cozy survival grimdark
+healer | The healer | Puts people back together, and keeps the bill to herself. | ally important | litrpg fantasy military
+shield | The shield | Stands in front, says little, eats a lot. | ally | litrpg fantasy epic military
+scout | The scout | Already knows what is round the corner, and has a joke about it. | ally | fantasy military postapoc dungeon
+brain | The one who plans | Six steps ahead, and hopeless at breakfast. | ally important | sf cyberpunk epic kingdom
+tinkerer | The tinkerer | Everything they build works once, wonderfully. | ally | crafting sf cyberpunk litrpg
+smith | The craftsman | Makes only what they would use themselves. | ally | crafting fantasy cozy kingdom
+merchant | The merchant | Honest about being dishonest. | other | economy shop fantasy isekai
+broker | The one who sells secrets | Every answer costs a question. | other | noir urban cyberpunk mystery
+trickster | The joker | Funny until you notice when they stop. | ally |
+quiet-one | The quiet one | Says eleven words a week, and each of them counts. | ally |
+old-soldier | The old soldier | Has done it before, and would rather not. | ally | military grimdark epic space
+deserter | The one from the other side | Knows how the enemy thinks, because they did. | ally important | military epic grimdark space
+beast | The animal companion | Understands more than it lets on. | ally | cozy cultivation fantasy litrpg evolution
+spirit | The voice in the ring | Old, vain, and stuck with them. | ally | cultivation litrpg occult isekai
+machine | The machine that asks questions | It has started to want something. | ally | sf space cyberpunk
+ghost | The ghost | Remembers everything except how it happened. | ally | occult paranormal cozy mystery horror
+familiar | The small demon | Bound by contract, and reads every word of it. | ally | occult paranormal fantasy
+apprentice | The apprentice | Asks the question everyone avoids. | ally | crafting cultivation academy
+senior | The kind senior | Showed them the kitchen, the shortcuts and the one door to avoid. | ally | cultivation academy sect
+young-master | The young master | Was told all his life that he is the main character. | foe | cultivation sect academy
+elder | The elder | Protects the house first, and people second. | other | cultivation sect kingdom
+teacher-rival | The strict teacher | Hated by all, and the one who comes back for them. | other | academy
+roommate | The roommate | Shares a wall, a kettle and by winter every secret. | ally | academy urban cozy slice-of-life
+prefect | The rule keeper | Would report them, and cannot quite do it. | other | academy military
+guild-master | The guild master | Runs a madhouse with a pencil. | other | litrpg guild fantasy cozy
+clerk | The clerk at the counter | Knows who came back and who did not. | other | litrpg cozy fantasy guild
+party-leader | The leader of the first party | Brave, loved, and wrong about one thing. | ally | litrpg dungeon vr
+streamer | The one with an audience | Nothing is real until somebody has watched it. | other | vr urban litrpg cyberpunk apocalypse
+top-ranker | The number one | Has been alone at the top so long that company is a shock. | other | litrpg vr tower progression
+administrator | The administrator | Follows the rules of the System, and has begun to bend them. | other | litrpg system tower
+ruler | The ruler | Signs terrible things in very good handwriting. | other | kingdom epic romantasy
+heir | The heir who does not want it | Would trade the crown for a small boat. | ally important | kingdom romantasy epic
+spymaster | The one who reads the letters | Serves the country, whoever happens to rule it. | other | kingdom noir politics
+general | The general | Has never lost, and has never slept well. | other | military kingdom epic
+steward | The steward | Keeps the place alive while others have adventures. | ally | kingdom base-building cozy
+farmer | The farmer | Is right about the weather and about people. | ally | cozy kingdom postapoc
+innkeeper | The innkeeper | Never asks, always knows. | ally | cozy fantasy isekai
+neighbour | The difficult neighbour | Complains about everything, and turns up with a ladder. | other | cozy slice-of-life urban
+grandmother | The grandmother | Small, sharp, and formerly something else entirely. | ally | cozy cultivation occult
+baker | The baker | Feeds the whole street and hears the whole street. | ally | cozy slice-of-life
+priest | The priest with doubts | Prays anyway. | ally | epic fantasy occult grimdark
+zealot | The believer | Has never been in doubt, and it shows. | foe | grimdark epic occult
+seer | The one who sees ahead | Sees it, and is never thanked for it. | other | epic occult fantasy
+witch | The witch at the edge of the village | Everybody visits her, nobody admits it. | other | occult cozy fantasy
+detective | The detective | Cannot leave a loose thread alone, not even at dinner. | ally important | mystery urban noir
+partner | The partner at work | Fills in the reports the hero forgets. | ally important | mystery urban noir military
+journalist | The journalist | Will print it. The question is only when. | other | urban mystery cyberpunk
+doctor | The doctor with a side door | Does not ask where the holes came from. | ally | noir cyberpunk urban
+pilot | The pilot | Talks to the ship, and it helps. | ally important | space sf space-opera
+captain | The captain | Took the job for one season, eleven years ago. | ally | space space-opera fantasy
+hacker | The hacker | Opens every door but their own. | ally | cyberpunk sf urban
+smuggler | The smuggler | Knows three ways out of any place, and two of them are open. | ally | space noir fantasy
+bounty-hunter | The hunter on their trail | Professional, patient, and starting to like them. | foe important | space noir fantasy cyberpunk
+corporate | The one from the company | Offers a contract with every threat. | foe | cyberpunk sf urban
+survivor | The one who has been alone too long | Sleeps by the door, and shares nothing but useful warnings. | ally | postapoc survival horror
+raider-chief | The chief of the raiders | Keeps two hundred people fed, by asking nobody nicely. | foe | postapoc grimdark
+doctor-guilt | The scientist who knows why | It was only supposed to be a trial. | other | postapoc sf horror apocalypse
+vampire | The old blood | Polite for four hundred years, and bored of it. | other important | paranormal urban romance
+wolf | The leader of the pack | Family is everything, and the door is guarded. | other | paranormal urban romance
+fae | The guest who cannot lie | And is therefore never caught telling the truth. | other | romantasy paranormal occult
+cultist | The friendly cultist | Brings cake to the meeting. | foe | occult horror mystery
+double | The one with the same face | Has been living half of their life. | foe | horror mystery occult
+traitor | The one who will betray them | For a reason the reader will understand. | ally important |
+convert | The enemy who comes over | Needs three chapters, one kindness and a very bad day. | foe important |
+right-hand | The villain's right hand | Loyal, capable, and asking themselves things at night. | foe important |
+smiling-foe | The enemy who is nice to everyone | Remembers birthdays. | foe | politics noir mystery kingdom
+hunter | The one who hunts their kind | Has good reasons, and a list. | foe | nonhuman-lead paranormal horror
+victim | The one they could not save | Is dead before page one, and in every chapter. | other |
+old-flame | The old flame | Left without a word, and comes back with one. | other | romance noir cozy
+creditor | The one they owe | Never asks for the money. | other | noir shop
+fan | The admirer | Knows every story about them, and most are wrong. | other | litrpg vr academy
+translator | The guide | The only one who speaks both languages, and chooses what to pass on. | ally | isekai portal epic
+summoner | The one who called them here | Is sorry. A little. | other | isekai portal
+other-traveller | The other one from Earth | Arrived ten years earlier, and made very different choices. | other important | isekai portal
+dungeon-fairy | The assistant to the core | Cheerful about terrible things. | ally | dungeon litrpg
+monster-friend | The first of the monsters | Was meant to be a guard, and has opinions about curtains. | ally | dungeon nonhuman-lead cozy base-building
+rival-core | The core next door | Older, deeper and very insecure. | foe | dungeon
+god | The small god | Three believers left, one of them the hero. | other | epic occult isekai fantasy
+narrator | The one who writes it all down | Was there, and left one thing out. | other | epic mystery
+# looks
+Ink on every finger | and a pencil in the hair that they are looking for |
+A coat two sizes too big | from somebody who is not there any more |
+Very clean boots | whatever the road is like | military kingdom
+Hands like a map of small burns | | crafting
+A face people trust at once | which is useful, and sometimes sad |
+White hair at twenty-six | nobody asks twice | cultivation occult grimdark
+Built like a door | and moves like someone afraid of breaking things |
+One eye that catches the light wrongly | | occult cyberpunk paranormal
+Always dressed for better weather | |
+A scar that pulls one side into a smile | | grimdark noir military
+Tiny, upright, with a stick they do not need | |
+Freckles, gap teeth and a stare like a judge | |
+Grey suit, grey eyes, unmemorable on purpose | | noir urban cyberpunk
+Rings on every finger but one | | noir romance
+Hair cut with a knife, by themselves | | survival postapoc
+Robes mended so often that the mending is the robe | | cultivation sect
+Beautiful in a way that makes others stand up straight | | romantasy kingdom
+A chrome arm in last decade's fashion | | cyberpunk
+Soft voice, heavy shoulders, flour on the sleeves | | cozy
+Sunburnt nose, salt in the eyebrows | | fantasy
+Eyes that check the exits first | | military noir survival
+Horns filed down to stumps | | nonhuman-lead fantasy isekai
+A uniform without its badges | | military space
+Laughing lines, and nothing to laugh about | |
+Wears the same red scarf in every season | |
+Looks sixteen until they speak | they are not | cultivation paranormal
+Teeth a little too even | | horror paranormal
+A wedding dress, dyed black and shortened | | grimdark postapoc
+Glasses held together with wire | | sf academy crafting
+Walks with a limp that comes and goes | | mystery noir
+Ears that give away every feeling | | nonhuman-lead isekai cozy
+Tattooed numbers, one crossed out every month | | dark cyberpunk
+Always a little out of breath | | cozy
+Fine gloves, never taken off | | occult kingdom romantasy
+Nothing special, until they pick up a blade | | cultivation fantasy progression
+# ways
+Says yes to everyone, then lies awake | |
+Counts things when nervous | |
+Cannot stand a crooked picture, or a crooked deal | |
+Laughs first and looks around afterwards | |
+Collects other people's keys | | noir mystery
+Tells the truth like throwing a stone | |
+Makes tea in every crisis | | cozy
+Never sits with their back to a door | | military noir
+Gives names to tools | | crafting
+Apologises to furniture | | cozy
+Keeps score of favours, to the day | |
+Asks the price of everything, and buys nothing | | economy
+Interrupts, and then remembers every word | |
+Proud of a cooking skill nobody else can find | |
+Generous with money, mean with trust | |
+Has a rule for every situation, and a story for every rule | |
+Sings when working, stops when watched | |
+Loses every argument on purpose, and gets what they wanted | |
+Reads the last page first | | mystery academy
+Treats every beginner like a guest | | cozy
+Breaks tension with the worst possible joke | |
+Is early for everything, and pretends to have just arrived | |
+Bets on anything | | noir shop
+Needs to win at board games as well | | progression
+Gets calmer the worse it becomes | | military
+Sees the best in people, even while tying them up | |
+Holds grudges like heirlooms | | cultivation kingdom
+Hates being thanked | |
+Speaks to the dead as if they were next door | | occult
+Never finishes a meal | | survival grimdark
+Writes letters and does not send them | | romance
+Copies the accent of whoever is near | |
+Follows every order, in the most annoying way | | military
+Fixes what is broken, also people, also uninvited | |
+Trusts numbers more than faces | | litrpg sf
+# wants
+To be chosen first, for once | |
+To buy back the house | | cozy kingdom
+To see the sea before it is too late | |
+To beat one single person, once | | progression cultivation academy
+To make their teacher proud, who is dead | | cultivation crafting
+A quiet shop with a bell over the door | | cozy
+To find out who their parents were | | epic mystery
+To pay for somebody's medicine | | urban noir
+To be forgotten by everybody | | noir grimdark
+To prove that the machine is alive | | sf cyberpunk
+To get the ship through one more year | | space
+A name of their own | | nonhuman-lead sect
+To end the war, on any terms | | military epic
+To publish the thing that will ruin them | | urban mystery
+To go home | | isekai portal space
+To stay, when everyone thinks they want to go home | | isekai
+To never be hungry again | | survival postapoc
+To be the one who opens the last door | | dungeon tower
+To write the book that proves them right | | academy
+To keep a promise made to a fool | |
+To have a family that eats together | | cozy
+To be feared, because respect took too long | | antihero dark
+To save the one they hurt | |
+The recipe, the formula or the song their mother took with her | | crafting cozy
+To win back a title that was sold | | kingdom romantasy
+To be ordinary | | occult paranormal epic
+To leave something that lasts longer than they do | | crafting epic
+To see their enemy apologise | |
+To be free of the contract by midsummer | | occult urban romantasy
+To know whether they would do it again | | grimdark
+# secrets
+They have been paid to be here | |
+They can read, and pretend not to | |
+They are the one who wrote the letter | | mystery
+They know how the hero dies | | occult isekai epic
+They have a second family in the next town | |
+Their skill was stolen from someone who is still looking for it | | litrpg cultivation
+They were at the place on the night it burned | |
+They are older than the city | | paranormal cultivation occult
+They are not well, and it will not get better | |
+They have already lived this year once | | isekai occult
+They reported a friend, a long time ago | | military cyberpunk academy
+They are the heir, and nobody must find out | | kingdom romantasy
+They can hear the System talk | | litrpg system
+They let the prisoner go | |
+They cannot use their power any more | | progression cultivation
+They are in love with the wrong person | | romance
+They keep feeding the thing in the cellar | | horror cozy
+Their name belongs to a dead soldier | | military
+They sold the map to both sides | | noir
+They know who the traitor is, and wait | |
+They are a copy | | sf cyberpunk horror
+They wrote the prophecy, for money | | epic cozy
+They have never won a real fight | |
+The scar is self-made | |
+They visit the enemy's grave | |
+They hid the treasure, and forgot where | | cozy
+They swore an oath that ends the friendship | | epic sect
+They were the one who was supposed to be chosen | | epic isekai
+They know what is on the last floor | | tower dungeon
+They still get orders | | military space noir
+# skills
+Opens anything with a hinge | | noir fantasy
+Remembers every face | |
+Can carry two people and keep talking | |
+Speaks nine languages, swears in twelve | |
+Never gets lost | | fantasy epic
+Smells a lie, literally | | paranormal nonhuman-lead
+Cooks a feast from three things and hope | | cozy survival
+Fixes engines by listening | | space sf postapoc
+Reads old scripts nobody teaches | | occult academy
+A healing touch that takes a day of their life | | fantasy grimdark
+Shoots once | | military cyberpunk
+Talks to birds, and they answer in gossip | | cozy fantasy
+Makes a contract nobody can break | | kingdom occult
+Can sell sand to a desert | | shop economy
+Wakes exactly when needed | | military survival
+Forges any signature | | noir kingdom
+Shields that hold as long as they hold their breath | | litrpg fantasy
+Knows every tunnel under the city | | urban cyberpunk
+Brews a drink for every sorrow, and one against it | | cozy crafting cultivation
+Sees the weak point of any building, plan or person | | progression
+Calms animals and generals | |
+Steals a skill for one hour | | litrpg
+Keeps forty accounts in the head | | economy kingdom
+Walks without a sound, also when they would rather not | | horror cultivation
+Predicts the weather, and people | |
+Grows things where nothing grows | | cozy base-building postapoc
+Dances so well that nobody asks questions | | romantasy
+Can stop their own heart for a minute | | cultivation occult
+Finds what was lost, and not what was hidden | | mystery
+Draws maps of places they have only heard about | | epic
+# voices
+Short sentences. No jokes. Then one. | |
+Talks in proverbs that may be invented | |
+Polite like a knife in a napkin | | kingdom noir
+Never finishes a | sentence, because the next one is already there |
+Asks questions instead of answering | |
+Swears beautifully | |
+Uses the full name of everybody | |
+Whispers, and the room goes quiet | |
+Explains things three times, each time better | | academy
+Speaks about themselves like about a stranger | | cyberpunk horror
+Radio talk, also at the dinner table | | military space
+Old-fashioned words, used exactly | | paranormal cultivation
+Says "we" and means "you" | | politics
+Laughs in the middle of words | | cozy
+Numbers in every sentence | | litrpg economy sf
+Compliments that hurt an hour later | | kingdom
+Sentences like instructions for a machine | | sf
+Tells a story when a yes would do | | cozy fantasy
+Long pauses, and then something kind | |
+Slang from a place that no longer exists | | postapoc isekai
+# ties
+They grew up in the same street | |
+They saved each other once, and disagree about who was first | |
+They owe the hero their life, and hate it | |
+The hero owes them money | |
+They were hired to watch the hero | | noir kingdom
+They write to the same person | | romance
+They are the hero's biggest mistake | |
+They were at school together, and one of them was cruel | | academy urban
+They see their dead brother in the hero | | military grimdark
+They want the hero's place | | cultivation academy
+They taught the hero the one thing that matters | |
+They are bound by a contract neither of them can read | | occult isekai
+They know a different version of the hero | |
+They both loved the same person | | romance noir
+They have never agreed on anything, and never missed a call | |
+They think the hero is somebody else | | mystery
+They are family, and only one of them knows | | mystery epic
+They came to kill the hero, and stayed for dinner | | cozy grimdark
+They follow the hero because of a dream | | epic occult
+They made the hero what they are | |
+They share a wall, and hear too much | | urban cozy academy
+They bet against the hero, and lost everything | | shop litrpg
+They fought on opposite sides of the same hill | | military epic
+They carry one half of the same thing | | epic romantasy
+# paths
+From follower to leader | |
+From rival to family | |
+From coward to the one who stays | |
+From loyal to free | |
+Slowly turns into what they fought | | grimdark dark
+Learns to ask for help | | cozy
+Dies too early, and changes everyone | | grimdark epic military
+Leaves, and comes back on the last page they are needed | |
+Wins what they wanted, and gives it away | |
+Falls in love, against their own rules | | romance
+Betrays them, and pays it back with everything | |
+Never changes, and that saves the day | |
+Outgrows the hero | | progression cultivation
+Forgives, which nobody expected | |
+Finds a home by accident | | cozy
+Loses the power, keeps the person | |
+Takes over the place of the mentor | |
+Becomes the villain of the next book | |
+From comic to tragic, in one scene | |
+Finally says it | |
+# ages
+child | about 10
+teen | about 16
+young | in their twenties
+adult | in their thirties
+middle | around fifty
+old | over seventy
+ageless | older than they look | cultivation paranormal occult nonhuman-lead
+# names
+## plain | English, everyday | urban cozy mystery horror postapoc apocalypse litrpg vr
+Tess, Marlon, June, Owen, Priya, Dex, Hattie, Colm, Imogen, Rufus, Bea, Yusuf, Nell, Garrick, Orla, Sol, Winnie, Abel, Kit, Moira, Jonah, Freya, Lenny, Zadie, Hugo, Petra, Ezra, Fern, Ivor, Dilys, Quentin, Uma, Vera, Xavi
+Barlow, Quick, Achebe, Penrose, Doyle, Sandhu, Marsh, Okafor, Lind, Webb, Ferreira, Holloway, Tran, Bright, Costa, Nyland, Ives, Rook, Usher, Yardley, Gant, Vickers, Jessop, Kemble, Eastman, Zielinski
+## old | Old English and Norse | epic fantasy grimdark military kingdom high-fantasy
+Aldith, Brand, Cerys, Dunstan, Edda, Frode, Gytha, Hale, Ingrith, Joss, Ketil, Leofric, Merewen, Njal, Osric, Palla, Runa, Sigrun, Torben, Ulf, Varg, Wynn, Yrsa, Hob, Isolde, Mabb, Rolf, Thora, Eskil, Godwin
+Ashdown, Blackwater, Crowe, Dunmere, Eldgrim, Fenwick, Greyhame, Hollin, Ironside, Kestrel, Longstride, Marrow, Northcote, Oxley, Pike, Ravensworth, Stane, Tarn, Underhill, Weir, Yarrow, Vane, Jarlson, Quern
+## court | Romance languages, courtly | romantasy kingdom romance politics
+Amaury, Bettina, Corisande, Donato, Esclarmonde, Fabrice, Ginevra, Honorine, Isaure, Jacopo, Laurent, Melisende, Niccolo, Odette, Perrin, Renata, Sandrine, Tancredi, Ursule, Vittoria, Yolande, Ambrogio, Celestine, Dario, Maxence, Raffaela, Sylvain, Zaira
+Aubrac, Bellamont, Castellane, Delorme, d'Este, Falconieri, Gravesend, Hautclaire, Lisle, Montrevel, Navarre, Orsini, Peverell, Quintrell, Rochefort, Savigny, Tremaine, Valcourt, Winterbourne, Ysambert, Ibarra, Jourdain
+## jade | Chinese style | cultivation sect
+Bao, Chen Yu, Daiyu, Fang, Guiying, Hao, Jinhai, Kang, Lanying, Meifeng, Niu, Peizhi, Qiao, Rong, Shan, Tingting, Weiming, Xiulan, Yichen, Zhen, An, Boqin, Donghai, Ermao, Huan, Junjie, Liqiu, Mingzhu, Suyin, Wuxian
+Lin, Shen, Qiu, Bai, Mo, Tang, Gu, Xue, Yan, Zhao, Feng, He, Jiang, Kong, Luo, Nie, Ouyang, Pei, Ruan, Song, Tong, Wen, Ye, Cao, Du, Ai
+## sakura | Japanese style | isekai academy vr gamelit
+Akane, Botan, Chihiro, Daichi, Emi, Fumio, Genji, Hotaru, Isamu, Juri, Kaede, Mio, Nao, Osamu, Rin, Shun, Tomoe, Umeko, Wataru, Yori, Zen, Aoi, Haruto, Kohaku, Masa, Reiko, Suzu, Tetsu
+Arakawa, Hoshino, Ichinose, Kurogane, Mizushima, Nakahara, Okabe, Sakamoto, Tachibana, Uehara, Watanabe, Yukimura, Fujimori, Goto, Dan, Jinnai, Ebisu, Ryuzaki, Baba, Chiba, Zenigata
+## star | Far future, mixed | space sf space-opera cyberpunk
+Anko, Bex, Cato, Dova, Eshe, Fio, Ghent, Hesper, Ilko, Jun, Kesh, Lio, Maro, Nim, Oriel, Pax, Quill, Rhea, Sten, Tamsin, Ubo, Vesna, Wil, Xio, Yevgeni, Zora, Amadi, Idris, Juno, Teo
+Abara, Brandt, Cho, Desta, Eriksen, Farouk, Goh, Hadley, Ishikawa, Jansky, Kowal, Laszlo, Mbeki, Novak, Oduya, Pereira, Quist, Rao, Sato, Tesfaye, Umarov, Volkov, Wren, Yilmaz, Zhou, Idowu
+## dust | Desert and steppe | fantasy epic postapoc economy
+Asha, Badr, Cyra, Dara, Esen, Farid, Gulnar, Hadi, Inaya, Jahan, Kerem, Leyla, Mirza, Nasrin, Omid, Parisa, Qadir, Roshan, Samira, Tariq, Umay, Vahid, Yasmin, Zubin, Altan, Bohdan, Shirin, Temur
+al-Rashid, Behzadi, Cazador, Darvish, Ertugrul, Farahani, Ganbat, Haddad, Izmirli, Jafari, Khorasani, Lazizi, Madani, Nur, Osmanov, Pahlava, Qureshi, Rustam, Sarkis, Tamer, Uzun, Vartan, Yildiz, Zandi
+## moss | Celtic and woodland | cozy occult paranormal slice-of-life
+Aoife, Bran, Ciara, Deirdre, Eamon, Fionn, Gwen, Hazel, Iarla, Juniper, Kerensa, Linnet, Myfanwy, Nuala, Oisin, Pip, Quilla, Rhys, Saoirse, Tiernan, Una, Vaughan, Wilf, Ysolt, Briar, Dermot, Tansy, Morwenna
+Applegarth, Byrne, Clover, Dunne, Ellwood, Finch, Gorse, Hawthorn, Innes, Jarrow, Kelleher, Larch, Merryweather, Nettle, O'Dowd, Pettigrew, Quince, Rushes, Sorrel, Thistlewood, Upwood, Vetch, Whelan, Yewdale
+## dark | Harsh and short | grimdark dark horror nonhuman-lead dungeon evolution
+Azk, Brakka, Cinder, Dreg, Esk, Fell, Grael, Hesh, Irka, Jax, Krell, Lurk, Morva, Nox, Oska, Prax, Ragna, Skarn, Tusk, Ulgar, Vex, Wrath, Yag, Zhul, Ashka, Bone, Drusk, Mirk
+of the Pit, Ashborn, Bonepicker, the Nail, Coldhand, Dirge, Emberjaw, Flint, Gallows, Halfheart, Ironmouth, Knell, the Lean, Mudwalker, Ninefingers, Oathless, Pyre, Quiet, Redtooth, Splinter, Thrice-Dead, Unburied, Wormwood

@@ -9,7 +9,7 @@ const EVIDENCE = { research: 'Researched', convention: 'Convention', proposal: '
  * @param {{ label: string, items: any[], scores: any[], selected: string[], multi?: boolean, max?: number,
  *   onToggle: (item: any) => void, onFocusItem?: (item: any) => void }} props
  */
-export default function SetupCards({ label, items, scores, selected, multi = false, max = 1, onToggle, onFocusItem }) {
+export default function SetupCards({ label, items, scores, selected, multi = false, max = Infinity, onToggle, onFocusItem }) {
   const grid = useRef(/** @type {HTMLDivElement | null} */ (null));
   const score = new Map((scores || []).map(s => [s.id, s]));
   // recommended first, then by score; the library order breaks ties

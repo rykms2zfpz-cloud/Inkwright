@@ -1,0 +1,412 @@
+# case | Mysteries and conspiracies | arc.case arc.conspiracy arc.midpoint-revelation arc.meta-reveal arc.precursor-secret arc.uncanny-event arc.escalating-cost
+## places
+The house where every clock is seven minutes slow | | mystery occult horror
+The record office | The missing page left its number behind. | urban mystery
+The old quarter during the festival of masks | | urban fantasy
+The research station that reports every day at nine | It has been empty since March. | sf horror space
+The village where nobody will say the name | They all look at the church when asked. | horror mystery
+The night market under the bridge | Everything is for sale except the answer. | urban occult cyberpunk
+The ruin older than people | It has a stair, and the steps are the right height. | space epic
+The archive behind the archive | | academy cultivation occult
+A block of flats with thirteen doors and twelve families | | urban horror
+## questions
+Who gains from everyone believing the simple version? | |
+What did the victim know? | It was something small. | mystery
+Why does the evidence always point at someone the hero likes? | |
+Can this be told at all? | The last three who knew it are very quiet now. | horror occult
+How much of themselves will they pay for the next answer? | | occult dark
+Is the case about them? | | mystery
+## events
+1 | The body in the wrong place | It was moved, by someone who was sorry. | mystery
+1 | A client who lies about one thing | They find out which on the last page. | noir urban
+1 | Something small that cannot be | The shadow has one hand too many. | horror occult
+1 | A list with their own name on it | Third from the bottom. |
+2 | Asking the neighbours | All of them agree. Word for word. | mystery
+2 | A night with the files | Coffee, dust and one date too often. |
+2 | The witness no one believed | She kept the ticket. |
+2 | A favour from a bad friend | It will cost something in chapter thirty. | noir
+2 | Following the money | It goes in a circle, and passes their own door. | cyberpunk noir
+2 | A small ritual to ask a large question | The answer comes by post. | occult
+3 | A second victim, while the suspect is with them | | mystery
+3 | The break-in | They find what they came for, and who else came for it. |
+3 | A false solution that fits perfectly | For one chapter, everyone is relieved. |
+3 | They are followed, badly | On purpose. | noir
+3 | The interview with the one they are hunting | He is charming, and tells the truth twice. |
+3 | Something is taken from them for asking | A taste, a name, a Tuesday. | occult horror
+3 | The old partner's notes | The handwriting changes in the middle of a line. | horror
+3 | The door in the archive | | mystery academy
+4 | It was one of us | |
+4 | The case is closed from above | Thank you, says the letter. | urban politics
+4 | The pattern is a message, and it is for them | | occult
+4 | They have been solving the wrong crime | |
+4 | The oldest text has been corrected, recently | | epic occult
+5 | Telling the family | |
+5 | The part they leave out of the report | |
+5 | The board is wiped, except for one pin | |
+## foes
+A respected citizen | Three hospitals carry the name. | mystery urban
+The one who cleans up afterwards | Tidy, tired and proud of the work. | noir
+An order that only wants the world to sleep | | occult
+Someone who died before it began | The plan runs without them. | mystery
+The thing that answers | | horror occult
+Their own department | | urban military
+The friendly expert | Every wrong turn was his advice. | mystery academy
+## climaxes
+Everyone in one room | The hero says it out loud, and one person puts down their cup. | mystery cozy
+In the dark, with the lamp going out | They name it correctly on the second try. | horror occult
+Letting them go, to see where they run | |
+The truth, live, to the whole city | | cyberpunk urban
+The bargain over the last page | | occult
+They step into the pattern themselves | It needs seven. They are the seventh, and they cheat. | occult epic
+## hooks
+A postcard from the victim | | mystery
+The real file is thicker, and it is about their mother | | mystery urban
+One of the seven seals was never real | So what have they been guarding? | epic occult
+The same symbol, on a child's drawing | | horror
+
+# heist | Jobs, crews and betrayals | arc.betrayal-heist arc.crew-assembled arc.the-job arc.double-cross arc.corp-retaliation arc.first-betrayal
+## places
+The vault under the opera | The guards change during the second act. | noir fantasy
+The data tower | Nineteen floors of nothing, to hide the twentieth. | cyberpunk
+A freighter with two sets of papers | | space space-opera
+The treasury of a sect that has never been robbed | It has. It is very embarrassed. | cultivation
+The masked ball | | romantasy kingdom noir
+The dockyard at low tide | Everything smuggled in this city walks on this mud. | fantasy noir
+The evidence room | They want to steal back what is already theirs. | urban mystery
+The train that does not stop | | postapoc fantasy
+## questions
+Who will sell the others, and for what? | |
+What is really in the box? | The client was very careful not to say. |
+Can people who trust nobody work together? | |
+Is it still theft if it was theirs? | |
+What happens to the one who is left behind? | They agreed on it beforehand. That does not help. |
+## events
+1 | The offer that is too good | |
+1 | Collecting the crew | One is in prison, one is in church, and it is the same plan for both. |
+1 | The plan, on a napkin | It sounds easy. Everybody goes quiet. |
+2 | Casing the place | They spend a day as cleaners, and are good at it. |
+2 | The rehearsal | It fails in three new ways. |
+2 | Stealing the thing they need to steal the thing | |
+2 | A drink with the guard | He has a daughter. He shows the picture. |
+2 | Debts called in | | noir
+3 | In by the front door | The best disguise is a clipboard. |
+3 | Something is different inside | A door. A dog. A date. |
+3 | Two crews, one night | | cyberpunk noir
+3 | They have to improvise on the third floor | |
+3 | The quiet one is brilliant | |
+3 | Opening it | It is worse, and worth more. |
+3 | A chase with too much luggage | |
+4 | The client was never the client | |
+4 | One of them walks away with it | With a wave. |
+4 | The plan was for them to be caught | | dark noir
+4 | Loyalty from the last person they expected | |
+5 | Splitting it in five, when they were six | |
+5 | Going to ground | Twelve days in a room with one window and bad cards. |
+5 | A place set at the table for the traitor | | dark
+## foes
+The security chief who designs for fun | She leaves riddles for people like them. |
+The client | | noir
+A former crew mate, now respectable | | noir cyberpunk
+The company's quiet department | | cyberpunk
+A guard who is simply very good | | fantasy
+The buyer's patience | |
+## climaxes
+The switch | The reader sees it three pages after the villain does. |
+Stay with the loot, or with the friend | |
+Everything goes wrong exactly on time | |
+They steal nothing, and the villain is ruined | | mystery
+The rooftop, two traitors and one rope | | urban cyberpunk
+## hooks
+The box is ticking, slowly, like a heart | | occult
+A wanted poster, with a price that is almost flattering | |
+The one who was left behind has been promoted | | dark
+A new job, signed with the same napkin | |
+
+# grudge | Revenge and old debts | arc.revenge arc.line-crossed arc.past-catches-up arc.regression-opener arc.brutal-opening arc.dao-heart arc.loss-of-humanity arc.comrade-lost
+## places
+The village they burned, grown green again | | grimdark epic
+The enemy's birthday party | Paper lanterns, and a cake with his name. | dark noir
+The same day, a second time | The same coffee, the same lie, five years earlier. | isekai regression
+The grave with the wrong name | | mystery dark
+The inn where they have been hiding for nine years | | cozy fantasy
+The peak where the clan was judged | | cultivation sect
+The prison they got out of | They go back in, on purpose. | dark cyberpunk
+A quiet suburb | He waters his roses at six. | urban noir
+## questions
+Who are they when it is done? | |
+Does the enemy even remember? | He asks them to remind him. | dark
+What would the dead have wanted? | They are very careful not to ask that. |
+Can they change it without becoming a stranger to everyone they save? | | isekai
+Is there anyone who would stop them, and will they listen? | |
+## events
+1 | The night it began | Told in one short chapter, and never again. |
+1 | They wake up before it happened | | isekai
+1 | A face in the crowd | Older. Laughing. |
+1 | A debt is handed over | Along with the ring. |
+2 | The list | Seven names. The first is easy. That is the problem. | dark
+2 | Getting hired by the enemy | He is a good employer. |
+2 | An old friend does not recognise them | |
+2 | Training for one single blow | | cultivation progression
+2 | Using what only they know | The horse in the fourth race. | isekai
+3 | The first name | Nothing feels different afterwards. | dark grimdark
+3 | An innocent stands in the way | |
+3 | The enemy's child is kind to them | |
+3 | A letter that was never opened | It would have changed everything. |
+3 | They are becoming good at it | Someone notices, and steps back. | antihero dark
+3 | A chance to walk away, on a warm evening | | cozy
+3 | The past comes to the door, and wants breakfast | | cozy
+4 | The wrong man | | grimdark
+4 | They do the thing they said they would never do | | dark
+4 | Forgiven, by someone who has no right to | |
+4 | The one who gave the order is on their side now | | politics
+5 | The last name is crossed out by someone else | |
+5 | They wash their hands for a long time | | dark
+5 | The house is quiet. They learn to cook. | | cozy
+## foes
+The man who only followed orders | He has a garden, a bad knee, and nightmares. |
+The one who profited, and never touched a knife | | politics
+Their own better memory of it | | dark
+The next avenger | She has *their* name on her list. | grimdark
+The clan that threw them out | Now it is sending gifts. | cultivation
+The self from the first life | | isekai occult
+## climaxes
+Face to face, and he is old | |
+The blow lands, and it is not enough | |
+They put down the knife, and he picks it up | |
+The whole clan kneels. They leave anyway | | cultivation
+Letting the law have him, and watching the law fail | | urban noir
+The heart demon has their voice | | cultivation occult
+## hooks
+The seventh name is a sibling | | dark
+Somebody survived | |
+"Who told you it was him?" | | mystery
+The timeline did not move back into place | | isekai
+
+# bonds | Hearts, neighbours and family | arc.neighbours arc.small-problem arc.community-rallies arc.pov-braid arc.bittersweet-return
+## places
+The street behind the bakery | Everybody knows, by nine. | cozy slice-of-life
+One roof, five flatmates and a landlord who is a dragon | | urban cozy paranormal
+The family table | There is a chair that nobody moves. |
+The long gallery at midnight | Two people who could not sleep, both lying about why. | romantasy kingdom
+The infirmary | It is where people here are finally honest. | academy military
+The greenhouse on deck twelve | | space cozy
+The bathhouse | Rank stays with the shoes. | cultivation cozy
+The common room of an inn, in the rain | | fantasy cozy
+## questions
+Will they say it first? | | romance
+Can they let someone help? | |
+What does a family look like if you build it yourself? | |
+Who takes care of the one who takes care of everyone? | | cozy
+Are they in love with the person, or with being needed? | | romance
+## events
+1 | A new neighbour, and a smell of burning | | cozy
+1 | Forced to share one room | One bed is the least of it. | romance
+1 | The invitation they meant to refuse | |
+2 | Cooking together, badly | |
+2 | A list of house rules | It gets longer, and funnier, and then kinder. | cozy
+2 | Looking after somebody who is ill | They talk in their fever. | romance
+2 | A borrowed coat | It is never given back. | romance
+2 | Teaching someone to read, or to fight, or to dance | |
+2 | The old quarrel between two houses | Over a tree. | cozy
+3 | A picnic that turns into an emergency | | cozy
+3 | Jealous, and too proud to say so | | romance
+3 | A secret told by the wrong person | |
+3 | The whole street looks for one cat | They find something else as well. | cozy mystery
+3 | Meeting the parents | |
+3 | The almost | Somebody knocks. | romance
+3 | A gift that shows how well they were watched | | romance
+3 | A small kindness done in secret, and found out | |
+4 | They say the thing you cannot take back | |
+4 | The letter arrives a day late | |
+4 | One of them is offered everything, elsewhere | |
+4 | The lie that began it all comes out at dinner | |
+5 | Making up, without a speech | Someone brings soup. | cozy
+5 | A new chair at the table | |
+5 | They dance after all | | romance
+## foes
+The aunt who means well | | cozy
+The perfect other candidate | Kind, handsome and right about most things. | romance
+A rumour | | kingdom cozy
+The landlord, the developer, the date on the letter | | cozy urban
+Their own old habit of leaving first | | romance
+Duty | | romantasy kingdom
+## climaxes
+Said out loud, in the rain, with everyone watching | | romance
+The street stands in front of the bulldozer | | cozy urban
+The bond holds when the magic does not | | romantasy
+They let the other one go. The other one stays | | romance
+The recipe, made from memory, for the person who forgot it | | cozy
+## hooks
+A second letter, to be opened only if they are happy | | mystery
+The ring fits, and glows | | romantasy occult
+Someone has moved into the empty house | | cozy horror
+The heir's name has been the same all along | | romantasy
+
+# rise | Breaking through and rising | arc.ascension arc.immortal-realm arc.multiverse arc.time-loop
+## places
+The mountain that sorts the worthy | It has nothing against the others. | cultivation progression
+The lower rungs of heaven | The air is richer, the beds are worse, and they are nobody again. | cultivation
+The room outside time | A month inside, an hour outside, and one book. | progression
+The hub between worlds | Forty gates, one queue. | multiverse litrpg portal
+The same morning, for the ninetieth time | | occult academy
+The storm that people wait for | They come here to be struck. | cultivation epic
+The rank office of the upper city | Everything they achieved below fits on one line of the form. | litrpg urban
+## questions
+What do they leave behind to go further? | |
+Are they still strong where everyone is strong? | |
+Is the top a place, or a person? | | cultivation
+Who set the ceiling, and why there? | | mystery litrpg
+What does the hundredth try teach that the first could not? | | occult
+## events
+1 | The wall | For a year nothing moves, however hard they push. | progression cultivation
+1 | They arrive above, and are given a broom | | cultivation
+1 | The day begins again | The first proof is a dropped cup. | occult
+2 | Preparing for one night | Herbs, silence and three people who would die for them. | cultivation
+2 | A better teacher, a harder one | |
+2 | Learning to be weak again | |
+2 | Mapping the loop | What changes, what never does, who notices. | occult mystery
+2 | Trading with another world | Salt is worth more than gold; the reason is awful. | multiverse economy
+3 | Breaking the bottleneck the wrong way first | | progression
+3 | An old opponent, met again as an insect | They feel nothing, and it frightens them. | cultivation
+3 | Someone from below needs them | The way down is easy. The way back is not. |
+3 | A gate opens on a world that lost | | multiverse apocalypse
+3 | One loop spent on nothing but kindness | | cozy occult
+3 | A price list for the next realm | The currency is years. | cultivation dark
+3 | They teach what they know, and understand it | |
+4 | The lightning does not stop at nine | | cultivation
+4 | The ones above were never the good ones | | multiverse epic
+4 | Someone else remembers yesterday | | occult mystery
+4 | The gift that lifted them belongs to somebody | |
+5 | The first breath up here | | cultivation
+5 | Looking down | The town is a light, and then it is not. |
+5 | A new rank, a new nobody | | litrpg progression
+## foes
+The guardian of the step | It has failed better ones. | cultivation
+Heaven's bookkeeping | | cultivation litrpg
+The genius who did it at sixteen | |
+The other looper | | occult
+The world above's first impression of them | | progression
+Their own shortcut from years ago | It is a crack now. | cultivation progression
+## climaxes
+Struck, broken, and put together in a better order | | cultivation progression
+They break the ceiling for everyone, not only for themselves | | epic
+The last loop, with no second try | | occult
+The step cannot be climbed with a full heart. They climb it anyway | | cultivation
+Refusing the throne at the top | | litrpg multiverse
+## hooks
+Above the last realm: a door, and a bell to ring | | cultivation
+The message is in the language of their first world | | isekai multiverse
+Tomorrow comes, and it is the wrong tomorrow | | occult
+Every world on the list has been crossed out but one | | multiverse
+
+# end | The end of it | arc.final-confrontation arc.darkest-hour arc.convergence arc.catastrophe arc.survivors-cost arc.big-bad arc.collapse
+## places
+Where the first chapter began | The door is still the same colour. |
+The enemy's garden | It is beautiful. That was never a lie. | epic dark
+The bridge between the two armies | | epic military
+The heart of the machine | It is warm, and it is humming a tune they know. | sf cyberpunk litrpg
+The city in its last night | Every lamp is lit, because why not. | apocalypse epic
+The throne room, after everyone has fled | | kingdom epic
+Outside the world, looking in | | occult multiverse
+The hospital corridor | | urban
+## questions
+What is left when the power is gone? | |
+Who has to live with it? | |
+Can it be ended, and not only won? | |
+What will they not do, even now? | |
+Is the last enemy worth saving? | | epic
+## events
+1 | The signs come all at once | |
+1 | Everyone they ever helped is on the hill | | epic
+1 | The last quiet breakfast | |
+2 | The plan needs a volunteer | Three people stand up. |
+2 | Old enemies count their arrows together | | epic
+2 | Goodbyes that pretend to be jokes | |
+2 | They tell the truth to the one they lied to | |
+3 | The first plan fails in an hour | |
+3 | A friend falls where the hero can see | | dark epic
+3 | The villain makes an honest offer | |
+3 | Every secret so far turns out to be one secret | | mystery
+3 | The hiding place is found | | apocalypse
+3 | The weapon asks to be used | | dark occult
+4 | All is lost, and it is their own fault | |
+4 | The old lesson from the first arc is the answer | |
+4 | The one they gave up on comes back | |
+4 | What the enemy was afraid of all along | |
+5 | Silence | Then a bird, stupidly cheerful. |
+5 | They count who is left | |
+5 | A very ordinary morning | | cozy
+5 | The names on the wall | | military epic
+## foes
+The enemy, without the mask | | epic
+What the hero could have become | | dark
+The clock | |
+The truth about the prize | |
+The people who do not want to be saved | | dark
+Despair | It is patient, and well-spoken. | horror
+## climaxes
+They win with what everyone called useless | |
+The hero lets go of the thing that made them strong | | progression litrpg
+A hundred small hands instead of one great one | | cozy epic
+The last strike is a question | | occult mystery
+They die, and it is not the end of the book | | epic grimdark
+The villain is beaten by the person he forgot | |
+## hooks
+A seed, a letter and an open gate | | epic cozy
+Someone else picks up the sword, and looks at it like a tool | |
+Far away, another light goes on | | epic space
+The hero sleeps for the first time in years. Something else wakes | | horror
+
+# all | Fits anywhere |
+## bonds
+A rival becomes a friend, without anybody saying so | |
+A friendship is tested by a lie told out of kindness | |
+The mentor is wrong for the first time | |
+Two companions who avoided each other share a night watch | |
+Somebody new joins, and the old jokes do not work on them | |
+The love interest sees them at their worst | | romance romantasy
+A sibling takes the other side | |
+Trust in one person is used up | |
+An enemy saves their life, and is annoyed about it | |
+The group argues for real, and finds out it can | |
+They have to choose between two people who both need them | |
+The quiet one is finally asked | |
+An apology, years late | |
+A pupil outgrows them a little | |
+Somebody leaves, for good reasons | |
+A promise made half in jest is called in | |
+## gains
+A second way to use what they already have | | progression
+A new rank, and a duty with it | |
+One true ally with a name people know | |
+A tool made for their hand | | crafting
+The answer to a small question, and a much larger question | |
+A home base | | base-building cozy
+A weakness of their own that they now understand | |
+A technique with a price they accept | | cultivation occult
+Enough money for once | | economy shop
+The respect of someone hard to impress | |
+A skill nobody would have chosen, that keeps paying | | litrpg
+The right to say no | |
+A scar, and the calm that came with it | | grimdark
+A title that opens doors and closes others | | litrpg kingdom
+A map | |
+A secret name | | occult
+## events
+2 | A quiet chapter in a kitchen | Somebody peels apples and tells the truth. | cozy
+2 | They repair something together | | crafting cozy
+3 | A holiday, right in the middle | |
+3 | A chapter from the other side | The enemy has a headache and a deadline. |
+3 | The small mistake from chapter one comes due | |
+3 | A child asks the question nobody asked | |
+3 | An animal decides to stay | | cozy
+4 | The help they counted on is not coming | |
+4 | Good news at the worst time | |
+5 | They write the letter home | |
+## hooks
+A knock, at an hour when nobody knocks | |
+The last line of the letter is in another hand | | mystery
+It was the first of nine | | litrpg mystery
+Somebody has been in the room | | mystery horror
+They are offered exactly what they wanted | |
+A familiar voice, on the wrong side of the door | |

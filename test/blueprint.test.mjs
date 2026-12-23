@@ -104,6 +104,7 @@ test('check() returns warnings, visible steps, scores and facts in under 20 ms',
 test('library() gives the renderer cards and steps, not the rules', () => {
   const l = blueprint.library(lib);
   assert.equal(l.hash, lib.hash);
-  assert.equal(l.steps.length, 15);
+  assert.equal(l.steps.length, 26);
+  assert.ok(l.parts.families.length > 10 && l.parts.cast.parts.roles.length > 50 && l.parts.ladder.namings.length > 30);
   assert.ok(!('rules' in l));
 });

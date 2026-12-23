@@ -118,7 +118,7 @@ test('steps: the System step shows for LitRPG, not for a cozy-only story', () =>
   const cozy = R.visibleSteps(shipped.steps, R.facts(bp({ genres: [{ fromTemplate: ref('genre.cozy'), role: 'primary' }] }), lib));
   assert.ok(litrpg.includes('step.system') && litrpg.includes('step.ladder'));
   assert.ok(!cozy.includes('step.system') && cozy.includes('step.stakes'));
-  assert.ok(cozy.length < litrpg.length);
+  assert.ok(cozy.includes('step.magic') && !litrpg.includes('step.magic'), 'without a ladder, one page about power and its price');
   assert.ok(R.visibleSteps(shipped.steps, R.facts(bp({ romance: { heat: 2, promise: 'hea' } }), lib)).includes('step.romance'));
 });
 
