@@ -14,6 +14,8 @@ import re
 
 import unreal
 
+import region_paint
+
 FOLDER = '/Game/Inkwright/Choices'
 REGIONS = ['head', 'face', 'eyes', 'ears', 'horns', 'torso', 'arms', 'hands', 'legs', 'feet', 'tail', 'wings', 'skin',
            'bones', 'organs', 'blood', 'channels']
@@ -80,6 +82,7 @@ class InkRaceShare(unreal.StructBase):
     share = unreal.uproperty(float, meta={'DisplayName': 'Share', 'ClampMin': '0', 'ClampMax': '1'})
 
 
+PAINT_CATEGORY = 'Chimera: which race each body part comes from'
 _props = {
     'status': unreal.uproperty(str, meta={'Category': '1 Inkwright', 'DisplayName': 'Inkwright says', 'MultiLine': 'true'}),
     'stats': unreal.uproperty(str, meta={'Category': '1 Inkwright', 'DisplayName': 'Stats (from Inkwright)', 'MultiLine': 'true'}),
@@ -93,10 +96,16 @@ _props = {
     'parts': unreal.uproperty(unreal.Array(InkPart), meta={'Category': '4 Overlays and parts', 'DisplayName': 'Parts'}),
     'character_id': unreal.uproperty(str, meta={'Category': '1 Inkwright', 'DisplayName': 'Character'}),
 }
+_props['paint_with'] = unreal.uproperty(InkRace, meta={
+    'Category': PAINT_CATEGORY, 'DisplayName': 'Click body parts to give them',
+    'ToolTip': 'Pick a race from "Races and shares", then click body parts of the character in the main view. '
+               'Click a part again to give it back to the base body. (none) = off'})
 _props.update(_region_props())
 InkwrightChoices = unreal.uclass()(type('InkwrightChoices', (unreal.PrimaryDataAsset,), _props))
 
-_state = {'id': None, 'asset': None, 'last': None, 'pending': None, 'tick': 0.0}
+PART_REGIONS = {p['id']: p['region'] for p in LIB['parts'] if p.get('region') in REGIONS}  # an older Inkwright sends no regions
+RACE_NAMES = {r['id']: r['name'] for r in LIB['races']}
+_state = {'id': None, 'asset': None, 'last': None, 'pending': None, 'tick': 0.0, 'shown': None}
 
 
 def _ids_to_key(ids, value, default):
@@ -155,6 +164,37 @@ def _fill(asset, ch):
     asset.set_editor_property('parts', [_enum(InkPart, _ids_to_key(PART_IDS, p, 'NONE')) for p in ch.get('parts', [])])
 
 
+def _paint_race(asset):
+    return RACE_IDS.get(_key_of(asset.get_editor_property('paint_with')))
+
+
+def _shapes(asset, again=False):
+    """Shows, recolours or removes the shapes to click on, when what they show has changed."""
+    snap = snapshot(asset)
+    want = (snap['regions'], [r['race'] for r in snap['races']]) if _paint_race(asset) else None
+    if want == _state['shown'] and not again:
+        return
+    _state['shown'] = want
+    if want is None:
+        region_paint.hide()
+        return
+    regions, races = want
+    base = max(snap['races'], key=lambda r: r['share'])['race'] if snap['races'] else 'human'
+    region_paint.show(lambda r: races.index(regions[r]) if regions.get(r) in races else None,
+                      lambda r: RACE_NAMES.get(regions.get(r, base), base))
+
+
+def paint(asset, region):
+    """The author clicked a body part: it comes from the picked race now, or from the base body again."""
+    race = _paint_race(asset)
+    if race not in [r['race'] for r in snapshot(asset)['races']]:
+        asset.set_editor_property('status', f'Add {RACE_NAMES.get(race, race)} to "Races and shares" first, then click body parts.')
+        return False
+    given = RACE_IDS.get(_key_of(asset.get_editor_property(region))) == race
+    asset.set_editor_property(region, _enum(InkRace, 'NONE' if given else _ids_to_key(RACE_IDS, race, 'NONE')))
+    return True
+
+
 def _asset_for(cid):
     path = f'{FOLDER}/{re.sub(r"[^A-Za-z0-9_]", "_", cid)}'
     if unreal.EditorAssetLibrary.does_asset_exist(path):
@@ -176,6 +216,10 @@ def show(cid, panel):
     asset.set_editor_property('stats', panel.get('stats') or '')
     asset.set_editor_property('status', 'Saved in Inkwright. Change anything here; Inkwright checks and saves it.')
     _state.update(id=cid, asset=asset, last=snapshot(asset), pending=None)
+    try:  # the stage was built anew, and the shapes went with it
+        _shapes(asset, again=True)
+    except Exception as e:
+        unreal.log_warning(f'[Inkwright] could not show the body parts to click: {e}')
     if panel.get('open'):
         unreal.get_editor_subsystem(unreal.AssetEditorSubsystem).open_editor_for_assets([asset])
 
@@ -211,6 +255,13 @@ def _tick(dt):
     except Exception:  # the asset was deleted or the editor is closing
         _state['asset'] = None
         return
+    try:
+        region = region_paint.clicked(PART_REGIONS) if _paint_race(_state['asset']) else None
+        if region and paint(_state['asset'], region):
+            now = snapshot(_state['asset'])
+        _shapes(_state['asset'])
+    except Exception as e:  # clicking is an extra: the panel works without it
+        unreal.log_warning(f'[Inkwright] clicking body parts: {e}')
     if now != _state['last']:
         _state['last'] = now
         _state['pending'] = now

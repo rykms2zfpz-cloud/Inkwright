@@ -64,6 +64,8 @@ Every stat starts at **10** (a human). The race adds or takes away; a mix is ave
 
 While a character is linked to Studio, the **body sliders** you move there (height, waist, muscle, …) are saved into the sheet as soon as they stand still. Skin, eyes and face stay as the sheet says. If horns or a tail no longer fit after a big change, press **Show in Studio** again.
 
+For a **chimera** you can click the body parts in Studio. On the Choices panel, pick a race at **Click body parts to give them**. Tinted shapes appear over the character in Studio's main view: click an arm, and it comes from that race. Click it again to give it back to the base body. Horns, tails and wings can be clicked too.
+
 **Pick textures…** gives the model its own look. Inkwright knows the files by their names (…_basecolor, …_normal, …_roughness, …) and says what it recognised. Without textures Studio paints the part in the character's colours. Pictures inside a .glb file are used too; the ones you pick win. Inside an .fbx they aren't. 
 
 A **whole body** or a **creature** is for a race. Made on MetaHuman's body skeleton, it is worn: the character keeps their own head. With bones of its own, or none, it stands in for the whole character; a body is made as tall as the character, a creature keeps its own size. If you add several for one race, Studio uses the newest.
