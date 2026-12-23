@@ -205,9 +205,9 @@ Comes before Phase 5, except for the parts that need Studio. Large. Start each m
 - [ ] **6.3 M18** items 29–30: ✓ offline interactive map (ADR 086), ✓ printable maps (ADR 087). Done 23 Dec. Items 27–28 (character files, turntable) need Phase 5.
 - [ ] **6.4 M16a**: the universe in Studio. Needs 6.1 and Phase 5.
 
-## Phase 7: Post-1.0 wish list `[ASK]` which ones
+## Phase 7: Post-1.0 wish list
 
-Not started; do not pick one alone. All `[note]`.
+The author left the choice to Claude (23 Dec). Done: chapter pictures with captions, EPUB cover from the Cover studio (ADR 088).
 
 - **Books:** chapter pictures in the EPUB, EPUB cover from the Cover studio, picture captions, banners, art brief, hardcover covers.
 - **Editor pictures:** portraits on hover, reference sheets and LoRA training, inpainting, tagging story moments while writing.

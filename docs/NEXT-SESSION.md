@@ -27,7 +27,8 @@
   towns and states (ADR 082). Step 6.1 is finished. 6.2 (M17): relationship graph with factions is
   done (ADR 083), and so is the main character's path (ADR 084), and ideas and
   canon places (ADR 085). Step 6.2 is finished. 6.3 items 29 and 30, the offline map
-  and maps for the book, are done too (ADR 086, 087); items 27 and 28 wait for Phase 5. Next: release 1.10.0, then Phase 7. Releases need no separate yes any more (author, 23 Dec).
+  and maps for the book, are done too (ADR 086, 087); items 27 and 28 wait for Phase 5. Next: release 1.10.0.
+  Phase 7 has begun: pictures in the chapters and the studio cover in the EPUB are done (ADR 088). Releases need no separate yes any more (author, 23 Dec).
 - **Unreal Studio comes last** (author, 22 Dec): after everything else in the plan is done.
 
 ## Prompt for the next chat

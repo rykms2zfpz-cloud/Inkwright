@@ -11,7 +11,7 @@ const TRIMS = { '5x8': [5, 8], '5.25x8': [5.25, 8], '5.5x8.5': [5.5, 8.5], '6x9'
 function bookSettings(novel) {
   const s = novel.load('book.json', {});
   return { title: novel.title(), subtitle: '', author: '', publisher: '', year: String(new Date().getFullYear()), language: 'en',
-    dedication: '', afterword: '', cover: '', trim: '6x9', font: 'Georgia', fontSize: 11, toc: true, chapters: null, sceneBreak: '* * *', maps: [], ...s };
+    dedication: '', afterword: '', cover: '', trim: '6x9', font: 'Georgia', fontSize: 11, toc: true, chapters: null, sceneBreak: '* * *', maps: [], pictures: [], ...s };
 }
 function saveBookSettings(novel, patch) { novel.store('book.json', { ...novel.load('book.json', {}), ...patch }); return bookSettings(novel); }
 
@@ -38,6 +38,24 @@ function maps(novel, b) {
   });
 }
 
+/**
+ * The pictures of the chapters, by chapter (ADR 088). `coverArt` holds the rules: only the novel's Art folder, only models whose license allows
+ * selling, and a missing file stops the export. @param {any} novel @param {any} b @param {(abs: string) => { data: Buffer, type: string }} photo
+ */
+function picturesOf(novel, b, photo) {
+  const { coverArt } = require('./coverExport.cjs');
+  /** @type {Map<string, { data: Buffer, type: string, caption: string }[]>} */
+  const by = new Map();
+  for (const c of selected(novel, b)) for (const p of (Array.isArray(b.pictures) ? b.pictures : []).filter(x => x?.chapter === c.path && x.file)) {
+    const art = coverArt(novel, String(p.file));
+    if (art) by.set(c.path, [...(by.get(c.path) || []), { ...photo(art.abs), caption: String(p.caption || '').trim() }]);
+  }
+  return by;
+}
+/** @param {string} abs @returns {{ data: Buffer, type: string }} */
+const asItIs = abs => ({ data: fs.readFileSync(abs), type: /\.png$/i.test(abs) ? 'png' : 'jpeg' });
+const figure = (src, p, title) => `<figure class="pic"><img src="${src}" alt="${md.escHTML(p.caption || `Picture for ${title}`)}"/>${p.caption ? `<figcaption>${md.escHTML(p.caption)}</figcaption>` : ''}</figure>`;
+
 /** The chapters the book settings select (all when none are picked). */
 function selected(novel, b = bookSettings(novel)) {
   const all = novel.chapters();
@@ -53,14 +71,17 @@ function chapterList(novel, b) {
 
 const EBOOK_CSS = `body{font-family:serif;line-height:1.5;margin:0 5%}h1{text-align:center;margin:2em 0 1.5em;font-weight:normal}p{text-indent:1.4em;margin:0}h1+p,.scene-break+p,pre+p,table+p{text-indent:0}
 .scene-break{text-align:center;text-indent:0;margin:1em 0}aside.stat-block{border:1px solid #999;padding:.3em .6em;margin:1em 0;font-family:monospace;font-size:.85em}aside.stat-block table{border-collapse:collapse;width:100%}aside.stat-block caption{font-weight:bold}aside.stat-block th,aside.stat-block td{text-align:left;padding:0 .4em;font-weight:normal}aside.stat-block .divider td{border-top:1px solid #999}pre.system{font-family:monospace;font-size:.85em;white-space:pre-wrap;border:1px solid #999;padding:.5em;margin:1em 0}
-.title{text-align:center;margin-top:30%}.title h1{font-size:2em}.center{text-align:center;text-indent:0}blockquote{margin:1em 2em;font-style:italic}`;
+.title{text-align:center;margin-top:30%}.title h1{font-size:2em}.center{text-align:center;text-indent:0}blockquote{margin:1em 2em;font-style:italic}
+figure.pic{margin:0 0 1.5em;text-align:center;page-break-inside:avoid}figure.pic img{max-width:100%;max-height:80vh}figure.pic figcaption{font-size:.85em;font-style:italic;margin-top:.4em}figure.pic+p{text-indent:0}`;
 
 const xhtml = (title, body, lang) => `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}">\n<head><meta charset="utf-8"/><title>${md.escHTML(title)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body>\n${body}\n</body>\n</html>`;
 // XHTML wants self-closed void tags.
 const xml = h => h.replace(/<(hr|br)\s*>/g, '<$1 />').replace(/&nbsp;/g, '&#160;');
 
-async function epub(novel, outFile) {
-  const b = bookSettings(novel);
+/** @param {any} novel @param {string} outFile @param {{ cover?: Buffer, photo?: (abs: string) => { data: Buffer, type: string } }} [o] cover: the JPEG of the Cover studio, used when the book asks for it */
+async function epub(novel, outFile, { cover, photo = asItIs } = {}) {
+  const b = bookSettings(novel), art = picturesOf(novel, b, photo);
+  if (b.cover === 'studio' && !cover) throw new Error('The cover from the Cover studio could not be made.');
   const chapters = chapterList(novel, b);
   if (!chapters.length) throw new Error('There are no chapters to export.');
   const zip = new JSZip();
@@ -72,7 +93,11 @@ async function epub(novel, outFile) {
   let coverItem = '';
   /** @type {string[]} */
   const pictures = [];
-  if (b.cover && fs.existsSync(b.cover)) {
+  if (cover && b.cover === 'studio') {
+    zip.file('OEBPS/cover.jpg', cover);
+    coverItem = '<item id="cover-image" href="cover.jpg" media-type="image/jpeg" properties="cover-image"/>';
+    add('cover.xhtml', 'Cover', '<div style="text-align:center"><img src="cover.jpg" alt="Cover" style="max-width:100%;max-height:100%"/></div>');
+  } else if (b.cover && fs.existsSync(b.cover)) {
     const ext = path.extname(b.cover).toLowerCase() === '.png' ? 'png' : 'jpeg';
     zip.file(`OEBPS/cover.${ext === 'png' ? 'png' : 'jpg'}`, fs.readFileSync(b.cover));
     coverItem = `<item id="cover-image" href="cover.${ext === 'png' ? 'png' : 'jpg'}" media-type="image/${ext}" properties="cover-image"/>`;
@@ -82,7 +107,7 @@ async function epub(novel, outFile) {
   add('copyright.xhtml', 'Copyright', `<p class="center" style="margin-top:40%">Copyright © ${md.escHTML(b.year)} ${md.escHTML(b.author || '')}</p><p class="center">All rights reserved.</p>${b.publisher ? `<p class="center">${md.escHTML(b.publisher)}</p>` : ''}`);
   if (b.dedication) add('dedication.xhtml', 'Dedication', `<p class="center" style="margin-top:30%;font-style:italic">${md.inline(b.dedication)}</p>`);
   maps(novel, b).forEach((m, i) => { zip.file(`OEBPS/map${i + 1}.png`, m.png); pictures.push(`<item id="map-image${i + 1}" href="map${i + 1}.png" media-type="image/png"/>`); add(`map${i + 1}.xhtml`, m.title, `<div style="text-align:center"><img src="map${i + 1}.png" alt="Map: ${md.escHTML(m.title)}" style="max-width:100%;max-height:100%"/></div>`); });
-  chapters.forEach((c, i) => add(`ch${String(i + 1).padStart(3, '0')}.xhtml`, c.title, `<h1>${md.escHTML(c.title)}</h1>\n${c.html}`));
+  chapters.forEach((c, i) => add(`ch${String(i + 1).padStart(3, '0')}.xhtml`, c.title, `<h1>${md.escHTML(c.title)}</h1>\n${(art.get(c.path) || []).map((p, k) => { const name = `pic${i + 1}-${k + 1}.${p.type === 'png' ? 'png' : 'jpg'}`; zip.file(`OEBPS/${name}`, p.data); pictures.push(`<item id="pic${i + 1}-${k + 1}" href="${name}" media-type="image/${p.type}"/>`); return figure(name, p, c.title); }).join('')}${c.html}`));
   if (b.afterword) add('afterword.xhtml', 'Afterword', `<h1>Afterword</h1>\n${md.toHTML(b.afterword)}`);
   const nav = `<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>${files.filter(f => f.name !== 'cover.xhtml').map(f => `<li><a href="${f.name}">${md.escHTML(f.title)}</a></li>`).join('')}</ol></nav>`;
   zip.file('OEBPS/nav.xhtml', xhtml('Contents', nav, b.language));
@@ -113,8 +138,8 @@ ${spine}
 }
 
 /** Print-ready HTML for printToPDF: mirrored margins, running heads via @page, chapters on a new page. */
-function printHTML(novel) {
-  const b = bookSettings(novel);
+function printHTML(novel, { photo = asItIs } = {}) {
+  const b = bookSettings(novel), art = picturesOf(novel, b, photo);
   const chapters = chapterList(novel, b);
   if (!chapters.length) throw new Error('There are no chapters to export.');
   const [w, h] = TRIMS[b.trim] || TRIMS['6x9'];
@@ -133,6 +158,7 @@ pre.system{font-family:Consolas,monospace;font-size:.8em;white-space:pre-wrap;bo
 .title{text-align:center;padding-top:2.2in}.title h1{font-size:2.4em;font-weight:normal;margin:0}.title .sub{font-style:italic;margin-top:.6em}.title .by{margin-top:2in;font-size:1.2em}
 .copy{padding-top:5in;font-size:.8em;text-align:center}.copy p,.ded p,.toc p{text-indent:0}.ded{text-align:center;padding-top:2.4in;font-style:italic}
 .map{text-align:center}.map img{max-width:100%;max-height:${h - 1.6}in;display:block;margin:0 auto}
+figure.pic{margin:0 0 1em;text-align:center;break-inside:avoid}figure.pic img{max-width:100%;max-height:${(h - 1.6) * 0.55}in}figure.pic figcaption{font-size:.85em;font-style:italic;margin-top:.3em}figure.pic+p{text-indent:0}
 .toc{padding-top:1in}.toc h2{text-align:center;font-weight:normal}.toc p{display:flex;gap:.5em;margin:.2em 0}.toc span{flex:1;border-bottom:1px dotted #999}
 blockquote{margin:1em 2em;font-style:italic}`;
   const parts = [`<section class="title page"><h1>${md.escHTML(b.title)}</h1>${b.subtitle ? `<div class="sub">${md.escHTML(b.subtitle)}</div>` : ''}${b.author ? `<div class="by">${md.escHTML(b.author)}</div>` : ''}</section>`,
@@ -140,7 +166,7 @@ blockquote{margin:1em 2em;font-style:italic}`;
   if (b.dedication) parts.push(`<section class="ded page"><p>${md.inline(b.dedication)}</p></section>`);
   if (b.toc) parts.push(`<section class="toc page"><h2>Contents</h2>${chapters.map(c => `<p>${md.escHTML(c.title)}</p>`).join('')}</section>`);
   for (const m of maps(novel, b)) parts.push(`<section class="map page"><img src="data:image/png;base64,${m.png.toString('base64')}" alt="${md.escHTML(m.title)}"></section>`);
-  for (const c of chapters) parts.push(`<section class="chapter"><p class="num">Chapter ${c.n}</p><h1>${md.escHTML(c.title)}</h1>${c.html}</section>`);
+  for (const c of chapters) parts.push(`<section class="chapter"><p class="num">Chapter ${c.n}</p><h1>${md.escHTML(c.title)}</h1>${(art.get(c.path) || []).map(p => figure(`data:image/${p.type};base64,${p.data.toString('base64')}`, p, c.title)).join('')}${c.html}</section>`);
   if (b.afterword) parts.push(`<section class="chapter"><h1>Afterword</h1>${md.toHTML(b.afterword)}</section>`);
   return { html: `<!DOCTYPE html><html lang="${b.language}"><head><meta charset="utf-8"><title>${md.escHTML(b.title)}</title><style>${css}</style></head><body>${parts.join('\n')}</body></html>`,
     width: w, height: h, chapters: chapters.length, words: chapters.reduce((a, c) => a + c.words, 0) };
