@@ -281,6 +281,12 @@ class Novel {
     edit('inkwright/mature.json', m => { if (!m.files?.[from]) return false; m.files[to] = m.files[from]; delete m.files[from]; });
     // Who wrote what (provenance) follows the file too, also into Deleted, so a restored chapter keeps its record.
     edit('inkwright/provenance.json', p => { if (!p.chapters?.[from]) return false; p.chapters[to] = p.chapters[from]; delete p.chapters[from]; });
+    // Ticks of the revision passes (ADR 117)
+    edit('inkwright/revision.json', s => {
+      const lists = Object.values(s.done || {}).filter(d => d?.[from]);
+      for (const d of lists) { if (!deleted) d[to] = d[from]; delete d[from]; }
+      return lists.length > 0;
+    });
     edit('author-notes.json', n => { if (!n.chapters?.[from]) return false; n.chapters[to] = n.chapters[from]; delete n.chapters[from]; });
     edit('schedule.json', s => {
       if (!s.posted?.[from]) return false;

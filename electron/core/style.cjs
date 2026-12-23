@@ -174,4 +174,4 @@ function stats(text, ns = {}) {
   };
 }
 
-module.exports = { checks, run, feedback, toggle, resetLearning, saveCustom, removeCustom, stats, learned, base, ACTIVE };
+module.exports = { checks, run, feedback, toggle, resetLearning, saveCustom, removeCustom, stats, learned, base, ACTIVE, STOP };

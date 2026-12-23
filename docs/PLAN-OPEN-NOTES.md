@@ -232,7 +232,7 @@ covers with a calm place for the title and a contrast check. None of the tools f
   writer model and the stat check use them.
 - [x] C4. **Stat history** (Chronicle, WriteIDE): one table per character, chapter by chapter, from the ledger, with CSV export.
 - [x] C5. **Plot lines as rows** (Plottr): the outline as a grid, chapters across, threads down, with gaps visible at a glance.
-- [ ] C6. **Revision passes**: go through the book with one question at a time (openings, dialogue, repeated words, dangling threads) and tick chapters off.
+- [x] C6. **Revision passes**: go through the book with one question at a time (openings, dialogue, repeated words, dangling threads) and tick chapters off.
 - [ ] C7. Translations: say so in the AI disclosure when Inkwright ever makes one. Nothing to do today.
 
 ## Separate session: Margin (Mac app, its own repo)

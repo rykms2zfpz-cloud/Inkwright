@@ -111,7 +111,7 @@ test('focus mode: Ctrl+. and F11 hide everything except the page; Esc brings it 
     // the menu follows the work: three groups, each with its own views
     const group = (/** @type {string} */ name) => page.locator('.nav').getByRole('group', { name, exact: true }).getByRole('button');
     await expect(group('Planning')).toHaveCount(7);   // 7 since the Universe page (ADR 078)
-    await expect(group('Writing')).toHaveCount(3);
+    await expect(group('Writing')).toHaveCount(4);   // 4 since the page Revise (ADR 117)
     await expect(group('Publishing')).toHaveCount(3);
     await expect(page.locator('.nav').getByRole('button', { name: 'Settings', exact: true })).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('F11');
