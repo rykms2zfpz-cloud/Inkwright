@@ -231,6 +231,15 @@ def run(entries):
     return report
 
 
+def for_race(report, entries):
+    """The whole body or creature registered for the character's race (the newest wins), with its entry, or None.
+    Inkwright only sends those of the character's main race."""
+    for e in reversed(entries or []):
+        if e.get('kind') in ('body', 'creature') and e['id'] in report['assets']:
+            return e, report['assets'][e['id']]
+    return None
+
+
 def for_part(report, entries, pid):
     """The imported model registered for part `pid` (the newest entry wins), with its entry, or None."""
     for e in reversed(entries or []):

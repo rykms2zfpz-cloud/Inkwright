@@ -194,7 +194,8 @@ function textureSets(a, at) {
  * @param {string} userData
  */
 function forStudio(userData) {
-  return list(userData).filter(a => !a.problem).map(a => {
+  // oldest first: Studio takes the newest of several models for the same part or race
+  return list(userData).filter(a => !a.problem).sort((x, y) => x.addedAt.localeCompare(y.addedAt)).map(a => {
     const dir = path.join(dirOf(userData), 'files', a.id);
     const at = (/** @type {string} */ n) => path.join(dir, n);
     return {

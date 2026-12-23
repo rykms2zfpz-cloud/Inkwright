@@ -43,7 +43,7 @@ test('3D models: add one from a file, a fake file is refused, remove it again', 
     expect(reg.assets[0].files.map(f => f.name)).toEqual(['Elf Ears.fbx', 'ears_basecolor.png', 'ears_normal.png']);
 
     await dlg.getByLabel('What is it?').selectOption('creature');
-    await expect(dlg).toContainText('can’t put them on a character yet');
+    await expect(dlg).toContainText('stands in for everyone of this race');
     if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'list.png') });
     await page.evaluate(AXE);
     const bad = await page.evaluate(() => window.axe.run(document.querySelector('.cast-models'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } }));

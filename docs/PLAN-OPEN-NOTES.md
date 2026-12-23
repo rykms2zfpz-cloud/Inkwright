@@ -185,7 +185,7 @@ M13 items 6–7 waited for choices in Studio (14b). That was finished on 20 Dec,
 
 - [x] **5.1 Textures of registered models** `[note]`. Done 23 Dec (ADR 093). `import_assets.py` never imports them, and `parts_stage.py` drops the
   part's colour when an entry lists textures (`mat = None`, two places). Fix the colour loss first, then import textures, then let the form accept them.
-- [ ] **5.2 Whole bodies** `[note]`: `body` and `creature` are imported but never placed on the stage.
+- [x] **5.2 Whole bodies** `[note]`. Done 23 Dec (ADR 094). Before: `body` and `creature` are imported but never placed on the stage.
 - [ ] **5.3 Test `.glb` import** in Studio `[note]`.
 - [ ] **5.4 Slider changes flow back** `[note]`: Studio offers `poll_changes`; nothing in Inkwright calls it. Same rule as
   14b: Inkwright checks and saves, Studio never writes novel files.
