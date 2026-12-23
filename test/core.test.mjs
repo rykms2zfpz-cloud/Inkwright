@@ -259,6 +259,12 @@ test('pipeline: writes a chapter end to end with a stubbed model', async () => {
     assert.equal(n.versions().find(v => v.path === r.file).kind, 'claude');
     // A second chapter must not repeat the ending type.
     assert.ok(!pipeline.nextInfo(n, 'auto').allowed.includes('question'));
+    // "Write 2 chapters" writes two and stops by itself
+    const many = { ...job, chapters: [], result: null };
+    await pipeline.writeLoop(n, many, { chapters: 2 });
+    assert.equal(many.chapters.length, 2);
+    assert.equal(many.stage, 'Finished 2 chapters');
+    assert.equal(n.chapters().length, 3);
   } finally { llm.complete = orig; }
 });
 

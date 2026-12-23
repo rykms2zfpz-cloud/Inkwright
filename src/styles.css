@@ -176,9 +176,10 @@ html.mica .workspace { background: var(--bg); }
 
 /* write */
 .write { display: grid; grid-template-columns: 230px minmax(0, 1fr) 380px; grid-template-rows: minmax(0, 1fr); height: 100%; }
-.files { border-right: 1px solid var(--line); padding: 14px 8px; overflow: auto; display: flex; flex-direction: column; }
+.files { border-right: 1px solid var(--line); padding: 14px 8px; overflow: hidden; display: flex; flex-direction: column; }   /* the chapters and the reference files scroll on their own, so both stay in sight */
+.write-many { display: inline-flex; gap: 4px; } .write-many input { width: 58px; }
 .files h3 { padding-left: 6px; margin: 0; }
-.file-list { margin: 8px 0; }
+.file-list { margin: 8px 0; flex: 0 1 auto; min-height: 90px; overflow: auto; }
 .file { display: flex; gap: 6px; align-items: center; padding: 5px 6px; border-radius: 6px; cursor: pointer; font-size: 14px; }
 .file:hover { background: var(--panel2); } .file.on { background: var(--panel); box-shadow: var(--shadow); }
 .file .n { color: var(--muted); width: 22px; text-align: right; font-size: 14px; }
@@ -194,7 +195,7 @@ html.mica .workspace { background: var(--bg); }
 .file-row .acts button { padding: 0 4px; font-size: 14px; }
 .file-rename { width: 100%; }
 .file input { padding: 2px 4px; }
-.refs { margin-top: auto; }
+.refs { margin-top: auto; flex: 0 1 auto; min-height: 30px; max-height: 50%; overflow: auto; } .refs > summary { position: sticky; top: 0; background: var(--bg); z-index: 1; }
 .editor-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); }
 .toolbar { display: flex; gap: 6px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--bg); flex-wrap: wrap; }
 .toolbar .count.warn { color: var(--warn); } .toolbar .save { font-size: 14px; color: var(--muted); min-width: 56px; text-align: right; } .toolbar .save.error { color: var(--bad); font-weight: 600; } .toolbar .save.unsaved { color: var(--accent); }
@@ -783,6 +784,10 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .outline-arc { margin: 8px 0; padding: 8px 10px; border-radius: 6px; background: var(--bg); }
 .outline-arc p { margin: 4px 0 0; line-height: 1.5; }
 .outline-arc .row, .outline-list .row { gap: 6px; }
+.outline-scenes > ol { list-style: none; margin: 6px 0; padding: 0; } .outline-scenes > ol > li { margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); } .outline-scenes > ol > li.done { opacity: .55; }
+.outline-scenes p { margin: 4px 0; } .outline-scenes dl { margin: 6px 0; display: grid; gap: 2px; } .outline-scenes dl > div { display: grid; grid-template-columns: 90px 1fr; gap: 8px; } .outline-scenes dt { color: var(--muted); } .outline-scenes dd { margin: 0; }
+.outline-scenes .scene-steps { margin: 6px 0 0; padding-left: 20px; list-style: decimal; } .outline-scenes .scene-steps li { margin: 2px 0; } .outline-scenes .check { display: flex; gap: 6px; align-items: baseline; }
+.outline-scenes .scene-field { display: grid; grid-template-columns: 90px 1fr; gap: 8px; align-items: center; } .chapter-scenes { margin-top: 6px; } .chapter-scenes > summary { cursor: pointer; } .scenes-panel h4 { margin: 12px 0 4px; }
 .story-outline .outline-list { flex: none; overflow: visible; }
 .story-outline .outline-list > li p { margin: 4px 0; }
 .tag.warn { color: var(--warn, #c98a1b); border-color: currentColor; }

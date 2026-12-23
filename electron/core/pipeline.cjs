@@ -226,7 +226,7 @@ function chapterBrief(info, words, extra, prevTail) {
   lines.push('Allowed ending types (never the same as the previous chapter): ' + info.allowed.map((/** @type {string} */ e) => `${e} (${ENDINGS[e]})`).join('; ') + '.');
   if (info.guide) {
     lines.push(`The author's story outline (the guideline, so the book doesn't drift):\n\n${require('./outline.cjs').guideText(info.guide)}`);
-    lines.push('Make everything THIS CHAPTER AS PLANNED says must happen, happen in this chapter: find the way and the order that feel natural from where the previous chapter really ended (the chapter log and its last lines win over the plan). It is a guideline, not a script: the scenes, details and dialogue are yours. Leave the next chapter\'s events for the next chapter, but make them possible.');
+    lines.push(`Make everything THIS CHAPTER AS PLANNED says must happen, happen in this chapter: find the way and the order that feel natural from where the previous chapter really ended (the chapter log and its last lines win over the plan). ${info.guide.chapter.scenes?.length ? 'Its scenes are worked out: write each of them, in their order, with what happens in it; details, transitions and dialogue are yours.' : 'It is a guideline, not a script: the scenes, details and dialogue are yours.'} Leave the next chapter's events for the next chapter, but make them possible.`);
   } else if (info.card) {
     lines.push(`This chapter's plan card: “${info.card.title}” — ${info.card.synopsis || ''}`);
     if (info.plan) lines.push('Planned details:\n' + Object.entries(info.plan.fields || {}).map(([k, v]) => `- ${k}: ${v}`).join('\n'));
@@ -601,14 +601,14 @@ function save(novel, info, title, ending, body, wc, book, ledger, map) {
 
 /** Auto-write: the same pipeline again and again until stopped. Each chapter re-reads what the previous one just saved. */
 /** @param {Novel} novel @param {Data} job */
-async function writeLoop(novel, job, /** @type {{ kind?: string, extra?: string, keepAwake?: (on: boolean) => void }} */ { kind = 'auto', extra = '', keepAwake } = {}) {
+async function writeLoop(novel, job, /** @type {{ kind?: string, extra?: string, chapters?: number, keepAwake?: (on: boolean) => void }} */ { kind = 'auto', extra = '', chapters = 0, keepAwake } = {}) {
   job.loop = true;
   let failures = 0, n = 0;
   keepAwake?.(true);
   try {
-    while (!job.stopAfter && !job.cancelled) {
+    while (!job.stopAfter && !job.cancelled && !(chapters > 0 && job.chapters.length >= chapters)) {   // 0: until the author stops it
       n++;
-      job.say(`Auto-write: starting chapter ${n} of this run.`, 'headline');
+      job.say(chapters > 0 ? `Starting chapter ${job.chapters.length + 1} of ${chapters}.` : `Auto-write: starting chapter ${n} of this run.`, 'headline');
       try {
         const res = await writeChapter(novel, job, { kind: n === 1 ? kind : 'auto', extra: n === 1 ? extra : '' });
         const { styleIssues: _issues, ...keep } = res;
@@ -626,7 +626,7 @@ async function writeLoop(novel, job, /** @type {{ kind?: string, extra?: string,
     }
     if (job.cancelled) throw Object.assign(new Error('Cancelled'), { cancelled: true });
     job.status = 'done';
-    job.stage = `Stopped after ${job.chapters.length} chapter${job.chapters.length === 1 ? '' : 's'}`;
+    job.stage = `${chapters > 0 && job.chapters.length >= chapters ? 'Finished' : 'Stopped after'} ${job.chapters.length} chapter${job.chapters.length === 1 ? '' : 's'}`;
     job.say(job.stage, 'headline');
   } finally { keepAwake?.(false); }
 }

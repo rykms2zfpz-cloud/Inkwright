@@ -55,11 +55,10 @@ test('the story outline: story, arcs and chapters shown and edited; the writers 
 });
 
 /** A fake Ollama whose /api/chat answers the outline chat: first a question, then a proposal for the arc. */
-function fakeOllama(prompts) {
-  const answers = [
+function fakeOllama(prompts, answers = [
     { reply: 'Should Teo betray her at the midpoint, or stay loyal?' },
     { reply: 'Here is the arc with the betrayal.', proposal: { arc: { name: 'The Wreck', from: 1, to: 6, summary: 'Teo sells Mara to the revenue men; she escapes.' } } },
-  ];
+]) {
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', d => { body += d; });
@@ -115,4 +114,50 @@ test('talk the outline through: the author directs an arc in a chat with the loc
     await view.getByRole('button', { name: 'Talk through the arc “The Wreck”' }).click();
     await expect(page.getByRole('dialog')).toContainText('Betrayal, at the midpoint.');
   } finally { await app.close(); o.close(); }
+});
+
+test('scenes: worked out by the local model, changed by hand, shown next to the editor, and the next chapter follows them (ADR 121)', async () => {
+  const dir = tempNovel(), prompts = [], file = path.join(dir, '.margin', 'inkwright', 'outline.json');
+  const scene = (title, pov = 'Mara') => ({ title, summary: `${title} happens.`, pov, place: 'Lamp room, night', cast: ['Mara', 'Teo'], goal: 'the truth', conflict: 'he lies', turn: 'she knows', steps: ['She asks.', 'He lies.'] });
+  const server = await fakeOllama(prompts, [{ scenes: [scene('The question'), scene('The lie')] }]);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.margin', 'setup.json'), JSON.stringify({ title: 'Harbour', done: true, values: {}, lists: {} }));
+  fs.writeFileSync(file, JSON.stringify({ version: 2, follow: false, total: 5, story: null, arcs: [], chapters: [4, 5].map(n => ({ number: n, title: `Tide ${n}`, summary: `Sum ${n}.`, happens: [`Mara does ${n}`] })) }));
+  const { app, page } = await launch({ novel: dir, width: 1500, height: 950, settings: { backend: 'ollama', ollamaHost: server.host, ollamaModel: 'fake:12b' } });
+  try {
+    const nav = page.locator('.nav'), view = page.locator('.story-outline'), kept = () => JSON.parse(fs.readFileSync(file, 'utf8')).chapters[0].scenes;
+    await nav.getByRole('button', { name: 'Story outline', exact: true }).click();
+    await view.getByLabel('Chapters', { exact: true }).fill('1');
+    await view.getByRole('button', { name: 'Work out the scenes of the next 1 chapter', exact: true }).click();
+    const four = view.locator('[data-chapter="4"]');
+    await expect(four.locator('summary')).toHaveText('Scenes (2)', { timeout: 15000 });
+    expect(prompts.at(-1)).toContain('Must happen: Mara does 4');
+    await four.locator('summary').click();
+    await four.getByRole('button', { name: 'Move scene 2 up' }).click();
+    await expect.poll(() => kept().map(s => s.title)).toEqual(['The lie', 'The question']);
+    await four.getByRole('button', { name: 'Edit scene 1' }).click();
+    await four.getByLabel('Turn').fill('she hides it');
+    await four.getByRole('button', { name: 'Save' }).click();
+    await expect.poll(() => kept()[0].turn).toBe('she hides it');
+    if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'scenes-outline.png') });
+
+    await nav.getByRole('button', { name: 'Write', exact: true }).click();
+    const tabs = page.locator('.side .tabs').first();
+    expect((await tabs.getByRole('button').allTextContents()).slice(0, 3)).toEqual(['Write next', 'Scenes', 'Style']);
+    await expect(page.locator('.next-info')).toContainText('Story outline, chapter 4: Tide 4.');   // followed although the outline is off
+    await tabs.getByRole('button', { name: 'Scenes' }).click();
+    const panel = page.locator('.scenes-panel');
+    await expect(panel).toContainText('Chapter 3: not in the outline');   // the open chapter has no plan
+    await panel.getByLabel('Chapter of the outline').selectOption('4');
+    await expect(panel).toContainText('Mara does 4');
+    await panel.getByLabel('Scene 1 is written').check();
+    await expect.poll(() => kept()[0].done).toBe(true);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'scenes-tab.png') });
+    await panel.getByRole('button', { name: 'Chapter after' }).click();
+    await expect(panel).toContainText('No scenes yet.');
+    await panel.getByRole('button', { name: 'Write the scenes yourself' }).click();
+    await panel.getByLabel('Scene title').fill('Low water');
+    await panel.getByRole('button', { name: 'Save' }).click();
+    await expect(panel).toContainText('1. Low water');
+  } finally { await app.close(); server.close(); }
 });

@@ -147,10 +147,10 @@ test('the sample novel comes with a plan in progress, and the brainstorm answers
   for (const k of ['brainstorm.label', 'brainstorm.merge', 'brainstorm.decide', 'plan.turn']) expect(rec[k], k).toBeTruthy();
 });
 
-test('M7 has its own tour chapter: continuity, the story outline (ADR 038, 046), story so far (ADR 039), codex and the Context Inspector', () => {
+test('M7 has its own tour chapter: continuity, the story outline (ADR 038, 046, 121), story so far (ADR 039), codex and the Context Inspector', () => {
   const ch = TOURS.find(c => c.id === 'continuity');
   expect(ch?.title).toBe('Keep the story straight');
-  expect(ch.steps.map(s => s.target)).toEqual(['continuity', 'ledger', 'story-outline', 'outline-talk', 'memory-open', 'plots-open', 'revise-list', 'codex', 'context-inspector', 'story-graph', 'story-notes']);
+  expect(ch.steps.map(s => s.target)).toEqual(['continuity', 'ledger', 'story-outline', 'outline-talk', 'outline-scenes', 'memory-open', 'plots-open', 'revise-list', 'codex', 'context-inspector', 'story-graph', 'story-notes']);
 });
 
 test('M8 has its own tour chapter: ComfyUI, portraits, moments, the image bake-off, clips (M10) and the gallery', () => {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
 import OutlineChat from '../components/OutlineChat.jsx';
+import OutlineScenes, { usualAI } from '../components/OutlineScenes.jsx';
 
 /**
  * The story outline (ADR 046): optional, worked out from big to small. 1. the whole story, 2. the arcs, 3. the
@@ -13,7 +14,8 @@ export default function StoryOutline({ ctx }) {
   const [st, setSt] = useState(null);
   const [total, setTotal] = useState('');
   const [note, setNote] = useState('');
-  const [by, setBy] = useState(ai?.claude?.loggedIn ? 'claude' : (settings.ollamaModel || ''));
+  const [by, setBy] = useState(usualAI(ai, settings));
+  const [many, setMany] = useState({ chapters: 5, scenes: 0 });   // how many chapters' scenes at once, and how many scenes in each (0: as the length needs)
   const [story, setStory] = useState(null);     // the story text while it is being edited
   const [arcEdit, setArcEdit] = useState(null); // { index, name, from, to, summary }
   const [edit, setEdit] = useState(null);       // { number, title, summary, happens (one per line), purpose }
@@ -29,7 +31,8 @@ export default function StoryOutline({ ctx }) {
   const o = st?.outline;
   const next = st?.next || 1;
   const staleArcs = new Set(st?.stale?.arcs || []);
-  const staleCh = new Set(st?.stale?.chapters || []);
+  const staleCh = new Set(st?.stale?.chapters || []), staleSc = new Set(st?.stale?.scenes || []);
+  const bare = (o?.chapters || []).filter(c => !c.written && c.number >= next && !c.scenes?.length && (c.summary || c.happens?.length)).length;
   const make = (level, extra = {}, ask = '') => {
     const n = Number(total);
     if (!n || n < next) return notify(`Say how many chapters the whole book has (at least ${next}).`, 'error');
@@ -37,6 +40,11 @@ export default function StoryOutline({ ctx }) {
     if (!by) return notify('Pick who works it out.', 'error');
     if (ask && !window.confirm(ask)) return;
     call('outline.generate', { level, total: n, note, by, ...extra }).catch(e => notify(e.message, 'error'));
+  };
+  const scenes = (which, ask = '') => {
+    if (!by) return notify('Pick who works it out.', 'error');
+    if (ask && !window.confirm(ask)) return;
+    call('outline.generate', { level: 'scenes', total: Number(total) || 0, note, by, count: many.scenes, ...which }).catch(e => notify(e.message, 'error'));
   };
   const save = (p) => p.then(nx => { setSt(s => ({ ...s, outline: nx })); load(); }).catch(e => notify(e.message, 'error'));
   const chaptersOf = a => (o?.chapters || []).filter(c => c.number >= a.from && c.number <= a.to);
@@ -60,6 +68,10 @@ export default function StoryOutline({ ctx }) {
         {c.summary && <p className="small">{c.summary}</p>}
         {c.happens?.length > 0 && <ul>{c.happens.map((h, i) => <li key={i}>{h}</li>)}</ul>}
         {c.purpose && <p className="muted small">{c.purpose}</p>}
+        {(!c.written || c.scenes?.length > 0) && <details className="chapter-scenes"><summary>{c.scenes?.length ? `Scenes (${c.scenes.length})` : 'Scenes'}{staleSc.has(c.number) && <span className="tag warn" title="The chapter changed after its scenes were worked out.">may be out of date</span>}</summary>
+          <OutlineScenes number={c.number} scenes={c.scenes || []} onSave={list => call('outline.scenes', c.number, list).then(nx => { setSt(s => ({ ...s, outline: nx })); load(); }).catch(e => notify(e.message, 'error'))} />
+          {!c.written && <button className="small" disabled={busy} onClick={() => scenes({ numbers: [c.number] }, c.scenes?.length ? `Work out the scenes of chapter ${c.number} again? The ones you have are replaced.` : '')}>{c.scenes?.length ? 'Work them out again' : 'Let the AI work them out'}</button>}
+        </details>}
       </>}
     </li>
   );
@@ -123,16 +135,26 @@ export default function StoryOutline({ ctx }) {
 
       <section className="outline-level" aria-label="3. The chapters">
         <div className="row"><h3 className="grow">3. The chapters</h3>
-          <button className="primary small" disabled={busy || !st?.hasPlan} onClick={() => make('chapters', {}, o?.chapters?.some(c => !c.written) ? `Outline every chapter from ${next} again? The chapter outlines you have are replaced.` : '')}>{o?.chapters?.some(c => !c.written) ? 'Outline all again' : 'Outline the chapters'}</button></div>
+          <button className="primary small" disabled={busy || !st?.hasPlan} onClick={() => make('chapters', {}, o?.chapters?.some(c => !c.written) ? `Outline every chapter from ${next} again? The chapter outlines you have, and their scenes, are replaced.` : '')}>{o?.chapters?.some(c => !c.written) ? 'Outline all again' : 'Outline the chapters'}</button></div>
         {!o?.arcs?.length && <p className="muted small">Works best after the arcs: each arc's chapters are made from its summary. Without arcs, the chapters grow from the plan{o?.story ? ' and the whole story' : ''}.</p>}
         {o?.warnings?.length > 0 && <p className="warn small">{o.warnings.join(' ')}</p>}
         {o?.arcs?.map((a, i) => <div key={i} className="outline-arc-chapters">
           <div className="row"><h4 className="grow">{a.name} <span className="muted small">· chapters {a.from}–{a.to}</span></h4>
             <button className="small" onClick={() => setTalk({ target: `chapters:${i}`, label: `the chapters of “${a.name}”` })} title="Direct these chapters in a conversation with the AI">💬 Talk about these chapters</button>
-            {a.to >= next && <button className="small" disabled={busy} onClick={() => make('chapters', { arc: i }, chaptersOf(a).some(c => !c.written) ? `Outline the chapters of “${a.name}” again? Their outlines are replaced.` : '')}>{chaptersOf(a).some(c => !c.written) ? 'Outline this arc again' : 'Outline this arc'}</button>}</div>
+            {a.to >= next && <button className="small" disabled={busy} onClick={() => make('chapters', { arc: i }, chaptersOf(a).some(c => !c.written) ? `Outline the chapters of “${a.name}” again? Their outlines and scenes are replaced.` : '')}>{chaptersOf(a).some(c => !c.written) ? 'Outline this arc again' : 'Outline this arc'}</button>}</div>
           {chaptersOf(a).length > 0 && <ol className="outline-list">{chaptersOf(a).map(chapterItem)}</ol>}
         </div>)}
         {loose.length > 0 && <ol className="outline-list">{loose.map(chapterItem)}</ol>}
+      </section>
+      <section className="outline-level" aria-label="4. The scenes" data-tour="outline-scene-level">
+        <h3>4. The scenes</h3>
+        <p className="muted small">The most detail: for each chapter its scenes, with who is there, what they want, what turns, and every step. You find them under each chapter above, and next to the editor in the <b>Scenes</b> tab. When a chapter has scenes, every writer follows them, also with the outline turned off.</p>
+        <div className="row wrap">
+          <label className="row small">Chapters<input type="number" min={1} max={50} value={many.chapters} onChange={e => setMany({ ...many, chapters: Math.max(1, Math.min(50, Number(e.target.value) || 1)) })} style={{ width: 70 }} /></label>
+          <label className="row small">Scenes in each<select value={many.scenes} onChange={e => setMany({ ...many, scenes: Number(e.target.value) })}><option value={0}>As the length needs</option>{[1, 2, 3, 4, 5, 6, 7, 8].map(k => <option key={k} value={k}>{k}</option>)}</select></label>
+          <button className="primary small" disabled={busy || !bare} onClick={() => scenes({ most: many.chapters })}>Work out the scenes of the next {Math.min(many.chapters, bare) || ''} chapter{Math.min(many.chapters, bare) === 1 ? '' : 's'}</button>
+        </div>
+        {!bare && <p className="muted small">{o?.chapters?.some(c => !c.written) ? 'Every planned chapter has its scenes.' : 'Outline the chapters first: the scenes grow from them.'}</p>}
       </section>
       {talk && <OutlineChat key={talk.target} target={talk.target} label={talk.label} by={by} job={job} notify={notify} onApplied={load} onClose={() => setTalk(null)} />}
     </div>

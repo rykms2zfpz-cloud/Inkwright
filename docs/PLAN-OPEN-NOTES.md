@@ -278,3 +278,14 @@ PR #1 is merged; `main` is still 0.7.0. Work in this order; details in `docs/MAR
 5. **Open items as GitHub issues** instead of long notes, with one milestone per phase. Sessions then read one issue, not three handoff files (343 kB).
 6. **Finish one book with the app before Phase 6.** Use it for a real arc, from Story Setup to a Royal Road export, and let what annoys you decide the next phase.
 7. **Series support:** one codex and ledger across several books (HANDOFF Part 3 #20), useful once book two starts.
+
+## The author's list of 23 December, evening (before the rest of the Studio)
+- [x] Reference files stay visible while a text is open. The cause was fixed in 1.11.0 (the page grew with the text); the list now also has its own place below a long chapter list.
+- [x] A button "Write x chapters" next to "Write chapter".
+- [x] Story outline with the scenes of each chapter, shown next to the editor on demand; the writers follow them (ADR 121).
+- [ ] Wizard: no limit of three cards for genres and the rest.
+- [ ] Wizard: a new power ladder step with more options.
+- [ ] Wizard: arcs with a general setting first, then what happens in them (academy arc: training, fights, tournament).
+- [ ] Wizard: the universe, the world, the rules, the cast and the other Story Bible parts as interactive steps.
+- [ ] Everywhere in the wizard: recommendations that show at once and can be changed, from a large library and a rule-based chooser; the AI is optional.
+- [ ] The libraries: from published craft knowledge, own ideas, the scene notes of the reference library and the local AI.

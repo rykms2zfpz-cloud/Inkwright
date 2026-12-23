@@ -24,7 +24,7 @@ The editor, with your chapters on the left and tools on the right.
 Drag the panel's edge to resize it. **Ctrl+Shift+B** hides the chapter list, **Ctrl+Alt+B** the side panel. In a narrow window the chapter list opens from ☰.
 
 ## Who writes, who plans
-At the top of **Write next** you pick once who writes your chapters; **Write chapter** then does the rest.
+At the top of **Write next** you pick once who writes your chapters; **Write chapter** then does the rest. **Write 3 chapters** next to it writes several in a row; set the number beside it (2 to 20).
 
 - **Claude writes the whole chapter**: Claude plans, writes, revises and checks the chapter and saves it (needs Claude signed in). **Auto-write** keeps going until you stop it.
 - **Your local writer** (Ollama, or KoboldCpp if you turned it on in Settings › AI): the writer on your PC writes the prose, a few hundred words at a time, from scene cards. Pick **who plans the scenes**:

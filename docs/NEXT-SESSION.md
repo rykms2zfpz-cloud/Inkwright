@@ -5,7 +5,7 @@
 
 ## Now
 - **1.15.0 is released** (23 Dec; the packaged app was started with an empty profile and all 16 pages opened). `package.json` is at 1.16.0:
-  pictures, the turntable video and painted versions from Studio, character posters. ADRs are used up to 120.
+  pictures, the turntable video and painted versions from Studio, character posters, scenes in the Story outline (author's list of 23 Dec evening, see the plan). ADRs are used up to 121.
 - **Order from the author, 23 Dec:** checkup, full test run, comparison with other software and the new planning are done. The comparison's
   to-do list in `docs/PLAN-OPEN-NOTES.md` (C1–C7) and release 1.15.0 are done, so **the Studio is next**. If something needs the author, skip it and go on. Look and names of the story cards can change when
   the author has seen them.

@@ -370,13 +370,17 @@ function stale(o) {
 function synopsis(c) { return [c.summary, c.happens?.length ? `Must happen: ${c.happens.join('; ')}.` : '', c.purpose].filter(Boolean).join(' '); }
 
 /**
- * What a writer needs for chapter `number` when the author has the outline on: the story, the arc, this chapter,
- * the one before (planned) and the one after. null when the outline is off or has no entry for this chapter.
+ * What a writer needs for chapter `number`: the story, the arc, this chapter, the one before (planned) and the one after. null when the author has the outline off
+ * or it has no entry for this chapter. A chapter whose scenes are worked out is always followed (author, 2026-12-23; ADR 121).
  * @param {any} novel @param {number} number
  */
 function guide(novel, number) {
   const o = load(novel);
-  if (!o?.follow) return null;
+  return o && (o.follow || o.chapters.some((/** @type {any} */ c) => c.number === number && c.scenes?.length)) ? around(o, number) : null;
+}
+
+/** Chapter `number` with what stands around it. @param {any} o @param {number} number */
+function around(o, number) {
   const at = (/** @type {number} */ n) => o.chapters.find((/** @type {any} */ c) => c.number === n) || null;
   const self = at(number);
   if (!self) return null;
@@ -384,14 +388,15 @@ function guide(novel, number) {
   return { story: o.story?.text || '', arc: arc ? { name: arc.name, from: arc.from, to: arc.to, summary: arc.summary } : null, chapter: self, prev: at(number - 1), next: at(number + 1), total: o.total };
 }
 
-/** The guide as prompt text for a chapter writer. @param {any} g @param {{ storyChars?: number }} [o] */
-function guideText(g, { storyChars = 3000 } = {}) {
+/** The guide as prompt text for a chapter writer. `scenes`: 'prev' gives the scenes of the chapter before instead (while this one's are worked out). @param {any} g @param {{ storyChars?: number, scenes?: 'own' | 'prev' }} [o] */
+function guideText(g, { storyChars = 3000, scenes = 'own' } = {}) {
   if (!g) return '';
-  const c = g.chapter;
+  const c = g.chapter, planned = require('./outlineScenes.cjs').forWriter(scenes === 'prev' ? g.prev : c);
   return [g.story ? `THE WHOLE STORY (where the book is going):\n${g.story.slice(0, storyChars)}` : '',
     g.arc ? `THIS ARC: "${g.arc.name}" (chapters ${g.arc.from}–${g.arc.to})\n${g.arc.summary}` : '',
-    g.prev ? `THE PREVIOUS CHAPTER AS PLANNED (${g.prev.number}. ${g.prev.title}): ${synopsis(g.prev)}` : '',
+    g.prev ? `THE PREVIOUS CHAPTER AS PLANNED (${g.prev.number}. ${g.prev.title}): ${synopsis(g.prev)}${scenes === 'prev' && planned ? `\nIts scenes:\n${planned}` : ''}` : '',
     `THIS CHAPTER AS PLANNED (${c.number}. ${c.title}): ${synopsis(c)}`,
+    scenes === 'own' && planned ? `THE SCENES OF THIS CHAPTER, WORKED OUT BY THE AUTHOR (follow them: every one of them, in this order, with its people, place, turn and steps; what you add makes them richer and never replaces them):\n${planned}` : '',
     g.next ? `THE NEXT CHAPTER AS PLANNED (${g.next.number}. ${g.next.title}; set it up, but don't make it happen now): ${synopsis(g.next)}` : ''].filter(Boolean).join('\n\n');
 }
 
@@ -405,5 +410,5 @@ function restore(novel) {
   return save(novel, { ...o, replaced: null });
 }
 
-module.exports = { RECENT, writtenParts, MAX_CHAPTERS, generate, makeStory, setStory, makeArcs, editArc, removeArc, load, edit, setFollow, stale, guide, guideText, restore,
+module.exports = { RECENT, writtenParts, MAX_CHAPTERS, generate, makeStory, setStory, save, around, makeArcs, editArc, removeArc, load, edit, setFollow, stale, guide, guideText, restore,
   batches, plannedChapters, parseSpan, synopsis, fitArcs, fitPrompt, SCHEMA, CHECK_SCHEMA, FILE };
