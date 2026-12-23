@@ -258,6 +258,18 @@ function warnings(n) {
   return out;
 }
 
+/** The recent novels in the menu of the taskbar button (ADR 090). Only the installed app: tests and dev copies must not fill the author's menu. */
+function refreshJumpList() {
+  if (process.platform !== 'win32' || !app.isPackaged || process.env.INKWRIGHT_E2E) return;
+  const j = require('./core/jumpList.cjs');
+  try {
+    const s = settings.get(), gone = j.removedFrom(app.getJumpListSettings().removedItems).filter(d => !(s.jumpHidden || []).some((/** @type {string} */ h) => j.same(h, d)));
+    const hidden = [...(s.jumpHidden || []), ...gone].slice(-50);
+    if (gone.length) settings.set({ jumpHidden: hidden });
+    app.setJumpList(s.jumpList === false ? [] : j.categories({ recent: s.recent || [], hidden, exe: process.execPath, exists: d => fs.existsSync(d) }));
+  } catch (e) { console.warn('[inkwright] the taskbar menu was not updated:', /** @type {Error} */ (e).message); }
+}
+
 function openNovel(dir) {
   if (!fs.existsSync(dir)) throw new Error('That folder no longer exists.');
   releaseLock();
@@ -267,7 +279,12 @@ function openNovel(dir) {
   // The tour's sample novel answers every AI call from recordings (offline, never the author's Claude plan).
   const isSample = sample.isSample(app.getPath('userData'), dir);
   replay.use(isSample ? path.join(SAMPLE_RES, 'recorded.json') : null);
-  if (!isSample) settings.addRecent(dir);
+  if (!isSample) {
+    settings.addRecent(dir);
+    const { same } = require('./core/jumpList.cjs'), hidden = settings.get().jumpHidden || [];
+    if (hidden.some((/** @type {string} */ h) => same(h, dir))) settings.set({ jumpHidden: hidden.filter((/** @type {string} */ h) => !same(h, dir)) });   // opened again: it may come back
+    refreshJumpList();
+  }
   watch(novel);
   // Obsidian notes kept up to date (ADR 031): refreshed on open when the author turned it on
   if (novel.settings.storyNotes) try { require('./core/vault.cjs').exportNotes(novel); } catch (e) { console.warn('[inkwright] Story Notes not updated:', /** @type {Error} */ (e).message); }
@@ -930,7 +947,7 @@ const api = {
   // errors in the window: the message and stack only, redacted like the others
   'crash.report': e => { recordCrash('window', { name: String(e?.name || ''), message: String(e?.message || 'error'), stack: String(e?.stack || '') }); return true; },
   'settings.get': () => settings.get(),
-  'settings.set': patch => settings.set(patch),
+  'settings.set': patch => { const s = settings.set(patch); if (patch && 'jumpList' in patch) refreshJumpList(); return s; },
   // Title bar, menus and scrollbars follow the app's theme ('system' = follow Windows).
   'window.zoom': factor => { const f = Math.min(2, Math.max(0.75, Number(factor) || 1)); win?.webContents.setZoomFactor(f); return f; },
   'window.theme': (source, shown) => {
@@ -1090,6 +1107,7 @@ const api = {
     return openNovel(n.root);
   },
   'library.open': dir => openNovel(dir),
+  'library.asked': () => { const dir = require('./core/jumpList.cjs').known(askedNovel, settings.get().recent); askedNovel = ''; return dir; },
   // A new title, any time (the folder follows when it was named after the old title). An open novel is closed for the
   // move and opened again; not while a task works on it, because the task holds paths into the old folder.
   'library.rename': (dir, title) => {
@@ -1109,7 +1127,7 @@ const api = {
   },
   // "Take the tour": a fresh copy of the sample novel in the app's data folder, never in the author's Novels folder.
   'tour.start': () => openNovel(sample.reset(app.getPath('userData'), SAMPLE_RES)),
-  'library.forget': dir => { settings.set({ recent: (settings.get().recent || []).filter(r => r !== dir) }); return true; },
+  'library.forget': dir => { settings.set({ recent: (settings.get().recent || []).filter(r => r !== dir) }); refreshJumpList(); return true; },
   // Deleting moves the whole novel folder to the Recycle Bin (restorable), and only folders that are novels.
   'library.trash': async dir => {
     const abs = path.resolve(dir);
@@ -2306,8 +2324,10 @@ async function checkForUpdates(manual) {
 if (process.env.INKWRIGHT_USER_DATA) app.setPath('userData', path.resolve(process.env.INKWRIGHT_USER_DATA));
 // The window loads from app:// instead of file: (ADR 067). Only the window's own session knows this scheme.
 protocol.registerSchemesAsPrivileged([{ scheme: appPage.SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
-if (!app.requestSingleInstanceLock()) app.quit();
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+// A start from the taskbar menu names a novel; the window asks for it with `library.asked` (ADR 090).
+let askedNovel = require('./core/jumpList.cjs').argOf(process.argv);
+if (!app.requestSingleInstanceLock({ novel: askedNovel })) app.quit();
+app.on('second-instance', (_e, _argv, _dir, data) => { const dir = /** @type {any} */ (data)?.novel; if (typeof dir === 'string' && dir) { askedNovel = dir; send('open-novel', true); } if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
 app.whenReady().then(() => {
   // The taskbar and notification id: the installer's appId when installed, another one for dev and test copies.
@@ -2326,6 +2346,7 @@ app.whenReady().then(() => {
     { label: 'Help', submenu: [{ label: 'Claude Code sign-in help', click: () => shell.openExternal('https://docs.claude.com/en/docs/claude-code/setup') }, { label: 'Ollama', click: () => shell.openExternal('https://ollama.com/download') }] },
   ]));
   createWindow();
+  refreshJumpList();
   // a ComfyUI that the last run started and couldn't stop (crash, killed): stop exactly that one (never the author's own)
   require('./comfy/orphan.cjs').cleanup(comfyPidFile()).then(r => { if (r === 'stopped') console.log('[inkwright] stopped the ComfyUI left over from the last run'); }).catch(() => {});
   if (settings.get().autoUpdate !== false) setTimeout(() => checkForUpdates(false), 4000);

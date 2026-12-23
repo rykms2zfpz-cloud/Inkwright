@@ -193,10 +193,21 @@ export default function App() {
     restoring.current = true;
     call('library.open', last.root).then(info => opened(info, last.view)).catch(() => sessionStorage.removeItem('open.novel')).finally(() => { restoring.current = false; });
   }, []);
+  // A novel picked in the taskbar menu, at the start or while Inkwright runs (ADR 090).
+  const now = useRef(/** @type {{ novel: any, job: any }} */ ({ novel: null, job: null }));
+  useEffect(() => { now.current = { novel, job }; }, [novel, job]);
+  const openAsked = async () => {
+    const dir = await call('library.asked');
+    if (!dir || now.current.novel?.root === dir) return;
+    if (now.current.job?.status === 'running') return notify('Inkwright is still working on this novel. Open the other one when it is done.');
+    if (now.current.novel) await flushAll();
+    opened(await call('library.open', dir), '');
+  };
+  useEffect(() => on('open-novel', () => { openAsked().catch(e => notify(e.message, 'error')); }), []);   // eslint-disable-line react-hooks/exhaustive-deps
   // An overnight run that was going when the app stopped (crash, Windows restart): open its novel and carry on (M10).
   useEffect(() => {
     call('night.pending').then(p => {
-      if (!p) return;
+      if (!p) return openAsked();
       return call('library.open', p.root).then(info => { opened(info, 'write'); return call('night.resume'); })
         .then(() => notify(`Continuing the overnight run in “${p.title}” (${p.done} of ${p.chapters} chapters done). Stop it in Write › Write next.`));
     }).catch(e => notify(e.message, 'error'));

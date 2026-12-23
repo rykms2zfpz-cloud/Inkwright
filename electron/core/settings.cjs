@@ -56,6 +56,8 @@ const DEFAULTS = {
   typewriter: false,              // the line you write stays in the middle (ADR 089)
   dimOthers: false,               // focus mode: only the paragraph you write in is at full strength
   autoUpdate: true,
+  jumpList: true,                 // recent novels in the taskbar menu (ADR 090)
+  jumpHidden: [],                 // the ones the author removed there
   onboarded: false,
   tour: {},                       // tour progress: { [chapterId]: 'done' | stepIndex } (HANDOFF 16.2)
   tourHint: true,                 // the Library offers the tour until it is taken or closed

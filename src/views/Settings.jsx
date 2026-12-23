@@ -117,6 +117,7 @@ export default function Settings({ ctx }) {
         <h2>Files</h2>
         <div className="row"><span>New novels go to <b>{s.novelsFolder}</b></span><button onClick={async () => { const d = await call('dialog.folder', 'Folder for new novels'); if (d) set({ novelsFolder: d }); }}>Change…</button></div>
         <p className="muted small">A novel is a normal folder: chapters as Markdown files, plus a hidden .margin folder with Inkwright’s data (the same format as Margin on the Mac). Back it up or sync it with OneDrive/Dropbox like any folder.</p>
+        <label className="check"><input type="checkbox" checked={s.jumpList !== false} onChange={e => set({ jumpList: e.target.checked })} /> Show recent novels when I right-click Inkwright in the taskbar</label>
       </section>
       <section className="card">
         <h2>Updates</h2>
