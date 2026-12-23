@@ -108,6 +108,8 @@ html.mica .workspace { background: var(--bg); }
 .modal-body { background: var(--panel); border-radius: 10px; padding: 18px 22px; width: min(900px, 92vw); max-height: 88vh; overflow: auto; box-shadow: 0 10px 40px rgba(0, 0, 0, .3); }
 .modal-body.wide { width: 94vw; height: 90vh; display: flex; flex-direction: column; }
 .modal-body header { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; } .modal-body header h2 { flex: 1; margin: 0; }
+.stat-history { width: min(1200px, 94vw); } .stat-scroll { overflow: auto; max-height: 60vh; } .stat-scroll thead th { position: sticky; top: 0; background: var(--panel); vertical-align: bottom; } .stat-new { font-weight: 700; }
+.stat-line polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; }
 .modal-body.doc pre { font-family: Georgia, serif; font-size: 15px; line-height: 1.6; }
 .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
 .compare pre { font-family: Georgia, serif; font-size: 15px; line-height: 1.55; background: var(--panel2); padding: 10px 12px; border-radius: 6px; max-height: 55vh; overflow: auto; }

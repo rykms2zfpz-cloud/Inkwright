@@ -3,6 +3,7 @@ import { asButton } from '../keyboard.js';
 import { call, streamCall, fmt, ago } from '../api.js';
 import { forgetGone } from '../forget.js';
 import DraftReview from './DraftReview.jsx';
+import StatHistory from './StatHistory.jsx';
 import { ContinuityBox } from './ContinuityPanels.jsx';
 import { diffBlocks, diffCount, sideBySide, foldRows } from '../diff.js';
 
@@ -159,13 +160,15 @@ function OvernightBox({ ctx, disabled }) {
   );
 }
 
+/** @param {{ ctx: any }} props */
 function LedgerBox({ ctx }) {
   const [l, setL] = useState(null);
   const [edit, setEdit] = useState(null);
+  const [past, setPast] = useState(false);
   useEffect(() => { call('write.ledger').then(setL); }, [ctx.novel.chapters.length]);
-  if (!l || (!Object.keys(l.current || {}).length && !edit)) return <details><summary>Progression ledger</summary><p className="muted small">Nothing tracked yet. Tracked numbers (level, XP, gold…) come from planning, or add them here.</p><button className="link" onClick={() => setEdit(JSON.stringify(l || { current: {}, perChapter: [], items: [] }, null, 2))}>Edit as JSON</button></details>;
+  if (!l || (!Object.keys(l.current || {}).length && !edit)) return <details data-tour="ledger"><summary>Progression ledger</summary><p className="muted small">Nothing tracked yet. Tracked numbers (level, XP, gold…) come from planning, or add them here.</p><button className="link" onClick={() => setEdit(JSON.stringify(l || { current: {}, perChapter: [], items: [] }, null, 2))}>Edit as JSON</button></details>;
   return (
-    <details>
+    <details data-tour="ledger">
       <summary>Progression ledger</summary>
       {edit != null ? <>
         <textarea className="mono" rows={12} value={edit} onChange={e => setEdit(e.target.value)} />
@@ -173,7 +176,8 @@ function LedgerBox({ ctx }) {
       </> : <>
         <table className="ledger"><tbody>{Object.entries(l.current).map(([who, s]) => <tr key={who}><th>{who}</th><td>{Object.entries(s).map(([k, v]) => `${k} ${v}`).join(' · ')}</td></tr>)}</tbody></table>
         {l.items?.length > 0 && <p className="small">{l.items.slice(-8).map(i => `${i.who}: ${i.item}`).join('; ')}</p>}
-        <button className="link" onClick={() => setEdit(JSON.stringify(l, null, 2))}>Fix a number</button>
+        <p><button onClick={() => setPast(true)}>Stat history…</button> <button className="link" onClick={() => setEdit(JSON.stringify(l, null, 2))}>Fix a number</button></p>
+        {past && <StatHistory ctx={ctx} onClose={() => setPast(false)} />}
       </>}
     </details>
   );

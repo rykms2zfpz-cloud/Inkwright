@@ -150,7 +150,7 @@ test('the sample novel comes with a plan in progress, and the brainstorm answers
 test('M7 has its own tour chapter: continuity, the story outline (ADR 038, 046), story so far (ADR 039), codex and the Context Inspector', () => {
   const ch = TOURS.find(c => c.id === 'continuity');
   expect(ch?.title).toBe('Keep the story straight');
-  expect(ch.steps.map(s => s.target)).toEqual(['continuity', 'story-outline', 'outline-talk', 'memory-open', 'codex', 'context-inspector', 'story-graph', 'story-notes']);
+  expect(ch.steps.map(s => s.target)).toEqual(['continuity', 'ledger', 'story-outline', 'outline-talk', 'memory-open', 'codex', 'context-inspector', 'story-graph', 'story-notes']);
 });
 
 test('M8 has its own tour chapter: ComfyUI, portraits, moments, the image bake-off, clips (M10) and the gallery', () => {

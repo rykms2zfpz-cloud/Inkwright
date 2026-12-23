@@ -762,6 +762,12 @@ function solidTitle(n, spec) {
   const t = title3d.current(n, spec);
   return t ? { title3dUrl: pictureData(t.abs), title3dLines: t.lines, title3dShape: t.height / t.width } : {};
 }
+/** One character of the stat history. @param {string} who */
+function statPerson(who) {
+  const p = require('./core/statHistory.cjs').history(need().load('ledger.json', null)).find(x => x.name === who);
+  if (!p) throw new Error(`The ledger has no numbers for ${who}.`);
+  return p;
+}
 const NO_SOLID = 'The 3D title is not made yet for this title. Press “Make the 3D title”, or pick Flat lettering.';
 
 /** The series look this book uses, the presets on this PC, and what this cover changed (ADR 026). @param {any} n */
@@ -1872,6 +1878,15 @@ const api = {
   'context.log': () => need().load('inkwright/context-log.json', []),
   'write.log': () => pipeline.chapterLog(need()),
   'write.ledger': value => { const n = need(); if (value) { n.store('ledger.json', value); n.write('Progression Ledger.md', pipeline.renderLedger(value, n.title()), 'edit', 'Ledger edited in Inkwright'); } return n.load('ledger.json', { current: {}, perChapter: [], items: [] }); },
+  // Stat history: worked out from the ledger, chapter by chapter
+  'stats.history': () => require('./core/statHistory.cjs').history(need().load('ledger.json', null)),
+  'stats.window': (/** @type {string} */ who, /** @type {number} */ chapter) => { const h = require('./core/statHistory.cjs'); return h.statusWindow(statPerson(who), Number(chapter) || 0); },
+  'stats.csv': (/** @type {string} */ who) => {
+    const n = need(), p = statPerson(who), file = `Upload/Stats/${require('./core/novel.cjs').safeName(p.name)} - stat history.csv`;
+    n.writeRaw(file, require('./core/statHistory.cjs').csv(p));
+    shell.showItemInFolder(n.abs(file));
+    return file;
+  },
   'job.current': () => jobs.current?.snapshot() || null,
   'job.background': () => jobs.background?.snapshot() || null,
   'job.cancel': (/** @type {string | undefined} */ id) => { if (id) jobs.cancel(id); else jobs.current?.cancel(); return true; },
