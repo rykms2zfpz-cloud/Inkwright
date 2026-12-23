@@ -140,13 +140,15 @@ const round = (/** @type {number} */ x) => Math.round(x * 1000) / 1000;
 /**
  * Platform hints (HANDOFF Part 2.3). KDP was checked against its Content Guidelines (2026): AI-generated text must
  * be disclosed and stays AI-generated after edits; AI-assisted editing of the author's own text need not be.
+ * The same page counts pictures (cover and inside) and translations made by an AI tool; read again on 2026-12-23.
  * Royal Road and Scribble Hub pages could not be read automatically: their hints follow the HANDOFF and say so.
- * @param {{ aiShare: number, assisted: number }} s
+ * @param {{ aiShare: number, assisted: number }} s @param {number} [pictures] pictures in the novel made with an image model
  */
-function hints(s) {
+function hints(s, pictures = 0) {
   /** @type {{ platform: string, level: string, text: string }[]} */
   const out = [];
-  if (!s.aiShare && !s.assisted) return [{ platform: 'All', level: 'none', text: 'No AI text is recorded here.' }];
+  if (pictures) out.push({ platform: 'KDP', level: 'disclose', text: `This novel has ${pictures === 1 ? 'a picture' : `${pictures} pictures`} made with AI. If one goes on the cover or into the book, tell KDP about AI images too. Edits don’t change this.` });
+  if (!s.aiShare && !s.assisted) return [...out, { platform: 'All', level: 'none', text: 'No AI text is recorded here.' }];
   if (s.aiShare > 0) {
     out.push({ platform: 'Royal Road', level: 'generated', text: 'Contains AI-generated prose: use Royal Road’s AI-Generated tag (check the current rules on Royal Road).' });
     out.push({ platform: 'KDP', level: 'disclose', text: 'Contains AI-generated text: tell KDP when you publish (its AI content question). Edits don’t change this.' });
@@ -158,15 +160,15 @@ function hints(s) {
   return out;
 }
 
-/** Every chapter and the whole book (weighted by length). @param {any} novel */
-function summary(novel) {
+/** Every chapter and the whole book (weighted by length). @param {any} novel @param {number} [pictures] pictures made with an image model */
+function summary(novel, pictures = 0) {
   const chapters = novel.chapters().map((/** @type {any} */ c) => share(novel, c.path));
   const total = chapters.reduce((/** @type {number} */ a, /** @type {any} */ c) => a + c.length, 0) || 1;
   const book = {
     aiShare: round(chapters.reduce((/** @type {number} */ a, /** @type {any} */ c) => a + c.aiShare * c.length, 0) / total),
     assisted: round(chapters.reduce((/** @type {number} */ a, /** @type {any} */ c) => a + c.assisted * c.length, 0) / total),
   };
-  return { chapters, book, hints: hints(book) };
+  return { chapters, book, hints: hints(book, pictures) };
 }
 
 module.exports = { STORE, apply, diff, track, spans, share, hints, summary, expect, baseline };

@@ -82,7 +82,7 @@ export default function Publish({ ctx }) {
       {tab === 'feedback' ? <Feedback /> : tab === 'ai' ? <><AiDisclosure /><Compliance /></> : tab === 'release' ? <ReleasePlan notify={notify} /> : tab === 'kindle' ? <StubPlanner notify={notify} /> : <>
         <div className="stat-row">
           <div className="stat"><b>{p.buffer}</b><span>chapters in the buffer</span></div>
-          <div className="stat"><b>{p.bufferWeeks}</b><span>weeks of buffer at {p.perWeek}/week</span></div>
+          <div className="stat"><b>{p.bufferWeeks}</b><span>weeks of buffer at {p.perWeek}/week{p.lastDate ? <><br />Lasts until {new Date(p.lastDate + 'T12:00').toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}</> : ''}</span></div>
           <div className="stat"><b>{p.nextRelease ? new Date(p.nextRelease.date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '–'}</b><span>next release</span></div>
           <div className="stat"><b>{fmt(Math.max(0, p.wordsToday.mine + p.wordsToday.outside))}</b><span>words today (goal {fmt(p.dailyGoal)})</span></div>
           <div className="stat"><b>{p.streak}</b><span>day streak</span></div>

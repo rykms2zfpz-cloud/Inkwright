@@ -2173,7 +2173,7 @@ const api = {
   'publish.platforms': () => publish.PLATFORMS,
   'publish.plan': () => publish.plan(need()),
   // Provenance (M4): AI share per chapter and the platform hints; the editor reports accepted AI rewrites.
-  'provenance.summary': () => require('./core/provenance.cjs').summary(need()),
+  'provenance.summary': () => require('./core/provenance.cjs').summary(need(), require('./comfy/art.cjs').gallery(need()).filter((/** @type {any} */ p) => p.model).length),
   // publishing v2 (M10, ADR 021): Patreon tiers + buffer health, Stub Planner, stats import, compliance
   'release.state': () => releaseState(need()),
   'release.tiers': tiers => { const n = need(); publish.setSchedule(n, { tiers: (tiers || []).map(t => ({ name: String(t.name || 'Tier'), ahead: Math.max(0, Math.round(Number(t.ahead) || 0)) })) }); return releaseState(n); },

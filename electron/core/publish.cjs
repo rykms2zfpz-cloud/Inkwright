@@ -74,7 +74,7 @@ function plan(novel) {
     schedule: { ...s, days, perDay: per },
     planned,
     posted: chapters.filter(c => posted[c.path]).map(c => ({ path: c.path, name: c.name, date: posted[c.path] })),
-    buffer: unposted.length, bufferDays, bufferWeeks: perWeek ? +(unposted.length / perWeek).toFixed(1) : 0, perWeek,
+    buffer: unposted.length, bufferDays, lastDate, bufferWeeks: perWeek ? +(unposted.length / perWeek).toFixed(1) : 0, perWeek,
     nextRelease: planned[0] || null,
     wordsToday: novel.wordsToday(), dailyGoal: s.dailyGoal || 1500, streak: novel.streak(),
   };
