@@ -280,6 +280,21 @@ pre.live { font-family: Georgia, serif; font-size: 14px; background: var(--panel
 .react-flow__background { background: var(--bg); }
 .react-flow__controls button { padding: 4px; border-radius: 0; background: var(--panel); color: var(--ink); fill: var(--ink); } .react-flow__minimap { background: var(--panel); }
 .timeline { overflow: auto; display: flex; gap: 12px; padding: 16px; align-items: flex-start; }
+.plot-lines { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; overflow: hidden; }
+.plot-key { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; } .plot-key .pm:not(:first-child) { margin-left: 8px; }
+.plot-scroll { overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); flex: 0 1 auto; min-height: 0; }
+.plot-head, .plot-row { display: flex; } .plot-head { position: sticky; top: 0; z-index: 3; background: var(--panel); border-bottom: 1px solid var(--line); }
+.plot-name { position: sticky; left: 0; z-index: 2; flex: 0 0 240px; width: 240px; text-align: left; background: var(--panel); border: 0; border-right: 1px solid var(--line); border-radius: 0; padding: 5px 10px; box-shadow: none; white-space: normal; }
+.plot-name b { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .plot-name small { display: block; font-size: 11.5px; color: var(--muted); } .plot-name small.warn { color: var(--bad); }
+.plot-row { border-bottom: 1px solid var(--line); } .plot-row:last-child { border-bottom: 0; } .plot-row.on .plot-name { box-shadow: inset 3px 0 0 var(--accent); }
+.plot-track { position: relative; flex: none; min-height: 40px; } .plot-head .plot-track { min-height: 38px; }
+.plot-arc { position: absolute; top: 2px; height: 16px; font-size: 11px; line-height: 16px; padding: 0 5px; border-radius: 4px; background: var(--panel2); color: var(--ink); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.plot-no { position: absolute; bottom: 2px; width: 24px; text-align: center; font-size: 10.5px; color: var(--muted); } .plot-no.ahead { font-style: italic; }
+.plot-ahead { position: absolute; inset: 0 auto 0 auto; background: var(--panel2); opacity: .5; pointer-events: none; }
+.plot-line { position: absolute; top: calc(50% - 1px); height: 2px; background: #7a5bb5; opacity: .55; pointer-events: none; } .plot-line.quiet { background: repeating-linear-gradient(90deg, var(--bad) 0 5px, var(--panel) 5px 9px); opacity: 1; }
+.pm { box-sizing: border-box; display: inline-block; width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 2px solid #7a5bb5; background: #7a5bb5; box-shadow: none; min-height: 0; }
+.plot-track .pm { position: absolute; top: calc(50% - 7px); margin-left: 5px; } .pm.touch { background: var(--panel); } .pm.pay { border-radius: 3px; border-color: #2f7d6d; background: #2f7d6d; transform: rotate(45deg); } .pm.plan { background: var(--panel); border-style: dashed; border-color: var(--accent); }
+.pm.quiet { width: 20px; height: 2px; border: 0; border-radius: 0; background: repeating-linear-gradient(90deg, var(--bad) 0 5px, transparent 5px 9px); }
 .tl-chapter { min-width: 220px; max-width: 220px; }
 .tl-item { background: var(--panel); border-left: 4px solid; border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; cursor: pointer; font-size: 12.5px; box-shadow: var(--shadow); } .tl-item.proposed { opacity: .7; border-style: dashed; } .tl-item p { margin: 4px 0 0; color: var(--muted); }
 .prop { display: flex; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 14px; }
