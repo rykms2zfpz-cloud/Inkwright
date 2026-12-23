@@ -266,7 +266,8 @@ function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters, ct
   if (tab === 'anatomy') return (
     <div className="cast-form">
       <label>Skeleton<select value={d.anatomy?.skeleton || 'standard'} onChange={e => edit({ anatomy: { ...(d.anatomy || {}), skeleton: e.target.value } })}>{lib.skeletons.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-      <p className="muted small">Organs and mana channels come with the chimera editor.</p>
+      <label>Mana channels<select value={d.anatomy?.manaLayout || ''} onChange={e => { const { manaLayout: _old, ...rest } = d.anatomy || {}; edit({ anatomy: e.target.value ? { ...rest, manaLayout: e.target.value } : rest }); }}><option value="">From the power system or race</option>{lib.manaLayouts.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+      <p className="muted small">Studio can show the channels: tick Mana channels next to Show in Studio.</p>
     </div>
   );
   if (tab === 'stats') {

@@ -1,5 +1,8 @@
 # What's new
 
+## 1.14.0
+- **Mana channels in 3D** (Studio): tick **Mana channels** next to **Show in Studio**, and a character's core, gates and channels glow through the body, with light running along them. Pick the layout on the **Anatomy** tab.
+
 ## 1.13.0
 - **Green, blue, grey and other skin** (Studio): goblins are green now, and every skin colour Inkwright knows shows as it is, with pores and shading.
 - **A face of their own** (Studio): a square jaw, a hooked nose, full lips or wide-set eyes in a character's description now show in the face. Races and sexes have their usual features, and no two characters share a face. A face you shape by hand in Unreal is left alone.
