@@ -104,6 +104,7 @@ import glow  # noqa: E402
 import groom_parts  # noqa: E402
 import import_assets  # noqa: E402  (registered models, step 15a)
 import skin_layers  # noqa: E402  (scales, bark, stone, slit pupils … are drawn over the skin, not attached)
+TOP_OF_HEAD = 1.1  # the crown is about a tenth above the head bone
 HEIGHT_CM = 154.7  # head bone height of the body the tails and wings are made for
 
 SUPPORTED = sorted(PLACEMENT)
@@ -134,7 +135,7 @@ MATERIALS = {
     'flame': ((0.5, 0.06, 0.0), 0.6, (3.2, 0.42, 0.02)),  # glows by itself; little green, or it burns white  # glows by itself
 }
 
-LAST = {'actor': None}  # the character last put on the stage (tests and the camera use it)
+LAST = {'actor': None, 'stand_in': None}  # the character last put on the stage (tests and the camera use it)
 _eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 _sub = unreal.get_editor_subsystem(unreal.MetaHumanCharacterEditorSubsystem)
 
@@ -393,6 +394,49 @@ def _leader_follow(comps, mesh, mat, pid, anim):
     return a
 
 
+def _worn_body(comps, entry, got, parts, registered, assets, tones, report):
+    """A race's body on MetaHuman's body skeleton (step 5.2, ADR 094): it moves with the character and is seen in place of
+    the MetaHuman body; the character keeps the head. Returns the parts that still make sense: what stands on the legs
+    or grows out of the hidden skin does not."""
+    body = comps['Body']
+    mat = None if got.get('painted') else tinted_for('skin', (tones or {}).get('skin'))
+    _leader_follow(comps, got['mesh'], mat, entry['id'], None)
+    # hidden, but still moving: the new body, the head and the parts follow its bones
+    body.set_editor_property('visibility_based_anim_tick_option',
+                             unreal.VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES)
+    body.set_visibility(False, False)
+
+    def fits(pid):
+        how = PLACEMENT.get(pid, {})
+        if pid in LOWER or how.get('feet') or how.get('legs'):
+            return False
+        return not how.get('groom') or import_assets.for_part(registered, assets, pid) is not None
+    report['body'] = entry['id']
+    report['covered'] = [p for p in parts if not fits(p)]
+    return [p for p in parts if fits(p)]
+
+
+def _stand_in(actor, comps, entry, got, tones):
+    """A race's body or creature with bones of its own, or none (step 5.2, ADR 094): it takes the place of the whole
+    character, standing on the floor. A body is made as tall as the character; a creature keeps the size it was made in."""
+    mesh = got['mesh']
+    mat = None if got.get('painted') else tinted_for('skin', (tones or {}).get('skin'))
+    a = _spawn_part(mesh, mat, entry['id'], got.get('anim'))
+    box = mesh.get_bounds()
+    k = 1.0
+    if entry['kind'] == 'body':
+        head = comps['Body'].get_socket_location('head').z - actor.get_actor_location().z
+        k = max(0.05, min(20.0, head * TOP_OF_HEAD / max(1.0, 2 * box.box_extent.z)))
+    at = actor.get_actor_location()
+    a.set_actor_location_and_rotation(unreal.Vector(at.x, at.y, at.z - (box.origin.z - box.box_extent.z) * k),
+                                      actor.get_actor_rotation(), False, False)
+    a.set_actor_scale3d(unreal.Vector(k, k, k))
+    actor.set_is_temporarily_hidden_in_editor(True)
+    actor.set_actor_hidden_in_game(True)
+    LAST['stand_in'] = a
+    return a, 2 * k * max(box.box_extent.x, box.box_extent.y, box.box_extent.z)
+
+
 def stage(character, parts, frame_camera=False, location=None, clear_first=True, tones=None, assets=None):
     """Puts `character` on the stage with `parts` (ids). Returns {'attached': [...], 'missing': [...], 'later': [...]}.
     `tones`: {'skin', 'fur', 'eyes', 'mark': '#hex'} for parts in the character's colours (mark: glowing markings and
@@ -409,7 +453,7 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
     actor = _sub.spawn_meta_human_actor(character, True)
     actor.tags = [TAG]
     actor.set_actor_label('Inkwright character')
-    LAST['actor'] = actor
+    LAST.update(actor=actor, stand_in=None)
     actor.set_actor_location(location or unreal.Vector(0, 0, 0), False, False)
     actor.set_actor_rotation(unreal.Rotator(0, 0, 0), False)
     comps = _components(actor)
@@ -420,6 +464,17 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
     if face is None or body is None:
         report['error'] = 'The stage character has no Body or Face mesh.'
         return report
+    whole = import_assets.for_race(registered, assets) if registered else None
+    if whole and whole[0]['skeleton'] != 'metahuman-body':
+        a, size = _stand_in(actor, comps, whole[0], whole[1], tones)
+        report['body'], report['covered'] = whole[0]['id'], list(parts)
+        if frame_camera:
+            fwd = actor.get_actor_right_vector()
+            unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(
+                a.get_actor_bounds(False)[0] + fwd * size * 1.6, unreal.Rotator(0, 0, actor.get_actor_rotation().yaw - 90))
+        return report
+    if whole:
+        parts = _worn_body(comps, whole[0], whole[1], parts, registered, assets, tones, report)
     lower = next((p for p in parts if p in LOWER), None)
     if lower:  # its own tail and feet: other tails and feet would hang in the air
         report['covered'] = [p for p in parts if p != lower and (p in LOWER or p.endswith('-tail') or p == 'fox-tails-multiple'

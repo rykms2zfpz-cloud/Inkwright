@@ -76,7 +76,7 @@ export default function CastModels({ lib, notify, onClose }) {
           {f.kind === 'part' && <label>Which part?<select value={f.part} onChange={e => set({ part: e.target.value })}><option value="">Pick a part…</option>{byName(lib.parts)}</select></label>}
           {(f.kind === 'body' || f.kind === 'creature') && <>
             <label>Which race?<select value={f.race} onChange={e => set({ race: e.target.value })}><option value="">Pick a race…</option>{byName(lib.races)}</select></label>
-            <p className="warn small">Studio imports whole bodies but can’t put them on a character yet. For a horse, snake, spider or fish lower body, choose “A body part”.</p>
+            <p className="muted small">{f.skeleton === 'metahuman-body' ? 'Everyone of this race wears it in place of the MetaHuman body and keeps their own head.' : `It stands in for everyone of this race, head included.${f.kind === 'body' ? ' Studio makes it as tall as the character.' : ' It keeps the size it was made in.'}`} For a horse, snake, spider or fish lower body, choose “A body part”.</p>
           </>}
           {f.kind !== 'rig' && f.kind !== 'creature' && <label>Bones<select value={f.skeleton} onChange={e => set({ skeleton: e.target.value })}>{options(SKELETONS)}</select></label>}
           {f.skeleton === 'own' && <>

@@ -97,6 +97,12 @@ describe('Studio asset registry (M15 15a, ADR 061)', () => {
     expect(A.shareable({ ...a, source: 'image-to-3d', licence: 'CC-BY 4.0' })).toBe(true);
   });
 
+  it('sends the models oldest first, so Studio takes the newest of several for one race', () => {
+    A.add(ud, { ...elfEars(), id: 'a-new' }, { ...known, now: new Date('2026-12-23T10:00:00Z') });
+    A.add(ud, { ...elfEars(), id: 'b-old' }, { ...known, now: new Date('2026-12-01T10:00:00Z') });
+    expect(A.forStudio(ud).map(a => a.id)).toEqual(['b-old', 'a-new']);
+  });
+
   it('says so when the registry file is damaged', () => {
     fs.mkdirSync(A.dirOf(ud), { recursive: true });
     fs.writeFileSync(path.join(A.dirOf(ud), 'registry.json'), JSON.stringify({ schemaVersion: 1, assets: [{ id: 'x' }] }));

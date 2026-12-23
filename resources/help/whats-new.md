@@ -2,6 +2,7 @@
 
 ## 1.12.0
 - **Your 3D models keep their own look** (Cast › 3D models…): pick the textures with the model, and Inkwright says what it recognised. Needs the new files of Inkwright Studio.
+- **Whole bodies and creatures** you add for a race are now shown in Studio.
 - **Fixed:** a 3D model with textures came out grey in Studio.
 
 ## 1.11.0
