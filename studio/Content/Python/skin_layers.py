@@ -12,7 +12,7 @@ import unreal
 import ear_hide
 
 FOLDER = '/Game/Inkwright/Parts'
-MASTER = f'{FOLDER}/M_Inkwright_SkinLayers_v12'  # bump the version when CODE changes
+MASTER = f'{FOLDER}/M_Inkwright_SkinLayers_v13'  # bump the version when CODE changes
 
 # layer id -> (parameter, channel). A = scales, coverage, bark, stone; B = crystal, runes, graft, markings;
 # C = gills, water, slime, metal joints; D = slit pupils, glowing eyes (painted on the front of the eyeballs, which are
@@ -137,7 +137,7 @@ if (er > 0.9 && er < 1.45 && ec.y > 0.8 && lat < 0.75) {
 // so no layer is drawn where they are (K: pelvis z, spine_04 z, spine_05 z, torso half-width)
 // (S: the colour already drawn underneath; the clothing is grey or white, skin never is)
 float band = 0;
-if (abs(P.x) < K.w + 1 && P.z > K.y - 12 && P.z < K.z + 9) band = 1;
+if (abs(P.x) < K.w + 1 && P.z > K.y - 12 && P.z < max(K.z + 9, J.x + 4)) band = 1;  // up to the straps
 if (abs(P.x) < K.w + 3 && P.z > K.x - 19 && P.z < K.x + 12) band = 1;
 float mx = max(S.r, max(S.g, S.b)), mn = min(S.r, min(S.g, S.b));
 float clothes = band * (1 - smoothstep(0.1, 0.16, (mx - mn) / max(mx, 0.0001)));
@@ -206,6 +206,10 @@ def master():
             mel.connect_material_expressions(node, '', alpha, '')
             mel.connect_material_property(rgb, '', unreal.MaterialProperty.MP_BASE_COLOR)
             mel.connect_material_property(alpha, '', unreal.MaterialProperty.MP_OPACITY)
+            shine = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, 0, y + 240)  # no gleam where nothing is drawn
+            shine.set_editor_property('const_b', 0.35)
+            mel.connect_material_expressions(alpha, '', shine, 'A')
+            mel.connect_material_property(shine, '', unreal.MaterialProperty.MP_SPECULAR)
         else:
             glow = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -150, y)
             for ch, on in zip('rgba', (True, True, True, False)):
@@ -224,7 +228,7 @@ def _instance(values):
     """A material instance for one look (layers, colours, joints), kept and reused when the same look comes back."""
     import hashlib
     key = hashlib.sha1(repr(sorted((k, [round(x, 2) for x in v]) for k, v in values.items())).encode()).hexdigest()[:12]
-    path = f'{FOLDER}/MI_SkinLayers12_{key}'
+    path = f'{FOLDER}/MI_SkinLayers13_{key}'
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         return unreal.load_asset(path)
     mel = unreal.MaterialEditingLibrary

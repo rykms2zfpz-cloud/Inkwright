@@ -63,7 +63,8 @@ class InkwrightBridge(unreal.BlueprintFunctionLibrary):
             _state['last_values'] = sheet_to_metahuman.read_values(character)
             try:  # step 15: the character on the stage with the parts Studio can build
                 report['parts'] = parts_stage.stage(character, req.get('parts') or [], frame_camera=bool((req.get('panel') or {}).get('open')),
-                                                    tones=req.get('tones'), assets=req.get('assets'), hair=req.get('hair'))
+                                                    tones=req.get('tones'), assets=req.get('assets'), hair=req.get('hair'),
+                                                    tint=(req.get('metahuman') or {}).get('tint'))
             except Exception as e:
                 unreal.log_error(traceback.format_exc())
                 report['parts'] = {'error': f'Could not attach the parts: {e}'}

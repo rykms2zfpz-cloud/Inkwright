@@ -73,7 +73,7 @@ function pickWord(own, raceWords, known) {
 
 /**
  * Everything Studio sets for one character. @param {any} sheet @param {{ races: Map<string, any> }} lib
- * @returns {{ constraints: Record<string, number>, skin: { u: number, v: number } | null, iris: { u: number, v: number, tint?: { r: number, g: number, b: number } } | null,
+ * @returns {{ constraints: Record<string, number>, skin: { u: number, v: number } | null, tint: string | null, iris: { u: number, v: number, tint?: { r: number, g: number, b: number } } | null,
  *   coverage: true, notes: string[] }}
  */
 function toMetaHuman(sheet, lib) {
@@ -88,7 +88,6 @@ function toMetaHuman(sheet, lib) {
   const skinWord = pickWord(look.skin, race?.look?.skin, COLOURS.skin);
   const s = skinWord ? COLOURS.skin[skinWord] : undefined;
   if (skinWord && !s) notes.push(`Skin "${skinWord}" is not a colour Studio knows yet; it keeps the default tone.`);
-  if (s?.out) notes.push(`MetaHuman paints human skin tones only: "${skinWord}" skin needs a material layer (a later step), so Studio uses the nearest tone.`);
 
   const eyeWord = pickWord(look.eyes, race?.look?.eyes, COLOURS.eyes);
   const e = eyeWord ? COLOURS.eyes[eyeWord] : undefined;
@@ -96,7 +95,9 @@ function toMetaHuman(sheet, lib) {
 
   return {
     constraints: bodyConstraints(sheet, race),
-    skin: s ? { u: s.u, v: s.v } : null,
+    // Green, blue, grey …: a pale tone, which Studio tints (skin_tint.py; ADR 105)
+    skin: s ? (s.out ? { u: COLOURS.skin.fair.u, v: COLOURS.skin.fair.v } : { u: s.u, v: s.v }) : null,
+    tint: s?.out && s.rgb ? s.rgb : null,
     iris: e ? { u: e.u, v: e.v, ...(e.out && e.rgb ? { tint: tintOf(e.rgb) } : {}) } : null,
     coverage: true,
     notes,

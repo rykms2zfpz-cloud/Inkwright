@@ -1,6 +1,7 @@
 # What's new
 
 ## 1.13.0
+- **Green, blue, grey and other skin** (Studio): goblins are green now, and every skin colour Inkwright knows shows as it is, with pores and shading.
 - **A face of their own** (Studio): a square jaw, a hooked nose, full lips or wide-set eyes in a character's description now show in the face. Races and sexes have their usual features, and no two characters share a face. A face you shape by hand in Unreal is left alone.
 - **Real hair** (Studio): characters get hair, brows, lashes and beards in the style and colour of their sheet, for example "long wavy red" or "a bald head and a full beard". They are no longer bald.
 - **Animal ears without human ears** (Studio): a character with cat, wolf, rabbit or other animal ears no longer has human ears below them. Scales and bark cover the place too.
@@ -8,6 +9,7 @@
 - **Things that move** (Studio): flame hair licks and flickers, the light of an elemental aura wanders over the body, and the extra arms of insectkin move a little.
 - **Better goat legs, snake, fish, horse and spider bodies** (Studio): goat legs start at the thigh and have real tufts of fur, and lower bodies fit the hips of your character, slim or wide.
 - **Studio makes its own models**: horns, tails, wings and the rest are built the first time a character needs them, and again when Inkwright has better ones. This needs Blender (free).
+- **Fixed:** scales and stone skin could cover the shoulder straps and had white gleams on dark skin.
 - **Fixed:** partial scales ended in a straight line across the chest. They fade out now.
 - **Fixed:** with a snake, fish, horse or spider body the fingertips were cut off.
 - **Fixed:** when Studio could not make a part of a character, Inkwright did not say so. Now it tells you which one and why.

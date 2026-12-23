@@ -56,9 +56,11 @@ describe('sheet → MetaHuman (M15 PR 14)', () => {
     expect(M.pickWord('', race.look.skin, M.COLOURS.skin)).toBe(race.look.skin.find(w => w.toLowerCase() in M.COLOURS.skin).toLowerCase());
   });
 
-  it('colours MetaHuman cannot paint are reported; such eyes get a tint', () => {
+  it('colours MetaHuman cannot paint are tinted', () => {
     const mh = M.toMetaHuman(sheet({ look: { skin: 'green', eyes: 'violet', hair: 'silver' } }), lib);
-    expect(mh.notes.join(' ')).toMatch(/"green" skin needs a material layer/);
+    expect(mh.tint).toBe(M.COLOURS.skin.green.rgb);
+    expect(mh.skin).toEqual({ u: M.COLOURS.skin.fair.u, v: M.COLOURS.skin.fair.v });
+    expect(M.toMetaHuman(sheet({ look: { skin: 'olive' } }), lib).tint).toBeNull();
     expect(mh.iris.tint).toEqual(M.tintOf('#7a50a0'));
     expect(mh.iris.tint.b).toBe(1);
     expect(M.toMetaHuman(sheet({ look: { skin: 'plaid' } }), lib).notes[0]).toMatch(/not a colour Studio knows/);
