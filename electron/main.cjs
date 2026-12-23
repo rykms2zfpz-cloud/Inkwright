@@ -1711,6 +1711,10 @@ const api = {
   },
   'powers.start': (/** @type {any} */ o) => require('./builders/powers.cjs').start(need(), { ids: (Array.isArray(o?.ids) ? o.ids : []).map(String), ladder: o?.ladder ? String(o.ladder) : undefined, replace: o?.replace === true }, templateLibrary()),
   'powers.save': (/** @type {any} */ system) => require('./builders/powers.cjs').save(need(), system),
+  // Levels and loot (ADR 115): worked out here, kept in the power system
+  'numbers.levels': (/** @type {any} */ leveling) => { const l = require('./core/levels.cjs'); return { kinds: l.KINDS, ...l.table(leveling || l.START) }; },
+  'numbers.odds': (/** @type {any[]} */ entries, /** @type {number} */ tries) => require('./core/levels.cjs').odds(entries, tries),
+  'numbers.roll': (/** @type {any[]} */ entries, /** @type {number} */ times) => require('./core/levels.cjs').roll(entries, times),
   // The novel's universe (M16, ADR 078)
   'world.state': () => {
     const lib = templateLibrary(), n = need(), bp = require('./core/blueprint.cjs').load(n).blueprint, pick = (/** @type {Map<string, any>} */ m, /** @type {(x: any) => string} */ more) => [...m.values()].map(x => ({ id: x.id, name: x.name, description: x.description, more: more(x) }));

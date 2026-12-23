@@ -73,6 +73,8 @@ function start(novel, { ids, ladder, replace }, lib) {
   const abs = path.join(novel.dir, ...FILE.split('/'));
   if (fs.existsSync(abs)) {
     if (!replace) throw err('This novel already has a power system.', 'POWERS_EXISTS');
+    const was = get(novel).system;   // the level curve and the loot are the author's own: no template has any
+    for (const k of ['leveling', 'loot']) if (was?.[k]) system[k] = was[k];
     backup(novel);
   }
   return save(novel, system);

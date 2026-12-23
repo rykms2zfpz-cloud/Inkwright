@@ -228,7 +228,7 @@ covers with a calm place for the title and a contrast check. None of the tools f
 
 - [x] C1. KDP also wants AI pictures and translations declared; the app only spoke of text.
 - [x] C2. Show the day the buffer runs out.
-- [ ] C3. **Calculators for LitRPG** (LittleTool has them): experience needed per level as a curve, and loot odds, saved with the power system so that the
+- [x] C3. **Calculators for LitRPG** (LittleTool has them): experience needed per level as a curve, and loot odds, saved with the power system so that the
   writer model and the stat check use them.
 - [x] C4. **Stat history** (Chronicle, WriteIDE): one table per character, chapter by chapter, from the ledger, with CSV export.
 - [ ] C5. **Plot lines as rows** (Plottr): the outline as a grid, chapters across, threads down, with gaps visible at a glance.

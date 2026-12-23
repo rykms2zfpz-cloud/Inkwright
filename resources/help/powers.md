@@ -19,6 +19,15 @@ Each part has its own tab. Click an entry to open it. Everything is saved while 
 
 **Start again from templates…** replaces your system. A copy of the old one goes to the novel's backups.
 
+## Levels and loot
+For stories with levels and experience (LitRPG).
+
+- **Set up levels** gives you a curve: **Steady**, **Climbing** or **Exploding**. Change what the first level costs and how fast it grows. The table shows every level.
+- Say how much experience a usual chapter gives, and the table shows around which chapter each level is reached.
+- The writer model gets one line per character: what the next level costs. After a chapter, Continuity says when someone has enough experience for a level nobody noticed, or when a status window shows another number.
+- For this, name the numbers **Level** and **XP** (or Experience) in the ledger and in status windows.
+- **Loot tables**: name what can drop and how heavy each entry weighs. You see the chance, and after how many tries half or nine in ten of all people have it. **Roll** picks for you, and **Copy as a notice** gives you the box for the text.
+
 ## Picture
 The **Picture** tab shows the whole system at once: energy, conduits, ranks with the strongest on top, affinities in a ring, and rules. Red dashed lines join opposed affinities, green lines those that make something together; point at one to see what. Click a box to change it.
 
