@@ -1987,6 +1987,7 @@ const api = {
       save: sh => sheets.save(own(), sh, lib),
       preview: sh => sheets.preview(own(), sh, null, lib),
       payload: sh => B.applyPayload(sh, lib, studioAssets()),
+      race: sh => lib.races.get(require('./studio/metahuman.cjs').baseRace(sh) || '') ?? null,
       onSaved: x => send('studio', { saved: x }),
       onStop: reason => send('studio', { stopped: reason }),
     });

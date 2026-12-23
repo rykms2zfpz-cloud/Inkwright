@@ -3,8 +3,10 @@
 ## 1.12.0
 - **Your 3D models keep their own look** (Cast › 3D models…): pick the textures with the model, and Inkwright says what it recognised. Needs the new files of Inkwright Studio.
 - **Whole bodies and creatures** you add for a race are now shown in Studio.
+- **Body sliders come back from Studio**: height, waist, muscle and the others are saved into the character sheet when you move them.
 - **.glb models work in Studio**: all their pieces come in as one model, with the pictures and the motion inside the file.
 - **Fixed:** a 3D model with textures came out grey in Studio.
+- **Fixed:** a choice made in Studio could undo what you had saved in the Cast view since you pressed Show in Studio.
 
 ## 1.11.0
 - **Pictures in your book** (Book › Pictures in the chapters): put portraits and story moments from the Images page under a chapter title, with a caption if you like. They go into the EPUB and the PDF.

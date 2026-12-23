@@ -192,4 +192,4 @@ function partsOf(sheet, lib) {
   return { parts, studio: parts.filter(p => STUDIO_PARTS.has(p)), later: parts.filter(p => !STUDIO_PARTS.has(p)) };
 }
 
-module.exports = { toMetaHuman, bodyConstraints, baseRace, pickWord, tintOf, partsOf, tonesOf, FUR, COLOURS, FAT_AVG, MUSCLE_AVG, STUDIO_PARTS };
+module.exports = { toMetaHuman, bodyConstraints, baseRace, pickWord, tintOf, partsOf, tonesOf, FUR, COLOURS, FAT_AVG, FAT_STEP, MUSCLE_AVG, MUSCLE_STEP, STUDIO_PARTS };

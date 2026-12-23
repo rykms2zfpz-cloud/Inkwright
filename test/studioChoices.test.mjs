@@ -26,10 +26,10 @@ const FRESH = { STR: 9.2, AGI: 9.9, VIT: 9.1, INT: 11, WIS: 11, PER: 8.1, CHA: 1
 const GROWN = { STR: 11.4, AGI: 12.2, VIT: 11.3, PER: 10, MAN: 12 };
 
 function fakeStudio() {
-  const calls = [], queue = [];
+  const calls = [], queue = [], moves = [];
   return {
-    calls, queue,
-    call: async (fn, payload) => { calls.push({ fn, payload }); if (fn === 'poll_choices') return { choices: queue.shift() ?? null }; return {}; },
+    calls, queue, moves,
+    call: async (fn, payload) => { calls.push({ fn, payload }); if (fn === 'poll_choices') return { choices: queue.shift() ?? null }; if (fn === 'poll_changes') return moves.shift() ?? { changes: {}, values: {} }; return {}; },
   };
 }
 function setup() {
@@ -87,13 +87,22 @@ describe('choices in Studio (M15 14b)', () => {
     expect(sheets.get(novel, 'the-vessel').ancestry[0].race).toBe('human');
   });
 
+  it('a choice in Studio keeps what was saved in the Cast view after the link began', async () => {
+    const { novel, studio, link } = setup();
+    await link.start('the-vessel');
+    sheets.save(novel, { ...sheets.get(novel, 'the-vessel'), notes: 'written in the Cast view' }, lib);
+    studio.queue.push({ sex: 'female' });
+    await link.tick();
+    expect(sheets.get(novel, 'the-vessel')).toMatchObject({ sex: 'female', notes: 'written in the Cast view' });
+  });
+
   it('nothing to do when the author changed nothing; a Studio that stops answering unlinks', async () => {
     const { studio, link } = setup();
     const stops = [];
     await link.start('the-vessel');
     const n = studio.calls.length;
     await link.tick();
-    expect(studio.calls.slice(n).map(c => c.fn)).toEqual(['poll_choices']);
+    expect(studio.calls.slice(n).map(c => c.fn)).toEqual(['poll_choices', 'poll_changes']);
     const dead = createLink({ call: async fn => { if (fn === 'poll_choices') throw new Error('down'); return {}; }, load: () => NEW, save: s => ({ sheet: s }), preview: () => ({ stats: {} }), payload: s => s, onStop: r => stops.push(r), timers: { set: () => 1, clear: () => {} } });
     await dead.start('x');
     for (let i = 0; i < 10; i++) await dead.tick();
