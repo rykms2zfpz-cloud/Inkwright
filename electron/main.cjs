@@ -2183,6 +2183,20 @@ const api = {
       return r;
     } finally { studioShooting = false; }
   },
+  // The character on the stage as a 3D file (ADR 123); with Blender on this PC also as .fbx
+  'studio.model': async (/** @type {{ fbx?: boolean }} */ asked) => {
+    const n = need(), on = studioStage && studioStage.novel === n ? studioStage.ids : [];
+    if (studioShooting) throw new Error('Studio is still busy with the last pictures or file.');
+    const exe = asked?.fbx ? blenderExe() : '';
+    if (asked?.fbx && !exe) throw new Error('An .fbx needs Blender, which was not found on this PC. Install it (it is free) or pick blender.exe in the Cover studio. The .glb works without it.');
+    studioShooting = true;
+    try {
+      const lib = templateLibrary(), r = await require('./studio/files3d.cjs').take({ novel: n, sheets: on.map(id => require('./builders/sheets.cjs').get(n, id)), blender: exe,
+        temp: path.join(app.getPath('userData'), 'studio-models', String(Date.now())), onStep: text => send('studio', { step: text }),
+        call: (fn, p, o) => { if (studioStage?.ids !== on) throw new Error('Somebody else stands on the stage now.'); return studioClient().call(fn, p, o); } });
+      return { ...r, left: r.left.map((/** @type {string} */ x) => lib.parts?.get(x)?.name.toLowerCase() ?? x) };
+    } finally { studioShooting = false; }
+  },
   // The turntable (ADR 118): the window asks for the pictures one by one, makes the video and hands it back; null gives up
   'studio.turnFrame': (/** @type {any} */ i) => { if (!studioTurn) throw new Error('There is no turntable to film.'); return require('./studio/pictures.cjs').frame(studioTurn.temp, i); },
   'studio.turnSave': (/** @type {any} */ bytes, /** @type {any} */ fps) => {

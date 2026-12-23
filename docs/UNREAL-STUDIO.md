@@ -16,7 +16,7 @@ Cast view ── cast.save ──► .margin/inkwright/cast/*.json
 electron/studio/bridge.cjs ── HTTP 127.0.0.1:30010 ──► Remote Control API
    apply_sheet(json)  ───────────────────────────────►   InkwrightBridge.apply_sheet → sheet_to_metahuman
    poll_changes()     ◄───────────────────────────────   values the author changed in Studio (sliders)
-   export(json)       ───────────────────────────────►   export_character (glb, fbx, png) / turntable (mp4)
+   export(json)       ───────────────────────────────►   character_files (glb) / photos (png)
 Inkwright writes every change to the sheet file. Studio never writes into the novel folder,
 except export files into Art/Characters/<name>/3D/ that Inkwright asked for (by absolute path).
 ```
@@ -37,7 +37,7 @@ except export files into Art/Characters/<name>/3D/ that Inkwright asked for (by 
 | 1 | Install UE 5.8+ with *MetaHuman Creator Core Data*; enable MetaHuman Creator, Python Editor Script, Editor Scripting Utilities, Remote Control API, glTF Exporter, Movie Render Queue. Sign in for MetaHuman cloud. | A MetaHuman Character asset opens in the Creator |
 | 2 | Run `studio/Content/Python/sheet_to_metahuman.py` on `studio/sample-sheets/elf.json` from the Python console | Height, chest, waist and muscularity change; constraint names printed |
 | 3 | Bridge: start Remote Control, call `InkwrightBridge.ping` and `apply_sheet` with curl from the Windows terminal | JSON status comes back; character updates live |
-| 4 | Export: `export_character` writes `.glb` (skin weights + morph targets) and `.fbx` | Both open in Blender with the skeleton |
+| 4 | Export: `character_files.py` writes `.glb` (skin weights, pictures); Blender makes the `.fbx` (ADR 123) | Both open in Blender with the skeleton |
 | 5 | Turntable: `turntable.render` makes a 6-second MP4 | File plays |
 | 6 | Parts: attach a static horn mesh to the head socket; test an ear morph or skinned ear mesh | Visible and follows head animation |
 | 7 | Measure VRAM with Studio open (Task Manager), with and without the writer model loaded; write ADR 050 | Numbers recorded; go/no-go decided |
@@ -82,7 +82,7 @@ Studio panel (Editor Utility Widget)          Inkwright
 | MP4 | Level sequence rotating the character 360° over 6 s; Movie Render Queue to PNG frames, then encode in Inkwright (H.264). |
 
 Every export gets a sidecar JSON: sheet id and version, date, Unreal and MetaHuman versions, settings, licence note.
-Characters under 18: only the `.glb`/`.fbx` (clothed, coverage on); no PNGs, poster or MP4.
+Characters under 18: no files at all from Studio (stricter than first planned, ADR 123).
 
 ## 5. Failure handling
 

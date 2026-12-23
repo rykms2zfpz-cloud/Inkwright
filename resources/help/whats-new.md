@@ -8,6 +8,7 @@
 - **Eleven new genres:** superheroes, time loops, villain leads, steampunk, fairy tales retold, historical fantasy, pirates, comic fantasy, first contact, sports, and being reborn in another life.
 - **No more limits:** pick as many genres, heroes, villains, themes and cards as you like.
 - **Pictures from Studio** (Cast): press **Pictures…** and Inkwright photographs the character in Studio from the front, the side, the back and close up, with studio light. You find them on the Images page. Works for a line-up too. Only for characters aged 18 or older.
+- **A 3D file of your character** (Cast): press **3D file…** and Inkwright saves the character in Studio as a `.glb`, and with Blender as an `.fbx`, for other 3D programs.
 - **Scenes in the Story outline**: let the AI work out the scenes of your next chapters in full detail (who, where, what turns, every step), or write them yourself. The new tab **Scenes** next to the editor shows them while you write, and the local writer and Claude follow them scene by scene.
 - **Write several chapters** (Write next): a button next to **Write chapter**, with the number you like. The local writer drafts them for your review; Claude writes and saves them.
 - **Reference files** stay in sight below the chapters, however long the book is, and stay open once you opened them.

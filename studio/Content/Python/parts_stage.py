@@ -492,7 +492,7 @@ def stage(character, parts, frame_camera=False, location=None, clear_first=True,
     actor = _sub.spawn_meta_human_actor(character, True)
     actor.tags = [TAG]
     actor.set_actor_label('Inkwright character')
-    LAST.update(actor=actor, stand_in=None)
+    LAST.update(actor=actor, stand_in=None, hair=hair)
     actor.set_actor_location(location or unreal.Vector(0, 0, 0), False, False)
     actor.set_actor_rotation(unreal.Rotator(0, 0, 0), False)
     comps = _components(actor)
