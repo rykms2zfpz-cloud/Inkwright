@@ -93,7 +93,6 @@ function toMetaHuman(sheet, lib) {
   const eyeWord = pickWord(look.eyes, race?.look?.eyes, COLOURS.eyes);
   const e = eyeWord ? COLOURS.eyes[eyeWord] : undefined;
   if (eyeWord && !e) notes.push(`Eyes "${eyeWord}" are not a colour Studio knows yet; they keep the default.`);
-  if (look.hair) notes.push('Hair comes in a later step (MetaHuman hair needs groom assets).');
 
   return {
     constraints: bodyConstraints(sheet, race),

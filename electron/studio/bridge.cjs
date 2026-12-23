@@ -140,7 +140,7 @@ function applyPayload(sheet, lib, registered = []) {
     metahuman.notes.push(`Studio cannot build ${names.join(', ')} yet (a later step).`);
   }
   return { sheet, race, asset: `/Game/Inkwright/Characters/${id}`, metahuman, parts: [...parts.studio, ...parts.later.filter(p => has.has(p))],
-    tones: M.tonesOf(sheet, race, lib), assets };
+    tones: M.tonesOf(sheet, race, lib), hair: require('./hair.cjs').hairFor(sheet, race, all), assets };
 }
 
 /**
@@ -158,7 +158,7 @@ function launch({ exe, uproject, spawn = require('child_process').spawn }) {
  * the piece, so without these nobody would know why it is not there. @param {any} parts the parts report @returns {string[]}
  */
 function partProblems(parts) {
-  /** @type {string[]} */ const out = ['models_error', 'body_error', 'ear_error', 'head_error', 'layer_error', 'aura_error'].map(k => parts?.[k]).filter(x => typeof x === 'string' && x);
+  /** @type {string[]} */ const out = ['models_error', 'body_error', 'ear_error', 'head_error', 'layer_error', 'aura_error', 'hair_error'].map(k => parts?.[k]).filter(x => typeof x === 'string' && x);
   for (const [id, why] of Object.entries(parts?.groom_error || {})) out.push(`Hair or fur ${id}: ${why}`);
   return out;
 }

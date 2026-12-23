@@ -1,6 +1,7 @@
 # What's new
 
 ## 1.13.0
+- **Real hair** (Studio): characters get hair, brows, lashes and beards in the style and colour of their sheet, for example "long wavy red" or "a bald head and a full beard". They are no longer bald.
 - **Animal ears without human ears** (Studio): a character with cat, wolf, rabbit or other animal ears no longer has human ears below them. Scales and bark cover the place too.
 - **Animal heads** (Studio): lizardfolk and kobolds get a reptile's head, minotaurs a bull's head, and other mixes with a muzzle a wolf's head, instead of a snout on a human face.
 - **Things that move** (Studio): flame hair licks and flickers, the light of an elemental aura wanders over the body, and the extra arms of insectkin move a little.
