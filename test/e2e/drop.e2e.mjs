@@ -32,7 +32,7 @@ test('dropped files become chapters after a yes, a folder opens as a novel, othe
     await expect(page.locator('.file-list .file').last()).toContainText('The Key');
 
     await drop(path.join(d, 'x.exe'));
-    await expect(page.locator('.toast')).toContainText('You can drop Word');
+    await expect(page.locator('.toast').last()).toContainText('You can drop Word');
     await drop(other);
     await expect(page.locator('.titlebar .tb-novel')).toContainText(path.basename(other));
     const made = await page.evaluate(() => /** @type {any} */ (window).inkwright.dropped([new File(['x'], 'C:\\\\Windows\\\\win.ini')]));
