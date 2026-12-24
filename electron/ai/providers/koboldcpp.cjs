@@ -121,6 +121,16 @@ async function generate(host, { prompt, options, onToken, signal }) {
   return { text, evalCount: null, promptEvalCount: null, doneReason };
 }
 
+/**
+ * The words the model considers next (ADR 143), without the samplers for prose. Checked with 1.126.2: it names ten,
+ * and only what the samplers leave, so `top_k: 1` is for finishing a word, not for the question itself.
+ * @param {string} host @param {{ prompt: string, options?: Record<string, any>, signal?: AbortSignal }} o
+ */
+const nextWords = (host, { prompt, options, signal }) => require('../nextWords.cjs').nextWords(async (p, n, top) => {
+  const r = (await request(host, '/api/v1/generate', { prompt: p, max_context_length: options?.num_ctx, max_length: n, temperature: 1, top_p: 1, min_p: 0, rep_pen: 1, ...(top ? { top_k: 0, logprobs: true, top_logprobs: 20 } : { top_k: 1 }) }, { signal, timeout: 600000 }))?.results?.[0];
+  return { text: String(r?.text || ''), top: r?.logprobs?.content?.[0]?.top_logprobs };
+}, prompt, 'KoboldCpp');
+
 const capabilities = Object.freeze({ jsonSchema: true, sessions: false, fileTools: false, rawCompletion: true, minP: true, dry: true, xtc: true, phraseBan: true, logitBias: true, local: true });
 
-module.exports = { id: 'koboldcpp', capabilities, request, version, model, generate, genparams, atLeast, PROSE, ADAPTIVE };
+module.exports = { id: 'koboldcpp', capabilities, request, version, model, generate, nextWords, genparams, atLeast, PROSE, ADAPTIVE };

@@ -110,6 +110,15 @@ async function generate(host, { model, prompt, options, onToken, signal, keepAli
 }
 
 /**
+ * The words the model considers next (ADR 143). The same context size as for writing: another one would load the model again.
+ * @param {string} host @param {{ model: string, prompt: string, options?: Record<string, unknown>, signal?: AbortSignal | undefined }} o
+ */
+const nextWords = (host, { model, prompt, options, signal }) => require('../nextWords.cjs').nextWords(async (p, n, top) => {
+  const r = await request(host, '/api/generate', { model, prompt: p, raw: true, think: false, stream: false, keep_alive: '30m', options: { ...options, num_predict: n, temperature: 0 }, ...(top ? { logprobs: true, top_logprobs: 20 } : {}) }, { signal, timeout: 600000 });
+  return { text: String(r.response || ''), top: r.logprobs?.[0]?.top_logprobs };
+}, prompt, 'Ollama');
+
+/**
  * messages: [{role, content}] → full reply text.
  * @param {string} host
  * @param {{ model: string, messages: { role: string, content: string }[], options?: Record<string, unknown>, format?: unknown, think?: boolean, onToken?: (t: string) => void, onEnd?: (e: { doneReason: string | null, promptTokens: number | null }) => void, signal?: AbortSignal | undefined }} o
@@ -175,4 +184,4 @@ function isLocalModel(installed, model) {
 
 const capabilities = Object.freeze({ jsonSchema: true, sessions: false, fileTools: false, rawCompletion: true, minP: true, dry: false, xtc: false, phraseBan: false, logitBias: false, local: true });
 
-module.exports = { id: 'ollama', capabilities, request, version, models, tags, ps, load, unload, chat, pull, ensureRunning, isLocalHost, isLocalModel, SERVE_ENV, generate };
+module.exports = { id: 'ollama', capabilities, request, version, models, tags, ps, load, unload, chat, pull, ensureRunning, isLocalHost, isLocalModel, SERVE_ENV, generate, nextWords };

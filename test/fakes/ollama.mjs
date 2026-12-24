@@ -4,10 +4,11 @@
 import http from 'http';
 
 /**
- * @param {{ model?: string, plan?: (n: number) => any, beat?: (n: number) => string, beatMs?: number }} [o]
+ * `next`: the words it considers when asked for them, as [token, share] (ADR 143).
+ * @param {{ model?: string, plan?: (n: number) => any, beat?: (n: number) => string, beatMs?: number, next?: [string, number][] }} [o]
  */
-export async function fakeOllama({ model = 'fake-writer:12b', plan, beat, beatMs = 0 } = {}) {
-  const calls = { chat: [], checks: [], generate: [], loads: [], unloads: [] };
+export async function fakeOllama({ model = 'fake-writer:12b', plan, beat, beatMs = 0, next = [] } = {}) {
+  const calls = { chat: [], checks: [], generate: [], words: [], loads: [], unloads: [] };
   const loaded = new Set();
   const json = (res, v) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(v)); };
   const body = req => new Promise(r => { let s = ''; req.on('data', d => (s += d)); req.on('end', () => r(s ? JSON.parse(s) : {})); });
@@ -20,6 +21,11 @@ export async function fakeOllama({ model = 'fake-writer:12b', plan, beat, beatMs
     if (url.pathname === '/api/generate' && !b.prompt) {
       if (b.keep_alive === 0) { loaded.delete(b.model); calls.unloads.push(b.model); } else { loaded.add(b.model); calls.loads.push(b.model); }
       return json(res, { model: b.model, done: true, done_reason: b.keep_alive === 0 ? 'unload' : 'load' });
+    }
+    if (url.pathname === '/api/generate' && b.stream === false) {   // which words come next, then each carried on to its end
+      if (!b.logprobs) return json(res, { response: ' and', done: true });
+      calls.words.push(b); loaded.add(b.model);
+      return json(res, { response: next[0]?.[0] || '', done: true, logprobs: [{ top_logprobs: next.map(([token, p]) => ({ token, logprob: Math.log(p) })) }] });
     }
     res.writeHead(200, { 'content-type': 'application/x-ndjson' });
     if (url.pathname === '/api/chat') {

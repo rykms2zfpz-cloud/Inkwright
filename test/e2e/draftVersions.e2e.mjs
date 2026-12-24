@@ -53,3 +53,42 @@ test('another version of a part: the first one stays, the keyboard switches and 
     expect(text).toContain('Mara lit the lamp.'); expect(text).toContain('Fresh 1.'); expect(text).not.toContain('The flame was dull.');
   } finally { await app.close(); await ollama.close(); }
 });
+
+test('other words: double-click or keyboard, and the rest of the part is written anew from the chosen one (ADR 143)', async () => {
+  const ollama = await fakeOllama({ plan: () => plan, beat: () => ` as ice. ${'The lamp burned on over the water. '.repeat(120)}`.trimEnd(), next: [[' dull', 0.5], [' cold', 0.25], ['.', 0.1], [' low', 0.004]] });
+  const novel = tempNovel(), staging = path.join(novel, '.margin', 'inkwright', 'staging');
+  fs.mkdirSync(staging, { recursive: true });
+  fs.writeFileSync(path.join(staging, '2026-12-24-abcd1234.json'), JSON.stringify({ version: 1, id: '2026-12-24-abcd1234', status: 'open', created: '2026-12-24T10:00:00Z', title: 'Lamp Room', model: 'nemo:12b', swaps: [], plan, note: '',
+    scenes: [{ summary: 'Mara keeps the light.', mature: 'none', cast: ['Mara'], beats: [beat('s1b1', 'Mara lit the lamp.\n\nThe flame was dull. She waited.'), beat('s1b2', ' Then the bell rang.')] }] }));
+  const { app, page } = await launch({ novel, width: 1600, height: 1000, settings: { backend: 'ollama', ollamaHost: ollama.host, ollamaModel: 'fake-writer:12b', helperModel: '' } });
+  try {
+    await page.locator('.files .file', { hasText: 'Arrival' }).first().click();
+    await page.getByRole('button', { name: 'Write next' }).click();
+    await page.locator('[data-tour="local-draft"]').getByRole('button', { name: 'Review' }).click();
+    const dlg = page.getByRole('dialog', { name: /Review draft Lamp Room/ }), one = dlg.locator('.draft-beat').first(), box = dlg.getByRole('group', { name: 'Other words' }), mark = one.locator('mark');
+    await expect(one).toHaveClass(/here/);
+    // a double click on "dull": where that word is on screen
+    const at = await one.locator('.draft-text p').nth(1).evaluate(p => { const r = document.createRange(), i = p.textContent.indexOf('dull'); r.setStart(p.firstChild, i); r.setEnd(p.firstChild, i + 4); const b = r.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
+    await page.mouse.dblclick(at.x, at.y);
+    await expect(mark).toHaveText('dull');
+    await expect(box.getByRole('button', { name: /%/ })).toHaveText(['dull 50%', 'cold 25%', 'low <1%'], { timeout: 30000 });
+    await expect(box.getByRole('button', { name: /^dull/ })).toBeDisabled();
+    expect(ollama.calls.words[0].prompt).toMatch(/The flame was$/);
+    expect(ollama.calls.generate).toHaveLength(0);
+    await page.screenshot({ path: 'test-results/draft-words.png' });
+    await page.keyboard.press('Escape'); await expect(box).toHaveCount(0); await expect(dlg).toBeVisible();
+    // by keyboard: W, eight words on, Enter, and the second word
+    await page.keyboard.press('w'); await expect(mark).toHaveText('Mara');
+    for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowRight');
+    await expect(mark).toHaveText('dull');
+    await page.keyboard.press('Enter');
+    await expect(box.getByRole('button', { name: /%/ })).toHaveCount(3, { timeout: 30000 });
+    await page.keyboard.press('2');
+    await expect(one).toContainText('2 of 2', { timeout: 30000 });
+    await expect(one.locator('.draft-text')).toContainText('The flame was cold as ice.'); await expect(one.locator('.draft-text')).not.toContainText('She waited.');
+    await expect(box).toHaveCount(0);
+    expect(ollama.calls.generate[0].prompt).toMatch(/The flame was cold$/);
+    await page.keyboard.press('ArrowLeft');                                     // the arrows switch versions again
+    await expect(one.locator('.draft-text')).toContainText('The flame was dull. She waited.');
+  } finally { await app.close(); await ollama.close(); }
+});

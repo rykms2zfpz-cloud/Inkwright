@@ -1453,16 +1453,25 @@ const api = {
   'forget.apply': () => require('./core/forget.cjs').apply(need()),
   'outline.restore': () => require('./core/outline.cjs').restore(need()),
   // Another version of one part (ADR 132); the versions so far stay
-  'draft.again': (/** @type {string} */ id, /** @type {string} */ beatId) => jobs.start('draft-again', async job => {
+  // `from`: keep the part up to a word and go on after another one (ADR 143)
+  'draft.again': (/** @type {string} */ id, /** @type {string} */ beatId, /** @type {{ start: number, word: string } | undefined} */ from) => jobs.start('draft-again', async job => {
     const n = need(), st = require('./core/staging.cjs');
     const { d } = st.room(n, id, beatId);
     job.result = { again: id, beat: beatId };   // the review shows which part is being written
     const { voice, references, deps } = draftWith(n, job);
-    const r = await require('./core/director.cjs').redoBeat(n, d, beatId, { pending: require('./core/overnight.cjs').earlier(n, d) }, deps);
+    const r = await require('./core/director.cjs').redoBeat(n, d, beatId, { pending: require('./core/overnight.cjs').earlier(n, d), ...(from ? { from: { start: Number(from.start), word: String(from.word) } } : {}) }, deps);
     afterVoiceDraft(n, job, voice, { ...r, text: r.beat.text });
     afterReferences(job, references, r.beat.text);
     st.addVersion(n, id, beatId, r.beat);
     job.setStage(`Another version is ready (${r.beat.words} words). The one before is still there.`);
+  }).snapshot(),
+  // Other words the writer considered at one place in a part (ADR 143); nothing is changed
+  'draft.words': (/** @type {string} */ id, /** @type {string} */ beatId, /** @type {number} */ start) => jobs.start('draft-words', async job => {
+    const n = need(), d = require('./core/staging.cjs').get(n, id);
+    job.result = { words: id, beat: beatId, start, version: d.scenes.flatMap((/** @type {any} */ s) => s.beats).find((/** @type {any} */ b) => b.id === beatId)?.pick || 0 };
+    const r = await require('./core/director.cjs').wordsAt(n, d, beatId, Number(start), { ...draftWith(n, job).deps, onContext: undefined }, { pending: require('./core/overnight.cjs').earlier(n, d) });
+    job.result = { ...job.result, ...r };
+    job.setStage(r.list.length ? 'These are the words the writer considered.' : 'The writer considered no other word here.');
   }).snapshot(),
   'draft.pick': (/** @type {string} */ id, /** @type {string} */ beatId, /** @type {number} */ i) => require('./core/staging.cjs').pick(need(), id, beatId, i),
   'draft.list': () => require('./core/staging.cjs').list(need()),
