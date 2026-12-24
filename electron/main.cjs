@@ -2500,8 +2500,7 @@ const api = {
   'publish.copy': async (rel, platform, opts) => {
     await exportGate(need(), [rel]);
     const f = publish.format(need(), rel, platform, opts);
-    const wrap = (h, t) => [f.before && (h ? `<p>${f.before.replace(/\n/g, '<br>')}</p><hr>` : f.before + '\n\n---\n\n'), h ? f.html : t, f.after && (h ? `<hr><p>${f.after.replace(/\n/g, '<br>')}</p>` : '\n\n---\n\n' + f.after)].filter(Boolean).join('\n');
-    await writeClipboard(clipboard, ClipboardItem, { text: wrap(false, f.text), html: f.html ? wrap(true) : undefined });
+    await writeClipboard(clipboard, ClipboardItem, publish.withNotes(f));
     return { title: f.title, words: f.words, tip: f.tip };
   },
   'publish.posted': (rel, on) => publish.markPosted(need(), rel, on),

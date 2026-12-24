@@ -37,7 +37,8 @@ const SPEECH = /^[“"„»«‘'](?=\S)/;
 
 /** The story's own paragraphs with their place in the file: no headings, boxes, stat blocks or scene breaks. @param {string} text */
 function paragraphs(text) {
-  const out = [], hidden = [...text.matchAll(/^---\n[\s\S]*?\n---\n|^```[\s\S]*?^```/gm)].map(m => [m.index, m.index + m[0].length]);
+  // Front matter stands only at the very start; any other --- is a scene break.
+  const out = [], hidden = [...text.matchAll(/(?<![\s\S])---\r?\n(?![ \t]*\r?\n)[\s\S]*?\n---(?:\r?\n|$)|^```[\s\S]*?^```/gm)].map(m => [m.index, m.index + m[0].length]);
   for (const m of text.matchAll(/^.+$/gm)) {
     const t = m[0].trim();
     if (!t || /^(#|>|[┌│└├|])/.test(t) || /^([*\-_⁂]\s*){1,5}$/.test(t) || hidden.some(([a = 0, b = 0]) => m.index >= a && m.index < b)) continue;

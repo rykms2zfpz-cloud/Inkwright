@@ -104,11 +104,11 @@ function snapshot(s, chapter) { s.snapshots[String(chapter)] = JSON.parse(JSON.s
 /** The day a chapter is set on ("Day 5", "day 12"), or null. @param {string} text */
 function dayOf(text) { const m = String(text).match(/\bday (\d{1,4})\b/i); return m ? Number(m[1]) : null; }
 
-/** Status-window lines: "Strength: 14", "[Level: 4]", "| HP: 20 |". @param {string} text */
+/** Status-window lines: "Strength: 14", "[Level: 4]" (which the editor saves as "\[Level: 4\]"), "| HP: 20 |". @param {string} text */
 function windowStats(text) {
   const out = [];
   for (const line of String(text).split('\n')) {
-    const m = line.match(/^\s*[[|]?\s*([A-Z][A-Za-z' ]{0,24}?)\s*:\s*(-?\d+(?:\.\d+)?)\s*[\]|]?\s*$/);
+    const m = line.replace(/\\([[\]|])/g, '$1').match(/^\s*[[|]?\s*([A-Z][A-Za-z' ]{0,24}?)\s*:\s*(-?\d+(?:\.\d+)?)\s*[\]|]?\s*$/);
     if (m) out.push({ stat: (m[1] ?? '').trim(), value: Number(m[2]), line: line.trim() });
   }
   return out;
