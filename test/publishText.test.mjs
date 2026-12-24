@@ -1,6 +1,7 @@
 // Plan for the night of 24 December, block D: what the author wrote is what readers get, in every copy and export.
 import { test } from 'vitest';
 import { createRequire } from 'node:module';
+import fc from 'fast-check';
 const require = createRequire(import.meta.url);
 const assert = require('node:assert/strict');
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -193,4 +194,14 @@ test('author’s notes are proper, escaped HTML, and plain text stays plain', ()
   assert.deepEqual(publish.withNotes(publish.format(n, rel, 'ao3')), { html: undefined, text: html }, 'AO3 takes the HTML as text');
   assert.equal(publish.withNotes(publish.format(n, rel, 'royalroad', { includeNotes: false })).html, '<p>Text &amp; more.</p>');
   assert.match(fs.readFileSync('electron/main.cjs', 'utf8'), /'publish\.copy'[\s\S]{0,300}publish\.withNotes\(f\)/);
+});
+
+test('any mix of marks gives well-formed text for the e-book, and no tag the author typed', () => {
+  const bits = ['*', '**', '***', '_', '__', '~~', '`', '``', '[', ']', '](', '(https://a.b/?x=1&y=2)', ')', '![', '[[', ']]', '|', '\n', '\n\n', '| a | b |\n|---|---|\n', '> ', '- ', '# ', '\\', '<script>', '&lt;script&gt;', '<!--', '-->', '```\n', '"', "'", '—', '...', ' ', 'a', 'B', '1', '┏━┓\n', '\u0001', '\ud83d', '---\n'];
+  fc.assert(fc.property(fc.array(fc.constantFrom(...bits), { maxLength: 30 }), fc.constantFrom('aside', 'table', 'plain', 'pre'), (parts, statBlocks) => {
+    const html = md.toHTML(parts.join(''), { statBlocks });
+    assert.deepEqual(xmlErrors(`<body>${html}</body>`), []);
+    assert.ok(!html.includes('<script'));
+    md.toText(parts.join(''));
+  }), { numRuns: 1500 });
 });

@@ -172,7 +172,6 @@ function table(rows, mode, smart) {
   return `<table class="grid"><thead>${row(head, 'th')}</thead><tbody>${body.map(r => row(r, 'td')).join('')}</tbody></table>`;
 }
 
-
 /** opts: {smart, sceneBreak: html for a scene break, boxClass, dropFirstHeading, statBlocks: 'aside' | 'table' | 'plain' | 'pre' | 'narrated' (ADR 042)} */
 function toHTML(md, opts = {}) { return blocks(visible(md), opts); }
 /** @param {string} md @param {any} opts @returns {string} */
