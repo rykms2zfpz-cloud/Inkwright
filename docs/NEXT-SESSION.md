@@ -5,7 +5,9 @@
 
 ## Now
 - **1.17.0 is out** (24 Dec): the universe in Studio (ADR 062) and 3D models from words (ADR 124). 1.16.0 came out the same night: the new story setup, scenes in the outline, pictures and
-  3D files from Studio, posters. `package.json` is at 1.17.0; the next change starts 1.18.0. ADRs are used up to 124.
+  3D files from Studio, posters. `package.json` is at 1.17.0; the next change starts 1.18.0. ADRs are used up to 127.
+- **Speed round (24 Dec, not released yet):** pages open without a 300 ms placeholder (ADR 125), pictures load when they are looked at (ADR 126), long novels don't read everything again (ADR 127).
+  Known and left: the story graph reads all chapters (150 ms) and still needs 0.6 s to open; Voice Lab inside Style & voice shows its placeholder for 300 ms; memory is close to its budget (387 of 400 MB).
 - **The plan is worked through.** Everything in Phases 1 to 6 that does not need the author is ticked. First ask the author what they think of the story setup, the story cards and Studio, and fix what they dislike.
   After that: the rest of the Phase 7 wish list (reference sheets and LoRA, inpainting, tagging moments, banners, hardcover covers, API key), one PR each.
 - **Story setup:** pages are in `resources/story-setup/steps.json`, ideas in `resources/story-cards/` and `resources/story-library/`, the chooser is `src/suggest.js`. New ideas are one line of text each; a test names every bad line.
@@ -37,7 +39,7 @@
 - Claude may see scene notes from the reference library (no names or wording), never book text (author, 22 Dec).
 - Don't raise "Start with Windows" (postponed). E2E windows are invisible so the author can
   keep working (22 Dec); `INKWRIGHT_E2E_SHOW=1` shows them on the portrait monitor. Run the suite in parts at the same time:
-  `npx vite build`, then `npx playwright test --shard=1/3 --output=<own temp folder>` and so on.
+  `npx vite build`, then `npx playwright test --shard=1/5 --output=<own temp folder>` and so on (five parts: about 3 minutes).
 
 ## This PC
 - RTX 3080 Ti, 12 GB. Monitors: main 3440×1440 at x 0; portrait 1080×1920 at x −1080, y −480.
