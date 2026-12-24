@@ -83,13 +83,36 @@ function parseLine(line) {
   return r && r.success ? r.data : null;
 }
 
+/**
+ * Applies one event to a folded history in memory, when it is certain to come last; false (and nothing changed) otherwise. Gives what
+ * `fold` over all events would give (property-tested, ADR 127).
+ * @param {{ list: Version[], hashes: Map<string, Set<string>>, last: string }} c @param {HistoryEvent} e
+ */
+function foldLast(c, e) {
+  if (!(e.at > c.last)) return false;   // another computer's clock is ahead, or an old step is imported: the order decides
+  if (e.op === 'version') {
+    const prev = c.list.find(v => v.id === e.id), newest = c.list.at(-1);
+    if (prev) Object.assign(prev, copy({ ...e, date: prev.date }));
+    else if (newest && e.date < newest.date) return false;
+    else c.list.push(copy(e));
+    const s = c.hashes.get(e.id) || new Set(); s.add(e.hash); c.hashes.set(e.id, s);
+  } else {
+    for (const v of c.list) if (v.path === e.from) v.path = e.to;
+  }
+  c.last = e.at;
+  return true;
+}
+
+/** @param {Map<string, string>} a @param {Map<string, string>} b */
+const sameState = (a, b) => a.size === b.size && [...a].every(([f, s]) => b.get(f) === s);
+
 class History {
   /** @param {string} marginDir the novel's .margin folder @param {string} [device] */
   constructor(marginDir, device = deviceId()) {
     this.marginDir = marginDir;
     this.device = device;
     this.root = path.join(marginDir, 'history', 'v2');
-    /** @type {{ key: string, list: Version[], hashes: Map<string, Set<string>> } | null} */
+    /** @type {{ files: Map<string, string>, list: Version[], hashes: Map<string, Set<string>>, last: string } | null} */
     this.cache = null;
   }
 
@@ -104,12 +127,14 @@ class History {
     catch (e) { if (codeOf(e) === 'ENOENT') return []; throw e; }
   }
 
+  /** Size and time of every log file. */
+  logState() { return new Map(this.logFiles().map(f => { const s = io.statSync(path.join(this.logDir, f)); return [f, `${s.size}:${s.mtimeMs}`]; })); }
+
   /** All versions, oldest first. Cached until a log file changes (size or time). @returns {Version[]} */
   versions() {
-    const files = this.logFiles();
-    const key = files.map(f => { const s = io.statSync(path.join(this.logDir, f)); return `${f}:${s.size}:${s.mtimeMs}`; }).join('|');
-    if (this.cache && this.cache.key === key) return this.cache.list.map(copy);
-    const logs = files.map(f => {
+    const files = this.logState();
+    if (this.cache && sameState(this.cache.files, files)) return this.cache.list.map(copy);
+    const logs = [...files.keys()].map(f => {
       const text = readText(path.join(this.logDir, f)) || '';
       /** @type {HistoryEvent[]} */
       const events = [];
@@ -119,7 +144,9 @@ class History {
     /** @type {Map<string, Set<string>>} */
     const hashes = new Map();
     const list = fold(logs, hashes);
-    this.cache = { key, list, hashes };
+    let last = '';
+    for (const l of logs) for (const e of l.events) if (e.at > last) last = e.at;
+    this.cache = { files, list, hashes, last };
     return list.map(copy);
   }
 
@@ -152,6 +179,9 @@ class History {
 
   /** Appends one event to this device's log; makes sure it starts on a fresh line. @param {HistoryEvent} event */
   append(event) {
+    // Only a history that is still what the files say may be carried on; a failed write leaves none, so the files are read again.
+    const known = this.cache && sameState(this.cache.files, this.logState()) ? this.cache : null;
+    this.cache = null;
     io.mkdirSync(this.logDir, { recursive: true });
     const p = this.logPath;
     let prefix = '';
@@ -161,9 +191,14 @@ class History {
       const fd = io.openSync(p, 'r');
       try { const b = Buffer.alloc(1); io.readSync(fd, b, 0, 1, size - 1); if (b[0] !== 0x0a) prefix = '\n'; } finally { io.closeSync(fd); }
     }
+    const line = `${prefix}${JSON.stringify(event)}\n`;
     const fd = io.openSync(p, 'a');
-    try { io.writeSync(fd, `${prefix}${JSON.stringify(event)}\n`, null, 'utf8'); io.fsyncSync(fd); } finally { io.closeSync(fd); }
-    this.cache = null;
+    try { io.writeSync(fd, line, null, 'utf8'); io.fsyncSync(fd); } finally { io.closeSync(fd); }
+    const read = known && parseLine(line), now = known && io.statSync(p);
+    if (known && read && now?.size === size + Buffer.byteLength(line) && foldLast(known, read)) {
+      known.files.set(path.basename(p), `${now.size}:${now.mtimeMs}`);
+      this.cache = known;
+    }
   }
 
   /**

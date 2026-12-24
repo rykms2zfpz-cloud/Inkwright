@@ -50,6 +50,8 @@ class Novel {
     this.device = device;
     this.history = new History(this.dir, device);
     this.legacyChecked = false;
+    /** @type {Map<string, { file: string, facts: { title: string, words: number, allWords: number } }>} */
+    this.counted = new Map();
   }
 
   /** Inkwright-only data (HANDOFF Part 0.3: .margin/inkwright/), here the rolling backups of .margin JSON files. */
@@ -71,7 +73,23 @@ class Novel {
   /** @param {string} rel */
   read(rel) { return readText(this.abs(rel)) ?? ''; }
   /** @param {string} rel @param {string} text */
-  writeRaw(rel, text) { atomicWrite(this.abs(rel), text); }
+  writeRaw(rel, text) { this.counted.delete(rel); atomicWrite(this.abs(rel), text); }
+
+  /**
+   * The title and length of a page, counted again only when its file changed (size or time; ADR 127). For showing, not for
+   * decisions about the text: read the text for those. `words` leaves the first heading out, `allWords` counts everything.
+   */
+  /** @param {string} rel */
+  facts(rel) {
+    let file = '';
+    try { const s = fs.statSync(this.abs(rel)); file = `${s.size}:${s.mtimeMs}`; } catch { /* missing or not reachable: reading it says which */ }
+    const have = this.counted.get(rel);
+    if (have && file && have.file === file) return have.facts;
+    const text = this.read(rel);
+    const facts = { title: text.match(/^#\s+(.+)$/m)?.[1] || '', words: words(text.replace(/^#.*$/m, '')), allWords: words(text) };
+    this.counted.set(rel, { file, facts });
+    return facts;
+  }
 
   /** JSON from disk is untyped: callers check the shape they use.
    * @param {string} name @param {unknown} fallback @param {() => unknown} [onCorrupt] @returns {any} */

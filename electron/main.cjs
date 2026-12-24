@@ -5,7 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const settings = require('./core/settings.cjs');
 const windowState = require('./core/windowState.cjs');
-const { Novel, createNovel, renameNovel, words } = require('./core/novel.cjs');
+const { Novel, createNovel, renameNovel } = require('./core/novel.cjs');
 const { writeClipboard } = require('./core/clip.cjs');
 const { sha } = require('./storage/atomic.cjs');
 const lock = require('./storage/lock.cjs');
@@ -300,7 +300,7 @@ function openNovel(dir) {
 
 function info() {
   const n = need();
-  const chapters = n.chapters().map(c => { const t = n.read(c.path); return { ...c, words: words(t.replace(/^#.*$/m, '')), title: (t.match(/^#\s+(.+)$/m) || [])[1] || c.name }; });
+  const chapters = n.chapters().map(c => { const f = n.facts(c.path); return { ...c, words: f.words, title: f.title || c.name }; });
   const setup = n.load('setup.json', null);
   return {
     root: n.root, title: n.title(), chapters, references: n.references(), settings: n.settings,
@@ -728,7 +728,7 @@ function releaseState(n) {
   const p = publish.plan(n);
   const tiers = p.schedule.tiers || [];
   const words = Object.fromEntries(p.planned.map(c => [c.path, c.words]));
-  const chapters = n.chapters().map((/** @type {any} */ c) => ({ path: c.path, name: c.name, words: words[c.path] ?? require('./core/novel.cjs').words(n.read(c.path)) }));
+  const chapters = n.chapters().map((/** @type {any} */ c) => ({ path: c.path, name: c.name, words: words[c.path] ?? n.facts(c.path).allWords }));
   const stub = { samplePct: 10, from: 1, to: chapters.length, title: n.title(), link: '', enrolled: '', ...(p.schedule.stub || {}) };
   const book = chapters.slice(Math.max(0, stub.from - 1), Math.max(0, stub.to || chapters.length));
   let explicit; try { explicit = guard.load(n).files || {}; } catch { explicit = Object.fromEntries(chapters.map(c => [c.path, 'sexual'])); }   // damaged flags: assume explicit
