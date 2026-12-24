@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import { call } from '../api.js';
+import { useUndone } from '../undo.js';
 
 const LINES = /** @type {[string, string][]} */ ([['pov', 'Point of view'], ['place', 'Where'], ['cast', 'Who'], ['goal', 'Goal'], ['conflict', 'In the way'], ['turn', 'Turn'], ['end', 'Ends']]);
 const MOST = 8;
@@ -39,7 +40,7 @@ export default function OutlineScenes({ number, scenes, onSave, ticks = false })
                 <button className="icon small" disabled={i === 0} aria-label={`Move scene ${i + 1} up`} title="Move up" onClick={() => onSave(swap(scenes, i, i - 1))}>↑</button>
                 <button className="icon small" disabled={i === scenes.length - 1} aria-label={`Move scene ${i + 1} down`} title="Move down" onClick={() => onSave(swap(scenes, i, i + 1))}>↓</button>
                 <button className="icon small" aria-label={`Edit scene ${i + 1}`} title="Edit" onClick={() => open(i)}><Icon name="edit" /></button>
-                <button className="icon small" aria-label={`Remove scene ${i + 1}`} title="Remove" onClick={() => { if (window.confirm(`Remove the scene “${s.title || i + 1}”?`)) onSave(scenes.filter((_x, k) => k !== i)); }}>×</button>
+                <button className="icon small" aria-label={`Remove scene ${i + 1}`} title="Remove" onClick={() => onSave(scenes.filter((_x, k) => k !== i))}>×</button>
               </div>
               {s.summary && <p>{s.summary}</p>}
               <dl>{LINES.filter(([k]) => s[k]?.length).map(([k, label]) => <div key={k}><dt>{label}</dt><dd>{Array.isArray(s[k]) ? s[k].join(', ') : s[k]}</dd></div>)}</dl>
@@ -61,6 +62,7 @@ export function ScenesPanel({ ctx, open }) {
   const [n, setN] = useState(/** @type {number | null} */ (null));
   const load = useCallback(() => call('outline.state').then(setSt).catch(() => setSt(null)), []);
   useEffect(() => { load(); }, [job?.status, ctx.novel.chapters.length, load]);
+  useUndone(load);
   const [was, setWas] = useState(open);
   if (was !== open) { setWas(open); setN(null); }   // another chapter in the editor: back to its plan
   if (!st) return <div className="panel" data-tour="outline-scenes"><p className="muted">Loading…</p></div>;

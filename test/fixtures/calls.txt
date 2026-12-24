@@ -356,6 +356,7 @@ talk.about
 talk.clear
 talk.send
 tour.start
+undo.step
 update.check
 update.install
 update.state

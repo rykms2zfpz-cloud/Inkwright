@@ -11,6 +11,7 @@ const { sha } = require('./storage/atomic.cjs');
 const lock = require('./storage/lock.cjs');
 const { findConflictCopies } = require('./storage/conflicts.cjs');
 const { Jobs } = require('./core/jobs.cjs');
+const { Undo } = require('./core/undo.cjs');
 const jobDock = require('./core/jobDock.cjs');
 const RESOURCES = path.join(__dirname, '..', 'resources');
 const claude = require('./ai/providers/claude.cjs');
@@ -42,6 +43,7 @@ const send = (ch, data) => { if (win && !win.isDestroyed()) win.webContents.send
 const lastJob = { main: null, background: null };
 function jobChanged(snap) {
   send('job', snap);
+  if (snap.status !== 'running') { const kept = stepsOpen.get(snap.id); stepsOpen.delete(snap.id); if (kept) tellStep(kept); }
   if (win && !win.isDestroyed()) {
     // the taskbar shows the main job while it runs, else a running download, else what just changed
     const running = [jobs.current, jobs.background].find(j => j && j.status === 'running');
@@ -59,6 +61,16 @@ function jobChanged(snap) {
   }
 }
 const jobs = new Jobs(jobChanged);
+// Undo outside the editor (ADR 151). A task (the AI works out scenes) is one step, closed when it ends, also when it was stopped.
+const undo = new Undo();
+/** @typedef {NonNullable<ReturnType<InstanceType<typeof Undo>['start']>>} Kept */
+/** @type {Map<string, Kept>} */
+const stepsOpen = new Map();
+/** @param {Kept} kept */
+function tellStep(kept) {
+  try { const step = kept(); if (step?.show) send('undo', step); }
+  catch (e) { console.warn('[inkwright] this change can’t be undone:', /** @type {Error} */ (e).message); }
+}
 const summaries = require('./core/laterSummaries.cjs').laterSummaries({ jobs, open: () => (quitting ? null : novel), start: (n, rel) => summarizeJob(n, rel) });
 // E2E tests (test/e2e) start fake jobs through this; it only exists when the test runner sets INKWRIGHT_E2E.
 if (process.env.INKWRIGHT_E2E) Object.assign(globalThis, { inkwrightTest: { jobs } });
@@ -603,6 +615,11 @@ const api = {
   'update.check': () => checkForUpdates(true),
   // The installer closes Inkwright, so the open page is saved before it starts (ADR 064).
   'update.install': async () => { if (updateState.state === 'ready') { await savePageFirst(); jobs.cancelAll('quit'); claude.killAll(); require('./comfy/client.cjs').stopAll(); setTimeout(() => { const fake = /** @type {any} */ (globalThis).inkwrightTest?.install; if (fake) fake(); else require('electron-updater').autoUpdater.quitAndInstall(); }, 300); } return true; },
+  // One step back on a page outside the editor, or forward again (ADR 151)
+  'undo.step': (/** @type {{ page?: string, id?: number, again?: boolean }} */ o) => {
+    if (stepsOpen.size) throw new Error('Inkwright is still working on this page. Try again when it is done.');
+    return undo.go(need(), { page: String(o?.page || ''), ...(o?.id ? { id: Number(o.id) } : {}), again: o?.again === true });
+  },
   'library.close': () => { jobs.mayLeave(novel?.root); releaseLock(); novel = null; replay.use(null); try { watcher?.close(); } catch { /* closed */ } return true; },
 
   // novel & chapters
@@ -733,12 +750,17 @@ ipcMain.handle('call', async (e, name, args) => {
   if (!windowGuard.fromApp(e, win?.webContents, HOME)) throw new Error('This page may not use Inkwright.');
   if (!Object.hasOwn(api, name)) throw new Error(`Unknown call: ${name}`);
   const fn = api[name];
+  /** @type {Kept | null} */
+  let kept = null;
   try {
     windowGuard.check(name, args || [], callContext());
+    try { kept = undo.start(novel, name, args || []); } catch { /* a file can't be read: the call itself says so */ }
     const value = await fn(...(args || []));
+    if (kept && value?.status === 'running' && value.id === jobs.current?.id && jobs.current.status === 'running') { stepsOpen.set(value.id, kept); kept = null; }
     if (/^dialog\./.test(name)) for (const p of [value].flat()) if (typeof p === 'string' && p) picked.add(windowGuard.key(p));
     return { ok: true, value };
   } catch (err) { return { ok: false, error: err.message || String(err), code: err.code, cancelled: !!err.cancelled }; }
+  finally { if (kept) tellStep(kept); }
 });
 
 /** Files or a folder dropped onto the window: asks first, then does it (ADR 092). @param {string[]} files @returns {Promise<any>} */

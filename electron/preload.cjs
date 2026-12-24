@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld('inkwright', {
   // Files dropped onto the window (ADR 092). Windows names their paths, and only for files the author really dropped: the page can't make one up.
   dropped: files => ipcRenderer.invoke('dropped', [...files].slice(0, 200).map(f => webUtils.getPathForFile(f)).filter(Boolean)),
   on: (channel, fn) => {
-    if (!['job', 'stream', 'files-changed', 'update', 'focus', 'studio', 'flush', 'open-novel'].includes(channel)) return () => {};
+    if (!['job', 'stream', 'files-changed', 'update', 'focus', 'studio', 'flush', 'open-novel', 'undo'].includes(channel)) return () => {};
     const h = (_e, data) => fn(data);
     ipcRenderer.on(channel, h);
     return () => ipcRenderer.removeListener(channel, h);

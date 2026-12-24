@@ -3,20 +3,23 @@
 
 export const MOST = 4;            // shown at once
 export const SHOWN_FOR = 3500;    // an ordinary message, in milliseconds
+export const TO_UNDO = 9000;      // one with an Undo button: time to read it and to change one's mind
 
-/** @typedef {{ id: number, msg: string, kind: string, count: number, earlier: number }} Toast `earlier`: older ones that would have stayed and had to make room for this one */
+/** @typedef {{ id: number, msg: string, kind: string, count: number, earlier: number, step?: { id: number, again: boolean } | undefined }} Toast `earlier`: older ones that would have stayed and had to make room for this one */
 
 export const stays = (/** @type {{ kind: string }} */ t) => t.kind === 'error' || t.kind === 'keep';
 
 /**
  * The list with one more message, the newest last. The same message again only counts up.
  * When there are too many, the oldest ordinary one goes; one that stays only goes for another that stays, and is then counted.
- * @param {Toast[]} list @param {{ id: number, msg: unknown, kind?: string }} t @returns {Toast[]}
+ * `step`: a change that its button takes back, or does again. Only the newest one is offered; the older ones are reached with Ctrl+Z.
+ * @param {Toast[]} list @param {{ id: number, msg: unknown, kind?: string, step?: { id: number, again: boolean } | undefined }} t @returns {Toast[]}
  */
-export function add(list, { id, msg, kind = 'info' }) {
+export function add(list, { id, msg, kind = 'info', step }) {
   const text = String(msg ?? '');
+  if (step) list = list.filter(t => !t.step);
   if (list.some(t => t.msg === text && t.kind === kind)) return list.map(t => (t.msg === text && t.kind === kind ? { ...t, count: t.count + 1 } : t));
-  const next = [...list, { id, msg: text, kind, count: 1, earlier: 0 }];
+  const next = [...list, { id, msg: text, kind, count: 1, earlier: 0, ...(step ? { step } : {}) }];
   while (next.length > MOST) {
     const ordinary = next.findIndex((t, i) => !stays(t) && i < next.length - 1);
     if (ordinary >= 0) { next.splice(ordinary, 1); continue; }

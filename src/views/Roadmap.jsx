@@ -6,6 +6,8 @@ import { ReactFlow, Background, Controls, MiniMap, Handle, Panel, Position, useN
 import '@xyflow/react/dist/style.css';
 import { call } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
+import { onFlush } from '../flush.js';
+import { useUndone } from '../undo.js';
 import { forgetGone } from '../forget.js';
 import { startCards } from '../roadmapStart.js';
 import LongList from '../components/LongList.jsx';
@@ -61,13 +63,19 @@ export default function Roadmap({ ctx }) {
   const load = useCallback(() => { call('roadmap.state').then(s => { setSt(s); mapRef.current = s.map; }).catch(e => notify(e.message, 'error')); call('forget.plan').then(setGone).catch(() => setGone(null)); }, [notify]);
   useEffect(() => { load(); }, [load, novel.chapters.length]);
   useJobDone(job, 'map', load, { where: novel.root });
+  useUndone(load);
 
-  const save = (map, delay = 600) => {
+  const store = useCallback(() => {
+    clearTimeout(saveTimer.current); saveTimer.current = null;
+    return call('roadmap.save', mapRef.current).then(s => setSt(() => ({ ...s, map: mapRef.current }))).catch(e => notify(e.message, 'error'));
+  }, [notify]);
+  const save = useCallback((map, delay = 600) => {
     mapRef.current = map;
     setSt(s => ({ ...s, map }));
     clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => call('roadmap.save', mapRef.current).then(s => setSt(x => ({ ...s, map: mapRef.current }))), delay);
-  };
+    saveTimer.current = setTimeout(store, delay);
+  }, [store]);
+  useEffect(() => onFlush(() => (saveTimer.current ? store() : Promise.resolve())), [store]);
 
   const issuesByNode = useMemo(() => { const o = {}; for (const i of st?.issues || []) for (const n of i.nodes || []) o[n] = true; return o; }, [st]);
 
@@ -96,7 +104,7 @@ export default function Roadmap({ ctx }) {
       const map = { ...mapRef.current, nodes: mapRef.current.nodes.map(n => { const m = moved.find(c => c.id === n.id); return m ? { ...n, x: Math.round(m.position.x), y: Math.round(m.position.y) } : n; }) };
       save(map, 800);
     }
-  }, [onNodesChangeRF]);
+  }, [onNodesChangeRF, save]);
 
   const onConnect = useCallback(c => {
     const map = mapRef.current;
@@ -105,7 +113,7 @@ export default function Roadmap({ ctx }) {
     const l = { id: 'l-' + Math.random().toString(36).slice(2, 10), from: a.id, to: b.id, kind: defaultLink(a, b) };
     save({ ...map, links: [...map.links, l] });
     setSel({ type: 'link', id: l.id });
-  }, []);
+  }, [save]);
 
   if (!st) return <div className="page">Loading…</div>;
   const map = st.map;

@@ -3,6 +3,7 @@ import EmptyPage from '../components/EmptyPage.jsx';
 import Icon from '../components/Icon.jsx';
 import { call } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
+import { useUndone } from '../undo.js';
 import OutlineChat from '../components/OutlineChat.jsx';
 import OutlineScenes, { usualAI } from '../components/OutlineScenes.jsx';
 
@@ -28,6 +29,7 @@ export default function StoryOutline({ ctx }) {
   const busy = job?.status === 'running';
   const load = () => call('outline.state').then(s => { setSt(s); setTotal(t => t || String(s.outline?.total || s.planned || '')); }).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, [job?.status]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useUndone(load);
   useJobDone(job, 'outline', done => { if (done.status === 'error') notify(done.error, 'error'); });
 
   const models = ai?.ollama?.models || [];
@@ -133,7 +135,7 @@ export default function StoryOutline({ ctx }) {
               {staleArcs.has(i) && <span className="tag warn" title="The whole story changed after this arc was worked out.">may be out of date</span>}
               {talkBtn(`arc:${i}`, `the arc “${a.name}”`)}
               <button className="icon small" title="Edit this arc" aria-label={`Edit arc ${a.name}`} onClick={() => setArcEdit({ index: i, name: a.name, from: a.from, to: a.to, summary: a.summary })}><Icon name="edit" /></button>
-              <button className="icon small" title="Remove this arc (its chapters stay)" aria-label={`Remove arc ${a.name}`} onClick={() => { if (window.confirm(`Remove the arc “${a.name}”? Its chapters stay in the outline.`)) save(call('outline.removeArc', i)); }}>×</button></div>
+              <button className="icon small" title="Remove this arc (its chapters stay)" aria-label={`Remove arc ${a.name}`} onClick={() => save(call('outline.removeArc', i))}>×</button></div>
             <p className="small">{a.summary}</p>
           </>}
         </div>)}
