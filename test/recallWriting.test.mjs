@@ -92,3 +92,30 @@ test('checking a whole long plan against the rules happens in parts; every entry
   for (const x of NAMES) assert.equal(checked.split(`[list:places:${x}port:look]`).length, 2, x);
   assert.equal(run.conflicts.length, 1, 'the same conflict from several parts counts once');
 });
+
+test('taking over a novel: every document goes in, whole for a large model, and it fits a small one', () => {
+  const n = createNovel(fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-recall-')), 'Old');
+  n.write('Story Bible.md', `# Story Bible\n\n## Cast\n${NAMES.map(x => `- **${x}**: ${x} works. ${filler}`).join('\n')}\n`);
+  n.write('Reference Material/Zones.md', `# Zones\n\n${NAMES.map(x => `- **${x}zone**: ${x} fog. ${filler}`).join('\n')}\n`);
+  const all = planner.adoptMessage(n), small = planner.adoptMessage(n, { room: 9000 });
+  for (const x of NAMES) assert.ok(all.includes(`${x} works`) && all.includes(`${x} fog`), x);
+  assert.ok(small.length < 9300, String(small.length));
+  assert.ok(small.includes('Story Bible.md') && small.includes('Zones.md'));
+});
+
+test('rewriting a passage knows the people it names and the rules, not the secrets', async () => {
+  const seen = [];
+  vi.spyOn(llm, 'complete').mockImplementation(async o => { seen.push(o.prompt); return { value: 'New text.' }; });
+  const n = long();
+  await pipeline.rewritePassage(n, `${LAST} waited in ${LAST}port with the ${LAST} League.`, 'tighten', { facts: t => director.factsFor(n, t) });
+  assert.match(seen[0], /blue doors/); assert.match(seen[0], /Every flame takes a memory/);
+  assert.doesNotMatch(seen[0], /is broke/); assert.ok(!seen[0].includes(`${NAMES[0]}port has`));
+});
+
+test('a large roadmap is sent as the entries the chapter names', () => {
+  const roadmap = require('../electron/core/roadmap.cjs');
+  const map = roadmap.normalize({ nodes: NAMES.concat('Zed').map((x, i) => ({ id: `n${i}`, kind: 'character', title: `${x} Voss` })), links: [] });
+  const p = roadmap.packet(map, [], { includeProposed: true, about: 'Bodoric opens the door.' });
+  assert.ok(p.includes('Bodoric Voss `n3`') && !p.includes('Zed Voss')); assert.match(p, /and \d+ others/);
+  assert.ok(roadmap.packet(map, [], { includeProposed: true }).includes('Zed Voss'), 'without a text: all');
+});

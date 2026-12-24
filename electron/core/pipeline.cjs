@@ -486,7 +486,7 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
   job.setStage('Continuity pass: chapter log, ledger, roadmap and flags');
   const ledger = novel.load('ledger.json', null) || { current: {}, perChapter: [], items: [] };
   const map = roadmap.normalize(novel.load('roadmap.json', null));
-  const packet = roadmap.packet(map, novel.chapterPaths(), { includeProposed: true });
+  const packet = roadmap.packet(map, novel.chapterPaths(), { includeProposed: true, about: body });
   const book = await call(BOOK_SYSTEM, bookTask(info, title, ledger, packet, body, Object.keys(ENDINGS).join(', ')), { schema: BOOK_SCHEMA, temperature: 0.2, maxTokens: 4000 });
 
   // 7. save
@@ -655,7 +655,7 @@ async function mapChapter(novel, rel, job) {
   const text = cleanMd(novel.read(rel));
   if (!text) throw new Error(`Chapter not found: ${rel}`);
   const map = roadmap.normalize(novel.load('roadmap.json', null));
-  const packet = roadmap.packet(map, novel.chapterPaths(), { includeProposed: true });
+  const packet = roadmap.packet(map, novel.chapterPaths(), { includeProposed: true, about: text });
   const info = { label: (rel.split('/').pop() ?? '').replace(/\.md$/i, ''), pov: '' };
   const ledger = novel.load('ledger.json', null) || { current: {}, perChapter: [], items: [] };
   const r = await llm.complete({ guard: { purpose: 'roadmap.map', sceneIds: [rel] }, system: BOOK_SYSTEM, prompt: bookTask(info, info.label, ledger, packet, text, Object.keys(ENDINGS).join(', ')), schema: BOOK_SCHEMA, kind: 'write', temperature: 0.2, maxTokens: 4000, ...(job?.signal ? { signal: job.signal, onLimit: e => job.waitLimit(e) } : {}) });
@@ -676,20 +676,21 @@ async function mapChapter(novel, rel, job) {
 /** @param {unknown} src @param {string} fb @returns {string} */
 const md_title = (src, fb) => (String(src).match(/^#\s+(.+)$/m) || [])[1]?.trim() || fb;
 
-/** Rewrites a passage by an instruction ("tighten", "more tension", or the author's words). Returns the new text only. */
+/** Rewrites a passage by an instruction ("tighten", "more tension", or the author's words). Returns the new text only. facts: what the story says about a text, see director.factsFor (ADR 130). */
 /** @param {Novel} novel @param {string} passage @param {string} instruction */
-async function rewritePassage(novel, passage, instruction, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, context?: string, rel?: string }} */ { signal, onToken, context = '', rel } = {}) {
+async function rewritePassage(novel, passage, instruction, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, context?: string, rel?: string, facts?: ((text: string) => string) | undefined }} */ { signal, onToken, context = '', rel, facts } = {}) {
   const [guarded, boxes] = protect(passage);
   const system = REVISE_SYSTEM.replace('Fix the style problems listed, and apply', 'Do what the author asks, and apply') + K.antiAISheet() + (novel.readData('lessons.md').trim() ? `\n\nThe author's standing lessons:\n${novel.readData('lessons.md')}` : '');
   const issues = lint.check(passage, countWords(passage), { banned: bannedFor(novel.load('setup.json', null)) });
+  const canon = facts ? facts(`${instruction}\n${passage}`) : '';
   const out = await llm.complete({ guard: { purpose: 'write.rewrite', sceneIds: rel ? [rel] : [] }, system, kind: 'write', ...(signal ? { signal } : {}), ...(onToken ? { onToken } : {}), temperature: 0.7,
-    prompt: `${context ? `Context (the text just before, don't repeat it):\n"""\n${context.slice(-3000)}\n"""\n\n` : ''}The author's instruction: ${instruction || 'Revise this passage: fix the style problems, keep everything that happens.'}\n\n${issues.length ? 'Style problems the checker found:\n' + lint.summarize(issues) + '\n\n' : ''}PASSAGE:\n"""\n${guarded}\n"""` });
+    prompt: `${canon ? `What is true in this story (never contradict it, and don't add it where the passage doesn't need it):\n${canon}\n\n` : ''}${context ? `Context (the text just before, don't repeat it):\n"""\n${context.slice(-3000)}\n"""\n\n` : ''}The author's instruction: ${instruction || 'Revise this passage: fix the style problems, keep everything that happens.'}\n\n${issues.length ? 'Style problems the checker found:\n' + lint.summarize(issues) + '\n\n' : ''}PASSAGE:\n"""\n${guarded}\n"""` });
   return restore(cleanScene(out.value), boxes);
 }
 
 /** Revises a whole saved chapter (lint-driven, scene by scene) and saves it as a new version. */
 /** @param {Novel} novel @param {string} rel @param {Data} job */
-async function reviseChapter(novel, rel, job, note = '') {
+async function reviseChapter(novel, rel, job, note = '', /** @type {((text: string) => string) | undefined} */ facts = undefined) {
   const src = novel.read(rel);
   const head = (src.match(/^#\s+.*\n+/) || [''])[0];
   const body = src.slice(head.length);
@@ -699,7 +700,7 @@ async function reviseChapter(novel, rel, job, note = '') {
     job.setStage(`Revising part ${i + 1} of ${scenes.length}`);
     const sc = scenes[i] ?? '';
     const wc = countWords(sc);
-    const r = await rewritePassage(novel, sc.trim(), `${note ? note + ' ' : ''}Revise this scene: fix the style problems, keep every event, fact and number, keep it about ${wc} words.`, { signal: job.signal, onToken: (/** @type {string} */ t) => job.token(t), rel });
+    const r = await rewritePassage(novel, sc.trim(), `${note ? note + ' ' : ''}Revise this scene: fix the style problems, keep every event, fact and number, keep it about ${wc} words.`, { signal: job.signal, onToken: (/** @type {string} */ t) => job.token(t), rel, facts });
     out.push(countWords(r) < wc * 0.7 ? sc.trim() : r);
   }
   const next = head + out.join('\n\n* * *\n\n') + '\n';

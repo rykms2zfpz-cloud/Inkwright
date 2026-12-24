@@ -207,9 +207,14 @@ function mentions(map, chapters, textOf) {
 /** @param {RMap} map @param {string[]} chapters @param {TextOf} textOf */
 function unmapped(map, chapters, textOf) { return chapters.filter(c => map.mapped?.[c] !== sha(textOf(c))); }
 
+const COMMON = new Set('the and for her his with from that this into who old new'.split(' '));
 /** Compact roadmap state for Claude: ids for wiring, current status, open setups, recent events. */
-/** @param {RMap} map @param {string[]} chapters @param {{ recent?: number, includeProposed?: boolean, issues?: RIssue[] }} [o] */
-function packet(map, chapters, { recent = 4, includeProposed = false, issues = [] } = {}) {
+/** @param {RMap} map @param {string[]} chapters @param {{ recent?: number, includeProposed?: boolean, issues?: RIssue[], about?: string }} [o] about: a text; of a large roadmap only the entries it names go in */
+function packet(map, chapters, { recent = 4, includeProposed = false, issues = [], about = '' } = {}) {
+  // A roadmap of hundreds of entries: those the text names, and how many others there are (ADR 130). A new entry with the name of an old one is never made twice, see mergeAdditions.
+  const words = about.toLowerCase(), named = (/** @type {RNode} */ n) => n.title.toLowerCase().split(/\s+/).some(w => w.length > 2 && !COMMON.has(w) && words.includes(w));
+  const pick = (/** @type {RNode[]} */ list) => (about && list.length > 40 ? list.filter(named) : list);
+  const others = (/** @type {RNode[]} */ list) => { const n = list.length - pick(list).length; return n ? `; and ${n} others this text does not name` : ''; };
   /** @type {Record<string, number>} */
   const idx = Object.fromEntries(chapters.map((c, i) => [c, i]));
   /** @param {RNode} n */
@@ -222,10 +227,10 @@ function packet(map, chapters, { recent = 4, includeProposed = false, issues = [
   for (const k of ['character', 'place', 'item', 'lore']) {
     const ns = map.nodes.filter(n => n.kind === k && usable(n)).sort((a, b) => a.title.localeCompare(b.title));
     if (!ns.length) continue;
-    md += `${k.charAt(0).toUpperCase() + k.slice(1)}s: ` + ns.map(n => { const st = current[n.id] ?? n.status; return `${n.title} \`${n.id}\`${st ? ` [${st}]` : ''}`; }).join('; ') + '\n';
+    md += `${k.charAt(0).toUpperCase() + k.slice(1)}s: ` + pick(ns).map(n => { const st = current[n.id] ?? n.status; return `${n.title} \`${n.id}\`${st ? ` [${st}]` : ''}`; }).join('; ') + others(ns) + '\n';
   }
   const open = map.nodes.filter(n => n.kind === 'thread' && usable(n) && (n.status || 'open') === 'open');
-  if (open.length) md += 'Open setups: ' + open.map(n => `${n.title} \`${n.id}\``).join('; ') + '\n';
+  if (open.length) md += 'Open setups: ' + pick(open).map(n => `${n.title} \`${n.id}\``).join('; ') + others(open) + '\n';
   const recentCh = new Set(chapters.slice(-recent));
   const recentEv = evs.filter(e => recentCh.has(e.chapter ?? ''));
   if (recentEv.length) md += 'Recent events:\n' + recentEv.map(e => `- \`${e.id}\` ${e.title}${e.summary ? ' — ' + e.summary.slice(0, 200) : ''}${(e.states || []).map(s => ` ⇒ ${s.entity}.${s.key}=${s.value}`).join('')}`).join('\n') + '\n';

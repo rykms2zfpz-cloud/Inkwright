@@ -654,17 +654,20 @@ function finish(novel) {
   return s;
 }
 
-/** [ADOPT]: hands Claude the existing documents and a sample of the chapters once. */
-function adoptMessage(novel) {
-  const refs = novel.references().filter(r => !/^(Proofreading|Upload|Reference Material\/Deleted)/.test(r.path));
-  let m = '[ADOPT] The author\'s documents and chapters (read them; fill what they settle; flag guesses and contradictions):\n\n';
-  let budget = 60000;
-  for (const r of refs) { const t = require('./canon.cjs').known(novel.read(r.path)).slice(0, 12000); if (budget - t.length < 0) break; budget -= t.length; m += `===== ${r.path} =====\n${t}\n\n`; }
-  const ch = novel.chapters();
-  for (const c of [...ch.slice(0, 3), ...ch.slice(-3)].filter((x, i, a) => a.indexOf(x) === i)) {
-    const t = novel.read(c.path).slice(0, 6000); if (budget - t.length < 0) break; budget -= t.length;
-    m += `===== Chapter ${c.path} (excerpt) =====\n${t}\n\n`;
-  }
+/**
+ * [ADOPT]: hands the planner the existing documents and a sample of the chapters once. Every document goes in; when they are too long for the model, all are shortened and the names of what is left out stay (ADR 130).
+ * @param {any} novel @param {{ room?: number }} [o] room: characters the model can take
+ */
+function adoptMessage(novel, { room = 200000 } = {}) {
+  const known = require('./canon.cjs').known;
+  const refs = novel.references().filter(r => !/^(Proofreading|Upload|Reference Material\/Deleted)/.test(r.path)).map(r => ({ path: r.path, text: known(novel.read(r.path)) })).filter(r => r.text.trim());
+  const ch = novel.chapters(), sample = [...ch.slice(0, 3), ...ch.slice(-3)].filter((x, i, a) => a.indexOf(x) === i);
+  const main = (/** @type {string} */ p) => /(Story Bible|Series Planning|Style Guide)\.md$/.test(p);
+  const m = require('./outline.cjs').fitPrompt([
+    { text: '[ADOPT] The author\'s documents and chapters (read them; fill what they settle; flag guesses and contradictions):' },
+    ...refs.map(r => ({ label: `===== ${r.path} =====`, text: r.text, keep: main(r.path) ? 5 : 2, cut: /** @type {const} */ ('notes'), floor: (main(r.path) ? 0.5 : 0.2) / Math.max(1, refs.filter(x => main(x.path) === main(r.path)).length) })),
+    ...sample.map(c => ({ label: `===== Chapter ${c.path} (excerpt) =====`, text: novel.read(c.path).slice(0, 6000), keep: 1, cut: /** @type {const} */ ('end'), floor: 0.25 / sample.length })),
+  ], room) + '\n\n';
   return m + `${ch.length} chapters exist in total.`;
 }
 

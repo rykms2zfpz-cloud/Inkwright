@@ -5,7 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const settings = require('./core/settings.cjs');
 const windowState = require('./core/windowState.cjs');
-const { Novel, createNovel, renameNovel, words } = require('./core/novel.cjs');
+const { Novel, createNovel, renameNovel } = require('./core/novel.cjs');
 const { writeClipboard } = require('./core/clip.cjs');
 const { sha } = require('./storage/atomic.cjs');
 const lock = require('./storage/lock.cjs');
@@ -300,7 +300,7 @@ function openNovel(dir) {
 
 function info() {
   const n = need();
-  const chapters = n.chapters().map(c => { const t = n.read(c.path); return { ...c, words: words(t.replace(/^#.*$/m, '')), title: (t.match(/^#\s+(.+)$/m) || [])[1] || c.name }; });
+  const chapters = n.chapters().map(c => { const f = n.facts(c.path); return { ...c, words: f.words, title: f.title || c.name }; });
   const setup = n.load('setup.json', null);
   return {
     root: n.root, title: n.title(), chapters, references: n.references(), settings: n.settings,
@@ -330,6 +330,14 @@ function plannerState() {
 /** The plan can't change while the planning session thinks: its answer would write over it. */
 function planFree() { if (jobs.current?.kind === 'plan' && jobs.current.status === 'running') throw new Error('The planning session is thinking. Wait until it has answered, then try again.'); }
 
+/** What the story says about a text, for rewrites (ADR 130). @param {any} n */
+const factsOf = n => (/** @type {string} */ text) => require('./core/director.cjs').factsFor(n, text);
+/** How much of the author's documents the planner's model can take: everything for Claude, what fits beside the instructions and the answer for a model on this PC. @param {any} n */
+function adoptRoom(n) {
+  if (llm.backend() === 'claude') return {};
+  const used = require('./ai/fitWindow.cjs').estTokens(planner.system(n.load('setup.json'))) + 3000 + 2000;
+  return { room: Math.max(8000, Math.floor(((Number(settings.get().numCtx) || 16384) - used) * 3.4)) };
+}
 /** @param {string} action @param {Record<string, string> | null} [keep] values that stay exactly as given (a merged brainstorm entry) */
 function plannerTurn(action, keep = null) {
   const n = need();
@@ -728,7 +736,7 @@ function releaseState(n) {
   const p = publish.plan(n);
   const tiers = p.schedule.tiers || [];
   const words = Object.fromEntries(p.planned.map(c => [c.path, c.words]));
-  const chapters = n.chapters().map((/** @type {any} */ c) => ({ path: c.path, name: c.name, words: words[c.path] ?? require('./core/novel.cjs').words(n.read(c.path)) }));
+  const chapters = n.chapters().map((/** @type {any} */ c) => ({ path: c.path, name: c.name, words: words[c.path] ?? n.facts(c.path).allWords }));
   const stub = { samplePct: 10, from: 1, to: chapters.length, title: n.title(), link: '', enrolled: '', ...(p.schedule.stub || {}) };
   const book = chapters.slice(Math.max(0, stub.from - 1), Math.max(0, stub.to || chapters.length));
   let explicit; try { explicit = guard.load(n).files || {}; } catch { explicit = Object.fromEntries(chapters.map(c => [c.path, 'sexual'])); }   // damaged flags: assume explicit
@@ -1271,10 +1279,10 @@ const api = {
         planner.syncRoadmap(n, s);
         const applied = b.save(n, { ...blueprint, status: 'applied', filled, spark: spark ?? blueprint.spark }, setupLib());
         // a novel with chapters (ADR 070): the setup goes along with the documents and chapters, which win
-        if (adopt) return plannerTurn(`${planner.adoptMessage(n)}\n\n${b.startBlock(applied, setupLib())}\nWhere the chapters or the author's documents say something else, they win: correct the field and flag it.`).snapshot();
+        if (adopt) return plannerTurn(`${planner.adoptMessage(n, adoptRoom(n))}\n\n${b.startBlock(applied, setupLib())}\nWhere the chapters or the author's documents say something else, they win: correct the field and flag it.`).snapshot();
       }
     }
-    if (adopt) return plannerTurn(planner.adoptMessage(n)).snapshot();
+    if (adopt) return plannerTurn(planner.adoptMessage(n, adoptRoom(n))).snapshot();
     return plannerState();
   },
   'plan.answer': (picked, comment) => {
@@ -1349,8 +1357,8 @@ const api = {
   'write.next': kind => pipeline.nextInfo(need(), kind || 'auto'),
   'write.chapter': ({ kind, extra }) => jobs.start('write', job => pipeline.writeChapter(need(), job, { kind, extra })).snapshot(),
   'write.loop': ({ kind, extra, chapters }) => jobs.start('loop', job => pipeline.writeLoop(need(), job, { kind, extra, chapters: Math.max(0, Math.min(20, Math.round(Number(chapters) || 0))), keepAwake })).snapshot(),
-  'write.revise': (rel, note) => jobs.start('revise', async job => { job.result = await pipeline.reviseChapter(need(), rel, job, note); }).snapshot(),
-  'write.rewrite': (id, passage, instruction, context, rel) => stream(id, (signal, onToken) => pipeline.rewritePassage(need(), passage, instruction, { signal, onToken, context, rel })),
+  'write.revise': (rel, note) => jobs.start('revise', async job => { job.result = await pipeline.reviseChapter(need(), rel, job, note, factsOf(need())); }).snapshot(),
+  'write.rewrite': (id, passage, instruction, context, rel) => stream(id, (signal, onToken) => pipeline.rewritePassage(need(), passage, instruction, { signal, onToken, context, rel, facts: factsOf(need()) })),
   // Claude directs, local writes (M4): the draft is staged, the author accepts or rejects each beat, then it lands.
   'draft.start': (/** @type {{ note?: string }} */ o = {}) => jobs.start('draft', async job => {
     const n = need();

@@ -20,6 +20,8 @@ In a made-up novel with 200 chapters (one numbered fact per entry), the second p
 8. **Writing.** The chapter director gets the full notes on everyone and everything its chapter names, the last five chapters and the older ones that matter. The scene writer's codex now also holds places, groups and terms (without what the plan calls secret), and the rules of the world are in every prompt.
    When the last two chapter summaries are too long, the older one is shortened; before, the newest was. The whole-chapter writer keeps voice and craft rules as part of the core. The notes desk and Muse get what the author's message is about.
 9. **The rule check** of a plan too long for the model runs in parts, each against what belongs to it, so every entry is really checked.
+10. **Taking over an existing novel** used to read 12,000 characters of each document and stop at 60,000. Every document now goes in, whole when the model can take it.
+11. **Rewriting a passage** now knows who and what the passage names, and the world's rules. A large roadmap is sent as the entries the chapter names.
 
 The scene writer's limits grew a little (rules 600 to 1,000 tokens, codex 1,500 to 2,200, summary 400 to 700); a full prompt still fits 16,384.
 

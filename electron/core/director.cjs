@@ -521,4 +521,11 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
   };
 }
 
-module.exports = { lengthOf, draftChapter, localWriter, koboldWriter, realDeps, directorOf, localDirectorSettings, chatPrompt, context, CARD_SCHEMA, SAMPLER };
+/** What the story says about who and what a text names, with the world's rules but without the plan's secrets: for a rewrite, which used to know nobody (ADR 130). @param {any} novel @param {string} text */
+function factsFor(novel, text) {
+  const c = context(novel), entries = c.codex.map((/** @type {any} */ e, /** @type {number} */ i) => ({ id: String(i), activation: 'mention', ...e }));
+  const known = require('./codex.cjs').select(entries, { text, chapter: 0, budget: 1000 }).filter((/** @type {any} */ e) => e.included).map((/** @type {any} */ e) => e.text);
+  return [...known, c.rules.match(/Rules of this world[\s\S]*$/)?.[0] || ''].filter(Boolean).join('\n\n');
+}
+
+module.exports = { factsFor, lengthOf, draftChapter, localWriter, koboldWriter, realDeps, directorOf, localDirectorSettings, chatPrompt, context, CARD_SCHEMA, SAMPLER };
