@@ -7,8 +7,7 @@
 // prose), so Ollama's prompt cache hits across beats. The last paragraph is pre-filled in the assistant turn, so the
 // model continues the prose in raw mode instead of starting a reply. Banned phrases are never put in the prompt.
 
-/** Rough token count (the same estimate the old pipeline uses). @param {string} t */
-const estTokens = t => Math.ceil(String(t || '').length / 3.6);
+const { estTokens } = require('./fitWindow.cjs');
 const CHARS = 3.6;
 const OVERHEAD = 140;   // template tags and section headings
 

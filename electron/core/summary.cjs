@@ -35,7 +35,7 @@ function localSummarizer({ host, model, chat = require('../ai/providers/ollama.c
   return async (/** @type {string} */ text) => {
     if (!require('../ai/providers/ollama.cjs').isLocalHost(host)) throw appError('MATURE_REMOTE', 'Chapter summaries are written only on this PC (Ollama at http://127.0.0.1:11434).');
     if (!model || /(^|[:-])cloud$/i.test(model)) throw appError('MATURE_REMOTE', 'Pick a helper model downloaded to this PC for chapter summaries (Settings › AI).');
-    const out = await chat(host, { model, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: text }], options: { temperature: 0.2, num_ctx: 16384, num_predict: 400 }, think: false, signal });
+    const out = await chat(host, { model, messages: require('../ai/fitWindow.cjs').fitWindow([{ role: 'system', content: SYSTEM }, { role: 'user', content: text }], 16384, 400).messages, options: { temperature: 0.2, num_ctx: 16384, num_predict: 400 }, think: false, signal });
     return String(out || '').trim();
   };
 }
