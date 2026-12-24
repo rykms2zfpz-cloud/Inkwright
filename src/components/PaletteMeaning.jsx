@@ -30,7 +30,7 @@ export default function PaletteMeaning({ r, jobs, again, onLearn, onModel }) {
     failed: `The search by meaning did not work. ${r.why || ''}`,
     model: `For this, a small model reads your novel on this PC. It is a download of ${r.mb} MB, once.`,
     new: `The model has to read your novel once (${some}). Nothing leaves this PC.`,
-    found: `The nearest passages, best first. They need not fit.${r.unread ? ` ${some} ${r.unread === 1 ? 'is' : 'are'} new and not read yet.` : ''}`,
+    found: `The nearest passages, best first. They need not fit.${r.unread ? ` ${some} ${r.unread === 1 ? 'is' : 'are'} new and not read yet. That happens by itself in a quiet moment, or now:` : ''}`,
   }[/** @type {string} */ (r.state)];
   return (
     <div className="palette-note" role="status">

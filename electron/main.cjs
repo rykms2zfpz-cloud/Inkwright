@@ -1216,6 +1216,7 @@ const api = {
     let r;
     try { r = renameNovel(abs, title); } finally { if (isOpen && !r) openNovel(abs); }
     try { recovery.moveNovel(app.getPath('userData'), abs, r.root); } catch { /* locked: the copies stay under the old folder */ }
+    try { require('./core/meaning.cjs').move(meaningDir(), abs, r.root); } catch { /* in use: the novel is read again */ }
     const s = new Novel(r.root).load('setup.json', null);
     // the plan's documents carry the title in their headings
     if (s?.started) planner.writeDocs(new Novel(r.root), s, { summary: 'New title' });
@@ -2626,6 +2627,16 @@ function savePageFirst(ms = 3000) {
   });
 }
 
+/** New passages for search by meaning, in a quiet moment (ADR 146). */
+function readQuietly() {
+  const { powerMonitor } = require('electron'), m = require('./ai/meaningModel.cjs'), host = () => settings.get().ollamaHost;
+  const tick = require('./core/meaningQuiet.cjs').reader({ novel: () => novel, busy: () => jobs.current?.status === 'running', idle: () => powerMonitor.getSystemIdleTime(), battery: () => powerMonitor.isOnBatteryPower(),
+    ready: async () => ollama.isLocalHost(host()) && !!(await ollama.version(host())) && m.installedIn(await ollama.tags(host())),
+    dir: meaningDir(), model: m.MODEL, embed: (texts, kind) => m.embedder(host(), { cpu: true })(texts, kind) });
+  setInterval(tick, 60000).unref();
+  setTimeout(() => require('./core/meaning.cjs').tidy(meaningDir()), 30000).unref();
+}
+
 function createWindow() {
   startBackground();
   // E2E windows are fully transparent, let clicks through, stay off the taskbar and never take the focus, so tests run
@@ -2769,6 +2780,7 @@ app.whenReady().then(() => {
     { label: 'Help', submenu: [{ label: 'Claude Code sign-in help', click: () => shell.openExternal('https://docs.claude.com/en/docs/claude-code/setup') }, { label: 'Ollama', click: () => shell.openExternal('https://ollama.com/download') }] },
   ]));
   createWindow();
+  readQuietly();
   refreshJumpList();
   // a ComfyUI that the last run started and couldn't stop (crash, killed): stop exactly that one (never the author's own)
   require('./comfy/orphan.cjs').cleanup(comfyPidFile()).then(r => { if (r === 'stopped') console.log('[inkwright] stopped the ComfyUI left over from the last run'); }).catch(() => {});
