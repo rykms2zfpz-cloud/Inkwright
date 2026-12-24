@@ -2067,7 +2067,7 @@ const api = {
   'graph.obsidian': () => shell.openExternal(`obsidian://open?path=${encodeURIComponent(need().root)}`).then(() => true, () => false),
   // Revision passes (ADR 117): local checks only, no model
   'revision.state': (/** @type {string} */ pass) => require('./core/revision.cjs').state(need(), pass ? String(pass) : undefined),
-  'revision.look': (/** @type {string} */ pass, /** @type {string} */ rel) => require('./core/revision.cjs').look(need(), String(pass), String(rel)),
+  'revision.look': (/** @type {string} */ pass, /** @type {string} */ rel) => require('./core/revision.cjs').look(need(), String(pass), String(rel), templateLibrary),
   'revision.tick': (/** @type {string} */ pass, /** @type {string} */ rel, /** @type {boolean} */ on) => require('./core/revision.cjs').tick(need(), String(pass), String(rel), on === true),
   'revision.restart': (/** @type {string} */ pass) => require('./core/revision.cjs').restart(need(), String(pass)),
   'revision.own': (/** @type {any} */ o) => require('./core/revision.cjs').own(need(), { question: o?.question, remove: o?.remove ? String(o.remove) : undefined }),
@@ -2089,12 +2089,14 @@ const api = {
   }).snapshot(),
 
   // style & voice
-  'style.run': text => style.run(need(), text),
-  'style.lint': text => lint.check(text, lint.countWords(text), { banned: (need().load('setup.json', null)?.lists?.banned || []).map(e => e.name) }),
+  'style.run': text => style.run(need(), text, { templates: templateLibrary }),
+  'style.lint': text => lint.check(text, lint.countWords(text), { banned: (need().load('setup.json', null)?.lists?.banned || []).map(e => e.name), own: require('./core/ownNames.cjs').ownNames(need(), templateLibrary) }),
   'style.stats': text => style.stats(text, need().settings),
   'eval.text': (/** @type {string} */ text) => require('./core/proseEval.cjs').metrics(text),
   'style.checks': () => style.checks(need()),
   'style.feedback': (checkId, action, excerpt, forever) => { style.feedback(need(), checkId, action, excerpt, forever); return true; },
+  'style.muted': () => style.muted(need()),
+  'style.unmute': (/** @type {string} */ checkId, /** @type {string} */ text) => style.unmute(need(), checkId, text),
   'style.toggle': (id, on) => { style.toggle(need(), id, on); return style.checks(need()); },
   'style.reset': id => { style.resetLearning(need(), id); return style.checks(need()); },
   'style.saveRule': rule => { style.saveCustom(need(), rule); return style.checks(need()); },

@@ -33,18 +33,31 @@ export default function Tour({ id, step, setView, onStep, onEnd }) {
     // ask the view to show a hidden part (the chapter slide-out in a narrow window, a collapsed side panel)
     const reveal = () => window.dispatchEvent(new CustomEvent('tour:reveal', { detail: s.target }));
     reveal();
-    let tries = 0, timer = 0;
+    let tries = 0, timer = 0, follow = 20;
+    // A page may be longer than the window, and may still load something above the target: scroll to it for the first
+    // three seconds, until the author does something. The light stays on the target all the time.
+    const place = (/** @type {Element} */ el) => {
+      if (follow > 0) {
+        follow--;
+        const r = el.getBoundingClientRect(), tall = r.height > window.innerHeight * 0.8;
+        el.scrollIntoView({ block: tall ? 'start' : r.top < 40 || r.bottom > window.innerHeight - 40 ? 'center' : 'nearest' });
+      }
+      const r = el.getBoundingClientRect();
+      setRect(was => (was && was.top === r.top && was.left === r.left && was.width === r.width && was.height === r.height ? was : r));
+    };
+    const again = () => { const el = visible(s.target); if (el) place(el); };
+    const hands = (/** @type {Event} */ e) => { if (!(/** @type {Element} */ (e.target)?.closest?.('.tour-card'))) follow = 0; };   // the key that brought this step here is none
     const find = () => {
       const el = visible(s.target);
-      if (el) { setRect(el.getBoundingClientRect()); setFound(step); setMissing(false); return; }
+      if (el) { place(el); setFound(step); setMissing(false); timer = window.setInterval(again, 150); return; }
       if (tries % 10 === 2) reveal();   // the view may have mounted only now (a lazy view on a slow PC takes a while)
       if (++tries < 60) timer = window.setTimeout(find, 50);   // up to 3 s: a view may load its data first (slow PCs, CI)
       else { setRect(null); setMissing(true); }
     };
     find();
-    const onResize = () => { const el = visible(s.target); if (el) setRect(el.getBoundingClientRect()); };
-    window.addEventListener('resize', onResize);
-    return () => { clearTimeout(timer); window.removeEventListener('resize', onResize); };
+    const does = ['wheel', 'pointerdown', 'keydown'];
+    window.addEventListener('resize', again); does.forEach(e => window.addEventListener(e, hands, { passive: true }));
+    return () => { clearTimeout(timer); clearInterval(timer); window.removeEventListener('resize', again); does.forEach(e => window.removeEventListener(e, hands)); };
   }, [id, step]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // steps that teach by doing
@@ -76,7 +89,7 @@ export default function Tour({ id, step, setView, onStep, onEnd }) {
 
   return (
     <div className="tour" data-testid="tour">
-      {rect ? <div className="tour-hole" data-step={found + 1} style={{ left: rect.left - 4, top: rect.top - 4, width: rect.width + 8, height: rect.height + 8 }} />
+      {rect ? <div className="tour-hole" data-step={found + 1} data-target={s.target} style={{ left: rect.left - 4, top: rect.top - 4, width: rect.width + 8, height: rect.height + 8 }} />
         : <div className="tour-dim" />}
       <div className="tour-card" ref={card} tabIndex={-1} role="dialog" aria-modal="false" aria-labelledby="tour-title" onKeyDown={onKey}
         style={{ left: pos.left, top: pos.top, width: W }}>

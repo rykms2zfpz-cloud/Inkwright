@@ -61,7 +61,7 @@ export default function Revise({ ctx }) {
             {seen.excerpt && <><p className="muted small">{seen.excerpt.label}</p><div className="revise-text">{seen.excerpt.text || 'This chapter has no text yet.'}</div></>}
             {seen.findings.length > 0 ? <ul className="revise-found">
               {seen.findings.map((/** @type {any} */ f, /** @type {number} */ i) => <li key={i}>{f.message}{f.quote && !seen.excerpt && <q>{f.before}<b>{f.quote}</b>{f.after}</q>}
-                {f.line && <div className="row small"><button className="link" onClick={() => show(f)}>Show in Write</button>{f.check && <button className="link" title="This text is not pointed at again, and the check learns from it" onClick={() => leave(f)}>Leave it</button>}</div>}</li>)}
+                {f.line && <div className="row small"><button className="link" onClick={() => show(f)}>Show in Write</button>{f.check && <button className="link" title="This text is not pointed at again, and the check learns from it. You can take it back in Style & voice › Style checks." onClick={() => leave(f)}>Leave it</button>}</div>}</li>)}
             </ul> : <p className="muted">{pass.own ? 'Read the chapter with this question in mind, then tick it off.' : 'Nothing stands out here. Your own eye decides.'}</p>}
             {seen.more > 0 && <p className="muted small">And {seen.more} more. Settle some of these first.</p>}
           </>}

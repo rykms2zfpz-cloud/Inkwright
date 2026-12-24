@@ -3,6 +3,18 @@ import fs from 'fs';
 import path from 'path';
 import { launch } from './app.mjs';
 
+/** The step's place is lit up, and it is in the window: the tour scrolls to it. @param {import('@playwright/test').Page} page @param {number} i */
+async function onScreen(page, i) {
+  await expect(page.locator(`.tour-hole[data-step="${i}"]`)).toBeVisible();
+  await page.waitForTimeout(250);   // the light glides to its place, and a page may still load above it
+  await expect.poll(() => page.evaluate(() => {
+    const hole = /** @type {HTMLElement} */ (document.querySelector('.tour-hole')), at = hole?.getBoundingClientRect(), r = document.querySelector(`[data-tour="${hole?.dataset.target}"]`)?.getBoundingClientRect();
+    if (!at || !r) return 'gone';
+    if (Math.abs(at.top + 4 - r.top) > 3 || Math.abs(at.left + 4 - r.left) > 3) return 'beside its target';
+    return r.top < innerHeight - 20 && r.bottom > 20 ? 'seen' : 'outside the window';
+  }), { message: `step ${i}` }).toBe('seen');
+}
+
 // HANDOFF Part 16.5: start tour chapter 1 from the wizard and walk it end to end on the sample novel.
 test('tour chapter 1 runs end to end on a fresh copy of the sample novel', async () => {
   const { app, page, userData } = await launch({ settings: { onboarded: false }, width: 1600, height: 960 });
@@ -22,7 +34,7 @@ test('tour chapter 1 runs end to end on a fresh copy of the sample novel', async
       await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
       // a missing target is an error, never a silent skip
       await expect(card).not.toContainText('not open right now');
-      await expect(page.locator(`.tour-hole[data-step="${i}"]`)).toBeVisible();
+      await onScreen(page, i);
       if (await card.getByText('Try it, or').isVisible()) {
         await page.keyboard.press('Control+K');               // teaches by doing: open the palette
         await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeVisible();
@@ -85,7 +97,7 @@ test('tour chapter "Write with your local model" runs end to end, the review ope
     for (let i = 1; i <= total; i++) {
       await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
       await expect(card).not.toContainText('not open right now');
-      await expect(page.locator(`.tour-hole[data-step="${i}"]`)).toBeVisible();
+      await onScreen(page, i);
       if (await card.getByText('Try it, or').isVisible()) {
         await page.locator('[data-tour="local-draft"]').getByRole('button', { name: 'Review' }).click();   // the tour overlay lets clicks through
         await expect(page.getByRole('dialog', { name: /Review draft The Plate Under the Weed/ })).toBeVisible();
@@ -112,7 +124,7 @@ test('tour chapter "Brainstorm with 8 cards" runs end to end by doing it', async
     for (let i = 1; i <= total; i++) {
       await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
       await expect(card).not.toContainText('not open right now');
-      await expect(page.locator(`.tour-hole[data-step="${i}"]`)).toBeVisible();
+      await onScreen(page, i);
       if (i === 1) await page.getByRole('button', { name: 'Brainstorm 8 ideas' }).click();
       else if (i === 2) { await expect(page.locator('.bs-card:not(.skeleton)')).toHaveCount(8); await page.keyboard.press('5'); await page.keyboard.press('6'); await page.keyboard.press('Enter'); }
       else await card.getByRole('button', { name: i === total ? 'Finish' : 'Next' }).click();
@@ -135,7 +147,7 @@ test('tour chapter "Build your characters and their powers" runs end to end', as
     for (let i = 1; i <= total; i++) {
       await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
       await expect(card).not.toContainText('not open right now');
-      await expect(page.locator(`.tour-hole[data-step="${i}"]`)).toBeVisible();
+      await onScreen(page, i);
       await card.getByRole('button', { name: i === total ? 'Finish' : 'Next' }).click();
     }
     await expect(page.getByTestId('tour')).toBeHidden();
@@ -152,12 +164,13 @@ test('tour chapter "Pick and compare models" runs end to end', async () => {
     await page.keyboard.press('Enter');
     const card = page.locator('.tour-card');
     const total = Number((await page.locator('.tour-count').textContent()).match(/of (\d+)/)[1]);
-    expect(total).toBe(6);
+    expect(total).toBe(7);
     for (let i = 1; i <= total; i++) {
       await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
       await expect(card).not.toContainText('not open right now');
-      await expect(page.locator(`.tour-hole[data-step="${i}"]`)).toBeVisible();
-      await card.getByRole('button', { name: i === total ? 'Finish' : 'Next' }).click();
+      await onScreen(page, i);
+      if (i === total) await page.screenshot({ path: 'test-results/tour-style-checks.png' });
+      await expect(card).toBeFocused(); await page.keyboard.press('Enter');   // this chapter with the keyboard only
     }
     await expect(page.getByTestId('tour')).toBeHidden();
     await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8')).tour?.models).toBe('done');
@@ -177,7 +190,7 @@ test('tour chapter "Keep the story straight" runs end to end', async () => {
     for (let i = 1; i <= total; i++) {
       await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
       await expect(card).not.toContainText('not open right now');
-      await expect(page.locator(`.tour-hole[data-step="${i}"]`)).toBeVisible();
+      await onScreen(page, i);
       await card.getByRole('button', { name: i === total ? 'Finish' : 'Next' }).click();
     }
     await expect(page.getByTestId('tour')).toBeHidden();
@@ -198,7 +211,7 @@ test('tour chapter "Make pictures of your story" runs end to end', async () => {
     for (let i = 1; i <= total; i++) {
       await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
       await expect(card).not.toContainText('not open right now');
-      await expect(page.locator(`.tour-hole[data-step="${i}"]`)).toBeVisible();
+      await onScreen(page, i);
       await card.getByRole('button', { name: i === total ? 'Finish' : 'Next' }).click();
     }
     await expect(page.getByTestId('tour')).toBeHidden();
@@ -219,7 +232,7 @@ test('tour chapter "Make a cover" runs end to end', async () => {
     for (let i = 1; i <= total; i++) {
       await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
       await expect(card).not.toContainText('not open right now');
-      await expect(page.locator(`.tour-hole[data-step="${i}"]`)).toBeVisible();
+      await onScreen(page, i);
       await card.getByRole('button', { name: i === total ? 'Finish' : 'Next' }).click();
     }
     await expect(page.getByTestId('tour')).toBeHidden();
@@ -243,7 +256,7 @@ test('tour chapter "Plan your releases" runs end to end, also on a slow machine'
     for (let i = 1; i <= total; i++) {
       await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
       await expect(card).not.toContainText('not open right now');
-      await expect(page.locator(`.tour-hole[data-step="${i}"]`)).toBeVisible();
+      await onScreen(page, i);
       await card.getByRole('button', { name: i === total ? 'Finish' : 'Next' }).click();
     }
     await expect(page.getByTestId('tour')).toBeHidden();

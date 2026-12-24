@@ -6,7 +6,9 @@ const VoiceLab = lazy(() => import('../components/VoiceLab.jsx'));
 function Checks({ ctx }) {
   const [checks, setChecks] = useState([]);
   const [rule, setRule] = useState(null);
-  useEffect(() => { call('style.checks').then(setChecks); }, []);
+  const [muted, setMuted] = useState(/** @type {{ check: string, text: string, message: string }[]} */ ([]));
+  useEffect(() => { call('style.checks').then(setChecks); call('style.muted').then(setMuted); }, []);
+  const flagAgain = m => call('style.unmute', m.check, m.text).then(setMuted).then(() => call('style.checks')).then(setChecks).catch(e => ctx.notify(e.message, 'error'));
   const cats = {};
   for (const c of checks) (cats[c.category] = cats[c.category] || []).push(c);
   const saveRule = () => {
@@ -17,8 +19,15 @@ function Checks({ ctx }) {
   };
   return (
     <section className="card">
-      <div className="row"><h2>Style checks</h2><span className="grow" /><button onClick={() => setRule({ kind: 'words', category: 'My rules', message: '', list: '', pattern: '', weight: 0.6 })}>+ Your own rule</button><button onClick={() => confirm('Forget everything the checker learned from your fixes and ignores?') && call('style.reset').then(setChecks)}>Reset learning</button></div>
-      <p className="muted">Each check’s confidence learns from what you fix and what you ignore in this novel. Below 15% it goes quiet on its own; switch any check off here.</p>
+      <div className="row" data-tour="style-checks"><h2>Style checks</h2><span className="grow" /><button onClick={() => setRule({ kind: 'words', category: 'My rules', message: '', list: '', pattern: '', weight: 0.6 })}>+ Your own rule</button><button onClick={() => confirm(`Forget everything the checker learned from your fixes and ignores?${muted.length ? ' The list “Never flag again” is emptied too.' : ''}`) && call('style.reset').then(setChecks).then(() => setMuted([]))}>Reset learning</button></div>
+      <p className="muted">Each check’s confidence learns from what you fix and what you ignore in this novel. Below 15% it goes quiet on its own; switch any check off here. The names in your codex and your skills are never flagged, only your own rules look at them.</p>
+      {muted.length > 0 && <details className="muted-list">
+        <summary>Never flag again <span className="muted">({muted.length})</span></summary>
+        {muted.map(m => <div key={`${m.check}|${m.text}`} className="check-row">
+          <div className="grow"><div>“{m.text.length > 120 ? `${m.text.slice(0, 120)}…` : m.text}”</div><div className="small muted">{m.message || 'This check is no longer there.'}</div></div>
+          <button onClick={() => flagAgain(m)} aria-label={`Flag “${m.text.slice(0, 60)}” again`}>Flag again</button>
+        </div>)}
+      </details>}
       {rule && <div className="card inset">
         <label>Kind<select value={rule.kind} onChange={e => setRule({ ...rule, kind: e.target.value })}><option value="words">Words</option><option value="phrases">Phrases</option><option value="regex">Pattern (regular expression)</option></select></label>
         {rule.kind === 'regex' ? <label>Pattern<input className="mono" value={rule.pattern} onChange={e => setRule({ ...rule, pattern: e.target.value })} placeholder="\bsuddenly\b" /></label>

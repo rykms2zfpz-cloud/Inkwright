@@ -59,4 +59,46 @@ function scan(ac, text) {
   return hits;
 }
 
-module.exports = { automaton, scan };
+const WORD = /[\p{L}\p{N}]+/gu;
+const plain = (/** @type {string} */ s) => s.replace(/[’‘]/g, "'");   // as long as before, so places stay right
+
+/**
+ * Where the names stand: whole words, as they are written ("Storm" is not "storm"; a name in small letters may start a sentence),
+ * the longest one first, with a plural or possessive s. @param {string} text @param {string[]} names @returns {[number, number][]}
+ */
+function ranges(text, names) {
+  /** @type {Map<string, string[]>} names by their first word */
+  const by = new Map();
+  for (const raw of names) {
+    const name = plain(raw.trim()), first = name.match(WORD)?.[0];
+    if (!first) continue;
+    for (const v of new Set([name, (name[0] || '').toUpperCase() + name.slice(1), name.toUpperCase()])) {
+      const k = v.match(WORD)?.[0] || '';
+      by.set(k, [...(by.get(k) || []), v]);
+    }
+  }
+  for (const list of by.values()) list.sort((a, b) => b.length - a.length);
+  const t = plain(text);
+  /** @type {[number, number][]} */
+  const out = [];
+  let end = 0;
+  for (const m of t.matchAll(WORD)) {
+    if (m.index < end) continue;
+    // a plural of a one-word name is another word here ("Gravehounds")
+    for (const v of [...(by.get(m[0]) || []), ...(/s$/i.test(m[0]) ? by.get(m[0].slice(0, -1)) || [] : [])].sort((a, b) => b.length - a.length)) {
+      const from = m.index - (v.match(/^[^\p{L}\p{N}]*/u)?.[0].length || 0);
+      if (from < 0 || !t.startsWith(v, from)) continue;
+      const tail = /^(?:'?s|')?(?![\p{L}\p{N}])/iu.exec(t.slice(from + v.length, from + v.length + 4));
+      if (!tail) continue;
+      end = from + v.length + (tail[0] === "'" ? 0 : tail[0].length);
+      out.push([from, end]);
+      break;
+    }
+  }
+  return out;
+}
+
+/** Is this place in a text part of a name? @param {[number, number][]} list */
+const within = list => (/** @type {number} */ index, /** @type {number} */ length) => list.some(([a, b]) => index >= a && index + length <= b);
+
+module.exports = { automaton, scan, ranges, within };
