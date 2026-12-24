@@ -21,6 +21,10 @@
   - Bold and italics that overlap no longer break the e-book, plain text has no formatting signs left, and a missing cover file is reported.
   - Author's notes are pasted as proper paragraphs with a line, also on AO3.
 - **Fixed:** style checks and revision passes skipped the scenes between two `---` lines, and a chapter posted around midnight counted for the wrong day.
+- **Deleting and renaming chapters is tidy now:**
+  - **Forget the deleted chapters** also works for a chapter from the middle. The later ones move up, and the ledger, the continuity check and the summaries move with them. It asks whether your own chapter numbers in the cast, factions, the path and the outline should move too.
+  - A talk with a character stays with its chapter, also when you rename it or delete another one.
+  - A renamed chapter keeps its pictures, its waiting merge, the agent's review and the cards of the notes desk. No clip can be made from an explicit chapter's picture after a rename.
 - **Safer with explicit chapters:** a novel can't be closed or changed while a task still works on it, because its list of explicit chapters protects only the open novel.
   “Write next chapter” no longer sees notes from an explicit chapter further back. The end of an explicit chapter no longer goes to a writer on another computer.
 - **Map for readers:** names in link targets and in the top lines of a file no longer count. A place in doubt starts without a tick, for example when two places have the same name.

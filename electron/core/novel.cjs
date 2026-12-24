@@ -329,6 +329,17 @@ class Novel {
       for (const d of lists) { if (!deleted) d[to] = d[from]; delete d[from]; }
       return lists.length > 0;
     });
+    // Talks with a character as of this chapter (ADR 144)
+    edit('inkwright/character-talk.json', t => {
+      const paths = this.chapterPaths(), at = paths.indexOf(to);
+      if (at >= 0 && !paths.includes(from)) paths[at] = from;   // a renamed file has its new name already
+      t.talks = Object.fromEntries(Object.entries(require('./talkKeys.cjs').byFile(t.talks || {}, paths)).map(([k, v]) => [k.endsWith(`@${from}`) ? `${k.slice(0, k.indexOf('@'))}@${to}` : k, v]));
+    });
+    // A merge that waits for the author, the agent's review, and the notes desk's proposals
+    edit('inkwright/merges.json', m => { if (!m?.[from]) return false; m[to] = m[from]; delete m[from]; });
+    edit('inkwright/agent-review.json', r => { const mine = (r.changes || []).filter((/** @type {any} */ c) => c.path === from); for (const c of mine) c.path = to; return mine.length > 0; });
+    edit('notes-desk.json', d => { const mine = (d.proposals || []).filter((/** @type {any} */ p) => p.file === from); for (const p of mine) p.file = to; return mine.length > 0; });
+    this.moveInPictures(from, to);
     edit('author-notes.json', n => { if (!n.chapters?.[from]) return false; n.chapters[to] = n.chapters[from]; delete n.chapters[from]; });
     edit('schedule.json', s => {
       if (!s.posted?.[from]) return false;
@@ -344,9 +355,24 @@ class Novel {
       b.chapters = deleted ? b.chapters.filter((/** @type {string} */ c) => c !== from) : b.chapters.map((/** @type {string} */ c) => (c === from ? to : c));
     });
     edit('roadmap.json', map => {
-      for (const n of map.nodes || []) if (n.chapter === from) n.chapter = deleted ? null : to;
-      if (map.mapped?.[from]) { if (!deleted) map.mapped[to] = map.mapped[from]; delete map.mapped[from]; }
+      // Also into Deleted: only so can "Forget the deleted chapters" tell what came from this one.
+      for (const n of map.nodes || []) if (n.chapter === from) n.chapter = to;
+      for (const k of ['mapped', 'chapters']) if (map[k]?.[from]) { map[k][to] = map[k][from]; delete map[k][from]; }
     });
+  }
+
+  /** The pictures painted from a chapter name it in the file next to them: an explicit chapter's picture must stay one. @param {string} from @param {string} to */
+  moveInPictures(from, to) {
+    const dir = this.abs('Art');
+    /** @type {string[]} */
+    let files;
+    try { files = /** @type {string[]} */ (fs.readdirSync(dir, { recursive: true })).filter(f => /\.json$/i.test(f)); } catch { return; /* no pictures */ }
+    for (const f of files) {
+      try {
+        const side = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+        if (side?.chapter === from) this.writeRaw(`Art/${f.split(path.sep).join('/')}`, `${JSON.stringify({ ...side, chapter: to }, null, 2)}\n`);
+      } catch { /* not a file of ours */ }
+    }
   }
 
   // ---------- posting schedule & goals (same format as Margin) ----------

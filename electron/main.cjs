@@ -1469,7 +1469,7 @@ const api = {
   'outline.follow': (/** @type {boolean} */ on) => require('./core/outline.cjs').setFollow(need(), on),
   // What Inkwright still keeps from chapters no longer in the book, and forgetting it (ADR 046)
   'forget.plan': () => require('./core/forget.cjs').plan(need()),
-  'forget.apply': () => require('./core/forget.cjs').apply(need()),
+  'forget.apply': (/** @type {{ own?: boolean }} */ o) => require('./core/forget.cjs').apply(need(), { own: o?.own === true }),
   'outline.restore': () => require('./core/outline.cjs').restore(need()),
   // Another version of one part (ADR 132); the versions so far stay
   // `from`: keep the part up to a word and go on after another one (ADR 143)

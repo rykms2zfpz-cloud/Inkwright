@@ -69,3 +69,11 @@ Decisions:
   is outlined again once with them, checked again, and what is left is kept as `flags` on the chapter (shown in the
   view; editing the chapter clears them). A failed check never stops the outline, like the canon check of ADR 045.
   This costs one extra call per batch, two more when it finds something.
+
+## Update (2026-12-24): a chapter from the middle
+- Deleting with Inkwright's own button used to untie the roadmap's entries at once, so "Forget the deleted chapters" found nothing. They now keep the path of the deleted copy.
+- When a forgotten chapter was not the last one, the later ones move up. What Inkwright keeps by number moves with them (`renumber.cjs`): the ledger, the continuity check, the roadmap's
+  findings that were set aside, and the chapter log. The current values stay, because the later chapters build on them.
+- Numbers the author set (cast, factions, the path, the codex, the story outline) move only after a second question.
+- If the log no longer says which number belongs to which chapter, nothing in the middle is touched.
+- Still never automatic: files that vanish outside Inkwright may only have been moved for a while.
