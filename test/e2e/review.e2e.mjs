@@ -110,9 +110,9 @@ test('a draft lands while another task is running; its private summary waits for
   try {
     await app.evaluate(() => { globalThis.inkwrightTest.jobs.start('write', () => new Promise(r => { globalThis.inkwrightTest.end = r; })); });
     const r = await page.evaluate(async () => {
-      const call = window.inkwright.call, id = '2026-12-06-abcd1234';
+      const call = (name, ...args) => window.inkwright.invoke(name, args), id = '2026-12-06-abcd1234';
       await call('draft.decideAll', id, 'accepted');
-      return call('draft.land', id);
+      return (await call('draft.land', id)).value;
     });
     expect(r).toMatchObject({ accepted: 3, summaryJob: null });
     expect(fs.readdirSync(path.join(dir, 'Chapters'))).toHaveLength(4);
