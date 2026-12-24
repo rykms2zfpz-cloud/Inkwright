@@ -2014,6 +2014,18 @@ const api = {
     const n = need(), at = n.chapterPaths().indexOf(rel), ctx = require('./core/director.cjs').context(n);
     return require('./core/codex.cjs').cards(ctx.codex, at < 0 ? ctx.nextNumber : at + 1, require('./comfy/art.cjs').gallery(n).filter((/** @type {any} */ g) => g.reference));
   },
+  // The names Ctrl+K knows (ADR 145), with what the codex says of them by a chapter (null: now), never later
+  'find.names': (/** @type {number | null} */ chapter) => {
+    const n = need(), ctx = require('./core/director.cjs').context(n), sheets = require('./builders/sheets.cjs').list(n);
+    const lower = (/** @type {any} */ x) => String(x || '').toLowerCase(), groups = new Set(factionLists(n).factions.map((/** @type {any} */ f) => lower(f.name)));
+    const known = require('./core/codex.cjs').cards(ctx.codex, chapter ? Number(chapter) : ctx.nextNumber).map((/** @type {any} */ c) => {
+      const s = sheets.find((/** @type {any} */ x) => [x.name, ...(x.aliases || [])].some(a => c.names.some((/** @type {string} */ b) => lower(a) === lower(b))));
+      return { name: c.name, names: [...new Set([...c.names, ...(s ? [s.name, ...(s.aliases || [])] : [])])], kind: groups.has(lower(c.name)) ? 'faction' : s ? 'character' : c.kind, sheet: s?.id || '', text: c.text };
+    });
+    const have = new Set(known.map((/** @type {any} */ k) => k.sheet)), named = new Set(known.map((/** @type {any} */ k) => lower(k.name)));
+    return [...known, ...sheets.filter((/** @type {any} */ s) => !have.has(s.id)).map((/** @type {any} */ s) => ({ name: s.name, names: [s.name, ...(s.aliases || [])], kind: 'character', sheet: s.id, text: s.role || '' })),
+      ...factionLists(n).factions.filter((/** @type {any} */ f) => !named.has(lower(f.name))).map((/** @type {any} */ f) => ({ name: f.name, names: [f.name], kind: 'faction', sheet: '', text: '' }))];
+  },
   'codex.save': (/** @type {any} */ entry) => {
     const n = need();
     const cx = require('./core/codex.cjs');

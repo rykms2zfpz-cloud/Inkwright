@@ -5,6 +5,7 @@ import { settle } from '../graphLayout.js';
 import { area, fold, inside } from '../graphFold.js';
 import { during, linksAt, mood } from '../relationships.js';
 import FactionForm from '../components/FactionForm.jsx';
+import { useAsked } from '../askPage.js';
 
 // Story graph (ADR 031): every chapter, character, place, item, piece of lore, event and thread, and how they connect,
 // drawn like Obsidian's graph view. The same graph can be saved as Obsidian notes in the "Story Notes" folder.
@@ -49,6 +50,20 @@ export default function Graph({ ctx }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [data]);
+
+  // Ctrl+K: a name in the graph, or how somebody stands with the others in a chapter (ADR 145)
+  useAsked('graph', !!data, a => {
+    const want = a.name.toLowerCase(), n = data.nodes.find(x => x.kind !== 'chapter' && [x.title, ...x.aliases].some(t => t.toLowerCase() === want));
+    if (!n) { notify(`${a.name} is not in the story graph yet.`, 'info'); return; }
+    // nobody they are tied to: then the whole graph says more than an empty one
+    const tied = !!a.chapter && linksAt(data.links, a.chapter).some(l => TIES.includes(l.kind) && (l.from === n.id || l.to === n.id));
+    if (a.chapter && !tied) notify(`${n.title} has no relationships in chapter ${a.chapter}. This is everything the graph knows.`, 'info');
+    touched.current = false;
+    // without dates there is no chapter to choose, and no slider to undo it with
+    setTies(tied); setChapter(tied && data.links.some(l => l.fromChapter || l.untilChapter) ? a.chapter : 0); setQuery('');
+    setHidden(h => { const x = new Set(h); x.delete(n.kind); return x; });
+    setSel(n.id);
+  });
 
   // the shown kinds, each point with its number of connections
   const long = !!data && data.nodes.filter(n => n.kind === 'chapter').length > MANY;

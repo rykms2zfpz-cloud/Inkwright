@@ -2,7 +2,7 @@
 
 | Keys | What it does |
 |---|---|
-| Ctrl+K | Search: words in the text of the whole novel, any view, chapter, note, help page or action |
+| Ctrl+K | Search: words in the text of the whole novel, any view, chapter, note, help page or action; also “Kael at chapter 300” or “chapter 212” |
 | F1 | Help for the view you are in |
 | F6 | Move between areas (menu, chapter list, page, side panel) |
 | Tab / Shift+Tab | Move between buttons and fields |
