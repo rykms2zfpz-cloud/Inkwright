@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '../api.js';
 import { onFlush } from '../flush.js';
+import Sections, { Section } from '../components/Sections.jsx';
 import { inside, rows, scaleName, SCALES, TYPES } from '../world.js';
 const StudioUniverse = lazy(() => import('../components/StudioUniverse.jsx'));
 const PlaneMap = lazy(() => import('../components/PlaneMap.jsx'));
@@ -187,18 +188,22 @@ function Laws({ st, node, stamp, change, notify }) {
   const off = (/** @type {string} */ id) => change(node.laws.includes(id) ? { laws: node.laws.filter((/** @type {string} */ x) => x !== id), without: node.without, params: without(id) } : { without: [...node.without, id], params: without(id) });
   const on = (/** @type {string} */ id) => change(node.without.includes(id) ? { without: node.without.filter((/** @type {string} */ x) => x !== id) } : { laws: [...node.laws, id] });
   const groups = Object.keys(CATEGORY).map(c => [c, st.laws.filter((/** @type {any} */ l) => l.category === c)]).filter(([, l]) => /** @type {any[]} */ (l).length);
+  const sorts = [...new Set([...Object.keys(CATEGORY), ...st.laws.map((/** @type {any} */ l) => l.category)])];
+  const kinds = sorts.map(id => ({ id, laws: r.laws.filter((/** @type {any} */ l) => /** @type {any} */ (by.get(l.id)).category === id) })).filter(k => k.laws.length);
   return (
     <div className="world-laws">
       <p className="muted small">A place has the laws of the place it is in. Change one here, and it holds here and in everything inside.</p>
       {r.laws.length === 0 && <p className="muted">No laws here yet.</p>}
-      <ul>{r.laws.map((/** @type {any} */ l) => { const law = /** @type {any} */ (by.get(l.id)); return (
+      <Sections page="world.laws" label="Kinds of law" level="h3" parts={kinds.map(k => ({ id: k.id, title: CATEGORY[k.id] || k.id }))}>
+      {kinds.map(k => <Section key={k.id} id={k.id} note={String(k.laws.length)}><ul>{k.laws.map((/** @type {any} */ l) => { const law = /** @type {any} */ (by.get(l.id)); return (
         <li key={l.id}>
           <div className="row"><b className="grow">{law.name}</b><span className="muted small">{from(l)}</span><button className="link small" aria-label={`Switch off ${law.name}`} onClick={() => off(l.id)}>Switch off here</button></div>
           <span className="small">{law.statement}</span>
           <div className="row wrap">{Object.entries(l.params).filter(([k, v]) => PARAM[k] && typeof v !== 'boolean').map(([k, v]) => (
             <label key={k} className="row small">{PARAM[k]}<input type={typeof v === 'number' ? 'number' : 'text'} step="any" min={0} key={`${l.id}.${k}`} defaultValue={/** @type {any} */ (v)}
               onChange={e => { const x = typeof v === 'number' ? Number(e.target.value) : e.target.value; if (e.target.value !== '' && (typeof x === 'string' || x >= 0)) change({ params: { ...node.params, [`${l.id}.${k}`]: x } }); }} /></label>))}</div>
-        </li>); })}</ul>
+        </li>); })}</ul></Section>)}
+      </Sections>
       {r.off.length > 0 && <p className="small">Switched off here: {r.off.map((/** @type {string} */ id) => <button key={id} className="chip" onClick={() => on(id)}>{/** @type {any} */ (by.get(id)).name} ↺</button>)}</p>}
       <details><summary>Add a law</summary>{groups.map(([c, laws]) => <div key={/** @type {string} */ (c)}><b className="small">{CATEGORY[/** @type {string} */ (c)]}</b>
         <ul>{/** @type {any[]} */ (laws).filter(l => !held.has(l.id)).map(l => <li key={l.id}><button className="link" onClick={() => on(l.id)}>{l.name}</button> <span className="muted small">{l.statement}</span></li>)}</ul></div>)}</details>

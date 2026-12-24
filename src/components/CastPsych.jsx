@@ -4,9 +4,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { call } from '../api.js';
 import Brainstorm from './Brainstorm.jsx';
+import Sections, { Section } from './Sections.jsx';
 import { PSYCH_GROUPS, PSYCH_TEXT, applyPreset, completeness, dimReading, dismiss, findItems, restoreDismissed, setCause, setDim, setText, toggleItem } from '../psych.js';
 
 const BADGE = { clinical: 'clinical · rough description, not a diagnosis', 'research-trait': 'research', folk: 'folk idea', fiction: 'fiction type' };
+
+const PARTS = [{ id: 'checks', title: 'Realism check' }, { id: 'types', title: 'Types' }, { id: 'dims', title: 'Dimensions' }, { id: 'cause', title: 'Cause' }, { id: 'profile', title: 'Profile' }, { id: 'writer', title: 'What the writer gets' }];
 
 /** @param {{ d: any, edit: (patch: any) => void, lib: { items: any[], presets: any[] }, ctx: any, saved: boolean }} props */
 export default function CastPsych({ d, edit, lib, ctx, saved }) {
@@ -38,15 +41,15 @@ export default function CastPsych({ d, edit, lib, ctx, saved }) {
   const supernatural = p.cause?.kind === 'supernatural';
 
   return (
-    <div className="cast-form cast-psych">
+    <div className="cast-psych">
       <section className="psych-meter" aria-label="Profile completeness">
         <div className="row"><b>{done.filled} of {done.total} parts filled</b>
           <meter min={0} max={done.total} value={done.filled} aria-label={`${done.filled} of ${done.total} profile parts filled`} className="grow" /></div>
         {done.filled < done.total && <p className="muted small">Still empty: {done.parts.filter(x => !x.filled).map(x => x.label).join(', ')}.</p>}
       </section>
 
-      <section className="psych-checks" aria-label="Realism check" aria-live="polite">
-        <h4>Realism check</h4>
+      <Sections page="cast.psychology" label="Parts of the psychology" parts={PARTS} level="h4">
+      <Section id="checks" note={checks?.length ? `${checks.length} to look at` : ''}><div className="psych-checks" aria-live="polite">
         {failed && <p className="warn small">{failed}</p>}
         {checks && !checks.length && <p className="muted small">Nothing unusual in this combination.</p>}
         {checks?.map(c => <div key={c.id} className={`psych-check ${c.severity}`} data-check={c.id}>
@@ -59,8 +62,9 @@ export default function CastPsych({ d, edit, lib, ctx, saved }) {
         </div>)}
         {(p.dismissed || []).length > 0 && <button className="link small" onClick={() => set(restoreDismissed(p))}>Show {p.dismissed.length} kept combination{p.dismissed.length === 1 ? '' : 's'} again</button>}
         <p className="muted small">Advice only: an unusual mix can be the point of the story.</p>
-      </section>
+      </div></Section>
 
+      <Section id="types" className="cast-form" note={chosen.length ? `${chosen.length} chosen` : ''}>
       <div className="row">
         <label className="grow">Start from a story type
           <select value="" onChange={e => { const pr = lib.presets.find(x => x.id === e.target.value); if (pr) set(applyPreset(p, pr, kindOf)); }}>
@@ -71,8 +75,8 @@ export default function CastPsych({ d, edit, lib, ctx, saved }) {
       </div>
       <p className="muted small">Adds that type's usual psychology. Nothing you already set is overwritten.</p>
 
-      <section aria-label="Chosen types">
-        <h4>Chosen</h4>
+      <div role="group" aria-label="Chosen types">
+        <h5>Chosen</h5>
         {!chosen.length && <p className="muted small">Nothing yet. Pick types below.</p>}
         <ul className="psych-chosen">{chosen.map(it => <li key={it.id}>
           <b>{it.name}</b> <span className={`tag${it.realism === 'clinical' ? ' clinical' : ''}`}>{BADGE[/** @type {keyof typeof BADGE} */ (it.realism)] || it.realism}</span>
@@ -81,9 +85,9 @@ export default function CastPsych({ d, edit, lib, ctx, saved }) {
           {it.portrayalNotes && <div className="small muted">{it.portrayalNotes}</div>}
           {it.realAnalogues?.length > 0 && <div className="small muted">In reality: {it.realAnalogues.map((/** @type {string} */ a) => byId.get(a)?.name || a).join(', ')}.</div>}
         </li>)}</ul>
-      </section>
+      </div>
 
-      <section aria-label="Pick types">
+      <div role="group" aria-label="Pick types">
         <div className="tabs psych-groups" role="tablist" aria-label="Kinds of type">
           {PSYCH_GROUPS.map(g => <button key={g.kind} role="tab" aria-selected={group === g.kind} className={group === g.kind ? 'on' : ''} onClick={() => setGroup(g.kind)}>{g.label}</button>)}
         </div>
@@ -93,10 +97,10 @@ export default function CastPsych({ d, edit, lib, ctx, saved }) {
           {shown.map(it => <button key={it.id} className={`chip${ids.includes(it.id) ? ' on' : ''}`} aria-pressed={ids.includes(it.id)} title={it.summary} onClick={() => set(toggleItem(p, it.id, it.kind, kindOf))}>{it.name}</button>)}
           {!shown.length && <span className="muted small">Nothing matches.</span>}
         </div>
-      </section>
+      </div>
+      </Section>
 
-      <section aria-label="Dimensions">
-        <h4>Dimensions</h4>
+      <Section id="dims" className="cast-form" note={`${dims.filter(x => p.dims?.[x.id] !== undefined).length} of ${dims.length} set`}>
         {dims.map(dim => {
           const v = p.dims?.[dim.id];
           return <div key={dim.id} className="psych-dim" data-dim={dim.id}>
@@ -109,16 +113,14 @@ export default function CastPsych({ d, edit, lib, ctx, saved }) {
             <span className="muted small">{dimReading(dim, v)}</span>
           </div>;
         })}
-      </section>
+      </Section>
 
-      <section aria-label="Cause">
-        <h4>Cause</h4>
+      <Section id="cause" className="cast-form">
         <label className="check"><input type="checkbox" checked={supernatural} onChange={e => set(setCause(p, e.target.checked ? 'supernatural' : 'natural'))} /> A supernatural cause explains an unusual mix (a curse, a soul overlay, a System effect)</label>
         {supernatural && <label>What causes it<input value={p.cause?.note || ''} onChange={e => set(setCause(p, 'supernatural', e.target.value))} placeholder="e.g. a demon soul fused with a human body" /></label>}
-      </section>
+      </Section>
 
-      <section aria-label="Profile in your words">
-        <h4>Profile</h4>
+      <Section id="profile" className="cast-form" note="in your words">
         {PSYCH_TEXT.map(t => <div key={t.key} className="psych-part">
           <label>{t.label}
             <textarea rows={3} value={p.text?.[t.key] || ''} onChange={e => set(setText(p, t.key, e.target.value))} placeholder={t.hint} /></label>
@@ -128,17 +130,17 @@ export default function CastPsych({ d, edit, lib, ctx, saved }) {
             <button className="link small" onClick={() => setBs(null)}>Close the brainstorm</button>
           </div>}
         </div>)}
-      </section>
+      </Section>
 
-      <section aria-label="What the writer gets">
-        <h4>What the writer gets</h4>
+      <Section id="writer" className="cast-form">
         {portrayal ? <pre className="cast-block psych-card">{portrayal}</pre> : <p className="muted small">Nothing yet: pick types or write the profile.</p>}
         <p className="muted small">This card goes into the scene prompt whenever {d.name} is in the scene (up to 250 tokens). Saving the sheet also puts the full profile into {d.name}&apos;s codex entry.</p>
         <div className="row">
           <button className="small" disabled={!saved || !portrayal} title={saved ? '' : 'Save the sheet first'} onClick={() => call('cast.seedBible', d.id).then(f => ctx.notify(f.length ? `Filled in the Story Bible: ${f.join(', ')}.` : 'Nothing to fill: those Story Bible fields already have text.', f.length ? 'ok' : undefined)).catch(e => ctx.notify(e.message, 'error'))}>Fill empty Story Bible fields</button>
           <span className="muted small">Personality, voice, want, need, wound, never and arc, only where they are empty. Write “Want: …” lines in Core to fill want, need, wound and never.</span>
         </div>
-      </section>
+      </Section>
+      </Sections>
     </div>
   );
 }

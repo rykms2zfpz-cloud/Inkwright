@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { call } from '../api.js';
 import { clashes } from '../skillRules.js';
+import Sections, { Section } from './Sections.jsx';
 import SkillAdvice from './SkillAdvice.jsx';
 import SkillTimeline from './SkillTimeline.jsx';
 const SkillTree = lazy(() => import('./SkillTree.jsx'));
@@ -51,7 +52,8 @@ export default function CastSkills({ d, edit, ctx, chapters, traits = [] }) {
       <div className="seg" role="group" aria-label="Show skills as">{[['list', 'List'], ['tree', 'Tree'], ['timeline', 'Timeline']].map(([id, label]) => <button key={id} className={show === id ? 'on' : ''} aria-pressed={show === id} onClick={() => setShow(id)}>{label}</button>)}</div>
       {show === 'tree' && <Suspense fallback={<p className="muted">Loading…</p>}><SkillTree sheet={d} chapters={chapters} traits={traits} lib={lib} mine={mine} labels={LABELS} rank={rank} onAdd={(id, status) => edit({ skills: [...mine, { skill: id, status }] })} /></Suspense>}
       {show === 'timeline' && <SkillTimeline mine={mine} nameOf={id => byId.get(id)?.name || id} labels={LABELS} chapters={chapters} />}
-      {show === 'list' && <>
+      {show === 'list' && <Sections page="cast.skills" label="Skills" level="h4" parts={[{ id: 'mine', title: `Skills of ${d.name || 'this character'}` }, { id: 'add', title: 'Add a skill', off: !lib.skills.length }]}>
+      <Section id="mine" note={mine.length ? String(mine.length) : ''}>
       {!mine.length && <p className="muted small">No skills yet.</p>}
       {mine.map((/** @type {any} */ s, /** @type {number} */ i) => {
         const k = byId.get(s.skill), name = k?.name || s.skill;
@@ -77,8 +79,9 @@ export default function CastSkills({ d, edit, ctx, chapters, traits = [] }) {
         : lib.skills.length > 0 && <button className="small" onClick={() => setAdvice(true)}>Suggest skills…</button>}
       {form ? <SkillForm form={form} setForm={setForm} lib={lib} onSave={saveOwn} onRemove={form.own ? () => removeOwn(form) : null} />
         : !lib.locked && <button className="small" onClick={() => setForm({ name: '', type: lib.types[0], rank: '', effect: '', limits: [], affinities: [], evolvesInto: [], prerequisites: { stats: {}, traits: [], skills: [] } })}>New skill of your own…</button>}
-      {lib.skills.length > 0 && <Picker lib={lib} rank={rank} have={new Set(mine.map((/** @type {any} */ s) => s.skill))} onPick={id => edit({ skills: [...mine, { skill: id, status: 'known' }] })} />}
-      </>}
+      </Section>
+      <Section id="add">{lib.skills.length > 0 && <Picker lib={lib} rank={rank} have={new Set(mine.map((/** @type {any} */ s) => s.skill))} onPick={id => edit({ skills: [...mine, { skill: id, status: 'known' }] })} />}</Section>
+      </Sections>}
     </div>
   );
 }
@@ -90,13 +93,12 @@ function Picker({ lib, rank, have, onPick }) {
   const words = q.toLowerCase().trim();
   const shown = lib.skills.filter((/** @type {any} */ k) => !have.has(k.id) && (!r || (r === 'none' ? !k.rank : k.rank === r)) && (!words || `${k.name} ${k.type} ${k.effect} ${(k.tags || []).join(' ')} ${k.affinities.join(' ')}`.toLowerCase().includes(words)));
   return (
-    <section aria-label="Add a skill">
-      <h4>Add a skill</h4>
+    <>
       <div className="row"><input className="grow" value={q} onChange={e => setQ(e.target.value)} placeholder="Search by name, effect or element" aria-label="Search skills" />
         <select value={r} onChange={e => setR(e.target.value)} aria-label="Rank"><option value="">Every rank</option>{lib.ranks.map((/** @type {any} */ x) => <option key={x.id} value={x.id}>{x.name || 'Unnamed'}</option>)}<option value="none">Not on your ladder</option></select></div>
       <div className="skill-pick">{shown.slice(0, 60).map((/** @type {any} */ k) => <button key={k.id} aria-label={`Add ${k.name}`} onClick={() => onPick(k.id)}><b>{k.name}{k.own ? <span className="tag">yours</span> : null}</b><span className="muted small">{k.type} · {rank(k)}</span><span className="small">{k.effect}</span></button>)}</div>
       <p className="muted small" role="status">{!shown.length ? 'No skill fits.' : shown.length > 60 ? `60 of ${shown.length} shown. Search to find the others.` : `${shown.length} ${shown.length === 1 ? 'skill' : 'skills'}.`}</p>
-    </section>
+    </>
   );
 }
 
