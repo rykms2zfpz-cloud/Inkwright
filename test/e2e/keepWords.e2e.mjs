@@ -79,7 +79,9 @@ test('after a crash the unsaved text is offered, and goes back in only when the 
     const gone = closed(app);
     if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(app.process().pid), '/T', '/F'], { stdio: 'ignore' }); else app.process().kill('SIGKILL');
     await gone;
-    await new Promise(r => setTimeout(r, 1500));
+    // Windows keeps the lock of a killed program for a moment, longer on a busy PC
+    const lock = path.join(first.userData, 'lockfile');
+    await expect.poll(() => { try { fs.rmSync(lock, { force: true }); return true; } catch { return false; } }, { timeout: 20000 }).toBe(true);
     expect(fs.readFileSync(chapter(dir), 'utf8')).toBe(before);
 
     ({ app, page } = await launch({ novel: dir, userData: first.userData }));
