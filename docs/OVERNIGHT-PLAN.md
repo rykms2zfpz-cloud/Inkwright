@@ -192,4 +192,7 @@ Changed by the author at 20:03: installs and downloads may be asked for, but are
 - The next free ADR is 150, not 148: 148 (how names are spoken) and 149 (single changes) were made the same evening, before this plan arrived.
 - T1 to T15 in `docs/PLAN-OPEN-NOTES.md` and sections 4 and 5 here overlap: T3 = book check, T4 = what the writer saw, T5 = who is where, T6 = map folders, T7 = skill tree,
   T8 = open promises, T9 = only point out, T10 = ornament and drop caps, T13 = scene rehearsal, T15 = lock for boards.
+- 1.1 A **was a bug**, and worse than thought: a chapter with Windows line endings had no passages at all. Fixed at the root: `Novel.read` gives every reader the
+  same text, without `\r` and without a byte order mark. That also covers B. The file itself changes only when the page is saved.
+- 1.1 H **was a bug**: `cafe` now finds `café`, `Xaelith` finds `Xae’lith`, and "well" still does not find "we’ll". A newer search already ended the older one.
 - 1.1 D (search reads the whole novel each time): **not a bug**. 1 million words take 0.35 s, and the window is never held for more than 25 ms.

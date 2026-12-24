@@ -42,6 +42,10 @@ function safeName(s) {
 /** @param {string} a @param {string} b */
 function natural(a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }); }
 
+/** Text as the rest of Inkwright expects it: no Windows line endings, no byte order mark. A file from Notepad or Word has them, and
+ *  patterns that look for an empty line would miss it. The file itself changes only when the page is saved. @param {string} t */
+const unix = t => (t.charCodeAt(0) === 0xFEFF || t.includes('\r') ? t.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n') : t);
+
 class Novel {
   /** @param {string} root @param {{ device?: string }} [opts] */
   constructor(root, { device = Novel.device } = {}) {
@@ -71,7 +75,7 @@ class Novel {
   /** A missing file reads as ''. A file that exists but can't be read (cloud file offline, locked) throws
    *  FS_UNREADABLE instead: showing it as empty would let the next save overwrite the chapter. */
   /** @param {string} rel */
-  read(rel) { return readText(this.abs(rel)) ?? ''; }
+  read(rel) { return unix(readText(this.abs(rel)) ?? ''); }
   /** @param {string} rel @param {string} text */
   writeRaw(rel, text) { this.counted.delete(rel); atomicWrite(this.abs(rel), text); }
 
@@ -99,7 +103,7 @@ class Novel {
   /** @param {string} name @param {unknown} value */
   store(name, value) { storeJSON(path.join(this.dir, name), JSON.parse(JSON.stringify(value, marginDates)), this.backupDir); }
   /** @param {string} name */
-  readData(name) { return readText(path.join(this.dir, name)) ?? ''; }
+  readData(name) { return unix(readText(path.join(this.dir, name)) ?? ''); }
   /** @param {string} name @param {string} text */
   writeData(name, text) { atomicWrite(path.join(this.dir, name), text); }
 

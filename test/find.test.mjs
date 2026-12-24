@@ -60,3 +60,16 @@ test('nothing in the novel is changed by searching', async () => {
   const before = all(); await find(novel, 'lamp'); assert.deepEqual(all(), before);
   assert.equal(pattern('   '), '');
 });
+
+test('names are found without their accents and apostrophes', async () => {
+  const n = createNovel(fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-accent-')), 'Accents'), rel = n.nextChapterPath('A');
+  n.write(rel, '# A\n\nThe café was dark. Xae’lith met Seño\u0301r Ærik O\u0308zil. Dont go. Tide and time.\n');
+  const total = async (/** @type {string} */ q) => (await find(n, q)).total;
+  for (const q of ['cafe', 'café', 'CAFÉ', 'cafe\u0301', 'Xaelith', "Xae'lith", 'xae’lith met', 'senor', 'señor', 'Ozil']) assert.equal(await total(q), 1, q);
+  assert.equal(await total("don't"), 1);
+  assert.equal(await total('tıde'), 0);
+  const r = await find(n, 'cafe was');
+  assert.equal([...n.read(rel).matchAll(new RegExp(r.pattern, 'giu'))][r.hits[0].nth][0], 'café was');   // the editor jumps to it with the same pattern
+  n.write(rel, 'We’ll go. All is well. She’d been in the shed.');
+  assert.deepEqual([await total('well'), await total('shed'), await total("we'll")], [1, 1, 2]);   // typed with the apostrophe, both forms count
+});
