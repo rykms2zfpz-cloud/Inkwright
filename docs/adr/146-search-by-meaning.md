@@ -21,4 +21,10 @@ Ctrl+K finds words. "Where did somebody break a promise?" has no words to look f
 ## Consequences
 - 8,000 passages (a million words) need 8 MB on disk and about 0.15 s per search, plus the model's time for the question.
 - The model is named in one place (`ai/meaningModel.cjs`); another one means reading the novel again.
-- A novel that moves to another folder is read again; the old file stays until it is deleted by hand.
+- A novel that is moved to another folder outside Inkwright is read again.
+
+## Update (2026-12-24): new passages are read by themselves
+16 passages are less than one chapter, so the author was asked to have the novel read again after nearly every chapter. The first reading still
+needs their button. After that, `meaningQuiet.cjs` reads new passages when nobody has touched the PC for a minute, it is plugged in and no task runs. It works on
+the processor, four passages at a time, and stops as soon as the author comes back. More than 600 new passages wait for the button. It never starts Ollama.
+Renaming a novel moves its numbers along. The numbers of a novel whose folder has been gone for 30 days are removed.

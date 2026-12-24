@@ -5,6 +5,7 @@
 - **Take only the changes you like** (Write › Rewrite selection, and the Claude agent): every changed sentence is marked. Click it to keep your own words there, and use the rest. In a rewritten passage the keys J, K, A and R do the same.
 - **Fixed:** italics and bold words in a passage got lost when the AI rewrote it.
 - **Ctrl+K finds names however you type them:** “cafe” finds “café”, and “Xaelith” finds “Xae’lith”.
+- **Search by meaning keeps up by itself:** once your novel has been read, new chapters are read in a quiet moment, when nobody is at the PC and no task runs. It uses the processor only, never the graphics card. A renamed novel no longer has to be read again.
 - **Fixed:** chapters from Notepad and some other programs (with Windows line endings) were left out of the search by meaning and could be cut wrongly elsewhere.
 - **Your text is safer:**
   - What you wrote in another program while Inkwright was closed is always kept in History.

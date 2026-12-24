@@ -197,6 +197,8 @@ Changed by the author at 20:03: installs and downloads may be asked for, but are
 - 1.1 H **was a bug**: `cafe` now finds `café`, `Xaelith` finds `Xae’lith`, and "well" still does not find "we’ll". A newer search already ended the older one.
 - 1.1 E **was a bug**: talks are now kept by the chapter's file. Old talks are read as before.
 - 1.1 F **was slow**: 0.34 s with 500 chapters at every move of the slider. Now 0.34 s once, then 14 ms, because only changed chapters are read again.
+- 1.1 C **was a bug**: after the first reading, new passages are now read in a quiet moment (update to ADR 146).
+- 1.1 G **was a bug**: the numbers now follow a renamed novel, and those of a novel that is gone for a month are removed.
 - 1.1 D (search reads the whole novel each time): **not a bug**. 1 million words take 0.35 s, and the window is never held for more than 25 ms.
 
 ### What the audit found (1.2), in the order of repair
