@@ -34,7 +34,6 @@ const checks = require('./core/checks.cjs');
 const catalog = require('./core/catalog.cjs');
 const lint = require('./core/lint.cjs');
 const style = require('./core/style.cjs');
-const voice = require('./core/voice.cjs');
 const notes = require('./core/notes.cjs');
 const publish = require('./core/publish.cjs');
 const release = require('./core/release.cjs');
@@ -115,15 +114,6 @@ let studioChild = null;
 let studioLink = null;
 /** The shipped builder templates (ADR 049), read once on first use: they never change while the app runs. */
 let templateLib = /** @type {any} */ (null);
-/** The codex and the pages of the places in the story (ADR 085). The place itself is saved already, so a problem here is only told. @param {any} n */
-function canonPlaces(n) {
-  try { require('./world/canon.cjs').sync(n, templateLibrary()); } catch (e) { console.warn('[inkwright] The pages of your places were not updated:', /** @type {any} */ (e)?.code || 'error'); }
-}
-/** The path of the main character with its distances (ADR 084). */
-async function pathView() {
-  const n = need();
-  return { ...await require('./world/travel.cjs').pathView(n, templateLibrary()), cast: require('./builders/sheets.cjs').list(n).filter((/** @type {any} */ s) => !s.draft).map((/** @type {any} */ s) => ({ id: s.id, name: s.name })) };
-}
 /** What the forms of the factions offer (ADR 083). @param {any} n */
 function factionLists(n) {
   const lib = templateLibrary(), F = require('./world/factions.cjs').read(n);
@@ -291,12 +281,6 @@ function info() {
   };
 }
 
-/** A Blueprint from the window, checked. @param {any} bp */
-function validBlueprint(bp) {
-  const r = require('./builders/schemas.cjs').Blueprint.safeParse(bp);
-  if (!r.success) throw new Error('The story setup is not complete enough to preview yet.');
-  return r.data;
-}
 
 function plannerState() {
   const n = need();
@@ -372,198 +356,6 @@ function brainstormJob(mode, o) {
     job.result = mode === 'more' ? brainstorm.addRound(n, o.topic, o.id, cards, q.direction)
       : brainstorm.start(n, { ...q, cards, blind: !!o.blind, warnings: r.warnings });
     if (r.warnings.length) job.say(r.warnings.join(' '), 'warn');
-  });
-}
-/** Voice Lab C2 (ADR 060): split a book into scenes and label them with the local helper; book text stays local. @param {string} sha */
-function voiceLabClassifyJob(sha) {
-  return jobs.start('voice-lab', async job => {
-    const userData = app.getPath('userData');
-    const scenes = require('./voice/scenes.cjs');
-    const book = require('./voice/books.cjs').get(userData, sha);
-    const s = settings.get();
-    const model = s.helperModel || s.ollamaModel;
-    if (!model) throw new Error('Pick a helper model in Settings › AI first: the Voice Lab labels scenes with a model on this PC.');
-    const parts = scenes.segment(book);
-    job.setStage(`Labelling ${parts.length} scenes of “${book.title}” with ${model}…`);
-    const labelled = await scenes.classify(parts, {
-      signal: job.signal,
-      onProgress: (d, t) => job.setStage(`Labelling scenes of “${book.title}”: ${d} of ${t}…`),
-      helper: async q => (await llm.complete({ guard: { purpose: 'voice-lab' }, via: 'local', model, system: q.system, prompt: q.prompt, schema: q.schema, temperature: 0.1, maxTokens: 200, signal: job.signal })).value,
-    });
-    const r = scenes.save(userData, sha, { model, scenes: labelled });
-    const failed = labelled.filter(x => x.error).length;
-    if (failed) job.say(`${failed} of ${labelled.length} scenes could not be labelled and are marked “unlabelled”.`, 'warn');
-    job.result = { sha256: sha, scenes: labelled.length, tally: r.tally, excluded: labelled.filter(x => x.excluded).length };
-  });
-}
-/** Voice Lab C4: samples → training pairs (local helper writes each scene's card) → JSONL. @param {string[]} shas @param {boolean} standIns */
-function voiceLabDatasetJob(shas, standIns) {
-  return jobs.start('voice-lab', async job => {
-    const userData = app.getPath('userData');
-    const pairs = require('./voice/pairs.cjs');
-    const scenes = require('./voice/scenes.cjs');
-    const store = require('./voice/books.cjs');
-    const s = settings.get();
-    const model = s.helperModel || s.ollamaModel;
-    if (!model) throw new Error('Pick a helper model in Settings › AI first: the Voice Lab works with a model on this PC.');
-    const books = shas.map(sha => {
-      const b = store.get(userData, sha);
-      const l = scenes.load(userData, sha);
-      if (!l) throw new Error(`Label the scenes of “${b.title}” first.`);
-      return { sha256: sha, title: b.title, author: b.author, chapters: b.chapters.length, scenes: l.scenes };
-    });
-    if (!books.length) throw new Error('Pick at least one book.');
-    const picked = pairs.pickSamples(books);
-    if (!picked.kinds.length) throw new Error('No kind of scene has the 3 scenes it needs. Add more books by the author, or label their scenes again.');
-    const names = new Map(scenes.sceneTypes().map(t => [t.id, t.name]));
-    const r = await pairs.buildPairs(picked, {
-      standIns, signal: job.signal, typeName: id => names.get(id) || id,
-      onProgress: (d, t) => job.setStage(`Writing scene plans for the training data: ${d} of ${t}…`),
-      helper: async q => (await llm.complete({ guard: { purpose: 'voice-lab' }, via: 'local', model, system: q.system, prompt: q.prompt, schema: q.schema, temperature: 0.2, maxTokens: 400, signal: job.signal })).value,
-    });
-    if (!r.pairs.length) throw new Error('No training pairs could be made (the helper model could not plan any scene).');
-    job.result = pairs.exportDataset(userData, { books: books.map(b => ({ sha256: b.sha256, title: b.title, author: store.get(userData, b.sha256).author })), pairs: r.pairs, skipped: r.skipped, tooFew: picked.tooFew, standIns, helperModel: model });
-    if (r.skipped.length) job.say(`${r.skipped.length} scenes were left out (too long or the helper could not plan them).`, 'warn');
-  });
-}
-/** Voice Lab C5: one training run in the GPU queue's "voice training" phase. @param {string} id */
-function voiceTrainJob(id) {
-  return jobs.start('voice-training', async job => {
-    const userData = app.getPath('userData');
-    const train = require('./voice/train.cjs');
-    const s = settings.get();
-    const py = path.join(s.voiceLabRoot, 'venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
-    job.setStage('Waiting for the graphics card…');
-    const queue = require('./comfy/gpuQueue.cjs').queue();
-    const r = await queue.run('train', () => train.run(userData, id, {
-      python: py, script: train.scriptPath(app), spawn: require('child_process').spawn, signal: job.signal,
-      onUpdate: run => {
-        job.progress = run.total ? run.step / run.total : 0;
-        const loss = run.loss.at(-1)?.[1];
-        job.setStage(run.status === 'running' ? (run.total ? `Training the voice: step ${run.step} of ${run.total}${loss != null ? ` (loss ${loss})` : ''}` : 'Loading the model for training…') : `Training ${run.status}`);
-      },
-    }));
-    job.result = r;
-    if (r.status === 'failed') throw new Error(r.error);
-    if (r.status === 'paused') job.say('Training paused. Resume it any time; it continues from the last checkpoint.');
-    if (r.status === 'done') job.say('Training finished. The voice is saved as an adapter; the next step tests it against the book.');
-  });
-}
-/** Voice Lab C6: the writer writes the held-out scenes without (once per dataset) and with the voice; then scores. @param {string} id */
-function voiceEvalJob(id) {
-  return jobs.start('voice-training', async job => {
-    const userData = app.getPath('userData');
-    const tr = require('./voice/train.cjs');
-    const ev = require('./voice/evaluate.cjs');
-    const run = tr.load(userData, id);
-    if (!run?.adapter || run.status !== 'done') throw new Error('Train the voice to the end before testing it.');
-    const s = settings.get();
-    const py = path.join(s.voiceLabRoot, 'venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
-    const script = path.join(path.dirname(tr.scriptPath(app)), 'evaluate.py');
-    const runDir = path.join(tr.runsDir(userData), run.id);
-    const rows = ev.evalRows(run.dataset.dir);
-    if (!rows.length) throw new Error('This training data has no scenes kept aside for testing.');
-    const meta = require('./voice/pairs.cjs').listDatasets(userData).find((/** @type {any} */ d) => d.id === run.dataset.id);
-    const books = require('./voice/books.cjs');
-    const bookTexts = (meta?.books || []).flatMap((/** @type {any} */ b) => books.get(userData, b.sha256).chapters.map((/** @type {any} */ c) => c.text));
-    let baseline = ev.loadBaseline(run.dataset.dir);
-    const gen = (/** @type {string} */ label, /** @type {string} */ adapter) => ev.generate({ python: py, script, spawn: require('child_process').spawn, signal: job.signal,
-      dataset: run.dataset.dir, base: run.base.dir, ...(adapter ? { adapter } : {}), logFile: path.join(runDir, 'train.log'),
-      onSample: (d, t) => { job.progress = t ? d / t : 0; job.setStage(`${label}: scene ${d} of ${t}…`); } });
-    const queue = require('./comfy/gpuQueue.cjs').queue();
-    job.setStage('Waiting for the graphics card…');
-    const [b, v] = await queue.run('train', async () => [
-      baseline ? null : await gen('The writer without the voice writes the test scenes', ''),
-      await gen('The writer with the voice writes the test scenes', run.adapter),
-    ]);
-    for (const r of [b, v]) if (r && r.status !== 'done') throw new Error(r.status === 'stopped' ? 'Stopped.' : r.error);
-    const model = s.helperModel || s.ollamaModel;
-    const judge = model ? async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: 'voice-lab' }, via: 'local', model, system: q.system, prompt: q.prompt, schema: q.schema, temperature: 0, maxTokens: 20, signal: job.signal })).value : undefined;
-    const references = ev.trainOriginals(run.dataset.dir);
-    const names = new Map(require('./voice/scenes.cjs').sceneTypes().map(t => [t.id, t.name]));
-    if (b) {
-      job.setStage('Scoring the writer without the voice…');
-      baseline = ev.saveBaseline(run.dataset.dir, await ev.score({ rows, samples: b.samples, bookTexts, references, judge, signal: job.signal, onJudge: (d, t) => job.setStage(`Blind judge, without the voice: ${d} of ${t}…`) }));
-    }
-    job.setStage('Scoring the voice…');
-    const voice = await ev.score({ rows, samples: /** @type {any} */ (v).samples, bookTexts, references, judge, signal: job.signal, onJudge: (d, t) => job.setStage(`Blind judge, with the voice: ${d} of ${t}…`) });
-    const verdict = ev.verdict(baseline, voice, require('./voice/stylo.cjs').profile(bookTexts.join('\n\n')), t => names.get(t) || t);
-    const tried = tr.list(userData).filter((/** @type {any} */ r) => r.dataset.id === run.dataset.id && r.id !== run.id).map((/** @type {any} */ r) => r.settings);
-    job.result = ev.saveEval(runDir, { voice, verdict, suggestions: verdict.success ? [] : ev.suggestNext(run.settings, tried) });
-    job.say(verdict.summary);
-  });
-}
-/** Voice Lab C7: converts an accepted run's adapter and saves it as a preset voice. @param {string} id @param {string} name */
-function voicePresetJob(id, name) {
-  return jobs.start('voice-lab', async job => {
-    const userData = app.getPath('userData');
-    const tr = require('./voice/train.cjs');
-    const ev = require('./voice/evaluate.cjs');
-    const preset = require('./voice/preset.cjs');
-    const run = tr.load(userData, id);
-    if (!run?.adapter || run.status !== 'done') throw new Error('Train the voice to the end first.');
-    const runDir = path.join(tr.runsDir(userData), run.id);
-    if (ev.loadReview(runDir).accepted !== true) throw new Error('Accept the voice in the side-by-side review first.');
-    const evaluation = ev.loadEval(runDir);
-    const meta = require('./voice/pairs.cjs').listDatasets(userData).find((/** @type {any} */ d) => d.id === run.dataset.id);
-    const books = (meta?.books || []).map((/** @type {any} */ b) => ({ title: b.title, author: b.author, sha256: b.sha256 }));
-    const title = name.trim() || `${books[0]?.title || 'Voice'} — ${run.base.name}`;
-    const slug = preset.freeSlug(userData, title);
-    const s = settings.get();
-    const py = path.join(s.voiceLabRoot, 'venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
-    job.setStage('Converting the voice for Ollama and KoboldCpp…');
-    const gguf = await preset.convert({ python: py, llamaCpp: path.join(s.voiceLabRoot, 'llama.cpp'), base: run.base.dir, adapter: run.adapter,
-      out: path.join(preset.voicesDir(userData), slug, 'adapter.gguf'), spawn: require('child_process').spawn, logFile: path.join(runDir, 'train.log'), signal: job.signal });
-    const ollama = require('./ai/providers/ollama.cjs');
-    const installed = (await ollama.tags(s.ollamaHost)).map(m => m.name);
-    const from = preset.ollamaBaseFor(run.base.name, installed, s.ollamaModel);
-    /** @type {string | null} */
-    let ollamaModel = null;
-    const notes = [];
-    // Ollama 0.40 refuses adapters: an Ollama voice is a merged model, made on request ("Make an Ollama version")
-    if (!from) notes.push(`Ollama has no model for ${run.base.name}.`);
-    else if (s.writerBackend !== 'koboldcpp') notes.push('For Ollama, use “Make an Ollama version” on the preset (it takes a while).');
-    const { modelKey } = require('./voice/trainSetup.cjs');
-    const koboldModel = s.koboldModel && modelKey(s.koboldModel) === modelKey(run.base.name) ? s.koboldModel : null;
-    if (!koboldModel) notes.push(`KoboldCpp’s model is not ${run.base.name}, so the voice can’t be used with KoboldCpp yet.`);
-    const summary = (/** @type {any} */ x) => x && { delta: x.delta, ppl: x.ppl, judge: x.judge, overlapFails: x.overlapFails };
-    job.result = preset.save(userData, { slug, name: title, books, baseModel: run.base.name,
-      adapter: { path: gguf.file, sha256: gguf.sha256, rank: run.settings.rank, epochs: run.settings.epochs }, ollamaModel, koboldModel,
-      sceneTypes: Object.keys(evaluation?.voice?.byType || {}), metrics: { baseline: summary(ev.loadBaseline(run.dataset.dir)), final: summary(evaluation?.voice) }, runId: run.id });
-    job.say(`Saved the preset voice “${title}”.${notes.length ? ` ${notes.join(' ')}` : ''}`, notes.length ? 'warn' : 'info');
-  });
-}
-/** Ollama's program folder (it holds llama-quantize), or '' when not found. */
-function ollamaInstallDir() {
-  const candidates = process.platform === 'win32' ? [path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Ollama'), path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Ollama')]
-    : process.platform === 'darwin' ? ['/Applications/Ollama.app/Contents/Resources'] : ['/usr/local', '/usr'];
-  return candidates.find(d => d && fs.existsSync(d)) || '';
-}
-/** The Ollama version of a preset voice (merged + compressed; ADR 060). @param {string} slug */
-function voiceOllamaJob(slug) {
-  return jobs.start('voice-lab', async job => {
-    const userData = app.getPath('userData');
-    const preset = require('./voice/preset.cjs');
-    const tr = require('./voice/train.cjs');
-    const p = preset.list(userData).find(x => x.id === slug);
-    if (!p) throw new Error('That preset voice is not in the Voice Lab on this PC.');
-    const run = tr.load(userData, p.runId);
-    if (!run?.adapter || !fs.existsSync(run.adapter)) throw new Error('The training run behind this voice is gone, so there is nothing to merge. Train it again.');
-    if (!fs.existsSync(run.base.dir)) throw new Error(`The base weights are missing (${run.base.dir}).`);
-    const s = settings.get();
-    const ollama = require('./ai/providers/ollama.cjs');
-    const installed = (await ollama.tags(s.ollamaHost)).map(m => m.name);
-    const name = `inkwright-voice-${slug}`;
-    const py = path.join(s.voiceLabRoot, 'venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
-    const r = await require('./voice/ollamaVoice.cjs').make({
-      python: py, mergeScript: path.join(path.dirname(tr.scriptPath(app)), 'merge.py'), llamaCpp: path.join(s.voiceLabRoot, 'llama.cpp'),
-      quantizeExe: require('./voice/ollamaVoice.cjs').findQuantize({ voiceLabRoot: s.voiceLabRoot, ollamaDir: ollamaInstallDir() }),
-      base: run.base.dir, adapter: run.adapter, work: path.join(preset.voicesDir(userData), slug, 'ollama-work'), logFile: path.join(tr.runsDir(userData), run.id, 'train.log'),
-      host: s.ollamaHost, name, from: preset.ollamaBaseFor(p.baseModel, installed, s.ollamaModel), request: ollama.request, spawn: require('child_process').spawn,
-      signal: job.signal, onStage: m => job.setStage(m), onProgress: x => job.progress(x),
-    });
-    job.result = preset.update(userData, slug, { ollamaModel: r.model, ollamaQuant: r.quant });
-    job.say(`The voice “${p.name}” is now in Ollama as ${r.model} (${r.quant}, ${(r.bytes / 1e9).toFixed(1)} GB).`, 'info');
   });
 }
 /** @param {string} topic @param {string} id @param {boolean} [youDecide] */
@@ -689,27 +481,7 @@ async function coverWindow(html, { width, height }, fn) {
   } finally { w.destroy(); try { fs.unlinkSync(tmp); } catch { /* gone */ } }
 }
 
-/** The novel's own pictures of a character, newest first; none of somebody under 18 or without an age. @param {any} n @param {any} sheet @returns {any[]} */
-function picturesOf(n, sheet) {
-  if (!require('./studio/pictures.cjs').adult(sheet)) return [];
-  const names = [sheet.name, ...(sheet.aliases || [])].map(x => String(x).toLowerCase());
-  return require('./comfy/art.cjs').gallery(n).filter((/** @type {any} */ p) => ['portrait', 'studio'].includes(p.kind) && names.includes(String(p.character).toLowerCase()));
-}
 
-/**
- * A character's poster (ADR 120), drawn in the hidden window like a cover. @param {any} n @param {string} id @param {any} o the author's choices
- * @returns {Promise<{ png: Buffer, fits: boolean, sheet: any, from: any }>}
- */
-async function posterOf(n, id, o) {
-  const P = require('./core/poster.cjs'), S = require('./builders/sheets.cjs'), lib = templateLibrary(), sheet = S.get(n, String(id));
-  if (!sheet) throw new Error('Save the character first.');
-  const chapter = Number.isInteger(o?.chapter) ? o.chapter : null, from = o?.picture ? picturesOf(n, sheet).find(p => p.file === o.picture) : null;
-  if (o?.picture && !from) throw new Error('This picture can’t be used for the poster. Pick another one.');
-  const c = P.content(sheet, { show: Array.isArray(o?.show) ? o.show : [], chapter, line: o?.line, stats: S.resolve(n, sheet.id, chapter, lib).stats, race: S.raceLabel(sheet, lib), rank: S.rankName(n, sheet),
-    traits: lib.traits, skills: new Map(require('./builders/skills.cjs').library(n, lib).skills.map((/** @type {any} */ k) => [k.id, k])) });
-  const page = P.html(c, { look: String(o?.look || 'night'), art: from ? pictureData(n.abs(from.file)) : '', fontDir: FONT_DIR });
-  return coverWindow(page, P.SIZE, async (w, shot) => { const fits = await w.webContents.executeJavaScript(P.FIT); return { png: await shot(), fits: fits === true, sheet, from }; });
-}
 
 /** Publishing v2 (ADR 021): tiers, buffer health, the Stub Planner and the compliance numbers. @param {any} n */
 function releaseState(n) {
@@ -1037,22 +809,6 @@ const api = {
     job.setStage(r.external ? 'A KoboldCpp you started yourself is already running.' : `KoboldCpp is running (loaded in ${(r.ms / 1000).toFixed(0)} s).`);
   }).snapshot(),
   'kobold.stop': () => require('./ai/koboldRun.cjs').shared().stop(settings.get().koboldHost),
-  // Reading aloud with Kokoro (ADR 147). `ready`: it can speak now or after starting.
-  'voice.state': async () => {
-    const v = require('./ai/speaker.cjs'), s = settings.get(), model = fs.existsSync(v.fileIn(app.getPath('userData'))), kobold = fs.existsSync(koboldExe(s));
-    return { ready: (model && kobold) || await v.shared().running(s.voiceHost), model, kobold, mb: v.FILE.mb, voices: v.VOICES };
-  },
-  'voice.get': () => jobs.start('download', async job => {
-    const v = require('./ai/speaker.cjs');
-    job.setStage('Downloading the voice');
-    await require('./comfy/download.cjs').downloadFile({ ...v.FILE, dest: v.fileIn(app.getPath('userData')) }, { signal: job.signal,
-      onProgress: (d, t) => { job.progress = t ? d / t : 0; job.stage = `Downloading the voice: ${(d / 1e6).toFixed(0)} of ${(t / 1e6).toFixed(0)} MB`; job.changed(); } });
-    job.setStage('The voice is ready.');
-  }).snapshot(),
-  'voice.say': (/** @type {string} */ text, /** @type {string} */ voice) => {
-    const v = require('./ai/speaker.cjs'), s = settings.get();
-    return v.shared().say(String(text).slice(0, 5000), { exe: koboldExe(s), model: v.fileIn(app.getPath('userData')), host: s.voiceHost, voice: String(voice) });
-  },
   'dialog.file': async (/** @type {string} */ title, /** @type {string[]} */ exts) => { const r = await dialog.showOpenDialog(win, { title, properties: ['openFile'], filters: exts?.length ? [{ name: 'Files', extensions: exts }] : [] }); return r.canceled ? null : r.filePaths[0]; },
   // Frees the graphics card: unloads every model Ollama has in memory (keep_alive 0).
   'ollama.unloadAll': () => require('./ai/residency.cjs').unloadAll(settings.get().ollamaHost),
@@ -1467,207 +1223,6 @@ const api = {
     if (!number) throw new Error('Open a chapter to check it.');
     return { number, ...require('./core/continuity.cjs').afterChapter(n, { number, text: n.read(rel), flashback: !!flashback }) };
   },
-  // Codex v2 and the Context Inspector (M7, ADR 014)
-  // Character sheets (Builders M12 PR 3, ADR 055): one file per character, bridged to the codex and the ledger
-  'cast.list': () => require('./builders/sheets.cjs').list(need()),
-  'cast.get': (/** @type {string} */ id) => require('./builders/sheets.cjs').get(need(), id),
-  // Story Setup Wizard (ADR 057): the Blueprint lives in .margin/inkwright/blueprint.json, never in setup.json
-  'blueprint.library': () => ({ ...require('./core/blueprint.cjs').library(setupLib()), psychPresets: require('./builders/psych.cjs').presetNames(templateLibrary()) }),
-  'blueprint.get': () => { const b = require('./core/blueprint.cjs'); return { ...b.load(need()), fresh: b.fresh(setupLib()) }; },
-  'blueprint.save': (/** @type {any} */ bp) => require('./core/blueprint.cjs').save(need(), bp, setupLib()),
-  // "Edit blueprint" (ADR 070): a draft of its own; nothing in the plan changes until the author approves
-  'blueprint.editOpen': () => require('./core/blueprintEdit.cjs').open(need(), setupLib()),
-  'blueprint.editSave': (/** @type {any} */ bp) => require('./core/blueprintEdit.cjs').save(need(), bp, setupLib()),
-  'blueprint.editDiscard': () => { require('./core/blueprintEdit.cjs').discard(need()); return true; },
-  'blueprint.editChanges': (/** @type {any} */ bp) => {
-    const n = need(), e = require('./core/blueprintEdit.cjs');
-    return e.changes(n.load('setup.json', null) || {}, e.inUse(n), validBlueprint(bp), setupLib());
-  },
-  'blueprint.editApply': (/** @type {any} */ bp, /** @type {string[]} */ approved) => {
-    if (jobs.current?.kind === 'plan' && jobs.current.status === 'running') throw new Error('The planning session is thinking. Wait until it has answered, then apply your changes.');
-    require('./core/blueprintEdit.cjs').apply(need(), validBlueprint(bp), Array.isArray(approved) ? approved.map(String) : [], setupLib(), planner);
-    return plannerState();
-  },
-  // Cards for one field or list of a running plan (ADR 112)
-  'cards.use': (/** @type {string} */ key, /** @type {any[]} */ items, /** @type {boolean} */ add) => {
-    const n = need(), s = n.load('setup.json');
-    require('./core/storyCards.cjs').use(s, String(key), items, !!add, planner.upsert);
-    n.store('setup.json', s);
-    planner.writeDocs(n, s);
-    return plannerState();
-  },
-  // Six more story cards for one question, from the planner's AI (ADR 112)
-  'cards.ideas': (/** @type {any} */ bp, /** @type {any} */ deck, /** @type {{ direction?: string, seen?: string[] }} */ o = {}) => jobs.start('cards', async job => {
-    const b = require('./core/blueprint.cjs'), v = validBlueprint(bp), premise = need().load('setup.json', null)?.values?.['core.premise'];
-    job.setStage('Thinking of more cards');
-    const cards = await require('./core/storyCards.cjs').ideas(v, typeof deck === 'string' ? deck : { ...deck }, { direction: String(o.direction || '').slice(0, 600), seen: (Array.isArray(o.seen) ? o.seen : []).map(String), context: [b.compile(v, setupLib(), { audience: 'local', budget: 300, warnings: false }).text, premise && `Premise: ${premise}`].filter(Boolean).join('\n') },
-      async q => (await llm.complete({ guard: { purpose: 'plan.cards' }, ...q, kind: 'plan', temperature: 0.9, maxTokens: 1500, signal: job.signal })).value);
-    job.result = { deck: typeof deck === 'string' ? deck : deck?.id, cards };
-    job.setStage(`${cards.length} new cards`);
-  }).snapshot(),
-  'blueprint.templates': () => require('./core/storySetup.cjs').loadUser(app.getPath('userData')),
-  'blueprint.saveTemplate': (/** @type {any} */ item) => require('./core/storySetup.cjs').saveUser(app.getPath('userData'), item, storySetupLibrary()),
-  'blueprint.deleteTemplate': (/** @type {string} */ id) => require('./core/storySetup.cjs').removeUser(app.getPath('userData'), String(id)),
-  'blueprint.check': (/** @type {any} */ bp, /** @type {string[]} */ touched) => require('./core/blueprint.cjs').check(bp, setupLib(), Array.isArray(touched) ? touched : []),
-  // "What the AI sees" on the review step: the planner's section for both backends and the [START] block
-  'blueprint.preview': (/** @type {any} */ bp) => {
-    const b = require('./core/blueprint.cjs'); const lib = setupLib();
-    const v = validBlueprint(bp);
-    return { claude: b.compile(v, lib, { audience: 'claude' }), local: b.compile(v, lib, { audience: 'local' }), start: b.startBlock(v, lib, []), seeds: b.seeds(v, lib) };
-  },
-  'cast.save': (/** @type {any} */ sheet) => require('./builders/sheets.cjs').save(need(), sheet, templateLibrary()),
-  // The figure beside the sheet, drawn without Unreal (ADR 110). Adults only, decided here
-  'cast.figure': (/** @type {any} */ sheet) => require('./studio/figure.cjs').figureOf(sheet, templateLibrary()),
-  // a poster for readers (ADR 120): what can stand on it, a preview, and the picture for the Art folder
-  'cast.posterInfo': (/** @type {string} */ id) => {
-    const n = need(), P = require('./core/poster.cjs'), sheet = require('./builders/sheets.cjs').get(n, String(id));
-    if (!sheet) throw new Error('Save the character first.');
-    return { parts: P.PARTS, looks: Object.entries(P.LOOKS).map(([k, l]) => ({ id: k, title: l.title })), minor: !require('./studio/pictures.cjs').adult(sheet),
-      pictures: picturesOf(n, sheet).map(p => ({ file: p.file, label: p.kind === 'studio' ? `Studio: ${p.title}` : `Painted, ${path.basename(p.file, '.png')}` })) };
-  },
-  'cast.poster': async (/** @type {string} */ id, /** @type {any} */ o) => {
-    const r = await posterOf(need(), id, o);
-    return { fits: r.fits, url: `data:image/jpeg;base64,${require('electron').nativeImage.createFromBuffer(r.png).resize({ width: 840, quality: 'best' }).toJPEG(88).toString('base64')}` };
-  },
-  'cast.posterSave': async (/** @type {string} */ id, /** @type {any} */ o) => {
-    const n = need(), r = await posterOf(n, id, o);
-    if (!r.fits) throw new Error('Not everything fits on the poster. Leave something out.');
-    const file = require('./comfy/art.cjs').freeName(n, 'Art/Posters', `${require('./core/novel.cjs').safeName(r.sheet.name)} poster`);
-    n.writeRaw(file, r.png);
-    // with a painted picture on it the poster names its model too, so it counts as an AI picture (KDP)
-    n.writeRaw(file.replace(/\.png$/, '.json'), JSON.stringify({ version: 1, kind: 'poster', character: r.sheet.name, title: 'Poster', from: r.from?.file, model: r.from?.model, license: r.from?.license, created: new Date().toISOString() }, null, 2) + '\n');
-    return file;
-  },
-  'cast.delete': (/** @type {string} */ id) => require('./builders/sheets.cjs').remove(need(), id),
-  'cast.preview': (/** @type {any} */ sheet, /** @type {number | null} */ chapter) => require('./builders/sheets.cjs').preview(need(), sheet, chapter == null ? null : Number(chapter), templateLibrary()),
-  // "Fill from a description" (ADR 072): the answer is only proposed; the Cast view applies what the author takes
-  'cast.describe': (/** @type {{ sheet: any, text: string, by: string }} */ o) => jobs.start('cast', async job => {
-    need();
-    const via = o.by === 'claude' ? 'claude' : 'local';
-    job.setStage(`${via === 'claude' ? 'Claude' : o.by} is reading the description`);
-    const ask = async (/** @type {any} */ q) => {
-      if (q.explicit) await llm.assertPrivate(settings.get().ollamaHost, o.by);   // never a cloud model or another PC
-      return (await llm.complete({ guard: { purpose: q.purpose }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.2, maxTokens: 2000,
-        signal: q.signal, onStage: m => job.setStage(m), via, ...(via === 'local' ? { model: o.by } : {}) })).value;
-    };
-    job.result = await require('./builders/describe.cjs').describe(o.sheet, o.text, templateLibrary(), { by: via, ask, signal: job.signal });
-    job.setStage('The description is sorted into the sheet. Take what you want.');
-  }).snapshot(),
-  // The novel's power system (M14, ADR 074)
-  'powers.state': () => {
-    const P = require('./builders/powers.cjs'), n = need();
-    return { ...P.get(n), ...P.choices(templateLibrary(), require('./core/blueprint.cjs').load(n).blueprint, setupLib()) };
-  },
-  'powers.start': (/** @type {any} */ o) => require('./builders/powers.cjs').start(need(), { ids: (Array.isArray(o?.ids) ? o.ids : []).map(String), ladder: o?.ladder ? String(o.ladder) : undefined, replace: o?.replace === true }, templateLibrary()),
-  'powers.save': (/** @type {any} */ system) => require('./builders/powers.cjs').save(need(), system),
-  // Levels and loot (ADR 115): worked out here, kept in the power system
-  'numbers.levels': (/** @type {any} */ leveling) => { const l = require('./core/levels.cjs'); return { kinds: l.KINDS, ...l.table(leveling || l.START) }; },
-  'numbers.odds': (/** @type {any[]} */ entries, /** @type {number} */ tries) => require('./core/levels.cjs').odds(entries, tries),
-  'numbers.roll': (/** @type {any[]} */ entries, /** @type {number} */ times) => require('./core/levels.cjs').roll(entries, times),
-  // The novel's universe (M16, ADR 078)
-  'world.state': () => {
-    const lib = templateLibrary(), n = need(), bp = require('./core/blueprint.cjs').load(n).blueprint, pick = (/** @type {Map<string, any>} */ m, /** @type {(x: any) => string} */ more) => [...m.values()].map(x => ({ id: x.id, name: x.name, description: x.description, more: more(x) }));
-    return { ...require('./world/store.cjs').list(n), laws: [...lib.laws.values()], celestial: [...lib.celestial.values()],
-      cosmologies: pick(lib.cosmologies, c => c.layers.map((/** @type {any} */ l) => l.name).join(' · ')), presets: pick(lib.lawPresets, p => p.laws.map((/** @type {string} */ l) => lib.laws.get(l).name).join(' · ')),
-      suggested: setupLib()?.byId.get(bp?.universe?.fromTemplate?.id)?.links?.cosmologies?.[0] || '' };
-  },
-  'world.start': (/** @type {any} */ o) => require('./world/store.cjs').start(need(), { cosmology: String(o?.cosmology), preset: String(o?.preset), world: String(o?.world || '') }, templateLibrary()),
-  'world.add': (/** @type {any} */ o) => { const W = require('./world/store.cjs'), n = need(); const node = W.add(n, { parent: String(o?.parent), scale: String(o?.scale), name: String(o?.name || ''), ...(o?.template ? { template: String(o.template) } : {}), ...(o?.at ? { at: { lat: Number(o.at.lat), lon: Number(o.at.lon), km: Number(o.at.km) } } : {}) }); return { node, ...W.list(n) }; },
-  'world.save': (/** @type {any} */ node) => { const n = need(), r = require('./world/store.cjs').save(n, node, templateLibrary()); canonPlaces(n); return r; },
-  'world.remove': (/** @type {string} */ id) => { const W = require('./world/store.cjs'), n = need(); W.remove(n, String(id)); canonPlaces(n); return W.list(n); },
-  'world.laws': (/** @type {string} */ id) => { const W = require('./world/store.cjs'); return W.lawsAt(W.list(need()).nodes, String(id), templateLibrary()); },
-  // A star system with the author's planets on its orbits, or a galaxy (ADR 080)
-  'world.space': (/** @type {string} */ id) => {
-    const W = require('./world/store.cjs'), S = require('./world/space.cjs'), lib = templateLibrary(), { nodes } = W.list(need()), node = nodes.find(n => n.id === id), kids = nodes.filter(n => n.parent === id);
-    if (!node || !['system', 'galaxy'].includes(node.scale)) throw new Error('This place is no longer there.');
-    const star = lib.celestial.get(node.template) || lib.celestial.get(node.scale === 'system' ? 'yellow-dwarf' : 'spiral-galaxy');
-    if (node.scale === 'galaxy') { const galaxy = S.make(node.generator, { seed: node.seed, type: star.id }); return { star, galaxy, rim: require('./world/travel.cjs').RIM(star.id), places: kids.slice(0, galaxy.places.length).map((k, i) => ({ id: k.id, name: k.name, at: galaxy.places[i] })) }; }
-    const sys = S.make(node.generator, { seed: node.seed, star });
-    return { star, system: { ...sys, ...S.settle(sys, kids.filter(k => k.scale === 'body'), lib) }, types: Object.fromEntries([...lib.celestial.values()].map(c => [c.id, { name: c.name, description: c.description, colour: c.colour }])) };
-  },
-  // A suggested planet becomes a place of the author's
-  'world.keep': (/** @type {string} */ id, /** @type {number} */ slot) => {
-    const W = require('./world/store.cjs'), S = require('./world/space.cjs'), lib = templateLibrary(), n = need(), { nodes } = W.list(n), node = nodes.find(x => x.id === id);
-    if (node?.scale !== 'system') throw new Error('This place is no longer there.');
-    const sys = S.make(node.generator, { seed: node.seed, star: lib.celestial.get(node.template) || lib.celestial.get('yellow-dwarf') });
-    const o = S.settle(sys, nodes.filter(x => x.parent === id && x.scale === 'body'), lib).orbits.find((/** @type {any} */ x) => x.slot === slot);
-    if (!o || o.body || o.type === 'asteroid-belt') throw new Error('This orbit is taken.');
-    const made = W.add(n, { parent: id, scale: 'body', name: `${node.name} ${o.name}`, template: o.type, slot });
-    return { node: made, ...W.list(n) };
-  },
-  // Peoples, towns and states; realms among the stars (ADR 082)
-  'world.people': (/** @type {string} */ id) => { const n = need(); return require('./world/peoples.cjs').view(n, String(id), templateLibrary(), require('./builders/sheets.cjs').list(n).flatMap((/** @type {any} */ s) => (s.ancestry || []).map((/** @type {any} */ a) => a.race))).then((/** @type {any} */ v) => ({ ...v, inStory: require('./world/factions.cjs').list(n).filter(f => f.state?.place === String(id)).map(f => f.state.n) })); },
-  // The main character's path (ADR 084)
-  'path.view': () => pathView(),
-  'path.save': (/** @type {any} */ p) => { require('./world/path.cjs').save(need(), { who: String(p?.who || ''), stops: Array.isArray(p?.stops) ? p.stops : [] }); canonPlaces(need()); return pathView(); },
-  'world.known': (/** @type {number} */ upTo) => require('./world/known.cjs').known(need(), upTo),   // what readers know by then (ADR 138)
-  // The offline map (ADR 086): the window makes the file, the author says where it goes
-  'world.saveMap': async (/** @type {string} */ html, /** @type {number | undefined} */ upTo) => {
-    const n = need();
-    if (typeof html !== 'string' || !html.startsWith('<!DOCTYPE html>') || html.length > 200e6) throw new Error('The map could not be made.');
-    const out = await saveDialog('Save the map', path.join(n.root, `${require('./core/novel.cjs').safeName(n.title())} map${upTo ? ` up to chapter ${Number(upTo)}` : ''}.html`), [{ name: 'Web page', extensions: ['html'] }]);
-    if (!out) return null;
-    fs.writeFileSync(out, html, 'utf8'); shell.showItemInFolder(out);
-    return { file: path.basename(out), mb: Buffer.byteLength(html) / 1e6 };
-  },
-  // Maps as pages (ADR 087): saved as a file, or kept in the novel for the book
-  'world.printSave': async (/** @type {{ kind: string, name: string, data: string }} */ o) => {
-    const n = need(), svg = o?.kind === 'svg', data = svg ? Buffer.from(String(o.data), 'utf8') : book.pngOf(o?.data);
-    if (svg && !String(o.data).startsWith('<svg')) throw new Error('The map could not be made.');
-    const out = await saveDialog('Save the map', path.join(n.root, `${require('./core/novel.cjs').safeName(String(o.name || 'Map'))}.${svg ? 'svg' : 'png'}`), [svg ? { name: 'SVG', extensions: ['svg'] } : { name: 'PNG', extensions: ['png'] }]);
-    if (!out) return null;
-    fs.writeFileSync(out, data); shell.showItemInFolder(out);
-    return path.basename(out);
-  },
-  'world.printBook': (/** @type {{ place: string, name: string, title: string, data: string }} */ o) => book.addMap(need(), { place: String(o?.place || ''), name: String(o?.name || ''), title: String(o?.title || ''), png: book.pngOf(o?.data) }),
-  // Story ideas for a place (ADR 085)
-  'world.ideas': (/** @type {string} */ id, /** @type {number} */ round) => require('./world/hooks.cjs').ideas(need(), String(id), Number(round) || 0, templateLibrary()),
-  'world.wordIdeas': (/** @type {{ id: string, round: number, by: string }} */ o) => jobs.start('ideas', async job => {
-    const n = need(), via = o.by === 'claude' ? 'claude' : 'local';
-    job.setStage(`${via === 'claude' ? 'Claude' : o.by} is thinking about this place`);
-    const ask = async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: q.purpose }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.8, maxTokens: 3000,
-      signal: q.signal, onStage: m => job.setStage(m), via, ...(via === 'local' ? { model: o.by } : {}) })).value;
-    job.result = { place: String(o.id), cards: await require('./world/hooks.cjs').worded(n, String(o.id), Number(o.round) || 0, templateLibrary(), { by: via, ask, signal: job.signal }) };
-    job.setStage('Ideas are ready. Keep the ones you like.');
-  }).snapshot(),
-  'world.ideaToRoadmap': (/** @type {any} */ idea) => {
-    const n = need(), title = String(idea?.title || '').trim(), map = roadmap.normalize(n.load('roadmap.json', null));
-    if (!title) throw new Error('Give the idea a title first.');
-    map.nodes.push({ id: roadmap.newID('thread', title), kind: 'thread', title, summary: String(idea.text || '') });
-    n.store('roadmap.json', map);
-    return true;
-  },
-  // Region maps (ADR 081): made from the planet, or imported from Azgaar's Fantasy Map Generator
-  'world.region': (/** @type {string} */ id) => require('./world/regions.cjs').view(need(), String(id), templateLibrary()),
-  'world.keepTown': (/** @type {string} */ id, /** @type {number} */ key) => require('./world/regions.cjs').keep(need(), String(id), Number(key), templateLibrary()),
-  'world.import': async (/** @type {string} */ id) => {
-    const n = need(), r = await dialog.showOpenDialog(win, { title: 'A map from Azgaar’s Fantasy Map Generator (JSON, Full)', properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] });
-    return r.canceled ? null : require('./world/regions.cjs').importMap(n, String(id), r.filePaths[0], templateLibrary());
-  },
-  // One planet from its seed (ADR 079): made in a worker, never stored
-  'world.planet': async (/** @type {string} */ id) => {
-    const W = require('./world/store.cjs'), P = require('./world/planet.cjs'), lib = templateLibrary(), { nodes } = W.list(need());
-    const node = nodes.find(n => n.id === id), type = lib.celestial.get(node?.template);
-    if (!node || node.scale !== 'body') throw new Error('This place is no longer there.');
-    const input = P.inputOf(node, W.lawsAt(nodes, id, lib).laws, lib);
-    if (!input) return { planet: null, why: `${type?.name || 'This'} has no ground to make a map of.` };
-    const planet = await require('./world/planets.cjs').planet(node.generator, input), s = P.summary(planet, input.biomes);
-    const { biomes, ...rest } = input;
-    return { planet, input: rest, biomes: biomes.map(b => ({ id: b.id, name: b.name, description: b.description, colour: b.colour })), density: lib.energyDensity.map((/** @type {any} */ d) => ({ name: d.name, value: d.value })), disc: type?.params.shape === 'disc',
-      summary: { water: s.water, biomes: s.biomes.map(b => ({ ...b, name: lib.biomes.get(b.id).name })) } };
-  },
-  // The novel's skill library (M14 item 10, ADR 075)
-  'skills.library': () => require('./builders/skills.cjs').library(need(), templateLibrary()),
-  'skills.save': (/** @type {any} */ skill) => require('./builders/skills.cjs').save(need(), skill, templateLibrary()),
-  'skills.remove': (/** @type {string} */ id) => require('./builders/skills.cjs').remove(need(), String(id), templateLibrary()),
-  'skills.suggest': (/** @type {{ sheet: any, by: string }} */ o) => jobs.start('skills', async job => {
-    const n = need(), via = o.by === 'claude' ? 'claude' : 'local';
-    job.setStage(`${via === 'claude' ? 'Claude' : o.by} is choosing among the skills that fit`);
-    const ask = async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: q.purpose }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.7, maxTokens: 2500,
-      signal: q.signal, onStage: m => job.setStage(m), via, ...(via === 'local' ? { model: o.by } : {}) })).value;
-    job.result = await require('./builders/skillAdvice.cjs').suggest(n, o.sheet, templateLibrary(), { by: via, ask, signal: job.signal });
-    job.setStage('Skills suggested. Plan the ones you like.');
-  }).snapshot(),
   // Export to Story Bible (M14b, ADR 076): the review, and writing what the author ticked
   'bible.preview': () => require('./builders/storyBible.cjs').preview(need(), templateLibrary(), planner.blank),
   'bible.export': (/** @type {{ stamp: string, take: Record<string, number[]> }} */ o) => {
@@ -1679,41 +1234,6 @@ const api = {
   'bible.gaps': () => require('./builders/storyBible.cjs').gaps(need()),
   'bible.gapCard': (/** @type {any} */ gap) => require('./builders/storyBible.cjs').gapCard(need(), gap),
   'bible.fill': (/** @type {any} */ gap, /** @type {string} */ value) => { ownWrites.set('Story Bible.md', Date.now()); return require('./builders/storyBible.cjs').fill(need(), gap, String(value ?? '')); },
-  // "Import cast" (ADR 073): who the novel knows without a sheet, and draft sheets for those picked
-  'cast.known': () => require('./builders/importCast.cjs').known(need(), templateLibrary()),
-  'cast.import': (/** @type {any[]} */ picks) => require('./builders/importCast.cjs').make(need(), (Array.isArray(picks) ? picks : []).map(p => ({ name: String(p?.name), ...(p?.race ? { race: String(p.race) } : {}) })), templateLibrary()).length,
-  'cast.newId': (/** @type {string} */ name) => require('./builders/sheets.cjs').newId(need(), name),
-  // What the Cast view's pickers offer: names and the few fields they show, not the whole library
-  'cast.library': () => {
-    const l = templateLibrary();
-    const pick = (/** @type {Map<string, any>} */ m, /** @type {(x: any) => any} */ f) => [...m.values()].map(f).sort((a, b) => a.name.localeCompare(b.name));
-    return {
-      races: pick(l.races, r => ({ id: r.id, name: r.name, family: r.family, statMods: r.statMods, colours: { skin: r.look.skin, eyes: r.look.eyes, hair: r.look.hair }, presets: Object.fromEntries(['male', 'female'].map(x => [x, (({ heightCm, weightKg, build, muscle, bodyFat }) => ({ heightCm, weightKg, build, muscle, bodyFat }))(r.presets[x])])) })),
-      overlays: pick(l.overlays, o => ({ id: o.id, name: o.name })),
-      traits: pick(l.traits, t => ({ id: t.id, name: t.name, kind: t.kind, category: t.category, description: t.description })),
-      outfits: pick(l.outfits, o => ({ id: o.id, name: o.name, removable: o.removable })),
-      skeletons: pick(l.skeletons, s => ({ id: s.id, name: s.name })),
-      manaLayouts: pick(l.manaLayouts, m => ({ id: m.id, name: m.name })),
-      parts: require('./studio/assets.cjs').partChoices(l.parts),
-      relations: pick(l.relations, r => ({ id: r.id, name: r.name })),
-      psychology: require('./builders/psych.cjs').forCast(l, setupLib().byId),
-    };
-  },
-  // Cast psychology (ADR 059): advisory realism checks for one sheet, run on every change like blueprint.check
-  'cast.checkPsych': (/** @type {any} */ sheet) => require('./builders/psych.cjs').checkPsych(sheet, templateLibrary()),
-  // B5: what the writer gets, the empty Story Bible fields the profile fills, and the question for "Brainstorm this"
-  'cast.portrayal': (/** @type {any} */ sheet) => require('./builders/psych.cjs').card(sheet, templateLibrary()),
-  'cast.seedBible': (/** @type {string} */ id) => {
-    const n = need();
-    const s = n.load('setup.json', null);
-    if (!s) throw new Error('Start planning first: the Story Bible is made there.');
-    const sheet = require('./builders/sheets.cjs').get(n, id);
-    const filled = require('./builders/psych.cjs').seedBible(s, sheet, templateLibrary(), planner);
-    if (filled.length) { s.reviewed = false; n.store('setup.json', s); planner.writeDocs(n, s); planner.syncRoadmap(n, s); }
-    return filled;
-  },
-  'cast.brainstormCard': (/** @type {any} */ sheet, /** @type {string} */ part) => require('./builders/psych.cjs').brainstormCard(sheet, templateLibrary(), String(part)),
-  'cast.resolve': (/** @type {string} */ id, /** @type {number | null} */ chapter) => require('./builders/sheets.cjs').resolve(need(), id, chapter == null ? null : Number(chapter), templateLibrary()),
   // Talk to a character as they are in a chapter (ADR 144): a model on this PC, and nothing changes the novel
   'talk.about': (/** @type {string} */ id, /** @type {number} */ chapter) => { const n = need(), t = require('./core/characterTalk.cjs'); return { knows: t.background(n, id, Number(chapter) || 0, templateLibrary()).knows, messages: t.thread(n, id, Number(chapter) || 0) }; },
   'talk.send': (/** @type {{ id: string, chapter: number, message: string }} */ o) => jobs.start('character-talk', async job => {
@@ -1825,11 +1345,6 @@ const api = {
     if (typeof keep === 'boolean') n.saveSettings({ storyNotes: keep });
     return require('./core/vault.cjs').exportNotes(n);
   },
-  // The factions of the story (ADR 083)
-  'factions.add': (/** @type {string} */ name) => require('./world/factions.cjs').add(need(), { name: String(name || '') }),
-  'factions.save': (/** @type {any} */ f) => { require('./world/factions.cjs').save(need(), f); return true; },
-  'factions.remove': (/** @type {string} */ id) => { require('./world/factions.cjs').remove(need(), String(id)); return true; },
-  'factions.adopt': (/** @type {string} */ place, /** @type {number} */ k) => { const n = need(); return require('./world/peoples.cjs').view(n, String(place), templateLibrary()).then((/** @type {any} */ v) => require('./world/factions.cjs').adopt(n, v, String(place), Number(k))); },
   'graph.reveal': () => { const n = need(); shell.openPath(n.exists('Story Notes') ? n.abs('Story Notes') : n.root); return true; },
   // Obsidian's own link opens the novel folder as a vault (Obsidian asks before it adds a new vault)
   'graph.obsidian': () => shell.openExternal(`obsidian://open?path=${encodeURIComponent(need().root)}`).then(() => true, () => false),
@@ -1900,121 +1415,6 @@ const api = {
   'refs.seen': (/** @type {any[]} */ refs) => require('./library/service.cjs').seen(app.getPath('userData'), refs),
   'refs.passage': (/** @type {number} */ id) => require('./library/service.cjs').using(app.getPath('userData'), st => st.text(Number(id))),
   'refs.try': (/** @type {string} */ text) => { const sv = require('./library/service.cjs'); return sv.using(app.getPath('userData'), st => require('./library/pick.cjs').pick(st, { text: String(text || '').slice(0, 5000), tokens: sv.budget(settings.get().referenceTokens) })); },
-  // Voice Lab (ADR 060, C1): books are picked in main's own dialog and stored in <userData>/voice-lab, never in a novel
-  'voiceLab.books': () => require('./voice/books.cjs').list(app.getPath('userData')),
-  'voiceLab.import': async () => {
-    const r = await dialog.showOpenDialog(win, { title: 'Add EPUB books by one author', properties: ['openFile', 'multiSelections'], filters: [{ name: 'EPUB books', extensions: ['epub'] }] });
-    if (r.canceled || !r.filePaths.length) return null;
-    return require('./voice/books.cjs').importFiles(app.getPath('userData'), r.filePaths);
-  },
-  'voiceLab.remove': (/** @type {string} */ sha) => { require('./voice/scenes.cjs').remove(app.getPath('userData'), String(sha)); return require('./voice/books.cjs').remove(app.getPath('userData'), String(sha)); },
-  'voiceLab.sceneTypes': () => require('./voice/scenes.cjs').sceneTypes(),
-  'voiceLab.scenes': (/** @type {string} */ sha) => require('./voice/scenes.cjs').load(app.getPath('userData'), String(sha)),
-  'voiceLab.classify': (/** @type {string} */ sha) => voiceLabClassifyJob(String(sha)).snapshot(),
-  // C4: training data and the training-tools check (it only looks; nothing is installed)
-  'voiceLab.dataset': (/** @type {string[]} */ shas, /** @type {{ standIns?: boolean }} */ o) => voiceLabDatasetJob((shas || []).map(String), !!o?.standIns).snapshot(),
-  'voiceLab.datasets': () => require('./voice/pairs.cjs').listDatasets(app.getPath('userData')),
-  'voiceLab.setupCheck': () => {
-    const s = settings.get();
-    const { execFile } = require('child_process');
-    /** @type {(c: string, a: string[]) => Promise<{ code: number, stdout: string }>} */
-    const exec = (c, a) => new Promise(res => execFile(c, a, { timeout: 180000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (e, out) => res({ code: e ? 1 : 0, stdout: String(out || '') })));
-    return require('./voice/trainSetup.cjs').check({ root: s.voiceLabRoot, writerModel: s.writerBackend === 'koboldcpp' ? s.koboldModel : s.ollamaModel, exec });
-  },
-  'voiceLab.chooseRoot': async () => {
-    const r = await dialog.showOpenDialog(win, { title: 'The Voice Lab training tools folder', properties: ['openDirectory'] });
-    if (r.canceled || !r.filePaths[0]) return settings.get().voiceLabRoot;
-    return settings.set({ voiceLabRoot: r.filePaths[0] }).voiceLabRoot;
-  },
-  // C5: training runs (a GPU-queue phase; pause saves a checkpoint, stop keeps the last one; both resume)
-  'voiceLab.runs': () => require('./voice/train.cjs').list(app.getPath('userData')),
-  'voiceLab.train': async (/** @type {string} */ datasetId, /** @type {any} */ o) => {
-    const userData = app.getPath('userData');
-    const s = settings.get();
-    const exec = (/** @type {string} */ c, /** @type {string[]} */ a) => new Promise(res => require('child_process').execFile(c, a, { timeout: 180000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (e, out) => res({ code: e ? 1 : 0, stdout: String(out || '') })));
-    const chk = await require('./voice/trainSetup.cjs').check({ root: s.voiceLabRoot, writerModel: s.writerBackend === 'koboldcpp' ? s.koboldModel : s.ollamaModel, exec });
-    if (!chk.ready || !chk.base) throw new Error(`The training tools are not ready: ${chk.steps.filter(x => !x.ok).map(x => x.label).join(', ')}. Use “Check training tools” for details.`);
-    const ds = require('./voice/pairs.cjs').listDatasets(userData).find((/** @type {any} */ d) => d.id === datasetId);
-    if (!ds) throw new Error('That training data is no longer there.');
-    const rank = [8, 16, 32, 64].includes(Number(o?.rank)) ? Number(o.rank) : 16;
-    const epochs = Math.min(3, Math.max(1, Number(o?.epochs) || 2));
-    const lr = Number(o?.lr) >= 2e-5 && Number(o?.lr) <= 5e-4 ? Number(o.lr) : 2e-4;
-    const r = require('./voice/train.cjs').create(userData, { dataset: ds, base: chk.base, settings: { rank, epochs, lr } });
-    return voiceTrainJob(r.id).snapshot();
-  },
-  'voiceLab.resume': (/** @type {string} */ id) => voiceTrainJob(String(id)).snapshot(),
-  'voiceLab.pause': (/** @type {string} */ id) => { require('./voice/train.cjs').pause(app.getPath('userData'), String(id)); return true; },
-  // C6: test a trained voice against the book (baseline once per dataset), side-by-side review, accept or reject
-  'voiceLab.evaluate': (/** @type {string} */ id) => voiceEvalJob(String(id)).snapshot(),
-  'voiceLab.evaluation': (/** @type {string} */ id) => {
-    const userData = app.getPath('userData');
-    const tr = require('./voice/train.cjs');
-    const ev = require('./voice/evaluate.cjs');
-    const run = tr.load(userData, String(id));
-    if (!run) throw new Error('That training run is no longer there.');
-    const dir = path.join(tr.runsDir(userData), run.id);
-    const rows = fs.existsSync(path.join(run.dataset.dir, 'eval.jsonl')) ? ev.evalRows(run.dataset.dir) : [];
-    return { run, rows, baseline: ev.loadBaseline(run.dataset.dir), evaluation: ev.loadEval(dir), review: ev.loadReview(dir) };
-  },
-  'voiceLab.review': (/** @type {string} */ id, /** @type {any} */ change) => {
-    const tr = require('./voice/train.cjs');
-    const run = tr.load(app.getPath('userData'), String(id));
-    if (!run) throw new Error('That training run is no longer there.');
-    const mark = change?.mark === 'good' || change?.mark === 'not-yet' ? change.mark : null;
-    return require('./voice/evaluate.cjs').review(path.join(tr.runsDir(app.getPath('userData')), run.id), { ...(change?.id ? { id: String(change.id), mark } : {}), ...(change && 'accepted' in change ? { accepted: change.accepted === null ? null : !!change.accepted } : {}) });
-  },
-  // C8: the novel's preset voice (voice.json), with what the writer can load right now
-  'novelVoice.get': () => {
-    const n = need(); const s = settings.get(); const nv = require('./voice/novelVoice.cjs');
-    const list = require('./voice/preset.cjs').list(app.getPath('userData'), s.writerBackend === 'koboldcpp' ? s.koboldModel : s.ollamaModel);
-    const choice = nv.get(n);
-    return { choice, presets: list.map(p => ({ id: p.id, name: p.name, baseModel: p.baseModel, books: p.books, ready: p.ready, matches: p.matches, ollamaModel: p.ollamaModel })), status: nv.resolve(choice, list, s) };
-  },
-  // Book export reminder (HANDOFF C.1): chapters drafted with a preset voice, and the books it was learned from
-  'novelVoice.used': () => {
-    const n = need(); const used = require('./voice/novelVoice.cjs').get(n).used;
-    if (!used.length) return null;
-    const all = require('./voice/preset.cjs').list(app.getPath('userData'));
-    const names = [...new Set(used.map(u => u.name))];
-    const books = [...new Set(used.flatMap(u => (all.find(p => p.id === u.preset)?.books || []).map((/** @type {any} */ b) => `${b.title}${b.author ? ` (${b.author})` : ''}`)))];
-    return { names, books, chapters: [...new Set(used.map(u => u.chapter).filter(Boolean))] };
-  },
-  'novelVoice.set': (/** @type {{ preset: string | null, strength?: number }} */ c) => {
-    const n = need(); const r = require('./voice/novelVoice.cjs').set(n, app.getPath('userData'), { preset: c?.preset || null, ...(c?.strength != null ? { strength: Number(c.strength) } : {}) });
-    if (r.filled) planner.writeDocs(n, n.load('setup.json'));
-    return r;
-  },
-  'voiceLab.ollamaVoice': (/** @type {string} */ slug) => voiceOllamaJob(String(slug)).snapshot(),
-  // C7: an accepted voice becomes a preset (GGUF adapter, Ollama model, KoboldCpp --lora)
-  'voiceLab.savePreset': (/** @type {string} */ id, /** @type {{ name?: string }} */ o) => voicePresetJob(String(id), String(o?.name || '')).snapshot(),
-  'voiceLab.presets': () => { const s = settings.get(); return require('./voice/preset.cjs').list(app.getPath('userData'), s.writerBackend === 'koboldcpp' ? s.koboldModel : s.ollamaModel); },
-  'voiceLab.removePreset': async (/** @type {string} */ slug) => {
-    const preset = require('./voice/preset.cjs');
-    const v = preset.remove(app.getPath('userData'), String(slug));
-    if (v?.ollamaModel) await preset.ollamaDelete(settings.get().ollamaHost, v.ollamaModel);
-    const s = settings.get();
-    return preset.list(app.getPath('userData'), s.writerBackend === 'koboldcpp' ? s.koboldModel : s.ollamaModel);
-  },
-  'voiceLab.removeRun': (/** @type {string} */ id) => require('./voice/train.cjs').remove(app.getPath('userData'), String(id)),
-  // C3: how the author's chapters (or a pasted text) differ from the books; numbers only, nothing leaves the PC
-  'voiceLab.report': (/** @type {string[]} */ shas, /** @type {{ rels?: string[], text?: string }} */ what) => {
-    const userData = app.getPath('userData');
-    const books = require('./voice/books.cjs');
-    const texts = (shas || []).flatMap(sha => books.get(userData, String(sha)).chapters.map((/** @type {any} */ c) => c.text));
-    if (!texts.length) throw new Error('Pick at least one book to compare with.');
-    const text = what?.rels?.length ? what.rels.slice(0, 200).map(r => need().read(r)).join('\n\n') : String(what?.text || '');
-    if (!text.trim()) throw new Error('There is no text to compare: pick chapters or paste a passage.');
-    const stylo = require('./voice/stylo.cjs');
-    return { ...stylo.report(texts, text), overlap: stylo.overlap(text, texts) };
-  },
-  'voice.summary': () => voice.summary(need()),
-  'voice.createFromFiles': async (name, files) => { const sources = []; for (const f of files) sources.push({ name: path.basename(f), text: await voice.readSample(f) }); const p = voice.create(need(), name, sources); return { ...voice.summary(need()), created: p.id }; },
-  'voice.createFromChapters': (name, rels) => { const n = need(); const p = voice.create(n, name, rels.map(r => ({ name: r, text: n.read(r) }))); return { ...voice.summary(n), created: p.id }; },
-  'voice.createFromText': (name, text) => { const p = voice.create(need(), name, [{ name: 'Pasted text', text }]); return { ...voice.summary(need()), created: p.id }; },
-  'voice.describe': (id, sid) => stream(sid, (signal, onToken) => voice.describe(need(), id, { signal, onToken })).then(() => voice.summary(need())),
-  'voice.setActive': id => { voice.setActive(need(), id); return voice.summary(need()); },
-  'voice.remove': id => { voice.remove(need(), id); return voice.summary(need()); },
-  'voice.compare': (id, text) => { const p = require('./core/voice.cjs'); const n = need(); const all = n.load('voice-profiles.json', { profiles: [] }).profiles; const prof = all.find(x => x.id === id); if (!prof) throw new Error('No such voice profile.'); return p.compare(prof, text); },
 
   // notes desk & muse
   'notes.desk': () => notes.desk(need()),
@@ -2084,6 +1484,8 @@ const api = {
 
 // What the calls in electron/ipc share with this file.
 const ctx = {
+  plannerState, saveDialog, setupLib, storySetupLibrary,
+  koboldExe, stream,
   send, templateLibrary,
   FONT_DIR, NO_SOLID, blenderExe, comfyBase, comfyHost, comfyInstalls, comfyLog, coverState, coverWindow, gpuDeps, jobs, need, photo, pictureData, printPDF, renderEbookCover, solidTitle,
   get novel() { return novel; },
@@ -2095,6 +1497,8 @@ const ctx = {
 };
 Object.assign(api, require('./ipc/pictures.cjs')(ctx));
 Object.assign(api, require('./ipc/studio.cjs')(ctx));
+Object.assign(api, require('./ipc/voice.cjs')(ctx));
+Object.assign(api, require('./ipc/world.cjs')(ctx));
 
 // E2E tests can slow down one call to reproduce races between the window's requests (test/e2e/reload.e2e.mjs).
 if (process.env.INKWRIGHT_E2E) Object.assign(/** @type {any} */ (globalThis).inkwrightTest, { api, updateReady: () => setUpdate({ state: 'ready', version: '9.9.9' }) });
