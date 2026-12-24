@@ -2757,9 +2757,10 @@ app.whenReady().then(() => {
   protocol.handle(appPage.SCHEME, req => appPage.respond(req, { dist: path.join(__dirname, '..', 'dist'), novelRoot: novel?.root || '' }));
   // A fresh profile gets the setup wizard, not a "What's new" note (HANDOFF 16.3).
   if (!settings.get().onboarded && !settings.get().seenVersion) settings.set({ seenVersion: app.getVersion() });
-  // The reader-comments browser may not use the camera, microphone, notifications, etc.
-  const { session } = require('electron');
-  session.fromPartition('persist:feedback').setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
+  // No camera, microphone, location or devices: not for the window, nor for the reader-comments browser
+  const { session } = require('electron'), { limitPermissions, WINDOW_MAY } = require('./core/windowGuard.cjs');
+  limitPermissions(session.defaultSession, WINDOW_MAY);
+  limitPermissions(session.fromPartition('persist:feedback'), []);
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'File', submenu: [{ role: 'quit', label: 'Exit' }] },
     { label: 'Edit', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },

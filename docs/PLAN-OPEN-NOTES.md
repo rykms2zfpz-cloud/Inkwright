@@ -274,7 +274,7 @@ each idea was checked against the code first. Order: value for a serial author a
 - [ ] T11. Release plan: suggested times (at most two a day, varied), and the buffer in the status bar.
 - [ ] T12. A note that Royal Road runs a detector, and that AI-edited text can be flagged.
 - [ ] T13. Play a scene: two to four characters talk, the author steers, and the result is a list of beats, never prose.
-- [ ] T14. The app window refuses camera, microphone, location and the like by default (today only the browser part does).
+- [x] T14. The app window refuses camera, microphone, location and the like by default (added to ADR 066).
 - [ ] T15. Cards on the boards can be locked, so that moving the board never moves a card.
 
 **Not doing:** TipTap's paid change tracking, posting for the author, anything that hides AI text from detectors, badges and streaks, a second database for search (ADR 146 keeps one small file of numbers instead).

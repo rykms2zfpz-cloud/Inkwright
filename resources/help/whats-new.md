@@ -2,6 +2,7 @@
 
 ## 1.20.0
 - **Names sound right** (🔊 above the page › Say names right…): write an invented name the way it should sound, listen to it, and keep it. The voice then says it that way every time, in this novel. Your text stays as it is.
+- **Safer:** Inkwright's window can no longer use the microphone, camera or your location. Inkwright never did, but nothing stopped it.
 
 ## 1.19.0
 - **Find by meaning** (Ctrl+K): you remember what happened, but not the words? Type “somebody breaks a promise”, choose “Find passages about …”, and a small model on your PC lists the nearest passages. It asks before it downloads anything, and nothing leaves your PC.

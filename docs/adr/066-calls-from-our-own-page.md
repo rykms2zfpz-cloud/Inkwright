@@ -18,6 +18,9 @@ and several calls took any path on the PC (open, rename or bin a folder, read a 
 5. **Settings** that name a program or a folder must be picked too; the recent list, the overnight novel and the window
    position are written by the main process only.
 
+6. **Permissions of the browser engine** (added 2026-12-24): Electron gives a page the microphone, camera, location and so on unless it is told not to.
+   The window may only write to the clipboard (`WINDOW_MAY`), and the browser for reader comments gets nothing.
+
 A refused call has the code `CALL_REFUSED` and a plain sentence. Paths are not logged.
 
 ## Consequences
