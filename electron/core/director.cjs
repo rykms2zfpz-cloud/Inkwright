@@ -176,12 +176,13 @@ function cardText(s, i, n) {
  * crash or a restart; HANDOFF Part 4 item 15).
  * @param {any} novel
  * `only` (redoBeat): the checkpoint's next beat is written and returned alone; `rest` is what follows it in its scene.
- * @param {{ note?: string, pending?: any[], only?: { rest: string } | null }} opts
+ * `head`: how the part begins already, and `peek`: only look which words could come next (ADR 143).
+ * @param {{ note?: string, pending?: any[], only?: { rest: string, head?: string, peek?: boolean } | null }} opts
  * @param {{ direct: (o: any) => Promise<any>, write: (req: any) => Promise<string>, helper?: (t: string) => Promise<any>, model: string,
  *   template?: string, signal?: AbortSignal, onStage?: (msg: string) => void, onContext?: (c: any) => void, checkpoint?: { load: () => any, save: (s: any) => void },
  *   references?: { forScene: (s: { text: string, names: string[], adult: boolean }) => { title: string, author: string, text: string, tokens: number, why: string }[] } | null,
  *   fade?: boolean, craft?: (o: { text: string, names: string[] }) => string,
- *   window?: number, voice?: string, phase?: (role: 'writer' | 'helper' | 'director', o?: { voice?: boolean }) => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
+ *   peek?: (req: any) => Promise<{ word: string, share: number }[]>, window?: number, voice?: string, phase?: (role: 'writer' | 'helper' | 'director', o?: { voice?: boolean }) => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
  */
 async function draftChapter(novel, { note = '', pending = [], only = null } = {}, deps) {
   const { direct, write, helper, model, signal, onStage } = deps;
@@ -331,9 +332,12 @@ async function draftChapter(novel, { note = '', pending = [], only = null } = {}
       onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1} of ${sceneBeats[i].length}`);
       // Context Inspector (ADR 014): every block of this call, its tokens and why it is there
       deps.onContext?.({ call: `Scene ${i + 1}, beat ${j + 1}`, model, tokens: built.tokens, generate, numCtx: NUM_CTX, sections: built.sections, dropped: built.dropped, codex: picked.map(({ text: _t, ...r }) => r), references: refs.map(({ text: _t, ...r }) => r) });
-      let out = String(await write({ prompt: built.prompt, tokens: built.tokens, raw: true, private: isPrivate, signal, bans: learned, names,
-        options: { num_ctx: NUM_CTX, num_predict: generate, ...SAMPLER, stop: STOP } }) || '');
-      if (out.trim()) out = built.lead + out.replace(/^\s+/, built.lead ? '' : out.match(/^\s+/)?.[0] || '');
+      const head = only?.head || '', prompt = built.prompt + (head.startsWith(built.lead) ? head.slice(built.lead.length) : head);
+      if (only?.peek) return /** @type {any} */ (await deps.peek?.({ prompt, private: isPrivate, signal, options: { num_ctx: NUM_CTX } }));
+      let out = String(await write({ prompt, tokens: built.tokens, raw: true, private: isPrivate, signal, bans: learned, names,
+        options: { num_ctx: NUM_CTX, num_predict: Math.max(300, generate - pb.estTokens(head)), ...SAMPLER, stop: STOP } }) || '');
+      if (head) { if (!out.trim()) throw appError('DRAFT_EMPTY', 'The writer had nothing to add after that word. The version you had is still there.'); out = head + out; }
+      else if (out.trim()) out = built.lead + out.replace(/^\s+/, built.lead ? '' : out.match(/^\s+/)?.[0] || '');
       await gate('after', out, true);   // a blocked beat throws here: its text is never kept
       let faded = false;
       const fadeOut = () => {
@@ -393,18 +397,39 @@ async function draftChapter(novel, { note = '', pending = [], only = null } = {}
 /**
  * Writes one part of a staged draft again (ADR 132): the draft's own plan, the text before the part as the author has
  * it now (without rejected parts), and the same gates as the first time. Changes nothing; staging.addVersion keeps it.
- * @param {any} novel @param {any} draft @param {string} beatId @param {{ pending?: any[] }} opts @param {any} deps as for draftChapter
+ * @param {any} novel @param {any} draft @param {string} beatId @param {{ pending?: any[], from?: { start: number, word: string }, peek?: boolean }} opts
+ *   from: keep the part up to this word and go on after another one (ADR 143) @param {any} deps as for draftChapter
  */
-async function redoBeat(novel, draft, beatId, { pending = [] } = {}, deps) {
+async function redoBeat(novel, draft, beatId, { pending = [], from, peek = false } = {}, deps) {
   const i = draft.scenes.findIndex((/** @type {any} */ s) => s.beats.some((/** @type {any} */ b) => b.id === beatId));
   if (i < 0) throw appError('BAD_DRAFT', 'That part of the draft could not be found.');
   if (!draft.plan?.scenes?.[i]) throw appError('DRAFT_OLD', 'This draft was made with an older version of Inkwright, which did not keep its scene plan. Its parts can’t be written again; draft the chapter again instead.');
   const text = (/** @type {any[]} */ beats) => beats.filter(b => b.decision !== 'rejected').map(b => b.text).join('');
   const beats = draft.scenes[i].beats, j = beats.findIndex((/** @type {any} */ b) => b.id === beatId);
+  const head = from ? cutAt(beats[j].text, from.start).before + from.word : '';
+  if (from && !peek && !/^[\p{L}\p{N}](?:[\p{L}\p{N}’'-]{0,38}[\p{L}\p{N}])?$/u.test(from.word)) throw appError('BAD_WORD', 'That is not a single word.');
   const { prevText } = context(novel, pending);
   const sceneStart = [prevText, ...draft.scenes.slice(0, i).map((/** @type {any} */ s) => text(s.beats).trim())].filter(Boolean).map(t => `${t}\n\n`).join('');
   const state = { version: 1, plan: draft.plan, cardId: draft.cardId || null, scenes: draft.scenes.slice(0, i), beats: beats.slice(0, j), shown: [], sceneStart, recent: sceneStart + text(beats.slice(0, j)) };
-  return draftChapter(novel, { note: draft.note || '', pending, only: { rest: text(beats.slice(j + 1)) } }, { ...deps, checkpoint: { load: () => state, save: () => {} } });
+  return draftChapter(novel, { note: draft.note || '', pending, only: { rest: text(beats.slice(j + 1)), head, peek } }, { ...deps, checkpoint: { load: () => state, save: () => {} } });
+}
+
+/** The text before a word, and the word that begins there. @param {string} text @param {number} start */
+function cutAt(text, start) {
+  const word = Number.isInteger(start) && start >= 0 && !/[\p{L}\p{N}]/u.test(text[start - 1] || '') ? text.slice(start).match(/^[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/u)?.[0] : '';
+  if (!word) throw appError('BAD_WORD', 'There is no word at that place. The part may have changed; pick the word again.');
+  return { before: text.slice(0, start), word };
+}
+
+/**
+ * Other words the writer considered at a place in a part (ADR 143): the same prompt as when the part is written, then its text up to there.
+ * @param {any} novel @param {any} draft @param {string} beatId @param {number} start @param {any} deps @param {{ pending?: any[] }} [opts]
+ * @returns {Promise<{ word: string, list: { word: string, share: number }[] }>}
+ */
+async function wordsAt(novel, draft, beatId, start, deps, opts = {}) {
+  const b = draft.scenes.flatMap((/** @type {any} */ s) => s.beats).find((/** @type {any} */ x) => x.id === beatId);
+  const { word } = cutAt(String(b?.text || ''), start);
+  return { word, list: await redoBeat(novel, draft, beatId, { ...opts, from: { start, word: '' }, peek: true }, deps) };
 }
 
 /**
@@ -415,15 +440,34 @@ async function redoBeat(novel, draft, beatId, { pending = [] } = {}, deps) {
 function localWriter({ host, model, generate, tags, onToken }) {
   const ollama = require('../ai/providers/ollama.cjs');
   return async (/** @type {{ prompt: string, options: any, private?: boolean, signal?: AbortSignal }} */ req) => {
-    if (req.private) {
-      if (!ollama.isLocalHost(host)) throw appError('MATURE_REMOTE', `This scene is marked explicit, and Ollama is set to ${host}, which is not this PC. Explicit scenes are only written by Ollama on this PC (http://127.0.0.1:11434).`);
-      if (/cloud/i.test(model) || !ollama.isLocalModel(await (tags || ollama.tags)(host), model)) throw appError('MATURE_REMOTE', `This scene is marked explicit, and “${model}” isn't a model downloaded to this PC. Pick a downloaded writer model in Settings › AI.`);
-    }
+    await onlyHere(req, { host, model, tags });
     const r = await (generate || ollama.generate)(host, { model, prompt: req.prompt, options: req.options, signal: req.signal, onToken });
     return r.text;
   };
 }
+/** The words the local writer considers next; an explicit scene is as private here (ADR 143). @param {{ host: string, model: string, tags?: (host: string) => Promise<any[]> }} o */
+const localPeek = ({ host, model, tags }) => async (/** @type {{ prompt: string, options: any, private?: boolean, signal?: AbortSignal }} */ req) => {
+  await onlyHere(req, { host, model, tags });
+  return require('../ai/providers/ollama.cjs').nextWords(host, { model, prompt: req.prompt, options: req.options, signal: req.signal });
+};
+/** Refuses an explicit scene unless the model runs on this PC. @param {{ private?: boolean }} req @param {{ host: string, model: string, tags?: (host: string) => Promise<any[]> }} o */
+async function onlyHere(req, { host, model, tags }) {
+  const ollama = require('../ai/providers/ollama.cjs');
+  if (req.private) {
+    if (!ollama.isLocalHost(host)) throw appError('MATURE_REMOTE', `This scene is marked explicit, and Ollama is set to ${host}, which is not this PC. Explicit scenes are only written by Ollama on this PC (http://127.0.0.1:11434).`);
+    if (/cloud/i.test(model) || !ollama.isLocalModel(await (tags || ollama.tags)(host), model)) throw appError('MATURE_REMOTE', `This scene is marked explicit, and “${model}” isn't a model downloaded to this PC. Pick a downloaded writer model in Settings › AI.`);
+  }
+}
 
+/** Refuses an explicit scene unless KoboldCpp runs on this PC. @param {{ private?: boolean }} req @param {string} host */
+function koboldHere(req, host) {
+  if (req.private && !require('../ai/providers/ollama.cjs').isLocalHost(host)) throw appError('MATURE_REMOTE', `This scene is marked explicit, and KoboldCpp is set to ${host}, which is not this PC. Explicit scenes are only written on this PC (http://127.0.0.1:5001).`);
+}
+/** The words KoboldCpp considers next (ADR 143). @param {{ host: string }} o */
+const koboldPeek = ({ host }) => async (/** @type {{ prompt: string, options: any, private?: boolean, signal?: AbortSignal }} */ req) => {
+  koboldHere(req, host);
+  return require('../ai/providers/koboldcpp.cjs').nextWords(host, { prompt: req.prompt, options: req.options, signal: req.signal });
+};
 /**
  * The KoboldCpp writer (optional backend): DRY, XTC and the slop-phrase ban while it writes. Explicit beats only go
  * to a KoboldCpp on this PC (it runs a GGUF file from this PC's disk, so the model is local by construction).
@@ -434,7 +478,7 @@ function localWriter({ host, model, generate, tags, onToken }) {
 function koboldWriter({ host, sampler = 'auto', generate, onToken }) {
   const kobold = require('../ai/providers/koboldcpp.cjs');
   return async (/** @type {{ prompt: string, options: any, private?: boolean, signal?: AbortSignal, bans?: string[], names?: string[] }} */ req) => {
-    if (req.private && !require('../ai/providers/ollama.cjs').isLocalHost(host)) throw appError('MATURE_REMOTE', `This scene is marked explicit, and KoboldCpp is set to ${host}, which is not this PC. Explicit scenes are only written on this PC (http://127.0.0.1:5001).`);
+    koboldHere(req, host);
     const options = { ...req.options, extra_bans: req.bans || [], names: req.names || [], sampler };
     return (await (generate || kobold.generate)(host, { prompt: req.prompt, options, signal: req.signal, onToken })).text;
   };
@@ -528,6 +572,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
         throw last;
       } : directLLM,
       write: koboldWriter({ host: s.koboldHost || 'http://127.0.0.1:5001', sampler: s.koboldSampler, generate, onToken }),
+      peek: koboldPeek({ host: s.koboldHost || 'http://127.0.0.1:5001' }),
       helper: minorGate.localHelper({ host, model: helperModel, chat, signal }),
     };
   }
@@ -538,6 +583,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
     phase: require('../ai/residency.cjs').phases(host, models, { ensure, onStage, onSwap }),
     direct: directLLM,
     write: localWriter({ host, model: models.writer, generate, tags, onToken }),
+    peek: localPeek({ host, model: models.writer, tags }),
     helper: minorGate.localHelper({ host, model: models.helper, chat, signal }),
   };
 }
@@ -549,4 +595,4 @@ function factsFor(novel, text) {
   return [...known, c.rules.match(/Rules of this world[\s\S]*$/)?.[0] || ''].filter(Boolean).join('\n\n');
 }
 
-module.exports = { factsFor, lengthOf, draftChapter, redoBeat, localWriter, koboldWriter, realDeps, directorOf, localDirectorSettings, chatPrompt, context, CARD_SCHEMA, SAMPLER };
+module.exports = { factsFor, lengthOf, draftChapter, redoBeat, wordsAt, localWriter, localPeek, koboldPeek, koboldWriter, realDeps, directorOf, localDirectorSettings, chatPrompt, context, CARD_SCHEMA, SAMPLER };

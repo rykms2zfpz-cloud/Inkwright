@@ -536,6 +536,7 @@ webview { display: inline-flex; }
 .draft-beat button.danger.on { background: var(--bad); border-color: var(--bad); color: #fff; }
 .draft-beat.rejected .draft-text { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--bad) 50%, transparent); }
 .draft-text { font-family: var(--editor-font, Georgia), serif; font-size: 17px; line-height: 1.6; max-width: 75ch; }
+.draft-text mark { background: color-mix(in srgb, var(--accent) 26%, transparent); color: inherit; border-radius: 3px; } .draft-words { gap: 6px; padding: 6px 8px; margin: 4px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); }
 .draft-text p { margin: 0 0 .6em; }
 .writer-examples { margin: 4px 0 12px; }
 .writer-examples article { border-top: 1px solid var(--line, #ddd); margin-top: 8px; padding-top: 8px; }
