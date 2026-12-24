@@ -8,6 +8,9 @@ Everything Inkwright knows about your story on one map, like the graph view in O
   and the Roadmap's links (involves, takes place at, plants, pays off …).
 - **Bigger points** have more connections.
 
+## An example
+Mara is a large point, because she is in nearly every chapter. A thin line leads from the old bell to chapter 3 only: it was named once and never again. That is a loose end you see at a glance.
+
 Click a point to see it on the right: its picture, its facts, and every connection (click one to jump there). Drag
 the background to move, drag a point to pull it, scroll to zoom. The buttons at the top show or hide each kind, and
 **Find a name** lights up matches (Enter jumps to the first). The list on the right works with the keyboard too.

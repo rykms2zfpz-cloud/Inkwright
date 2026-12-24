@@ -1,5 +1,6 @@
 // Revise (ADR 117): the book with one question at a time. Pick a question, go from chapter to chapter, tick them off.
 import { useEffect, useState } from 'react';
+import EmptyPage from '../components/EmptyPage.jsx';
 import { call } from '../api.js';
 import { askFor } from '../jump.js';
 
@@ -51,7 +52,7 @@ export default function Revise({ ctx }) {
       <section className="revise-page">
         <h2>{pass.question}</h2>
         <p className="muted">{pass.tip}</p>
-        {!chapters.length ? <p>There are no chapters yet. Write one first; then come back here.</p> : <>
+        {!chapters.length ? <EmptyPage start="Go to Write" onStart={() => ctx.setView('write')} onExample={() => ctx.openHelp('revise')}>Here you go through your finished chapters with one question at a time. There are no chapters yet.</EmptyPage> : <>
           <div className="revise-chapters" role="group" aria-label="Chapters">
             {chapters.map((/** @type {any} */ c) => <button key={c.path} className={`${c.state}${c.path === path ? ' on' : ''}`} aria-pressed={c.path === path} title={`${c.name}${c.state === 'changed' ? ' (changed since you ticked it)' : ''}`}
               aria-label={`Chapter ${c.number}, ${c.name}: ${c.state === 'done' ? 'done' : c.state === 'changed' ? 'changed since it was ticked' : 'open'}`} onClick={() => setRel(c.path)}>{c.number}{c.state === 'done' ? ' ✓' : ''}</button>)}

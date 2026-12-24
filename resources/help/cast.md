@@ -2,6 +2,9 @@
 
 Every character as a **sheet**: race, body, look, stats, traits and relations, in one place. Open it with **Cast** in the sidebar.
 
+## An example
+*Mara Venn*, 34, human, lighthouse keeper. Look: grey coat, short dark hair, a burn on the left hand. Traits: stubborn, afraid of deep water. Relations: owes Teo her life. With this sheet, a chapter that calls her eyes blue in one place and brown in another is pointed out, and her portrait shows the coat and the burn.
+
 ## Make a character
 Press **New character**, type the name and press Enter. Fill in the tabs, then **Save**. Nothing is written until you save; a sheet you changed shows **not saved**.
 

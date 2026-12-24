@@ -8,6 +8,9 @@ Your story as a map: chapters, events and how they connect.
 - **Plot lines** shows every setup as a row, with the chapters across. See below.
 - **Continuity** on the right lists contradictions found in the accepted roadmap.
 
+## An example
+Chapter 2 has the event “Mara hides the smuggler”. A line leads from it to “The harbour master searches the lamp room” in chapter 5: the first **causes** the second. The setup “Who paid for the boat?” starts in chapter 2 and has no end yet. After a while, Continuity reminds you that nobody has answered it.
+
 ## Plot lines
 Where does each thread run, and where did you forget it?
 

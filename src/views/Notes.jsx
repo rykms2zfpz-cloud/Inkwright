@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import EmptyPage from '../components/EmptyPage.jsx';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { call, streamCall } from '../api.js';
 
@@ -56,10 +57,11 @@ export default function Notes({ ctx }) {
         <header className="row"><h1>Notes desk</h1><span className="grow" /><button className="link" onClick={() => confirm('Clear the desk (conversation and cards)?') && call('notes.clear').then(setD)}>Clear</button></header>
         <p className="muted">Notes that aren’t about one passage: “the middle of arc 2 drags”, “humans should level from the essence of what they kill”. {settings.backend === 'ollama' ? 'The model' : 'Claude'} answers like a chat and proposes concrete changes to your documents, lessons or chapters, as cards you apply or skip.</p>
         <div className="msgs" ref={box}>
+          {!d.turns.length && !busy && <EmptyPage onExample={() => ctx.openHelp('notes')}>Write below what bothers you about the book as a whole. You get an answer, and changes you can apply or skip.</EmptyPage>}
           {d.turns.map((t, i) => <div key={i} className={`msg ${t.fromAuthor ? 'me' : 'ai'}`}>{t.text}</div>)}
           {busy && <div className="msg ai"><span className="spinner" /> Reading your novel…</div>}
         </div>
-        <textarea rows={4} value={text} onChange={e => setText(e.target.value)} placeholder={'1. …\n2. …'} onKeyDown={e => { if (e.key === 'Enter' && e.ctrlKey) send(); }} />
+        <textarea rows={4} value={text} onChange={e => setText(e.target.value)} aria-label="Your notes" placeholder={'For example:\n1. The middle of the second arc drags.\n2. Teo should be angrier after the storm.'} onKeyDown={e => { if (e.key === 'Enter' && e.ctrlKey) send(); }} />
         <div className="row">{busy ? <button onClick={busy}>Stop</button> : <button className="primary" disabled={!text.trim()} onClick={send}>Send notes (Ctrl+Enter)</button>}</div>
       </section>
       <aside className="cards" data-region="inspector">

@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import EmptyPage from '../components/EmptyPage.jsx';
 import { forceSimulation, forceLink, forceManyBody, forceCenter, forceCollide, forceX, forceY } from 'd3-force';
 import { call } from '../api.js';
 import { settle } from '../graphLayout.js';
@@ -181,7 +182,7 @@ export default function Graph({ ctx }) {
         ))}
       </div>
       <div className="graph-body" data-tour="story-graph">
-        {!data.nodes.length ? <div className="graph-empty"><p>No story to draw yet.</p><p className="muted">Write chapters, add people to the Story Bible, or map a chapter in Roadmap: each becomes a point here, linked to where it appears.</p></div>
+        {!data.nodes.some(n => n.kind !== 'chapter') ? <div className="graph-empty"><EmptyPage start="Add people in Cast" onStart={() => ctx.setView('cast')} onExample={() => ctx.openHelp('graph')}>The Story graph draws your people, places and events as points, with a line to every chapter they are in. It fills by itself as your story grows.</EmptyPage></div>
           : <svg ref={svg} className="graph-canvas" role="img" aria-label={`Story graph with ${g.nodes.length} entries. Use the list on the right to move through it with the keyboard.`}
             onWheel={onWheel} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up}>
             <g transform={`translate(${size.w / 2 + view.x} ${size.h / 2 + view.y}) scale(${view.k})`}>
@@ -203,7 +204,7 @@ export default function Graph({ ctx }) {
             <h3>Obsidian notes</h3>
             <p className="small muted">Saves this graph as linked Markdown notes in the <b>Story Notes</b> folder of your novel. Open the novel folder as a vault in Obsidian and its graph view shows your story. Your own text below a note’s end line is kept.</p>
             <div className="row wrap">
-              <button className="primary" onClick={() => save()}>Save as Obsidian notes</button>
+              <button onClick={() => save()}>Save as Obsidian notes</button>
               <button onClick={() => call('graph.obsidian').then(ok => { if (!ok) notify('Obsidian did not open. Install it from obsidian.md, then open the novel folder as a vault.'); })}>Open in Obsidian</button>
               <button className="link" onClick={() => call('graph.reveal')}>Show folder</button>
             </div>

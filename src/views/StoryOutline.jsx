@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import EmptyPage from '../components/EmptyPage.jsx';
 import Icon from '../components/Icon.jsx';
 import { call } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
@@ -79,7 +80,7 @@ export default function StoryOutline({ ctx }) {
   );
 
   // one main button: the next step from big to small
-  const next1 = !o?.story ? 'story' : !o.arcs?.length ? 'arcs' : !o.chapters?.some(c => !c.written) ? 'chapters' : 'scenes';
+  const next1 = !st?.hasPlan ? '' : !o?.story ? 'story' : !o.arcs?.length ? 'arcs' : !o.chapters?.some(c => !c.written) ? 'chapters' : 'scenes';
   const step = (/** @type {string} */ id) => (id === next1 ? 'primary small' : 'small');
 
   return (
@@ -101,7 +102,7 @@ export default function StoryOutline({ ctx }) {
         <label className="grow">Your wishes (optional)<input value={note} onChange={e => setNote(e.target.value)} placeholder="e.g. a slow-burn romance, the twist at chapter 40, end on a cliffhanger for book 2" aria-label="Wishes for the outline" /></label>
         {running && <button onClick={() => call('job.cancel')}>Stop</button>}
       </div>
-      {!st?.hasPlan && st && <p className="warn small">Plan the novel first (Plan tab), so the outline has something to grow from.</p>}
+      {!st?.hasPlan && st && <EmptyPage start="Open Plan" onStart={() => ctx.setView('plan')} onExample={() => ctx.openHelp('outline')}>The outline grows from your plan, so plan the novel first. Or write the whole story yourself below.</EmptyPage>}
       {running && <p className="muted small"><span className="spinner" /> {job.stage}</p>}
       {o && Number(total) > 0 && (() => {
         const end = Math.max(o.arcs?.at(-1)?.to || 0, o.chapters?.at(-1)?.number || 0, o.total || 0);

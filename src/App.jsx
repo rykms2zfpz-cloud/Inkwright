@@ -231,7 +231,9 @@ export default function App() {
   const ultrawide = !!settings && isUltrawide(settings.ultrawide, size.w, size.h);
   const title = windowTitle(novel);
   useEffect(() => { document.title = title; call('window.title', title).catch(() => {}); }, [title]);
-  const ctx = { ultrawide, settings, saveSettings, ai, refreshAI, novel, refreshNovel, job, bgJob, notify, setView, openFile, setOpenFile, setSaveState };
+  // Help (HANDOFF 16.3): F1 opens the page of the current view.
+  const openHelp = (/** @type {string} */ page = HELP_FOR[view] || 'index') => { setHelpPage(page); setView('help'); };
+  const ctx = { ultrawide, settings, saveSettings, ai, refreshAI, novel, refreshNovel, job, bgJob, notify, setView, openHelp, openFile, setOpenFile, setSaveState };
 
   if (!settings) return <div className="splash">Inkwright</div>;
 
@@ -244,8 +246,6 @@ export default function App() {
     if (tour) saveSettings({ tour: { ...(settings.tour || {}), [tour.id]: done ? 'done' : tour.step } });
     setTour(null);
   }
-  // Help (HANDOFF 16.3): F1 opens the page of the current view.
-  function openHelp(/** @type {string} */ page = HELP_FOR[view] || 'index') { setHelpPage(page); setView('help'); }
 
   function paletteItems() {
     const zoom = settings.uiScale || 1;
