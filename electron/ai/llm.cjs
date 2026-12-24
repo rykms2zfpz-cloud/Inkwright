@@ -7,6 +7,7 @@ const ollama = require('./providers/ollama.cjs');
 const replay = require('./providers/replay.cjs');
 const guard = require('./guard.cjs');
 const residency = require('./residency.cjs');
+const { fitWindow } = require('./fitWindow.cjs');
 const settings = require('../core/settings.cjs');
 const { appError } = require('../storage/atomic.cjs');
 
@@ -48,13 +49,14 @@ async function assertPrivate(host, model) {
  *        session?: {id, resume} (Claude only), cwd?, readTools?,
  *        via?: 'claude'|'local' (this call goes there whatever the backend setting; the director choice, ADR 037),
  *        model?: the Ollama model for a local call (default: the writer model),
+ *        think?: false stops a thinking model from spending the answer's tokens on thoughts first,
  *        onLimit?: waits at Claude's usage limit; when it resolves, the call is made again (ADR 065)}
- * Returns {value, session}: value is text, or the parsed object when a schema is given.
+ * Returns {value, session, cut?}: value is text, or the parsed object when a schema is given; cut: tokens left out because the model's window is too small (ADR 129).
  * @typedef {{ guard: { purpose: string, sceneIds?: string[] }, system?: string, prompt: string, history?: { role: string, content: string }[],
  *   schema?: any, kind?: string, temperature?: number, maxTokens?: number, onToken?: (t: string) => void, onStage?: (m: string) => void,
- *   signal?: AbortSignal, session?: { id?: string, resume?: boolean }, cwd?: string, readTools?: boolean, via?: 'claude' | 'local', model?: string,
+ *   signal?: AbortSignal, session?: { id?: string, resume?: boolean }, cwd?: string, readTools?: boolean, via?: 'claude' | 'local', model?: string, think?: boolean,
  *   onLimit?: (e: any) => Promise<unknown> }} CompleteOpts
- * @param {CompleteOpts} opts @returns {Promise<{ value: any, session?: any }>}
+ * @param {CompleteOpts} opts @returns {Promise<{ value: any, session?: any, cut?: number }>}
  */
 async function complete(opts) {
   if (!opts.guard?.purpose) throw appError('CLAUDE_BLOCKED', 'Internal error: an AI call without a declared purpose was stopped (claudeGuard).');
@@ -72,8 +74,10 @@ async function complete(opts) {
   if (fw.active && ((opts.guard.sceneIds || []).some(p => fw.paths.has(p)) || fw.match(text) != null)) await assertPrivate(s.ollamaHost, model);
   await residency.ensureOnly(s.ollamaHost, model, opts.onStage ? { onStage: opts.onStage } : {});
   const messages = [{ role: 'system', content: opts.system || '' }, ...(opts.history || []), { role: 'user', content: opts.prompt }];
+  const window = Number(s.numCtx) || 16384;
+  /** @type {Record<string, number>} */
   const options = {
-    num_ctx: Number(s.numCtx) || 16384,
+    num_ctx: window,
     temperature: opts.temperature ?? Number(s.temperature),
     min_p: Number(s.minP), top_p: 1, top_k: 0,
     repeat_penalty: Number(s.repeatPenalty), repeat_last_n: 512,
@@ -82,9 +86,16 @@ async function complete(opts) {
   /** @type {unknown} */
   let last;
   for (let attempt = 0; attempt < (opts.schema ? 2 : 1); attempt++) {
-    const out = await ollama.chat(s.ollamaHost, { model, messages, options, format: opts.schema, ...(opts.onToken ? { onToken: opts.onToken } : {}), signal: opts.signal });
-    if (!opts.schema) return { value: out };
-    try { return { value: parseJSON(out) }; } catch (e) { last = e; }
+    const fit = fitWindow(messages, window, options.num_predict);
+    if (fit.cut) opts.onStage?.(`About ${Math.round(fit.cut * 0.75).toLocaleString('en')} words were too long for ${model} and were left out. A larger Context size in Settings › AI helps.`);
+    let end = '';
+    const out = await ollama.chat(s.ollamaHost, { model, messages: fit.messages, options, format: opts.schema, ...(opts.onToken ? { onToken: opts.onToken } : {}), ...(opts.think === undefined ? {} : { think: opts.think }),
+      onEnd: e => { end = e.doneReason || ''; }, signal: opts.signal });
+    const extra = fit.cut ? { cut: fit.cut } : {};
+    if (!opts.schema) return { value: out, ...extra };
+    try { return { value: parseJSON(out), ...extra }; } catch (e) { last = e; }
+    // unfinished because it ran out of room: the same call would end the same way
+    if (end === 'length' && options.num_predict) options.num_predict = Math.min(options.num_predict * 2, Math.floor(window / 2));
   }
   throw last;
 }

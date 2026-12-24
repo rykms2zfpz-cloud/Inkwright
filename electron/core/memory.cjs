@@ -201,8 +201,9 @@ function localSummarizer({ host, model, chat = require('../ai/providers/ollama.c
       ? `You summarize one arc of a novel from its chapter summaries, for the author's continuity notes. In at most ${words} words of plain prose, say what happened, in order: the main events, how the characters and their relationships changed, what was revealed, and which threads are still open at the end of the arc.`
       : `You summarize a whole novel so far from its arc summaries and the chapters of the current arc, for the author's continuity notes. In at most ${words} words of plain prose, say what has happened, in order, where every main character stands now, and which threads and mysteries are still open.`;
     const rules = ' Use only what the summaries say: no new names, places, dates, objects or events, and no guesses about what things mean. Shorter is fine when little happened. No sexual detail: say only that something intimate happened. No headings or lists. Output only the summary.';
-    const out = await chat(host, { model, messages: [{ role: 'system', content: system + rules }, { role: 'user', content: text }],
-      options: { temperature: 0.2, num_ctx: 16384, num_predict: Math.round(words * 1.8) + 50 }, think: false, ...(signal ? { signal } : {}) });
+    const answer = Math.round(words * 1.8) + 50;
+    const out = await chat(host, { model, messages: require('../ai/fitWindow.cjs').fitWindow([{ role: 'system', content: system + rules }, { role: 'user', content: text }], 16384, answer).messages,
+      options: { temperature: 0.2, num_ctx: 16384, num_predict: answer }, think: false, ...(signal ? { signal } : {}) });
     return String(out || '').trim();
   };
 }

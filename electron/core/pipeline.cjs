@@ -372,7 +372,7 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
   const brief = chapterBrief(info, words, extra, prevTail);
   const rules = writerRules(novel);
   const backend = llm.backend();
-  const numCtx = backend === 'claude' ? 180000 : Number(s.numCtx || 32768);
+  const numCtx = backend === 'claude' ? 180000 : Number(s.numCtx) || 16384;
   const budget = numCtx - estTokens(rules) - estTokens(brief) - Math.round(target * 1.45) - 3000;
   const focus = [compressLog(chapterLog(novel), 3), extra, info.prev?.openThreads || '', info.card?.synopsis || ''].join(' ');
   const ref = packReference(referenceBlocks(novel, info, focus), Math.max(budget, 2000));
