@@ -28,10 +28,11 @@ function Feedback() {
   );
 }
 
-const pct = x => `${Math.round(x * 100)}%`;
+const pct = x => (x > 0 && x < 0.01 ? 'under 1%' : x > 0.99 && x < 1 ? 'over 99%' : `${Math.round(x * 100)}%`);
+const chapterName = path => path.split('/').pop().replace(/\.md$/, '');
 
 // Who wrote what (provenance, M4): the AI share per chapter and for the book, with the platform hints.
-function AiDisclosure() {
+function AiDisclosure({ notify }) {
   const [s, setS] = useState(null);
   useEffect(() => { call('provenance.summary').then(setS).catch(() => setS({ chapters: [], book: { aiShare: 0, assisted: 0 }, hints: [] })); }, []);
   if (!s) return <p className="muted">Loading…</p>;
@@ -42,12 +43,13 @@ function AiDisclosure() {
         <div className="stat"><b>{pct(s.book.aiShare)}</b><span>of the book’s text came from AI</span></div>
         <div className="stat"><b>{pct(s.book.assisted)}</b><span>is your text edited by AI</span></div>
       </div>
-      {s.hints.map((h, i) => <p key={i} className={h.level === 'warn' ? 'warn' : ''}><b>{h.platform}:</b> {h.text}</p>)}
+      {s.hints.map((h, i) => <div key={i}><p className={h.level === 'warn' ? 'warn' : ''}><b>{h.platform}:</b> {h.text}</p>
+        {h.note && <p className="small">Chapters with AI text: {h.chapters.map(chapterName).join(', ')}. <button className="small" onClick={() => navigator.clipboard.writeText(h.note).then(() => notify('Note copied. Paste it into the author’s note of each chapter.'))}>Copy the note</button></p>}</div>)}
       <table className="chapters-table"><thead><tr><th>Chapter</th><th>From AI</th><th>AI-edited</th><th>Models</th></tr></thead><tbody>
-        {s.chapters.map(c => <tr key={c.path}><td>{c.path.split('/').pop().replace(/\.md$/, '')}{c.uncertain && <span className="muted small" title="Changed outside Inkwright or written before Inkwright tracked it; the share is an estimate from History."> · estimate</span>}</td>
+        {s.chapters.map(c => <tr key={c.path}><td>{chapterName(c.path)}{c.uncertain && <span className="muted small" title="Changed outside Inkwright or written before Inkwright tracked it; the share is an estimate from History."> · estimate</span>}</td>
           <td>{pct(c.aiShare)}</td><td>{pct(c.assisted)}</td><td className="small">{c.models.join(', ')}</td></tr>)}
       </tbody></table>
-      <p className="muted small">Counted per character: text the AI wrote (even after you edited it) counts as “from AI”, as KDP defines AI-generated; AI edits of your own words count as AI-edited (AI-assisted). Inkwright never posts anything for you.</p>
+      <p className="muted small">Counted per character: text the AI wrote (even after you edited it) counts as “from AI”, as KDP defines AI-generated; AI edits of your own words count as AI-edited (AI-assisted). Text you changed with another AI tool, such as Grammarly’s AI, is not in these numbers. This is information, not a ruling. Inkwright never posts anything for you.</p>
     </section>
   );
 }
@@ -79,7 +81,7 @@ export default function Publish({ ctx }) {
       <header className="page-head"><h1>Publish</h1>
         <div className="seg">{[['schedule', 'Schedule & copy'], ['release', 'Patreon & buffer'], ['kindle', 'Kindle exclusivity'], ['ai', 'AI disclosure & rules'], ['feedback', 'Reader feedback']].map(([t, l]) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>)}</div>
       </header>
-      {tab === 'feedback' ? <Feedback /> : tab === 'ai' ? <><AiDisclosure /><Compliance /></> : tab === 'release' ? <ReleasePlan notify={notify} /> : tab === 'kindle' ? <StubPlanner notify={notify} /> : <>
+      {tab === 'feedback' ? <Feedback /> : tab === 'ai' ? <><AiDisclosure notify={notify} /><Compliance /></> : tab === 'release' ? <ReleasePlan notify={notify} /> : tab === 'kindle' ? <StubPlanner notify={notify} /> : <>
         <div className="stat-row">
           <div className="stat"><b>{p.buffer}</b><span>chapters in the buffer</span></div>
           <div className="stat"><b>{p.bufferWeeks}</b><span>weeks of buffer at {p.perWeek}/week{p.lastDate ? <><br />Lasts until {new Date(p.lastDate + 'T12:00').toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}</> : ''}</span></div>

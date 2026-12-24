@@ -18,7 +18,7 @@ an open task. `[ASK]` = stop until the author answers. File and line hints are f
 
 1. One step = one branch = one PR, under about 400 changed lines. Split a step if it grows.
 2. Read the named ADR and code before editing. If the item is already done, tick it, say so, and move on.
-3. Bugs start with a failing test. New features need an ADR (next free number: **124**; 051–053 are reserved),
+3. Bugs start with a failing test. New features need an ADR (next free number: **132**; 051–053 are reserved),
    a help page, a tour step and a What's new entry (HANDOFF Part 16.4).
 4. `npm run check` green before every push; full `npm run e2e` if UI or tours changed. Merge only with all three CI checks green.
 5. **Never** touch `C:\Users\timlu\Documents\Novels` or the "TBD" novel. Use temp profiles and copies of the sample novel.
@@ -235,6 +235,35 @@ covers with a calm place for the title and a contrast check. None of the tools f
 - [x] C6. **Revision passes**: go through the book with one question at a time (openings, dialogue, repeated words, dangling threads) and tick chapters off.
 - [ ] C7. Translations: say so in the AI disclosure when Inkwright ever makes one. Nothing to do today.
 
+## To do from the second comparison (author's report, 24 Dec 2026)
+
+The report compares Inkwright with NovelAI, Aeon Timeline, Path of Building, Arcweave, World Anvil, Vellum and others. It was written from a feature list, so
+each idea was checked against the code first. Order: value for a serial author against effort. One PR each.
+
+**Already here:** who wrote what (ADR 008), status boxes per platform and in books (ADR 042), window hardening and fuses (ADR 066, 067), buffer and Patreon tiers
+(ADR 021), checks that learn and "never flag this again", signing prepared (ADR 034; SignPath is the author's to do), stat history (ADR 114).
+
+- [x] S1. AI disclosure: small shares are no longer rounded to "none"; Royal Road's exception with a note to copy; rules of December 2026 (ADR 131).
+- [ ] S2. **Another version of a part** in the draft review: write it again without losing the first, switch between versions, and decide with the keyboard
+  (next, previous, accept, reject). Today a part can only be accepted or rejected. Every new version goes through the same gates as the first (ADR 005).
+- [ ] S3. **Find text in the whole novel.** Ctrl+K finds only names of pages and chapters. First exact words (SQLite FTS5 is already used for the reference library).
+  Search by meaning later: `[ASK]`, it needs a small extra model.
+- [ ] S4. Style checks: names and skills from the codex don't count as repeated words; a list of everything set to "never flag again", with undo.
+- [ ] S5. Skill tree: show on hover what a skill would change (stats, what it opens, too early or not), and compare a character at two chapters or two characters.
+- [ ] S6. Go through the book chapter by chapter with the numbers before and after each one, and try a "what if" that is never saved. Builds on ADR 114.
+- [ ] S7. Two orders: the order of telling and the order in which it happens, for flashbacks and side stories.
+- [ ] S8. A chapter slider on the region map (path, places so far), and an offline map "up to chapter N" for readers. Builds on ADR 084 and 086.
+- [ ] S9. Read aloud with the current sentence marked. First with the voices Windows already has; Kokoro as a better voice later: `[ASK]`, a download.
+- [ ] S10. Preview of a chapter as phone, e-reader and printed page.
+- [ ] S11. Release plan: a ready notice for patrons, and a hint above two chapters a day.
+- [ ] S12. Story graph: fold chapters into arcs, draw only what is on screen.
+- [ ] S13. Other words the writer considered, on hover in a draft. Checked 24 Dec: Ollama 0.40.25 returns them, also for raw prompts. KoboldCpp not checked. After S2.
+- [ ] S14. Talk to a character as they are in chapter N. Answers never enter the book by themselves.
+- [ ] S15. Ctrl+K with actions on a thing ("Kael at chapter 300").
+
+**Not doing:** TipTap's paid change tracking, posting for the author, anything that hides AI text from detectors, badges and streaks, a second database for search.
+**The report was wrong or out of date on:** React Flow (we use 13, not 12) and what the draft review and the disclosure page already do.
+
 ## Separate session: Margin (Mac app, its own repo)
 
 PR #1 is merged; `main` is still 0.7.0. Work in this order; details in `docs/MARGIN-FOLLOWUPS.md`.
@@ -256,7 +285,7 @@ PR #1 is merged; `main` is still 0.7.0. Work in this order; details in `docs/MAR
 - [ ] Press **Forget the deleted chapters…** in your own novel, and work out story, arcs and chapters again (your outline was made under the old 400-chapter limit).
 
 **Before publishing**
-- [ ] Read Royal Road's and Scribble Hub's AI rules yourself; then have `resources/platform-rules.json` updated.
+- [ ] Read Royal Road's and Scribble Hub's AI rules yourself (both refuse automated reading). Royal Road's lines follow your report of 24 Dec; check the tag for AI translations.
 - [ ] Check KDP Select's terms on sample chapters, and compare cover sizes with KDP's calculator.
 - [ ] Check the licences of the writer models and of Nova Anime XL.
 

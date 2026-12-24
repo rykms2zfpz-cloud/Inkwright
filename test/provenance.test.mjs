@@ -146,3 +146,42 @@ test('summary: per chapter and the whole book, weighted by length', () => {
   assert.equal(s.book.aiShare, 0.25);
   assert.ok(s.hints.length > 0);
 });
+
+// ---------- the smallest shares, and what the numbers don't cover (ADR 131) ----------
+test('a trace of AI text in a long book is never rounded down to "no AI text"', () => {
+  const novel = fresh();
+  novel.write('Chapters/01 A.md', 'h'.repeat(300000));
+  novel.write('Chapters/02 B.md', 'h'.repeat(300000));
+  novel.write('Chapters/02 B.md', 'h'.repeat(300000) + 'a'.repeat(40), 'claude', 'AI', { provenance: { model: 'm', kind: 'ai-generated' } });
+  const s = prov.summary(novel);
+  assert.ok(s.chapters[1].aiShare > 0, 'the chapter');
+  assert.ok(s.book.aiShare > 0, 'the book');
+  assert.equal(s.chapters[0].aiShare, 0);
+  assert.ok(s.hints.some(h => h.platform === 'KDP' && h.level === 'disclose'));
+  assert.ok(!s.hints.some(h => /No AI text is recorded/.test(h.text)));
+});
+
+test('a trace of the author\'s own text keeps a share below 100%', () => {
+  const novel = fresh();
+  novel.write('Chapters/01 A.md', 'a'.repeat(300000), 'claude', 'AI', { provenance: { model: 'm', kind: 'ai-generated' } });
+  novel.write('Chapters/01 A.md', 'a'.repeat(300000) + 'h'.repeat(40));
+  assert.ok(prov.summary(novel).book.aiShare < 1);
+});
+
+test('hints: a small AI share names the chapters that need a note on Royal Road, and still suggests the strict tag first', () => {
+  const chapters = [{ path: 'Chapters/01 A.md', aiShare: 0, uncertain: false }, { path: 'Chapters/02 B.md', aiShare: 0.04, uncertain: false }];
+  const h = prov.hints({ aiShare: 0.02, assisted: 0 }, 0, chapters);
+  const rr = h.filter(x => x.platform === 'Royal Road');
+  assert.deepEqual(rr.map(x => x.level), ['generated', 'small']);
+  assert.deepEqual(rr[1].chapters, ['Chapters/02 B.md']);
+  assert.match(rr[1].note, /AI/);
+  assert.match(rr[1].text, /no number/);
+  assert.ok(!prov.hints({ aiShare: 0.3, assisted: 0 }, 0, chapters).some(x => x.level === 'small'));
+});
+
+test('hints: chapters that are only an estimate are counted and said', () => {
+  const ch = (path, uncertain) => ({ path, aiShare: 0, uncertain });
+  const h = prov.hints({ aiShare: 0, assisted: 0 }, 0, [ch('a', true), ch('b', false), ch('c', true)]);
+  assert.match(h.find(x => x.level === 'estimate').text, /^2 of 3 chapters/);
+  assert.ok(!prov.hints({ aiShare: 0, assisted: 0 }, 0, [ch('b', false)]).some(x => x.level === 'estimate'));
+});
