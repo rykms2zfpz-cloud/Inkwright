@@ -2,6 +2,7 @@
 import { test } from 'vitest';
 import { createRequire } from 'node:module';
 import fc from 'fast-check';
+import { mainSource } from './mainSource.mjs';
 const require = createRequire(import.meta.url);
 const assert = require('node:assert/strict');
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -193,7 +194,7 @@ test('author’s notes are proper, escaped HTML, and plain text stays plain', ()
   assert.equal(publish.withNotes(publish.format(n, rel, 'royalroad')).text, 'I <3 you & HP<b>x\nLine 2\n\nBye\n\n---\n\nText & more.\n\n---\n\nAfter');
   assert.deepEqual(publish.withNotes(publish.format(n, rel, 'ao3')), { html: undefined, text: html }, 'AO3 takes the HTML as text');
   assert.equal(publish.withNotes(publish.format(n, rel, 'royalroad', { includeNotes: false })).html, '<p>Text &amp; more.</p>');
-  assert.match(fs.readFileSync('electron/main.cjs', 'utf8'), /'publish\.copy'[\s\S]{0,300}publish\.withNotes\(f\)/);
+  assert.match(mainSource(), /'publish\.copy'[\s\S]{0,300}publish\.withNotes\(f\)/);
 });
 
 test('any mix of marks gives well-formed text for the e-book, and no tag the author typed', () => {

@@ -3,6 +3,7 @@
 import { test, beforeEach, afterEach } from 'vitest';
 import { createRequire } from 'node:module';
 import { EventEmitter } from 'node:events';
+import { mainSource } from './mainSource.mjs';
 const require = createRequire(import.meta.url);
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -241,7 +242,7 @@ test('every AI call declares a purpose (llm.complete refuses one without)', asyn
   const calls = src.match(/llm\.complete\(\{[\s\S]{0,40}/g) || [];
   assert.ok(calls.length >= 8);
   for (const c of calls) assert.match(c, /guard:/, c);
-  const main = fs.readFileSync('electron/main.cjs', 'utf8');
+  const main = mainSource();
   for (const c of main.match(/claude\.(agent|once)\(\{[^]{0,30}/g) || []) assert.match(c, /guard:/, c);
 });
 
