@@ -35,24 +35,16 @@ function keep(novel, id, chapter, list) {
 /** @param {any} novel @param {string} id @param {number} chapter */
 const clear = (novel, id, chapter) => keep(novel, id, chapter, []);
 
-/** @type {WeakMap<any, Map<string, { file: string, lines: string[] | null }>>} */
-const seen = new WeakMap();
 /**
  * The short paragraphs of a chapter in which they are named and somebody speaks (how they talk); null when they are not in it.
  * Read again only when the file changed: a long novel has hundreds of them before chapter N.
  * @param {any} novel @param {string} rel @param {string[]} names
  */
 function inChapter(novel, rel, names) {
-  let file = '';
-  try { const s = require('fs').statSync(novel.abs(rel)); file = `${s.size}:${s.mtimeMs}`; } catch { /* reading it says what is wrong */ }
-  if (!seen.has(novel)) seen.set(novel, new Map());
-  const all = /** @type {Map<string, any>} */ (seen.get(novel)), id = `${rel}\n${names.join('\n')}`, have = all.get(id);
-  if (have && file && have.file === file) return have.lines;
-  const text = novel.read(rel).replace(/^#.*\n+/, '');
-  const lines = !ranges(text, names).length ? null
-    : text.split(/\n\s*\n/).map((/** @type {string} */ p) => p.trim()).filter((/** @type {string} */ p) => p.length < 300 && /[“"„«]/.test(p) && ranges(p, names).length > 0 && !EXPLICIT.test(p)).slice(-LINES);
-  all.set(id, { file, lines });
-  return lines;
+  return novel.once(rel, `talk ${names.join('\n')}`, '', (/** @type {string} */ all) => {
+    const text = all.replace(/^#.*\n+/, '');
+    return !ranges(text, names).length ? null : text.split(/\n\s*\n/).map((/** @type {string} */ p) => p.trim()).filter((/** @type {string} */ p) => p.length < 300 && /[“"„«]/.test(p) && ranges(p, names).length > 0 && !EXPLICIT.test(p)).slice(-LINES);
+  });
 }
 
 /**

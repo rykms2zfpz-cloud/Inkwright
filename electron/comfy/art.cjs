@@ -129,11 +129,11 @@ function refusal(text) {
 
 /**
  * The portrait prompt for a Story Bible character, or why there is none.
- * @param {any} novel @param {string} name @param {{ style?: string, promptStyle?: 'natural' | 'tags', extra?: string }} o
+ * @param {any} novel @param {string} name @param {{ style?: string, promptStyle?: 'natural' | 'tags', extra?: string, people?: any[] }} o
  * @returns {{ ok: true, positive: string, negative: string, age: number } | { ok: false, message: string }}
  */
-function portraitPrompt(novel, name, { style = 'painterly', promptStyle = 'natural', extra = '' } = {}) {
-  const c = minorGate.bibleFrom(novel).find(b => b.name.toLowerCase() === String(name).toLowerCase() || b.aliases.some(a => a.toLowerCase() === String(name).toLowerCase()));
+function portraitPrompt(novel, name, { style = 'painterly', promptStyle = 'natural', extra = '', people = minorGate.bibleFrom(novel) } = {}) {
+  const c = people.find(b => b.name.toLowerCase() === String(name).toLowerCase() || b.aliases.some(a => a.toLowerCase() === String(name).toLowerCase()));
   if (!c) return { ok: false, message: `“${name}” is not in the Story Bible or on the Cast page. Add them with an age and a look first.` };
   const age = minorGate.parseAge(c.age);
   if (age == null) return { ok: false, message: `${c.name} needs an age in the Story Bible written as a plain number (for example “30”). Inkwright only makes images of adults.` };
@@ -254,8 +254,8 @@ function withReferences(wf, images) {
 }
 
 /** The reference pictures (Art/Characters/<name>/ref.png) of the given Story Bible characters that have one. @param {any} novel @param {string[]} names */
-function referencesOf(novel, names) {
-  return names.map(n => character(novel, n)?.name).filter(Boolean)
+function referencesOf(novel, names, people = names.length ? minorGate.bibleFrom(novel) : []) {
+  return names.map(n => character(novel, n, people)?.name).filter(Boolean)
     .map(name => ({ character: /** @type {string} */ (name), file: `Art/Characters/${safeName(/** @type {string} */ (name))}/ref.png` }))
     .filter(r => novel.exists(r.file));
 }
@@ -286,9 +286,9 @@ function pngSize(b) {
 }
 
 /** A Story Bible character by name or alias. @param {any} novel @param {string} name */
-function character(novel, name) {
+function character(novel, name, people = minorGate.bibleFrom(novel)) {
   const k = String(name).toLowerCase();
-  return minorGate.bibleFrom(novel).find(b => b.name.toLowerCase() === k || b.aliases.some(a => a.toLowerCase() === k));
+  return people.find(b => b.name.toLowerCase() === k || b.aliases.some(a => a.toLowerCase() === k));
 }
 
 /** Renders one portrait of a Story Bible character. @param {any} novel @param {string} name @param {{ style?: string, monetizing?: boolean, extra?: string, prefer?: string }} o @param {any} deps */
@@ -324,38 +324,50 @@ async function repaint(novel, file, { style = 'painterly', monetizing = true, ex
 // ---------- moments (HANDOFF Part 5.4 step 1) ----------
 const esc = (/** @type {string} */ s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/**
+ * What the prompts of story events are made from, read once: a novel can have a thousand events. `files` is null when the list of
+ * explicit chapters is damaged. @param {any} novel
+ */
+function board(novel) {
+  const map = novel.load('roadmap.json', null) || {};
+  /** @type {Record<string, string> | null} */
+  let files = null;
+  try { files = require('../ai/guard.cjs').load(novel).files; } catch { /* the callers stop */ }
+  /** @type {Map<string, any[]>} */
+  const into = new Map();
+  for (const l of map.links || []) { const list = into.get(l.to); if (list) list.push(l); else into.set(l.to, [l]); }
+  const nodes = new Map((map.nodes || []).map((/** @type {any} */ n) => [n.id, n]));
+  return { map, files, nodes, people: minorGate.bibleFrom(novel),
+    linked: (/** @type {string} */ id, /** @type {string} */ kind) => (into.get(id) || []).filter(l => l.kind === kind).map(l => /** @type {any} */ (nodes.get(l.from))).filter(Boolean) };
+}
+
 /** Story events as picture suggestions: accepted roadmap events, never from a chapter marked explicit. @param {any} novel */
 function moments(novel) {
-  const map = novel.load('roadmap.json', null) || {};
-  let files = {};
-  try { files = require('../ai/guard.cjs').load(novel).files; } catch { return []; }   // damaged flags: suggest nothing (fail closed)
-  const nodes = new Map((map.nodes || []).map((/** @type {any} */ n) => [n.id, n]));
+  const b = board(novel), { map, files } = b;
+  if (!files) return [];   // damaged flags: suggest nothing (fail closed)
   return (map.nodes || []).filter((/** @type {any} */ n) => n.kind === 'event' && !n.proposed && files[n.chapter] !== 'sexual').map((/** @type {any} */ e) => {
-    const cast = (map.links || []).filter((/** @type {any} */ l) => l.to === e.id && l.kind === 'involves').map((/** @type {any} */ l) => nodes.get(l.from)).filter((/** @type {any} */ n) => n?.kind === 'character').map((/** @type {any} */ n) => n.title);
-    const place = (map.links || []).filter((/** @type {any} */ l) => l.to === e.id && l.kind === 'at').map((/** @type {any} */ l) => nodes.get(l.from)).find(Boolean);
-    const p = momentPrompt(novel, e.id, {});
-    return { id: e.id, title: e.title, summary: e.summary || '', chapter: e.chapter || '', cast, references: referencesOf(novel, cast).map(r => r.character), place: place?.title || '', ok: p.ok, message: p.ok ? '' : /** @type {any} */ (p).message };
+    const cast = b.linked(e.id, 'involves').filter((/** @type {any} */ n) => n.kind === 'character').map((/** @type {any} */ n) => n.title);
+    const place = b.linked(e.id, 'at')[0];
+    const p = momentPrompt(novel, e.id, { from: b });
+    return { id: e.id, title: e.title, summary: e.summary || '', chapter: e.chapter || '', cast, references: referencesOf(novel, cast, b.people).map(r => r.character), place: place?.title || '', ok: p.ok, message: p.ok ? '' : /** @type {any} */ (p).message };
   });
 }
 
 /**
  * The prompt for a story event: people described (age and look), never named; the place from the roadmap; landscape.
- * @param {any} novel @param {string} id @param {{ style?: string, promptStyle?: 'natural' | 'tags' }} o
+ * @param {any} novel @param {string} id @param {{ style?: string, promptStyle?: 'natural' | 'tags', from?: ReturnType<typeof board> }} o
  * @returns {{ ok: true, positive: string, negative: string, width: number, height: number } | { ok: false, message: string }}
  */
-function momentPrompt(novel, id, { style = 'painterly', promptStyle = 'natural' } = {}) {
-  const map = novel.load('roadmap.json', null) || {};
-  const e = (map.nodes || []).find((/** @type {any} */ n) => n.id === id && n.kind === 'event');
-  if (!e) return { ok: false, message: 'This moment is no longer in the roadmap.' };
-  let files;
-  try { files = require('../ai/guard.cjs').load(novel).files; } catch { return { ok: false, message: 'The list of explicit chapters is damaged, so no pictures are made from the story.' }; }
+function momentPrompt(novel, id, { style = 'painterly', promptStyle = 'natural', from = board(novel) } = {}) {
+  const e = from.nodes.get(id), { files } = from;
+  if (e?.kind !== 'event') return { ok: false, message: 'This moment is no longer in the roadmap.' };
+  if (!files) return { ok: false, message: 'The list of explicit chapters is damaged, so no pictures are made from the story.' };
   if (files[e.chapter] === 'sexual') return { ok: false, message: 'This moment is in a chapter marked explicit, so no picture is made from it.' };
-  const nodes = new Map((map.nodes || []).map((/** @type {any} */ n) => [n.id, n]));
-  const linked = (/** @type {string} */ kind) => (map.links || []).filter((/** @type {any} */ l) => l.to === e.id && l.kind === kind).map((/** @type {any} */ l) => nodes.get(l.from)).filter(Boolean);
+  const linked = (/** @type {string} */ kind) => from.linked(e.id, kind);
   const people = [];
   let text = `${e.title}. ${e.summary || ''}`.trim();
   for (const n of linked('involves').filter((/** @type {any} */ n) => n.kind === 'character')) {
-    const c = character(novel, n.title);
+    const c = character(novel, n.title, from.people);
     if (!c) return { ok: false, message: `“${n.title}” is in this moment but not in the Story Bible. Add them with an age and a look.` };
     const age = minorGate.parseAge(c.age);
     if (age == null || age < 18) return { ok: false, message: `${c.name} is in this moment and is not a numeric 18 or more in the Story Bible. Inkwright only makes images of adults.` };

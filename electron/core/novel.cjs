@@ -54,8 +54,8 @@ class Novel {
     this.device = device;
     this.history = new History(this.dir, device);
     this.legacyChecked = false;
-    /** @type {Map<string, { file: string, facts: { title: string, words: number, allWords: number } }>} */
-    this.counted = new Map();
+    /** What was worked out from each file, see `once`. @type {Map<string, { file: string, kinds: Map<string, { key: string, value: any }> }>} */
+    this.worked = new Map();
   }
 
   /** Inkwright-only data (HANDOFF Part 0.3: .margin/inkwright/), here the rolling backups of .margin JSON files. */
@@ -77,23 +77,34 @@ class Novel {
   /** @param {string} rel */
   read(rel) { return unix(readText(this.abs(rel)) ?? ''); }
   /** @param {string} rel @param {string} text */
-  writeRaw(rel, text) { this.counted.delete(rel); atomicWrite(this.abs(rel), text); }
+  writeRaw(rel, text) { this.worked.delete(rel); atomicWrite(this.abs(rel), text); }
 
   /**
    * The title and length of a page, counted again only when its file changed (size or time; ADR 127). For showing, not for
    * decisions about the text: read the text for those. `words` leaves the first heading out, `allWords` counts everything.
    */
   /** @param {string} rel */
-  facts(rel) {
-    let file = '';
-    try { const s = fs.statSync(this.abs(rel)); file = `${s.size}:${s.mtimeMs}`; } catch { /* missing or not reachable: reading it says which */ }
-    const have = this.counted.get(rel);
-    if (have && file && have.file === file) return have.facts;
-    const text = this.read(rel);
+  facts(rel) { return this.once(rel, 'facts', '', text => {
     const md = require('./md.cjs'), seen = md.visible(text);   // comments for the author are no words of the book
     const facts = { title: md.titleOf(text, ''), words: words(seen.replace(/^#.*$/m, '')), allWords: words(seen) };
-    this.counted.set(rel, { file, facts });
     return facts;
+  }); }
+
+  /**
+   * Something worked out from a file's text, kept until the file changes (size or time): a long novel has hundreds of chapters, and
+   * several pages need the same from all of them. `key`: what else it depends on, such as the names it looks for; only the newest is kept.
+   * @template T @param {string} rel @param {string} what @param {string} key @param {(text: string) => T} make @returns {T}
+   */
+  once(rel, what, key, make) {
+    let file = '';
+    try { const s = fs.statSync(this.abs(rel)); file = `${s.size}:${s.mtimeMs}`; } catch { /* missing or not reachable: reading it says which */ }
+    let mine = this.worked.get(rel);
+    if (!mine || !file || mine.file !== file) this.worked.set(rel, mine = { file, kinds: new Map() });
+    const have = mine.kinds.get(what);
+    if (have?.key === key) return have.value;
+    const value = make(this.read(rel));
+    mine.kinds.set(what, { key, value });
+    return value;
   }
 
   /** JSON from disk is untyped: callers check the shape they use.

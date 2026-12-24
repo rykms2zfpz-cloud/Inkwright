@@ -198,23 +198,25 @@ function check(map, chapters, textOf, mentions = {}, settings = {}, story = null
   return out.filter(i => !skip.has(i.id)).sort((a, b) => b.severity - a.severity);
 }
 
-/** Chapter → how often each entity is named, for "hasn't appeared for N chapters". @param {RMap} map @param {string[]} chapters @param {TextOf} textOf */
-function mentions(map, chapters, textOf) {
+/**
+ * Chapter → how often each entity is named, for "hasn't appeared for N chapters". `once` keeps the counts of a chapter until it changes (Novel.once).
+ * @param {RMap} map @param {string[]} chapters @param {TextOf} textOf @param {(c: string, key: string, make: (text: string) => [string, number][]) => [string, number][]} [once]
+ */
+function mentions(map, chapters, textOf, once = (c, _key, make) => make(textOf(c))) {
   /** @type {Record<string, Record<number, number>>} */
   const out = {};
   const ents = map.nodes.filter(n => ENTITY.has(n.kind));
-  chapters.forEach((c, i) => {
-    const t = textOf(c).toLowerCase();
-    for (const n of ents) {
-      const k = [n.title, ...(n.aliases || [])].reduce((acc, a) => acc + (a && a.length > 2 ? t.split(a.toLowerCase()).length - 1 : 0), 0);
-      if (k) (out[n.id] = out[n.id] || {})[i] = k;
-    }
-  });
+  const key = ents.map(n => [n.id, n.title, ...(n.aliases || [])].join('|')).join('\n');
+  const count = (/** @type {string} */ text) => {
+    const t = text.toLowerCase();
+    return ents.map(n => /** @type {[string, number]} */ ([n.id, [n.title, ...(n.aliases || [])].reduce((acc, a) => acc + (a && a.length > 2 ? t.split(a.toLowerCase()).length - 1 : 0), 0)])).filter(([, k]) => k);
+  };
+  chapters.forEach((c, i) => { for (const [id, k] of once(c, key, count)) (out[id] = out[id] || {})[i] = k; });
   return out;
 }
 
 /** @param {RMap} map @param {string[]} chapters @param {TextOf} textOf */
-function unmapped(map, chapters, textOf) { return chapters.filter(c => map.mapped?.[c] !== sha(textOf(c))); }
+function unmapped(map, chapters, textOf, print = (/** @type {string} */ c) => sha(textOf(c))) { return chapters.filter(c => map.mapped?.[c] !== print(c)); }
 
 const COMMON = new Set('the and for her his with from that this into who old new'.split(' '));
 /** Compact roadmap state for Claude: ids for wiring, current status, open setups, recent events. */

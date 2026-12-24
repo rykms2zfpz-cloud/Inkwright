@@ -90,17 +90,25 @@ function graph(novel) {
   for (const g of nodes.values()) if (g.chapter) link(g.id, `chapter:${g.chapter}`, 'in');
   const named = [...nodes.values()].filter(g => ['character', 'place', 'item', 'lore', 'faction'].includes(g.kind));
   const ac = cx.automaton(named.flatMap(g => [g.title, ...g.aliases].filter(a => String(a).trim().length > 1).map(a => /** @type {[string, string]} */ ([a, g.id]))));
-  for (const c of chapters) {
-    let text;
-    try { text = novel.read(c.path); } catch { continue; }   // a chapter that can't be read right now adds no links
-    /** @type {GNode} */ (nodes.get(`chapter:${c.path}`)).words = (text.match(/\S+/g) || []).length;
+  const who = named.map(g => [g.id, g.title, ...g.aliases].join('|')).join('\n');
+  /** How long a chapter is and how often it names each of them. @param {string} text */
+  const count = text => {
+    /** @type {[string, number][]} */
+    const found = [];
     // the fast scan finds who is there; the count is redone without overlaps ("Mara Venn" is one mention, not also "Mara")
     for (const id of cx.scan(ac, text).keys()) {
       const g = /** @type {GNode} */ (nodes.get(id));
       const names = [g.title, ...g.aliases].filter(a => String(a).trim().length > 1).sort((a, b) => b.length - a.length).map(a => a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
       const n = (text.match(new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.join('|')})(?![\\p{L}\\p{N}])`, 'giu')) || []).length;
-      if (n) link(`chapter:${c.path}`, id, 'mentions', n);
+      if (n) found.push([id, n]);
     }
+    return { words: (text.match(/\S+/g) || []).length, found };
+  };
+  for (const c of chapters) {
+    let r;
+    try { r = novel.once(c.path, 'graph', who, count); } catch { continue; }   // a chapter that can't be read right now adds no links
+    /** @type {GNode} */ (nodes.get(`chapter:${c.path}`)).words = r.words;
+    for (const [id, n] of r.found) link(`chapter:${c.path}`, id, 'mentions', n);
   }
   return { nodes: [...nodes.values()], links };
 }
