@@ -218,8 +218,8 @@ function unmapped(map, chapters, textOf) { return chapters.filter(c => map.mappe
 
 const COMMON = new Set('the and for her his with from that this into who old new'.split(' '));
 /** Compact roadmap state for Claude: ids for wiring, current status, open setups, recent events. */
-/** @param {RMap} map @param {string[]} chapters @param {{ recent?: number, includeProposed?: boolean, issues?: RIssue[], about?: string, story?: Happening | null }} [o] about: a text; of a large roadmap only the entries it names go in */
-function packet(map, chapters, { recent = 4, includeProposed = false, issues = [], about = '', story = null } = {}) {
+/** @param {RMap} map @param {string[]} chapters @param {{ recent?: number, includeProposed?: boolean, issues?: RIssue[], about?: string, story?: Happening | null, hidden?: Set<string> }} [o] hidden: chapters whose events are not told (explicit ones); about: a text; of a large roadmap only the entries it names go in */
+function packet(map, chapters, { recent = 4, includeProposed = false, issues = [], about = '', story = null, hidden = new Set() } = {}) {
   // A roadmap of hundreds of entries: those the text names, and how many others there are (ADR 130). A new entry with the name of an old one is never made twice, see mergeAdditions.
   const words = about.toLowerCase(), named = (/** @type {RNode} */ n) => n.title.toLowerCase().split(/\s+/).some(w => w.length > 2 && !COMMON.has(w) && words.includes(w));
   const pick = (/** @type {RNode[]} */ list) => (about && list.length > 40 ? list.filter(named) : list);
@@ -242,7 +242,7 @@ function packet(map, chapters, { recent = 4, includeProposed = false, issues = [
   const open = map.nodes.filter(n => n.kind === 'thread' && usable(n) && (n.status || 'open') === 'open');
   if (open.length) md += 'Open setups: ' + pick(open).map(n => `${n.title} \`${n.id}\``).join('; ') + others(open) + '\n';
   const recentCh = new Set(chapters.slice(-recent));
-  const recentEv = evs.filter(e => recentCh.has(e.chapter ?? ''));
+  const recentEv = evs.filter(e => recentCh.has(e.chapter ?? '') && !hidden.has(e.chapter ?? ''));
   if (recentEv.length) md += 'Recent events:\n' + recentEv.map(e => `- \`${e.id}\` ${e.title}${story?.notes[e.id] ? ` (told here, happens ${story.notes[e.id]})` : ''}${e.summary ? ' — ' + e.summary.slice(0, 200) : ''}${(e.states || []).map(s => ` ⇒ ${s.entity}.${s.key}=${s.value}`).join('')}`).join('\n') + '\n';
   const warn = issues.filter(i => i.severity >= 1).slice(0, 8);
   if (warn.length) md += 'Continuity warnings: ' + warn.map(i => i.text).join(' | ') + '\n';

@@ -196,3 +196,45 @@ Changed by the author at 20:03: installs and downloads may be asked for, but are
   same text, without `\r` and without a byte order mark. That also covers B. The file itself changes only when the page is saved.
 - 1.1 H **was a bug**: `cafe` now finds `café`, `Xaelith` finds `Xae’lith`, and "well" still does not find "we’ll". A newer search already ended the older one.
 - 1.1 D (search reads the whole novel each time): **not a bug**. 1 million words take 0.35 s, and the window is never held for more than 25 ms.
+
+### What the audit found (1.2), in the order of repair
+Four readers, each with scripts that show the bug. Ticked = repaired with a test that failed before. "Not a bug" stays in the list with the reason.
+
+**Privacy**
+- [x] P1 Closing or switching the novel while a job runs takes away the protection of explicit chapters (and the tour could write its sample text into a chapter)
+- [x] P2 "Write next chapter" sends Claude the summary, threads and plants of an explicit chapter that is not the last one
+- [x] P3 The end of an explicit chapter goes to an Ollama or KoboldCpp on another computer when the next scene is not explicit
+- [ ] P4 Comments (`<!-- -->`) in a chapter are printed in every export
+- [x] P5 Map for readers: places from front matter, link targets, parts of other names, and a second place with the same name count as known
+- [ ] P6 A chapter moved back out of "Deleted", or renamed outside, loses its explicit mark. **Not done:** the repair would change the age check at export, and that is a safety gate (not tonight). A question in the report
+
+**Text could get lost**
+- [ ] L1 Text changed outside while Inkwright was closed can be overwritten without a copy in History
+- [ ] L2 History keeps only the last text of ten minutes, also when a lot was deleted or an AI rewrite came in between
+- [ ] L3 "Revise chapter" overwrites what was typed while it ran
+- [ ] L4 A chapter deleted within a second of typing comes back
+- [ ] L5 Plan edits made while the planning AI thinks are lost
+- [ ] L6 Renaming a chapter with an empty heading deletes its first paragraph
+- [ ] L7 An outside change that was just merged is undone by the next autosave
+- [ ] L8 "Revise chapter" breaks a stat block at the end of a scene, and sends stat blocks to the model unlocked
+- [x] L9 Closing the window ends an overnight run instead of pausing it
+
+**Wrong result**
+- [ ] W1 Brackets and `<` typed in Write show as `\[` and `&lt;` in the book, and stat checks miss them
+- [ ] W2 EPUB: bold that ends in bold-italic is not valid
+- [ ] W3 Straight quotes turn the wrong way after a dash and at the start of italics
+- [ ] W4 Style check and revision passes skip everything between two `---`
+- [ ] W5 Heavy boxes, tables, links and images in exports; Markdown marks in plain text
+- [ ] W6 The EPUB is made without its cover when the file is gone
+- [ ] W7 Author's notes in the copied HTML are not made safe; AO3 gets plain lines
+- [ ] W8 The release plan counts "posted today" in world time, not in the author's
+- [ ] W9 "Forget the deleted chapters" misses chapters deleted with Inkwright's own button
+- [ ] W10 Renaming drops the number of files not named "NN - Title"; a change of capitals only is refused
+- [ ] W11 Putting a draft into a chapter twice after a failed step makes two chapters; while another job runs it shows an error although it worked
+- [ ] W12 Rename forgets: a waiting merge, the agent's review, the chapter of a picture, cards of the notes desk
+- [ ] W13 Data kept by chapter number does not move when an earlier chapter is deleted
+- [ ] W14 "Other words" late in a long part can throw the chosen word away
+- [ ] W15 Stop does nothing while an Ollama model loads
+- [ ] W16 The record of who wrote what names the wrong model for a picked version
+- [ ] W17 Read aloud can start after its bar was closed; "Listen" twice shows a false error; the voice program can be left running
+- [ ] W18 Three calls take a path from outside that nobody picked (Blender, cover, 3D files); `.margin` by its short name

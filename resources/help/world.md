@@ -95,6 +95,7 @@ Tick **This place is in the story** (About) for places your chapters use.
 
 - Pick the chapter. Inkwright lists the places a chapter has named by then, and those your path has reached. Take the tick off a place to leave it out.
 - Your notes, ideas, laws, states, goals, roads, the towns Inkwright made up and links between places are never in it. The region or planet around a known place is drawn without its name.
+- Is a place in doubt, it starts without a tick: two places have the same name, or the name was only found inside a longer one (“the Ash Lord”). Tick it if that place is meant.
 - A place named like an ordinary word can turn up too early. Look at the chapter next to it, and look through the file once before you share it.
 
 ## Universe in Studio

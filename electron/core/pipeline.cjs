@@ -8,6 +8,7 @@ const K = require('./knowledge.cjs');
 const roadmap = require('./roadmap.cjs');
 const checks = require('./checks.cjs');
 const llm = require('../ai/llm.cjs');
+const guard = require('../ai/guard.cjs');
 const settings = require('./settings.cjs');
 const { uuid } = require('./novel.cjs');
 
@@ -71,6 +72,9 @@ function cleanMd(t) { return String(t || '').replace(/^---\n[\s\S]*?\n---\n/, ''
 /** @param {Novel} novel @returns {Data[]} */
 function chapterLog(novel) { return novel.load('chapter-log.json', []); }
 
+/** The log as it may go into a prompt: nothing telling about explicit chapters. @param {Novel} novel @returns {Data[]} */
+const toldLog = novel => require('./summary.cjs').forClaude(novel, chapterLog(novel) || []);
+
 /** @param {Data[]} log */
 function compressLog(log, keepFull = 5) {
   if (!log.length) return '(empty: nothing has happened yet)';
@@ -108,7 +112,7 @@ function renderLedger(ledger, title) {
 function nextInfo(novel, kind) {
   const ns = novel.settings;
   const setup = novel.load('setup.json', null);
-  const log = chapterLog(novel);
+  const log = toldLog(novel);
   const chapters = novel.chapters();
   const number = chapters.length + 1;
   const prev = log.length ? log[log.length - 1] : null;
@@ -190,11 +194,11 @@ function referenceBlocks(novel, info, focus) {
     blocks.push({ priority: 3, label: 'Series Planning', text: cleanMd(novel.read('Series Planning.md')) });
   }
   // Story memory (ADR 039): closed arcs come as one summary each, so long serials still fit.
-  blocks.push({ priority: 0, label: 'Chapter log (what has happened so far)', recall: 'log', text: require('./memory.cjs').logText(novel, chapterLog(novel)) });
+  blocks.push({ priority: 0, label: 'Chapter log (what has happened so far)', recall: 'log', text: require('./memory.cjs').logText(novel, toldLog(novel)) });
   const ledger = novel.load('ledger.json', null);
   if (ledger) blocks.push({ priority: 0, label: 'Progression ledger (every current number)', text: ledgerText(ledger, novel) || '(nothing tracked yet)' });
   const map = roadmap.normalize(novel.load('roadmap.json', null));
-  if (map.nodes.length) blocks.push({ priority: 1, label: 'Story roadmap', text: roadmap.packet(map, novel.chapterPaths(), { story: require('./storyOrder.cjs').of(novel, map), includeProposed: false }) });
+  if (map.nodes.length) blocks.push({ priority: 1, label: 'Story roadmap', text: roadmap.packet(map, novel.chapterPaths(), { story: require('./storyOrder.cjs').of(novel, map), includeProposed: false, hidden: guard.explicitPaths(novel) }) });
   // Other reference notes (a wiki, a shop list…), scored by how often the recent story mentions them.
   const f = focus.toLowerCase();
   for (const r of novel.references()) {
@@ -390,7 +394,7 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
   const backend = llm.backend();
   const numCtx = backend === 'claude' ? 180000 : Number(s.numCtx) || 16384;
   const budget = numCtx - estTokens(rules) - estTokens(brief) - Math.round(target * 1.45) - 3000;
-  const focus = [compressLog(chapterLog(novel), 3), extra, info.prev?.openThreads || '', info.card?.synopsis || ''].join(' ');
+  const focus = [compressLog(toldLog(novel), 3), extra, info.prev?.openThreads || '', info.card?.synopsis || ''].join(' ');
   const ref = packReference(referenceBlocks(novel, info, focus), Math.max(budget, 2000), `${brief}\n${focus}`);
   const system = `${rules}\n\n# REFERENCE MATERIAL (the only true facts)\n\n${ref.text}`;
   job.say(`Context: ~${(estTokens(system) + estTokens(brief)).toLocaleString('en')} tokens. Read: ${ref.included.join(', ')}.`);
@@ -486,7 +490,7 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
   job.setStage('Continuity pass: chapter log, ledger, roadmap and flags');
   const ledger = novel.load('ledger.json', null) || { current: {}, perChapter: [], items: [] };
   const map = roadmap.normalize(novel.load('roadmap.json', null));
-  const packet = roadmap.packet(map, novel.chapterPaths(), { story: require('./storyOrder.cjs').of(novel, map), includeProposed: true, about: body });
+  const packet = roadmap.packet(map, novel.chapterPaths(), { story: require('./storyOrder.cjs').of(novel, map), includeProposed: true, about: body, hidden: guard.explicitPaths(novel) });
   const book = await call(BOOK_SYSTEM, bookTask(info, title, ledger, packet, body, Object.keys(ENDINGS).join(', ')), { schema: BOOK_SCHEMA, temperature: 0.2, maxTokens: 4000 });
 
   // 7. save
@@ -655,7 +659,7 @@ async function mapChapter(novel, rel, job) {
   const text = cleanMd(novel.read(rel));
   if (!text) throw new Error(`Chapter not found: ${rel}`);
   const map = roadmap.normalize(novel.load('roadmap.json', null));
-  const packet = roadmap.packet(map, novel.chapterPaths(), { story: require('./storyOrder.cjs').of(novel, map), includeProposed: true, about: text });
+  const packet = roadmap.packet(map, novel.chapterPaths(), { story: require('./storyOrder.cjs').of(novel, map), includeProposed: true, about: text, hidden: guard.explicitPaths(novel) });
   const info = { label: (rel.split('/').pop() ?? '').replace(/\.md$/i, ''), pov: '' };
   const ledger = novel.load('ledger.json', null) || { current: {}, perChapter: [], items: [] };
   const r = await llm.complete({ guard: { purpose: 'roadmap.map', sceneIds: [rel] }, system: BOOK_SYSTEM, prompt: bookTask(info, info.label, ledger, packet, text, Object.keys(ENDINGS).join(', ')), schema: BOOK_SCHEMA, kind: 'write', temperature: 0.2, maxTokens: 4000, ...(job?.signal ? { signal: job.signal, onLimit: e => job.waitLimit(e) } : {}) });

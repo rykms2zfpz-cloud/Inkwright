@@ -1,6 +1,7 @@
 // Long-running work (writing chapters, overnight runs, downloads) as observable jobs: one main job at a time, plus one
 // download or install next to it.
 const crypto = require('crypto');
+const path = require('path');
 const limit = require('../ai/claudeLimit.cjs');
 
 class Job {
@@ -95,6 +96,15 @@ class Jobs {
     if (!job) return false;
     job.cancel();
     return true;
+  }
+  /**
+   * Stops a novel from being left (closed, deleted, or changed for another one) while the main task works on it: the list
+   * of its explicit chapters protects only the novel that is open. Loading the same novel again is fine.
+   * @param {string | null | undefined} from the open novel's folder @param {string} [to]
+   */
+  mayLeave(from, to) {
+    if (!from || this.current?.status !== 'running' || (to && path.resolve(from).toLowerCase() === path.resolve(to).toLowerCase())) return;
+    throw new Error('Inkwright is still working on this novel. Wait until it is done, or stop it first.');
   }
   /** @param {any} [reason] */
   cancelAll(reason) { this.current?.cancel(reason); this.background?.cancel(reason); }

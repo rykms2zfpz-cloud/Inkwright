@@ -228,7 +228,7 @@ export default function App() {
     if (novel) sessionStorage.setItem('open.novel', JSON.stringify({ root: novel.root, view }));
     else if (!restoring.current) sessionStorage.removeItem('open.novel');
   }, [novel?.root, view]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const close = async () => { await flushAll(); await call('library.close'); setNovel(null); setView('home'); if (focus) setFocusMode({ focus: false, fullscreen: false }); };
+  const close = async () => { await flushAll(); try { await call('library.close'); } catch (e) { return notify(e.message, 'error'); } setNovel(null); setView('home'); if (focus) setFocusMode({ focus: false, fullscreen: false }); };
   const ultrawide = !!settings && isUltrawide(settings.ultrawide, size.w, size.h);
   const title = windowTitle(novel);
   useEffect(() => { document.title = title; call('window.title', title).catch(() => {}); }, [title]);

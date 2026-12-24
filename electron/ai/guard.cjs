@@ -62,6 +62,9 @@ function setLevel(novel, rel, level) {
   return m.files;
 }
 
+/** The files marked explicit, for prompts made of notes about chapters. A damaged list stops the call, as everywhere. @param {any} novel @returns {Set<string>} */
+const explicitPaths = novel => new Set(Object.entries(load(novel).files).filter(([, v]) => v === 'sexual').map(([p]) => p));
+
 /** Remembers text the local writer produced with the explicit template (fingerprints only). @param {any} novel @param {string} text */
 function registerExplicit(novel, text) {
   const m = load(novel);
@@ -153,4 +156,4 @@ function current() {
   }
 }
 
-module.exports = { VOICE_LAB, Firewall, fingerprints, words, load, setLevel, registerExplicit, setSource, current, STORE, LEVELS };
+module.exports = { VOICE_LAB, Firewall, fingerprints, words, load, setLevel, registerExplicit, explicitPaths, setSource, current, STORE, LEVELS };

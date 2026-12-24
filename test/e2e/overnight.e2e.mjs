@@ -116,3 +116,27 @@ test('at Claude’s usage limit the run waits, still waits after a restart, and 
     expect(ollama.calls.chat.length).toBe(1);
   } finally { await second.app.close(); await ollama.close(); }
 });
+
+test('a novel can’t be left while a task works on it, and closing the window only pauses the run', async () => {
+  const ollama = await fakeOllama({ plan: PLAN, beat: n => `Beat number ${n} of the night. ${'The lamp burned on over the water. '.repeat(70)}`.trim(), beatMs: 1500 });
+  const novel = tempNovel(), stateFile = path.join(novel, '.margin', 'inkwright', 'overnight.json');
+  fs.writeFileSync(path.join(novel, 'Story Bible.md'), '# Story Bible\n\n## Mara Venn\nAge: 30. Keeper of the light.\n');
+  const { app, page, userData } = await launch({ novel, width: 1500, height: 1000, settings: { backend: 'ollama', ollamaHost: ollama.host, ollamaModel: 'fake-writer:12b', helperModel: '' } });
+  const proc = app.process();
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Write', exact: true }).click();
+    const box = page.locator('[data-tour="overnight"]');
+    await box.getByText('Write several chapters (overnight)', { exact: true }).click();
+    await box.getByLabel('Chapters to draft overnight').fill('2');
+    await box.getByRole('button', { name: 'Start overnight run' }).click();
+    await expect.poll(() => ollama.calls.generate.length, { timeout: 30000 }).toBeGreaterThanOrEqual(2);
+    await page.getByRole('button', { name: 'Close novel' }).click();
+    await expect(page.locator('.toast')).toContainText('still working on this novel');
+    await expect(box).toBeVisible();
+    const gone = new Promise(r => proc.once('exit', r));
+    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].close(); }).catch(() => {});
+    await gone;
+  } finally { proc.kill(); }
+  expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).status).toBe('running');
+  expect(JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8')).overnightNovel).toBe(novel);
+});

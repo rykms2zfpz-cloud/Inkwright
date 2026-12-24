@@ -280,6 +280,7 @@ function refreshJumpList() {
 
 function openNovel(dir) {
   if (!fs.existsSync(dir)) throw new Error('That folder no longer exists.');
+  jobs.mayLeave(novel?.root, dir);
   releaseLock();
   novel = new Novel(dir);
   novel.ensure();
@@ -1222,7 +1223,7 @@ const api = {
     return { ...r, info: isOpen ? openNovel(r.root) : null };
   },
   // "Take the tour": a fresh copy of the sample novel in the app's data folder, never in the author's Novels folder.
-  'tour.start': () => openNovel(sample.reset(app.getPath('userData'), SAMPLE_RES)),
+  'tour.start': () => { jobs.mayLeave(novel?.root); return openNovel(sample.reset(app.getPath('userData'), SAMPLE_RES)); },
   'library.forget': dir => { settings.set({ recent: (settings.get().recent || []).filter(r => r !== dir) }); refreshJumpList(); return true; },
   // Deleting moves the whole novel folder to the Recycle Bin (restorable), and only folders that are novels.
   'library.trash': async dir => {
@@ -1230,7 +1231,7 @@ const api = {
     const isNovel = fs.existsSync(path.join(abs, '.margin')) || fs.existsSync(path.join(abs, 'Chapters')) || fs.existsSync(path.join(abs, 'Story Bible.md'));
     if (!isNovel) throw new Error('That folder doesn’t look like a novel, so it was not deleted.');
     if (path.resolve(settings.get().novelsFolder || '') === abs) throw new Error('That is the novels folder itself, not a novel.');
-    if (novel && path.resolve(novel.root) === abs) { novel = null; try { watcher?.close(); } catch { /* closed */ } }
+    if (novel && path.resolve(novel.root) === abs) { jobs.mayLeave(novel.root); novel = null; try { watcher?.close(); } catch { /* closed */ } }
     await shell.trashItem(abs);
     settings.set({ recent: (settings.get().recent || []).filter(r => path.resolve(r) !== abs) });
     return true;
@@ -1238,8 +1239,8 @@ const api = {
   'update.state': () => updateState,
   'update.check': () => checkForUpdates(true),
   // The installer closes Inkwright, so the open page is saved before it starts (ADR 064).
-  'update.install': async () => { if (updateState.state === 'ready') { await savePageFirst(); jobs.cancelAll(); claude.killAll(); require('./comfy/client.cjs').stopAll(); setTimeout(() => { const fake = /** @type {any} */ (globalThis).inkwrightTest?.install; if (fake) fake(); else require('electron-updater').autoUpdater.quitAndInstall(); }, 300); } return true; },
-  'library.close': () => { releaseLock(); novel = null; replay.use(null); try { watcher?.close(); } catch { /* closed */ } return true; },
+  'update.install': async () => { if (updateState.state === 'ready') { await savePageFirst(); jobs.cancelAll('quit'); claude.killAll(); require('./comfy/client.cjs').stopAll(); setTimeout(() => { const fake = /** @type {any} */ (globalThis).inkwrightTest?.install; if (fake) fake(); else require('electron-updater').autoUpdater.quitAndInstall(); }, 300); } return true; },
+  'library.close': () => { jobs.mayLeave(novel?.root); releaseLock(); novel = null; replay.use(null); try { watcher?.close(); } catch { /* closed */ } return true; },
 
   // novel & chapters
   'novel.info': () => info(),
@@ -2778,7 +2779,7 @@ app.whenReady().then(() => {
 app.on('child-process-gone', (_e, d) => {
   if (!['clean-exit', 'killed'].includes(d.reason)) recordCrash(String(d.type).toLowerCase(), { message: `The ${d.type} process stopped (${d.reason}, exit code ${d.exitCode})${d.name ? `: ${d.name}` : ''}` });
 });
-app.on('window-all-closed', () => { jobs.cancelAll(); keepAwake(false); app.quit(); });
+app.on('window-all-closed', () => { jobs.cancelAll('quit'); keepAwake(false); app.quit(); });
 // Never leave Claude Code (or anything else we started) running after Inkwright closes.
 app.on('before-quit', () => { quitting = true; if (jobs.current?.kind === 'overnight' && jobs.current.status === 'running') jobs.current.cancel('quit'); });
 app.on('will-quit', () => { studioLink?.stop(''); studioChild?.kill(); claude.killAll(); require('./ai/koboldRun.cjs').shared().stopNow(); require('./ai/speaker.cjs').shared().stopNow(); require('./comfy/client.cjs').stopAll(); releaseLock(); });
