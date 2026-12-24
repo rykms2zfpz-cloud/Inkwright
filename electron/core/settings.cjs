@@ -56,6 +56,8 @@ const DEFAULTS = {
   smartQuotes: true,
   typewriter: false,              // the line you write stays in the middle (ADR 089)
   dimOthers: false,               // focus mode: only the paragraph you write in is at full strength
+  readVoice: '',                  // the voice that reads aloud; empty: the first English one of this PC (ADR 139)
+  readSpeed: 1,
   autoUpdate: true,
   jumpList: true,                 // recent novels in the taskbar menu (ADR 090)
   jumpHidden: [],                 // the ones the author removed there
