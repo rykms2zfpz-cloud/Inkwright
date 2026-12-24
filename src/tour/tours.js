@@ -18,7 +18,7 @@ export const TOURS = [
       { id: 'search', target: 'search', waitFor: 'palette-tried', title: 'Find anything', body: 'Press Ctrl+K (or click Search) to find words anywhere in your novel, or to jump to any chapter, note or setting. Try it now, then close it with Esc.' },
       { id: 'layout', target: 'layout', title: 'Layout', body: 'On a wide 21:9 monitor Inkwright switches to Ultrawide mode by itself: four columns while you write. You can force it on or off here.' },
       { id: 'theme', target: 'theme', title: 'Light or dark', body: 'Switch between light and dark here. Settings › Look has more: Sepia, System, and a UI size for bigger text.' },
-      { id: 'focus', view: 'write', target: 'page', title: 'Focus mode', body: 'Press F11 to hide everything except the page (Esc brings it back). Ctrl+. does the same without going full screen. Settings › Editor has two extras: the line you write stays in the middle, and the other paragraphs are dimmed. And rest the mouse on a name (or press F2) to see who it is.' },
+      { id: 'focus', view: 'write', target: 'page', title: 'Focus mode', body: 'Press F11 to hide everything except the page (Esc brings it back). Ctrl+. does the same without going full screen. Settings › Editor has two extras: the line you write stays in the middle, and the other paragraphs are dimmed. Rest the mouse on a name (or press F2) to see who it is. And 🔊 above the page reads the chapter to you, sentence by sentence.' },
       { id: 'help', target: 'help', title: 'Help', body: 'Press F1 for the help page of the view you are in. You can restart this tour from Help at any time. That’s it: open your own novel from the Library when you’re ready.' },
     ],
   },

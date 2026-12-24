@@ -11,26 +11,30 @@ import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { sameMarkdown, firstDifference } from '../mdSafe.js';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
-const flagKey = new PluginKey('inkwright-flags');
+const flagKey = new PluginKey('inkwright-flags'), readKey = new PluginKey('inkwright-reading');
 
-/** Highlights style flags. Flags carry offsets into `plainText(doc)`; we map them to document positions. */
-const Flags = Extension.create({
-  name: 'flags',
+/** A layer of highlights over the text: set as a whole, and moved along when the text changes. */
+const layer = (/** @type {string} */ name, /** @type {PluginKey} */ key) => Extension.create({
+  name,
   addProseMirrorPlugins() {
     return [new Plugin({
-      key: flagKey,
+      key,
       state: {
         init: () => DecorationSet.empty,
         apply(tr, old) {
-          const meta = tr.getMeta(flagKey);
+          const meta = tr.getMeta(key);
           if (meta) return DecorationSet.create(tr.doc, meta);
           return tr.docChanged ? old.map(tr.mapping, tr.doc) : old;
         },
       },
-      props: { decorations(state) { return flagKey.getState(state); } },
+      props: { decorations(state) { return key.getState(state); } },
     })];
   },
 });
+/** Highlights style flags. Flags carry offsets into `plainText(doc)`; we map them to document positions. */
+const Flags = layer('flags', flagKey);
+/** The sentence that is being read aloud (ADR 139). */
+const Reading = layer('reading', readKey);
 
 /** Marks the paragraph (or table, or list) the cursor is in, for "dim the other paragraphs". */
 const Here = Extension.create({
@@ -59,7 +63,8 @@ export function plainText(doc) {
     for (const s of segs) if (off >= s.start && off <= s.start + s.len) return s.pos + (off - s.start);
     return null;
   };
-  return { text, toPos };
+  const toOff = pos => { for (const s of segs) if (pos <= s.pos + s.len) return s.start + Math.max(0, pos - s.pos); return text.length; };
+  return { text, toPos, toOff };
 }
 
 // Scene breaks stay "* * *" in the file (tiptap-markdown would write "---").
@@ -141,6 +146,7 @@ const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings,
       Markdown.configure({ html: false, breaks: true, tightLists: true, transformPastedText: true, linkify: false }),
       SmartQuotes.configure({ enabled: settings.smartQuotes }),
       Flags,
+      Reading,
       Here,
     ],
     content: toEditorMarkdown(markdown),
@@ -189,6 +195,18 @@ const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings,
       if (a == null) return;
       editor.chain().focus().setTextSelection({ from: a, to: b ?? a }).scrollIntoView().run();
     },
+    /** Marks the sentence that is read and keeps it in sight; a length of 0 takes the mark away. The cursor stays where it is. */
+    mark(index, length) {
+      if (!editor || editor.isDestroyed) return;
+      const { toPos } = plainText(editor.state.doc), a = toPos(index), b = toPos(index + length);
+      editor.view.dispatch(editor.state.tr.setMeta(readKey, length && a != null && b != null ? [Decoration.inline(a, b, { class: 'reading' })] : []));
+      const box = editor.view.dom.closest('.editor-scroll');
+      if (!length || a == null || !box) return;
+      const at = editor.view.coordsAtPos(a), r = box.getBoundingClientRect();
+      if (at.top < r.top + r.height * 0.1 || at.bottom > r.top + r.height * 0.75) box.scrollTop += at.top - (r.top + r.height * 0.3);
+    },
+    marked() { const d = editor && !editor.isDestroyed ? readKey.getState(editor.state).find()[0] : null; if (!d) return null; const { toOff } = plainText(editor.state.doc); return { start: toOff(d.from), end: toOff(d.to) }; },
+    cursor: () => (editor ? plainText(editor.state.doc).toOff(editor.state.selection.head) : 0),
     replace(index, length, text) {
       const { toPos } = plainText(editor.state.doc);
       const a = toPos(index), b = toPos(index + length);

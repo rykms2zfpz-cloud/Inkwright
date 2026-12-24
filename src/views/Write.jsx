@@ -6,6 +6,7 @@ import { onFlush } from '../flush.js';
 import { forgetJump, jumpTo } from '../jump.js';
 import Recovered from '../components/Recovered.jsx';
 import Editor from '../components/Editor.jsx';
+import ReadAloud from '../components/ReadAloud.jsx';
 import NameCard from '../components/NameCard.jsx';
 import Ask from '../components/Ask.jsx';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
@@ -35,6 +36,7 @@ export default function Write({ ctx }) {
   const [mode, setMode] = useState(settings.editorMode || 'write');
   // ADR 043: a file the Write view can't keep as it is (tables it can't hold, HTML, …) opens in the Markdown view
   const [unsafe, setUnsafe] = useState(null);   // { key, diff } for the loaded text, or { key, override: true }
+  const [reading, setReading] = useState(null);   // the text that is read aloud (ADR 139): another chapter ends it
   const [tab, setTab] = useState('next');
   const [tab2, setTab2] = useState('muse');   // the AI tools column of the Writer's desk (ultrawide)
   const desk = !!ctx.ultrawide;
@@ -282,12 +284,14 @@ export default function Write({ ctx }) {
             </div>
           </div>}
           {mode === 'read' && <label className="check"><input type="checkbox" checked={phone} onChange={e => setPhone(e.target.checked)} /> Phone width</label>}
+          {mode === 'write' && rel && <button className={`icon${reading === loaded ? ' on' : ''}`} title="Read aloud, with a voice of this PC" aria-label="Read aloud" aria-pressed={reading === loaded} onClick={() => setReading(reading === loaded ? null : loaded)}>🔊</button>}
           <span className="grow" />
           {rel && <span className={`count ${isChapter && (wc < target.chapterMin || wc > target.chapterMax) ? 'warn' : ''}`} title={isChapter ? `Target ${fmt(target.chapterMin)}–${fmt(target.chapterMax)}` : ''}>{fmt(wc)} words</span>}
           <button className="icon inspector-toggle" title="Show the side panel (Ctrl+Alt+B)" onClick={() => setInspectorClosed(false)}>◧</button>
           <span className={`save ${saveState}`}>{saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Not saved!' : '•'}</span>
         </div>
 
+        {mode === 'write' && rel && reading === loaded && !(unsafe?.key === loaded && unsafe.diff) && <ReadAloud key={loaded} editor={editor} settings={settings} saveSettings={ctx.saveSettings} notify={notify} onClose={() => setReading(null)} />}
         {recovered && recovered.rel === rel && <Recovered offer={recovered} current={text} onRestore={() => decide('recovery.restore')} onDelete={() => decide('recovery.drop')} />}
         {!rel ? <div className="empty-editor"><p>Pick a chapter, create one, or let the AI write the next chapter.</p></div>
           : mode === 'write' && !(unsafe?.key === loaded && unsafe.diff) ? <NameCard editor={editor} rel={rel} className={`editor-scroll${isChapter ? '' : ' ref-doc'}${settings.typewriter ? ' typewriter' : ''}${settings.dimOthers ? ' dim-others' : ''}`}><Editor key={loaded} ref={editor} markdown={text} onChange={onChange} flags={shownFlags} settings={settings} onFidelity={diff => { if (diff && !(unsafe?.key === loaded && unsafe.override)) setUnsafe({ key: loaded, diff }); }} /></NameCard>
