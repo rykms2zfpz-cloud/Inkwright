@@ -58,6 +58,7 @@ const DEFAULTS = {
   dimOthers: false,               // focus mode: only the paragraph you write in is at full strength
   readVoice: '',                  // the voice that reads aloud; empty: the first English one of this PC (ADR 139)
   readSpeed: 1,
+  voiceHost: 'http://127.0.0.1:5011',   // where Inkwright runs the Kokoro voice (ADR 147), this PC only
   autoUpdate: true,
   jumpList: true,                 // recent novels in the taskbar menu (ADR 090)
   jumpHidden: [],                 // the ones the author removed there

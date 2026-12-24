@@ -11,7 +11,7 @@ const HOME = 'app://inkwright/index.html';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.mp4': 'video/mp4', '.webm': 'video/webm' };
 const MEDIA = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.mp4', '.webm']);
-const CSP = ["default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: app://media", 'media-src app://media', "font-src 'self' data:", "connect-src 'self'",
+const CSP = ["default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: app://media", 'media-src app://media blob:', "font-src 'self' data:", "connect-src 'self'",
   'frame-src https:', "object-src 'none'", "base-uri 'none'", "form-action 'none'"].join('; ');
 
 /** The address of a picture or clip of the open novel. @param {string} rel */

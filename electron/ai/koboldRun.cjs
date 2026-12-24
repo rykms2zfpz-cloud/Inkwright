@@ -12,7 +12,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawn: realSpawn, execFile } = require('child_process');
+const { spawn: realSpawn, execFile, execFileSync } = require('child_process');
 const { appError } = require('../storage/atomic.cjs');
 const kobold = require('./providers/koboldcpp.cjs');
 
@@ -150,7 +150,7 @@ function args({ model, lora = '', loramult = 1, port = 5001, contextsize = 16384
 /**
  * One KoboldCpp process that Inkwright started. A KoboldCpp the author started by hand is used as it is and never
  * stopped by Inkwright.
- * @param {{ spawn?: typeof realSpawn, version?: (host: string) => Promise<string | null>, kill?: (pid: number) => void, sleep?: (ms: number) => Promise<void>, now?: () => number }} [deps]
+ * @param {{ spawn?: typeof realSpawn, version?: (host: string) => Promise<string | null>, kill?: (pid: number) => void, sleep?: (ms: number) => Promise<void>, now?: () => number, args?: (o: any) => string[] }} [deps] `args`: another command line (the voice, ADR 147)
  */
 function runner(deps = {}) {
   const spawn = deps.spawn || realSpawn;
@@ -189,7 +189,7 @@ function runner(deps = {}) {
       if (lora && !fs.existsSync(lora)) throw appError('KOBOLD_LORA', 'The preset voice’s adapter file is missing on this PC.');
       const t = now();
       onStage?.(`Starting KoboldCpp with ${path.basename(model)}${lora ? ' and the preset voice' : ''}`);
-      const proc = spawn(exe, args({ model, lora, loramult, port: portOf(host), contextsize, gpu }), { cwd: path.dirname(exe), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      const proc = spawn(exe, (deps.args || args)({ model, lora, loramult, port: portOf(host), contextsize, gpu }), { cwd: path.dirname(exe), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
       const me = { proc, model, lora, loramult, host, exited: false, log: '' };
       cur = me;
       const keep = (/** @type {any} */ d) => { me.log = (me.log + String(d)).slice(-4000); };
@@ -217,8 +217,14 @@ function runner(deps = {}) {
       await waitGone(h);
       return true;
     },
-    /** For quitting the app. */
-    stopNow() { if (cur && !cur.exited) kill(cur.proc.pid); cur = null; },
+    /** For quitting the app: waits until Windows has stopped it, or it could outlive Inkwright and keep the graphics card. */
+    stopNow() {
+      if (cur && !cur.exited) {
+        if (deps.kill || process.platform !== 'win32') kill(cur.proc.pid);
+        else try { execFileSync('taskkill', ['/PID', String(cur.proc.pid), '/T', '/F'], { windowsHide: true, timeout: 5000, stdio: 'ignore' }); } catch { /* already gone */ }
+      }
+      cur = null;
+    },
   };
 }
 

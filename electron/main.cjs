@@ -1090,6 +1090,22 @@ const api = {
     job.setStage(r.external ? 'A KoboldCpp you started yourself is already running.' : `KoboldCpp is running (loaded in ${(r.ms / 1000).toFixed(0)} s).`);
   }).snapshot(),
   'kobold.stop': () => require('./ai/koboldRun.cjs').shared().stop(settings.get().koboldHost),
+  // Reading aloud with Kokoro (ADR 147). `ready`: it can speak now or after starting.
+  'voice.state': async () => {
+    const v = require('./ai/speaker.cjs'), s = settings.get(), model = fs.existsSync(v.fileIn(app.getPath('userData'))), kobold = fs.existsSync(koboldExe(s));
+    return { ready: (model && kobold) || await v.shared().running(s.voiceHost), model, kobold, mb: v.FILE.mb, voices: v.VOICES };
+  },
+  'voice.get': () => jobs.start('download', async job => {
+    const v = require('./ai/speaker.cjs');
+    job.setStage('Downloading the voice');
+    await require('./comfy/download.cjs').downloadFile({ ...v.FILE, dest: v.fileIn(app.getPath('userData')) }, { signal: job.signal,
+      onProgress: (d, t) => { job.progress = t ? d / t : 0; job.stage = `Downloading the voice: ${(d / 1e6).toFixed(0)} of ${(t / 1e6).toFixed(0)} MB`; job.changed(); } });
+    job.setStage('The voice is ready.');
+  }).snapshot(),
+  'voice.say': (/** @type {string} */ text, /** @type {string} */ voice) => {
+    const v = require('./ai/speaker.cjs'), s = settings.get();
+    return v.shared().say(String(text).slice(0, 5000), { exe: koboldExe(s), model: v.fileIn(app.getPath('userData')), host: s.voiceHost, voice: String(voice) });
+  },
   'dialog.file': async (/** @type {string} */ title, /** @type {string[]} */ exts) => { const r = await dialog.showOpenDialog(win, { title, properties: ['openFile'], filters: exts?.length ? [{ name: 'Files', extensions: exts }] : [] }); return r.canceled ? null : r.filePaths[0]; },
   // Frees the graphics card: unloads every model Ollama has in memory (keep_alive 0).
   'ollama.unloadAll': () => require('./ai/residency.cjs').unloadAll(settings.get().ollamaHost),
@@ -2761,4 +2777,4 @@ app.on('child-process-gone', (_e, d) => {
 app.on('window-all-closed', () => { jobs.cancelAll(); keepAwake(false); app.quit(); });
 // Never leave Claude Code (or anything else we started) running after Inkwright closes.
 app.on('before-quit', () => { quitting = true; if (jobs.current?.kind === 'overnight' && jobs.current.status === 'running') jobs.current.cancel('quit'); });
-app.on('will-quit', () => { studioLink?.stop(''); studioChild?.kill(); claude.killAll(); require('./ai/koboldRun.cjs').shared().stopNow(); require('./comfy/client.cjs').stopAll(); releaseLock(); });
+app.on('will-quit', () => { studioLink?.stop(''); studioChild?.kill(); claude.killAll(); require('./ai/koboldRun.cjs').shared().stopNow(); require('./ai/speaker.cjs').shared().stopNow(); require('./comfy/client.cjs').stopAll(); releaseLock(); });
