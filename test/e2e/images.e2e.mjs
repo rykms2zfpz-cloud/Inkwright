@@ -107,3 +107,23 @@ test('images: a picture from Studio is painted with clothes on by a model that r
     await expect(page.locator('.art-card').first()).toContainText('flux-2-klein');
   } finally { await app.close(); await comfy.close(); }
 });
+
+test('images: the gallery loads a picture when it is looked at, not all at once (ADR 126)', async () => {
+  const novel = tempNovel(), dir = path.join(novel, 'Art', 'Moments');
+  fs.mkdirSync(dir, { recursive: true });
+  for (let i = 0; i < 60; i++) {
+    fs.copyFileSync('resources/icon.png', path.join(dir, `Night (${i}).png`));
+    fs.writeFileSync(path.join(dir, `Night (${i}).json`), JSON.stringify({ version: 1, kind: 'moment', title: `Night ${i}`, model: 'test', created: new Date(1.7e12 - i * 1e6).toISOString() }));
+  }
+  const { app, page } = await launch({ novel, width: 1500, height: 900, settings: { comfyHost: 'http://127.0.0.1:9', ollamaHost: 'http://127.0.0.1:9' } });
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Images', exact: true }).click();
+    const pictures = page.locator('.art-card img'), wide = i => pictures.nth(i).evaluate(el => /** @type {HTMLImageElement} */ (el).naturalWidth);
+    await expect(pictures).toHaveCount(60);
+    await pictures.first().scrollIntoViewIfNeeded();
+    await expect.poll(() => wide(0)).toBeGreaterThan(0);
+    expect(await wide(59)).toBe(0);
+    await pictures.last().scrollIntoViewIfNeeded();
+    await expect.poll(() => wide(59)).toBeGreaterThan(0);
+  } finally { await app.close(); }
+});

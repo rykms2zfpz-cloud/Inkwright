@@ -1,12 +1,7 @@
 import { useEffect, useState } from 'react';
+import ArtImage from './ArtImage.jsx';
 import { call } from '../api.js';
 
-/** @param {{ file: string }} props */
-function Thumb({ file }) {
-  const [src, setSrc] = useState('');
-  useEffect(() => { let here = true; call('images.data', file).then(d => { if (here) setSrc(d); }).catch(() => { if (here) setSrc(''); }); return () => { here = false; }; }, [file]);
-  return src ? <img src={src} alt="" /> : <span className="art-placeholder" />;
-}
 const label = (/** @type {any} */ g) => `${g.title || g.character || g.book || 'Picture'} (${{ moment: 'story moment', portrait: 'portrait', cover: 'cover art' }[/** @type {'cover'} */ (g.kind)] || g.kind}, ${String(g.created).slice(0, 10)})`;
 
 /** Pictures under the chapter titles of the EPUB and the PDF (ADR 088). `painted` changes when a job starts or ends: there may be a new picture. @param {{ painted: string, b: any, set: (p: any) => void, chapters: any[], notify: any }} props */
@@ -22,7 +17,7 @@ export default function BookPictures({ painted, b, set, chapters, notify }) {
       <h2>Pictures in the chapters</h2>
       {!all.length && !list.length ? <p className="small muted">None yet. Paint portraits or story moments on the Images page, and you can put them under a chapter title here.</p> : <>
         <ul className="book-pictures">{list.map((/** @type {any} */ p, /** @type {number} */ i) => (
-          <li key={`${p.file} ${i}`}><Thumb file={p.file} /><div>
+          <li key={`${p.file} ${i}`}><ArtImage file={p.file} version={all.find((/** @type {any} */ g) => g.file === p.file)?.created} alt="" /><div>
             <label>Chapter<select value={p.chapter} onChange={e => change(i, { chapter: e.target.value })}>{options}</select></label>
             <label>Caption (can stay empty)<input value={p.caption} onChange={e => change(i, { caption: e.target.value })} /></label>
             <button className="link small" onClick={() => set({ pictures: list.filter((/** @type {any} */ _, /** @type {number} */ j) => j !== i) })}>Take out</button></div></li>))}</ul>
