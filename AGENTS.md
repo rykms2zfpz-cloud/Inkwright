@@ -21,7 +21,8 @@ Claude (through the user's own Claude Code CLI) plans and reviews; a local model
 | `npm run dist` | Windows installer in `release/` |
 
 ## Where things are (today; the target layout is in HANDOFF Part 7.1)
-- `electron/main.cjs` — window, menus, updater, and the IPC `api` object (all calls from the window)
+- `electron/main.cjs` — window, menus, updater, opening and closing a novel, and the IPC `api` object
+- `electron/ipc/*.cjs` — the calls from the window by area (writing, planning, universe, pictures …); what they share with `main.cjs` comes in as `ctx`. `test/fixtures/calls.txt` lists all call names
 - `electron/core/novel.cjs` — **the only place that reads/writes novel files** (chapters, `.margin` stores, path moves)
 - `electron/storage/` — what `novel.cjs` builds on: `atomic.cjs` (atomic write, careful read, JSON + backups),
   `history.cjs` (history v2, ADR 003), `lock.cjs`, `conflicts.cjs` (sync conflict copies), `io.cjs` (the fs calls,

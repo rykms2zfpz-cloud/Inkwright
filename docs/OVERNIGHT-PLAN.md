@@ -81,7 +81,7 @@ result, freeze, cosmetic) and how sure it is. A second agent then tries to **dis
 
 - [ ] **Fix the 37 lint warnings** by cause, not with disable comments. Most are `setState` inside effects that copy a job's
   result into the page. Build one small hook for "a job of this kind finished" and use it everywhere. That also removes stale-data bugs.
-- [ ] **Split `electron/main.cjs`** (2,780 lines, up from 2,051 on 22 Dec). Move the `api` calls into files by area
+- [x] **Split `electron/main.cjs`** (2,780 lines, up from 2,051 on 22 Dec). Move the `api` calls into files by area
   (`electron/ipc/world.cjs`, `cast.cjs`, `write.cjs` …). Move code only, one area per PR. First add a test that lists all call
   names, so none gets lost. Every later step gets easier and safer.
 - [ ] **Very long lines.** Many lines are over 240 characters (`main.cjs`, `StoryOutline.jsx`, `Write.jsx`, `Cast.jsx`,
@@ -203,6 +203,10 @@ Changed by the author at 20:03: installs and downloads may be asked for, but are
 - 1.3 One long test walks through the whole app. It found one bug (drafts of a night stood in the wrong order), fixed. With 500 chapters and 1 million words, first opening:
   Roadmap 609 ms, Story graph 484 ms, Style 341 ms (over 300 ms); Images was 1,026 ms and is 108 ms; all others are at 108 ms or less. A second visit takes 0.3 s at most.
   Memory of all processes peaks while pages are opened quickly one after the other (860 MB) and falls back within seconds; nothing is kept for good.
+- 2 Split: `main.cjs` has 993 lines instead of 2,801. The calls live in eight files in `electron/ipc`, and a test holds the list of all 428 names. Opening, saving and closing
+  a novel stays in `main.cjs`.
+- 2 `npm audit`: **not possible today.** The repaired `tar` is version 8 only, and the installer builder asks for version 7. It is used only while the installer is built, with
+  archives from Electron's own servers, and is never part of the app. To do when `electron-builder` moves to `tar` 8.
 - 2 Memory: after a visit to every page 372 MB instead of 451, because Images read the roadmap a thousand times. The Roadmap draws only the cards on the screen (26,500 page elements,
   now 4,400), and long lists show their first entries. **The goal of 50 MB below the budget is not reached:** with a long chapter open it is 355 to 400 MB. The two biggest holders
   are Chromium's graphics process (115 to 135 MB; 77 MB with an empty window) and Electron's main process (105 MB, only 16 MB of it our data). Neither can be made smaller without turning off the graphics card.
