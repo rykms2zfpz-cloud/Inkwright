@@ -50,8 +50,28 @@ export function bigNovel(dir, { chapters = 200, words: total = 1_000_000, first 
   return sum;
 }
 
+/** What years of work leave behind next to the chapters: a log, a cast, a roadmap, numbers, who wrote what. @param {string} dir */
+export function lifeOf(dir, { people = 60 } = {}) {
+  const files = fs.readdirSync(path.join(dir, 'Chapters')).filter(f => f.endsWith('.md')).sort(), at = (/** @type {number} */ i) => `Chapters/${files[i]}`;
+  const put = (/** @type {string} */ name, /** @type {any} */ v) => { const p = path.join(dir, '.margin', name); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(v, null, 2)); };
+  const say = (/** @type {number} */ n, /** @type {number} */ seed) => { const t = words(n, seed).join(' '); return `${t[0].toUpperCase()}${t.slice(1)}.`; };
+  const name = (/** @type {number} */ i) => `${['Mara', 'Kael', 'Teo', 'Ilse', 'Orla', 'Bran', 'Sena', 'Joss', 'Wren', 'Doma'][i % 10]} ${['Voss', 'Hale', 'Venn', 'Finch', 'Moor', 'Tarn'][Math.floor(i / 10) % 6]}`;
+  const id = (/** @type {number} */ i) => name(i).toLowerCase().replace(' ', '-');
+  put('chapter-log.json', files.map((_, i) => ({ number: i + 1, path: at(i), title: `Chapter ${i + 1}`, summary: say(60, i + 5), ending: 'hook', threads: [say(6, i + 9)] })));
+  for (let i = 0; i < people; i++) put(`inkwright/cast/${id(i)}.json`, { schemaVersion: 1, id: id(i), name: name(i), aliases: [], role: say(3, i + 1), sex: 'other', ancestry: [{ race: 'human', share: 1 }], look: {}, traits: [], handicaps: [], relations: [], notes: say(40, i + 3) });
+  put('inkwright/codex.json', Array.from({ length: people }, (_, i) => ({ id: id(i), sheetId: id(i), name: name(i), kind: 'character', aliases: [], activation: 'mention', priority: 5, tokenBudget: 300, text: say(50, i + 7), progressions: [{ fromChapter: 5 + i, text: say(12, i) }] })));
+  const nodes = [...Array.from({ length: people }, (_, i) => ({ id: `c${i}`, kind: 'character', title: name(i), summary: say(20, i), chapter: at(i) })),
+    ...files.flatMap((_, i) => [0, 1].map(k => ({ id: `e${i}-${k}`, kind: k && i % 9 === 0 ? 'thread' : 'event', title: say(4, i * 2 + k), summary: say(25, i + k), chapter: at(i) })))];
+  put('roadmap.json', { version: 1, nodes, links: files.slice(1).flatMap((_, i) => [{ id: `l${i}`, from: `e${i}-0`, to: `e${i + 1}-0`, kind: 'causes' }, { id: `m${i}`, from: `e${i}-1`, to: `c${i % people}`, kind: 'involves' }]), mapped: Object.fromEntries(files.map((_, i) => [at(i), 'x'])), chapters: {}, cards: [], plan: {}, ignored: [] });
+  put('ledger.json', { current: Object.fromEntries(Array.from({ length: people }, (_, i) => [name(i), { Level: 5 + i, Gold: 10 * i }])), items: files.filter((_, i) => i % 5 === 0).map((_, i) => ({ who: name(i % people), item: say(2, i), chapter: `Ch ${i * 5 + 1}` })),
+    perChapter: files.map((_, i) => ({ chapter: `Ch ${i + 1}`, changes: `${name(i % people)} · Level: +1; ${name((i + 1) % people)} · Gold: +10`, note: '' })) });
+  put('inkwright/provenance.json', { version: 1, chapters: {} });
+  fs.writeFileSync(path.join(dir, 'Story Bible.md'), `# Story Bible\n\n${Array.from({ length: people }, (_, i) => `## ${name(i)}\n${say(60, i)}\n`).join('\n')}`);
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dir = process.argv[2];
   if (!dir) { console.error('Usage: node scripts/bigNovel.mjs <folder>'); process.exit(1); }
-  console.log(`${bigNovel(dir).toLocaleString('en')} words in ${dir}`);
+  const n = bigNovel(dir); lifeOf(dir);
+  console.log(`${n.toLocaleString('en')} words in ${dir}`);
 }

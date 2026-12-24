@@ -115,6 +115,7 @@ export function WriteNextPanel({ ctx, rel }) {
           <button disabled={running || !novel.hasBible} onClick={draft}>Draft with the local writer</button>
         </>}
         {mode === 'local' && !drafts.length && <p className="muted small">None. “Write chapter” makes one; it opens for review when it is ready.</p>}
+        {drafts.length > 1 && <p className="muted small">Take them from the top: each one goes on from the one above it.</p>}
         {drafts.map(dr => <div key={dr.id} className="row small"><span className="grow">Draft: <b>{dr.title}</b> · {fmt(dr.words)} words{dr.pending ? ` · ${dr.pending} to decide` : ''}</span><button onClick={() => setReview(dr.id)}>Review</button></div>)}
         <OvernightBox ctx={ctx} disabled={!novel.hasBible} />
       </div>
