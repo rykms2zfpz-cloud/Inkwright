@@ -100,7 +100,7 @@ function grid(map, chapters, outline, mentions = {}) {
 /** The grid of a novel. @param {any} novel */
 function load(novel) {
   const map = roadmap.normalize(novel.load('roadmap.json', null)), chapters = novel.chapterPaths();
-  return grid(map, chapters, require('./outline.cjs').load(novel), roadmap.mentions(map, chapters, p => novel.read(p)));
+  return grid(map, chapters, require('./outline.cjs').load(novel), roadmap.mentions(map, chapters, p => novel.read(p), (c, key, make) => novel.once(c, 'mentions', key, make)));
 }
 
 /**

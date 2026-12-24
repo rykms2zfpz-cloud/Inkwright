@@ -21,6 +21,8 @@
   - Tables and links in the text are no longer printed as code, and boxes with heavy lines stay in one piece. You are told when a picture in the text is left out.
   - Bold and italics that overlap no longer break the e-book, plain text has no formatting signs left, and a missing cover file is reported.
   - Author's notes are pasted as proper paragraphs with a line, also on AO3.
+- **Faster with a long book:** with 500 chapters, Images opens at once instead of after a second, and Roadmap, Story graph and Revise come back in a fraction of the time.
+- **Drafts in the order of the story:** after a night with several chapters, the last one stood on top, and taking them from the top mixed up your chapters. Now the first one is first.
 - **Fixed:** style checks and revision passes skipped the scenes between two `---` lines, and a chapter posted around midnight counted for the wrong day.
 - **Deleting and renaming chapters is tidy now:**
   - **Forget the deleted chapters** also works for a chapter from the middle. The later ones move up, and the ledger, the continuity check and the summaries move with them. It asks whether your own chapter numbers in the cast, factions, the path and the outline should move too.

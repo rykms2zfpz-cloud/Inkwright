@@ -6,7 +6,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { launch } from './app.mjs';
-import { bigNovel } from '../../scripts/bigNovel.mjs';
+import { bigNovel, lifeOf } from '../../scripts/bigNovel.mjs';
 
 // The budgets are for a real desktop PC (the author's: typing p95 6.9 ms). GitHub's shared windows-latest runner is about
 // twice as slow and measured 15.7 and 16.3 ms on the same code, so the nightly flipped between pass and fail at random.
@@ -108,4 +108,32 @@ test('1M-word novel: start, chapter switch, typing and memory stay within budget
   expect.soft(results.switchMs, 'chapter switch, median (ms)').toBeLessThan(BUDGET.switchMs);
   expect.soft(results.typeP95Ms, 'typing p95 (ms)').toBeLessThan(BUDGET.typeP95Ms);
   expect.soft(results.memoryMb, 'memory (MB)').toBeLessThan(BUDGET.memoryMb);
+});
+
+// Every page with the novel of an author who has written for years: 500 chapters, 1M words, 60 people, 1,000 events (plan for the night
+// of 24 December, 1.3). A page is there when nothing in it has changed for 900 ms; that wait is not counted.
+const PAGE_MS = 1000;   // the limit no page may cross on the author's PC; the aim is 300
+test('every page of a novel with 500 chapters', async () => {
+  test.setTimeout(240000);
+  const novel = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-perf-pages-'));
+  bigNovel(novel, { chapters: 500 }); lifeOf(novel);
+  const { app, page } = await launch({ novel, width: 1440, height: 900 }), rows = [];
+  const names = ['Plan', 'Story outline', 'Cast', 'Power system', 'Universe', 'Roadmap', 'Story graph', 'Write', 'Style & voice', 'Notes desk', 'Revise', 'Images', 'Book', 'Publish'];
+  const open = (/** @type {string} */ name) => page.evaluate(n => new Promise(resolve => {
+    const button = /** @type {HTMLElement} */ ([...document.querySelectorAll('.nav button')].find(b => (b.textContent || '').replace(/^[^\p{L}]+/u, '').trim().startsWith(n)));
+    const t0 = performance.now(); let last = t0, longest = 0;
+    const tasks = new PerformanceObserver(l => { for (const e of l.getEntries()) longest = Math.max(longest, e.duration); }); tasks.observe({ entryTypes: ['longtask'] });
+    const mo = new MutationObserver(() => { last = performance.now(); }); mo.observe(document.body, { subtree: true, childList: true, characterData: true });
+    button.click();
+    const tick = () => { if (performance.now() - last > 900 || performance.now() - t0 > 9000) { mo.disconnect(); tasks.disconnect(); resolve({ ms: Math.round(last - t0), block: Math.round(longest) }); } else setTimeout(tick, 25); };
+    setTimeout(tick, 25);
+  }), name);
+  for (const name of names) {
+    const first = await open(name), mb = await app.evaluate(({ app }) => Math.round(app.getAppMetrics().reduce((n, m) => n + (m.memory.privateBytes || m.memory.workingSetSize), 0) / 1024));
+    await open(name === 'Notes desk' ? 'Publish' : 'Notes desk');
+    rows.push({ page: name, ...first, again: (await open(name)).ms, mb });
+  }
+  await app.close(); fs.rmSync(novel, { recursive: true, force: true });
+  console.log('pages\n' + rows.sort((a, b) => b.ms - a.ms).map(r => `${String(r.ms).padStart(5)} ms  again ${String(r.again).padStart(5)} ms  longest stop ${String(r.block).padStart(4)} ms  ${r.mb} MB  ${r.page}`).join('\n'));
+  for (const r of rows) expect.soft(r.ms, `${r.page} (ms)`).toBeLessThan(PAGE_MS * (process.env.GITHUB_ACTIONS ? 2 : 1));
 });

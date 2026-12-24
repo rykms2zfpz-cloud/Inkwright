@@ -617,11 +617,12 @@ function roadmapState() {
   const n = need();
   const map = roadmap.normalize(n.load('roadmap.json', null));
   const chapters = n.chapterPaths();
-  const textOf = p => n.read(p);
+  /** @type {Map<string, string>} */
+  const texts = new Map(), textOf = (/** @type {string} */ p) => { let t = texts.get(p); if (t === undefined) texts.set(p, t = n.read(p)); return t; };   // each chapter is asked for three times
   roadmap.autoPlace(map, chapters);
   const story = require('./core/storyOrder.cjs'), happens = story.load(n), order = story.arrange(map, chapters, happens);
-  const issues = roadmap.check(map, chapters, textOf, roadmap.mentions(map, chapters, textOf), n.settings, order);
-  return { map, chapters, issues, happens, order, unmapped: roadmap.unmapped(map, chapters, textOf), kinds: roadmap.KINDS, links: roadmap.LINKS };
+  const issues = roadmap.check(map, chapters, textOf, roadmap.mentions(map, chapters, textOf, (c, key, make) => n.once(c, 'mentions', key, make)), n.settings, order);
+  return { map, chapters, issues, happens, order, unmapped: roadmap.unmapped(map, chapters, textOf, c => n.once(c, 'sha', '', sha)), kinds: roadmap.KINDS, links: roadmap.LINKS };
 }
 
 function stream(id, fn) {
@@ -1539,7 +1540,7 @@ const api = {
   'images.cast': () => {
     const n = need();
     const art = require('./comfy/art.cjs');
-    return require('./ai/minorGate.cjs').bibleFrom(n).map(b => { const p = art.portraitPrompt(n, b.name, {}); return { name: b.name, age: b.age, look: b.appearance, ok: p.ok, message: p.ok ? '' : /** @type {any} */ (p).message }; });
+    return require('./ai/minorGate.cjs').bibleFrom(n).map((b, _i, people) => { const p = art.portraitPrompt(n, b.name, { people }); return { name: b.name, age: b.age, look: b.appearance, ok: p.ok, message: p.ok ? '' : /** @type {any} */ (p).message }; });
   },
   'images.models': async (/** @type {string} */ style) => {
     const c = require('./comfy/client.cjs');

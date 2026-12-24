@@ -162,3 +162,14 @@ test('a scene that fades to black keeps that in the review, and its chapter is s
   const { file } = staging.land(novel, id);
   assert.equal(require('../electron/ai/guard.cjs').load(novel).files[file], 'sexual');
 });
+
+test('drafts of one night are listed in the order of the story, so chapter 1 lands before chapter 2', () => {
+  const novel = createNovel(fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-order-')));
+  const one = (/** @type {string} */ title, /** @type {string} */ night) => staging.stage(novel, { title, night, model: 'm', scenes: [{ beats: [{ goal: 'g', text: 'x', words: 1 }] }] });
+  const ids = [one('First', 'r#1'), one('Second', 'r#2'), one('Third', 'r#10')];
+  const file = (/** @type {string} */ id) => path.join(novel.dir, 'inkwright', 'staging', `${id}.json`);
+  for (const id of ids) fs.writeFileSync(file(id), JSON.stringify({ ...JSON.parse(fs.readFileSync(file(id), 'utf8')), created: '2026-12-24T20:00:00.000Z' }));   // the same moment
+  assert.deepEqual(staging.list(novel).map(x => x.title), ['First', 'Second', 'Third']);
+  fs.writeFileSync(file(ids[2]), JSON.stringify({ ...JSON.parse(fs.readFileSync(file(ids[2]), 'utf8')), created: '2026-12-23T20:00:00.000Z' }));
+  assert.deepEqual(staging.list(novel).map(x => x.title), ['Third', 'First', 'Second']);
+});

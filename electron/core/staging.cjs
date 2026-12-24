@@ -47,7 +47,7 @@ function get(novel, id) {
   return d;
 }
 
-/** Open drafts, newest first, with how many parts still need a decision. @param {any} novel */
+/** Open drafts in the order they were written, because each goes on from the ones before it, with how many parts still need a decision. @param {any} novel */
 function list(novel) {
   /** @type {string[]} */
   let names = [];
@@ -58,7 +58,7 @@ function list(novel) {
     .map(d => ({ id: d.id, title: d.title, created: d.created, model: d.model, night: d.night || '',
       words: d.scenes.reduce((/** @type {number} */ a, /** @type {any} */ s) => a + s.beats.reduce((/** @type {number} */ x, /** @type {any} */ b) => x + (b.words || 0), 0), 0),
       pending: d.scenes.reduce((/** @type {number} */ a, /** @type {any} */ s) => a + s.beats.filter((/** @type {any} */ b) => b.decision === 'pending').length, 0) }))
-    .sort((a, b) => String(b.created).localeCompare(String(a.created)));
+    .sort((a, b) => String(a.created).localeCompare(String(b.created)) || (Number(a.night.split('#')[1]) || 0) - (Number(b.night.split('#')[1]) || 0));
 }
 
 /** @param {any} d */

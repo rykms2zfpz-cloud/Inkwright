@@ -160,7 +160,7 @@ function look(novel, passId, rel, templates) {
   if (passId === 'endings') { found = endings(text, before, label); excerpt = { label: 'How it ends', text: cut(ps, true) }; }
   if (passId === 'dialogue') found.unshift(...talk(text));
   if (passId === 'pace') {
-    const all = paths.map((/** @type {string} */ p) => words(novel.read(p))).sort((/** @type {number} */ a, /** @type {number} */ b) => a - b), mid = all[Math.floor(all.length / 2)] || 0, mine = words(text);
+    const all = paths.map((/** @type {string} */ p) => novel.facts(p).allWords).sort((/** @type {number} */ a, /** @type {number} */ b) => a - b), mid = all[Math.floor(all.length / 2)] || 0, mine = novel.facts(rel).allWords;
     if (all.length > 4 && (mine > mid * 1.8 || mine < mid * 0.5)) found.unshift({ message: `${mine.toLocaleString('en-US')} words. Your chapters usually have about ${mid.toLocaleString('en-US')}.`, quote: '', line: '', nth: 0 });
   }
   if (passId === 'repeats') {
