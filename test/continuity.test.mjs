@@ -170,3 +170,10 @@ test('stat blocks: the numbers are checked against the ledger of the character t
   assert.deepEqual(says('[Skill: Fire Bolt]\nLevel: 2', 'stat-skill'), [], "a skill's level is not the character's");
   assert.deepEqual(says('[Level: 5]'), [['mara', '[Level: 5]']], 'as before: a window of one line');
 });
+
+test('a status line the editor saved with escaped brackets is read like any other', () => {
+  const read = (/** @type {string} */ t) => ct.windowStats(t).map(w => [w.stat, w.value]);
+  assert.deepEqual(read('\\[Level: 4\\]'), [['Level', 4]]);
+  assert.deepEqual(read('\\[Level: 4\\]'), read('[Level: 4]'));
+  assert.equal(ct.windowStats('\\[Level: 4\\]')[0].line, '\\[Level: 4\\]', 'the line as it stands in the file, so it can be found there');
+});

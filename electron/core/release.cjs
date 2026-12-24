@@ -8,6 +8,12 @@ const RULES = path.join(__dirname, '..', '..', 'resources', 'platform-rules.json
 const DAY = 86400000;
 const iso = t => new Date(t).toISOString().slice(0, 10);
 const addDays = (d, n) => iso(new Date(`${d}T12:00:00Z`).getTime() + n * DAY);
+/** The date on the author's calendar: a chapter posted at half past midnight belongs to the new day here, whatever UTC says. @param {string | number | Date} d */
+const localDay = d => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(d))) return String(d);   // already a date
+  const x = new Date(d);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+};
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 /**
@@ -114,7 +120,7 @@ function importStats(csv, posted) {
   let vi = head.findIndex((h, i) => i !== di && /view/i.test(h));
   if (vi < 0) vi = head.findIndex((_, i) => i !== di && rows.every(r => num(r[i]) != null));
   if (vi < 0) throw new Error('No number column found next to the dates.');
-  const release = new Set((posted || []).map(p => String(p.date).slice(0, 10)));
+  const release = new Set((posted || []).map(p => localDay(p.date)));
   const days = rows.map(r => ({ day: toDay(r[di] || ''), value: num(r[vi]) })).filter(d => d.day && d.value != null);
   const avg = a => (a.length ? Math.round(a.reduce((s, d) => s + d.value, 0) / a.length) : 0);
   const rel = days.filter(d => release.has(d.day)), other = days.filter(d => !release.has(d.day));
@@ -151,4 +157,4 @@ function compliance({ chapters, explicit, aiShare }) {
   return { explicitChapters: ex.length, explicitWords: exWords, explicitWordShare: share, notes };
 }
 
-module.exports = { tiers, health, notices, pace, stubPlan, importStats, rules, compliance };
+module.exports = { localDay, tiers, health, notices, pace, stubPlan, importStats, rules, compliance };

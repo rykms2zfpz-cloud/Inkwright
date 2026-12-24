@@ -28,10 +28,10 @@ function checks(novel) {
   });
 }
 
-/** Text ranges that aren't prose: headings, system boxes, quotes, code, front matter. */
+/** Text ranges that aren't prose: headings, system boxes, quotes, code, front matter (only at the very start: any other --- is a scene break). */
 function skipRanges(text) {
   const out = [];
-  const re = /^---\n[\s\S]*?\n---\n|^#.*$|^\s*[┌│└├>].*$|```[\s\S]*?```/gm;
+  const re = /(?<![\s\S])---\r?\n(?![ \t]*\r?\n)[\s\S]*?\n---(?:\r?\n|$)|^#.*$|^\s*[┌│└├>].*$|```[\s\S]*?```/gm;
   for (const m of text.matchAll(re)) out.push([m.index, m.index + m[0].length]);
   return out;
 }

@@ -104,19 +104,27 @@ function fromEditorMarkdown(md) {
   return String(md).replace(/```system\n([\s\S]*?)\n?```/g, (_, body) => body);
 }
 
+/** The curly form of a typed " or '. `before` is the paragraph up to the cursor. After a dash the quote ends the words that broke off when a quote is open, otherwise it starts new ones. */
+export function typedQuote(before, key) {
+  const [open, close] = key === '"' ? ['“', '”'] : ['‘', '’'], last = before.slice(-1);
+  if (!/[—–-]/.test(last)) return !last || /[\s([{]/.test(last) ? open : close;
+  let inside = false;
+  // An apostrophe within a word opens and closes nothing.
+  for (const m of before.matchAll(key === '"' ? /[“”„"]/g : /[‘’'](?!(?<=\p{L}.)\p{L})/gu)) inside = m[0] === key ? !inside : m[0] !== close;
+  return inside ? close : open;
+}
+
 const SmartQuotes = Extension.create({
   name: 'smartQuotes',
   addOptions: () => ({ enabled: true }),
   addInputRules() { return []; },
   addKeyboardShortcuts() {
     if (!this.options.enabled) return {};
-    const quote = (open, close) => ({ editor }) => {
-      const { from } = editor.state.selection;
-      const before = editor.state.doc.textBetween(Math.max(0, from - 1), from, undefined, ' ');
-      const opening = !before || /[\s([{—–-]/.test(before);
-      return editor.commands.insertContent(opening ? open : close);
+    const quote = key => ({ editor }) => {
+      const { $from } = editor.state.selection;
+      return editor.commands.insertContent(typedQuote($from.parent.textBetween(0, $from.parentOffset, undefined, ' '), key));
     };
-    return { '"': quote('“', '”'), "'": quote('‘', '’') };
+    return { '"': quote('"'), "'": quote("'") };
   },
 });
 

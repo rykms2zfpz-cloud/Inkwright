@@ -2,6 +2,7 @@
 // keep a release schedule with a buffer, mark chapters posted, author's notes, daily word goal and streak.
 const md = require('./md.cjs');
 const { words } = require('./novel.cjs');
+const { localDay, pace } = require('./release.cjs');
 
 const PLATFORMS = {
   royalroad: { name: 'Royal Road', url: 'https://www.royalroad.com/account/login', sceneBreak: '<p style="text-align:center">* * *</p>', box: 'table',
@@ -18,7 +19,7 @@ const PLATFORMS = {
 
 function boxAs(html, mode) {
   return html.replace(/<pre class="system">([\s\S]*?)<\/pre>/g, (_, body) => {
-    const rows = body.split('\n').map(l => l.replace(/^[\s┌└├╔╚╠╭╰━─┐┘┤╗╝╣╮╯]+|[\s┐┘┤╗╝╣╮╯━─]+$/g, '').replace(/^[│║┃]\s?|\s?[│║┃]$/g, '').trim()).filter(r => r && !/^[─━═\s]*$/.test(r));
+    const rows = body.split('\n').map(l => l.replace(/^[\s┌└├╔╚╠╭╰┏┗┣━═─┐┘┤╗╝╣╮╯┓┛┫]+|[\s┐┘┤╗╝╣╮╯┓┛┫━═─]+$/g, '').replace(/^[│║┃]\s?|\s?[│║┃]$/g, '').trim()).filter(r => r && !/^[\u2500-\u257f\s]*$/.test(r));   // a row of nothing but lines is the frame
     if (mode === 'table') return `<table style="border:1px solid #888;border-collapse:collapse;margin:1em auto"><tbody>${rows.map(r => `<tr><td style="padding:2px 10px">${r}</td></tr>`).join('')}</tbody></table>`;
     if (mode === 'plain') return rows.map(r => `<p><strong>${r}</strong></p>`).join('\n');
     return `<pre>${body}</pre>`;
@@ -39,14 +40,23 @@ function format(novel, rel, platform = 'royalroad', { includeNotes = true, inclu
   const n = notes.chapters[rel] || {};
   const before = includeNotes ? (n.before ?? notes.defaultBefore ?? '') : '';
   const after = includeNotes ? (n.after ?? notes.defaultAfter ?? '') : '';
-  const text = md.toText(src.replace(/^#\s+.*\n/, ''));
-  if (p.html) return { html: null, text: html, title, words: words(text), tip: p.tip, before, after };
-  return { html, text, title, words: words(text), tip: p.tip, before, after };
+  const text = md.toText(src, { dropFirstHeading: true });
+  const left = md.pictures(src), tip = left ? `${p.tip} ${left === 1 ? 'A picture in the text was' : `${left} pictures in the text were`} left out: add ${left === 1 ? 'it' : 'them'} on the site.` : p.tip;
+  if (p.html) return { html: null, text: html, title, words: words(text), tip, before, after };
+  return { html, text, title, words: words(text), tip, before, after };
+}
+
+/** An author's note as HTML. It is typed as plain text: an empty line starts a paragraph, and < or & are shown as typed. @param {string} note */
+const noteHTML = note => note.trim().split(/\n\s*\n/).map(p => `<p>${md.escHTML(p).replace(/\n/g, '<br />')}</p>`).join('\n');
+/** What goes on the clipboard: the chapter between the author's notes. AO3 takes HTML source as plain text. @param {ReturnType<typeof format>} f */
+function withNotes(f) {
+  const around = (/** @type {string} */ chapter, /** @type {(note: string) => string} */ note, /** @type {string} */ line) => [f.before.trim() && note(f.before), chapter, f.after.trim() && note(f.after)].filter(Boolean).join(line);
+  const html = (/** @type {string} */ chapter) => around(chapter, noteHTML, '\n<hr />\n');
+  return f.html === null ? { html: undefined, text: html(f.text) } : { html: html(f.html), text: around(f.text, t => t.trim(), '\n\n---\n\n') };
 }
 
 // ---------- schedule ----------
 const DAY = 86400000;
-const dayKey = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 
 /** Planned release dates for unposted chapters, the buffer, and posted history. */
 function plan(novel) {
@@ -58,13 +68,13 @@ function plan(novel) {
   const per = Math.max(1, Number(s.perDay) || 1);
   // Slots from today on (today counts if nothing was posted today yet).
   const today = new Date(); today.setHours(12, 0, 0, 0);
-  const postedToday = Object.values(posted).filter(d => d && d.slice(0, 10) === dayKey(today)).length;
+  const postedToday = Object.values(posted).filter(d => d && localDay(d) === localDay(today)).length;
   const slots = [];
   for (let i = 0; slots.length < unposted.length && i < 3660; i++) {
     const d = new Date(today.getTime() + i * DAY);
     if (!days.includes(d.getDay() + 1)) continue;
     const free = i === 0 ? Math.max(0, per - postedToday) : per;
-    for (let k = 0; k < free && slots.length < unposted.length; k++) slots.push(dayKey(d));
+    for (let k = 0; k < free && slots.length < unposted.length; k++) slots.push(localDay(d));
   }
   const planned = unposted.map((c, i) => ({ path: c.path, name: c.name, date: slots[i], words: novel.facts(c.path).allWords }));
   const lastDate = planned.length ? planned[planned.length - 1].date : null;
@@ -75,7 +85,7 @@ function plan(novel) {
     planned,
     posted: chapters.filter(c => posted[c.path]).map(c => ({ path: c.path, name: c.name, date: posted[c.path] })),
     buffer: unposted.length, bufferDays, lastDate, bufferWeeks: perWeek ? +(unposted.length / perWeek).toFixed(1) : 0, perWeek,
-    nextRelease: planned[0] || null, pace: require('./release.cjs').pace(per),
+    nextRelease: planned[0] || null, pace: pace(per),
     wordsToday: novel.wordsToday(), dailyGoal: s.dailyGoal || 1500, streak: novel.streak(),
   };
 }
@@ -90,4 +100,4 @@ function markPosted(novel, rel, on = true) {
 
 function setSchedule(novel, patch) { novel.saveSchedule({ ...novel.schedule(), ...patch }); return plan(novel); }
 
-module.exports = { PLATFORMS, format, plan, markPosted, setSchedule, authorNotes, saveAuthorNotes, boxAs };
+module.exports = { PLATFORMS, format, withNotes, plan, markPosted, setSchedule, authorNotes, saveAuthorNotes, boxAs };

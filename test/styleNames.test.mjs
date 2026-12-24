@@ -78,3 +78,9 @@ test('a text with a bar in it, and one whose check is gone, can be taken back to
   assert.deepEqual(style.muted(n).map(m => [m.text, m.message]), [['a|b', '']]);
   assert.deepEqual(style.unmute(n, rule.id, 'a|b'), []);
 });
+
+test('the style check reads the scenes between two --- lines, and skips only the front matter', () => {
+  const line = 'He suddenly stopped.', t = `---\nnote: suddenly\n---\n# One\n\n${line}\n\n---\n\n${line}\n\n---\n\n${line}\n`;
+  assert.equal(style.run(n, t, { only: ['suddenly'] }).length, 3);
+  assert.equal(style.run(n, `---\n\n${line}\n\n---\n\n${line}\n`, { only: ['suddenly'] }).length, 2);
+});
