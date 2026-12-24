@@ -330,6 +330,14 @@ function plannerState() {
 /** The plan can't change while the planning session thinks: its answer would write over it. */
 function planFree() { if (jobs.current?.kind === 'plan' && jobs.current.status === 'running') throw new Error('The planning session is thinking. Wait until it has answered, then try again.'); }
 
+/** What the story says about a text, for rewrites (ADR 130). @param {any} n */
+const factsOf = n => (/** @type {string} */ text) => require('./core/director.cjs').factsFor(n, text);
+/** How much of the author's documents the planner's model can take: everything for Claude, what fits beside the instructions and the answer for a model on this PC. @param {any} n */
+function adoptRoom(n) {
+  if (llm.backend() === 'claude') return {};
+  const used = require('./ai/fitWindow.cjs').estTokens(planner.system(n.load('setup.json'))) + 3000 + 2000;
+  return { room: Math.max(8000, Math.floor(((Number(settings.get().numCtx) || 16384) - used) * 3.4)) };
+}
 /** @param {string} action @param {Record<string, string> | null} [keep] values that stay exactly as given (a merged brainstorm entry) */
 function plannerTurn(action, keep = null) {
   const n = need();
@@ -1271,10 +1279,10 @@ const api = {
         planner.syncRoadmap(n, s);
         const applied = b.save(n, { ...blueprint, status: 'applied', filled, spark: spark ?? blueprint.spark }, setupLib());
         // a novel with chapters (ADR 070): the setup goes along with the documents and chapters, which win
-        if (adopt) return plannerTurn(`${planner.adoptMessage(n)}\n\n${b.startBlock(applied, setupLib())}\nWhere the chapters or the author's documents say something else, they win: correct the field and flag it.`).snapshot();
+        if (adopt) return plannerTurn(`${planner.adoptMessage(n, adoptRoom(n))}\n\n${b.startBlock(applied, setupLib())}\nWhere the chapters or the author's documents say something else, they win: correct the field and flag it.`).snapshot();
       }
     }
-    if (adopt) return plannerTurn(planner.adoptMessage(n)).snapshot();
+    if (adopt) return plannerTurn(planner.adoptMessage(n, adoptRoom(n))).snapshot();
     return plannerState();
   },
   'plan.answer': (picked, comment) => {
@@ -1334,7 +1342,8 @@ const api = {
     return jobs.start('reconcile', async job => {
       const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
       job.setStage(all ? 'Checking the whole Story Bible against your rules…' : 'Checking the new entries against your rules…');
-      job.result = await reconcile.check(n, { all: !!all }, deps.merger);
+      job.result = await reconcile.check(n, { all: !!all, ...(deps.claude ? {} : { room: Math.floor(((Number(settings.get().numCtx) || 16384) - 3500) * 3.3) }),
+        onPart: (i, of) => { if (of > 1) job.setStage(`Checking the plan: part ${i} of ${of}…`); } }, deps.merger);
     }).snapshot();
   },
   'reconcile.resolve': (/** @type {string} */ runId, /** @type {string} */ id, /** @type {'idea'|'rule'|'keep'} */ choice, /** @type {string} */ note) => {
@@ -1348,8 +1357,8 @@ const api = {
   'write.next': kind => pipeline.nextInfo(need(), kind || 'auto'),
   'write.chapter': ({ kind, extra }) => jobs.start('write', job => pipeline.writeChapter(need(), job, { kind, extra })).snapshot(),
   'write.loop': ({ kind, extra, chapters }) => jobs.start('loop', job => pipeline.writeLoop(need(), job, { kind, extra, chapters: Math.max(0, Math.min(20, Math.round(Number(chapters) || 0))), keepAwake })).snapshot(),
-  'write.revise': (rel, note) => jobs.start('revise', async job => { job.result = await pipeline.reviseChapter(need(), rel, job, note); }).snapshot(),
-  'write.rewrite': (id, passage, instruction, context, rel) => stream(id, (signal, onToken) => pipeline.rewritePassage(need(), passage, instruction, { signal, onToken, context, rel })),
+  'write.revise': (rel, note) => jobs.start('revise', async job => { job.result = await pipeline.reviseChapter(need(), rel, job, note, factsOf(need())); }).snapshot(),
+  'write.rewrite': (id, passage, instruction, context, rel) => stream(id, (signal, onToken) => pipeline.rewritePassage(need(), passage, instruction, { signal, onToken, context, rel, facts: factsOf(need()) })),
   // Claude directs, local writes (M4): the draft is staged, the author accepts or rejects each beat, then it lands.
   'draft.start': (/** @type {{ note?: string }} */ o = {}) => jobs.start('draft', async job => {
     const n = need();

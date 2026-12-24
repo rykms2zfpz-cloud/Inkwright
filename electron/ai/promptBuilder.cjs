@@ -11,7 +11,7 @@ const { estTokens } = require('./fitWindow.cjs');
 const CHARS = 3.6;
 const OVERHEAD = 140;   // template tags and section headings
 
-const LIMITS = /** @type {const} */ ({ rules: 600, card: 800, codex: 1500, summary: 400, exemplars: 1500, recent: 2500, references: 2500 });
+const LIMITS = /** @type {const} */ ({ rules: 1000, card: 800, codex: 2200, summary: 700, exemplars: 1500, recent: 2500, references: 2500 });
 const ORDER = /** @type {(keyof typeof LIMITS)[]} */ (['rules', 'card', 'codex', 'summary', 'exemplars', 'recent', 'references']);
 
 /** The first `tokens` of a text, cut at a word boundary. @param {string} t @param {number} tokens */
