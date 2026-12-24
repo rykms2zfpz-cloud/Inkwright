@@ -25,16 +25,7 @@ const sample = require('./core/sample.cjs');
 const appPage = require('./core/appPage.cjs');
 const SAMPLE_RES = path.join(__dirname, '..', 'resources', 'sample-novel');
 const planner = require('./core/planner.cjs');
-const brainstorm = require('./core/brainstorm.cjs');
-const brainstormDeps = require('./ai/brainstormDeps.cjs');
-const reconcile = require('./core/reconcile.cjs');
-const pipeline = require('./core/pipeline.cjs');
-const roadmap = require('./core/roadmap.cjs');
-const checks = require('./core/checks.cjs');
 const catalog = require('./core/catalog.cjs');
-const lint = require('./core/lint.cjs');
-const style = require('./core/style.cjs');
-const notes = require('./core/notes.cjs');
 const publish = require('./core/publish.cjs');
 const release = require('./core/release.cjs');
 const book = require('./core/book.cjs');
@@ -90,38 +81,12 @@ function koboldExe(s) {
   const kr = require('./ai/koboldRun.cjs'); const userData = app.getPath('userData');
   return s.koboldExe || (process.env.INKWRIGHT_E2E ? null : kr.find({ userData })) || kr.defaultExe(userData);
 }
-/** Settings with the KoboldCpp exe filled in, for the writing pipelines. @param {any} s */
-/** The plan the outline grows from: the Planner digest, else the brief, else the Story Bible. @param {any} n @param {any} setup */
-function outlinePlan(n, setup) { return setup ? planner.digest(setup) : (n.readData('brief.md') || (n.exists('Story Bible.md') ? require('./core/canon.cjs').known(n.read('Story Bible.md')) : '')); }
-/**
- * What the outline treats as canon besides the plan: the Story Bible and Series Planning as the author last saved them
- * (the plan digest alone missed their edits), and how many characters a prompt may use so a local model's context
- * never cuts off the start of it (about 3 characters a token, the answer's 6,000 tokens kept free).
- * @param {any} n @param {string} plan @param {'claude' | 'local'} via
- */
-function outlineCanon(n, plan, via) {
-  const docs = ['Story Bible.md', 'Series Planning.md'].filter(f => n.exists(f)).map(f => require('./core/canon.cjs').known(n.read(f))).filter(t => t.trim() && !plan.includes(t.trim().slice(0, 400)));
-  const ctx = Number(settings.get().numCtx) || 16384;
-  return { bible: docs.join('\n\n'), budget: via === 'claude' ? 400000 : Math.max(12000, (ctx - 6000 - 400) * 3) };
-}
-/** What is already written, for the outline: the log as Claude may see it, and the early chapters from the story memory. @param {any} n */
-function outlineWritten(n) {
-  return { written: require('./core/summary.cjs').forClaude(n, n.load('chapter-log.json', []) || []), earlier: require('./core/memory.cjs').older(n, require('./core/outline.cjs').RECENT) };
-}
 /** The Studio Inkwright started, so it closes only that one. @type {import('child_process').ChildProcess | null} */
 let studioChild = null;
 /** The character linked to Studio's Choices panel (14b). @type {ReturnType<typeof import('./studio/link.cjs').createLink> | null} */
 let studioLink = null;
 /** The shipped builder templates (ADR 049), read once on first use: they never change while the app runs. */
 let templateLib = /** @type {any} */ (null);
-/** What the forms of the factions offer (ADR 083). @param {any} n */
-function factionLists(n) {
-  const lib = templateLibrary(), F = require('./world/factions.cjs').read(n);
-  return { factions: F.factions, problem: F.problem, cast: require('./builders/sheets.cjs').list(n).filter((/** @type {any} */ s) => !s.draft).map((/** @type {any} */ s) => ({ id: s.id, name: s.name })),
-    kinds: [...lib.polities.values(), ...lib.organizations.values()].map(x => ({ id: x.id, name: x.name, description: x.description || '' })),
-    relations: [...lib.relations.values()].filter(r => r.between !== 'people' && r.id !== 'member').map(r => ({ id: r.id, name: r.name })),
-    places: require('./world/store.cjs').list(n).nodes.map((/** @type {any} */ x) => ({ id: x.id, name: x.name })) };
-}
 function templateLibrary() { return (templateLib ??= require('./builders/templates.cjs').loadAll()); }
 /** The Story Setup Wizard library (ADR 057), read once on first use, like the builder templates. */
 let storySetupLib = /** @type {any} */ (null);
@@ -161,19 +126,6 @@ function minorHelper() {
 // ---------- novel watching: files changed outside Inkwright (Claude agent, sync, another editor) ----------
 const ownWrites = new Map();
 
-/** Applies Claude agent review decisions; the open chapter and the file list reload afterwards. @param {(rv: any, n: any, o: any) => Promise<any>} fn */
-async function decideAgent(fn) {
-  const rv = require('./core/agentReview.cjs');
-  const n = need();
-  const before = new Map((rv.state(n)?.changes || []).map((/** @type {any} */ c) => [c.id, c.decision]));
-  try { await fn(rv, n, { helper: minorHelper() }); } finally {
-    const s = rv.state(n);
-    const touched = (s?.changes || []).filter((/** @type {any} */ c) => c.decision === 'accepted' && before.get(c.id) === 'pending').map((/** @type {any} */ c) => c.path);
-    for (const p of touched) ownWrites.set(p, Date.now());
-    if (touched.length) send('files-changed', touched);
-  }
-  return rv.state(n);
-}
 function watch(n) {
   try { watcher?.close(); } catch { /* closed */ }
   watcher = null;
@@ -289,109 +241,9 @@ function plannerState() {
   return { setup: s, waiting: require('./core/accepted.cjs').list(n), summary: planner.summary(s), catalog: { fields: catalog.fields, lists: catalog.lists, topics: catalog.topicsFor(!!s.deep), cards: require('./core/storyCards.cjs').keys() } };
 }
 
-/** The plan can't change while the planning session thinks: its answer would write over it. */
-function planFree() { if (jobs.current?.kind === 'plan' && jobs.current.status === 'running') throw new Error('The planning session is thinking. Wait until it has answered, then try again.'); }
 
-/** What the story says about a text, for rewrites (ADR 130). @param {any} n */
-const factsOf = n => (/** @type {string} */ text) => require('./core/director.cjs').factsFor(n, text);
-/** How much of the author's documents the planner's model can take: everything for Claude, what fits beside the instructions and the answer for a model on this PC. @param {any} n */
-function adoptRoom(n) {
-  if (llm.backend() === 'claude') return {};
-  const used = require('./ai/fitWindow.cjs').estTokens(planner.system(n.load('setup.json'))) + 3000 + 2000;
-  return { room: Math.max(8000, Math.floor(((Number(settings.get().numCtx) || 16384) - used) * 3.4)) };
-}
-/** @param {string} action @param {Record<string, string> | null} [keep] values that stay exactly as given (a merged brainstorm entry) */
-function plannerTurn(action, keep = null) {
-  const n = need();
-  return jobs.start('plan', async job => {
-    job.setStage('Claude is thinking…'.replace('Claude', llm.backend() === 'claude' ? 'Claude' : 'The model'));
-    if (keep) { const s = n.load('setup.json'); for (const [k, v] of Object.entries(keep)) planner.set(s, k, v); n.store('setup.json', s); }   // the AI plans on with it
-    await planner.turn(n, action, { signal: job.signal, onProgress: m => job.setStage(m), skip: Object.keys(keep || {}) });
-    if (keep) { const s = n.load('setup.json'); s.changed = []; for (const [k, v] of Object.entries(keep)) planner.set(s, k, v); n.store('setup.json', s); }
-    planner.writeDocs(n, n.load('setup.json'));
-    job.result = plannerState();
-  });
-}
 
-// ---------- brainstorm (M5, ADR 009) ----------
-/** The planning question as the brainstorm sees it: premise and decisions as inspiration, the rules only for labels. */
-/** @param {any} n @param {string} [topic] adds the applied story setup for this topic (ADR 057, §5.3) @param {boolean} [gap] a gap in the Story Bible: works without a plan */
-/** What is decided, for the cards: all of it, or what matters for this question when it is too long for the smaller model (ADR 130). @param {string[]} lines @param {string} focus @param {string} [topic] @param {number} [share] of the window */
-function decidedFor(lines, focus, topic = '', share = 0.55) {
-  const t = catalog.topic(topic), room = Math.max(4000, Math.floor((Number(settings.get().numCtx) || 16384) * 3.5 * share));
-  return require('./core/recall.cjs').fit(lines.join('\n'), { room, focus, kinds: [...(t?.keys || []), ...(t?.lists || [])] }).text;
-}
-function brainstormContext(/** @type {any} */ n, topic = '', gap = false, focus = '') {
-  const s = n.load('setup.json', null) || (gap ? { title: n.title() } : null);
-  if (!s) throw new Error('Start planning first: the brainstorm answers the planning questions.');
-  const lines = (s.lists ? planner.digest(s) : require('./builders/storyBible.cjs').facts(n)).split('\n').filter(l => l && !/^(Title|Spark):/.test(l));
-  const b = require('./core/blueprint.cjs');
-  const setup = topic ? b.forBrainstorm(b.load(n).blueprint, setupLib(), topic) : { claude: '', local: '', open: false, checks: [] };
-  // the labels compare cards with the setup's choices too; its rule messages go only there, never into card prompts
-  const rules = lines.join('\n') + (setup.claude ? '\n\nSTORY SETUP CHOICES:\n' + setup.claude : '');
-  return { s, premise: s.spark || s.title || '', decisions: decidedFor(lines, focus, topic).split('\n').filter(Boolean), rules, setup };
-}
-/** @param {string} topic */
-function topicFields(topic) {
-  const t = catalog.topic(topic);
-  return (t?.keys || []).map((/** @type {string} */ k) => catalog.field(k)).filter(Boolean).map((/** @type {any} */ f) => ({ key: f.key, label: f.title }));
-}
-/** @param {'start'|'more'} mode @param {any} o */
-function brainstormJob(mode, o) {
-  const n = need();
-  return jobs.start('brainstorm', async job => {
-    // a Cast psychology brainstorm keeps its own history (psych-<id>) but reads the Blueprint's cast slice
-    const gap = String(o.topic).startsWith('gap-');
-    const c = brainstormContext(n, String(o.topic).startsWith('psych-') ? 'cast' : gap ? '' : o.topic, gap, [o.question, o.problem, o.direction].filter(Boolean).join('\n'));
-    const d0 = mode === 'more' ? brainstorm.get(n, o.topic, o.id) : null;
-    const q = { topic: o.topic, question: d0?.question || o.question, problem: d0?.problem || o.problem || '', premise: c.premise, decisions: c.decisions,
-      wildness: o.wildness || d0?.wildness || 'bold', rejected: d0 ? brainstorm.rejectedMemory(d0) : [], direction: String(o.direction || '').trim().slice(0, 600),
-      blueprint: { claude: c.setup.claude, local: c.setup.local }, open: c.setup.open,
-      craft: sceneNotes({ text: [d0?.question || o.question, d0?.problem || o.problem, o.direction].filter(Boolean).join('\n'), about: c.premise }) };
-    const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
-    job.setStage(deps.claude && deps.local ? 'Claude and your local model are brainstorming…' : deps.claude ? 'Claude is brainstorming…' : 'Your local model is brainstorming…');
-    const r = await brainstorm.generate(q, deps);
-    job.setStage('Marking ideas that break your canon…');
-    const cards = await brainstorm.label(r.cards, deps.claude ? c.rules : decidedFor(c.rules.split('\n'), r.cards.map((/** @type {any} */ x) => `${x.title}. ${x.pitch}`).join('\n'), o.topic), deps.merger, c.setup.checks);
-    job.result = mode === 'more' ? brainstorm.addRound(n, o.topic, o.id, cards, q.direction)
-      : brainstorm.start(n, { ...q, cards, blind: !!o.blind, warnings: r.warnings });
-    if (r.warnings.length) job.say(r.warnings.join(' '), 'warn');
-  });
-}
-/** @param {string} topic @param {string} id @param {boolean} [youDecide] */
-function brainstormMergeJob(topic, id, youDecide = false) {
-  const n = need();
-  return jobs.start('brainstorm', async job => {
-    const c = brainstormContext(n, '', topic.startsWith('gap-'));
-    const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
-    let d = brainstorm.get(n, topic, id);
-    if (youDecide) {
-      job.setStage('Choosing the strongest ideas…');
-      const shown = d.cards.filter((/** @type {any} */ x) => x.round === d.round);
-      const pick = await brainstorm.decide({ question: d.question, cards: shown }, deps.merger);
-      if (!pick.picked.length) throw new Error('No card was picked. Pick one yourself, or ask for 8 more.');
-      d = brainstorm.update(n, topic, id, { picked: pick.picked, reason: pick.reason });
-    }
-    if (!d.picked.length) throw new Error('Pick at least one card first.');
-    job.setStage(deps.claude ? 'Claude is merging your picks…' : 'Your local model is merging your picks (Claude is not in use)…');
-    const cards = d.cards.filter((/** @type {any} */ x) => d.picked.includes(x.id));
-    const merged = await brainstorm.merge({ question: d.question, fields: topicFields(topic), comment: d.comment, bible: deps.claude ? c.rules : decidedFor(c.rules.split('\n'), cards.map((/** @type {any} */ x) => `${x.title}. ${x.pitch}`).join('\n'), topic),
-      cards }, deps.merger);
-    job.result = brainstorm.update(n, topic, id, { merged: { ...merged, by: deps.claude ? 'claude' : deps.localModel } });
-  });
-}
 
-function roadmapState() {
-  const n = need();
-  const map = roadmap.normalize(n.load('roadmap.json', null));
-  const chapters = n.chapterPaths();
-  /** @type {Map<string, string>} */
-  const texts = new Map(), textOf = (/** @type {string} */ p) => { let t = texts.get(p); if (t === undefined) texts.set(p, t = n.read(p)); return t; };   // each chapter is asked for three times
-  roadmap.autoPlace(map, chapters);
-  const story = require('./core/storyOrder.cjs'), happens = story.load(n), order = story.arrange(map, chapters, happens);
-  const issues = roadmap.check(map, chapters, textOf, roadmap.mentions(map, chapters, textOf, (c, key, make) => n.once(c, 'mentions', key, make)), n.settings, order);
-  return { map, chapters, issues, happens, order, unmapped: roadmap.unmapped(map, chapters, textOf, c => n.once(c, 'sha', '', sha)), kinds: roadmap.KINDS, links: roadmap.LINKS };
-}
 
 function stream(id, fn) {
   const c = new AbortController();
@@ -528,12 +380,6 @@ function solidTitle(n, spec) {
   const t = title3d.current(n, spec);
   return t ? { title3dUrl: pictureData(t.abs), title3dLines: t.lines, title3dShape: t.height / t.width } : {};
 }
-/** One character of the stat history. @param {string} who */
-function statPerson(who) {
-  const p = require('./core/statHistory.cjs').history(need().load('ledger.json', null)).find(x => x.name === who);
-  if (!p) throw new Error(`The ledger has no numbers for ${who}.`);
-  return p;
-}
 const NO_SOLID = 'The 3D title is not made yet for this title. Press “Make the 3D title”, or pick Flat lettering.';
 
 /** The series look this book uses, the presets on this PC, and what this cover changed (ADR 026). @param {any} n */
@@ -586,19 +432,6 @@ function voiceFor(n, job) {
   const r = nv.resolve(choice, require('./voice/preset.cjs').list(app.getPath('userData'), s.writerBackend === 'koboldcpp' ? s.koboldModel : s.ollamaModel), s);
   if (r.notice) job.say(r.notice, 'warn');
   return r.active ? r : null;
-}
-let findNow = 0;   // the newest text search; an older one stops
-/** What the local writer works with: voice, reference books and the models from the settings. @param {any} n @param {any} job */
-function draftWith(n, job) {
-  const voice = voiceFor(n, job);
-  const references = require('./library/service.cjs').forDraft(app.getPath('userData'), settings.get());
-  const deps = require('./core/director.cjs').realDeps(withKoboldExe(settings.get()), {
-    voice, references, craft: sceneNotes, signal: job.signal, onStage: m => job.setStage(m), onToken: t => job.token(t),
-    // Context Inspector: the last 60 calls are kept with the novel (block names, tokens, reasons; no prose)
-    onContext: c => { const log = [...n.load('inkwright/context-log.json', []), { ...c, at: new Date().toISOString() }].slice(-60); n.store('inkwright/context-log.json', log); },
-    onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
-  });
-  return { voice, references, deps };
 }
 /** After a draft written with a preset voice: no copying from the source books (HANDOFF C.1), and the use is recorded. @param {any} n @param {any} job @param {any} voice @param {any} draft */
 function afterVoiceDraft(n, job, voice, draft) {
@@ -666,35 +499,6 @@ function refsImportJob(files) {
   });
 }
 
-/** Runs (or resumes) the overnight run of this novel as the background job. @param {any} n */
-function nightJob(n) {
-  return jobs.start('overnight', async job => {
-    settings.set({ overnightNovel: n.root });   // a crash or restart before the end: the next start resumes it
-    const voice = voiceFor(n, job);
-    const references = require('./library/service.cjs').forDraft(app.getPath('userData'), settings.get());
-    const director = require('./core/director.cjs');
-    const depsFor = (/** @type {any} */ s) => director.realDeps(withKoboldExe(s), {
-      voice, references, craft: sceneNotes, signal: job.signal, onToken: t => job.token(t),
-      onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
-    });
-    const deps = depsFor(settings.get());
-    try {
-      const r = await require('./core/overnight.cjs').run(n, { draft: deps,
-        waitLimit: e => job.waitLimit(e, { local: true }), localDirector: () => depsFor(director.localDirectorSettings(settings.get())), onLimit: settings.get().claudeLimit,
-        temperature: hardware.gpuTemperature, signal: job.signal, onStage: m => job.setStage(m),
-        onChapter: d => { if (voice || references) { const sd = require('./core/staging.cjs').get(n, d.draftId); const text = sd ? sd.scenes.map((/** @type {any} */ s) => s.beats.map((/** @type {any} */ b) => b.text).join('')).join('\n\n') : ''; if (voice) afterVoiceDraft(n, job, voice, sd && { ...sd, text }); afterReferences(job, references, text); } job.say(`Chapter ready for review: “${d.title}”`, 'headline'); },
-        // then the queued clips (ADR 022): ComfyUI takes the card after the writer is unloaded by the GPU queue
-        clips: async ({ beforeEach }) => require('./comfy/video.cjs').runQueue(n, {
-          ...gpuDeps(job, await comfyBase(m => job.setStage(m))), beforeEach,
-        }) });
-      job.result = { done: r.done.length, chapters: r.chapters };
-      settings.set({ overnightNovel: '' });
-    } catch (e) {
-      if (!(job.signal.aborted && job.signal.reason === 'quit') && !/** @type {any} */ (e).fatal) settings.set({ overnightNovel: '' });
-      throw e;
-    }
-  });
-}
 
 /** Runs the local helper's chapter summary as a background job. @param {any} n @param {string} rel */
 function summarizeJob(n, rel) {
@@ -716,18 +520,6 @@ function summarizeJob(n, rel) {
   });
 }
 
-/** Brings the arc and book summaries up to date with the local helper (ADR 039). @param {any} n */
-function memoryJob(n) {
-  return jobs.start('memory', async job => {
-    const s = settings.get();
-    const model = s.helperModel || s.ollamaModel;
-    const mem = require('./core/memory.cjs');
-    job.setStage('Checking which story summaries are out of date');
-    await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m), signal: job.signal });
-    job.result = await mem.refresh(n, { summarize: mem.localSummarizer({ host: s.ollamaHost, model, signal: job.signal }), signal: job.signal, onStage: m => job.setStage(m) });
-    job.setStage(job.result.written ? `Story memory updated: ${job.result.written} summar${job.result.written === 1 ? 'y' : 'ies'} written on this PC.` : 'Story memory is already up to date.');
-  });
-}
 
 const api = {
   // app & AI
@@ -759,28 +551,6 @@ const api = {
   'window.info': () => ({ mica: MICA, titleBar: windowState.TITLE_BAR }),
   'window.title': title => { if (win && !win.isDestroyed()) win.setTitle(String(title || 'Inkwright').slice(0, 200)); return true; },
   'ai.status': () => llm.status(),
-  // first-start check (ADR 030): reads only; installs one program from the fixed list when the author clicks
-  'setup.check': async () => {
-    const sc = require('./core/setupCheck.cjs');
-    if (process.env.INKWRIGHT_E2E) return sc.check(JSON.parse(process.env.INKWRIGHT_SETUP_FACTS || '{}'));   // tests never probe the real PC
-    const hw = await hardware.detect();
-    const c = require('./comfy/client.cjs');
-    const [st, winget, probe] = await Promise.all([llm.status(), sc.hasWinget(), c.probe(comfyHost()).catch(() => ({ running: false }))]);
-    const inst = comfyInstalls()[0];
-    let imageModels = inst ? sc.imageModelsIn(inst.root) : [];
-    if (probe.running) {
-      try { const m = await c.models(comfyHost()); const art = require('./comfy/art.cjs'); imageModels = [...new Set(Object.keys(art.STYLES).flatMap(st => art.runnable(m, { style: st, monetizing: false }).map((/** @type {any} */ x) => x.title)))]; } catch { /* keep the folder scan */ }
-    }
-    return sc.check({ hw, advice: hardware.adviceFor(hw), winget, claude: st.claude,
-      ollama: { running: st.ollama.running, installed: st.ollama.running || sc.ollamaInstalled(), models: st.ollama.models },
-      comfy: { installed: !!inst || probe.running, root: inst?.root || comfyHost(), imageModels } });
-  },
-  'setup.install': (/** @type {string} */ id) => jobs.start('setup', async job => {
-    const sc = require('./core/setupCheck.cjs');
-    const runner = /** @type {any} */ (globalThis).inkwrightTest?.setupRunner || sc.run;
-    job.result = await sc.install(id, { runner, onStage: m => job.setStage(m) });
-    job.setStage(`${job.result.title} is installed.`);
-  }).snapshot(),
   'claude.login': () => { claude.login(); return true; },
   'ollama.start': () => ollama.ensureRunning(),
   'kobold.status': async () => {
@@ -992,401 +762,14 @@ const api = {
   'novel.deleteNote': id => { const n = need(); n.store('annotations.json', n.load('annotations.json', []).filter(x => x.id !== id)); return true; },
   'novel.lessons': text => { const n = need(); if (text != null) n.writeData('lessons.md', text); return n.readData('lessons.md'); },
 
-  // planning
-  'plan.state': () => plannerState(),
-  'plan.start': ({ spark, deep, adopt, blueprint: fromSetup }) => {
-    const n = need();
-    if (!n.load('setup.json', null) || adopt) n.store('setup.json', planner.fresh(n.title(), { spark: spark || '', deep: !!deep, adopted: !!adopt || n.chapters().length > 0, chapterOffset: n.chapters().length }));
-    // Story Setup Wizard (ADR 057): seed the empty fields from the Blueprint, write the documents, mark it applied
-    if (fromSetup) {
-      const b = require('./core/blueprint.cjs');
-      const { blueprint } = b.load(n);
-      if (blueprint) {
-        const s = n.load('setup.json');
-        const seeded = b.seeds(blueprint, setupLib());
-        // the story cards make a premise of their own: the planner starts from it instead of asking "What story do you have in mind?"
-        if (!s.spark && blueprint.cards.length && seeded.values['core.premise'] && s.card?.first) {
-          s.spark = seeded.values['core.premise'];
-          s.card = { ...s.card, problem: 'This is what your story cards say. Change the text as you like; the next questions are about the details.', question: 'Is this your story?', options: [] };
-        }
-        const filled = b.applySeeds(s, seeded, planner);
-        n.store('setup.json', s);
-        planner.writeDocs(n, s);
-        planner.syncRoadmap(n, s);
-        const applied = b.save(n, { ...blueprint, status: 'applied', filled, spark: spark ?? blueprint.spark }, setupLib());
-        // a novel with chapters (ADR 070): the setup goes along with the documents and chapters, which win
-        if (adopt) return plannerTurn(`${planner.adoptMessage(n, adoptRoom(n))}\n\n${b.startBlock(applied, setupLib())}\nWhere the chapters or the author's documents say something else, they win: correct the field and flag it.`).snapshot();
-      }
-    }
-    if (adopt) return plannerTurn(planner.adoptMessage(n, adoptRoom(n))).snapshot();
-    return plannerState();
-  },
-  'plan.answer': (picked, comment) => {
-    const n = need(); const s = n.load('setup.json');
-    // the first answer starts the session: an applied Blueprint goes along with it
-    const b = require('./core/blueprint.cjs');
-    const bp = s.card?.first ? b.load(n).blueprint : null;
-    const m = planner.answerAction(s, picked, comment, bp?.status === 'applied' ? b.startBlock(bp, setupLib()) : '');
-    n.store('setup.json', s); return plannerTurn(m).snapshot();
-  },
-  'plan.action': action => plannerTurn(action).snapshot(),   // [MORE] / [YOU DECIDE] / [FILL] / [JUMP] topic / [REVIEW]
-  'plan.setField': (key, value) => { const n = need(); const s = n.load('setup.json'); s.values[key] = value; if (!value) delete s.values[key]; s.edited = [...new Set([...(s.edited || []), key])]; s.reviewed = false; n.store('setup.json', s); planner.writeDocs(n, s); return plannerState(); },
-  'plan.setEntry': (list, name, fields, rename) => { const n = need(); const s = n.load('setup.json'); planner.upsert(s, list, name, rename, fields); s.edited = [...new Set([...(s.edited || []), `${list}:${rename || name}`])]; s.reviewed = false; n.store('setup.json', s); planner.writeDocs(n, s); planner.syncRoadmap(n, s); return plannerState(); },
-  'plan.removeEntry': (list, name) => { const n = need(); const s = n.load('setup.json'); s.lists[list] = (s.lists[list] || []).filter(e => e.name !== name); s.edited = [...new Set([...(s.edited || []), `${list}:${name}`])]; n.store('setup.json', s); planner.writeDocs(n, s); planner.syncRoadmap(n, s); return plannerState(); },
-  'plan.dismissFlag': id => { const n = need(); const s = n.load('setup.json'); const f = (s.flags || []).find(x => x.id === id); s.flags = (s.flags || []).filter(x => x.id !== id); if (f) s.edited = [...new Set([...(s.edited || []), `accepted:${f.about} (${f.note.slice(0, 80)})`])]; n.store('setup.json', s); return plannerState(); },
-  'plan.acceptIssue': id => { const n = need(); const s = n.load('setup.json'); s.accepted = [...new Set([...(s.accepted || []), id])]; n.store('setup.json', s); return plannerState(); },
-  // What the AI added waits for the author (ADR 128): yes (with their changes, if any) or no
-  'plan.accept': (/** @type {string[]} */ ids, /** @type {Record<string, any>} */ edits) => { planFree(); require('./core/accepted.cjs').accept(need(), (Array.isArray(ids) ? ids : []).map(String), planner, edits || {}); return plannerState(); },
-  'plan.reject': (/** @type {string[]} */ ids) => { planFree(); require('./core/accepted.cjs').reject(need(), (Array.isArray(ids) ? ids : []).map(String)); return plannerState(); },
-  'plan.finish': () => { planner.finish(need()); return plannerState(); },
-  'plan.preview': doc => planner.preview(need(), doc),
-  'brainstorm.start': (/** @type {any} */ o) => brainstormJob('start', o).snapshot(),
-  'brainstorm.more': (/** @type {string} */ topic, /** @type {string} */ id, /** @type {string | undefined} */ direction) => brainstormJob('more', { topic, id, direction }).snapshot(),
-  'brainstorm.current': (/** @type {string} */ topic, /** @type {string} */ question) => brainstorm.list(need(), topic).find((/** @type {any} */ d) => d.question === question && !d.applied) || null,
-  'brainstorm.update': (/** @type {string} */ topic, /** @type {string} */ id, /** @type {any} */ patch) => brainstorm.update(need(), topic, id, patch),
-  'brainstorm.merge': (/** @type {string} */ topic, /** @type {string} */ id) => brainstormMergeJob(topic, id).snapshot(),
-  'brainstorm.decide': (/** @type {string} */ topic, /** @type {string} */ id) => brainstormMergeJob(topic, id, true).snapshot(),
-  'brainstorm.history': (/** @type {string} */ topic) => brainstorm.list(need(), topic),
-  // Outside the planner (Cast psychology, B5): the merged text goes back to the caller, nothing is sent to the planner
-  'brainstorm.done': (/** @type {string} */ topic, /** @type {string} */ id, /** @type {string} */ value) => {
-    const n = need();
-    const d = brainstorm.get(n, topic, id);
-    if (!d.merged) throw new Error('Merge the picked cards first.');
-    const v = String(value ?? d.merged.value).trim();
-    brainstorm.update(n, topic, id, { merged: { ...d.merged, value: v }, applied: new Date().toISOString() });
-    return v;
-  },
-  'brainstorm.stats': () => brainstorm.stats(need()),
-  'brainstorm.apply': (/** @type {string} */ topic, /** @type {string} */ id, /** @type {string | undefined} */ value) => {
-    const n = need();
-    const d = brainstorm.get(n, topic, id);
-    if (!d.merged) throw new Error('Merge the picked cards first.');
-    const m = { ...d.merged, value: String(value ?? d.merged.value).trim() };
-    const s = n.load('setup.json');
-    const titles = d.cards.filter((/** @type {any} */ x) => d.picked.includes(x.id)).map((/** @type {any} */ x) => `“${x.title}”`).join(' + ');
-    s.pendingQuestion = d.question; s.pendingAnswer = m.value;
-    n.store('setup.json', s);
-    brainstorm.update(n, topic, id, { merged: m, applied: new Date().toISOString() });
-    let msg = `[ANSWER] to “${d.question}”: the author brainstormed, picked ${titles} and merged them into this entry`;
-    msg += m.field ? ` (Inkwright saves it as ${m.field} word for word; do not set ${m.field} yourself):\n${m.value}` : `. Put it into the plan faithfully; do not soften it:\n${m.value}`;
-    if (m.contradictions.length) msg += `\nContradictions the author keeps for now (flag them, do not fix them): ${m.contradictions.join('; ')}`;
-    return plannerTurn(msg, m.field ? { [m.field]: m.value } : null).snapshot();
-  },
-  'reconcile.state': () => { const n = need(); return { pending: reconcile.pending(n).length, open: reconcile.open(n) }; },
-  'reconcile.check': (/** @type {boolean} */ all) => {
-    const n = need();
-    return jobs.start('reconcile', async job => {
-      const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
-      job.setStage(all ? 'Checking the whole Story Bible against your rules…' : 'Checking the new entries against your rules…');
-      job.result = await reconcile.check(n, { all: !!all, ...(deps.claude ? {} : { room: Math.floor(((Number(settings.get().numCtx) || 16384) - 3500) * 3.3) }),
-        onPart: (i, of) => { if (of > 1) job.setStage(`Checking the plan: part ${i} of ${of}…`); } }, deps.merger);
-    }).snapshot();
-  },
-  'reconcile.resolve': (/** @type {string} */ runId, /** @type {string} */ id, /** @type {'idea'|'rule'|'keep'} */ choice, /** @type {string} */ note) => {
-    const n = need();
-    const run = reconcile.resolve(n, runId, id, choice, note);
-    return { run, plan: plannerState(), pending: reconcile.pending(n).length };
-  },
-  'plan.reopen': () => { const n = need(); const s = n.load('setup.json'); s.done = false; s.reviewed = false; n.store('setup.json', s); return plannerState(); },
 
-  // writing
-  'write.next': kind => pipeline.nextInfo(need(), kind || 'auto'),
-  'write.chapter': ({ kind, extra }) => jobs.start('write', job => pipeline.writeChapter(need(), job, { kind, extra })).snapshot(),
-  'write.loop': ({ kind, extra, chapters }) => jobs.start('loop', job => pipeline.writeLoop(need(), job, { kind, extra, chapters: Math.max(0, Math.min(20, Math.round(Number(chapters) || 0))), keepAwake })).snapshot(),
-  'write.revise': (rel, note) => jobs.start('revise', async job => { job.result = await pipeline.reviseChapter(need(), rel, job, note, factsOf(need())); }).snapshot(),
-  'write.rewrite': (id, passage, instruction, context, rel) => stream(id, (signal, onToken) => pipeline.rewritePassage(need(), passage, instruction, { signal, onToken, context, rel, facts: factsOf(need()) })),
-  // Claude directs, local writes (M4): the draft is staged, the author accepts or rejects each beat, then it lands.
-  'draft.start': (/** @type {{ note?: string }} */ o = {}) => jobs.start('draft', async job => {
-    const n = need();
-    const { voice, references, deps } = draftWith(n, job);
-    const draft = await require('./core/director.cjs').draftChapter(n, { note: o.note || '' }, deps);
-    afterVoiceDraft(n, job, voice, draft);
-    afterReferences(job, references, String(draft.text || ''));
-    const id = require('./core/staging.cjs').stage(n, draft);
-    if (draft.canonFixed?.length) job.say(`The canon check fixed ${draft.canonFixed.length} contradiction(s) in the scene plan before writing.`, 'info');
-    job.result = { draft: id, title: draft.title, words: draft.words };
-    job.setStage(`Draft ready: “${draft.title}”, ${draft.words} words. Review it to put it into a chapter.`);
-  }).snapshot(),
-  // Overnight run (M10, ADR 020): N chapters staged for review, resumes after a crash or restart
-  'night.state': () => { const n = need(); const o = require('./core/overnight.cjs'); return { run: o.load(n), resumable: o.needsResume(n), running: jobs.current?.kind === 'overnight' && jobs.current.status === 'running' }; },
-  'night.start': (/** @type {{ chapters?: number, note?: string, tempLimit?: number, clips?: boolean }} */ o = {}) => { const n = need(); require('./core/overnight.cjs').start(n, o); return nightJob(n).snapshot(); },
-  'night.resume': () => nightJob(need()).snapshot(),
-  'night.stop': () => { if (jobs.current?.kind === 'overnight' && jobs.current.status === 'running') jobs.current.cancel(); else { require('./core/overnight.cjs').stop(need()); settings.set({ overnightNovel: '' }); } return true; },
-  'night.pending': () => {
-    const root = settings.get().overnightNovel;
-    if (!root || !fs.existsSync(root) || (jobs.current?.kind === 'overnight' && jobs.current.status === 'running')) return null;
-    const n = new Novel(root);
-    const o = require('./core/overnight.cjs');
-    if (!o.needsResume(n)) { settings.set({ overnightNovel: '' }); return null; }
-    const r = o.load(n);
-    return { root, title: n.title(), done: r.done.length, chapters: r.chapters };
-  },
-  // Whole-book outline (ADR 038): every chapter to the end with what must happen, by Claude or a local model
-  'outline.state': () => {
-    const n = need(); const o = require('./core/outline.cjs');
-    const setup = n.load('setup.json', null);
-    const outline = o.load(n);
-    return { outline, stale: { ...o.stale(outline), scenes: require('./core/outlineScenes.cjs').stale(outline) }, next: n.chapters().length + 1, planned: o.plannedChapters(setup), cards: (n.load('roadmap.json', null)?.cards || []).length, hasPlan: !!setup || n.exists('Story Bible.md') };
-  },
-  // level: 'story' (the whole story), 'arcs', or 'chapters' (all, or one arc's with `arc`); ADR 046
-  'outline.generate': (/** @type {{ level?: string, arc?: number, numbers?: number[], most?: number, count?: number, total: number, note?: string, by: string }} */ o) => jobs.start('outline', async job => {
-    const n = need(); const ol = require('./core/outline.cjs');
-    const setup = n.load('setup.json', null);
-    const plan = outlinePlan(n, setup);
-    if (!plan.trim()) throw new Error('Plan the novel first (or add a Story Bible.md): the outline grows from the plan.');
-    const via = o.by === 'claude' ? 'claude' : 'local';
-    const ask = async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: 'outline' }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.8, maxTokens: 6000,
-      signal: q.signal, onStage: m => job.setStage(m), via, ...(via === 'local' ? { model: o.by } : {}) })).value;
-    const input = { plan, setup, ...outlineWritten(n), from: n.chapters().length + 1, total: o.total, note: o.note, ...(o.arc != null ? { arc: o.arc } : {}), ...outlineCanon(n, plan, via) };
-    const deps = { ask, by: o.by, signal: job.signal, onStage: (/** @type {string} */ m) => { job.setStage(m); } };
-    if (o.level === 'story') { job.result = await ol.makeStory(n, input, deps); job.setStage('The whole story is worked out. Check it, then work out the arcs.'); }
-    else if (o.level === 'scenes') {
-      // the scenes of some chapters (ADR 121): the ones asked for, or the next unwritten ones without scenes
-      const sc = require('./core/outlineScenes.cjs'), from = n.chapters().length + 1;
-      const numbers = sc.pick(ol.load(n), { numbers: Array.isArray(o.numbers) ? o.numbers.map(Number) : undefined, from, most: Math.max(1, Math.min(50, Number(o.most) || 1)) });
-      const r = await sc.make(n, { ...input, numbers, count: Number(o.count) || 0, words: require('./core/director.cjs').lengthOf(n).total }, { ...deps, onProgress: (/** @type {number} */ x) => { job.progress = x; } });
-      job.result = r; job.setStage(`Scenes worked out for ${r.chapters} chapter${r.chapters === 1 ? '' : 's'}. Change what you like: every writer follows them.`);
-    } else if (o.level === 'arcs') { job.result = await ol.makeArcs(n, input, deps); job.setStage(`${job.result.arcs.length} arcs worked out. Check them, then work out the chapters.`); }
-    else { job.result = await ol.generate(n, input, deps); job.setStage(`Chapters outlined: ${job.result.chapters.length}. Check them; turn on “Writers follow this outline” to use them.`); }
-  }).snapshot(),
-  // Talk the outline through (ADR 054): the author directs the story, an arc or an arc's chapters in a conversation
-  'outlineChat.thread': (/** @type {string} */ target) => require('./core/outlineChat.cjs').thread(need(), target),
-  'outlineChat.send': (/** @type {{ target: string, message: string, by: string }} */ o) => jobs.start('outline-chat', async job => {
-    const n = need();
-    const plan = outlinePlan(n, n.load('setup.json', null));
-    const via = o.by === 'claude' ? 'claude' : 'local';
-    job.setStage(via === 'claude' ? 'Claude is thinking it over' : `${o.by} is thinking it over`);
-    const ask = async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: 'outline' }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.7, maxTokens: 6000,
-      signal: q.signal, onStage: m => job.setStage(m), via, ...(via === 'local' ? { model: o.by } : {}) })).value;
-    const thread = await require('./core/outlineChat.cjs').send(n, { target: o.target, message: o.message, plan, ...outlineWritten(n), ...outlineCanon(n, plan, via) }, { ask, by: o.by, signal: job.signal });
-    job.result = { target: o.target, thread };
-    job.setStage('Answered.');
-  }).snapshot(),
-  'outlineChat.apply': (/** @type {string} */ target, /** @type {string} */ id) => require('./core/outlineChat.cjs').apply(need(), target, id),
-  'outlineChat.clear': (/** @type {string} */ target) => require('./core/outlineChat.cjs').clear(need(), target),
-  'outline.edit': (/** @type {number} */ number, /** @type {any} */ patch) => require('./core/outline.cjs').edit(need(), number, patch),
-  'outline.scenes': (/** @type {number} */ number, /** @type {any[]} */ scenes) => require('./core/outlineScenes.cjs').set(need(), Number(number), scenes),
-  'outline.story': (/** @type {string} */ text) => require('./core/outline.cjs').setStory(need(), text),
-  'outline.arc': (/** @type {number} */ i, /** @type {any} */ patch) => require('./core/outline.cjs').editArc(need(), i, patch),
-  'outline.removeArc': (/** @type {number} */ i) => require('./core/outline.cjs').removeArc(need(), i),
-  'outline.follow': (/** @type {boolean} */ on) => require('./core/outline.cjs').setFollow(need(), on),
-  // What Inkwright still keeps from chapters no longer in the book, and forgetting it (ADR 046)
-  'forget.plan': () => require('./core/forget.cjs').plan(need()),
-  'forget.apply': (/** @type {{ own?: boolean }} */ o) => require('./core/forget.cjs').apply(need(), { own: o?.own === true }),
-  'outline.restore': () => require('./core/outline.cjs').restore(need()),
-  // Another version of one part (ADR 132); the versions so far stay
-  // `from`: keep the part up to a word and go on after another one (ADR 143)
-  'draft.again': (/** @type {string} */ id, /** @type {string} */ beatId, /** @type {{ start: number, word: string } | undefined} */ from) => jobs.start('draft-again', async job => {
-    const n = need(), st = require('./core/staging.cjs');
-    const { d } = st.room(n, id, beatId);
-    job.result = { again: id, beat: beatId };   // the review shows which part is being written
-    const { voice, references, deps } = draftWith(n, job);
-    const r = await require('./core/director.cjs').redoBeat(n, d, beatId, { pending: require('./core/overnight.cjs').earlier(n, d), ...(from ? { from: { start: Number(from.start), word: String(from.word) } } : {}) }, deps);
-    afterVoiceDraft(n, job, voice, { ...r, text: r.beat.text });
-    afterReferences(job, references, r.beat.text);
-    st.addVersion(n, id, beatId, r.beat);
-    job.setStage(`Another version is ready (${r.beat.words} words). The one before is still there.`);
-  }).snapshot(),
-  // Other words the writer considered at one place in a part (ADR 143); nothing is changed
-  'draft.words': (/** @type {string} */ id, /** @type {string} */ beatId, /** @type {number} */ start) => jobs.start('draft-words', async job => {
-    const n = need(), d = require('./core/staging.cjs').get(n, id);
-    job.result = { words: id, beat: beatId, start, version: d.scenes.flatMap((/** @type {any} */ s) => s.beats).find((/** @type {any} */ b) => b.id === beatId)?.pick || 0 };
-    const r = await require('./core/director.cjs').wordsAt(n, d, beatId, Number(start), { ...draftWith(n, job).deps, onContext: undefined }, { pending: require('./core/overnight.cjs').earlier(n, d) });
-    job.result = { ...job.result, ...r };
-    job.setStage(r.list.length ? 'These are the words the writer considered.' : 'The writer considered no other word here.');
-  }).snapshot(),
-  'draft.pick': (/** @type {string} */ id, /** @type {string} */ beatId, /** @type {number} */ i) => require('./core/staging.cjs').pick(need(), id, beatId, i),
-  'draft.list': () => require('./core/staging.cjs').list(need()),
-  'draft.get': id => require('./core/staging.cjs').get(need(), id),
-  'draft.decide': (id, beatId, decision) => require('./core/staging.cjs').decide(need(), id, beatId, decision),
-  'draft.decideAll': (id, decision) => require('./core/staging.cjs').decideAll(need(), id, decision),
-  'draft.discard': id => require('./core/staging.cjs').discard(need(), id),
-  'draft.land': id => {
-    const n = need();
-    const r = require('./core/staging.cjs').land(n, id);
-    // The local, non-explicit summary replaces the scene-card summary in the chapter log (M7); a failure only leaves the old one.
-    // While another task runs, the chapter waits for it (null): it has landed either way.
-    r.summaryJob = summaries.add(n, r.file);
-    return r;
-  },
-  'chapter.summarize': (/** @type {string} */ rel) => summarizeJob(need(), rel).snapshot(),
-  'memory.view': () => require('./core/memory.cjs').view(need()),
-  'memory.refresh': () => memoryJob(need()).snapshot(),
-  // Continuity v2 (M7, ADR 013): typed ledger, diffs to approve, deterministic checks
-  'continuity.state': () => { const s = require('./core/continuity.cjs').load(need()); return { ...s, snapshots: undefined, pending: s.diffs.filter((/** @type {any} */ d) => d.status === 'pending') }; },
-  'continuity.decide': (/** @type {string} */ id, /** @type {'approve'|'reject'} */ how, /** @type {any} */ to) => require('./core/continuity.cjs').decideAndSync(need(), id, how, to === undefined ? {} : { to }),
-  'continuity.entity': (/** @type {string} */ id, /** @type {any} */ patch) => require('./core/continuity.cjs').updateEntity(need(), id, patch),
-  'continuity.main': (/** @type {string} */ id) => require('./core/continuity.cjs').setMain(need(), id),
-  'continuity.check': (/** @type {string} */ rel, /** @type {boolean} */ flashback) => {
-    const n = need();
-    const number = n.chapters().findIndex((/** @type {any} */ c) => c.path === rel) + 1;
-    if (!number) throw new Error('Open a chapter to check it.');
-    return { number, ...require('./core/continuity.cjs').afterChapter(n, { number, text: n.read(rel), flashback: !!flashback }) };
-  },
-  // Export to Story Bible (M14b, ADR 076): the review, and writing what the author ticked
-  'bible.preview': () => require('./builders/storyBible.cjs').preview(need(), templateLibrary(), planner.blank),
-  'bible.export': (/** @type {{ stamp: string, take: Record<string, number[]> }} */ o) => {
-    if (jobs.current?.kind === 'plan' && jobs.current.status === 'running') throw new Error('The planning session is thinking and may change the Story Bible. Export when it has answered.');
-    ownWrites.set('Story Bible.md', Date.now());
-    return require('./builders/storyBible.cjs').apply(need(), templateLibrary(), { stamp: String(o?.stamp), take: o?.take || {} }, planner.blank);
-  },
-  // What the Story Bible still lacks (ADR 077): the list, the brainstorm question of one gap, and the author's answer
-  'bible.gaps': () => require('./builders/storyBible.cjs').gaps(need()),
-  'bible.gapCard': (/** @type {any} */ gap) => require('./builders/storyBible.cjs').gapCard(need(), gap),
-  'bible.fill': (/** @type {any} */ gap, /** @type {string} */ value) => { ownWrites.set('Story Bible.md', Date.now()); return require('./builders/storyBible.cjs').fill(need(), gap, String(value ?? '')); },
-  // Talk to a character as they are in a chapter (ADR 144): a model on this PC, and nothing changes the novel
-  'talk.about': (/** @type {string} */ id, /** @type {number} */ chapter) => { const n = need(), t = require('./core/characterTalk.cjs'); return { knows: t.background(n, id, Number(chapter) || 0, templateLibrary()).knows, messages: t.thread(n, id, Number(chapter) || 0) }; },
-  'talk.send': (/** @type {{ id: string, chapter: number, message: string }} */ o) => jobs.start('character-talk', async job => {
-    const n = need(), s = settings.get(), t = require('./core/characterTalk.cjs'), model = s.ollamaModel || s.helperModel;
-    const id = String(o.id), chapter = Number(o.chapter) || 0;
-    job.result = { id, chapter };
-    const play = t.localChat({ host: s.ollamaHost, model, numCtx: Number(s.numCtx) || 16384, signal: job.signal });
-    await t.send(n, { id, chapter, message: String(o.message || '') }, { by: model, lib: templateLibrary(), chat: async messages => {
-      if (model) await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m), signal: job.signal });
-      job.setStage('Thinking about an answer…');
-      return play(messages);
-    } });
-    job.setStage('Answered.');
-  }).snapshot(),
-  'talk.clear': (/** @type {string} */ id, /** @type {number} */ chapter) => require('./core/characterTalk.cjs').clear(need(), id, Number(chapter) || 0),
-  // how names are spoken when the chapter is read aloud (ADR 148), and the names the novel knows as suggestions
-  'spoken.list': () => { const n = need(), c = require('./core/director.cjs').context(n).codex; return { list: require('./core/spokenNames.cjs').list(n), names: [...new Set(c.flatMap((/** @type {any} */ e) => [e.name, ...(e.aliases || [])]).filter(Boolean))] }; },
-  'spoken.set': (/** @type {string} */ word, /** @type {string} */ as) => require('./core/spokenNames.cjs').set(need(), word, as),
-  'codex.list': () => require('./core/director.cjs').context(need()).codex,
-  'codex.cards': (/** @type {string} */ rel) => {
-    const n = need(), at = n.chapterPaths().indexOf(rel), ctx = require('./core/director.cjs').context(n);
-    return require('./core/codex.cjs').cards(ctx.codex, at < 0 ? ctx.nextNumber : at + 1, require('./comfy/art.cjs').gallery(n).filter((/** @type {any} */ g) => g.reference));
-  },
-  // The names Ctrl+K knows (ADR 145), with what the codex says of them by a chapter (null: now), never later
-  'find.names': (/** @type {number | null} */ chapter) => {
-    const n = need(), ctx = require('./core/director.cjs').context(n), sheets = require('./builders/sheets.cjs').list(n);
-    const lower = (/** @type {any} */ x) => String(x || '').toLowerCase(), groups = new Set(factionLists(n).factions.map((/** @type {any} */ f) => lower(f.name)));
-    const known = require('./core/codex.cjs').cards(ctx.codex, chapter ? Number(chapter) : ctx.nextNumber).map((/** @type {any} */ c) => {
-      const s = sheets.find((/** @type {any} */ x) => [x.name, ...(x.aliases || [])].some(a => c.names.some((/** @type {string} */ b) => lower(a) === lower(b))));
-      return { name: c.name, names: [...new Set([...c.names, ...(s ? [s.name, ...(s.aliases || [])] : [])])], kind: groups.has(lower(c.name)) ? 'faction' : s ? 'character' : c.kind, sheet: s?.id || '', text: c.text };
-    });
-    const have = new Set(known.map((/** @type {any} */ k) => k.sheet)), named = new Set(known.map((/** @type {any} */ k) => lower(k.name)));
-    return [...known, ...sheets.filter((/** @type {any} */ s) => !have.has(s.id)).map((/** @type {any} */ s) => ({ name: s.name, names: [s.name, ...(s.aliases || [])], kind: 'character', sheet: s.id, text: s.role || '' })),
-      ...factionLists(n).factions.filter((/** @type {any} */ f) => !named.has(lower(f.name))).map((/** @type {any} */ f) => ({ name: f.name, names: [f.name], kind: 'faction', sheet: '', text: '' }))];
-  },
-  'codex.save': (/** @type {any} */ entry) => {
-    const n = need();
-    const cx = require('./core/codex.cjs');
-    const e = cx.validate(entry);
-    const all = require('./core/director.cjs').context(n).codex;
-    const next = all.some((/** @type {any} */ x) => x.id === e.id) ? all.map((/** @type {any} */ x) => x.id === e.id ? { ...e, seeded: false } : x) : [...all, { ...e, id: e.id || `entry-${Date.now()}`, seeded: false }];
-    n.store(cx.STORE, next);
-    return next;
-  },
-  'codex.preview': (/** @type {string} */ text, /** @type {string[]} */ manual) => { const ctx = require('./core/director.cjs').context(need()); return { chapter: ctx.nextNumber, rows: require('./core/codex.cjs').select(ctx.codex, { text: String(text || ''), chapter: ctx.nextNumber, budget: 1500, manual: manual || [] }).map((/** @type {any} */ r) => ({ ...r, text: undefined })) }; },
-  'context.log': () => need().load('inkwright/context-log.json', []),
-  'write.log': () => pipeline.chapterLog(need()),
-  'write.ledger': value => { const n = need(); if (value) { n.store('ledger.json', value); n.write('Progression Ledger.md', pipeline.renderLedger(value, n.title()), 'edit', 'Ledger edited in Inkwright'); } return n.load('ledger.json', { current: {}, perChapter: [], items: [] }); },
-  // Stat history: worked out from the ledger, chapter by chapter
-  'stats.history': () => require('./core/statHistory.cjs').history(need().load('ledger.json', null)),
-  // imagined changes (ADR 136): the same rows, and where level and experience no longer fit together. Nothing is written.
-  'stats.whatIf': (/** @type {any[]} */ list) => {
-    const n = need(), curve = require('./builders/powers.cjs').get(n).system?.leveling, { mismatch } = require('./core/levels.cjs');
-    return require('./core/statHistory.cjs').history(n.load('ledger.json', null), Array.isArray(list) ? list.slice(0, 50) : [])
-      .map(p => ({ ...p, rows: p.rows.map(r => ({ ...r, note: curve ? mismatch(curve, r.values, p.name) : '' })) }));
-  },
-  'stats.window': (/** @type {string} */ who, /** @type {number} */ chapter) => { const h = require('./core/statHistory.cjs'); return h.statusWindow(statPerson(who), Number(chapter) || 0); },
-  'stats.csv': (/** @type {string} */ who) => {
-    const n = need(), p = statPerson(who), file = `Upload/Stats/${require('./core/novel.cjs').safeName(p.name)} - stat history.csv`;
-    n.writeRaw(file, require('./core/statHistory.cjs').csv(p));
-    shell.showItemInFolder(n.abs(file));
-    return file;
-  },
   'job.current': () => jobs.current?.snapshot() || null,
   'job.background': () => jobs.background?.snapshot() || null,
   'job.cancel': (/** @type {string | undefined} */ id) => { if (id) jobs.cancel(id); else jobs.current?.cancel(); return true; },
   'job.stopAfter': () => { if (jobs.current) { jobs.current.stopAfter = true; jobs.current.say('Will stop after this chapter.', 'warn'); } return true; },
   'job.useLocal': () => { jobs.current?.useLocal(); return true; },
-  'stream.cancel': id => { streams.get(id)?.abort(); return true; },
-  'agent.run': prompt => jobs.start('agent', async job => {
-    if (replay.active()) throw new Error(replay.NONE);
-    if (llm.backend() !== 'claude') throw new Error('The Claude agent needs the Claude backend (Settings).');
-    const n = need();
-    const review = require('./core/agentReview.cjs');
-    // The agent works in a copy; nothing reaches the novel until the author accepts it (ADR 033).
-    const work = review.prepare(n, guard.current());
-    let r;
-    try {
-      job.setStage('Claude is working on a copy of your novel');
-      r = await claude.agent({ guard: { purpose: 'agent' }, prompt, cwd: work.dir, signal: job.signal, onLine: l => job.say(l.text, l.kind === 'tool' ? 'tool' : 'info'),
-        system: `You are working in a copy of the Markdown files of the novel "${n.title()}" for its author. Chapters are Markdown files in "${n.chapterFolder()}"; the Story Bible, Style Guide and Series Planning are in the root. Do exactly what the author asks, change only what is needed, keep canon, and say briefly what you changed. Apply the anti-AI style rules to anything you write:\n${require('./core/knowledge.cjs').antiAISheet()}` });
-    } catch (e) { review.discard(work); throw e; }
-    const rv = review.collect(n, work, { prompt, summary: r.text });
-    job.result = { ...r, review: rv.changes.length };
-    job.say(r.text, 'headline');
-    job.say(rv.changes.length ? `${rv.changes.length} file${rv.changes.length === 1 ? '' : 's'} changed. Nothing is saved until you accept the changes in the Claude agent panel.` : 'Claude changed no files.', 'info');
-  }).snapshot(),
-  'agent.review': () => require('./core/agentReview.cjs').state(need()),
-  'agent.decide': (/** @type {string} */ id, /** @type {'accept' | 'reject'} */ how, /** @type {string} */ text) => decideAgent((rv, n, o) => rv.decide(n, id, how === 'accept' ? 'accept' : 'reject', { ...o, text })),
-  'agent.decideAll': (/** @type {'accept' | 'reject'} */ how) => decideAgent((rv, n, o) => rv.decideAll(n, how === 'accept' ? 'accept' : 'reject', o)),
 
-  // roadmap
-  'roadmap.state': () => roadmapState(),
-  // story graph and Obsidian notes (ADR 031)
-  'graph.state': () => {
-    const n = need();
-    const vault = require('./core/vault.cjs');
-    const g = vault.graph(n);
-    const pictures = require('./comfy/art.cjs').gallery(n);
-    return {
-      nodes: g.nodes.map(x => ({ ...x, image: x.image ? appPage.mediaUrl(x.image) : '', note: x.kind === 'chapter' ? '' : vault.notePath(x),
-        pictures: pictures.filter((/** @type {any} */ p) => p.kind === 'moment' && x.kind === 'event' && p.title === x.title).slice(0, 3).map((/** @type {any} */ p) => appPage.mediaUrl(p.file)) })),
-      arcs: require('./core/memory.cjs').spans(n, n.chapters().length),
-      links: g.links, people: factionLists(n), storyNotes: !!n.settings.storyNotes, exported: n.load(vault.MANIFEST, null)?.exported || null,
-    };
-  },
-  'graph.export': (/** @type {boolean | undefined} */ keep) => {
-    const n = need();
-    if (typeof keep === 'boolean') n.saveSettings({ storyNotes: keep });
-    return require('./core/vault.cjs').exportNotes(n);
-  },
-  'graph.reveal': () => { const n = need(); shell.openPath(n.exists('Story Notes') ? n.abs('Story Notes') : n.root); return true; },
-  // Obsidian's own link opens the novel folder as a vault (Obsidian asks before it adds a new vault)
-  'graph.obsidian': () => shell.openExternal(`obsidian://open?path=${encodeURIComponent(need().root)}`).then(() => true, () => false),
-  // Revision passes (ADR 117): local checks only, no model
-  'revision.state': (/** @type {string} */ pass) => require('./core/revision.cjs').state(need(), pass ? String(pass) : undefined),
-  'revision.look': (/** @type {string} */ pass, /** @type {string} */ rel) => require('./core/revision.cjs').look(need(), String(pass), String(rel), templateLibrary),
-  'revision.tick': (/** @type {string} */ pass, /** @type {string} */ rel, /** @type {boolean} */ on) => require('./core/revision.cjs').tick(need(), String(pass), String(rel), on === true),
-  'revision.restart': (/** @type {string} */ pass) => require('./core/revision.cjs').restart(need(), String(pass)),
-  'revision.own': (/** @type {any} */ o) => require('./core/revision.cjs').own(need(), { question: o?.question, remove: o?.remove ? String(o.remove) : undefined }),
-  'plotlines.get': () => require('./core/plotlines.cjs').load(need()),
-  'plotlines.plan': (/** @type {string} */ id, /** @type {number} */ number, /** @type {boolean} */ on) => require('./core/plotlines.cjs').plan(need(), String(id), Number(number), on === true),
-  'roadmap.save': map => { const n = need(); n.store('roadmap.json', roadmap.normalize(map)); n.writeData('ROADMAP.md', roadmap.markdown(map, n.chapterPaths(), n.title(), [])); return roadmapState(); },
-  // when an event happens, where that is not when it is told (ADR 137)
-  'roadmap.happens': (/** @type {string} */ id, /** @type {string} */ how, /** @type {string | null} */ to) => { require('./core/storyOrder.cjs').set(need(), String(id), String(how || ''), to == null ? null : String(to)); return roadmapState(); },
-  'roadmap.settle': (accept, reject) => { const n = need(); const map = roadmap.settle(roadmap.normalize(n.load('roadmap.json', null)), { accept, reject }); n.store('roadmap.json', map); return roadmapState(); },
-  'roadmap.ignore': (id, untilChapter) => { const n = need(); const map = roadmap.normalize(n.load('roadmap.json', null)); map.ignored = [...(map.ignored || []).filter(x => x.split('@')[0] !== id), untilChapter ? `${id}@${untilChapter}` : id]; n.store('roadmap.json', map); return roadmapState(); },
-  'roadmap.map': paths => jobs.start('map', async job => {
-    const n = need();
-    const list = paths?.length ? paths : roadmapState().unmapped;
-    let i = 0;
-    for (const p of list) {
-      i++; job.setStage(`Mapping ${p.split('/').pop()} (${i} of ${list.length})`); job.progress = (i - 1) / list.length;
-      const c = await pipeline.mapChapter(n, p, job);
-      job.say(`${p.split('/').pop()}: ${c.newNodes} new nodes, ${c.newLinks} links proposed.`);
-    }
-    job.result = roadmapState();
-  }).snapshot(),
 
-  // style & voice
-  'style.run': text => style.run(need(), text, { templates: templateLibrary }),
-  'style.lint': text => lint.check(text, lint.countWords(text), { banned: (need().load('setup.json', null)?.lists?.banned || []).map(e => e.name), own: require('./core/ownNames.cjs').ownNames(need(), templateLibrary) }),
-  'style.stats': text => style.stats(text, need().settings),
-  'eval.text': (/** @type {string} */ text) => require('./core/proseEval.cjs').metrics(text),
-  'style.checks': () => style.checks(need()),
-  'style.feedback': (checkId, action, excerpt, forever) => { style.feedback(need(), checkId, action, excerpt, forever); return true; },
-  'style.muted': () => style.muted(need()),
-  'style.unmute': (/** @type {string} */ checkId, /** @type {string} */ text) => style.unmute(need(), checkId, text),
-  'style.toggle': (id, on) => { style.toggle(need(), id, on); return style.checks(need()); },
-  'style.reset': id => { style.resetLearning(need(), id); return style.checks(need()); },
-  'style.saveRule': rule => { style.saveCustom(need(), rule); return style.checks(need()); },
-  'style.removeRule': id => { style.removeCustom(need(), id); return style.checks(need()); },
-  'style.canon': text => { const n = need(); const c = checks.canonFrom(n.load('setup.json', null), roadmap.normalize(n.load('roadmap.json', null))); return checks.canonHits(text, c); },
   // Reference library (ADR 063): the author's own books, picked in main's own dialog, stored in <userData>/library
   'refs.state': () => {
     const s = settings.get(); const sv = require('./library/service.cjs');
@@ -1416,38 +799,7 @@ const api = {
   'refs.passage': (/** @type {number} */ id) => require('./library/service.cjs').using(app.getPath('userData'), st => st.text(Number(id))),
   'refs.try': (/** @type {string} */ text) => { const sv = require('./library/service.cjs'); return sv.using(app.getPath('userData'), st => require('./library/pick.cjs').pick(st, { text: String(text || '').slice(0, 5000), tokens: sv.budget(settings.get().referenceTokens) })); },
 
-  // notes desk & muse
-  'notes.desk': () => notes.desk(need()),
-  'notes.send': (text, sid) => stream(sid, signal => notes.send(need(), text, { signal })),
-  'notes.apply': (id, edited) => notes.applyProposal(need(), id, edited),
-  'notes.skip': id => notes.skipProposal(need(), id),
-  'notes.clear': () => notes.clearDesk(need()),
-  'muse.get': () => notes.muse(need()),
-  'muse.send': (text, sid, selection) => stream(sid, (signal, onToken) => notes.museSend(need(), text, { signal, onToken, selection })),
-  'muse.clear': () => notes.museClear(need()),
 
-  // words in the text of the whole novel (Ctrl+K, ADR 133); null: a newer search has begun
-  'find.text': (/** @type {string} */ query) => { const mine = ++findNow; return require('./core/find.cjs').find(need(), query, { stale: () => mine !== findNow }); },
-  // Search by meaning (ADR 146). `state` says what is missing: Ollama, the model, or the first reading of the novel.
-  'find.meaning': async (/** @type {string} */ query) => {
-    const m = require('./ai/meaningModel.cjs'), host = settings.get().ollamaHost, n = need();
-    if (!ollama.isLocalHost(host)) return { state: 'remote' };   // the whole novel goes to this model: only to one on this PC
-    if (!(await ollama.version(host))) return { state: 'off' };
-    if (!m.installedIn(await ollama.tags(host))) return { state: 'model', model: m.MODEL, mb: m.MB };
-    if (jobs.current?.status === 'running' && jobs.current.kind === 'meaning') return { state: 'reading' };
-    const r = await require('./core/meaning.cjs').search(n, query, { dir: meaningDir(), model: m.MODEL, embed: m.embedder(host, { cpu: true }) });
-    return { state: r.count ? 'found' : r.unread ? 'new' : 'empty', ...r };
-  },
-  'find.learn': () => jobs.start('meaning', async job => {
-    const m = require('./ai/meaningModel.cjs'), host = settings.get().ollamaHost, n = need();
-    job.setStage('Reading the novel for search by meaning');
-    await require('./ai/residency.cjs').unloadAll(host);   // the card is free for a minute or two; the writer loads again when it is needed
-    try {
-      const r = await require('./core/meaning.cjs').learn(n, { dir: meaningDir(), model: m.MODEL, embed: m.embedder(host, { signal: job.signal }), signal: job.signal,
-        onProgress: (done, all) => { job.progress = done / all; job.stage = `Reading the novel for search by meaning: ${done} of ${all} passages`; job.changed(); } });
-      job.setStage(`Read ${r.read} passages. Search by meaning is ready.`);
-    } finally { await m.release(host); }
-  }).snapshot(),
 
   // publishing
   'publish.platforms': () => publish.PLATFORMS,
@@ -1482,8 +834,23 @@ const api = {
   'book.manuscript': async fmt => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const txt = fmt === 'txt' || fmt === 'narration'; const out = await saveDialog(fmt === 'narration' ? 'Save narration script' : 'Save manuscript', path.join(n.root, `${n.title()} ${fmt === 'narration' ? 'narration' : 'manuscript'}.${txt ? 'txt' : 'md'}`), [{ name: txt ? 'Text' : 'Markdown', extensions: [txt ? 'txt' : 'md'] }]); if (!out) return null; fs.writeFileSync(out, book.manuscript(n, fmt), 'utf8'); shell.showItemInFolder(out); return { file: out }; },
 };
 
+// E2E tests can slow down one call to reproduce races between the window's requests (test/e2e/reload.e2e.mjs).
+if (process.env.INKWRIGHT_E2E) Object.assign(/** @type {any} */ (globalThis).inkwrightTest, { api, updateReady: () => setUpdate({ state: 'ready', version: '9.9.9' }) });
+
+// Only Inkwright's own page may call, and only with pages of the novel, known folders and picked files (ADR 066).
+const windowGuard = require('./core/windowGuard.cjs');
+const HOME = DEV ? 'http://localhost:5199' : appPage.HOME;
+/** What the author chose in a dialog since Inkwright started. @type {Set<string>} */
+const picked = new Set();
+function callContext() {
+  const s = settings.get();
+  return { picked, settings: s, novelsFolder: s.novelsFolder || '', get cover() { return novel ? book.bookSettings(novel).cover : ''; }, known: [...(s.recent || []), s.overnightNovel, novel?.root || '', sample.home(app.getPath('userData'))].filter(Boolean) };
+}
+
 // What the calls in electron/ipc share with this file.
 const ctx = {
+  keepAwake, meaningDir, minorHelper, ownWrites, streams, summaries, summarizeJob,
+  afterReferences, afterVoiceDraft, sceneNotes, voiceFor, withKoboldExe,
   plannerState, saveDialog, setupLib, storySetupLibrary,
   koboldExe, stream,
   send, templateLibrary,
@@ -1499,19 +866,8 @@ Object.assign(api, require('./ipc/pictures.cjs')(ctx));
 Object.assign(api, require('./ipc/studio.cjs')(ctx));
 Object.assign(api, require('./ipc/voice.cjs')(ctx));
 Object.assign(api, require('./ipc/world.cjs')(ctx));
-
-// E2E tests can slow down one call to reproduce races between the window's requests (test/e2e/reload.e2e.mjs).
-if (process.env.INKWRIGHT_E2E) Object.assign(/** @type {any} */ (globalThis).inkwrightTest, { api, updateReady: () => setUpdate({ state: 'ready', version: '9.9.9' }) });
-
-// Only Inkwright's own page may call, and only with pages of the novel, known folders and picked files (ADR 066).
-const windowGuard = require('./core/windowGuard.cjs');
-const HOME = DEV ? 'http://localhost:5199' : appPage.HOME;
-/** What the author chose in a dialog since Inkwright started. @type {Set<string>} */
-const picked = new Set();
-function callContext() {
-  const s = settings.get();
-  return { picked, settings: s, novelsFolder: s.novelsFolder || '', get cover() { return novel ? book.bookSettings(novel).cover : ''; }, known: [...(s.recent || []), s.overnightNovel, novel?.root || '', sample.home(app.getPath('userData'))].filter(Boolean) };
-}
+Object.assign(api, require('./ipc/planning.cjs')(ctx));
+Object.assign(api, require('./ipc/text.cjs')(ctx));
 
 ipcMain.handle('call', async (e, name, args) => {
   if (!windowGuard.fromApp(e, win?.webContents, HOME)) throw new Error('This page may not use Inkwright.');
