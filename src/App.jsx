@@ -111,7 +111,7 @@ export default function App() {
       call('settings.set', { crashSeen: newest }).catch(() => {});
       notify('Inkwright had a problem last time. A report is kept on this PC only: Settings › Crash reports.', 'keep');   // said once, so it waits to be seen
     }).catch(() => {});
-  }, [settings]);
+  }, [settings, notify]);
   // cold-start budget (HANDOFF 8.3): the first frame with the real app, not the splash, measured by test/e2e/perf
   const readyMarked = useRef(false);
   useEffect(() => {
