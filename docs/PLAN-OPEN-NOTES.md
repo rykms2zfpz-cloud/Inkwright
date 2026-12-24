@@ -18,7 +18,7 @@ an open task. `[ASK]` = stop until the author answers. File and line hints are f
 
 1. One step = one branch = one PR, under about 400 changed lines. Split a step if it grows.
 2. Read the named ADR and code before editing. If the item is already done, tick it, say so, and move on.
-3. Bugs start with a failing test. New features need an ADR (next free number: **132**; 051–053 are reserved),
+3. Bugs start with a failing test. New features need an ADR (next free number: **133**; 051–053 are reserved),
    a help page, a tour step and a What's new entry (HANDOFF Part 16.4).
 4. `npm run check` green before every push; full `npm run e2e` if UI or tours changed. Merge only with all three CI checks green.
 5. **Never** touch `C:\Users\timlu\Documents\Novels` or the "TBD" novel. Use temp profiles and copies of the sample novel.
@@ -244,8 +244,7 @@ each idea was checked against the code first. Order: value for a serial author a
 (ADR 021), checks that learn and "never flag this again", signing prepared (ADR 034; SignPath is the author's to do), stat history (ADR 114).
 
 - [x] S1. AI disclosure: small shares are no longer rounded to "none"; Royal Road's exception with a note to copy; rules of December 2026 (ADR 131).
-- [ ] S2. **Another version of a part** in the draft review: write it again without losing the first, switch between versions, and decide with the keyboard
-  (next, previous, accept, reject). Today a part can only be accepted or rejected. Every new version goes through the same gates as the first (ADR 005).
+- [x] S2. **Another version of a part** in the draft review: write it again without losing the first, switch between versions, and decide with the keyboard (ADR 132).
 - [ ] S3. **Find text in the whole novel.** Ctrl+K finds only names of pages and chapters. First exact words (SQLite FTS5 is already used for the reference library).
   Search by meaning later: `[ASK]`, it needs a small extra model.
 - [ ] S4. Style checks: names and skills from the codex don't count as repeated words; a list of everything set to "never flag again", with undo.

@@ -12,6 +12,7 @@ const guard = require('../ai/guard.cjs');
 
 const DIR = 'inkwright/staging';
 const DECISIONS = ['pending', 'accepted', 'rejected'];
+const MAX_VERSIONS = 12;   // of one part
 
 /** @param {string} id */
 function file(id) {
@@ -25,6 +26,7 @@ function stage(novel, draft) {
   novel.store(file(id), {
     version: 1, id, status: 'open', created: new Date().toISOString(), title: String(draft.title || 'Untitled'), model: String(draft.model || ''),
     swaps: draft.swaps || [], ...(draft.voice ? { voice: String(draft.voice) } : {}), ...(draft.night ? { night: String(draft.night) } : {}), ...(draft.cardId ? { cardId: String(draft.cardId) } : {}),
+    ...(draft.plan ? { plan: draft.plan, note: String(draft.note || '') } : {}),   // to write one part again (ADR 132)
     canonRisks: (draft.canonRisks || []).map(String).slice(0, 20), canonFixed: (draft.canonFixed || []).map(String).slice(0, 8),
     scenes: (draft.scenes || []).map((/** @type {any} */ s, i) => ({
       summary: String(s.summary || ''), mature: s.mature, ...(s.fade ? { fade: true } : {}), cast: s.cast || [],
@@ -70,6 +72,49 @@ function decide(novel, id, beatId, decision) {
   if (!b) throw appError('BAD_DRAFT', 'That part of the draft could not be found.');
   b.decision = decision;
   novel.store(file(id), d);
+  return d;
+}
+
+/** An open draft and one of its parts. @param {any} novel @param {string} id @param {string} beatId */
+function part(novel, id, beatId) {
+  const d = get(novel, id);
+  open(d);
+  const b = d.scenes.flatMap((/** @type {any} */ s) => s.beats).find((/** @type {any} */ x) => x.id === beatId);
+  if (!b) throw appError('BAD_DRAFT', 'That part of the draft could not be found.');
+  return { d, b };
+}
+
+/** The part, if it can take one more version. @param {any} novel @param {string} id @param {string} beatId */
+function room(novel, id, beatId) {
+  const r = part(novel, id, beatId);
+  if ((r.b.versions?.length || 1) >= MAX_VERSIONS) throw appError('DRAFT_FULL', `This part already has ${MAX_VERSIONS} versions. Pick one of them.`);
+  return r;
+}
+
+/**
+ * Adds a version of a part and shows it (ADR 132). The part's own fields always hold the picked version, so whoever
+ * reads a draft needs to know nothing about versions. The author decides again: a decision is about a text.
+ * @param {any} novel @param {string} id @param {string} beatId @param {{ text: string, words?: number, model?: string }} v
+ */
+function addVersion(novel, id, beatId, v) {
+  const { d, b } = room(novel, id, beatId);
+  if (!String(v.text || '').trim()) throw appError('DRAFT_EMPTY', 'The writer returned an empty text. The version you had is still there.');
+  b.versions = [...(b.versions || [{ text: b.text, words: b.words, model: b.model }]), { text: String(v.text), words: v.words || 0, model: String(v.model || '') }];
+  return show(novel, d, b, b.versions.length - 1);
+}
+
+/** @param {any} novel @param {string} id @param {string} beatId @param {number} i */
+function pick(novel, id, beatId, i) {
+  const { d, b } = part(novel, id, beatId);
+  if (!Number.isInteger(i) || !b.versions?.[i]) throw appError('BAD_DRAFT', 'That version of the part could not be found.');
+  return i === b.pick ? d : show(novel, d, b, i);
+}
+
+/** @param {any} novel @param {any} d @param {any} b @param {number} i */
+function show(novel, d, b, i) {
+  const { text, words, model } = b.versions[i];
+  Object.assign(b, { text, words, model, pick: i, decision: 'pending' });
+  novel.store(file(d.id), d);
   return d;
 }
 
@@ -125,4 +170,4 @@ function land(novel, id) {
   return { file: rel, words, issues: cont.issues, accepted: beats.filter((/** @type {any} */ b) => b.decision === 'accepted').length, rejected: beats.filter((/** @type {any} */ b) => b.decision === 'rejected').length };
 }
 
-module.exports = { stage, get, list, decide, decideAll, discard, land, DIR };
+module.exports = { stage, get, list, decide, decideAll, room, addVersion, pick, discard, land, DIR, MAX_VERSIONS };
