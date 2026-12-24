@@ -66,14 +66,17 @@ async function summarizeChapter(novel, rel, { summarize }) {
   return { summary: s, source };
 }
 
-/** The chapter log as Claude may see it: explicit chapters show only their local summary, or a neutral line. @param {any} novel @param {any[]} log */
+/** The chapter log as Claude may see it: explicit chapters show only their local summary, or a neutral line. Threads and plants
+ *  were noted from the chapter's text and have no local version, so they stay here. @param {any} novel @param {any[]} log */
 function forClaude(novel, log) {
   /** @type {Record<string, string> | null} */
   let files = {};
   try { files = guard.load(novel).files; } catch { files = null; }   // damaged flags: treat every chapter as explicit
   return log.map(e => {
     const explicit = files == null || files[e.path] === 'sexual';
-    return explicit && e.summarySource !== 'local' ? { ...e, summary: WITHHELD, openThreads: '' } : e;
+    if (!explicit) return e;
+    const local = e.summarySource === 'local';
+    return { ...e, summary: local ? e.summary : WITHHELD, openThreads: '', plantsPayoffs: [], newNames: local ? e.newNames : [] };
   });
 }
 

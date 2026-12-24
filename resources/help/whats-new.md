@@ -6,6 +6,10 @@
 - **Fixed:** italics and bold words in a passage got lost when the AI rewrote it.
 - **Ctrl+K finds names however you type them:** “cafe” finds “café”, and “Xaelith” finds “Xae’lith”.
 - **Fixed:** chapters from Notepad and some other programs (with Windows line endings) were left out of the search by meaning and could be cut wrongly elsewhere.
+- **Safer with explicit chapters:** a novel can't be closed or changed while a task still works on it, because its list of explicit chapters protects only the open novel.
+  “Write next chapter” no longer sees notes from an explicit chapter further back. The end of an explicit chapter no longer goes to a writer on another computer.
+- **Map for readers:** names in link targets and in the top lines of a file no longer count. A place in doubt starts without a tick, for example when two places have the same name.
+- **Fixed:** closing the window during an overnight run pauses it. It used to end it.
 - **Safer:** Inkwright's window can no longer use the microphone, camera or your location. Inkwright never did, but nothing stopped it.
 
 ## 1.19.0

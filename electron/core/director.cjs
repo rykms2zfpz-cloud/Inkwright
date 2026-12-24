@@ -287,6 +287,8 @@ async function draftChapter(novel, { note = '', pending = [], only = null } = {}
   };
   let recent = state.recent;
   const scenes = [...state.scenes];
+  // a harmless scene can follow an explicit chapter, and the writer reads the end of it: then the call is private too
+  const firewall = guard.Firewall.forNovel(novel);
   for (const [i, s] of plan.scenes.entries()) {
     if (i < state.scenes.length) continue;   // finished before a restart
     const level = s.mature;
@@ -333,8 +335,8 @@ async function draftChapter(novel, { note = '', pending = [], only = null } = {}
       // Context Inspector (ADR 014): every block of this call, its tokens and why it is there
       deps.onContext?.({ call: `Scene ${i + 1}, beat ${j + 1}`, model, tokens: built.tokens, generate, numCtx: NUM_CTX, sections: built.sections, dropped: built.dropped, codex: picked.map(({ text: _t, ...r }) => r), references: refs.map(({ text: _t, ...r }) => r) });
       const head = only?.head || '', prompt = built.prompt + (head.startsWith(built.lead) ? head.slice(built.lead.length) : head);
-      if (only?.peek) return /** @type {any} */ (await deps.peek?.({ prompt, private: isPrivate, signal, options: { num_ctx: NUM_CTX } }));
-      let out = String(await write({ prompt, tokens: built.tokens, raw: true, private: isPrivate, signal, bans: learned, names,
+      if (only?.peek) return /** @type {any} */ (await deps.peek?.({ prompt, private: isPrivate || firewall.match(prompt) != null, signal, options: { num_ctx: NUM_CTX } }));
+      let out = String(await write({ prompt, tokens: built.tokens, raw: true, private: isPrivate || firewall.match(prompt) != null, signal, bans: learned, names,
         options: { num_ctx: NUM_CTX, num_predict: Math.max(300, generate - pb.estTokens(head)), ...SAMPLER, stop: STOP } }) || '');
       if (head) { if (!out.trim()) throw appError('DRAFT_EMPTY', 'The writer had nothing to add after that word. The version you had is still there.'); out = head + out; }
       else if (out.trim()) out = built.lead + out.replace(/^\s+/, built.lead ? '' : out.match(/^\s+/)?.[0] || '');
@@ -357,7 +359,7 @@ async function draftChapter(novel, { note = '', pending = [], only = null } = {}
           codex, summary: ctx.summary, exemplars: ctx.exemplars, references, recent: recent + out, template, numCtx: NUM_CTX, generate });
         show(again.shown);
         onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1}: carrying on (${countWords(out)} of about ${b.words} words)`);
-        const part = String(await write({ prompt: again.prompt, tokens: again.tokens, raw: true, private: isPrivate, signal, bans: learned, names,
+        const part = String(await write({ prompt: again.prompt, tokens: again.tokens, raw: true, private: isPrivate || firewall.match(again.prompt) != null, signal, bans: learned, names,
           options: { num_ctx: NUM_CTX, num_predict: generate, ...SAMPLER, stop: STOP } }) || '');
         await gate('after', part, true, recent + out);
         if (countWords(part) < 20) break;   // the writer has nothing more for this beat
@@ -454,14 +456,14 @@ const localPeek = ({ host, model, tags }) => async (/** @type {{ prompt: string,
 async function onlyHere(req, { host, model, tags }) {
   const ollama = require('../ai/providers/ollama.cjs');
   if (req.private) {
-    if (!ollama.isLocalHost(host)) throw appError('MATURE_REMOTE', `This scene is marked explicit, and Ollama is set to ${host}, which is not this PC. Explicit scenes are only written by Ollama on this PC (http://127.0.0.1:11434).`);
-    if (/cloud/i.test(model) || !ollama.isLocalModel(await (tags || ollama.tags)(host), model)) throw appError('MATURE_REMOTE', `This scene is marked explicit, and “${model}” isn't a model downloaded to this PC. Pick a downloaded writer model in Settings › AI.`);
+    if (!ollama.isLocalHost(host)) throw appError('MATURE_REMOTE', `This scene, or the text it follows, is explicit, and Ollama is set to ${host}, which is not this PC. Explicit scenes are only written by Ollama on this PC (http://127.0.0.1:11434).`);
+    if (/cloud/i.test(model) || !ollama.isLocalModel(await (tags || ollama.tags)(host), model)) throw appError('MATURE_REMOTE', `This scene, or the text it follows, is explicit, and “${model}” isn't a model downloaded to this PC. Pick a downloaded writer model in Settings › AI.`);
   }
 }
 
 /** Refuses an explicit scene unless KoboldCpp runs on this PC. @param {{ private?: boolean }} req @param {string} host */
 function koboldHere(req, host) {
-  if (req.private && !require('../ai/providers/ollama.cjs').isLocalHost(host)) throw appError('MATURE_REMOTE', `This scene is marked explicit, and KoboldCpp is set to ${host}, which is not this PC. Explicit scenes are only written on this PC (http://127.0.0.1:5001).`);
+  if (req.private && !require('../ai/providers/ollama.cjs').isLocalHost(host)) throw appError('MATURE_REMOTE', `This scene, or the text it follows, is explicit, and KoboldCpp is set to ${host}, which is not this PC. Explicit scenes are only written on this PC (http://127.0.0.1:5001).`);
 }
 /** The words KoboldCpp considers next (ADR 143). @param {{ host: string }} o */
 const koboldPeek = ({ host }) => async (/** @type {{ prompt: string, options: any, private?: boolean, signal?: AbortSignal }} */ req) => {

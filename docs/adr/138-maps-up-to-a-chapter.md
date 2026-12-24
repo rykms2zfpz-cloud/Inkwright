@@ -11,7 +11,7 @@ and a serial has a new "so far" every week.
 1. **The path is drawn on the region map**, with a slider "Up to chapter". A stop inside a town counts as the town. A line joins two stops only if they
    follow each other in this region. The offline map gets the same slider. At the end it shows the whole path, also the stops without a chapter.
 2. **A map for readers is a file of its own**, made by "Map for readers…". Readers know a place once a chapter up to N names it, or a stop of the path
-   with a chapter up to N is there (`electron/world/known.cjs`). In doubt it is left out: names count as they are written, the longest name wins, and
+   with a chapter up to N is there (`electron/world/known.cjs`). In doubt it is left out (a place inside a longer name, or one of two with the same name, waits for the author's tick): names count as they are written, the longest name wins, and
    HTML comments in a chapter don't count.
 3. **What goes in is a list, not a filter** (`forReaders` in `src/worldMap.js`): position, size, landscape and rivers, and the name of a known place.
    Notes, ideas, laws, peoples, goals, roads, links, generated towns, ids and later chapters are never copied, nor is anything a later version adds.
