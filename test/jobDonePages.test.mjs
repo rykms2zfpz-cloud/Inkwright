@@ -64,3 +64,47 @@ test('search by meaning: a reading that is over before its id is known still bri
     p.close();
   }
 });
+
+test('the plan: what the author types into a field stays when the AI answers meanwhile', async () => {
+  const { FieldEditor } = await import('../src/views/Planner.jsx');
+  /** @type {string[]} */ const saved = [];
+  const f = mount(FieldEditor, { field: { title: 'Theme', hint: '' }, value: 'Old', onSave: (/** @type {string} */ v) => saved.push(v) });
+  f.find(p => p.className === 'value').onClick();
+  assert.equal(f.find((_p, t) => t === 'textarea').value, 'Old');
+  f.find((_p, t) => t === 'textarea').onChange({ target: { value: 'My own words' } });
+  f.set({ value: 'What the AI thinks' });
+  assert.equal(f.find((_p, t) => t === 'textarea').value, 'My own words');
+  f.find(p => p.children === 'Save').onClick();
+  assert.deepEqual(saved, ['My own words']);
+  // opened again, or after Cancel: the value of the plan
+  f.find(p => p.className === 'value').onClick();
+  assert.equal(f.find((_p, t) => t === 'textarea').value, 'What the AI thinks');
+});
+
+test('notes: a late answer about the chapter before does not show its notes under the open one', async () => {
+  const { NotesPanel } = await import('../src/components/SidePanels.jsx');
+  /** @type {Record<string, (v: any) => void>} */ const send = {};
+  answers['novel.annotations'] = rel => new Promise(r => { send[rel] = r; });
+  const note = (/** @type {string} */ t) => [{ id: t, note: t, created: new Date().toISOString() }];
+  const p = mount(NotesPanel, { ctx: {}, rel: 'one', onPick() {}, getSelection: () => '' });
+  p.set({ rel: 'two' });
+  send.two?.(note('Second')); await soon(); send.one?.(note('First')); await soon();
+  assert.match(p.text(), /Second/); assert.doesNotMatch(p.text(), /First/);
+});
+
+test('revise: “leave it” in one chapter does not bring its findings back after the author went on', async () => {
+  const chapters = ['one', 'two'].map((path, i) => ({ path, name: path, number: i + 1, state: 'open' }));
+  answers['revision.state'] = () => ({ pass: 'p', passes: [{ id: 'p', label: 'P', question: 'P?', tip: '', done: 0, total: 2 }], chapters });
+  /** @type {((v: any) => void)[]} */ const late = [];
+  const found = (/** @type {string} */ t) => ({ findings: [{ line: t, mark: t, check: 'c', message: t }], notes: [] });
+  let asked = 0;
+  answers['revision.look'] = (_p, path) => (path === 'one' && ++asked > 1 ? new Promise(r => { late.push(r); }) : found(`words of ${path}`));
+  const { default: Revise } = await import('../src/views/Revise.jsx');
+  const p = mount(Revise, { ctx: { notify, novel: { root: 'A', chapters }, setOpenFile() {}, setView() {} } });
+  await soon();
+  assert.match(p.text(), /words of one/);
+  p.find(x => x.children === 'Leave it').onClick(); await soon();
+  p.find(x => x['aria-label']?.startsWith('Chapter 2')).onClick(); await soon();
+  late[0]?.(found('words of one')); await soon();
+  assert.match(p.text(), /words of two/); assert.doesNotMatch(p.text(), /words of one/);
+});

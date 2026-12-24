@@ -11,17 +11,17 @@ export default function Revise({ ctx }) {
   const { notify, novel, setOpenFile, setView } = ctx;
   const [s, setS] = useState(/** @type {any} */ (null));
   const [rel, setRel] = useState(/** @type {string} */ (last[novel.root] || ''));
-  const [seen, setSeen] = useState(/** @type {any} */ (null));
+  const [look, setLook] = useState(/** @type {{ at: string, r: any } | null} */ (null));   // what was found, and in which chapter for which question
   const [mine, setMine] = useState('');
   const bad = (/** @type {any} */ e) => notify(e.message, 'error');
   useEffect(() => { let on = true; call('revision.state').then(r => { if (on) setS(r); }).catch(bad); return () => { on = false; }; }, [novel.chapters.length]);   // eslint-disable-line react-hooks/exhaustive-deps
   const chapters = s?.chapters || [], at = chapters.find((/** @type {any} */ c) => c.path === rel) || chapters.find((/** @type {any} */ c) => c.state !== 'done') || chapters[0], path = at?.path || '';
+  const here = `${s?.pass} ${path}`, seen = look?.at === here ? look.r : null;
   useEffect(() => {
     if (!path || !s) return undefined;
     let on = true;
     last[novel.root] = path;
-    setSeen(null);
-    call('revision.look', s.pass, path).then(r => { if (on) setSeen(r); }).catch(bad);
+    call('revision.look', s.pass, path).then(r => { if (on) setLook({ at: here, r }); }).catch(bad);
     return () => { on = false; };
   }, [path, s?.pass]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return <div className="page">Loading…</div>;
@@ -37,7 +37,7 @@ export default function Revise({ ctx }) {
     } catch (e) { bad(e); }
   };
   const show = (/** @type {any} */ f) => { if (f?.line) askFor(path, f.line, f.nth); setOpenFile(path); setView('write'); };
-  const leave = (/** @type {any} */ f) => call('style.feedback', f.check, 'ignored', f.mark, true).then(() => call('revision.look', s.pass, path)).then(setSeen).catch(bad);
+  const leave = (/** @type {any} */ f) => call('style.feedback', f.check, 'ignored', f.mark, true).then(() => call('revision.look', s.pass, path)).then(r => setLook(now => (now?.at === here ? { at: here, r } : now))).catch(bad);
 
   return (
     <div className="revise">
