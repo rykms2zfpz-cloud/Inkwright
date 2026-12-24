@@ -4,10 +4,11 @@
 import http from 'http';
 
 /**
+ * `say`: the answer to a chat that is not about a plan (ADR 144).
  * `next`: the words it considers when asked for them, as [token, share] (ADR 143).
- * @param {{ model?: string, plan?: (n: number) => any, beat?: (n: number) => string, beatMs?: number, next?: [string, number][] }} [o]
+ * @param {{ model?: string, plan?: (n: number) => any, beat?: (n: number) => string, beatMs?: number, next?: [string, number][], say?: string }} [o]
  */
-export async function fakeOllama({ model = 'fake-writer:12b', plan, beat, beatMs = 0, next = [] } = {}) {
+export async function fakeOllama({ model = 'fake-writer:12b', plan, beat, beatMs = 0, next = [], say = '' } = {}) {
   const calls = { chat: [], checks: [], generate: [], words: [], loads: [], unloads: [] };
   const loaded = new Set();
   const json = (res, v) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(v)); };
@@ -38,7 +39,7 @@ export async function fakeOllama({ model = 'fake-writer:12b', plan, beat, beatMs
       }
       calls.chat.push(b);
       loaded.add(b.model);
-      res.write(JSON.stringify({ message: { role: 'assistant', content: JSON.stringify(plan ? plan(calls.chat.length) : { title: `Chapter ${calls.chat.length}`, scenes: [] }) }, done: false }) + '\n');
+      res.write(JSON.stringify({ message: { role: 'assistant', content: say || JSON.stringify(plan ? plan(calls.chat.length) : { title: `Chapter ${calls.chat.length}`, scenes: [] }) }, done: false }) + '\n');
       return res.end(JSON.stringify({ done: true }) + '\n');
     }
     if (url.pathname === '/api/generate') {

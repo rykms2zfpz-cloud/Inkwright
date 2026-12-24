@@ -1994,6 +1994,21 @@ const api = {
   },
   'cast.brainstormCard': (/** @type {any} */ sheet, /** @type {string} */ part) => require('./builders/psych.cjs').brainstormCard(sheet, templateLibrary(), String(part)),
   'cast.resolve': (/** @type {string} */ id, /** @type {number | null} */ chapter) => require('./builders/sheets.cjs').resolve(need(), id, chapter == null ? null : Number(chapter), templateLibrary()),
+  // Talk to a character as they are in a chapter (ADR 144): a model on this PC, and nothing changes the novel
+  'talk.about': (/** @type {string} */ id, /** @type {number} */ chapter) => { const n = need(), t = require('./core/characterTalk.cjs'); return { knows: t.background(n, id, Number(chapter) || 0, templateLibrary()).knows, messages: t.thread(n, id, Number(chapter) || 0) }; },
+  'talk.send': (/** @type {{ id: string, chapter: number, message: string }} */ o) => jobs.start('character-talk', async job => {
+    const n = need(), s = settings.get(), t = require('./core/characterTalk.cjs'), model = s.ollamaModel || s.helperModel;
+    const id = String(o.id), chapter = Number(o.chapter) || 0;
+    job.result = { id, chapter };
+    const play = t.localChat({ host: s.ollamaHost, model, numCtx: Number(s.numCtx) || 16384, signal: job.signal });
+    await t.send(n, { id, chapter, message: String(o.message || '') }, { by: model, lib: templateLibrary(), chat: async messages => {
+      if (model) await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m) });
+      job.setStage('Thinking about an answer…');
+      return play(messages);
+    } });
+    job.setStage('Answered.');
+  }).snapshot(),
+  'talk.clear': (/** @type {string} */ id, /** @type {number} */ chapter) => require('./core/characterTalk.cjs').clear(need(), id, Number(chapter) || 0),
   'codex.list': () => require('./core/director.cjs').context(need()).codex,
   'codex.cards': (/** @type {string} */ rel) => {
     const n = need(), at = n.chapterPaths().indexOf(rel), ctx = require('./core/director.cjs').context(n);
