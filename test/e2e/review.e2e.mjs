@@ -103,3 +103,22 @@ test('Why this example? shows what the writer saw for a scene, and hides a passa
     expect(sv.using(userData, s => s.search(['wound']))).toHaveLength(1);
   } finally { await app.close(); }
 });
+
+test('a draft lands while another task is running; its private summary waits for that task', async () => {
+  const dir = stagedNovel();
+  const { app, page } = await launch({ novel: dir, width: 1600, height: 1000 });
+  try {
+    await app.evaluate(() => { globalThis.inkwrightTest.jobs.start('write', () => new Promise(r => { globalThis.inkwrightTest.end = r; })); });
+    const r = await page.evaluate(async () => {
+      const call = (name, ...args) => window.inkwright.invoke(name, args), id = '2026-12-06-abcd1234';
+      await call('draft.decideAll', id, 'accepted');
+      return (await call('draft.land', id)).value;
+    });
+    expect(r).toMatchObject({ accepted: 3, summaryJob: null });
+    expect(fs.readdirSync(path.join(dir, 'Chapters'))).toHaveLength(4);
+    const kind = () => app.evaluate(() => globalThis.inkwrightTest.jobs.current.kind);
+    expect(await kind()).toBe('write');
+    await app.evaluate(() => globalThis.inkwrightTest.end());
+    await expect.poll(kind, { timeout: 10000 }).toBe('summary');
+  } finally { await app.close(); }
+});

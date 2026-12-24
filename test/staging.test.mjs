@@ -173,3 +173,102 @@ test('drafts of one night are listed in the order of the story, so chapter 1 lan
   fs.writeFileSync(file(ids[2]), JSON.stringify({ ...JSON.parse(fs.readFileSync(file(ids[2]), 'utf8')), created: '2026-12-23T20:00:00.000Z' }));
   assert.deepEqual(staging.list(novel).map(x => x.title), ['Third', 'First', 'Second']);
 });
+
+const lockedLog = fn => {
+  const { io } = require('../electron/storage/io.cjs'), real = io.renameSync;
+  io.renameSync = (a, b) => { if (/chapter-log\.json$/.test(b)) throw Object.assign(new Error('locked'), { code: 'EBUSY' }); return real(a, b); };
+  try { assert.throws(fn); } finally { io.renameSync = real; }
+};
+
+test('a locked chapter log: pressing again finishes the same chapter, not a second one', () => {
+  const novel = novelFixture();
+  const id = staging.stage(novel, DRAFT);
+  staging.decideAll(novel, id, 'accepted');
+  lockedLog(() => staging.land(novel, id));
+  assert.equal(staging.get(novel, id).status, 'open');
+  assert.equal(novel.chapters().length, 2);
+  const r = staging.land(novel, id);
+  assert.equal(novel.chapters().length, 2);
+  assert.deepEqual(novel.load('chapter-log.json').map(e => [e.path, e.number]), [[r.file, 2]]);
+  assert.equal(staging.get(novel, id).status, 'landed');
+});
+
+test('a failure after the log was written adds no second entry', () => {
+  const novel = novelFixture();
+  const id = staging.stage(novel, DRAFT);
+  staging.decideAll(novel, id, 'accepted');
+  const store = novel.store.bind(novel);
+  novel.store = (f, v) => { if (f.includes('continuity')) throw new Error('locked'); return store(f, v); };
+  assert.throws(() => staging.land(novel, id), /locked/);
+  novel.store = store;
+  staging.land(novel, id);
+  assert.equal(novel.chapters().length, 2);
+  assert.equal(novel.load('chapter-log.json').length, 1);
+});
+
+test('between two tries the author may edit, rename or delete the chapter, or decide again', () => {
+  const half = () => {
+    const novel = novelFixture(), id = staging.stage(novel, DRAFT);
+    staging.decideAll(novel, id, 'accepted');
+    lockedLog(() => staging.land(novel, id));
+    return { novel, id, rel: novel.chapters().at(-1).path };
+  };
+  let { novel, id, rel } = half();
+  novel.write(rel, '# The Lamp Room\n\nMy own words.\n');
+  assert.equal(staging.land(novel, id).file, rel);
+  assert.equal(novel.read(rel), '# The Lamp Room\n\nMy own words.\n', 'the author\'s edit stays');
+
+  ({ novel, id, rel } = half());
+  const to = novel.renameChapter(rel, 'Another Name');
+  assert.equal(novel.chapters().length, 2);
+  staging.land(novel, id);
+  assert.equal(novel.chapters().length, 2, `the renamed chapter is found (${JSON.stringify(to)})`);
+
+  ({ novel, id, rel } = half());
+  novel.removeChapter(rel);
+  staging.land(novel, id);
+  assert.equal(novel.chapters().length, 2, 'a deleted one is written again');
+
+  ({ novel, id, rel } = half());
+  staging.decide(novel, id, 's1b2', 'rejected');
+  staging.land(novel, id);
+  assert.equal(novel.chapters().length, 2);
+  assert.doesNotMatch(novel.read(rel), /Teo lied/, 'the new decision counts');
+});
+
+test('a chapter of the author\'s own at the kept path is never taken for the draft\'s', () => {
+  const novel = novelFixture();
+  const id = staging.stage(novel, DRAFT);
+  staging.decideAll(novel, id, 'accepted');
+  const write = novel.write.bind(novel);
+  let rel = '';
+  novel.write = r => { rel = r; throw new Error('disk full'); };
+  assert.throws(() => staging.land(novel, id), /disk full/);
+  novel.write = write;
+  novel.write(rel, '# The Lamp Room\n\nMine.\n');
+  const r = staging.land(novel, id);
+  assert.notEqual(r.file, rel);
+  assert.equal(novel.read(rel), '# The Lamp Room\n\nMine.\n');
+});
+
+test('each part is recorded with the model that wrote the picked version', () => {
+  const novel = novelFixture();
+  const id = staging.stage(novel, DRAFT);
+  staging.addVersion(novel, id, 's1b2', { text: ' Teo told another lie.', words: 4, model: 'qwen:14b' });
+  staging.decideAll(novel, id, 'accepted');
+  const r = staging.land(novel, id), text = novel.read(r.file);
+  const spans = require('../electron/core/provenance.cjs').spans(novel, r.file);
+  const by = m => spans.filter(s => s.model === m).map(s => text.slice(s.from, s.to)).join('|');
+  assert.match(by('qwen:14b'), /Teo told another lie\./);
+  assert.doesNotMatch(by('qwen:14b'), /wound|Lights|Shots/);
+  assert.match(by('nemo:12b'), /wound[^]*Lights[^]*Shots/);
+  assert.ok(spans.every(s => s.kind === 'ai-generated'));
+  assert.equal(spans.at(-1).to, text.length);
+  assert.match(novel.versions().filter(x => x.path === r.file).at(-1).summary, /ai:local:nemo:12b, ai:local:qwen:14b/);
+
+  const all = staging.stage(novel, { ...DRAFT, title: 'Other', scenes: [{ ...DRAFT.scenes[0], beats: [beat('a', 'One.')] }] });
+  staging.addVersion(novel, all, 's1b1', { text: 'Two.', words: 1, model: 'qwen:14b' });
+  staging.decideAll(novel, all, 'accepted');
+  const only = staging.land(novel, all);
+  assert.deepEqual(require('../electron/core/provenance.cjs').share(novel, only.file).models, ['qwen:14b'], 'a model that wrote none of it is not named');
+});

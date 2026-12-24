@@ -54,7 +54,7 @@ test('cover studio: paint art, see the KDP sizes, export the eBook JPEG and the 
     await expect(studio).toContainText('smaller than the 1600 × 2560 eBook cover');   // the fake art is 1 × 1 px
 
     await studio.getByRole('button', { name: 'Export for KDP' }).click();
-    await expect(page.locator('.toast')).toContainText('Upload/Covers', { timeout: 30000 });
+    await expect(page.locator('.toast').last()).toContainText('Upload/Covers', { timeout: 30000 });
     const dir = path.join(novel, 'Upload', 'Covers');
     const files = fs.readdirSync(dir);
     const jpg = fs.readFileSync(path.join(dir, files.find(f => f.endsWith('.jpg'))));

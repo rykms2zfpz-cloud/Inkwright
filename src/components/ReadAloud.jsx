@@ -17,6 +17,7 @@ export default function ReadAloud({ editor, settings, saveSettings, notify, onCl
   const [playing, setPlaying] = useState(false);
   const [name, setName] = useState(settings.readVoice || ''), [speed, setSpeed] = useState(settings.readSpeed || 1);
   const run = useRef(0);   // goes up whenever something else is to be read: what an older sentence reports no longer counts
+  const closed = useRef(false);   // an answer from the main process can come after the bar is gone: it must not start to read
   const how = useRef({ voice: /** @type {any} */ (null), speed });
 
   const halt = useRef(/** @type {null | (() => void)} */ (null)), [waiting, setWaiting] = useState(false);
@@ -48,17 +49,18 @@ export default function ReadAloud({ editor, settings, saveSettings, notify, onCl
 
   useEffect(() => {
     const synth = window.speechSynthesis, ed = editor.current, count = run;
+    closed.current = false;
     let begun = false, more = /** @type {any[] | null} */ (null);
     const load = () => {
       const own = localVoices(synth.getVoices());
-      if (!more || begun || (!own.length && !more.length)) return;   // the chosen voice may be a Kokoro one: first know whether it is there
+      if (closed.current || !more || begun || (!own.length && !more.length)) return;   // the chosen voice may be a Kokoro one: first know whether it is there
       const list = [...own, ...more];
       begun = true; setVoices(list); how.current.voice = pickVoice(list, settings.readVoice); fromCursor();
     };
-    const known = (/** @type {any} */ k) => { setKokoro(k); more = natural(k); load(); };
+    const known = (/** @type {any} */ k) => { if (closed.current) return; setKokoro(k); more = natural(k); load(); };
     synth.addEventListener('voiceschanged', load); call('spoken.list').then(keep, () => {}).then(() => call('voice.state')).then(known, () => known(null));   // the names first: the first sentence may hold one
     const none = setTimeout(() => { if (!begun) setVoices([]); }, 4000);   // Windows can take a moment to name them
-    return () => { synth.removeEventListener('voiceschanged', load); clearTimeout(none); count.current++; halt.current?.(); synth.cancel(); ed?.mark(0, 0); };
+    return () => { closed.current = true; synth.removeEventListener('voiceschanged', load); clearTimeout(none); count.current++; halt.current?.(); synth.cancel(); ed?.mark(0, 0); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const choose = (/** @type {any} */ v) => { setName(v.name); how.current.voice = v; saveSettings({ readVoice: v.name }); if (playing) say(here()); };
@@ -68,6 +70,7 @@ export default function ReadAloud({ editor, settings, saveSettings, notify, onCl
     setGetting(j);
     if (j.status !== 'done' || getting.status === 'done') return;
     const k = await call('voice.state').catch(() => null), mine = natural(k);
+    if (closed.current) return;
     setKokoro(k); setOffer(false);
     if (mine.length) { setVoices(v => [...(v || []).filter(x => !x.kokoro), ...mine]); choose(mine[0]); }
   }), [getting]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -94,7 +97,7 @@ export default function ReadAloud({ editor, settings, saveSettings, notify, onCl
       <span className="grow" />
       <button className="icon" title="Stop reading" aria-label="Stop reading" onClick={onClose}>×</button>
       {spelling && names && <SpokenNames names={names} picked={(t => (t.length <= 80 && !/[.!?]\s/.test(t) ? t : ''))(editor.current?.marking() || '')} notify={notify} onChange={(/** @type {any[]} */ list) => keep({ ...names, list })}
-        listen={(/** @type {string} */ text) => { stop(); run.current++; halt.current = speak(text, { ...how.current, onWait: setWaiting, onEnd: () => {}, onError: why => notify(`The voice stopped (${why}).`, 'error') }); }} />}
+        listen={(/** @type {string} */ text) => { stop(); const mine = ++run.current; halt.current = speak(text, { ...how.current, onWait: setWaiting, onEnd: () => {}, onError: why => { if (mine === run.current) notify(`The voice stopped (${why}).`, 'error'); } }); }} />}
       {offer && !kokoro?.ready && <div className="row wrap small offer" role="status">
         {!kokoro?.kobold ? <span>Kokoro is a free voice that sounds more natural. It runs in KoboldCpp, which is not set up yet: Settings › AI › KoboldCpp.</span>
           : loading ? <span>{getting.stage}. You can go on writing or listening.</span>

@@ -29,7 +29,7 @@ test('series look: save it on Book 1, give it to Book 2 with its own accent, see
     await studio.getByRole('button', { name: 'Save this look as a preset' }).click();
     await expect(studio.locator('.series-look')).toContainText('uses the series look Ember Road as Book 1');
     await studio.getByRole('button', { name: 'Export for KDP' }).click();
-    await expect(page.locator('.toast')).toContainText('Upload/Covers', { timeout: 30000 });
+    await expect(page.locator('.toast').last()).toContainText('Upload/Covers', { timeout: 30000 });
   } finally { await app.close(); }
 
   // the same PC, the next book

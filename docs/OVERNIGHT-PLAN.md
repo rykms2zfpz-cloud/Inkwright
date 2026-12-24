@@ -199,6 +199,10 @@ Changed by the author at 20:03: installs and downloads may be asked for, but are
 - 1.1 F **was slow**: 0.34 s with 500 chapters at every move of the slider. Now 0.34 s once, then 14 ms, because only changed chapters are read again.
 - 1.1 C **was a bug**: after the first reading, new passages are now read in a quiet moment (update to ADR 146).
 - 1.1 G **was a bug**: the numbers now follow a renamed novel, and those of a novel that is gone for a month are removed.
+- 1.1 I **was a bug**: a second message took the first one away. Errors now stay until they are closed, and up to four messages show at once.
+- 1.3 One long test walks through the whole app. It found one bug (drafts of a night stood in the wrong order), fixed. With 500 chapters and 1 million words, first opening:
+  Roadmap 609 ms, Story graph 484 ms, Style 341 ms (over 300 ms); Images was 1,026 ms and is 108 ms; all others are at 108 ms or less. A second visit takes 0.3 s at most.
+  Memory of all processes: about 340 MB at the start, 860 MB after every page was opened once. Still open, see "Memory" in section 2.
 - 1.1 D (search reads the whole novel each time): **not a bug**. 1 million words take 0.35 s, and the window is never held for more than 25 ms.
 
 ### What the audit found (1.2), in the order of repair
@@ -234,11 +238,11 @@ Four readers, each with scripts that show the bug. Ticked = repaired with a test
 - [x] W8 The release plan counts "posted today" in world time, not in the author's
 - [x] W9 "Forget the deleted chapters" misses chapters deleted with Inkwright's own button
 - [x] W10 Renaming drops the number of files not named "NN - Title"; a change of capitals only is refused
-- [ ] W11 Putting a draft into a chapter twice after a failed step makes two chapters; while another job runs it shows an error although it worked
+- [x] W11 Putting a draft into a chapter twice after a failed step makes two chapters; while another job runs it shows an error although it worked
 - [x] W12 Rename forgets: a waiting merge, the agent's review, the chapter of a picture, cards of the notes desk
 - [x] W13 Data kept by chapter number does not move when an earlier chapter is deleted
-- [ ] W14 "Other words" late in a long part can throw the chosen word away
-- [ ] W15 Stop does nothing while an Ollama model loads
-- [ ] W16 The record of who wrote what names the wrong model for a picked version
-- [ ] W17 Read aloud can start after its bar was closed; "Listen" twice shows a false error; the voice program can be left running
-- [ ] W18 Three calls take a path from outside that nobody picked (Blender, cover, 3D files); `.margin` by its short name
+- [x] W14 "Other words" late in a long part can throw the chosen word away
+- [x] W15 Stop does nothing while an Ollama model loads
+- [x] W16 The record of who wrote what names the wrong model for a picked version
+- [x] W17 Read aloud can start after its bar was closed; "Listen" twice shows a false error; the voice program can be left running
+- [x] W18 Three calls take a path from outside that nobody picked (Blender, cover, 3D files); `.margin` by its short name

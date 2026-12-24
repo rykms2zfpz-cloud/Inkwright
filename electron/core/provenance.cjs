@@ -78,7 +78,7 @@ function expect(rel, text, model) { if (text && text.trim()) expected.set(rel, {
 /**
  * Called by Novel.write after a save. Never throws.
  * @param {any} novel @param {string} rel @param {string | null} before @param {string} after @param {string} writeKind
- * @param {{ model?: string, kind?: Span['kind'] } | undefined} meta
+ * @param {{ model?: string, kind?: Span['kind'], parts?: { from: number, to: number, model: string }[] } | undefined} meta `parts`: which model wrote which stretch of `after`
  */
 function track(novel, rel, before, after, writeKind, meta) {
   try {
@@ -105,6 +105,7 @@ function track(novel, rel, before, after, writeKind, meta) {
       spans = apply(spans, { at: d.at + k, removed: exp.text.length, inserted: exp.text.length }, 'ai', exp.model, aiKind);
     } else {
       spans = apply(spans, d, who, model, meta?.kind);
+      for (const p of meta?.parts || []) spans = apply(spans, { at: p.from, removed: p.to - p.from, inserted: p.to - p.from }, 'ai', p.model, meta?.kind);
     }
     store.chapters[rel] = { ...rec, spans, length: after.length };
     novel.store(STORE, store);

@@ -5,24 +5,29 @@
 const ollama = require('./providers/ollama.cjs');
 
 /**
+ * Stop (`signal`) ends the loading. An unload is always finished: it takes a moment, and half of one would leave the card full.
  * @param {string} host @param {string} model
- * @param {{ onStage?: (msg: string) => void, keepAlive?: string }} [o]
+ * @param {{ onStage?: ((msg: string) => void) | undefined, keepAlive?: string, signal?: AbortSignal | undefined }} [o]
  * @returns {Promise<{ unloaded: string[], loadedMs: number, gpu: number | null }>}
  */
-async function ensureOnly(host, model, { onStage, keepAlive = '30m' } = {}) {
+async function ensureOnly(host, model, { onStage, keepAlive = '30m', signal } = {}) {
+  const goOn = () => { if (signal?.aborted) throw Object.assign(new Error('Cancelled'), { cancelled: true }); };
+  goOn();
   let loaded;
   try { loaded = await ollama.ps(host); } catch { return { unloaded: [], loadedMs: 0, gpu: null }; }   // older Ollama: let it manage
+  goOn();
   const same = (/** @type {string} */ n) => n === model || n === `${model}:latest` || `${n}:latest` === model;
   const others = loaded.filter(m => !same(m.name));
   for (const m of others) {
     onStage?.(`Unloading ${m.name} to make room`);
     await ollama.unload(host, m.name);
+    goOn();
   }
   let loadedMs = 0;
   if (!loaded.some(m => same(m.name))) {
     onStage?.(`Loading ${model}`);
     const t = Date.now();
-    await ollama.load(host, model, keepAlive);
+    await ollama.load(host, model, keepAlive, signal);
     loadedMs = Date.now() - t;
   }
   let gpu = null;
@@ -59,14 +64,14 @@ async function discover(host) {
  * The 'director' role (ADR 037) loads the director model when the scene cards are planned on this PC; with Claude
  * directing (no director model) it changes nothing.
  * @param {string} host @param {{ writer: string, helper?: string, director?: string }} models
- * @param {{ ensure?: typeof ensureOnly, onStage?: (msg: string) => void, onSwap?: (s: { role: string, model: string, ms: number, unloaded: string[] }) => void }} [o]
+ * @param {{ ensure?: typeof ensureOnly, onStage?: (msg: string) => void, signal?: AbortSignal | undefined, onSwap?: (s: { role: string, model: string, ms: number, unloaded: string[] }) => void }} [o]
  */
-function phases(host, models, { ensure = ensureOnly, onStage, onSwap } = {}) {
+function phases(host, models, { ensure = ensureOnly, onStage, onSwap, signal } = {}) {
   return async (/** @type {'writer' | 'helper' | 'director'} */ role) => {
     if (role === 'director' && !models.director) return { swapped: false, ms: 0, role, model: 'Claude', gpu: null };
     const model = (role === 'director' && models.director) || (role === 'helper' && models.helper) || models.writer;
     const t = Date.now();
-    const r = await ensure(host, model, onStage ? { onStage } : {});
+    const r = await ensure(host, model, { ...(onStage ? { onStage } : {}), signal });
     const ms = Date.now() - t;
     const swapped = r.unloaded.length > 0 || r.loadedMs > 0;
     if (swapped) {

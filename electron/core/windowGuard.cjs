@@ -18,13 +18,15 @@ function isHome(url, home) {
 /** Only the main frame of Inkwright's own window may call: no web view, no frame inside the page, no other page. @param {any} event @param {any} contents the window's webContents @param {string} home */
 const fromApp = (event, contents, home) => !!contents && event.sender === contents && !!event.senderFrame && event.senderFrame === contents.mainFrame && isHome(event.senderFrame.url, home);
 
-/** @typedef {{ picked: Set<string>, known: string[], novelsFolder: string, settings: Record<string, any> }} Ctx what the author picked in a dialog (keys), novels used before, and the settings now */
+/** @typedef {{ picked: Set<string>, known: string[], novelsFolder: string, settings: Record<string, any>, cover?: string }} Ctx what the author picked in a dialog (keys), novels used before, the settings now, and the cover the open novel has */
 const refuse = (/** @type {string} */ what) => appError('CALL_REFUSED', what);
 
+// Windows also opens `.margin` by its short name (MARGIN~1, or MA1F3C~1 after some others) and with dots or spaces behind it.
+const isHidden = (/** @type {string} */ part) => /^(\.margin|ma(rgin|[0-9a-f]{4})~\d+)[. ]*$/i.test(part);
 /** A page of the novel: a Markdown file inside its folder, not Inkwright's hidden data. @param {unknown} rel */
 function page(rel) {
   const parts = typeof rel === 'string' ? rel.split(/[\\/]/) : [];
-  if (typeof rel !== 'string' || !/\.md$/i.test(rel) || /[:\0]/.test(rel) || /^[\\/]/.test(rel) || parts.some(p => p === '..' || p.toLowerCase() === '.margin')) throw refuse('That is not a page of this novel.');
+  if (typeof rel !== 'string' || !/\.md$/i.test(rel) || /[:\0]/.test(rel) || /^[\\/]/.test(rel) || parts.some(p => p === '..' || isHidden(p))) throw refuse('That is not a page of this novel.');
 }
 /** @param {unknown} p @param {Ctx} c */
 const picked = (p, c) => typeof p === 'string' && !!p && c.picked.has(key(p));
@@ -37,7 +39,7 @@ function novelFolder(dir, c) {
 function pickedFile(f, c) { if (!picked(f, c)) throw refuse('Choose the file again: Inkwright only reads files you picked.'); }
 
 const OWN = ['recent', 'overnightNovel', 'windowState'];   // only the main process writes these
-const PLACES = ['koboldExe', 'novelsFolder', 'voiceLabRoot', 'studioProject', 'studioEngine'];   // programs and folders: picked in a dialog
+const PLACES = ['koboldExe', 'novelsFolder', 'voiceLabRoot', 'studioProject', 'studioEngine', 'blenderPath'];   // programs and folders: picked in a dialog
 /** @param {unknown} patch @param {Ctx} c */
 function settingsPatch(patch, c) {
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw refuse('Those are not settings.');
@@ -47,6 +49,14 @@ function settingsPatch(patch, c) {
   }
 }
 
+/** The cover is read from where it lies and goes into the e-book. @param {any} patch @param {Ctx} c */
+function bookPatch(patch, c) {
+  if (!patch || !Object.hasOwn(patch, 'cover') || ['', 'studio'].includes(patch.cover)) return;
+  if (typeof patch.cover !== 'string' || (patch.cover !== c.cover && !picked(patch.cover, c))) throw refuse('Choose the picture with the button “Cover image…”.');
+}
+/** @param {unknown} files @param {Ctx} c */
+function pickedFiles(files, c) { if (!Array.isArray(files)) throw refuse('Choose the files again.'); for (const f of files) pickedFile(f, c); }
+
 /** @type {Record<string, (args: any[], c: Ctx) => void>} */
 const RULES = {
   'library.open': ([dir], c) => novelFolder(dir, c),
@@ -54,7 +64,9 @@ const RULES = {
   'library.trash': ([dir], c) => { novelFolder(dir, c); if (c.novelsFolder && key(dir) === key(c.novelsFolder)) throw refuse('That is the novels folder itself, not a novel.'); },
   'library.create': ([o], c) => { if (o?.parent && !picked(o.parent, c) && key(String(o.parent)) !== key(c.novelsFolder)) throw refuse('Choose the folder with the button.'); },
   'release.stats': ([file], c) => pickedFile(file, c),
-  'voice.createFromFiles': ([, files], c) => { if (!Array.isArray(files)) throw refuse('Choose the files again.'); for (const f of files) pickedFile(f, c); },
+  'voice.createFromFiles': ([, files], c) => pickedFiles(files, c),
+  'studio.addAsset': ([entry], c) => pickedFiles(entry?.files, c),
+  'book.settings': ([patch], c) => bookPatch(patch, c),
   'settings.set': ([patch], c) => settingsPatch(patch, c),
 };
 for (const name of ['novel.read', 'novel.load', 'novel.save', 'novel.rename', 'novel.remove', 'merge.apply', 'merge.dismiss', 'write.revise', 'publish.copy',
