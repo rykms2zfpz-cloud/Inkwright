@@ -83,7 +83,7 @@ const ebookChapter = (c, figures) => `<h1>${md.escHTML(c.title)}</h1>\n${figures
 
 /** @param {any} novel @param {string} outFile @param {{ cover?: Buffer, photo?: (abs: string) => { data: Buffer, type: string } }} [o] cover: the JPEG of the Cover studio, used when the book asks for it */
 async function epub(novel, outFile, { cover, photo = asItIs } = {}) {
-  const b = bookSettings(novel), art = picturesOf(novel, b, photo);
+  const b = bookSettings(novel), art = picturesOf(novel, b, photo), lang = md.escHTML(b.language || 'en');
   if (b.cover === 'studio' && !cover) throw new Error('The cover from the Cover studio could not be made.');
   const chapters = chapterList(novel, b);
   if (!chapters.length) throw new Error('There are no chapters to export.');
@@ -92,7 +92,7 @@ async function epub(novel, outFile, { cover, photo = asItIs } = {}) {
   zip.file('META-INF/container.xml', '<?xml version="1.0"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
   const id = 'urn:uuid:' + (novel.load('book.json', {}).uuid || (() => { const u = uuid().toLowerCase(); saveBookSettings(novel, { uuid: u }); return u; })());
   const files = [];
-  const add = (name, title, body, props) => { zip.file(`OEBPS/${name}`, xhtml(title, xml(body), b.language)); files.push({ name, title, props }); };
+  const add = (name, title, body, props) => { zip.file(`OEBPS/${name}`, xhtml(title, xml(body), lang)); files.push({ name, title, props }); };
   let coverItem = '';
   /** @type {string[]} */
   const pictures = [];
@@ -113,15 +113,15 @@ async function epub(novel, outFile, { cover, photo = asItIs } = {}) {
   chapters.forEach((c, i) => add(`ch${String(i + 1).padStart(3, '0')}.xhtml`, c.title, ebookChapter(c, (art.get(c.path) || []).map((p, k) => { const name = `pic${i + 1}-${k + 1}.${p.type === 'png' ? 'png' : 'jpg'}`; zip.file(`OEBPS/${name}`, p.data); pictures.push(`<item id="pic${i + 1}-${k + 1}" href="${name}" media-type="image/${p.type}"/>`); return figure(name, p, c.title); }).join(''))));
   if (b.afterword) add('afterword.xhtml', 'Afterword', `<h1>Afterword</h1>\n${md.toHTML(b.afterword)}`);
   const nav = `<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>${files.filter(f => f.name !== 'cover.xhtml').map(f => `<li><a href="${f.name}">${md.escHTML(f.title)}</a></li>`).join('')}</ol></nav>`;
-  zip.file('OEBPS/nav.xhtml', xhtml('Contents', nav, b.language));
+  zip.file('OEBPS/nav.xhtml', xhtml('Contents', nav, lang));
   zip.file('OEBPS/style.css', EBOOK_CSS);
   const manifest = files.map((f, i) => `<item id="f${i}" href="${f.name}" media-type="application/xhtml+xml"/>`).join('\n');
   const spine = files.map((f, i) => `<itemref idref="f${i}"/>`).join('\n');
   const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   zip.file('OEBPS/content.opf', `<?xml version="1.0" encoding="utf-8"?>
-<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="${b.language}">
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="${lang}">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-<dc:identifier id="bookid">${id}</dc:identifier><dc:title>${md.escHTML(b.title)}</dc:title><dc:language>${b.language}</dc:language>
+<dc:identifier id="bookid">${id}</dc:identifier><dc:title>${md.escHTML(b.title)}</dc:title><dc:language>${lang}</dc:language>
 ${b.author ? `<dc:creator>${md.escHTML(b.author)}</dc:creator>` : ''}${b.publisher ? `<dc:publisher>${md.escHTML(b.publisher)}</dc:publisher>` : ''}
 <meta property="dcterms:modified">${now}</meta>${coverItem ? '<meta name="cover" content="cover-image"/>' : ''}
 </metadata>

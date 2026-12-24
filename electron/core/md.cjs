@@ -1,30 +1,129 @@
 // A small Markdown → HTML converter for fiction: headings, paragraphs, *emphasis*, **strong**, scene breaks,
 // block quotes, lists, and System windows (box-drawing lines) kept as monospaced blocks. Enough for chapters;
 // no dependency, so the same output goes to the clipboard, EPUB and PDF.
-const escHTML = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// Characters XML forbids would make the whole e-book unreadable. \v is Word's line break, so it leaves a space.
+const clean = s => String(s).replace(/[\v\f]/g, ' ').replace(/[^\P{Cc}\t\n\r]|[\ufffe\uffff\p{Cs}]/gu, '');
+const escHTML = s => clean(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-function inline(s, smart = true) {
-  let t = escHTML(s);
-  t = t.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2').replace(/\[\[([^\]]+)\]\]/g, '$1');
-  t = t.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/__(.+?)__/g, '<strong>$1</strong>')
-    .replace(/(^|[^\w*])\*(?!\s)(.+?)(?<!\s)\*(?!\w)/g, '$1<em>$2</em>').replace(/(^|[^\w])_(?!\s)(.+?)(?<!\s)_(?!\w)/g, '$1<em>$2</em>')
-    .replace(/~~(.+?)~~/g, '<del>$1</del>').replace(/`([^`]+)`/g, '<code>$1</code>');
-  if (smart) {
-    t = t.replace(/(^|[\s([—–-])&quot;/g, '$1“').replace(/&quot;/g, '”').replace(/(^|[\s([—–-])'/g, '$1‘').replace(/'/g, '’').replace(/\.\.\./g, '…').replace(/ -- /g, ' — ').replace(/--/g, '—');
-  }
-  return t;
+// ---------- the text of a line ----------
+// The editor saves "[Level 5]" as "\[Level 5\]" and "<" as "&lt;"; both are undone here, once, and escHTML escapes the result again.
+/** @type {Record<string, string>} */
+const ENTITY = { '&lt;': '<', '&gt;': '>', '&amp;': '&', '&quot;': '"' };
+const TOKEN = new RegExp([
+  /(?:\\?\[){2}(?<page>[^\]|\n]+?)(?:\|(?<shown>[^\]\n]+?))?(?:\\?\]){2}/,   // [[page|shown]]: a link for the author
+  /(`+)(?!`)(?<code>[^\n]+?)(?<!`)\3(?!`)/, /\\(?<char>[!-/:-@[-`{-~])/, /(?<entity>&(?:lt|gt|amp|quot);)/, /(?<run>\*+|_+|~~+)/, /\n/,
+].map(r => r.source).join('|'), 'g');
+
+/** @typedef {{ v: string, raw?: boolean, code?: boolean, tag?: string, open?: boolean, close?: boolean, used?: boolean }} Token */
+
+/** The marks in a run of * _ or ~, each with whether it may open or close. @param {string} run @param {string} before @param {string} after @returns {Token[]} */
+function marks(run, before, after) {
+  const c = run.charAt(0), n = run.length;
+  if (n > 3 || (c === '~' && n !== 2)) return [{ v: run }];
+  // snake_case and 2*3*4 are no italics
+  const inWord = c === '_' ? /[\p{L}\p{N}]/u : /\d/;
+  const single = { v: c, tag: 'em', open: /\S/.test(after) && !inWord.test(before), close: /\S/.test(before) && !inWord.test(after) };
+  const double = { v: c + c, tag: c === '~' ? 'del' : 'strong', open: !!after && !(c === '_' && inWord.test(before)), close: !(c === '_' && inWord.test(after)) };
+  return n === 1 ? [single] : n === 2 ? [double] : [double, single];
 }
 
+/** @param {string} s @returns {Token[]} */
+function tokens(s) {
+  /** @type {Token[]} */
+  const out = [];
+  let at = 0;
+  const text = (/** @type {string} */ v, o = {}) => { if (v) out.push({ v, ...o }); };
+  for (const m of s.matchAll(TOKEN)) {
+    const g = m.groups || {};
+    text(s.slice(at, m.index));
+    at = m.index + m[0].length;
+    if (g.page) out.push(...tokens(g.shown || g.page));
+    else if (g.code) text(g.code, { code: true });
+    else if (g.char) text(g.char, { raw: true });
+    else if (g.run) out.push(...marks(g.run, s.charAt(m.index - 1), s.charAt(at)));
+    else text(ENTITY[m[0]] || m[0]);
+  }
+  text(s.slice(at));
+  return out;
+}
+
+/** The tokens readers see, and which of them each pair of marks covers. A mark without a partner stays a character. @param {string} s */
+function parse(s) {
+  const all = tokens(s);
+  /** @type {Record<string, number[]>} */
+  const waiting = {};
+  /** @type {{ tag: string, from: number, to: number }[]} */
+  const pairs = [];
+  all.forEach((t, i) => {
+    if (t.code) pairs.push({ tag: 'code', from: i, to: i });
+    if (!t.tag) return;
+    const same = (waiting[t.v] ||= []);
+    if (t.close && same.length) { const from = same.pop() ?? i; all[from].used = t.used = true; pairs.push({ tag: t.tag, from, to: i }); }
+    else if (t.open) same.push(i);
+  });
+  const shown = all.flatMap((t, i) => (t.used ? [] : [{ ...t, i }]));
+  const spans = pairs.map(p => ({ ...p, a: shown.findIndex(t => t.i >= p.from), b: shown.findLastIndex(t => t.i <= p.to) })).filter(p => p.a >= 0 && p.a <= p.b)
+    .sort((x, y) => x.a - y.a || y.b - x.b || x.from - y.from);
+  return { shown, spans };
+}
+
+/** Curly quotes, dashes and dots. Quotes look at the letters around them, not at the marks. @param {Token[]} list */
+function typeset(list) {
+  const all = list.map(t => t.v).join('');
+  let at = 0, open = false, opened = -1;   // is a double quote open? where was the last quote opened?
+  return list.map(t => {
+    const from = at;
+    at += t.v.length;
+    if (t.raw) return t.v;
+    return t.v.replace(/\n|\.\.\.|--|["'“”]/g, (m, i) => {
+      if (m === '...') return '…';
+      if (m === '--') return '—';
+      if (m === '\n') { open = false; return m; }
+      if (m === '“' || m === '”') { open = m === '“'; return m; }
+      const k = from + i, before = all.charAt(k - 1), rest = all.slice(k + 1, k + 8), dash = /[—–-]/.test(before), letter = /^[\p{L}\p{N}]/u.test(rest);
+      // ’tis, ’em, rock ’n’ roll, the ’90s
+      if (m === "'" && /^(?:(?:[Tt](?:is|was|were|will|il)|em|n(?=['’]))\b|\d\ds\b)/.test(rest)) return '’';
+      let start = !before || /[\s([{“‘„]/.test(before) || (opened === k - 1 && before !== m);
+      // After a dash a quote can end the broken-off words or start new ones.
+      if (dash) start = letter || (m === '"' && /^\S/.test(rest) && !open);
+      if (start) opened = k;
+      if (m === '"') open = start;
+      return m === '"' ? (start ? '“' : '”') : start ? '‘' : '’';
+    });
+  });
+}
+
+/** One line or paragraph as HTML. Marks that cross are closed and opened again, so tags are always properly nested; each line of the text closes its own. */
+function inline(s, smart = true) {
+  const { shown, spans } = parse(String(s)), text = smart ? typeset(shown) : shown.map(t => t.v);
+  /** @type {typeof spans} */
+  const stack = [];
+  let html = '';
+  const wrap = (/** @type {typeof spans} */ want) => {
+    let k = 0;
+    while (k < stack.length && stack[k] === want[k]) k++;
+    while (stack.length > k) html += `</${stack.pop()?.tag}>`;
+    for (const p of want.slice(k)) { html += `<${p.tag}>`; stack.push(p); }
+  };
+  shown.forEach((t, i) => { wrap(t.v === '\n' ? [] : spans.filter(p => p.a <= i && i <= p.b)); html += escHTML(text[i]); });
+  wrap([]);
+  return html;
+}
+/** The words alone, without marks. @param {string} s */
+const plain = s => parse(s).shown.map(t => t.v).join('');
+
+// ---------- blocks ----------
 const isBreak = l => /^\s*(\*\s*\*\s*\*|-{3,}|_{3,}|#{1}\s*#\s*#|~{3,}|◇+|⁂)\s*$/.test(l);
 const isBox = l => /^\s*[┌│└├╔║╚╠╭╰┃━─]/.test(l);
 
 /** opts: {smart, sceneBreak: html for a scene break, boxClass, dropFirstHeading, statBlocks: 'aside' | 'table' | 'plain' | 'pre' | 'narrated' (ADR 042)} */
 function toHTML(md, opts = {}) {
   const { smart = true, sceneBreak = '<p class="scene-break">* * *</p>', boxClass = 'system', dropFirstHeading = false, statBlocks = 'aside' } = opts;
-  const lines = String(md || '').replace(/\r\n?/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '').split('\n');
+  const lines = clean(md || '').replace(/\r\n?/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '').split('\n');
   const out = [];
   let para = [], list = null, quote = [], box = [], dropped = false;
-  const flushPara = () => { if (para.length) { out.push(`<p>${inline(para.join(' '), smart)}</p>`); para = []; } };
+  // Lines without a blank line between them are read together: italics may start in one and end in another.
+  const flushPara = () => { if (para.length) { out.push(...inline(para.join(''), smart).split('\n').map(h => `<p>${h}</p>`)); para = []; } };
   const flushList = () => { if (list) { out.push(`<${list.tag}>${list.items.map(i => `<li>${inline(i, smart)}</li>`).join('')}</${list.tag}>`); list = null; } };
   const flushQuote = () => { if (quote.length) { out.push(`<blockquote>${toHTML(quote.join('\n'), { ...opts, dropFirstHeading: false })}</blockquote>`); quote = []; } };
   const flushBox = () => { if (box.length) { out.push(`<pre class="${boxClass}">${escHTML(box.join('\n'))}</pre>`); box = []; } };
@@ -59,7 +158,7 @@ function toHTML(md, opts = {}) {
     }
     if (list) { flushList(); }
     // Each line is its own paragraph in web-serial prose unless it's a soft-wrapped continuation (lowercase start).
-    if (para.length && !/^\s*[\p{Ll},;]/u.test(l)) flushPara();
+    if (para.length) para.push(/^\s*[\p{Ll},;]/u.test(l) ? ' ' : '\n');
     para.push(l.trim());
   }
   flushAll();
@@ -72,6 +171,6 @@ function toText(md) {
 }
 
 /** "# Title" of a chapter, else the file name. */
-function titleOf(md, fallback) { return (String(md).match(/^#\s+(.+)$/m) || [])[1]?.trim() || fallback; }
+function titleOf(md, fallback) { return plain((String(md).match(/^#\s+(.+)$/m) || [])[1] || '').trim() || fallback; }
 
 module.exports = { toHTML, toText, inline, escHTML, titleOf };
