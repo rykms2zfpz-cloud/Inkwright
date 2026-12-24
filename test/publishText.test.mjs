@@ -173,3 +173,24 @@ test('pictures written into the text are left out, and the copy says so', () => 
   assert.match(publish.format(n, 'Chapters/01 File.md', 'royalroad').tip, /2 pictures in the text were left out/);
   assert.equal(publish.format(n, 'Chapters/02 File.md', 'royalroad').tip, publish.PLATFORMS.royalroad.tip);
 });
+
+test('a cover file that is gone stops the e-book with a message, like a missing map', async () => {
+  const n = novel('# A\n\nx\n'), cover = path.join(n.root, 'gone.jpg'), out = path.join(n.root, 't.epub');
+  book.saveBookSettings(n, { cover });
+  await assert.rejects(book.epub(n, out), e => e.message.includes(cover) && /missing/.test(e.message) && /Book page/.test(e.message));
+  assert.ok(!fs.existsSync(out));
+  fs.writeFileSync(cover, Buffer.alloc(200));
+  await book.epub(n, out);
+  assert.ok((await JSZip.loadAsync(fs.readFileSync(out))).file('OEBPS/cover.jpg'));
+});
+
+test('author’s notes are proper, escaped HTML, and plain text stays plain', () => {
+  const n = novel('# A\n\nText & more.\n'), rel = 'Chapters/01 File.md';
+  publish.saveAuthorNotes(n, { defaultBefore: 'I <3 you & HP<b>x\nLine 2\n\nBye\n', defaultAfter: 'After', chapters: {} });
+  const html = '<p>I &lt;3 you &amp; HP&lt;b&gt;x<br />Line 2</p>\n<p>Bye</p>\n<hr />\n<p>Text &amp; more.</p>\n<hr />\n<p>After</p>';
+  assert.equal(publish.withNotes(publish.format(n, rel, 'royalroad')).html, html);
+  assert.equal(publish.withNotes(publish.format(n, rel, 'royalroad')).text, 'I <3 you & HP<b>x\nLine 2\n\nBye\n\n---\n\nText & more.\n\n---\n\nAfter');
+  assert.deepEqual(publish.withNotes(publish.format(n, rel, 'ao3')), { html: undefined, text: html }, 'AO3 takes the HTML as text');
+  assert.equal(publish.withNotes(publish.format(n, rel, 'royalroad', { includeNotes: false })).html, '<p>Text &amp; more.</p>');
+  assert.match(fs.readFileSync('electron/main.cjs', 'utf8'), /'publish\.copy'[\s\S]{0,300}publish\.withNotes\(f\)/);
+});

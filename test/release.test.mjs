@@ -94,3 +94,20 @@ test('compliance: the share of explicit chapters and words, and warnings per pla
   assert.equal(clean.explicitChapters, 0);
   assert.ok(!clean.notes.some(n => n.level === 'warn'));
 });
+
+/** Runs code in a process of its own, with the clock of another place. @param {string} TZ @param {string} code */
+const elsewhere = (TZ, code) => JSON.parse(require('child_process').execFileSync(process.execPath, ['-e', code], { cwd: process.cwd(), env: { ...process.env, TZ }, encoding: 'utf8' }));
+
+test('"posted today" and the release days go by the date on the author’s calendar, not by UTC', () => {
+  const code = (/** @type {string} */ now) => `
+    const Real = Date, now = ${JSON.stringify(now)};
+    globalThis.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return new Real(now).getTime(); } };
+    const pub = require('./electron/core/publish.cjs'), release = require('./electron/core/release.cjs');
+    let s = { days: [1, 2, 3, 4, 5, 6, 7], perDay: 1, posted: {} };
+    const novel = { schedule: () => s, saveSchedule: x => { s = x; }, chapters: () => ['a', 'b', 'c'].map(path => ({ path, name: path })), facts: () => ({ allWords: 1 }), wordsToday: () => 0, streak: () => 0 };
+    const p = pub.markPosted(novel, 'a'), stats = release.importStats('Date,Views\\n2026-12-21,100\\n2026-12-22,7\\n', p.posted), plain = release.importStats('Date,Views\\n2026-12-21,100\\n2026-12-22,7\\n', [{ date: '2026-12-21' }]);
+    console.log(JSON.stringify({ planned: p.planned.map(c => c.date), stats: stats.releaseAvg, plain: plain.releaseAvg }));`;
+  // 20:30 on the 21st in New York is the 22nd in UTC; 00:30 on the 22nd in Berlin is still the 21st there.
+  assert.deepEqual(elsewhere('America/New_York', code('2026-12-22T01:30:00Z')), { planned: ['2026-12-22', '2026-12-23'], stats: 100, plain: 100 });
+  assert.deepEqual(elsewhere('Europe/Berlin', code('2026-12-21T23:30:00Z')), { planned: ['2026-12-23', '2026-12-24'], stats: 7, plain: 100 });
+});

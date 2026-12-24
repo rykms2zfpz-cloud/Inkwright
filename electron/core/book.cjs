@@ -86,6 +86,7 @@ const ebookChapter = (c, figures) => `<h1>${md.escHTML(c.title)}</h1>\n${figures
 async function epub(novel, outFile, { cover, photo = asItIs } = {}) {
   const b = bookSettings(novel), art = picturesOf(novel, b, photo), lang = md.escHTML(b.language || 'en');
   if (b.cover === 'studio' && !cover) throw new Error('The cover from the Cover studio could not be made.');
+  if (b.cover && b.cover !== 'studio' && !fs.existsSync(b.cover)) throw new Error(`The cover picture is missing (${b.cover}). Choose it again on the Book page, or remove it there.`);
   const chapters = chapterList(novel, b);
   if (!chapters.length) throw new Error('There are no chapters to export.');
   const zip = new JSZip();
@@ -101,7 +102,7 @@ async function epub(novel, outFile, { cover, photo = asItIs } = {}) {
     zip.file('OEBPS/cover.jpg', cover);
     coverItem = '<item id="cover-image" href="cover.jpg" media-type="image/jpeg" properties="cover-image"/>';
     add('cover.xhtml', 'Cover', '<div style="text-align:center"><img src="cover.jpg" alt="Cover" style="max-width:100%;max-height:100%"/></div>');
-  } else if (b.cover && fs.existsSync(b.cover)) {
+  } else if (b.cover) {
     const ext = path.extname(b.cover).toLowerCase() === '.png' ? 'png' : 'jpeg';
     zip.file(`OEBPS/cover.${ext === 'png' ? 'png' : 'jpg'}`, fs.readFileSync(b.cover));
     coverItem = `<item id="cover-image" href="cover.${ext === 'png' ? 'png' : 'jpg'}" media-type="image/${ext}" properties="cover-image"/>`;
