@@ -63,4 +63,12 @@ for (const name of ['novel.read', 'novel.load', 'novel.save', 'novel.rename', 'n
 /** Throws CALL_REFUSED when a call names something it may not. @param {string} name @param {any[]} args @param {Ctx} ctx */
 function check(name, args, ctx) { if (Object.hasOwn(RULES, name)) RULES[name]?.(args, ctx); }
 
-module.exports = { fromApp, isHome, check, key };
+const WINDOW_MAY = ['clipboard-sanitized-write'];   // the Copy buttons; nothing else in Inkwright needs a permission
+/** Electron grants everything unless it is told otherwise: camera, microphone, location, devices. Only what is on the list is given. @param {any} session @param {string[]} may */
+function limitPermissions(session, may) {
+  session.setPermissionRequestHandler((/** @type {any} */ _wc, /** @type {string} */ what, /** @type {(ok: boolean) => void} */ answer) => answer(may.includes(what)));
+  session.setPermissionCheckHandler((/** @type {any} */ _wc, /** @type {string} */ what) => may.includes(what));
+  session.setDevicePermissionHandler(() => false);
+}
+
+module.exports = { fromApp, isHome, check, key, limitPermissions, WINDOW_MAY };

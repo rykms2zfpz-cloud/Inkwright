@@ -63,3 +63,15 @@ test('settings can’t point Inkwright at a program nobody picked', () => {
 });
 
 test('calls without a rule pass', () => { ok('novel.info'); ok('constructor'); });
+
+test('a page may write to the clipboard; camera, microphone, location and devices are refused (T14)', () => {
+  /** @type {any} */
+  const h = {}, session = { setPermissionRequestHandler: (/** @type {any} */ f) => { h.ask = f; }, setPermissionCheckHandler: (/** @type {any} */ f) => { h.check = f; }, setDevicePermissionHandler: (/** @type {any} */ f) => { h.device = f; } };
+  const asked = (/** @type {string} */ p) => { let r; h.ask(null, p, (/** @type {boolean} */ x) => { r = x; }); return [r, h.check(null, p)]; };
+  guard.limitPermissions(session, guard.WINDOW_MAY);
+  assert.deepEqual(asked('clipboard-sanitized-write'), [true, true]);
+  for (const p of ['media', 'geolocation', 'notifications', 'clipboard-read', 'midi', 'openExternal', 'something new']) assert.deepEqual(asked(p), [false, false], p);
+  assert.equal(h.device({}), false);
+  guard.limitPermissions(session, []);   // the browser for reader comments
+  assert.deepEqual(asked('clipboard-sanitized-write'), [false, false]);
+});

@@ -31,3 +31,16 @@ test('another local page can’t open in the window, and could not call if it di
     await expect(page.evaluate(() => window.inkwright.invoke('novel.info'))).rejects.toThrow(/may not use Inkwright/);
   } finally { await app.close(); }
 });
+
+test('the window gets no camera, microphone or location, and can still copy (T14)', async () => {
+  const { app, page } = await launch({ novel: tempNovel() });
+  try {
+    const state = await page.evaluate(async () => {
+      const of = async (/** @type {any} */ name) => (await navigator.permissions.query({ name })).state;
+      const media = await navigator.mediaDevices.getUserMedia({ audio: true }).then(s => { s.getTracks().forEach(t => t.stop()); return 'given'; }, e => e.name);
+      return { media, location: await of('geolocation'), camera: await of('camera'), read: await of('clipboard-read'), copy: await of('clipboard-write') };
+    });
+    expect(state.media).not.toBe('given');   // the name of the error depends on whether the PC has a microphone
+    expect(state).toMatchObject({ location: 'denied', camera: 'denied', read: 'denied', copy: 'granted' });
+  } finally { await app.close(); }
+});
