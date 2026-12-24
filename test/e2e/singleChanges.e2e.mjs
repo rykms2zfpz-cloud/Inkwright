@@ -58,7 +58,7 @@ test('the agent’s review: a change is left out with a click, and only the othe
     await axe(page, '.agent-review');
     await review.getByRole('button', { name: 'Accept 2 of 3 changes' }).click();
     await expect.poll(() => fs.readFileSync(file, 'utf8')).toBe('# Arrival\n\nTomas ran.\n\nThe sea was dark.\n\nTomas slept.\n');
-    await expect(page.locator('.prose')).toContainText('Tomas ran.');
+    await expect(page.locator('.tiptap')).toContainText('Tomas ran.');
     // "Accept all" also leaves out what the author left out
     await review.locator('.agent-change').nth(1).locator('[data-change]').first().click();
     await review.getByRole('button', { name: 'Accept all' }).click();

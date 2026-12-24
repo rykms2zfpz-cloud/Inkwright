@@ -83,6 +83,7 @@ test('other words: double-click or keyboard, and the rest of the part is written
     await expect(mark).toHaveText('dull');
     await page.keyboard.press('Enter');
     await expect(box.getByRole('button', { name: /%/ })).toHaveCount(3, { timeout: 30000 });
+    expect(ollama.calls.words, 'the same word is not asked for twice').toHaveLength(1);
     await page.keyboard.press('2');
     await expect(one).toContainText('2 of 2', { timeout: 30000 });
     await expect(one.locator('.draft-text')).toContainText('The flame was cold as ice.'); await expect(one.locator('.draft-text')).not.toContainText('She waited.');

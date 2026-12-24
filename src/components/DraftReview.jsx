@@ -48,8 +48,10 @@ export default function DraftReview({ id, ctx, onClose }) {
   const picked = wordIn?.text === word?.text && word ? { ...word, asked: word.sent && !(same && !running), list: same && asked.status === 'done' ? asked.result.list : null } : null;
   const ask = (b, w) => {
     if (!w) return;
+    // asked before, and the answer is still here: it shows at once. Asking again would take it away under the author's fingers
+    const known = asked?.status === 'done' && asked.result.beat === b.id && asked.result.start === w.start && asked.result.version === (b.pick || 0);
     setWord({ beat: b.id, text: b.text, start: w.start, end: w.end, sent: !running });
-    if (!running) call('draft.words', id, b.id, w.start).catch(e => { setWord(null); ctx.notify(e.message, 'error'); });
+    if (!running && !known) call('draft.words', id, b.id, w.start).catch(e => { setWord(null); ctx.notify(e.message, 'error'); });
   };
   const change = other => { if (running || !wordIn || full(wordIn)) return; call('draft.again', id, picked.beat, { start: picked.start, word: other }).then(() => setWord(null)).catch(e => ctx.notify(e.message, 'error')); };
   const move = by => { const w = stepWord(here.text, picked?.beat === here.id ? picked : null, by); if (w) setWord({ beat: here.id, text: here.text, ...w }); };
