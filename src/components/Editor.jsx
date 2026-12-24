@@ -217,8 +217,14 @@ const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings,
     },
     // LitRPG stat block (ADR 042): a code block whose language is stat-<kind>; saved as ```stat-<kind> in the file
     insertStatBlock(kind, body) { editor.chain().focus().insertContent({ type: 'codeBlock', attrs: { language: 'stat-' + kind }, content: [{ type: 'text', text: body }] }).run(); },
-    replaceSelection(text) { editor.chain().focus().insertContent(text).run(); },
-    selectionText() { const { from, to } = editor.state.selection; return editor.state.doc.textBetween(from, to, '\n\n'); },
+    replaceSelection(md) { editor.chain().focus().insertContent(toEditorMarkdown(md)).run(); },
+    /** The selected passage as Markdown, so *italics* survive a rewrite (ADR 149). */
+    selectionText() {
+      const { from, to, empty, $from, $to } = editor.state.selection;
+      if (empty) return '';
+      const md = fromEditorMarkdown(editor.storage.markdown.serializer.serialize(editor.state.doc.cut(from, to))).trim();
+      return $from.sameParent($to) ? md.replace(/^#{1,6} /, '') : md;   // words from inside a heading are not a heading
+    },
     textBefore(n = 3000) { const { from } = editor.state.selection; return editor.state.doc.textBetween(Math.max(0, from - n), from, '\n\n'); },
     command(name, attrs) { editor.chain().focus()[name](attrs).run(); },
     isActive: (n, a) => editor?.isActive(n, a),

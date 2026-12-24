@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import { call, streamCall, fmt, ago } from '../api.js';
 import { forgetGone } from '../forget.js';
 import DraftReview from './DraftReview.jsx';
 import StatHistory from './StatHistory.jsx';
 import { ContinuityBox } from './ContinuityPanels.jsx';
-import { diffBlocks, diffCount, sideBySide, foldRows } from '../diff.js';
+import ChangeList, { taken } from './ChangeList.jsx';
+import { changesOf, diffBlocks, diffCount, foldRows, sideBySide, withChanges } from '../diff.js';
 
 // ---------- Write next chapter (pipeline) ----------
 /**
@@ -436,47 +437,46 @@ export function AgentPanel({ ctx }) {
 const STATUS = { changed: 'changed', added: 'new file', removed: 'removed (moves to Reference Material/Deleted)' };
 
 function AgentReview({ review, act, busy }) {
+  const [out, setOut] = useState(/** @type {Record<string, Set<number>>} */ ({}));   // the single changes left out, per file (ADR 149)
+  const decide = c => {
+    const left = out[c.id];
+    if (!left?.size) return call('agent.decide', c.id, 'accept');
+    const list = changesOf(c.before, c.after);
+    return taken(list, left).startsWith('0 of') ? call('agent.decide', c.id, 'reject') : call('agent.decide', c.id, 'accept', withChanges(list, left));
+  };
+  const all = async () => { let r; for (const c of review.changes) if (c.decision === 'pending') r = await decide(c); return r; };
   return (
     <div className="agent-review" data-testid="agent-review">
-      <p className="small"><b>Review the agent’s changes.</b> {review.pending} of {review.changes.length} still to decide.</p>
+      <p className="small"><b>Review the agent’s changes.</b> {review.pending} of {review.changes.length} still to decide. Click a change in the text to leave it out.</p>
       {review.summary && <p className="muted small agent-summary">{review.summary}</p>}
       <div className="row">
-        <button className="primary small" disabled={busy} onClick={() => act(call('agent.decideAll', 'accept'))}>Accept all</button>
+        <button className="primary small" disabled={busy} title="Accepts every change you did not leave out" onClick={() => act(review.changes.some(c => out[c.id]?.size) ? all() : call('agent.decideAll', 'accept'))}>Accept all</button>
         <button className="small" disabled={busy} onClick={() => act(call('agent.decideAll', 'reject'))}>Reject all</button>
       </div>
-      {review.changes.map(c => <AgentChange key={c.id} c={c} act={act} busy={busy} />)}
+      {review.changes.map(c => <AgentChange key={c.id} c={c} act={act} busy={busy} left={out[c.id] || NONE} onLeft={left => setOut(o => ({ ...o, [c.id]: left }))} decide={decide} />)}
     </div>
   );
 }
 
-function AgentChange({ c, act, busy }) {
-  const blocks = c.status === 'changed' ? diffBlocks(c.before, c.after) : null;
-  const count = blocks ? diffCount(blocks) : null;
+const NONE = /** @type {Set<number>} */ (new Set());
+function AgentChange({ c, act, busy, left, onLeft, decide }) {
+  const count = useMemo(() => (c.status === 'changed' ? diffCount(diffBlocks(c.before, c.after)) : null), [c.status, c.before, c.after]);
+  const list = useMemo(() => (c.status === 'changed' ? changesOf(c.before, c.after) : []), [c.status, c.before, c.after]);
+  const some = taken(list, left), none = some.startsWith('0 of');
   const done = c.decision !== 'pending';
   return (
     <details className={`agent-change${done ? ' settled' : ''}`} open={!done && c.status !== 'removed'}>
       <summary><b>{c.path.split('/').pop().replace(/\.md$/i, '')}</b> <span className="muted small">{STATUS[c.status]}{count ? ` · +${count.added} −${count.removed} words` : ''}</span>
         {done && <span className={`tag ${c.decision === 'accepted' ? 'ok' : 'muted'}`}>{c.decision}</span>}</summary>
       {!done && <div className="row small">
-        <button className="primary small" disabled={busy} onClick={() => act(call('agent.decide', c.id, 'accept'))}>Accept</button>
+        <button className="primary small" disabled={busy || none} title={none ? 'No change is taken. Take one, or press Reject.' : undefined} onClick={() => act(decide(c))}>{some ? `Accept ${some}` : 'Accept'}</button>
         <button className="small" disabled={busy} onClick={() => act(call('agent.decide', c.id, 'reject'))}>Reject</button>
       </div>}
       {!done && <div className="diff prose small">
         {c.status === 'added' && <p className="diff-add">{c.after}</p>}
         {c.status === 'removed' && <p className="diff-del">{c.before}</p>}
-        {blocks && <DiffBlocks blocks={blocks} />}
+        {c.status === 'changed' && <ChangeList list={list} left={left} onLeft={onLeft} old fold disabled={busy} />}
       </div>}
     </details>
   );
-}
-
-/** Changed paragraphs with one unchanged paragraph of context; longer unchanged runs fold into "…". */
-function DiffBlocks({ blocks }) {
-  const folded = i => blocks[i]?.kind === 'same' && ![i - 1, i + 1].some(k => blocks[k] && blocks[k].kind !== 'same');
-  return blocks.map((b, i) => {
-    if (b.kind === 'same') return !folded(i) ? (b.text.trim() ? <p key={i} className="diff-same">{b.text}</p> : null) : (!folded(i - 1) ? <p key={i} className="muted diff-fold">…</p> : null);
-    if (b.kind === 'added') return <p key={i} className="diff-add">{b.text}</p>;
-    if (b.kind === 'removed') return <p key={i} className="diff-del">{b.text}</p>;
-    return <p key={i}>{b.parts.map((p, k) => p.op === '=' ? <span key={k}>{p.t}</span> : p.op === '+' ? <ins key={k}>{p.t}</ins> : <del key={k}>{p.t}</del>)}</p>;
-  });
 }

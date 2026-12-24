@@ -10,6 +10,8 @@ import ReadAloud from '../components/ReadAloud.jsx';
 import DevicePage from '../components/DevicePage.jsx';
 import NameCard from '../components/NameCard.jsx';
 import Ask from '../components/Ask.jsx';
+import ChangeList, { taken } from '../components/ChangeList.jsx';
+import { changesOf, withChanges } from '../diff.js';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { WriteNextPanel, StylePanel, NotesPanel, HistoryPanel, MusePanel, AgentPanel } from '../components/SidePanels.jsx';
 import { ScenesPanel } from '../components/OutlineScenes.jsx';
@@ -212,16 +214,19 @@ export default function Write({ ctx }) {
     if (!passage.trim()) return notify('Select a passage first.');
     const context = mode === 'write' ? editor.current.textBefore() : '';
     const range = mode === 'markdown' ? [area.current.selectionStart, area.current.selectionEnd] : null;
-    setRewrite({ passage, instruction, out: '', busy: true, range });
+    setRewrite({ passage, instruction, out: '', busy: true, range, left: new Set() });
     const s = streamCall('write.rewrite', ['$sid', passage, instruction, context, rel], t => setRewrite(r => r && { ...r, out: r.out + t }));
     setRewrite(r => ({ ...r, cancel: s.cancel }));
     try { const out = await s.promise; setRewrite(r => r && { ...r, out, busy: false }); }
     catch (e) { setRewrite(null); if (!e.cancelled) notify(e.message, 'error'); }
   };
+  const changes = useMemo(() => (rewrite && !rewrite.busy ? changesOf(rewrite.passage, rewrite.out) : []), [rewrite?.busy, rewrite?.passage, rewrite?.out]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const some = rewrite ? taken(changes, rewrite.left) : '';
   const acceptRewrite = () => {
-    call('provenance.expect', rel, rewrite.out).catch(() => { /* provenance is a record; the rewrite still applies */ });
-    if (mode === 'write') editor.current.replaceSelection(rewrite.out);
-    else { const [a, b] = rewrite.range; onChange(text.slice(0, a) + rewrite.out + text.slice(b)); }
+    const out = withChanges(changes, rewrite.left);
+    call('provenance.expect', rel, out).catch(() => { /* provenance is a record; the rewrite still applies */ });
+    if (mode === 'write') editor.current.replaceSelection(out);
+    else { const [a, b] = rewrite.range; onChange(text.slice(0, a) + out + text.slice(b)); }
     setRewrite(null);
   };
 
@@ -328,8 +333,9 @@ export default function Write({ ctx }) {
       {ask === 'rewrite' && <Ask title="Rewrite the selection" label="How should the selected passage change?" ok="Rewrite" onClose={() => setAsk('')} onDone={startRewrite} />}
       {rewrite && <div className="modal"><div className="modal-body">
         <header><h2>Rewrite</h2><span className="muted small">{rewrite.instruction}</span></header>
-        <div className="compare"><div><h4>Before</h4><pre>{rewrite.passage}</pre></div><div><h4>After {rewrite.busy && <span className="spinner" />}</h4><pre>{rewrite.out}</pre></div></div>
-        <div className="row">{rewrite.busy ? <button onClick={() => { rewrite.cancel?.(); setRewrite(null); }}>Stop</button> : <><button className="primary" onClick={acceptRewrite}>Use it</button><button onClick={() => startRewrite(rewrite.instruction)}>Try again</button><button onClick={() => setRewrite(null)}>Discard</button></>}</div>
+        <div className="compare"><div><h4>Before</h4><pre>{rewrite.passage}</pre></div><div><h4>After {rewrite.busy && <span className="spinner" />}</h4>{rewrite.busy ? <pre>{rewrite.out}</pre> : <ChangeList list={changes} left={rewrite.left} onLeft={left => setRewrite(r => r && { ...r, left })} focus />}</div></div>
+        {!rewrite.busy && <p className="muted small">Click a coloured sentence to keep your own words there. Keys: J and K go on and back, A takes a change, R leaves it out.</p>}
+        <div className="row">{rewrite.busy ? <button onClick={() => { rewrite.cancel?.(); setRewrite(null); }}>Stop</button> : <><button className="primary" disabled={some.startsWith('0 of')} onClick={acceptRewrite}>{some ? `Use ${some}` : 'Use it'}</button><button onClick={() => startRewrite(rewrite.instruction)}>Try again</button><button onClick={() => setRewrite(null)}>Discard</button></>}</div>
       </div></div>}
     </div>
   );

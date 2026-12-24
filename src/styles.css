@@ -117,6 +117,10 @@ html.mica .workspace { background: var(--bg); }
 .level-bar { width: 30%; } .level-bar i { display: block; height: 8px; border-radius: 4px; background: var(--accent); opacity: .55; }
 .modal-body.doc pre { font-family: Georgia, serif; font-size: 15px; line-height: 1.6; }
 .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
+.compare .change-list { max-height: 55vh; overflow: auto; background: var(--panel2); padding: 10px 12px; border-radius: 6px; font-family: Georgia, serif; font-size: 15px; line-height: 1.55; }
+.change-list { white-space: pre-wrap; overflow-wrap: anywhere; } .one-change { cursor: pointer; border-radius: 3px; } .one-change:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.one-change ins { background: color-mix(in srgb, var(--ok) 18%, transparent); text-decoration: none; } .one-change del { background: color-mix(in srgb, var(--bad) 16%, transparent); }
+.one-change.out { text-decoration: underline dotted var(--muted); text-underline-offset: 3px; } .diff .stays { color: var(--muted); }
 .compare pre { font-family: Georgia, serif; font-size: 15px; line-height: 1.55; background: var(--panel2); padding: 10px 12px; border-radius: 6px; max-height: 55vh; overflow: auto; }
 .print-preview { flex: 1; width: 100%; border: 1px solid var(--line); background: #fff; }
 .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: middle; }
@@ -740,7 +744,6 @@ blockquote.notice { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var
 .diff p { margin: 0 0 .5em; white-space: pre-wrap; }
 .diff ins, .diff .diff-add { background: color-mix(in srgb, var(--ok) 18%, transparent); text-decoration: none; }
 .diff del, .diff .diff-del { background: color-mix(in srgb, var(--bad) 16%, transparent); text-decoration: line-through; }
-.diff .diff-same { color: var(--muted); }
 .bs-steer { margin: 8px 0; gap: 8px; }
 .bs-steer input { min-width: 0; }
 .kobold-steps { padding-left: 20px; display: grid; gap: 8px; }

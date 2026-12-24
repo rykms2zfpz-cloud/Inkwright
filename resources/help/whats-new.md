@@ -2,6 +2,8 @@
 
 ## 1.20.0
 - **Names sound right** (🔊 above the page › Say names right…): write an invented name the way it should sound, listen to it, and keep it. The voice then says it that way every time, in this novel. Your text stays as it is.
+- **Take only the changes you like** (Write › Rewrite selection, and the Claude agent): every changed sentence is marked. Click it to keep your own words there, and use the rest. In a rewritten passage the keys J, K, A and R do the same.
+- **Fixed:** italics and bold words in a passage got lost when the AI rewrote it.
 - **Safer:** Inkwright's window can no longer use the microphone, camera or your location. Inkwright never did, but nothing stopped it.
 
 ## 1.19.0
