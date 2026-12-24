@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, forwardRef } from 'react';
+import { useEffect, useEffectEvent, useImperativeHandle, useRef, forwardRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import { Extension } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
@@ -174,11 +174,12 @@ const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings,
     },
   });
 
+  const checkNew = useEffectEvent(check);
   useEffect(() => {
     if (!editor || markdown === lastSet.current) return;
     lastSet.current = markdown;
     editor.commands.setContent(toEditorMarkdown(markdown), { emitUpdate: false });
-    check(editor, markdown);
+    checkNew(editor, markdown);
   }, [markdown, editor]);
 
   useEffect(() => {

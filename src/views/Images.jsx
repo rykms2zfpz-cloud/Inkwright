@@ -5,6 +5,7 @@ import ImageBakeOff from '../components/ImageBakeOff.jsx';
 import ArtImage from '../components/ArtImage.jsx';
 import { call } from '../api.js';
 import LongList from '../components/LongList.jsx';
+import { useJobDone } from '../useJobDone.js';
 
 const STYLE_NAMES = { painterly: 'Painterly fantasy', anime: 'Anime / light novel', realistic: 'Realistic' };
 
@@ -43,17 +44,9 @@ export default function Images({ ctx }) {
   const loadStatus = () => { call('images.status').then(setStatus).catch(e => notify(e.message, 'error')); call('images.models', style).then(setModels).catch(() => {}); };
   const loadArt = () => { call('images.cast').then(setCast).catch(() => {}); call('images.gallery').then(setItems).catch(() => {}); call('images.moments').then(setMoments).catch(() => {}); };
   useEffect(() => { loadStatus(); loadArt(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!job || job.status === 'running' || !['image', 'comfy'].includes(job.kind)) return;
-    if (job.status === 'error') notify(job.error, 'error');
-    loadStatus(); loadArt();
-  }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useJobDone(job, ['image', 'comfy'], done => { if (done.status === 'error') notify(done.error, 'error'); loadStatus(); loadArt(); });
   // an image model download runs in the background lane (ADR 032)
-  useEffect(() => {
-    if (!bgJob || bgJob.status === 'running' || bgJob.kind !== 'download') return;
-    if (bgJob.status === 'error') notify(bgJob.error, 'error');
-    loadStatus();
-  }, [bgJob?.status, bgJob?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useJobDone(bgJob, 'download', done => { if (done.status === 'error') notify(done.error, 'error'); loadStatus(); });
 
   const busy = job?.status === 'running';
   const downloading = bgJob?.status === 'running';

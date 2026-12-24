@@ -14,7 +14,7 @@ export default function BibleGaps({ ctx, onCards }) {
   const [at, setAt] = useState(/** @type {{ raw: string, line: number, how: 'write' | 'cards', card?: any } | null} */ (null));
   const [value, setValue] = useState('');
   const load = () => call('bible.gaps').then(setGaps).catch(() => setGaps([]));
-  useEffect(() => { load(); }, [novel.root]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [novel.root]);
   const cardsOpen = at?.how === 'cards';
   useEffect(() => { onCards?.(cardsOpen); }, [cardsOpen]);   // eslint-disable-line react-hooks/exhaustive-deps
   const fill = (/** @type {any} */ g, /** @type {string} */ v) => call('bible.fill', g, v).then(r => { setGaps(r); setAt(null); setValue(''); notify('Written into your Story Bible.'); })

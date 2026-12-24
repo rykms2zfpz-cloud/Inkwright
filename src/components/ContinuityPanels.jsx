@@ -16,7 +16,10 @@ export function ContinuityBox({ ctx, rel }) {
   const [check, setCheck] = useState(null);
   const [flashback, setFlashback] = useState(false);
   const load = () => call('continuity.state').then(setS).catch(() => setS(null));
-  useEffect(() => { load(); setCheck(null); }, [novel.chapters.length, rel]);
+  useEffect(() => { load(); }, [novel.chapters.length, rel]);
+  // the check was about the chapter as it was: another one, or one more, and it goes
+  const about = `${novel.chapters.length} ${rel}`, [checked, setChecked] = useState(about);
+  if (checked !== about) { setChecked(about); setCheck(null); }
   const run = p => p.then(load).catch(e => notify(e.message, 'error'));
   if (!s) return null;
   const ents = Object.values(s.entities || {});

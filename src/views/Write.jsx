@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import { marked } from 'marked';
 import { call, streamCall, fmt } from '../api.js';
@@ -126,14 +126,13 @@ export default function Write({ ctx }) {
         setSaveState('error'); notify('Couldn’t save: ' + e.message, 'error');
       }
     }
-  }, []);
+  }, [keepCopy, notify]);
 
   // One save at a time, so a slow one never ends after the page was changed
   const line = useRef(Promise.resolve());
   const flush = useCallback(() => (line.current = line.current.then(saveNow, saveNow)), [saveNow]);
 
-  const open = useCallback(async r => {
-    await flush();
+  const open = useCallback(r => flush().then(async () => {   // what was typed is saved first, then the page changes
     pending.current = null;   // a save that failed is kept as a recovery copy and offered when its page opens again
     setRecovered(null);
     if (!r) { setRel(null); setText(''); setLoaded(null); return; }
@@ -142,7 +141,7 @@ export default function Write({ ctx }) {
     setRel(r); setText(t); setLoaded(r + ':' + Date.now());
     const found = await call('recovery.offer', r).catch(() => null);
     if (found) setRecovered({ rel: r, ...found });
-  }, [flush]);
+  }), [flush]);
   const decide = async how => {
     const o = recovered;
     await flush();
@@ -161,16 +160,19 @@ export default function Write({ ctx }) {
     return () => clearInterval(t);
   }, [loaded]);   // eslint-disable-line react-hooks/exhaustive-deps
   const opening = useRef(/** @type {string | null} */ (null));   // asked for from another page and still loading
-  useEffect(() => {
+  const openAsked = useEffectEvent(() => {   // runs only when another page asks for a file, with everything else as it is then
     if (!openFile && opening.current) return;   // this run only follows from clearing openFile below
     const target = openFile || rel || novel.chapters[novel.chapters.length - 1]?.path || null;
     if (openFile) { opening.current = openFile; setOpenFile(null); }
     if (target !== rel || openFile) open(target).finally(() => { if (opening.current === target) opening.current = null; });
-  }, [openFile]);
+  });
+  useEffect(() => { openAsked(); }, [openFile]);
   useEffect(() => { const off = onFlush(flush); return () => { off(); flush(); }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // Reload when the file changed outside (AI wrote it, revision finished) and there's nothing unsaved. The answer is
   // dropped if the author opened another chapter meanwhile: it would put this chapter's text under the other's name.
-  useEffect(() => { if (rel && !pending.current && job?.status !== 'running') call('novel.load', rel).then(({ text: t, hash }) => { if (pending.current || relRef.current !== rel) return; base.current = { rel, hash }; if (t !== text) { setText(t); setLoaded(rel + ':' + Date.now()); } }).catch(() => {}); }, [novel, job?.status]);
+  // Only a changed novel or a finished job may start this, never typing: `text` and `rel` are read as they are then.
+  const reload = useEffectEvent(() => { if (rel && !pending.current && job?.status !== 'running') call('novel.load', rel).then(({ text: t, hash }) => { if (pending.current || relRef.current !== rel) return; base.current = { rel, hash }; if (t !== text) { setText(t); setLoaded(rel + ':' + Date.now()); } }).catch(() => {}); });
+  useEffect(() => { reload(); }, [novel, job?.status]);
 
   const onChange = md => {
     setText(md);

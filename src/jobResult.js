@@ -1,4 +1,4 @@
-// What the job dock shows for a finished job (HANDOFF 8.1).
+// What the job dock shows for a finished job (HANDOFF 8.1), and which novel a job is about.
 
 export const KIND = {
   draft: 'Drafting with the local writer', 'draft-again': 'Writing another version', 'draft-words': 'Asking for other words', 'character-talk': 'Talking to a character', meaning: 'Reading for search by meaning', write: 'Writing a chapter', loop: 'Auto-write', plan: 'Planning', brainstorm: 'Brainstorming',
@@ -11,3 +11,9 @@ export const KIND = {
 export function chapterResult(job) {
   return !!job && job.status !== 'running' && typeof job.result?.file === 'string' && /\.md$/i.test(job.result.file);
 }
+
+/** The job with the novel it works on: a novel can't be left while its job runs, so it is the one open when the job is first seen. @param {any} was the job shown so far @param {any} job @param {string | undefined} root the open novel */
+export const withNovel = (was, job, root) => ({ ...job, root: (was?.id === job.id && was.root) || root });
+
+/** Is this job's result about the open novel? After a reload of the window it is not known; then it counts. @param {any} job @param {string | undefined} root */
+export const ofNovel = (job, root) => !job?.root || job.root === root;

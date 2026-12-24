@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
+import { useJobDone } from '../useJobDone.js';
 
 /**
  * Image bake-off (HANDOFF Part 5.3; ADR 027): the same picture from 2–4 installed image models, judged as blind A/B
@@ -23,11 +24,10 @@ export default function ImageBakeOff({ ctx, style, styleName, canStart, onPick }
     if (!canStart) return;
     call('imagebake.choices', style).then(c => { setChoices(c); setPicked((c || []).slice(0, 2).map(m => m.id)); }).catch(() => setChoices(null));
   }, [style, canStart]);
-  useEffect(() => {
-    if (job?.kind !== 'imagebake' || job.status === 'running') return;
-    if (job.status === 'error') notify(job.error, 'error');
-    else if (job.result) setR(job.result);
-  }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useJobDone(job, 'imagebake', done => {
+    if (done.status === 'error') notify(done.error, 'error');
+    else if (done.result) setR(done.result);
+  });
 
   const idx = r?.pairs ? r.pairs.findIndex(p => !p.winner) : -1;
   const pair = r && !r.done && idx >= 0 ? r.pairs[idx] : null;

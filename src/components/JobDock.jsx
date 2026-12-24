@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { call, fmt } from '../api.js';
 import { KIND, chapterResult } from '../jobResult.js';
 
@@ -8,9 +8,10 @@ import { KIND, chapterResult } from '../jobResult.js';
  * stop / stop after this chapter. It folds down to one line; the status bar's job item opens it again.
  */
 export default function JobDock({ job, ctx, open, setOpen }) {
-  const [hidden, setHidden] = useState(null);
+  const [hidden, setHidden] = useState(null);   // the id of the job that was closed: the next one shows again by itself
   const live = useRef(null);
-  useEffect(() => { if (job?.status === 'running') { setOpen(true); setHidden(null); } }, [job?.id]);
+  const id = job?.id, unfold = useEffectEvent(() => { if (job?.status === 'running') setOpen(true); });
+  useEffect(() => { unfold(); }, [id]);
   useEffect(() => { if (live.current) live.current.scrollTop = live.current.scrollHeight; }, [job?.text]);
   if (!job || hidden === job.id) return null;
   if (job.kind === 'plan' && job.status === 'done') return null;   // the planner shows its own result

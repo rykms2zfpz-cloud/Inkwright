@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
+import { useJobDone } from '../useJobDone.js';
 
 /**
  * Story so far (ADR 039): the arc and book summaries the local helper keeps from the chapter summaries. The director
@@ -15,7 +16,7 @@ export default function StoryMemory({ ctx, onClose }) {
   const busy = job?.status === 'running';
   const load = () => call('memory.view').then(setV).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, [job?.status]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (job?.kind === 'memory' && job.status === 'error') notify(job.error, 'error'); }, [job?.status]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useJobDone(job, 'memory', done => { if (done.status === 'error') notify(done.error, 'error'); });
 
   const closed = (v?.arcs || []).filter(a => a.closed);
   const needs = closed.some(a => !a.summary || a.stale);

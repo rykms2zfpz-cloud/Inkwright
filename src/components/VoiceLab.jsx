@@ -2,6 +2,7 @@
 // chapters differ from the books. Lazy-loaded from Style & voice. Books stay on this PC (<userData>/voice-lab).
 import { useEffect, useState } from 'react';
 import { call, fmt } from '../api.js';
+import { useJobDone } from '../useJobDone.js';
 import VoiceReview from './VoiceReview.jsx';
 
 const pct = (/** @type {number} */ x) => `${Math.round(x * 100)} %`;
@@ -74,7 +75,7 @@ export default function VoiceLab({ ctx }) {
   const loadScenes = list => Promise.all(list.map(b => call('voiceLab.scenes', b.sha256).then(s => [b.sha256, s]))).then(x => setScenes(Object.fromEntries(x)));
   const refresh = () => call('voiceLab.books').then(l => { setBooks(l); loadScenes(l); }).catch(err);
   useEffect(() => { refresh(); call('voiceLab.sceneTypes').then(setTypes).catch(() => {}); call('voiceLab.datasets').then(setDatasets).catch(() => {}); call('voiceLab.runs').then(l => { setRuns(l); loadEvals(l); }).catch(() => {}); loadPresets(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (job?.kind === 'voice-lab' && job.status !== 'running') { if (job.status === 'error') notify(job.error, 'error'); refresh(); loadPresets(); call('voiceLab.runs').then(l => { setRuns(l); loadEvals(l); }).catch(() => {}); call('voiceLab.datasets').then(setDatasets).catch(() => {}); } }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useJobDone(job, 'voice-lab', done => { if (done.status === 'error') notify(done.error, 'error'); refresh(); loadPresets(); call('voiceLab.runs').then(l => { setRuns(l); loadEvals(l); }).catch(() => {}); call('voiceLab.datasets').then(setDatasets).catch(() => {}); });
 
   // training: the runs list follows the job (its stage changes every step)
   useEffect(() => {

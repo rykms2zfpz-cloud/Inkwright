@@ -79,7 +79,7 @@ result, freeze, cosmetic) and how sure it is. A second agent then tries to **dis
 
 ## 2. Code health
 
-- [ ] **Fix the 37 lint warnings** by cause, not with disable comments. Most are `setState` inside effects that copy a job's
+- [x] **Fix the 37 lint warnings** by cause, not with disable comments. Most are `setState` inside effects that copy a job's
   result into the page. Build one small hook for "a job of this kind finished" and use it everywhere. That also removes stale-data bugs.
 - [x] **Split `electron/main.cjs`** (2,780 lines, up from 2,051 on 22 Dec). Move the `api` calls into files by area
   (`electron/ipc/world.cjs`, `cast.cjs`, `write.cjs` …). Move code only, one area per PR. First add a test that lists all call
@@ -87,7 +87,7 @@ result, freeze, cosmetic) and how sure it is. A second agent then tries to **dis
 - [ ] **Very long lines.** Many lines are over 240 characters (`main.cjs`, `StoryOutline.jsx`, `Write.jsx`, `Cast.jsx`,
   `World.jsx`). Break them up only in files you touch anyway.
 - [ ] **Big first load of Write** (665 kB). See what is really needed at opening; load tables and rare panels later.
-- [ ] **`npm audit`:** `tar` is rated high (build tools only) and has a fix without `--force`. Check the lock file change and the installer build.
+- [ ] (not possible today, see progress) **`npm audit`:** `tar` is rated high (build tools only) and has a fix without `--force`. Check the lock file change and the installer build.
 - [ ] **Memory:** find the two biggest holders with a heap snapshot on the 1M-word novel. Goal: 50 MB below the budget.
 
 ---
@@ -203,6 +203,8 @@ Changed by the author at 20:03: installs and downloads may be asked for, but are
 - 1.3 One long test walks through the whole app. It found one bug (drafts of a night stood in the wrong order), fixed. With 500 chapters and 1 million words, first opening:
   Roadmap 609 ms, Story graph 484 ms, Style 341 ms (over 300 ms); Images was 1,026 ms and is 108 ms; all others are at 108 ms or less. A second visit takes 0.3 s at most.
   Memory of all processes peaks while pages are opened quickly one after the other (860 MB) and falls back within seconds; nothing is kept for good.
+- 2 Lint: 37 warnings, now none, and a new one stops the check. One hook, `useJobDone`, tells a page once when a job has finished. It uncovered eight bugs with old or foreign
+  results, all fixed with tests.
 - 2 Split: `main.cjs` has 993 lines instead of 2,801. The calls live in eight files in `electron/ipc`, and a test holds the list of all 428 names. Opening, saving and closing
   a novel stays in `main.cjs`.
 - 2 `npm audit`: **not possible today.** The repaired `tar` is version 8 only, and the installer builder asks for version 7. It is used only while the installer is built, with

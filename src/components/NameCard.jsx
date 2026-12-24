@@ -11,7 +11,9 @@ export default function NameCard({ editor, rel, children, className }) {
   const [cards, setCards] = useState(/** @type {any[]} */ ([])), [shown, setShown] = useState(/** @type {any} */ (null));
   const wait = useRef(/** @type {any} */ (0)), spot = useRef(/** @type {{ x: number, y: number } | null} */ (null));
   const load = useCallback(() => call('codex.cards', rel).then(c => { setCards(c); return c; }).catch(() => []), [rel]);   // no codex, no cards: the page works without
-  useEffect(() => { setShown(null); load(); return () => clearTimeout(wait.current); }, [load]);
+  useEffect(() => { load(); return () => clearTimeout(wait.current); }, [load]);
+  const [of, setOf] = useState(rel);
+  if (of !== rel) { setOf(rel); setShown(null); }   // another chapter: the card goes
   const picture = shown?.card.picture || '';
 
   /** @param {number} pos a place in the document @param {any[]} list */

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { call } from '../api.js';
+import { useJobDone } from '../useJobDone.js';
 
 /**
  * Talk the outline through (ADR 054): a chat window about one part of the story outline (the whole story, an arc,
@@ -16,11 +17,7 @@ export default function OutlineChat({ target, label, by, job, notify, onApplied,
   const busy = job?.status === 'running';
   const load = () => call('outlineChat.thread', target).then(setMsgs).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, [target]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!mine || job.status === 'running') return;
-    if (job.status === 'error') notify(job.error, 'error');
-    load();
-  }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useJobDone(job, 'outline-chat', done => { if (done.status === 'error') notify(done.error, 'error'); load(); });
   useEffect(() => { end.current?.scrollIntoView?.({ block: 'end' }); }, [msgs.length, thinking]);
 
   const send = () => {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
+import { useJobDone } from '../useJobDone.js';
 import OutlineChat from '../components/OutlineChat.jsx';
 import OutlineScenes, { usualAI } from '../components/OutlineScenes.jsx';
 
@@ -25,7 +26,7 @@ export default function StoryOutline({ ctx }) {
   const busy = job?.status === 'running';
   const load = () => call('outline.state').then(s => { setSt(s); setTotal(t => t || String(s.outline?.total || s.planned || '')); }).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, [job?.status]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (job?.kind === 'outline' && job.status === 'error') notify(job.error, 'error'); }, [job?.status]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useJobDone(job, 'outline', done => { if (done.status === 'error') notify(done.error, 'error'); });
 
   const models = ai?.ollama?.models || [];
   const o = st?.outline;

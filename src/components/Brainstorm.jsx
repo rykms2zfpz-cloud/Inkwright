@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { call } from '../api.js';
+import { useJobDone } from '../useJobDone.js';
 
 const WILD = [['grounded', 'Grounded'], ['bold', 'Bold'], ['wild', 'Wild']];
 const typing = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.isContentEditable);
@@ -45,13 +46,14 @@ export default function Brainstorm({ ctx, card, onActive, onApply }) {
   useEffect(() => { dRef.current = d; }, [d]);
 
   useEffect(() => { call('brainstorm.current', card.topic, card.question).then(setD).catch(() => setD(null)); }, [card.topic, card.question]);
-  useEffect(() => {
-    if (job?.kind !== 'brainstorm' || job.status === 'running') return;
-    if (job.status === 'error') notify(job.error, 'error');
-    else if (job.result && job.result.question === card.question) setD(job.result);
-  }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useJobDone(job, 'brainstorm', done => {
+    if (done.status === 'error') notify(done.error, 'error');
+    else if (done.result && done.result.question === card.question) setD(done.result);
+  }, { where: ctx.novel?.root });
   useEffect(() => { onActive(!!d || running); }, [!!d, running]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setComment(d?.comment || ''); setValue(d?.merged?.value || ''); }, [d?.id, d?.merged?.value]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // other cards, or merged just now: the two boxes start with what is saved for them
+  const [filled, setFilled] = useState({ id: d?.id, merged: d?.merged?.value });
+  if (filled.id !== d?.id || filled.merged !== d?.merged?.value) { setFilled({ id: d?.id, merged: d?.merged?.value }); setComment(d?.comment || ''); setValue(d?.merged?.value || ''); }
   useEffect(() => { if (d?.merged) call('brainstorm.stats').then(setStats).catch(() => {}); }, [d?.merged]);
   // the tour moves on when the cards are there, and when they are merged
   useEffect(() => { if (d && !d.merged) window.dispatchEvent(new Event('tour:brainstorm-ready')); }, [d?.id, d?.round]);   // eslint-disable-line react-hooks/exhaustive-deps

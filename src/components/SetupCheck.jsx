@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { call } from '../api.js';
+import { useJobDone } from '../useJobDone.js';
 
 const NEED = { recommended: 'Recommended', optional: 'Optional' };
 
@@ -16,13 +17,12 @@ export default function SetupCheck({ ctx }) {
   const load = () => { call('setup.check').then(setR).catch(e => notify(e.message, 'error')).finally(() => setChecking(false)); };
   useEffect(load, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const busy = job?.status === 'running';
-  useEffect(() => {
-    if (!job || busy || !['setup', 'download'].includes(job.kind)) return;
-    if (job.status === 'error') { notify(job.error, 'error'); queue.current = []; }
+  useJobDone(job, ['setup', 'download'], done => {
+    if (done.status === 'error') { notify(done.error, 'error'); queue.current = []; }
     load();
-    const next = job.status !== 'error' && queue.current.shift();
+    const next = done.status !== 'error' && queue.current.shift();
     if (next) start(next, false);
-  }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  });
 
   /** @param {any} item @param {boolean} ask */
   function start(item, ask = true) {

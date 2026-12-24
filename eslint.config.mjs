@@ -27,15 +27,6 @@ export default defineConfig([
     ...reactHooks.configs.flat.recommended,
   },
   {
-    // The views get rebuilt in M3 (new shell). Until then these React Compiler findings are warnings, so a refactor
-    // of working autosave/effect code doesn't sneak into a storage milestone. Raise to "error" in M3.
-    files: ['src/**/*.{js,jsx}'],
-    rules: {
-      'react-hooks/set-state-in-effect': 'warn',
-      'react-hooks/purity': 'warn',
-    },
-  },
-  {
     files: ['*.{js,mjs}', 'test/**/*.{js,mjs}', 'scripts/**/*.mjs', 'tools/**/*.mjs'],
     languageOptions: { globals: { ...globals.node } },
   },

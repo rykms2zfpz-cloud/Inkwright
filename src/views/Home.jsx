@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import { call } from '../api.js';
 import AISetup from '../components/AISetup.jsx';
@@ -13,8 +13,8 @@ export default function Home({ ctx, onOpen, onTour }) {
   const [deep, setDeep] = useState(false);
   const [renaming, setRenaming] = useState(null);   // { root, title }
 
-  const load = () => call('library.list').then(setList).catch(e => notify(e.message, 'error'));
-  useEffect(() => { load(); }, [settings.novelsFolder]);
+  const load = useCallback(() => call('library.list').then(setList).catch(e => notify(e.message, 'error')), [notify]);
+  useEffect(() => { load(); }, [load, settings.novelsFolder]);
 
   const open = dir => call('library.open', dir).then(onOpen).catch(e => notify(e.message, 'error'));
   const openFolder = async () => { const d = await call('dialog.folder', 'Open a novel folder (Markdown chapters, or a Margin novel)'); if (d) open(d); };

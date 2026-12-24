@@ -11,7 +11,7 @@
     "build": "vite build",
     "start": "vite build && electron .",
     "test": "vitest run",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.strict.json",
     "check": "npm run lint && npm run typecheck && npm test && npm run build && node scripts/budget.mjs",
     "dist": "vite build && electron-builder --win --publish never",

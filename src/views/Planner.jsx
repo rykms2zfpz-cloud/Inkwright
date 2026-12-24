@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { call } from '../api.js';
+import { useJobDone } from '../useJobDone.js';
 import Brainstorm from '../components/Brainstorm.jsx';
 import BibleGaps from '../components/BibleGaps.jsx';
 import BibleExport from '../components/BibleExport.jsx';
@@ -12,19 +13,18 @@ const StorySetup = lazy(() => import('../components/StorySetup.jsx'));
 const PlanCards = lazy(() => import('../components/PlanCards.jsx'));
 const VoicePicker = lazy(() => import('../components/VoicePicker.jsx'));
 
-function FieldEditor({ field, value, onSave, onCards }) {
-  const [v, setV] = useState(value || '');
+export function FieldEditor({ field, value, onSave, onCards }) {
+  const [v, setV] = useState('');   // the text in the box: what the plan says when it opens, then only what the author types
   const [edit, setEdit] = useState(false);
-  useEffect(() => setV(value || ''), [value]);
   return (
     <div className={`plan-field ${value ? '' : 'empty'}`}>
       <div className="label">{field.title}<small>{field.hint}</small></div>
       {edit ? (
         <div>
           <textarea rows={Math.min(10, Math.max(3, Math.ceil(v.length / 70)))} value={v} onChange={e => setV(e.target.value)} autoFocus />
-          <div className="row"><button className="primary" onClick={() => { onSave(v); setEdit(false); }}>Save</button><button onClick={() => { setV(value || ''); setEdit(false); }}>Cancel</button></div>
+          <div className="row"><button className="primary" onClick={() => { onSave(v); setEdit(false); }}>Save</button><button onClick={() => setEdit(false)}>Cancel</button></div>
         </div>
-      ) : <div className="value" {...asButton} onClick={() => setEdit(true)}>{value || <span className="muted">Open. Click to write it yourself.</span>}</div>}
+      ) : <div className="value" {...asButton} onClick={() => { setV(value || ''); setEdit(true); }}>{value || <span className="muted">Open. Click to write it yourself.</span>}</div>}
       {!edit && onCards && <button className="link small" aria-label={`Pick cards for ${field.title}`} onClick={onCards}>Pick from cards…</button>}
     </div>
   );
@@ -73,14 +73,15 @@ export default function Planner({ ctx }) {
   const [exporting, setExporting] = useState(false);
   const [gapCards, setGapCards] = useState(false);   // a brainstorm is open in the gaps list
 
-  const load = () => call('plan.state').then(setSt).catch(e => notify(e.message, 'error'));
-  useEffect(() => { load(); }, [novel.root]);
+  const load = useCallback(() => call('plan.state').then(setSt).catch(e => notify(e.message, 'error')), [notify]);
+  useEffect(() => { load(); }, [load, novel.root]);
   // Story Setup Wizard (ADR 057): before planning starts; a draft Blueprint offers Resume
   const loadDraft = () => call('blueprint.get').then(g => setDraft(g.blueprint?.status === 'draft' && g.blueprint.step !== 'step.start' ? g.blueprint : null)).catch(() => setDraft(null));
-  useEffect(() => { if (st === null) loadDraft(); }, [st, novel.root]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (job?.kind === 'plan' && job.status !== 'running') { if (job.result) setSt(job.result); else load(); if (job.status === 'error') notify(job.error, 'error'); } }, [job?.status, job?.id]);
+  useEffect(() => { if (st === null) loadDraft(); }, [st, novel.root]);
+  useJobDone(job, 'plan', done => { if (done.result) setSt(done.result); else load(); if (done.status === 'error') notify(done.error, 'error'); }, { where: novel.root });
   // the first card starts with the idea given before planning (setup wizard or form), so answering keeps it
-  useEffect(() => { setPicked([]); setComment(st?.setup?.card?.first ? (st.setup.spark || '') : ''); }, [st?.setup?.card?.question]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const question = st?.setup?.card?.question, [asked, setAsked] = useState(question);
+  if (asked !== question) { setAsked(question); setPicked([]); setComment(st?.setup?.card?.first ? (st.setup.spark || '') : ''); }
 
   const thinking = job?.kind === 'plan' && job.status === 'running';
   const busyElsewhere = job?.status === 'running' && job.kind !== 'plan';
