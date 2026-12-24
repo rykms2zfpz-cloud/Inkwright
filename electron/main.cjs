@@ -2099,7 +2099,7 @@ const api = {
     job.say(rv.changes.length ? `${rv.changes.length} file${rv.changes.length === 1 ? '' : 's'} changed. Nothing is saved until you accept the changes in the Claude agent panel.` : 'Claude changed no files.', 'info');
   }).snapshot(),
   'agent.review': () => require('./core/agentReview.cjs').state(need()),
-  'agent.decide': (/** @type {string} */ id, /** @type {'accept' | 'reject'} */ how) => decideAgent((rv, n, o) => rv.decide(n, id, how === 'accept' ? 'accept' : 'reject', o)),
+  'agent.decide': (/** @type {string} */ id, /** @type {'accept' | 'reject'} */ how, /** @type {string} */ text) => decideAgent((rv, n, o) => rv.decide(n, id, how === 'accept' ? 'accept' : 'reject', { ...o, text })),
   'agent.decideAll': (/** @type {'accept' | 'reject'} */ how) => decideAgent((rv, n, o) => rv.decideAll(n, how === 'accept' ? 'accept' : 'reject', o)),
 
   // roadmap

@@ -18,7 +18,7 @@ an open task. `[ASK]` = stop until the author answers. File and line hints are f
 
 1. One step = one branch = one PR, under about 400 changed lines. Split a step if it grows.
 2. Read the named ADR and code before editing. If the item is already done, tick it, say so, and move on.
-3. Bugs start with a failing test. New features need an ADR (next free number: **149**; 051–053 are reserved),
+3. Bugs start with a failing test. New features need an ADR (next free number: **150**; 051–053 are reserved),
    a help page, a tour step and a What's new entry (HANDOFF Part 16.4).
 4. `npm run check` green before every push; full `npm run e2e` if UI or tours changed. Merge only with all three CI checks green.
 5. **Never** touch `C:\Users\timlu\Documents\Novels` or the "TBD" novel. Use temp profiles and copies of the sample novel.
@@ -262,7 +262,7 @@ each idea was checked against the code first. Order: value for a serial author a
 **Left out of S1 to S15 without saying so** (found 24 Dec, when the author asked and every line of the report was read against the code again). Same rules, one PR each:
 
 - [x] T1. **How names are spoken**: read aloud says invented names the way the author wants, the same every time (ADR 148).
-- [ ] T2. The single changes of an AI rewrite (edit, polish, agent) can be taken or left one by one, with the keyboard. Drafts already work by parts (S2).
+- [x] T2. The single changes of an AI rewrite (a rewritten passage, the agent) can be taken or left one by one, with the keyboard (ADR 149). Drafts already work by parts (S2).
 - [ ] T3. EPUB check: every export is checked, and a mistake leads to its chapter.
 - [ ] T4. A coloured bar above the draft: what the writer model was given, and how much of each.
 - [ ] T5. Who and what is in which scene, as a table (scenes down, characters, places and groups across).

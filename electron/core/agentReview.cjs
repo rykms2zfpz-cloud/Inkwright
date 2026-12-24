@@ -122,12 +122,15 @@ function discard(work) {
  * so an edit the author made while the agent worked is never overwritten. The text first passes the age check (ADR 005);
  * a blocked change stays pending. That check can take seconds, so everything is read again after it.
  * @param {any} novel @param {string} changeId @param {'accept' | 'reject'} decision
- * @param {{ helper?: (text: string) => Promise<{ minorRisk?: unknown }> }} [o] the local helper model of the age check
+ * @param {{ text?: string, helper?: (text: string) => Promise<{ minorRisk?: unknown }> }} [o] the local helper model of the age check
  */
 async function decide(novel, changeId, decision, o = {}) {
+  // a changed file can be taken in part (ADR 149): then this is the text with only the changes the author took
+  const part = (/** @type {Change} */ c) => (c.status === 'changed' && typeof o.text === 'string' ? o.text : c.after);
   if (decision === 'accept') {
     const c = load(novel)?.changes.find(x => x.id === changeId);
-    if (c?.decision === 'pending' && c.after != null) await require('../ai/minorGate.cjs').textCheck(novel, c.path, c.after, o);
+    const text = c && part(c);
+    if (c?.decision === 'pending' && text != null) await require('../ai/minorGate.cjs').textCheck(novel, c.path, text, o);
   }
   const r = load(novel);
   const c = r?.changes.find(x => x.id === changeId);
@@ -139,7 +142,7 @@ async function decide(novel, changeId, decision, o = {}) {
       throw appError('AGENT_REVIEW_STALE', `“${path.posix.basename(c.path)}” was changed after the Claude agent started, so its change can't be applied safely. Reject it, or copy what you need from the review by hand.`);
     }
     if (c.status === 'removed') novel.removeChapter(c.path);
-    else if (c.after != null) novel.write(c.path, c.after, 'claude', 'Changed by the Claude agent, accepted in review', { provenance: { model: 'claude' } });
+    else if (c.after != null) novel.write(c.path, part(c), 'claude', 'Changed by the Claude agent, accepted in review', { provenance: { model: 'claude' } });
   }
   c.decision = decision === 'accept' ? 'accepted' : 'rejected';
   novel.store(STORE, r);

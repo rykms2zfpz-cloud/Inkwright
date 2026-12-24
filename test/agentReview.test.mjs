@@ -195,3 +195,12 @@ test('a file edited while the helper was checking is not overwritten', async () 
   await assert.rejects(() => review.decide(n, change.id, 'accept', { helper: async () => { n.write(a, '# A\n\nMine.\n'); return { minorRisk: 'none' }; } }), e => e.code === 'AGENT_REVIEW_STALE');
   assert.equal(n.read(a), '# A\n\nMine.\n');
 });
+
+test('a changed file can be taken in part: the text the author put together is written, and the age check reads that text (ADR 149)', async () => {
+  const { n, a, base } = novel(), work = review.prepare(n, null, base);
+  fs.writeFileSync(inCopy(work, a), '# A\n\nTomas walked to the pier.\n');
+  const r = review.collect(n, work, { prompt: 'p', summary: '' });
+  await review.decide(n, r.changes[0].id, 'accept', { text: '# A\n\nTobin walked to the pier.\n' });
+  assert.equal(n.read(a), '# A\n\nTobin walked to the pier.\n');
+  assert.equal(review.state(n).changes[0].decision, 'accepted');
+});

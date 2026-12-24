@@ -22,6 +22,43 @@ function lcs(a, b) {
   return out;
 }
 
+/** The longest run of pairs that goes up in both texts. @param {[number, number][]} pairs in the order of the first text */
+function rising(pairs) {
+  /** @type {number[]} */
+  const ends = [], prev = new Array(pairs.length).fill(-1);
+  pairs.forEach(([, j], k) => {
+    let lo = 0, hi = ends.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (pairs[ends[mid]][1] < j) lo = mid + 1; else hi = mid; }
+    if (lo) prev[k] = ends[lo - 1];
+    ends[lo] = k;
+  });
+  const out = [];
+  for (let k = ends.at(-1) ?? -1; k >= 0; k = prev[k]) out.push(pairs[k]);
+  return out.reverse();
+}
+
+/** Like `lcs`, also for long texts: equal ends are set aside, and what stands once in both texts divides the rest. @param {string[]} a @param {string[]} b @returns {ReturnType<typeof lcs>} */
+function align(a, b) {
+  let s = 0, e = 0;
+  while (s < a.length && s < b.length && a[s] === b[s]) s++;
+  while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++;
+  const same = (/** @type {string[]} */ l) => l.map(t => ({ op: /** @type {'='} */ ('='), t }));
+  const x = a.slice(s, a.length - e), y = b.slice(s, b.length - e);
+  if (x.length * y.length <= 4_000_000) return [...same(a.slice(0, s)), ...lcs(x, y), ...same(a.slice(a.length - e))];
+  const once = (/** @type {string[]} */ l) => { const at = new Map(); l.forEach((t, i) => at.set(t, at.has(t) ? -1 : i)); return at; };
+  const inY = once(y), marks = rising([...once(x)].filter(([t, i]) => i >= 0 && (inY.get(t) ?? -1) >= 0).map(([t, i]) => /** @type {[number, number]} */ ([i, inY.get(t)])));
+  if (!marks.length) return [...same(a.slice(0, s)), ...lcs(x, y), ...same(a.slice(a.length - e))];
+  /** @type {ReturnType<typeof lcs>} */
+  const mid = [];
+  let i = 0, j = 0;
+  for (const [p, q] of [...marks, /** @type {[number, number]} */ ([x.length, y.length])]) {
+    for (const o of align(x.slice(i, p), y.slice(j, q))) mid.push(o);
+    if (p < x.length) mid.push({ op: '=', t: x[p] });
+    i = p + 1; j = q + 1;
+  }
+  return [...same(a.slice(0, s)), ...mid, ...same(a.slice(a.length - e))];
+}
+
 /** Words with the spaces after them, so joining the parts gives the text back. @param {string} s */
 const words = s => s.match(/\S+\s*|\s+/g) || [];
 
@@ -32,7 +69,7 @@ const words = s => s.match(/\S+\s*|\s+/g) || [];
  */
 export function diffBlocks(before, after) {
   const a = String(before || '').split(/\n/), b = String(after || '').split(/\n/);
-  const ops = lcs(a, b);
+  const ops = align(a, b);
   /** @type {any[]} */
   const out = [];
   for (let k = 0; k < ops.length; k++) {
@@ -50,6 +87,29 @@ export function diffBlocks(before, after) {
   }
   return out;
 }
+
+/** Sentences with the spaces after them, and line breaks by themselves; joined they are the text again. @param {string} s */
+const sentences = s => s.match(/(?:\r?\n)+|[^\r\n]+?(?:[.!?…]["'”’)\]*_]*[ \t]+|(?=\r?\n|$))|[\s\S]/g) || [];
+
+/**
+ * What the AI changed, one change at a time (ADR 149): what stays, and in between each change with its old and its new words.
+ * @typedef {{ change: boolean, before: string, after: string }} Segment
+ * @param {string} before @param {string} after @returns {Segment[]}
+ */
+export function changesOf(before, after) {
+  /** @type {Segment[]} */
+  const out = [];
+  for (const { op, t } of align(sentences(String(before || '')), sentences(String(after || '')))) {
+    const change = op !== '=';
+    let last = out.at(-1);
+    if (!last || last.change !== change) out.push(last = { change, before: '', after: '' });
+    if (op !== '+') last.before += t;
+    if (op !== '-') last.after += t;
+  }
+  return out;
+}
+/** The text with every change in it but those left out. @param {Segment[]} list @param {Set<number>} left places in the list */
+export const withChanges = (list, left) => list.map((s, i) => (left.has(i) ? s.before : s.after)).join('');
 
 /** Joins neighbouring parts of the same kind. @param {{ op: '=' | '-' | '+', t: string }[]} parts */
 function merge(parts) {
