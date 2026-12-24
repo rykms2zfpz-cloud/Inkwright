@@ -67,6 +67,8 @@ for (const views of GROUPS) test(`every button of ${views.join(', ')} can be pre
         const el = page.locator('[data-robot]').first();
         if (next.tag === 'SELECT') { const other = await el.evaluate(s => [...s.options].find(o => !o.disabled && o.value !== s.value)?.value); if (other !== undefined) await el.selectOption(other, { timeout: 1500 }).catch(() => {}); }
         else await el.click({ timeout: 1500 }).catch(() => { /* covered or gone after the button before: not this test's business */ });
+        // the head of a section folds it: open it again, or the robot would never press what is inside
+        if (await page.locator('.fold-head [data-robot][aria-expanded="false"]').count()) await el.click({ timeout: 1500 });
         if (await page.getByText('Something went wrong').count()) broken.push(`${at}: the view crashed`);
         if (!(await windows.count()) && !/\bon\b/.test(await tab.getAttribute('class') || '')) await tab.click({ timeout: 1500 }).catch(() => {});
       }
