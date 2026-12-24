@@ -2,6 +2,7 @@
 // every doubt blocks a `sexual` scene, there is no override, and the log never holds story text.
 import { test } from 'vitest';
 import { createRequire } from 'node:module';
+import { mainSource } from './mainSource.mjs';
 const require = createRequire(import.meta.url);
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -250,12 +251,12 @@ test('exportCheck fails closed: no helper, or a flagged chapter that is missing,
   await assert.rejects(gate.exportCheck(n2, ['02 Cabin.md', 'gone.md'], { helper: none }), e => e.code === 'MINOR_GATE');
 });
 
-test('every export in main.cjs runs the minor gate first', () => {
-  const src = fs.readFileSync(path.resolve('electron/main.cjs'), 'utf8');
+test('every export of the main process runs the minor gate first', () => {
+  const src = mainSource();
   for (const name of ['book.epub', 'book.pdf', 'book.manuscript', 'publish.copy']) {
     const at = src.indexOf(`'${name}':`);
     assert.ok(at > 0, name);
-    const body = src.slice(at, src.indexOf('\n  \'', at + 1));
+    const body = src.slice(at).split(/\n {2,4}'/)[0];
     assert.match(body, /await exportGate\(/, `${name} does not call exportGate`);
   }
 });
