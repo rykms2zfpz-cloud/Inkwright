@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '../api.js';
-import { labels, paintRegion, scaleBar, stateColour } from '../regionMap.js';
+import { labels, paintRegion, pathOn, scaleBar, stateColour } from '../regionMap.js';
 import { regionPictures } from '../mapPictures.js';
 const PrintMap = lazy(() => import('./PrintMap.jsx'));
 
@@ -8,17 +8,20 @@ const ZOOM = 3, SHOWN = 40, TIER = /** @type {Record<string, string>} */ ({ city
 
 /**
  * A region's map: ground, rivers, roads, towns and, if there are any, states (M16 item 22, ADR 081).
- * @param {{ node: any, stamp: number, change: (p: any) => void, notify: any, onOpen: (id: string) => void, onKeep: (r: any) => void }} props
+ * @param {{ node: any, nodes: any[], stamp: number, change: (p: any) => void, notify: any, onOpen: (id: string) => void, onKeep: (r: any) => void }} props
  */
-export default function RegionMap({ node, stamp, change, notify, onOpen, onKeep }) {
+export default function RegionMap({ node, nodes, stamp, change, notify, onOpen, onKeep }) {
   const [r, setR] = useState(/** @type {any} */ (null));
   const [layer, setLayer] = useState(/** @type {'biome' | 'height'} */ ('biome'));
-  const [show, setShow] = useState({ rivers: true, roads: true, towns: true, states: true });
+  const [show, setShow] = useState({ rivers: true, roads: true, towns: true, states: true, path: true });
+  const [stops, setStops] = useState(/** @type {any[]} */ ([]));   // the main character's path (ADR 084)
+  const [upTo, setUpTo] = useState(/** @type {number | null} */ (null));   // null: the whole path
   const [sel, setSel] = useState(-1);
   const [find, setFind] = useState('');
   const [print, setPrint] = useState(false);
   const canvas = useRef(/** @type {HTMLCanvasElement | null} */ (null));
   useEffect(() => { let here = true; call('world.region', node.id).then(x => { if (here) setR(x); }).catch(e => { if (here) setR({ map: null, why: e.message }); }); return () => { here = false; }; }, [node.id, stamp]);
+  useEffect(() => { let here = true; call('path.view').then(x => { if (here) setStops(x.stops); }).catch(() => {}); return () => { here = false; }; }, [stamp]);   // without the path the map still shows
   const m = r?.map, names = useMemo(() => (m ? labels(m.towns, m.w, m.h) : new Map()), [m]);
   useEffect(() => {
     const g = canvas.current?.getContext('2d');
@@ -31,13 +34,15 @@ export default function RegionMap({ node, stamp, change, notify, onOpen, onKeep 
   if (!m) return <p className="warn">{r.why}</p>;
   const town = m.towns.find((/** @type {any} */ t) => t.key === sel), q = find.trim().toLowerCase(), hits = m.towns.filter((/** @type {any} */ t) => !q || t.name.toLowerCase().includes(q)), bar = scaleBar(m.km);
   const path = (/** @type {number[][]} */ p) => p.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
-  const box = (/** @type {'rivers' | 'roads' | 'towns' | 'states'} */ k, /** @type {string} */ label) => <label className="check small"><input type="checkbox" checked={show[k]} onChange={e => setShow({ ...show, [k]: e.target.checked })} /> {label}</label>;
+  const box = (/** @type {'rivers' | 'roads' | 'towns' | 'states' | 'path'} */ k, /** @type {string} */ label) => <label className="check small"><input type="checkbox" checked={show[k]} onChange={e => setShow({ ...show, [k]: e.target.checked })} /> {label}</label>;
+  const all = pathOn(m, node.id, nodes, stops, null), way = upTo === null ? all : pathOn(m, node.id, nodes, stops, upTo);
   const state = (/** @type {any} */ t) => (t.state ? m.states?.[t.state - 1]?.name : '');
   return (
     <div className="region">
       <div className="row wrap">
         <label className="row small">Show<select value={layer} onChange={e => setLayer(/** @type {any} */ (e.target.value))}><option value="biome">Landscapes</option><option value="height">Heights</option></select></label>
-        {box('rivers', 'Rivers')}{box('roads', 'Roads')}{box('towns', 'Towns')}{m.states?.length > 0 && box('states', 'States')}
+        {box('rivers', 'Rivers')}{box('roads', 'Roads')}{box('towns', 'Towns')}{m.states?.length > 0 && box('states', 'States')}{all.towns.length > 0 && box('path', 'Path')}
+        {show.path && all.last > 1 && <label className="row small">Up to chapter<input type="range" min={1} max={all.last} value={upTo ?? all.last} aria-valuetext={upTo === null ? 'the whole path' : `chapter ${upTo}`} onChange={e => { const n = Number(e.target.value); setUpTo(n >= all.last ? null : n); }} /><span className="map-upto">{upTo ?? 'all'}</span></label>}
         <span className="grow" />
         {!r.imported && <label className="row small">Width<select value={m.km} onChange={e => change({ at: { lat: 0, lon: 0, ...(m.at || {}), km: Number(e.target.value) } })}>{[...new Set([300, 600, 1200, 2000, 3500, m.km])].sort((a, b) => a - b).map(k => <option key={k} value={k}>{k.toLocaleString('en')} km</option>)}</select></label>}
         {!r.imported && <button className="small" title="The same spot with other hills, coasts and towns" onClick={() => { if (window.confirm('Make this map anew? Hills, coasts and towns change; the towns you kept move to other spots.')) change({ seed: Math.floor(Math.random() * 0x7fffffff), ...(m.at ? { at: m.at } : {}) }); }}>Another map</button>}
@@ -53,9 +58,11 @@ export default function RegionMap({ node, stamp, change, notify, onOpen, onKeep 
               {t.capital ? <rect x={t.x - d} y={t.y - d} width={2 * d} height={2 * d} fill="#fff" stroke="#111" strokeWidth={0.7} /> : <circle cx={t.x} cy={t.y} r={d} fill={t.id ? '#ffd76a' : '#fff'} stroke="#111" strokeWidth={0.7} />}
               {n && <text x={n.x} y={n.y} fontSize={n.size} textAnchor={n.anchor} fontWeight={t.id || t.tier === 'city' ? 700 : 500}>{t.name}</text>}
             </g>) : null; })}
+          {show.path && <g className="region-path" pointerEvents="none">{way.lines.map((p, i) => <path key={i} d={path(p)} stroke="#ffb347" strokeWidth={1.4} strokeDasharray="3.5 2.2" fill="none" />)}{way.towns.map(t => <circle key={t.key} cx={t.x} cy={t.y} r={4.6} fill="none" stroke="#ffb347" strokeWidth={1.3} />)}</g>}
           <g className="scale-bar"><path d={`M8 ${m.h - 9}v3h${(bar / m.km * m.w).toFixed(1)}v-3`} fill="none" stroke="#111" strokeWidth={0.9} /><text x={10} y={m.h - 9} fontSize={5.5}>{bar.toLocaleString('en')} km</text></g>
         </svg>
       </div>
+      {show.path && all.towns.length > 0 && <p className="small path-so-far">{upTo === null ? 'The path here' : `The path up to chapter ${upTo}`}: {way.towns.map(t => `${t.name}${t.when.length ? ` (chapter ${t.when.join(', ')})` : ''}`).join(' → ') || 'nowhere in this region yet'}.</p>}
       <p className="small" role="status">{town ? <><b>{town.name}</b>: {TIER[town.tier] || town.tier}{town.capital ? ', capital' : ''}{state(town) ? ` of ${state(town)}` : ''}, about {town.population.toLocaleString('en')} people{town.race ? `, mostly ${town.race.toLowerCase()}` : ''}{town.port ? ', with a harbour' : ''}.{town.orgs?.length > 0 && ` Here: ${town.orgs.map((/** @type {string} */ o) => r.organizations[o]).join(', ')}.`} {town.id ? <button className="small" onClick={() => onOpen(town.id)}>Open {town.name}</button> : <button className="small" onClick={() => call('world.keepTown', node.id, town.key).then(onKeep).catch(e => notify(e.message, 'error'))}>Keep this town</button>}</> : <span className="muted">Click a town to see more. The white ones are ideas; keep one, and it is yours to name and change.</span>}</p>
       {show.states && m.states?.length > 0 && <ul className="orbits">{m.states.map((/** @type {any} */ s, /** @type {number} */ i) => <li key={s.id}><span className="dot" style={{ background: s.colour || stateColour(s.k ?? i) }} aria-hidden="true" />{s.name}</li>)}</ul>}
       <details onToggle={e => setPrint(e.currentTarget.open)}><summary>Map for the book</summary>{print && <Suspense fallback={<p className="muted">Loading…</p>}><PrintMap id={node.id} key={`${node.id} ${stamp}`} name={node.name} notify={notify} make={() => ({ tall: m.h / m.w, km: m.km, states: m.states || [], ...regionPictures(m, r.biomes, { type: 'image/jpeg', zoom: 6, all: true }) })} /></Suspense>}</details>

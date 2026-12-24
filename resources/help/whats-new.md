@@ -12,6 +12,8 @@
 - **Compare characters** (Cast › Stats › Compare…): two people side by side, or one at two chapters, with the difference in every stat and in the skills.
 - **Chapter by chapter, and “what if”** (Write › Progression ledger › Stat history): go through the book with everyone's numbers before and after each chapter. Try a change, such as five more levels in chapter 3, and see what it does later. It is never saved.
 - **Flashbacks in the right place** (Roadmap › Timeline › As it happens): say that an event happens before, after or together with another one, and see your story in the order in which it happens. The checks no longer complain about the dead in a flashback.
+- **A map for your readers** (Universe › Map for readers…): one web page with only the places they know by a chapter. You see the list before the file is made, and none of your notes go in.
+- **How far have they come?** The map of a region and the offline map show the path of your main character, with a slider for the chapter.
 - **Another version of a part** (Write next › Review): a part of a draft doesn't convince you? Let the local writer write just that part again. Every version stays, and you switch between them until one fits. The whole review now works with the keyboard.
 - **AI disclosure is exact for small amounts** (Publish): in a long novel, a little AI text was rounded down to "No AI text is recorded". Now even a few words count, the page lists the chapters that have some, and there is a note for your readers to copy. Royal Road's rules of December 2026 are in.
 

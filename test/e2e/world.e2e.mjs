@@ -494,3 +494,72 @@ test('a region as a page of the book: preview, PNG and SVG, and in front of chap
     await expect.poll(() => JSON.parse(fs.readFileSync(path.join(dir, '.margin', 'book.json'), 'utf8')).maps).toEqual([]);
   } finally { await app.close(); }
 });
+
+test('the maps up to a chapter: a slider on the region, one in the offline map, and a map for readers without a secret in it (ADR 138)', async () => {
+  const dir = tempNovel(), out = path.join(dir, 'Readers.html'), full = path.join(dir, 'Full.html'), files = fs.readdirSync(path.join(dir, 'Chapters')).filter(f => f.endsWith('.md')).sort();
+  fs.appendFileSync(path.join(dir, 'Chapters', files[1]), '\n\nThe lamps of Aldgate burned. <!-- Doomhold is where she dies -->\n');
+  fs.appendFileSync(path.join(dir, 'Chapters', files[2]), '\n\nThen Port Vey.\n');
+  const { app, page } = await launch({ novel: dir, width: 1400, height: 900 }), errors = /** @type {string[]} */ ([]);
+  const saveAs = (/** @type {string} */ file) => app.evaluate(({ dialog, shell }, f) => { dialog.showSaveDialog = /** @type {any} */ (async (/** @type {any} */ _, /** @type {any} */ o) => { /** @type {any} */ (globalThis).asked = (o || _).defaultPath; return { canceled: false, filePath: f }; }); shell.showItemInFolder = () => {}; }, file);
+  const openMap = async (/** @type {string} */ file) => {
+    const opened = app.waitForEvent('window');
+    await app.evaluate(({ BrowserWindow }, f) => { const w = new BrowserWindow({ show: false, opacity: 0, skipTaskbar: true, focusable: false, width: 1300, height: 850, webPreferences: { backgroundThrottling: false } }); w.setIgnoreMouseEvents(true); w.showInactive(); w.loadFile(f); }, file);
+    const map = await opened; map.on('pageerror', e => errors.push(e.message));
+    await map.waitForFunction(() => 'inkwrightMap' in window);
+    return map;
+  };
+  try {
+    await page.evaluate(async () => {
+      const call = async (/** @type {string} */ name, /** @type {any[]} */ ...a) => { const r = await /** @type {any} */ (window).inkwright.invoke(name, a); if (!r.ok) throw new Error(r.error?.message || name); return r.value; };
+      const { nodes } = await call('world.start', { cosmology: 'single-world', preset: 'classic-high-fantasy', world: 'Saltmere' }), body = nodes.find((/** @type {any} */ n) => n.scale === 'body');
+      await call('world.save', { ...body, edits: [{ path: 'races', value: ['human', 'dwarf'] }], notes: 'SECRET notes' });
+      const land = (await call('world.add', { parent: body.id, scale: 'region', name: 'Hidden Coast' })).node, towns = (await call('world.region', land.id)).map.towns, kept = [];
+      for (const [i, name] of ['Aldgate', 'Port Vey', 'Doomhold'].entries()) { const t = (await call('world.keepTown', land.id, towns[i].key)).node; await call('world.save', { ...t, name, notes: `SECRET of ${name}` }); kept.push(t.id); }
+      await call('path.save', { who: '', stops: [{ id: 'a', place: kept[0], from: 1, to: 2, goal: 'SECRET goal' }, { id: 'b', place: kept[1], from: 3 }, { id: 'c', place: kept[2], from: 7 }] });
+    });
+    await page.locator('.nav').getByRole('button', { name: 'Universe', exact: true }).click();
+    await page.getByRole('button', { name: 'Hidden Coast', exact: true }).click();
+    await page.getByRole('tab', { name: 'Map' }).click();
+    const soFar = page.locator('.path-so-far'), slider = page.getByRole('slider', { name: 'Up to chapter' });
+    await expect(soFar).toHaveText('The path here: Aldgate (chapter 1) → Port Vey (chapter 3) → Doomhold (chapter 7).');
+    await expect(page.locator('.region-path path')).toHaveCount(2);
+    await slider.fill('4');
+    await expect(soFar).toHaveText('The path up to chapter 4: Aldgate (chapter 1) → Port Vey (chapter 3).');
+    await expect(page.locator('.region-path path')).toHaveCount(1);
+    await page.screenshot({ path: 'test-results/region-path.png' });
+    await axe(page, '.region');
+
+    await saveAs(out);
+    await page.getByRole('button', { name: 'Map for readers…' }).click();
+    const box = page.getByRole('dialog', { name: 'Map for readers' });
+    await expect(box.locator('.reader-places li')).toHaveText([/Aldgate visited in chapter 1/, /Port Vey visited in chapter 3/]);
+    await box.getByLabel('Up to chapter').fill('2');
+    await expect(box.locator('.reader-places li')).toHaveText([/Aldgate visited in chapter 1/]);
+    await page.screenshot({ path: 'test-results/reader-map-window.png' });
+    await axe(page, '.reader-map');
+    await box.getByRole('button', { name: 'Make the map…' }).click();
+    await expect(page.getByText(/Look through it once before you share it/)).toBeVisible({ timeout: 60000 });
+    expect(await app.evaluate(() => /** @type {any} */ (globalThis).asked)).toMatch(/map up to chapter 2\.html$/);
+    const html = fs.readFileSync(out, 'utf8'), data = JSON.parse(/** @type {any} */ (html.match(/id="data">(.*)<\/script>/))[1]);
+    const told = html.replaceAll('Tales of Saltmere', '');   // the title of the novel; the planet has the same name, and that one readers don't know yet
+    expect([...told.matchAll(/SECRET|doomhold|port.vey|hidden.coast|saltmere/gi)].map(m => told.slice(Math.max(0, m.index - 60), m.index + 40))).toEqual([]);
+    expect(data.places.map((/** @type {any} */ p) => p.name).filter((/** @type {string} */ n) => !/^(Universe|Plane or realm|Star system|Planet or moon|Region)$/.test(n))).toEqual(['Aldgate']);
+    const readers = await openMap(out);
+    await expect(readers.locator('#left')).toContainText('The places known by chapter 2.');
+    await expect(readers.getByLabel('Show')).toHaveCount(0);
+    await readers.getByLabel('Find a place').fill('Aldgate'); await readers.locator('#found button').first().click();
+    await readers.waitForTimeout(1500);
+    await readers.screenshot({ path: 'test-results/reader-map.png' });
+    await expect(readers.locator('#right')).toContainText('Chapters 1 to 2');
+
+    await saveAs(full);
+    await page.getByRole('button', { name: 'Offline map…' }).click();
+    await expect(page.getByText(/Full\.html is saved/)).toBeVisible({ timeout: 60000 });
+    const all = await openMap(full), upTo = all.getByRole('slider', { name: /Path up to chapter/ });
+    await expect(upTo).toHaveAttribute('max', '7');
+    await upTo.fill('3');
+    await expect(upTo).toHaveAttribute('aria-valuetext', 'chapter 3');
+    await axe(all, 'body');
+    expect(errors).toEqual([]);
+  } finally { await app.close(); }
+});

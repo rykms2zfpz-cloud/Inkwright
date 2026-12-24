@@ -58,10 +58,36 @@ export function layout(nodes, seen) {
   });
 }
 
+/** In words, when the story is somewhere. @param {number} [from] @param {number} [to] */
+export const whenOf = (from, to) => (from ? (to && to > from ? `Chapters ${from} to ${to}` : `Chapter ${from}`) : 'On the path');
+
 /** What the panel says about a place. @param {any} n @param {any} o `{ type, laws, lives, stops }` */
 export function facts(n, { type, laws, lives, stops }) {
-  const chapters = stops.map((/** @type {any} */ s) => ({ when: s.from ? (s.to > s.from ? `Chapters ${s.from} to ${s.to}` : `Chapter ${s.from}`) : 'On the path', goal: s.goal || '' }));
+  const chapters = stops.map((/** @type {any} */ s) => ({ when: whenOf(s.from, s.to), goal: s.goal || '' }));
   return { name: n.name, what: [scaleName(n.scale), type || n.kind].filter(Boolean).join(' · '), canon: n.canon, notes: n.notes, laws, lives, chapters, ideas: (n.hooks || []).map((/** @type {any} */ h) => ({ title: h.title, text: h.text })) };
+}
+
+/**
+ * The map for readers (ADR 138): the places they know, and what is around them without its name. Only what is written down here
+ * goes along: no notes, ideas, laws, peoples, roads or ways, and nothing a later version of the map may add.
+ * @param {{ places: any[] }} data everything, from `gather` @param {Set<string>} keep ids @param {{ place: string, from?: number, to?: number }[]} path @param {number} upTo
+ */
+export function forReaders({ places }, keep, path, upTo) {
+  const on = new Set();
+  places.forEach((p, i) => { if (keep.has(p.id)) for (let k = i; k >= 0; k = places[k].up) on.add(k); });
+  if (!on.size) throw new Error('Readers know no place of your universe yet, so there is nothing to show.');
+  const old = [...on].sort((a, b) => a - b), at = new Map(old.map((i, k) => [i, k])), stops = path.filter(s => s.from && s.from <= upTo && keep.has(s.place));
+  const spot = (/** @type {string} */ id) => at.get(places.findIndex(p => p.id === id));
+  return {
+    places: old.map(i => {
+      const p = places[i], kids = old.filter(k => places[k].up === i).map(k => Math.hypot(places[k].x, places[k].y));
+      return { up: at.get(p.up) ?? -1, x: p.x, y: p.y, r: p.r, km: p.km, tall: p.tall, round: p.round, sure: p.sure, scale: p.scale, colour: p.colour, name: keep.has(p.id) ? p.name : scaleName(p.scale), what: scaleName(p.scale),
+        canon: false, notes: '', laws: [], lives: [], ideas: [], ways: [], names: [], chapters: stops.filter(s => s.place === p.id).map(s => ({ when: whenOf(s.from, Math.min(s.to || 0, upTo)), goal: '' })),
+        ...(p.pics?.land ? { pics: { land: p.pics.land } } : {}), ...(p.lines ? { lines: p.lines.filter((/** @type {any} */ l) => l.kind === 'river').map((/** @type {any} */ l) => ({ kind: l.kind, w: l.w, at: l.at })) } : {}),
+        ...(p.orbits ? { sun: p.sun, warm: p.warm, orbits: p.orbits.filter((/** @type {any} */ o) => !o.belt && kids.some(d => Math.abs(d - o.r) < 1e-3)).map((/** @type {any} */ o) => ({ r: o.r, turn: o.turn, belt: false })) } : {}) };
+    }),
+    stops: stops.map(s => spot(s.place)), when: stops.map(s => s.from),
+  };
 }
 
 const esc = (/** @type {string} */ t) => t.replace(/[&<>"]/g, c => /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] || c);

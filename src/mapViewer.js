@@ -4,9 +4,10 @@
 (() => {
   /** @type {(id: string) => any} */
   const $ = id => document.getElementById(id);
-  const { title, places: P, stops, AU } = JSON.parse($('data').textContent), LY = 9.4607e12;
+  const { title, places: P, stops, when = [], readers, AU } = JSON.parse($('data').textContent), LY = 9.4607e12;
   P.forEach((p, i) => { p.i = i; p.kids = []; if (p.up >= 0) P[p.up].kids.push(p); });
-  const onPath = new Set(stops), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let way = stops, onPath = new Set(stops);   // the path so far
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const canvas = $('map'), g = canvas.getContext('2d'), show = { layer: 'land', lines: true, path: true, names: true };
   let W = 0, H = 0, sel = -1, cam = { f: 0, x: 0, y: 0, s: 1 }, flight = 0, due = false;
   /** @type {any[]} */
@@ -125,7 +126,7 @@
   }
   function road() {
     g.strokeStyle = '#ffb347'; g.lineWidth = 2.5; g.setLineDash([9, 6]);
-    const at = stops.map(where), seen = c => Math.abs(c.x - W / 2) < W * 3 && Math.abs(c.y - H / 2) < H * 3;
+    const at = way.map(where), seen = c => Math.abs(c.x - W / 2) < W * 3 && Math.abs(c.y - H / 2) < H * 3;
     for (let i = 1; i < at.length; i++) {
       let a = at[i - 1], b = at[i];
       if (!seen(a) && !seen(b)) continue;
@@ -189,12 +190,18 @@
   search.setAttribute('aria-label', 'Find a place');
   for (const [v, t] of [['land', 'Landscapes'], ['states', 'States'], ['magic', 'Magic']]) choose.append(el('option', t, { value: v }));
   choose.onchange = () => { show.layer = choose.value; later(); };
-  label.append(choose); row.append(label);
+  label.append(choose); if (!readers) row.append(label);   // readers get the landscapes only
   for (const [k, t] of [['path', 'Path'], ['lines', 'Ways and rivers'], ['names', 'Names']]) { const l = el('label'), b = el('input', null, { type: 'checkbox', checked: true, onchange: () => { show[k] = b.checked; later(); } }); l.append(b, ` ${t}`); row.append(l); }
+  const most = Math.max(0, ...when);
+  if (most > 1) {   // the last step is the whole path, also the stops without a chapter
+    const l = el('label', 'Path up to chapter ', { className: 'row' }), b = el('input', null, { id: 'upto', type: 'range', min: 1, max: most, value: most }), t = el('span', 'all');
+    b.oninput = () => { const n = Number(b.value), all = n >= most; way = all ? stops : stops.filter((_, k) => when[k] && when[k] <= n); onPath = new Set(way); t.textContent = all ? 'all' : n; b.setAttribute('aria-valuetext', all ? 'the whole path' : `chapter ${n}`); later(); };
+    l.append(b, t); row.append(l);
+  }
   const more = el('details', null, { open: innerHeight > 600 }); more.append(el('summary', 'Places'), el('ul', null, { id: 'found' }), el('p', null, { id: 'count', className: 'dim' }));
   const zoomers = el('div', null, { className: 'row' });
   zoomers.append(el('button', 'Closer', { onclick: () => zoom(1.8, W / 2, H / 2) }), el('button', 'Further', { onclick: () => zoom(1 / 1.8, W / 2, H / 2) }), el('button', 'Whole map', { onclick: () => fly(0) }));
-  left.append(el('h1', title), el('ul', null, { id: 'trail' }), row, zoomers, search, more, el('p', 'Drag to move, scroll to zoom, click for details. Keys: arrows, + and −. This file holds all your notes: think before you share it.', { className: 'dim' }));
+  left.append(el('h1', title), el('ul', null, { id: 'trail' }), row, zoomers, search, more, el('p', `Drag to move, scroll to zoom, click for details. Keys: arrows, + and −. ${readers ? `The places known by chapter ${readers}.` : 'This file holds all your notes: think before you share it.'}`, { className: 'dim' }));
   document.body.append(left, el('aside', null, { id: 'right', hidden: true }), el('div', null, { id: 'bar' }));
   $('right').setAttribute('aria-label', 'About this place'); left.setAttribute('aria-label', 'Places and layers'); $('right').setAttribute('aria-live', 'polite');
   search.oninput = find; find();
