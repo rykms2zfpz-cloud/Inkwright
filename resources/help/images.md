@@ -79,7 +79,8 @@ ComfyUI is emptied afterwards, so writing and painting never fight over memory.
 - You can also start from a portrait, or use a painted thing again: pick it under **Or from a picture** and press **Make it 3D**.
 - **Look at it** shows the model right there: drag to turn it, scroll to zoom. **Show in folder** opens `Art/3D/`, where it is saved as a `.glb` with a note (picture, seed, license).
 - The file opens in Blender and other 3D programs, and is a start for 3D printing. To use it in Studio, add it under **Cast › 3D models…** and choose "Made from a picture by an AI model" as its source. As **a whole body for a race** with **No bones** it works as it is: Studio stands it on the floor, as tall as the character. A single body part (a horn, a tail) needs work in Blender first: the right size, and its zero point where it touches the body. Otherwise it is far too big. A model has no skeleton, so it can't move by itself.
-- If the model is wrong, the picture was: unusual things like six legs often come out as usual ones. Say it in other words and try again.
+- **Less detail** takes half the time and is better for fur and other bushy things. If a model is too much for your graphics card, Inkwright tries again with less detail by itself.
+- If the model is wrong, the picture was: unusual things like six legs often come out as usual ones, and a pair of horns often comes with the whole animal (ask for a single horn). Say it in other words and try again.
 - The rules for pictures hold here too: adults only, dressed, never a real person. Only pictures Inkwright painted can become models.
 - The first time, press **Download**: TRELLIS.2 is free (MIT license) and needs about 9 GB. ComfyUI must be version 0.34 or newer.
 - For your characters, **Cast › 3D file…** is better: that file has a skeleton and matches the sheet.

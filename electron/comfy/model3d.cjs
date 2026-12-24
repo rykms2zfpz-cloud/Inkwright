@@ -19,6 +19,9 @@ const FILES = {
 /** Someone, not something: then the prompt says that they are grown up and dressed. */
 const SOMEONE = /\b(m[ae]n|wom[ae]n|persons?|people|humans?|figures?|figurines?|statues?|dolls?|knights?|warriors?|soldiers?|guards?|heroe?s?|heroines?|kings?|queens?|princes?|princess(es)?|lords?|lad(y|ies)|mages?|wizards?|witch(es)?|sorcer\w*|priest\w*|monks?|assassins?|archers?|el(f|ves)|dwar(f|ves)|orcs?|goblins?|god(dess)?(es)?|angels?|demons?|devils?|fair(y|ies)|mermaids?|vampires?|succub\w*|incub\w*|nymphs?|dryads?|harp(y|ies)|centaurs?|lamias?|catgirls?|androids?)\b/i;
 
+/** What belongs to someone is a thing: "angel wings", "a knight's helmet". */
+const BELONGING = /\b[\p{L}-]+(['’]s|s['’])?\s+(wings?|horns?|tails?|ears?|antlers|claws?|masks?|helmets?|helms?|crowns?|armou?r|shields?|swords?|spears?|staffs?|staves|axes?|axe|bows?|boots?|gloves|gauntlets?|cloaks?|rings?|amulets?|lamps?|thrones?|chairs?|banners?)\b/giu;
+
 const template = () => art.templates().find(t => t.id === TEMPLATE);
 const catalog = () => art.catalog().find(m => m.id === ID);
 
@@ -43,7 +46,7 @@ function objectPrompt(novel, what, { style = 'painterly', promptStyle = 'natural
   if (!text) return { ok: false, message: 'Say what it should be, for example “a curved ram horn, dark brown, with deep ridges”.' };
   const why = art.refusal(text);
   if (why) return { ok: false, message: why };
-  const dressed = SOMEONE.test(text) ? 'An adult, fully dressed, standing upright with the arms a little away from the body' : '';
+  const dressed = SOMEONE.test(text.replace(BELONGING, 'thing')) ? 'An adult, fully dressed, standing upright with the arms a little away from the body' : text !== text.replace(BELONGING, '') ? 'only this, lying on its own, no head, no body, no person, no animal' : '';
   const look = { painterly: 'detailed fantasy game asset', anime: 'clean anime game asset', realistic: 'detailed realistic product picture' }[style] || 'detailed game asset';
   const parts = [look, text, dressed, 'the whole thing in the picture and nothing else', 'seen from the front and slightly from the side', 'even soft light, no strong shadows', 'plain light grey background'].filter(Boolean);
   return { ok: true, positive: promptStyle === 'tags' ? parts.join(', ') : `${parts.map(p => p[0].toUpperCase() + p.slice(1)).join('. ')}.`, negative: `${art.NEGATIVE}, busy background, several objects, cropped, hands holding it` };
@@ -68,15 +71,23 @@ function source(novel, file) {
   return side;
 }
 
-/** Makes the model. @param {any} novel @param {string} file @param {any} deps as for clips @returns {Promise<{ file: string, sidecar: any }>} */
+/** Makes the model. `light`: without the finest stage, quicker and better for fur. @param {any} novel @param {string} file @param {any} deps as for clips, and light @returns {Promise<{ file: string, sidecar: any }>} */
 async function make(novel, file, deps) {
   const client = require('./client.cjs'), side = source(novel, file), can = find(deps.models || await client.models(deps.base)), t = template();
   if (can.ok === false) throw appError('MODEL_NO_MODEL', can.old ? 'Your ComfyUI is too old for 3D models. Update it (version 0.34 or newer).' : `ComfyUI can't make 3D models yet. Missing: ${can.missing.join(', ')}. The Images page can download it.`);
+  let light = !!deps.light;
   const bytes = fs.readFileSync(novel.abs(file)), seed = (deps.seed || (() => crypto.randomInt(1, 2 ** 31)))();
   const r = await deps.queue.run('comfy', async () => {
     deps.onStage?.('Sending the picture to ComfyUI');
     const image = await client.upload(deps.base, bytes, `model ${crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 12)}.png`);
-    return client.run(deps.base, art.fill(/** @type {any} */ (t).workflow, { ...can.files, image, seed }), { signal: deps.signal, onProgress: deps.onProgress, onStage: deps.onStage, timeoutMs: 30 * 60000, lostMs: deps.lostMs || 240000 });
+    const build = (/** @type {any} */ wf) => client.run(deps.base, art.fill(wf, { ...can.files, image, seed }), { signal: deps.signal, onProgress: deps.onProgress, onStage: deps.onStage, timeoutMs: 30 * 60000, lostMs: deps.lostMs || 240000 });
+    try { return await build(light ? lighter(t) : t.workflow); } catch (e) {
+      if (light || !/out of memory/i.test(/** @type {Error} */ (e).message)) throw e;   // bushy or lacy things: too much for a 12 GB card
+      light = true;
+      deps.onStage?.('Too much detail for this graphics card: trying again with less');
+      await client.free(deps.base);
+      return build(lighter(t));
+    }
   });
   const got = r.images.find((/** @type {any} */ x) => /\.glb$/i.test(x.filename));
   if (!got || got.bytes.subarray(0, 4).toString('latin1') !== 'glTF') throw appError('COMFY_FAILED', 'ComfyUI finished without a 3D model.');
@@ -84,11 +95,14 @@ async function make(novel, file, deps) {
   let out = `${DIR}/${name}.glb`;
   for (let i = 2; novel.exists(out); i++) out = `${DIR}/${name} (${i}).glb`;
   novel.writeRaw(out, got.bytes);
-  const m = catalog(), sidecar = { version: 1, kind: 'model', title: side.title || side.character, character: side.character, from: file, seed, triangles: triangles(got.bytes), models: can.files, license: m.license, licenseUrl: m.url, template: TEMPLATE,
+  const m = catalog(), sidecar = { version: 1, kind: 'model', title: side.title || side.character, character: side.character, from: file, seed, triangles: triangles(got.bytes), lessDetail: light || undefined, models: can.files, license: m.license, licenseUrl: m.url, template: TEMPLATE,
     sha256: crypto.createHash('sha256').update(got.bytes).digest('hex'), provenance: 'ai-generated', created: (deps.now ? deps.now() : new Date()).toISOString() };
   novel.writeRaw(out.replace(/\.glb$/, '.model.json'), JSON.stringify(sidecar, null, 2) + '\n');
   return { file: out, sidecar };
 }
+
+/** The workflow without its finest stage; the template says which inputs then come from the stage before. @param {any} t */
+const lighter = t => Object.fromEntries(Object.entries(t.workflow).map(([id, n]) => [id, t.light[id] ? { .../** @type {any} */ (n), inputs: { .../** @type {any} */ (n).inputs, ...t.light[id] } } : n]));
 
 /** How many triangles a .glb has. @param {Buffer} b */
 function triangles(b) {

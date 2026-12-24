@@ -3,6 +3,7 @@
   "title": "3D model from a picture (TRELLIS.2)",
   "kind": "model",
   "nodes": ["LoadImage", "LoadBackgroundRemovalModel", "RemoveBackground", "ImageCropToMask", "CLIPVisionLoader", "Trellis2Conditioning", "UNETLoader", "VAELoader", "EmptyTrellis2LatentStructure", "CFGOverride", "RescaleCFG", "ModelSamplingSD3", "KSampler", "VaeDecodeStructureTrellis2", "Trellis2ShapeStage", "Trellis2UpsampleStage", "VaeDecodeShapeTrellis", "Trellis2TextureStage", "VaeDecodeTextureTrellis", "RemeshMesh", "DecimateMesh", "MeshSmoothNormals", "UnwrapMesh", "BakeTextureFromVoxel", "BakeNormalMapFromMesh", "ApplyTextureToMesh", "MeshToFile3D", "SaveGLB"],
+  "light": { "22": { "samples": ["19", 0] }, "23": { "positive": ["16", 0], "negative": ["16", 1], "shape_latent": ["19", 0] } },
   "workflow": {
     "1": {"class_type": "LoadImage", "inputs": {"image": "{{image}}"}},
     "2": {"class_type": "LoadBackgroundRemovalModel", "inputs": {"bg_removal_name": "{{background}}"}},

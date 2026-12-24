@@ -1557,13 +1557,13 @@ const api = {
     const can = (await c.probe(base)).running ? m.find(await c.models(base)) : null;   // not running: checked when it is
     return { id: m.ID, can, sizeGB: Math.round(m.catalog().files.reduce((/** @type {number} */ s, /** @type {any} */ f) => s + f.size, 0) / 1e8) / 10, models: m.list(n) };
   },
-  'images.model3d': (/** @type {{ what?: string, file?: string }} */ o) => jobs.start('image', async job => {
+  'images.model3d': (/** @type {{ what?: string, file?: string, light?: boolean }} */ o) => jobs.start('image', async job => {
     const n = need(), m = require('./comfy/model3d.cjs'), base = await comfyBase(x => job.setStage(x)), deps = gpuDeps(job, base), can = m.find(await require('./comfy/client.cjs').models(base));
     if (!can.ok) throw new Error('This needs TRELLIS.2 in ComfyUI. The section “3D models” on the Images page says what is missing.');   // before anything is painted
     let file = String(o?.file || '');
     if (!file) { job.setStage('Painting it'); file = (await m.paint(n, String(o?.what || ''), imageOpts(n), deps)).file; }
     job.setStage('Building the 3D model (about a minute)');
-    job.result = await m.make(n, file, deps);
+    job.result = await m.make(n, file, { ...deps, light: !!o?.light });
     job.setStage(`Saved ${job.result.file}`);
   }).snapshot(),
   'images.modelBytes': (/** @type {string} */ file) => fs.readFileSync(require('./comfy/model3d.cjs').place(need(), file)),

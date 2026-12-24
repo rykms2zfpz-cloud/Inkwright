@@ -10,12 +10,12 @@ const label = (/** @type {any} */ it) => `${it.title || it.character} · ${it.ki
  * @param {{ items: any[], job: any, bgJob: any, notify: (m: string, kind?: string) => void, canStart: boolean }} props
  */
 export default function Models3d({ items, job, bgJob, notify, canStart }) {
-  const [st, setSt] = useState(/** @type {any} */ (null)), [what, setWhat] = useState(''), [file, setFile] = useState(''), [open, setOpen] = useState('');
+  const [st, setSt] = useState(/** @type {any} */ (null)), [what, setWhat] = useState(''), [file, setFile] = useState(''), [open, setOpen] = useState(''), [light, setLight] = useState(false);
   const load = useCallback(() => { call('images.models3d').then(setSt).catch(e => notify(e.message, 'error')); }, [notify]);
   useEffect(() => { load(); }, [load, items]);
   useEffect(() => { if (bgJob?.kind === 'download' && bgJob.status !== 'running') load(); }, [bgJob?.kind, bgJob?.status, load]);
   const busy = job?.status === 'running', sources = items.filter(it => ['object', 'portrait'].includes(it.kind)), pick = file || sources[0]?.file || '';
-  const go = (/** @type {any} */ o) => call('images.model3d', o).then(() => { setWhat(''); notify('Making the 3D model starts. It takes about two minutes.', 'info'); }).catch(e => notify(e.message, 'error'));
+  const go = (/** @type {any} */ o) => call('images.model3d', { ...o, light }).then(() => { setWhat(''); notify('Making the 3D model starts. It takes about two minutes.', 'info'); }).catch(e => notify(e.message, 'error'));
   const install = () => {
     if (!window.confirm(`Download TRELLIS.2 (${st.sizeGB} GB) into ComfyUI's models folder?\n\nLicense: MIT. Each file is checked (SHA-256) before it is used.`)) return;
     call('images.install', st.id).catch(e => notify(e.message, 'error'));
@@ -34,6 +34,7 @@ export default function Models3d({ items, job, bgJob, notify, canStart }) {
         <label>Or from a picture<select value={pick} onChange={e => setFile(e.target.value)}>{sources.map(it => <option key={it.file} value={it.file}>{label(it)}</option>)}</select></label>
         <button disabled={busy || !canStart || st?.can?.ok === false} onClick={() => go({ file: pick })}>Make it 3D</button>
       </div>}
+      <label className="check"><input type="checkbox" checked={light} onChange={e => setLight(e.target.checked)} /> Less detail (quicker, and better for fur)</label>
       {st?.models.length > 0 && <ul className="model-list" aria-label="Your 3D models">{st.models.map((/** @type {any} */ m) => <li key={m.file}>
         <div className="row wrap"><b className="grow">{m.title}</b><span className="muted small">{m.triangles ? `${m.triangles.toLocaleString('en')} triangles · ` : ''}{m.mb.toFixed(1)} MB</span>
           <button className="small" aria-expanded={open === m.file} onClick={() => setOpen(open === m.file ? '' : m.file)}>{open === m.file ? 'Close' : 'Look at it'}</button>

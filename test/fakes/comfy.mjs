@@ -30,7 +30,7 @@ function frame(text) {
 }
 
 /**
- * @param {{ argv?: string[], models?: Record<string, string[]>, fail?: boolean, hang?: boolean | ((workflow: any) => boolean), steps?: number, vramFree?: number, video?: boolean, nodes?: string[] }} [o]
+ * @param {{ argv?: string[], models?: Record<string, string[]>, fail?: boolean | ((workflow: any) => boolean), hang?: boolean | ((workflow: any) => boolean), steps?: number, vramFree?: number, video?: boolean, nodes?: string[] }} [o]
  */
 export async function fakeComfy({ argv = ['main.py'], models = {}, fail = false, hang = false, steps = 3, vramFree = 11e9, video = false, nodes = [] } = {}) {
   const calls = { prompts: [], interrupts: 0, frees: [], uploads: [], log: [] };
@@ -73,7 +73,7 @@ export async function fakeComfy({ argv = ['main.py'], models = {}, fail = false,
         send(p.client_id, { type: 'execution_start', data: { prompt_id: id } });
         for (let i = 1; i <= steps; i++) send(p.client_id, { type: 'progress', data: { value: i, max: steps, prompt_id: id, node: '3' } });
         if (typeof hang === 'function' ? hang(p.prompt) : hang) return;   // a ComfyUI that froze: no result, ever
-        if (fail) { send(p.client_id, { type: 'execution_error', data: { prompt_id: id, exception_message: 'CUDA out of memory' } }); history[id] = { status: { status_str: 'error', completed: false }, outputs: {} }; return; }
+        if (typeof fail === 'function' ? fail(p.prompt) : fail) { send(p.client_id, { type: 'execution_error', data: { prompt_id: id, exception_message: 'CUDA out of memory' } }); history[id] = { status: { status_str: 'error', completed: false }, outputs: {} }; return; }
         if (Object.values(p.prompt).some(x => x.class_type === 'SaveGLB')) history[id] = { status: { status_str: 'success', completed: true }, outputs: { 9: { '3d': [{ filename: `model_${n}.glb`, subfolder: '', type: 'output' }] } } };
         else {
         const isVideo = Object.values(p.prompt).some(x => x.class_type === 'SaveVideo');
