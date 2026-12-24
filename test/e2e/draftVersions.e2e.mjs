@@ -20,10 +20,16 @@ test('another version of a part: the first one stays, the keyboard switches and 
   try {
     await page.locator('.files .file', { hasText: 'Arrival' }).first().click();
     await page.getByRole('button', { name: 'Write next' }).click();
+    // a key pressed in the very moment the review appears counts too: on a slow PC the review showed before it listened
+    await page.evaluate(() => new MutationObserver((_m, o) => {
+      if (!document.querySelector('.draft-beat.here')) return;
+      o.disconnect(); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true, cancelable: true }));
+    }).observe(document.body, { childList: true, subtree: true }));
     await page.locator('[data-tour="local-draft"]').getByRole('button', { name: 'Review' }).click();
     const dlg = page.getByRole('dialog', { name: /Review draft Lamp Room/ });
     const [one, two] = [dlg.locator('.draft-beat').nth(0), dlg.locator('.draft-beat').nth(1)];
-    await expect(one).toHaveClass(/here/);
+    await expect(two).toHaveClass(/here/);
+    await page.keyboard.press('k'); await expect(one).toHaveClass(/here/);
 
     await page.keyboard.press('a');                                   // accepts and goes to the next part
     await expect(one).toHaveClass(/accepted/); await expect(two).toHaveClass(/here/);

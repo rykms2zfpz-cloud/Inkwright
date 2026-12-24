@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { call, fmt } from '../api.js';
 import WriterExamples from './WriterExamples.jsx';
 
@@ -44,7 +44,8 @@ export default function DraftReview({ id, ctx, onClose }) {
       arrowleft: () => pick(here, here.pick - 1), arrowright: () => pick(here, here.pick + 1) }[e.key.toLowerCase()];
     if (act) { e.preventDefault(); act(); }
   };
-  useEffect(() => { window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey); });   // every render: the keys work on what is shown now
+  // every render: the keys work on what is shown now, from the moment it shows (an ordinary effect comes a little later, and loses a quick key)
+  useLayoutEffect(() => { window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey); });
 
   if (!d) return null;
   const all = decision => call('draft.decideAll', id, decision).then(setD).catch(e => ctx.notify(e.message, 'error'));
