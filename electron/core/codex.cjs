@@ -3,66 +3,10 @@
 // `select` decides what goes into a prompt and says why (the Context Inspector shows it). Stored in
 // .margin/inkwright/codex.json; seeded from the roadmap and the plan, and the author's edits always win.
 const { estTokens, head } = require('../ai/promptBuilder.cjs');
+const { automaton, scan } = require('./names.cjs');
 
 const STORE = 'inkwright/codex.json';
 const ACTIVATION = new Set(['always', 'mention', 'manual']);
-const isWord = (/** @type {string | undefined} */ ch) => !!ch && /[\p{L}\p{N}_]/u.test(ch);
-
-/**
- * Builds an Aho–Corasick automaton over lower-cased terms. @param {[string, string][]} terms [term, entry id]
- * @returns {{ next: Map<string, number>[], fail: number[], out: { term: string, id: string }[][] }}
- */
-function automaton(terms) {
-  /** @type {Map<string, number>[]} */
-  const next = [new Map()];
-  /** @type {{ term: string, id: string }[][]} */
-  const out = [[]];
-  for (const [term, id] of terms) {
-    const t = term.toLowerCase();
-    if (!t.trim()) continue;
-    let s = 0;
-    for (const ch of t) {
-      if (!next[s].has(ch)) { next.push(new Map()); out.push([]); next[s].set(ch, next.length - 1); }
-      s = /** @type {number} */ (next[s].get(ch));
-    }
-    out[s].push({ term, id });
-  }
-  const fail = new Array(next.length).fill(0);
-  const queue = [...next[0].values()];
-  while (queue.length) {
-    const s = /** @type {number} */ (queue.shift());
-    for (const [ch, t] of next[s]) {
-      queue.push(t);
-      let f = fail[s];
-      while (f && !next[f].has(ch)) f = fail[f];
-      fail[t] = next[f].has(ch) && next[f].get(ch) !== t ? /** @type {number} */ (next[f].get(ch)) : 0;
-      out[t] = [...out[t], ...out[fail[t]]];
-    }
-  }
-  return { next, fail, out };
-}
-
-/** Hits per entry id: count and the terms seen. Whole words only. @param {ReturnType<typeof automaton>} ac @param {string} text */
-function scan(ac, text) {
-  /** @type {Map<string, { count: number, terms: Set<string> }>} */
-  const hits = new Map();
-  const chars = [...String(text)];
-  const low = chars.map(c => c.toLowerCase());
-  let s = 0;
-  for (let i = 0; i < low.length; i++) {
-    const ch = low[i];
-    while (s && !ac.next[s].has(ch)) s = ac.fail[s];
-    s = ac.next[s].get(ch) ?? 0;
-    for (const o of ac.out[s]) {
-      const len = [...o.term].length;
-      if (isWord(chars[i - len]) || isWord(chars[i + 1])) continue;
-      const h = hits.get(o.id) || { count: 0, terms: new Set() };
-      h.count++; h.terms.add(o.term);
-      hits.set(o.id, h);
-    }
-  }
-  return hits;
-}
 
 /** The entry's text for a chapter: the base text plus the latest progression that has started. @param {any} e @param {number} chapter */
 function textFor(e, chapter) {

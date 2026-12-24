@@ -10,6 +10,9 @@ const K = require('./knowledge.cjs');
 const roadmap = require('./roadmap.cjs');
 const llm = require('../ai/llm.cjs');
 const accepted = require('./accepted.cjs');
+const recall = require('./recall.cjs');
+const settings = require('./settings.cjs');
+const { estTokens } = require('../ai/fitWindow.cjs');
 
 const TEMPLATES = path.join(__dirname, '..', '..', 'resources', 'templates');
 const DOCS = { 'Story Bible': 'Story Bible — Template.md', 'Style Guide': 'Style Guide — Template.md', 'Series Planning': 'Series Planning — Template.md' };
@@ -237,6 +240,19 @@ function apply(s, r, sentMessage) {
   else if (s.changed.length) s.reviewed = false;
 }
 
+const ANSWER = 3000, RETELL = 8;
+/** The last messages of the conversation that fit into `max` tokens, starting with one of the author's. @param {any[]} turns @param {number} max */
+function recentTurns(turns, max) {
+  const out = [];
+  let used = 0;
+  for (let i = turns.length - 2; i >= 0; i -= 2) {
+    used += estTokens(turns[i].content) + estTokens(turns[i + 1]?.content);
+    if (used > max) break;
+    out.unshift(turns[i], turns[i + 1]);
+  }
+  return out;
+}
+
 /** `skip`: fields the caller saves word for word itself (a merged brainstorm entry). */
 async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, onProgress?: (p: any) => void, skip?: string[] }} */ { signal, onProgress, skip = [] } = {}) {
   const s = novel.load('setup.json', null);
@@ -250,10 +266,16 @@ async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: 
   novel.store('setup.json', s);
   const sys = system(s, require('./blueprint.cjs').section(novel, backend === 'claude' ? 'claude' : 'local'));
   const ask = async (session) => {
-    if (backend === 'claude') return llm.complete({ guard: { purpose: 'plan.turn' }, system: sys, prompt: msg, schema, kind: 'plan', session, signal, cwd: novel.dir });
-    const history = (s.turns || []).slice(-12);
-    const seed = history.length ? [] : [{ role: 'user', content: '[START] Continuing a plan.\n' + digest(s) }, { role: 'assistant', content: '{"react":"Picking up the plan."}' }];
-    return llm.complete({ guard: { purpose: 'plan.turn' }, system: sys, prompt: msg, history: [...seed, ...history], schema: strict(s, action), kind: 'plan', signal, temperature: 0.8, maxTokens: 3000 });
+    // Claude remembers the conversation, but a long one is compressed: the plan as it stands now is told again now and then
+    const again = !fresh && s.history.length > 0 && s.history.length % RETELL === 0 ? `THE PLAN AS IT STANDS NOW (only this is decided; it wins over anything said earlier):\n${digest(s)}\n\n` : '';
+    if (backend === 'claude') return llm.complete({ guard: { purpose: 'plan.turn' }, system: sys, prompt: again + msg, schema, kind: 'plan', session, signal, cwd: novel.dir });
+    // A model on this PC only knows what is in the prompt: the whole plan every time, or what matters for this question when it is too long (ADR 130).
+    // Of the conversation only the last steps are needed: whatever was decided stands in the plan.
+    const history = recentTurns(s.turns || [], 1500);
+    const topic = catalog.topic(s.card?.topic || s.topic);
+    const free = (Number(settings.get().numCtx) || 16384) - ANSWER - estTokens(sys) - estTokens(msg) - history.reduce((n, h) => n + estTokens(h.content), 0) - 200;
+    const plan = recall.fit(digest(s), { room: Math.max(2000, Math.floor(free * 3.5)), focus: `${s.card?.question || ''}\n${s.card?.problem || ''}\n${msg}`, kinds: [...(topic?.keys || []), ...(topic?.lists || [])] }).text;
+    return llm.complete({ guard: { purpose: 'plan.turn' }, system: sys, prompt: `THE PLAN SO FAR (the only facts of this story; never contradict them, never ask about them again):\n${plan}\n\nNOW:\n${msg}`, history, schema: strict(s, action), kind: 'plan', signal, temperature: 0.8, maxTokens: ANSWER, think: false });
   };
   let res;
   try {
