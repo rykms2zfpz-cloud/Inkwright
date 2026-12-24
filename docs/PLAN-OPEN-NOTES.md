@@ -18,7 +18,7 @@ an open task. `[ASK]` = stop until the author answers. File and line hints are f
 
 1. One step = one branch = one PR, under about 400 changed lines. Split a step if it grows.
 2. Read the named ADR and code before editing. If the item is already done, tick it, say so, and move on.
-3. Bugs start with a failing test. New features need an ADR (next free number: **137**; 051–053 are reserved),
+3. Bugs start with a failing test. New features need an ADR (next free number: **138**; 051–053 are reserved),
    a help page, a tour step and a What's new entry (HANDOFF Part 16.4).
 4. `npm run check` green before every push; full `npm run e2e` if UI or tours changed. Merge only with all three CI checks green.
 5. **Never** touch `C:\Users\timlu\Documents\Novels` or the "TBD" novel. Use temp profiles and copies of the sample novel.
@@ -249,7 +249,7 @@ each idea was checked against the code first. Order: value for a serial author a
 - [x] S4. Style checks leave the novel's own names and skills alone; everything set to "never flag again" is listed and can be taken back (ADR 134).
 - [x] S5. Skill tree: the card on a skill says whether it is too early and what it opens; compare two characters, or one at two chapters (ADR 135).
 - [x] S6. Go through the book chapter by chapter with the numbers before and after each one, and try a "what if" that is never saved (ADR 136).
-- [ ] S7. Two orders: the order of telling and the order in which it happens, for flashbacks and side stories.
+- [x] S7. Two orders: the order of telling and the order in which it happens, for flashbacks and side stories (ADR 137).
 - [ ] S8. A chapter slider on the region map (path, places so far), and an offline map "up to chapter N" for readers. Builds on ADR 084 and 086.
 - [ ] S9. Read aloud with the current sentence marked. First with the voices Windows already has; Kokoro as a better voice later: `[ASK]`, a download.
 - [ ] S10. Preview of a chapter as phone, e-reader and printed page.
