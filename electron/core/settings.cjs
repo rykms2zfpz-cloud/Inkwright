@@ -60,6 +60,7 @@ const DEFAULTS = {
   readSpeed: 1,
   voiceHost: 'http://127.0.0.1:5011',   // where Inkwright runs the Kokoro voice (ADR 147), this PC only
   autoUpdate: true,
+  menuFolded: [], menuPinned: [],   // the main menu: folded groups, and pages kept at the top (ADR 150)
   jumpList: true,                 // recent novels in the taskbar menu (ADR 090)
   jumpHidden: [],                 // the ones the author removed there
   onboarded: false,

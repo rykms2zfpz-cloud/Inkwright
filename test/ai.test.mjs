@@ -333,3 +333,13 @@ test('providers report capabilities instead of callers assuming them', () => {
   assert.equal(ollama.capabilities.local, true);
   assert.equal(ollama.capabilities.dry, false, 'Ollama has no DRY sampler (HANDOFF Part 4 #6)');
 });
+
+test('fake ollama: a model for searching is never offered as a writer', async () => {
+  const SEARCH = { name: 'qwen3-embedding:0.6b', size: 0.6 * GB, details: { family: 'qwen3' } }, OLD = { name: 'all-minilm:latest', size: 0.6 * GB, details: { family: 'bert' } };
+  const o = await fakeOllama({ installed: [SEARCH, WRITER, OLD] });
+  try {
+    const d = await residency.discover(o.host);
+    assert.deepEqual(d.models.map(m => [m.name, m.writes]), [['qwen3-embedding:0.6b', false], ['rocinante:12b', true], ['all-minilm:latest', false]]);
+    assert.deepEqual(residency.writers(d.models), ['rocinante:12b']);
+  } finally { o.close(); }
+});

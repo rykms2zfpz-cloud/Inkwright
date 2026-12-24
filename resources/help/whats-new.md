@@ -1,6 +1,8 @@
 # What's new
 
 ## 1.20.0
+- **A calmer menu:** new icons that all look alike, and groups that fold when you click their name. The star beside a page keeps it at the top, under Favourites. Ctrl+K still finds every page.
+- **Fixed:** the small model for the search by meaning was offered as a writer, for example in Story outline. It can't write, so it is no longer in those lists.
 - **Names sound right** (🔊 above the page › Say names right…): write an invented name the way it should sound, listen to it, and keep it. The voice then says it that way every time, in this novel. Your text stays as it is.
 - **Take only the changes you like** (Write › Rewrite selection, and the Claude agent): every changed sentence is marked. Click it to keep your own words there, and use the rest. In a rewritten passage the keys J, K, A and R do the same.
 - **Fixed:** italics and bold words in a passage got lost when the AI rewrote it.

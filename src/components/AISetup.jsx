@@ -132,7 +132,7 @@ function LocalModels({ ctx }) {
               <summary>On this PC ({ai.ollama.details.length})</summary>
               {ai.ollama.details.map(m => {
                 const loaded = (ai.ollama.loaded || []).find(l => l.name === m.name);
-                return <div key={m.name} className="small"><span>{modelLine(m)}</span>{loaded && <span className={loaded.gpu >= 0.995 ? 'ok' : 'warn'}> · {loadedText(loaded)}</span>}{!m.local && <span className="warn"> · cloud model: never used for explicit chapters</span>}</div>;
+                return <div key={m.name} className="small"><span>{modelLine(m)}</span>{loaded && <span className={loaded.gpu >= 0.995 ? 'ok' : 'warn'}> · {loadedText(loaded)}</span>}{!m.local && <span className="warn"> · cloud model: never used for explicit chapters</span>}{m.writes === false && <span className="muted"> · for searching, it can’t write</span>}</div>;
               })}
               {(ai.ollama.loaded || []).length > 0 && <button className="small" onClick={() => call('ollama.unloadAll').then(recheck).catch(e => notify(e.message, 'error'))}>Free the graphics card</button>}
             </details>}

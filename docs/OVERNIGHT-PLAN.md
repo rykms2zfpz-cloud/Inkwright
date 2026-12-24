@@ -100,9 +100,9 @@ then single pages. Put before and after pictures in a folder outside the repo an
 
 - [ ] **One look for the same thing.** Headers, buttons, cards, empty pages, loading and error states are the same on all pages.
   One main button per screen.
-- [ ] **Real icons.** The menu uses text characters (✎ ☰ ♙ ✦ ◎ ⟿ ✺), which look uneven and depend on the Windows font. Use one small
+- [x] **Real icons.** (ADR 150) The menu uses text characters (✎ ☰ ♙ ✦ ◎ ⟿ ✺), which look uneven and depend on the Windows font. Use one small
   set of own SVG icons with the same line width.
-- [ ] **Calmer menu.** 14 pages for an open novel plus Library, Reference books, Help and Settings. Let groups fold, and let the
+- [x] **Calmer menu.** (ADR 150) 14 pages for an open novel plus Library, Reference books, Help and Settings. Let groups fold, and let the
   author pin favourites. Keep all pages in Ctrl+K.
 - [ ] **Long forms** (Cast, Powers, World, Settings): sections that fold, a jump list at the side, a search field in Settings.
 - [ ] **Empty pages** say in one sentence what the page is for, with one button to start and one link to an example.

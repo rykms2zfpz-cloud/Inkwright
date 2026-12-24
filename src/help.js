@@ -1,7 +1,7 @@
 // Help pages (HANDOFF Part 16.3): Markdown in resources/help/, served by the main process ('help.page').
 
 export const HELP_PAGES = [
-  { id: 'index', title: 'Help: start here' },
+  { id: 'index', title: 'Help: Start here' },
   { id: 'library', title: 'Help: Library' },
   { id: 'references', title: 'Help: Reference books' },
   { id: 'plan', title: 'Help: Plan' },

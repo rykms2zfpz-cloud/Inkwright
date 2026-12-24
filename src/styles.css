@@ -74,9 +74,12 @@ html.mica .titlebar { background: color-mix(in srgb, var(--panel2) 75%, transpar
 html.mica .nav { background: color-mix(in srgb, var(--panel2) 80%, transparent); }
 html.mica .workspace { background: var(--bg); }
 .nav { width: 208px; flex: none; display: flex; flex-direction: column; gap: 2px; padding: 14px 10px; background: var(--panel2); border-right: 1px solid var(--line); }
-.nav .brand { font-family: Georgia, serif; font-size: 22px; padding: 4px 10px 14px; cursor: pointer; color: var(--accent); }
 .nav button { display: flex; gap: 10px; align-items: center; text-align: left; border: none; background: none; padding: 7px 10px; }
-.nav button > span:first-child { width: 16px; flex: none; text-align: center; color: var(--muted); }
+.ico { flex: none; display: inline-block; vertical-align: -3px; }
+.nav .ico { color: var(--muted); } .nav button.on .ico { color: var(--accent); }
+.nav-item { position: relative; display: flex; } .nav-item > button:first-child { flex: 1; min-width: 0; padding-right: 30px; }
+.nav-item .pin { position: absolute; right: 4px; top: 50%; translate: 0 -50%; width: 26px; height: 26px; padding: 0; justify-content: center; opacity: 0; } .nav-item:hover .pin, .nav-item .pin:focus-visible { opacity: 1; }
+.nav-item .pin:hover .ico { color: var(--accent); }
 .nav button.on { background: var(--panel); box-shadow: var(--shadow); }
 .nav-title { font-weight: 600; padding: 14px 10px 6px; font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-views { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: 2px; }
@@ -85,6 +88,8 @@ html.mica .workspace { background: var(--bg); }
 .nav-group { display: flex; flex-direction: column; gap: 2px; flex: none; }
 .nav-group + .nav-group { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
 .nav-group-title { padding: 2px 10px; font-size: 14px; color: var(--muted); }
+summary.nav-group-title { min-height: 26px; cursor: pointer; list-style: none; border-radius: 6px; display: flex; align-items: center; } summary.nav-group-title::-webkit-details-marker { display: none; }
+summary.nav-group-title::after { content: '›'; margin-left: auto; padding-right: 4px; transition: rotate .12s; } details[open] > summary.nav-group-title::after { rotate: 90deg; } summary.nav-group-title:hover { color: var(--ink); }
 .nav-stats { font-size: 14px; color: var(--muted); padding: 8px 10px; line-height: 1.6; }
 .ai-badge { display: flex; gap: 8px; align-items: center; font-size: 14px; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
 .ai-badge i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
@@ -144,7 +149,7 @@ html.mica .workspace { background: var(--bg); }
 .tile-actions { position: absolute; top: 6px; right: 6px; display: flex; gap: 2px; opacity: .45; transition: opacity .1s; }
 .tile-wrap:hover .tile-actions, .tile-wrap:focus-within .tile-actions { opacity: 1; }
 .nav button.update-ready { background: var(--accent); color: #fff; font-weight: 600; }
-.nav button.update-ready span { color: #fff; }
+.nav button.update-ready .ico { color: #fff; }
 .welcome { max-width: 760px; }
 .ai-setup .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 .ai-setup .choice label { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 8px; padding: 12px; cursor: pointer; color: var(--ink); margin: 0; }
@@ -401,22 +406,20 @@ webview { display: inline-flex; }
 }
 /* the left sidebar becomes an icon rail when the window is narrow */
 .nav .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nav .brand .short { display: none; }
 @media (max-width: 1280px) {
   .nav { width: 58px; padding: 12px 6px; align-items: stretch; }
-  .nav .lbl, .nav-title, .nav-group-title, .nav-stats, .nav .brand .long, .ai-badge .lbl { display: none; }
-  .nav .brand .short { display: inline; }
+  .nav .lbl, .nav-title, .nav-group-title, .nav-stats, .nav-item .pin, .ai-badge .lbl { display: none; }
+  /* no room for the names of the groups, so a folded one shows its pages here */
+  .nav-group details::details-content { content-visibility: visible; }
+  .nav-item > button:first-child { padding-right: 0; }
   .nav-title + .nav-group { border-top: 1px solid var(--line); padding-top: 6px; }
-  .nav .brand { padding: 4px 0 12px; text-align: center; }
   .nav button { justify-content: center; padding: 9px 0; }
-  .nav button > span:first-child { width: auto; font-size: 16px; }
   .ai-badge { justify-content: center; padding: 8px 0; }
 }
 .tabs .grow { flex: 1; min-width: 0; } .tabs button.collapse { color: var(--muted); }
 /* low windows: tighter rows, so the views need less scrolling */
 @media (max-height: 1080px) {
   .nav { padding-top: 8px; padding-bottom: 6px; }
-  .nav .brand { padding-bottom: 6px; }
   .nav button { padding-top: 4px; padding-bottom: 4px; }
   .nav-title { padding-top: 6px; padding-bottom: 2px; }
   .nav-group + .nav-group { margin-top: 4px; padding-top: 2px; }

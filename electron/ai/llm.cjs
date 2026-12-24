@@ -105,7 +105,7 @@ async function status() {
   const [c, o] = await Promise.all([claude.status(), residency.discover(s.ollamaHost)]);
   return {
     backend: backend(), capabilities: provider().capabilities, claude: c,
-    ollama: { running: o.running, version: o.version, models: o.models.map(m => m.name), details: o.models, loaded: o.loaded, model: s.ollamaModel },
+    ollama: { running: o.running, version: o.version, models: residency.writers(o.models), details: o.models, loaded: o.loaded, model: s.ollamaModel },
   };
 }
 

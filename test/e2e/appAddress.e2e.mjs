@@ -16,7 +16,7 @@ test('pictures and clips show, every page opens without blocked content, and fil
   page.on('pageerror', e => blocked.push(String(e)));
   try {
     expect(page.url()).toBe('app://inkwright/index.html');
-    for (const b of await page.locator('.nav button').all()) {
+    for (const b of await page.locator('.nav button:not(.pin)').all()) {
       const name = await b.getAttribute('title');
       if (!name || /close novel|dark mode|light mode|help$/i.test(name)) continue;
       await b.click();

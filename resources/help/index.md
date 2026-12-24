@@ -33,6 +33,8 @@ Inkwright helps you plan, write and publish a novel. Your chapters are ordinary 
 
 [Settings](settings.md) are at the bottom of the menu.
 
+**Make the menu yours:** a click on Planning, Writing or Publishing folds that group; the page you are on stays visible. The star beside a page (it shows when you point at it) keeps the page at the top, under Favourites. **Ctrl+K** always finds every page.
+
 ## Safety
 - [Privacy and explicit chapters](privacy.md)
 - Nothing you write is ever lost: every saved step is kept in History (Write › History).
