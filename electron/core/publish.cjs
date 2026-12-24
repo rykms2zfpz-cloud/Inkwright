@@ -18,7 +18,7 @@ const PLATFORMS = {
 
 function boxAs(html, mode) {
   return html.replace(/<pre class="system">([\s\S]*?)<\/pre>/g, (_, body) => {
-    const rows = body.split('\n').map(l => l.replace(/^[\s┌└├╔╚╠╭╰━─┐┘┤╗╝╣╮╯]+|[\s┐┘┤╗╝╣╮╯━─]+$/g, '').replace(/^[│║┃]\s?|\s?[│║┃]$/g, '').trim()).filter(r => r && !/^[─━═\s]*$/.test(r));
+    const rows = body.split('\n').map(l => l.replace(/^[\s┌└├╔╚╠╭╰┏┗┣━═─┐┘┤╗╝╣╮╯┓┛┫]+|[\s┐┘┤╗╝╣╮╯┓┛┫━═─]+$/g, '').replace(/^[│║┃]\s?|\s?[│║┃]$/g, '').trim()).filter(r => r && !/^[\u2500-\u257f\s]*$/.test(r));   // a row of nothing but lines is the frame
     if (mode === 'table') return `<table style="border:1px solid #888;border-collapse:collapse;margin:1em auto"><tbody>${rows.map(r => `<tr><td style="padding:2px 10px">${r}</td></tr>`).join('')}</tbody></table>`;
     if (mode === 'plain') return rows.map(r => `<p><strong>${r}</strong></p>`).join('\n');
     return `<pre>${body}</pre>`;
@@ -40,8 +40,9 @@ function format(novel, rel, platform = 'royalroad', { includeNotes = true, inclu
   const before = includeNotes ? (n.before ?? notes.defaultBefore ?? '') : '';
   const after = includeNotes ? (n.after ?? notes.defaultAfter ?? '') : '';
   const text = md.toText(src, { dropFirstHeading: true });
-  if (p.html) return { html: null, text: html, title, words: words(text), tip: p.tip, before, after };
-  return { html, text, title, words: words(text), tip: p.tip, before, after };
+  const left = md.pictures(src), tip = left ? `${p.tip} ${left === 1 ? 'A picture in the text was' : `${left} pictures in the text were`} left out: add ${left === 1 ? 'it' : 'them'} on the site.` : p.tip;
+  if (p.html) return { html: null, text: html, title, words: words(text), tip, before, after };
+  return { html, text, title, words: words(text), tip, before, after };
 }
 
 // ---------- schedule ----------

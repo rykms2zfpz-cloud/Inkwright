@@ -73,7 +73,8 @@ function chapterList(novel, b, of = selected(novel, b)) {
 const EBOOK_CSS = `body{font-family:serif;line-height:1.5;margin:0 5%}h1{text-align:center;margin:2em 0 1.5em;font-weight:normal}p{text-indent:1.4em;margin:0}h1+p,.scene-break+p,pre+p,table+p{text-indent:0}
 .scene-break{text-align:center;text-indent:0;margin:1em 0}aside.stat-block{border:1px solid #999;padding:.3em .6em;margin:1em 0;font-family:monospace;font-size:.85em}aside.stat-block table{border-collapse:collapse;width:100%}aside.stat-block caption{font-weight:bold}aside.stat-block th,aside.stat-block td{text-align:left;padding:0 .4em;font-weight:normal}aside.stat-block .divider td{border-top:1px solid #999}pre.system{font-family:monospace;font-size:.85em;white-space:pre-wrap;border:1px solid #999;padding:.5em;margin:1em 0}
 .title{text-align:center;margin-top:30%}.title h1{font-size:2em}.center{text-align:center;text-indent:0}blockquote{margin:1em 2em;font-style:italic}
-figure.pic{margin:0 0 1.5em;text-align:center;page-break-inside:avoid}figure.pic img{max-width:100%;max-height:80vh}figure.pic figcaption{font-size:.85em;font-style:italic;margin-top:.4em}figure.pic+p{text-indent:0}`;
+figure.pic{margin:0 0 1.5em;text-align:center;page-break-inside:avoid}figure.pic img{max-width:100%;max-height:80vh}figure.pic figcaption{font-size:.85em;font-style:italic;margin-top:.4em}figure.pic+p{text-indent:0}
+table.grid{border-collapse:collapse;margin:1em auto}table.grid th,table.grid td{border:1px solid #999;padding:.2em .6em;text-align:left}`;
 
 const xhtml = (title, body, lang) => `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}">\n<head><meta charset="utf-8"/><title>${md.escHTML(title)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body>\n${body}\n</body>\n</html>`;
 // XHTML wants self-closed void tags.
@@ -161,7 +162,8 @@ pre.system{font-family:Consolas,monospace;font-size:.8em;white-space:pre-wrap;bo
 .map{text-align:center}.map img{max-width:100%;max-height:${h - 1.6}in;display:block;margin:0 auto}
 figure.pic{margin:0 0 1em;text-align:center;break-inside:avoid}figure.pic img{max-width:100%;max-height:${(h - 1.6) * 0.55}in}figure.pic figcaption{font-size:.85em;font-style:italic;margin-top:.3em}figure.pic+p{text-indent:0}
 .toc{padding-top:1in}.toc h2{text-align:center;font-weight:normal}.toc p{display:flex;gap:.5em;margin:.2em 0}.toc span{flex:1;border-bottom:1px dotted #999}
-blockquote{margin:1em 2em;font-style:italic}`;
+blockquote{margin:1em 2em;font-style:italic}
+table.grid{border-collapse:collapse;margin:.8em auto;break-inside:avoid}table.grid th,table.grid td{border:1px solid #888;padding:.2em .6em;text-align:left}table.grid+p{text-indent:0}`;
 }
 const inPage = (c, art) => (art.get(c.path) || []).map(p => figure(`data:image/${p.type};base64,${p.data.toString('base64')}`, p, c.title)).join('');
 const printChapter = (c, art) => `<section class="chapter"><p class="num">Chapter ${c.n}</p><h1>${md.escHTML(c.title)}</h1>${inPage(c, art)}${c.html}</section>`;

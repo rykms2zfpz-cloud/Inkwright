@@ -131,3 +131,45 @@ test('front matter is no text, with any line ending and in every chapter of a ma
   assert.equal(p('> ---\n> A letter.\n> ---'), '<blockquote><p class="scene-break">* * *</p>\n<p>A letter.</p>\n<p class="scene-break">* * *</p></blockquote>', 'two lines in a quote are no front matter');
   assert.match(p('---\n\nThe first scene.\n\n---\n\nThe second.'), /The first scene/, 'a chapter may begin with a scene break');
 });
+
+test('boxes with heavy and double lines are windows like the light ones', () => {
+  for (const box of ['┏━━━━━━┓\n┃ HP 3 ┃\n┣━━┳━━━┫\n┃ Luck ┃\n┗━━━━━━┛', '╔══════╗\n║ HP 3 ║\n╠══╦═══╣\n║ Luck ║\n╚══════╝', '┌──────┐\n│ HP 3 │\n├──┬───┤\n│ Luck │\n└──────┘']) {
+    const html = p(`A.\n\n${box}\n\nB.`);
+    assert.equal(html, `<p>A.</p>\n<pre class="system">${box}</pre>\n<p>B.</p>`);
+    assert.equal(publish.boxAs(html, 'plain'), '<p>A.</p>\n<p><strong>HP 3</strong></p>\n<p><strong>Luck</strong></p>\n<p>B.</p>');
+    assert.deepEqual(publish.boxAs(html, 'table').match(/<td[^>]*>.*?<\/td>/g).map(c => c.replace(/<[^>]*>/g, '')), ['HP 3', 'Luck']);
+  }
+});
+
+const TABLE = 'Before.\n| Name | *Rank* |\n|:--|--:|\n| Mara \\| Vell | 4 &lt; 5 |\n| Tom | <b> |\nAfter.';
+test('a table is a table, in the form each place can show', async () => {
+  assert.equal(p(TABLE), '<p>Before.</p>\n<table class="grid"><thead><tr><th>Name</th><th><em>Rank</em></th></tr></thead><tbody><tr><td>Mara | Vell</td><td>4 &lt; 5</td></tr><tr><td>Tom</td><td>&lt;b&gt;</td></tr></tbody></table>\n<p>After.</p>');
+  const n = novel(`# T\n\n${TABLE}\n`), copy = (/** @type {string} */ to) => { const f = publish.format(n, 'Chapters/01 File.md', to); return f.html ?? f.text; };
+  await epub(n);
+  for (const to of ['royalroad', 'scribblehub']) assert.match(copy(to), /<table style="border:1px solid[^>]*><tbody><tr><td style="[^"]*"><strong>Name<\/strong><\/td>/);
+  for (const to of ['wattpad', 'patreon']) assert.ok(copy(to).includes('<p><strong>Name | <em>Rank</em></strong></p>\n<p>Mara | Vell | 4 &lt; 5</p>') && !copy(to).includes('<table'), copy(to));
+  assert.ok(copy('ao3').includes('<pre>Name        | Rank\nMara | Vell | 4 &lt; 5\nTom         | &lt;b&gt;</pre>'), copy('ao3'));
+  assert.equal(md.toText(TABLE), 'Before.\nName | Rank\nMara | Vell | 4 < 5\nTom | <b>\nAfter.');
+  assert.equal(p('A | B\n\n---\n\nC'), '<p>A | B</p>\n<p class="scene-break">* * *</p>\n<p>C</p>', 'a line between words is no table');
+});
+
+test('links: the label, and the address only when it leads to the web', async () => {
+  assert.equal(p('[a](https://example.com/"onclick="x)'), '<p>[a](https://example.com/”onclick=”x)</p>', 'an address has no quotes in it');
+  assert.equal(p('Read [my *other* book](https://example.com/a_b_c?x=1&y=2 "Title") now.'), '<p>Read <a href="https://example.com/a_b_c?x=1&amp;y=2">my <em>other</em> book</a> now.</p>');
+  assert.equal(p('*See <https://example.com/x>*'), '<p><em>See <a href="https://example.com/x">https://example.com/x</a></em></p>');
+  for (const to of ['../Story%20Bible.md', 'javascript:alert(1)', 'mailto:a@b.c', 'data:text/html,x']) assert.equal(p(`See [this](${to}).`), '<p>See this.</p>', to);
+  assert.equal(p('[See <https://a.example>, [b](https://b.example)](https://c.example)'), '<p><a href="https://c.example">See https://a.example, b</a></p>', 'no link inside a link');
+  assert.equal(p('\\[Level 5\\](x) and [Level 5] (x)'), '<p>[Level 5](x) and [Level 5] (x)</p>');
+  assert.equal(md.toText('Read [my *other* book](https://example.com) now.'), 'Read my other book now.');
+  assert.equal(md.titleOf('# The [Pier](https://example.com)', 'f'), 'The Pier');
+  await epub(novel('# A\n\n**See [a *b](https://example.com/?a=1&b=2) c* d**\n'));
+});
+
+test('pictures written into the text are left out, and the copy says so', () => {
+  assert.equal(p('Look: ![the map](Art/my map (1).png) there.\n\n![x](y.png)\n\nEnd.'), '<p>Look: there.</p>\n<p>End.</p>');
+  assert.equal(p('![[map.png]] A. !\\[\\[Maps/the\\_map.jpg|300\\]\\] Go![[The Pier]]'), '<p>A. Go!The Pier</p>');
+  assert.equal(md.toText('A ![x](y.png) b.'), 'A b.');
+  const n = novel('# A\n\n![x](y.png) Text. ![z](https://example.com/z.png)\n\n```\n![x](y.png)\n```\n', '# B\n\nText.\n');
+  assert.match(publish.format(n, 'Chapters/01 File.md', 'royalroad').tip, /2 pictures in the text were left out/);
+  assert.equal(publish.format(n, 'Chapters/02 File.md', 'royalroad').tip, publish.PLATFORMS.royalroad.tip);
+});

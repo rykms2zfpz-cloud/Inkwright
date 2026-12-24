@@ -9,12 +9,16 @@ const escHTML = s => clean(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
 // The editor saves "[Level 5]" as "\[Level 5\]" and "<" as "&lt;"; both are undone here, once, and escHTML escapes the result again.
 /** @type {Record<string, string>} */
 const ENTITY = { '&lt;': '<', '&gt;': '>', '&amp;': '&', '&quot;': '"' };
+// A picture: ![alt](file), or ![[file.png]].
+const PICTURE = /!\[(?:\\.|[^[\]\\\n])*\]\((?:\\.|[^()\\\n]|\([^()\n]*\))*\)|!(?:\\?\[){2}[^\]|\n]+\.(?:png|jpe?g|gif|webp|svg|bmp)(?:\|[^\]\n]*?)?(?:\\?\]){2}/;
 const TOKEN = new RegExp([
+  `(?<picture>${PICTURE.source})`,
   /(?:\\?\[){2}(?<page>[^\]|\n]+?)(?:\|(?<shown>[^\]\n]+?))?(?:\\?\]){2}/,   // [[page|shown]]: a link for the author
-  /(`+)(?!`)(?<code>[^\n]+?)(?<!`)\3(?!`)/, /\\(?<char>[!-/:-@[-`{-~])/, /(?<entity>&(?:lt|gt|amp|quot);)/, /(?<run>\*+|_+|~~+)/, /\n/,
-].map(r => r.source).join('|'), 'g');
+  /(?<tick>`+)(?!`)(?<code>[^\n]+?)(?<!`)\k<tick>(?!`)/, /\[(?<label>(?:\\.|[^[\]\\\n]|\[[^[\]\n]*\])*)\]\(\s*<?(?<to>(?:\\.|[^\s()\\<>"]|\([^\s()]*\))*)>?(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\s*\)/, /<(?<url>https?:\/\/[^\s<>]+)>/,
+  /\\(?<char>[!-/:-@[-`{-~])/, /(?<entity>&(?:lt|gt|amp|quot);)/, /(?<run>\*+|_+|~~+)/, /\n/,
+].map(r => (typeof r === 'string' ? r : r.source)).join('|'), 'g');
 
-/** @typedef {{ v: string, raw?: boolean, code?: boolean, tag?: string, open?: boolean, close?: boolean, used?: boolean }} Token */
+/** @typedef {{ v: string, raw?: boolean, code?: boolean, tag?: string, open?: boolean, close?: boolean, used?: boolean, href?: string, end?: number }} Token */
 
 /** The marks in a run of * _ or ~, each with whether it may open or close. @param {string} run @param {string} before @param {string} after @returns {Token[]} */
 function marks(run, before, after) {
@@ -37,7 +41,15 @@ function tokens(s) {
     const g = m.groups || {};
     text(s.slice(at, m.index));
     at = m.index + m[0].length;
-    if (g.page) out.push(...tokens(g.shown || g.page));
+    if (g.picture) { if (!out.length || /\s$/.test(out.at(-1)?.v ?? '')) at += (s.slice(at).match(/^[ \t]+/) || [''])[0].length; }
+    else if (g.page) out.push(...tokens(g.shown || g.page));
+    else if (g.label !== undefined || g.url) {
+      /** @type {Token[]} */
+      const inside = g.url ? [{ v: g.url, raw: true }] : tokens(g.label ?? '').map(({ href: _, ...t }) => t);   // no link inside a link
+      const href = g.url || (g.to ?? '').replace(/\\([!-/:-@[-`{-~])/g, '$1').replace(/&(?:lt|gt|amp|quot);/g, e => ENTITY[e] ?? e);
+      if (inside[0] && /^https?:\/\//i.test(href)) inside[0] = { ...inside[0], href, end: inside.length - 1 };
+      out.push(...inside);
+    }
     else if (g.code) text(g.code, { code: true });
     else if (g.char) text(g.char, { raw: true });
     else if (g.run) out.push(...marks(g.run, s.charAt(m.index - 1), s.charAt(at)));
@@ -52,9 +64,10 @@ function parse(s) {
   const all = tokens(s);
   /** @type {Record<string, number[]>} */
   const waiting = {};
-  /** @type {{ tag: string, from: number, to: number }[]} */
+  /** @type {{ tag: string, from: number, to: number, href?: string }[]} */
   const pairs = [];
   all.forEach((t, i) => {
+    if (t.href) pairs.push({ tag: 'a', from: i, to: i + (t.end ?? 0), href: t.href });
     if (t.code) pairs.push({ tag: 'code', from: i, to: i });
     if (!t.tag) return;
     const same = (waiting[t.v] ||= []);
@@ -103,7 +116,7 @@ function inline(s, smart = true) {
     let k = 0;
     while (k < stack.length && stack[k] === want[k]) k++;
     while (stack.length > k) html += `</${stack.pop()?.tag}>`;
-    for (const p of want.slice(k)) { html += `<${p.tag}>`; stack.push(p); }
+    for (const p of want.slice(k)) { html += p.href ? `<a href="${escHTML(p.href)}">` : `<${p.tag}>`; stack.push(p); }
   };
   shown.forEach((t, i) => { wrap(t.v === '\n' ? [] : spans.filter(p => p.a <= i && i <= p.b)); html += escHTML(text[i]); });
   wrap([]);
@@ -131,7 +144,34 @@ function visible(md) {
 }
 
 const isBreak = l => /^\s*(\*\s*\*\s*\*|-{3,}|_{3,}|#{1}\s*#\s*#|~{3,}|◇+|⁂)\s*$/.test(l);
-const isBox = l => /^\s*[┌│└├╔║╚╠╭╰┃━─]/.test(l);
+const isBox = l => /^\s*[┌│└├╔║╚╠╭╰┃┏┗┣━─]/.test(l);   // the same signs as in the editor, and a line drawn alone
+
+// ---------- tables ----------
+const cells = (/** @type {string} */ l) => l.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
+/** The table that starts in this line: its rows, the head first, and how many lines it takes. @param {string[]} lines @param {number} i */
+function tableAt(lines, i) {
+  const rule = lines[i + 1] ?? '';
+  if (!lines[i].includes('|') || !rule.includes('|') || !/^[\s|:-]+$/.test(rule) || !cells(rule).every(c => /^:?-+:?$/.test(c)) || cells(rule).length !== cells(lines[i]).length) return null;
+  let end = i + 2;
+  while (end < lines.length && lines[end].includes('|')) end++;
+  return { rows: [lines[i], ...lines.slice(i + 2, end)].map(cells), size: end - i };
+}
+/** In the forms stat blocks have (ADR 042). @param {string[][]} rows @param {string} mode @param {boolean} smart */
+function table(rows, mode, smart) {
+  const html = (/** @type {string} */ c) => inline(c, smart), [head = [], ...body] = rows;
+  if (mode === 'table') {
+    const row = (/** @type {string[]} */ r, bold = false) => `<tr>${r.map(c => `<td style="padding:2px 10px">${bold && c ? `<strong>${html(c)}</strong>` : html(c)}</td>`).join('')}</tr>`;
+    return `<table style="border:1px solid #888;border-collapse:collapse;margin:1em auto"><tbody>${row(head, true)}${body.map(r => row(r)).join('')}</tbody></table>`;
+  }
+  if (mode === 'plain') return [`<p><strong>${head.map(html).join(' | ')}</strong></p>`, ...body.map(r => `<p>${r.map(html).join(' | ')}</p>`)].join('\n');
+  if (mode === 'pre') {
+    const text = rows.map(r => r.map(plain)), wide = head.map((_, k) => Math.max(...text.map(r => (r[k] ?? '').length)));
+    return `<pre>${escHTML(text.map(r => r.map((c, k) => c.padEnd(wide[k] ?? 0)).join(' | ').trimEnd()).join('\n'))}</pre>`;
+  }
+  const row = (/** @type {string[]} */ r, /** @type {string} */ tag) => `<tr>${r.map(c => `<${tag}>${html(c)}</${tag}>`).join('')}</tr>`;
+  return `<table class="grid"><thead>${row(head, 'th')}</thead><tbody>${body.map(r => row(r, 'td')).join('')}</tbody></table>`;
+}
+
 
 /** opts: {smart, sceneBreak: html for a scene break, boxClass, dropFirstHeading, statBlocks: 'aside' | 'table' | 'plain' | 'pre' | 'narrated' (ADR 042)} */
 function toHTML(md, opts = {}) { return blocks(visible(md), opts); }
@@ -142,15 +182,15 @@ function blocks(md, opts) {
   const out = [];
   let para = [], list = null, quote = [], box = [], dropped = false;
   // Lines without a blank line between them are read together: italics may start in one and end in another.
-  const flushPara = () => { if (para.length) { out.push(...inline(para.join(''), smart).split('\n').map(h => `<p>${h}</p>`)); para = []; } };
+  const flushPara = () => { if (para.length) { out.push(...inline(para.join(''), smart).split('\n').map(h => h.trim()).filter(Boolean).map(h => `<p>${h}</p>`)); para = []; } };
   const flushList = () => { if (list) { out.push(`<${list.tag}>${list.items.map(i => `<li>${inline(i, smart)}</li>`).join('')}</${list.tag}>`); list = null; } };
   const flushQuote = () => { if (quote.length) { out.push(`<blockquote>${blocks(quote.join('\n'), { ...opts, dropFirstHeading: false })}</blockquote>`); quote = []; } };
   const flushBox = () => { if (box.length) { out.push(`<pre class="${boxClass}">${escHTML(box.join('\n'))}</pre>`); box = []; } };
   const flushAll = () => { flushPara(); flushList(); flushQuote(); flushBox(); };
   let fenced = false;   // inside ``` … ```: a System window, kept exactly as written
   let stat = '';        // the fence's info when it is a LitRPG stat block (```stat-status, ADR 042)
-  for (const raw of lines) {
-    const l = raw.replace(/\s+$/, '');
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i].replace(/\s+$/, '');
     if (/^\s*```/.test(l)) {
       if (fenced) { fenced = false; if (stat) { out.push(require('./statblock.cjs').render(box.join('\n'), stat, statBlocks)); box = []; stat = ''; } else flushBox(); }
       else { flushAll(); fenced = true; const info = l.replace(/^\s*```/, '').trim(); stat = require('./statblock.cjs').kindOf(info) ? info : ''; }
@@ -160,6 +200,8 @@ function blocks(md, opts) {
     if (isBox(l)) { flushPara(); flushList(); flushQuote(); box.push(l); continue; } else flushBox();
     if (/^\s*>/.test(l)) { flushPara(); flushList(); quote.push(l.replace(/^\s*>\s?/, '')); continue; } else flushQuote();
     if (!l.trim()) { flushPara(); flushList(); continue; }
+    const t = tableAt(lines, i);
+    if (t) { flushAll(); out.push(table(t.rows, statBlocks, smart)); i += t.size - 1; continue; }
     const h = l.match(/^(#{1,6})\s+(.*)$/);
     if (h && !isBreak(l)) {
       flushAll();
@@ -196,12 +238,16 @@ function words(md) {
     if (quote) out.push(words(quote.slice(1)));
     para = quote = '';
   };
-  for (const l of md.split('\n')) {
+  const lines = md.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
     if (/^\s*```/.test(l)) { flush(); fenced = !fenced; continue; }
     if (fenced || isBox(l) || isBreak(l)) { flush(); out.push(l); continue; }
     if (/^\s*>/.test(l)) { if (para) flush(); quote += `\n${l.replace(/^\s*>\s?/, '')}`; continue; }
     if (quote || !l.trim()) flush();
     if (!l.trim()) { out.push(''); continue; }
+    const t = tableAt(lines, i);
+    if (t) { flush(); out.push(...t.rows.map(r => r.map(plain).join(' | '))); i += t.size - 1; continue; }
     const h = l.match(/^#{1,6}\s+(.*)$/);
     if (h) { flush(); out.push(plain(h[1])); } else para += `\n${l}`;
   }
@@ -209,7 +255,10 @@ function words(md) {
   return out.join('\n').trim();
 }
 
+/** How many pictures stand in the text itself; they are left out everywhere. @param {unknown} md */
+const pictures = md => (visible(md).replace(new RegExp(FENCED.source, 'gm'), '').match(new RegExp(PICTURE.source, 'g')) || []).length;
+
 /** "# Title" of a chapter, else the file name. */
 function titleOf(md, fallback) { return plain((visible(md).match(/^#[ \t]+(.+)$/m) || [])[1] || '').trim() || fallback; }
 
-module.exports = { toHTML, toText, visible, inline, escHTML, titleOf };
+module.exports = { toHTML, toText, visible, pictures, inline, escHTML, titleOf };
