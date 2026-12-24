@@ -2,6 +2,8 @@
 
 ## 1.19.0
 - **Find by meaning** (Ctrl+K): you remember what happened, but not the words? Type “somebody breaks a promise”, choose “Find passages about …”, and a small model on your PC lists the nearest passages. It asks before it downloads anything, and nothing leaves your PC.
+- **A more natural voice for reading aloud** (🔊 above the page › A more natural voice…): Kokoro, with 28 American and British voices. It is a free download of 198 MB, runs in KoboldCpp on your PC, and leaves the graphics card to the writer.
+- **Fixed:** when you closed Inkwright, KoboldCpp sometimes stayed open and kept its memory. Now it always closes too.
 
 ## 1.18.0
 - **Only what you accept becomes true** (Plan): the planning AI sometimes added facts of its own, and they went straight into your Story Bible. Now only your own words are saved at once. Anything the AI adds waits for you to accept, change or reject it, and a rejected idea is not proposed again. Merged cards show sentences that were in none of your cards.
