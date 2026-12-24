@@ -514,6 +514,8 @@ webview { display: inline-flex; }
 .draft-review .draft-scenes { flex: 1; overflow: auto; padding-right: 6px; }
 .draft-scene h3 { font-size: 16px; margin: 16px 0 8px; }
 .draft-beat { border-left: 4px solid var(--line); padding: 6px 12px; margin: 8px 0; border-radius: 4px; }
+.draft-beat.here { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+.draft-versions { display: inline-flex; align-items: center; gap: 4px; }
 .draft-beat.accepted { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 8%, transparent); }
 .draft-beat.rejected { border-left-color: var(--bad); }
 .draft-beat.rejected .draft-text, .draft-beat.rejected .muted { opacity: .55; }

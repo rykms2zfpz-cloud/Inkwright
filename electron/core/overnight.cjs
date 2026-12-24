@@ -56,10 +56,23 @@ function stop(novel) { const r = load(novel); if (!r) return null; if (needsResu
 
 /** The night's drafts still waiting for review, as the chapters before the next one (a landed draft is a real chapter now, a discarded one is gone). @param {any} novel @param {any} run */
 function pending(novel, run) {
+  return asChapters(novel, run.done.map((/** @type {any} */ d) => d.draftId));
+}
+
+/** The open drafts of the same night that come before this one (ADR 132). @param {any} novel @param {any} draft */
+function earlier(novel, draft) {
+  const [run, n] = String(draft.night || '').split('#');
+  if (!n) return [];
+  const at = (/** @type {any} */ d) => Number(d.night.split('#')[1]);
+  return asChapters(novel, staging.list(novel).filter((/** @type {any} */ d) => d.night.startsWith(`${run}#`) && at(d) < Number(n)).sort((/** @type {any} */ a, /** @type {any} */ b) => at(a) - at(b)).map((/** @type {any} */ d) => d.id));
+}
+
+/** @param {any} novel @param {string[]} ids */
+function asChapters(novel, ids) {
   const out = [];
-  for (const d of run.done) {
+  for (const id of ids) {
     try {
-      const g = staging.get(novel, d.draftId);
+      const g = staging.get(novel, id);
       if (g.status !== 'open') continue;
       out.push({ title: g.title, scenes: g.scenes, text: g.scenes.map((/** @type {any} */ s) => s.beats.map((/** @type {any} */ b) => b.text).join('').trim()).join('\n\n') });
     } catch { /* the author already discarded it: it no longer counts */ }
@@ -202,4 +215,4 @@ async function run(novel, deps) {
   }
 }
 
-module.exports = { start, run, load, stop, needsResume, checkpoint, RUN, CHAPTER };
+module.exports = { earlier, start, run, load, stop, needsResume, checkpoint, RUN, CHAPTER };

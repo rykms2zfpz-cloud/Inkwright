@@ -866,6 +866,18 @@ function voiceFor(n, job) {
   if (r.notice) job.say(r.notice, 'warn');
   return r.active ? r : null;
 }
+/** What the local writer works with: voice, reference books and the models from the settings. @param {any} n @param {any} job */
+function draftWith(n, job) {
+  const voice = voiceFor(n, job);
+  const references = require('./library/service.cjs').forDraft(app.getPath('userData'), settings.get());
+  const deps = require('./core/director.cjs').realDeps(withKoboldExe(settings.get()), {
+    voice, references, craft: sceneNotes, signal: job.signal, onStage: m => job.setStage(m), onToken: t => job.token(t),
+    // Context Inspector: the last 60 calls are kept with the novel (block names, tokens, reasons; no prose)
+    onContext: c => { const log = [...n.load('inkwright/context-log.json', []), { ...c, at: new Date().toISOString() }].slice(-60); n.store('inkwright/context-log.json', log); },
+    onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
+  });
+  return { voice, references, deps };
+}
 /** After a draft written with a preset voice: no copying from the source books (HANDOFF C.1), and the use is recorded. @param {any} n @param {any} job @param {any} voice @param {any} draft */
 function afterVoiceDraft(n, job, voice, draft) {
   if (!voice || !draft?.voice) return;
@@ -1362,14 +1374,7 @@ const api = {
   // Claude directs, local writes (M4): the draft is staged, the author accepts or rejects each beat, then it lands.
   'draft.start': (/** @type {{ note?: string }} */ o = {}) => jobs.start('draft', async job => {
     const n = need();
-    const voice = voiceFor(n, job);
-    const references = require('./library/service.cjs').forDraft(app.getPath('userData'), settings.get());
-    const deps = require('./core/director.cjs').realDeps(withKoboldExe(settings.get()), {
-      voice, references, craft: sceneNotes, signal: job.signal, onStage: m => job.setStage(m), onToken: t => job.token(t),
-      // Context Inspector: the last 60 calls are kept with the novel (block names, tokens, reasons; no prose)
-      onContext: c => { const log = [...n.load('inkwright/context-log.json', []), { ...c, at: new Date().toISOString() }].slice(-60); n.store('inkwright/context-log.json', log); },
-      onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
-    });
+    const { voice, references, deps } = draftWith(n, job);
     const draft = await require('./core/director.cjs').draftChapter(n, { note: o.note || '' }, deps);
     afterVoiceDraft(n, job, voice, draft);
     afterReferences(job, references, String(draft.text || ''));
@@ -1445,6 +1450,19 @@ const api = {
   'forget.plan': () => require('./core/forget.cjs').plan(need()),
   'forget.apply': () => require('./core/forget.cjs').apply(need()),
   'outline.restore': () => require('./core/outline.cjs').restore(need()),
+  // Another version of one part (ADR 132); the versions so far stay
+  'draft.again': (/** @type {string} */ id, /** @type {string} */ beatId) => jobs.start('draft-again', async job => {
+    const n = need(), st = require('./core/staging.cjs');
+    const { d } = st.room(n, id, beatId);
+    job.result = { again: id, beat: beatId };   // the review shows which part is being written
+    const { voice, references, deps } = draftWith(n, job);
+    const r = await require('./core/director.cjs').redoBeat(n, d, beatId, { pending: require('./core/overnight.cjs').earlier(n, d) }, deps);
+    afterVoiceDraft(n, job, voice, { ...r, text: r.beat.text });
+    afterReferences(job, references, r.beat.text);
+    st.addVersion(n, id, beatId, r.beat);
+    job.setStage(`Another version is ready (${r.beat.words} words). The one before is still there.`);
+  }).snapshot(),
+  'draft.pick': (/** @type {string} */ id, /** @type {string} */ beatId, /** @type {number} */ i) => require('./core/staging.cjs').pick(need(), id, beatId, i),
   'draft.list': () => require('./core/staging.cjs').list(need()),
   'draft.get': id => require('./core/staging.cjs').get(need(), id),
   'draft.decide': (id, beatId, decision) => require('./core/staging.cjs').decide(need(), id, beatId, decision),

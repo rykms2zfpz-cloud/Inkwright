@@ -175,14 +175,15 @@ function cardText(s, i, n) {
  * after every beat, and a later call resumes after the last saved beat without a new plan (overnight runs survive a
  * crash or a restart; HANDOFF Part 4 item 15).
  * @param {any} novel
- * @param {{ note?: string, pending?: any[] }} opts
+ * `only` (redoBeat): the checkpoint's next beat is written and returned alone; `rest` is what follows it in its scene.
+ * @param {{ note?: string, pending?: any[], only?: { rest: string } | null }} opts
  * @param {{ direct: (o: any) => Promise<any>, write: (req: any) => Promise<string>, helper?: (t: string) => Promise<any>, model: string,
  *   template?: string, signal?: AbortSignal, onStage?: (msg: string) => void, onContext?: (c: any) => void, checkpoint?: { load: () => any, save: (s: any) => void },
  *   references?: { forScene: (s: { text: string, names: string[], adult: boolean }) => { title: string, author: string, text: string, tokens: number, why: string }[] } | null,
  *   fade?: boolean, craft?: (o: { text: string, names: string[] }) => string,
  *   window?: number, voice?: string, phase?: (role: 'writer' | 'helper' | 'director', o?: { voice?: boolean }) => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
  */
-async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
+async function draftChapter(novel, { note = '', pending = [], only = null } = {}, deps) {
   const { direct, write, helper, model, signal, onStage } = deps;
   const ctx = context(novel, pending);
   const template = deps.template || pb.templateFor(model);
@@ -195,7 +196,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   let state = cp?.load() || null;
   const plan = state?.plan || await makePlan();
   if (!state) { state = { version: 1, plan, cardId: ctx.card?.id || null, scenes: [], beats: [], recent: ctx.prevText ? `${ctx.prevText}\n\n` : '', sceneStart: '' }; cp?.save(state); }
-  else onStage?.(`Resuming after ${state.scenes.length} scene(s) and ${state.beats.length} beat(s)`);
+  else if (!only) onStage?.(`Resuming after ${state.scenes.length} scene(s) and ${state.beats.length} beat(s)`);
   return writeScenes(plan);
 
   async function makePlan() {
@@ -367,9 +368,11 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
       beats.push({ goal: b.goal, text: out, words: countWords(out), model, provenance: 'ai-generated' });
       Object.assign(state, { beats, recent, shown: [...shown.values()] });
       cp?.save(state);   // atomic: a crash from here on loses nothing up to this beat
+      if (only) break;
     }
-    const sceneText = beats.map(b => b.text).join('').trim();
+    const sceneText = (beats.map(b => b.text).join('') + (only?.rest || '')).trim();
     if (isPrivate) { await switchTo('helper'); await gate('after', sceneText, false, before); }   // blocked: the whole draft is dropped
+    if (only) return { beat: beats.at(-1), voice: deps.voice || '', title: String(plan.title || '') };
     recent = `${recent.trimEnd()}\n\n`;   // the next scene starts a new paragraph (nothing pre-filled)
     scenes.push({ summary: s.summary, mature: level, ...(fade ? { fade } : {}), cast: s.cast || [], beats, text: sceneText, ...(shown.size ? { references: [...shown.values()] } : {}) });
     Object.assign(state, { scenes, beats: [], shown: [], recent });
@@ -382,8 +385,26 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   const isKnown = (/** @type {string} */ n) => known.some((/** @type {string} */ k) => k === n.toLowerCase() || k.split(' ')[0] === n.toLowerCase().split(' ')[0]);
   const newNames = [...new Set(plan.scenes.flatMap((/** @type {any} */ s) => s.cast || []).map(String).filter((/** @type {string} */ n) => n.trim() && !isKnown(n)))];
   const canonRisks = [...(Array.isArray(plan.inventions) ? plan.inventions.map(String) : []), ...newNames.map(n => `new character: ${n}`)];
-  return { title: String(plan.title || `Chapter ${ctx.nextNumber}`), scenes, text, words: countWords(text), model, voice: deps.voice || '', swaps, cardId: state.cardId ?? ctx.card?.id ?? null, canonRisks, canonFixed: plan.canonFixed || [] };
+  return { title: String(plan.title || `Chapter ${ctx.nextNumber}`), scenes, text, words: countWords(text), model, voice: deps.voice || '', swaps, cardId: state.cardId ?? ctx.card?.id ?? null, canonRisks, canonFixed: plan.canonFixed || [],
+    plan: { title: plan.title, scenes: plan.scenes }, note };   // kept with the draft, so one part can be written again (ADR 132)
   }
+}
+
+/**
+ * Writes one part of a staged draft again (ADR 132): the draft's own plan, the text before the part as the author has
+ * it now (without rejected parts), and the same gates as the first time. Changes nothing; staging.addVersion keeps it.
+ * @param {any} novel @param {any} draft @param {string} beatId @param {{ pending?: any[] }} opts @param {any} deps as for draftChapter
+ */
+async function redoBeat(novel, draft, beatId, { pending = [] } = {}, deps) {
+  const i = draft.scenes.findIndex((/** @type {any} */ s) => s.beats.some((/** @type {any} */ b) => b.id === beatId));
+  if (i < 0) throw appError('BAD_DRAFT', 'That part of the draft could not be found.');
+  if (!draft.plan?.scenes?.[i]) throw appError('DRAFT_OLD', 'This draft was made with an older version of Inkwright, which did not keep its scene plan. Its parts can’t be written again; draft the chapter again instead.');
+  const text = (/** @type {any[]} */ beats) => beats.filter(b => b.decision !== 'rejected').map(b => b.text).join('');
+  const beats = draft.scenes[i].beats, j = beats.findIndex((/** @type {any} */ b) => b.id === beatId);
+  const { prevText } = context(novel, pending);
+  const sceneStart = [prevText, ...draft.scenes.slice(0, i).map((/** @type {any} */ s) => text(s.beats).trim())].filter(Boolean).map(t => `${t}\n\n`).join('');
+  const state = { version: 1, plan: draft.plan, cardId: draft.cardId || null, scenes: draft.scenes.slice(0, i), beats: beats.slice(0, j), shown: [], sceneStart, recent: sceneStart + text(beats.slice(0, j)) };
+  return draftChapter(novel, { note: draft.note || '', pending, only: { rest: text(beats.slice(j + 1)) } }, { ...deps, checkpoint: { load: () => state, save: () => {} } });
 }
 
 /**
@@ -528,4 +549,4 @@ function factsFor(novel, text) {
   return [...known, c.rules.match(/Rules of this world[\s\S]*$/)?.[0] || ''].filter(Boolean).join('\n\n');
 }
 
-module.exports = { factsFor, lengthOf, draftChapter, localWriter, koboldWriter, realDeps, directorOf, localDirectorSettings, chatPrompt, context, CARD_SCHEMA, SAMPLER };
+module.exports = { factsFor, lengthOf, draftChapter, redoBeat, localWriter, koboldWriter, realDeps, directorOf, localDirectorSettings, chatPrompt, context, CARD_SCHEMA, SAMPLER };

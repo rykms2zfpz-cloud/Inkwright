@@ -9,13 +9,15 @@ import { launch, tempNovel } from './app.mjs';
 const SKIP = /start comfyui|delete|remove|install|download|restart|quit|update|sign in|reset|close novel|training|open studio|forget|dark mode|light mode|[🗑]/iu;
 const GROUPS = [['Library', 'Reference books', 'Plan'], ['Story outline', 'Cast', 'Roadmap'], ['Power system'], ['Universe', 'Story graph', 'Style & voice'], ['Write', 'Notes desk', 'Revise', 'Images'], ['Book', 'Publish', 'Help', 'Settings']];
 
-/** Marks the next button not pressed yet, in the window on top if there is one. @param {string[]} done */
-function markNext(done) {
-  const root = [...document.querySelectorAll('.modal')].pop() || document.querySelector('main') || document.body;
+const WINDOWS = '.modal, .setup-sheet';   // the story setup is a sheet over the page, menu included; Esc closes it like any window
+
+/** Marks the next button not pressed yet, in the window on top if there is one. @param {{ done: string[], over: string }} o */
+function markNext({ done, over }) {
+  const root = [...document.querySelectorAll(over)].pop() || document.querySelector('main') || document.body;
   for (const e of root.querySelectorAll('button,[role=tab],summary,input[type=checkbox],select')) {
     const r = e.getBoundingClientRect(), s = getComputedStyle(e);
     if (r.width < 3 || r.height < 3 || e.disabled || s.visibility === 'hidden' || s.pointerEvents === 'none' || e.closest('.nav,.titlebar,.statusbar,.acts')) continue;
-    const name = `${root.matches('.modal') ? 'window ' : ''}${e.tagName} ${(e.getAttribute('aria-label') || e.textContent || e.closest('label')?.textContent || e.title || '').trim().replace(/\s+/g, ' ').slice(0, 60)}`;
+    const name = `${root.matches(over) ? 'window ' : ''}${e.tagName} ${(e.getAttribute('aria-label') || e.textContent || e.closest('label')?.textContent || e.title || '').trim().replace(/\s+/g, ' ').slice(0, 60)}`;
     if (done.includes(name)) continue;
     document.querySelectorAll('[data-robot]').forEach(x => x.removeAttribute('data-robot'));
     e.setAttribute('data-robot', '1');
@@ -46,17 +48,18 @@ for (const views of GROUPS) test(`every button of ${views.join(', ')} can be pre
       shell.openExternal = async () => {}; shell.openPath = async () => ''; shell.showItemInFolder = () => {}; shell.trashItem = async () => {};
     });
     await page.evaluate(() => window.inkwright.invoke('cast.save', [{ schemaVersion: 1, id: 'ada', name: 'Ada', age: 30, aliases: [], sex: 'female', role: '', ancestry: [{ race: 'human', share: 1 }], look: {}, traits: [], handicaps: [], relations: [], notes: '' }]));
-    const windows = page.locator('.modal');
+    const windows = page.locator(WINDOWS);
     const leave = async () => { for (let i = 0; i < 4 && await windows.count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(150); } if (await windows.count()) { broken.push(`${at}: Esc does not close “${(await windows.last().innerText()).slice(0, 40)}”`); await page.reload(); await page.waitForSelector('.app'); } };
     for (const view of views) {
       const tab = page.locator('.nav').getByRole('button', { name: view, exact: true });
-      await tab.click();
-      await expect.poll(() => page.evaluate(markNext, []), { message: `${view} has buttons`, timeout: 10000 }).not.toBeNull();   // views load when they are opened
+      // a novel created by the last press can still open its setup after `leave` found nothing: close that one too
+      await expect(async () => { await leave(); await tab.click({ timeout: 2000 }); }).toPass({ timeout: 20000 });
+      await expect.poll(() => page.evaluate(markNext, { done: [], over: WINDOWS }), { message: `${view} has buttons`, timeout: 10000 }).not.toBeNull();   // views load when they are opened
       const done = [];
       const end = Date.now() + 100000 / views.length;
       while (Date.now() < end) {
         await page.waitForTimeout(90);
-        const next = await page.evaluate(markNext, done);
+        const next = await page.evaluate(markNext, { done, over: WINDOWS });
         if (!next) { if (await windows.count()) { await leave(); continue; } break; }
         done.push(next.name);
         if (SKIP.test(next.name)) continue;
