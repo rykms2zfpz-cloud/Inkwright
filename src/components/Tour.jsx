@@ -69,7 +69,7 @@ export default function Tour({ id, step, setView, onStep, onEnd }) {
   }, [id, step]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useLayoutEffect(() => { card.current?.focus(); }, [step]);
-  useLayoutEffect(() => { const h = card.current?.offsetHeight; if (h && h !== cardH) setCardH(h); });
+  useLayoutEffect(() => { const h = card.current?.offsetHeight; if (h) setCardH(h); }, [id, step, missing]);   // what the card says decides its height
 
   if (!ch || !s) return null;
   const onKey = (/** @type {React.KeyboardEvent} */ e) => {

@@ -4,6 +4,7 @@ import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { ReactFlow, Background, Controls, MiniMap, Handle, Position, useNodesState } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { call } from '../api.js';
+import { useJobDone } from '../useJobDone.js';
 import { forgetGone } from '../forget.js';
 import LongList from '../components/LongList.jsx';
 import StoryOrder, { HappensField } from '../components/StoryOrder.jsx';
@@ -38,6 +39,8 @@ function StoryNode({ data }) {
 }
 function ChapterLabel({ data }) { return <div className="rm-chapter">{data.label}</div>; }
 const nodeTypes = { story: StoryNode, chapter: ChapterLabel };
+/** A node the author adds by hand. */
+const newNode = kind => ({ id: `${kind.slice(0, 2)}-${Math.random().toString(36).slice(2, 8)}`, kind, title: `New ${LABEL[kind].toLowerCase()}`, summary: '', created: new Date().toISOString(), status: kind === 'character' ? 'alive' : kind === 'thread' ? 'open' : undefined });
 
 export default function Roadmap({ ctx }) {
   const panel = usePanelWidth('roadmap', !ctx.ultrawide);
@@ -53,9 +56,9 @@ export default function Roadmap({ ctx }) {
   const mapRef = useRef(null);
 
   const [gone, setGone] = useState(null);   // what is left over from deleted chapters (ADR 046)
-  const load = () => { call('roadmap.state').then(s => { setSt(s); mapRef.current = s.map; }).catch(e => notify(e.message, 'error')); call('forget.plan').then(setGone).catch(() => setGone(null)); };
-  useEffect(() => { load(); }, [novel.chapters.length]);
-  useEffect(() => { if (job?.kind === 'map' && job.status !== 'running') load(); }, [job?.status]);
+  const load = useCallback(() => { call('roadmap.state').then(s => { setSt(s); mapRef.current = s.map; }).catch(e => notify(e.message, 'error')); call('forget.plan').then(setGone).catch(() => setGone(null)); }, [notify]);
+  useEffect(() => { load(); }, [load, novel.chapters.length]);
+  useJobDone(job, 'map', load, { where: novel.root });
 
   const save = (map, delay = 600) => {
     mapRef.current = map;
@@ -74,7 +77,7 @@ export default function Roadmap({ ctx }) {
     const minY = Math.min(0, ...st.map.nodes.map(n => n.y ?? 0)) - 70;
     const labels = st.chapters.map((c, i) => ({ id: `chapter-${i}`, type: 'chapter', position: { x: i * 300, y: minY }, data: { label: `${i + 1}. ${chName(c)}` }, draggable: false, selectable: false }));
     setRfNodes([...labels, ...shown.map(n => ({ id: n.id, type: 'story', position: { x: n.x ?? 0, y: n.y ?? 0 }, data: { node: n, issue: issuesByNode[n.id], title: titleOf }, selected: sel?.type === 'node' && sel.id === n.id }))]);
-  }, [st, filter, sel, issuesByNode]);
+  }, [st, filter, sel, issuesByNode, setRfNodes]);
 
   const edges = useMemo(() => (st?.map.links || []).map(l => ({ id: l.id, source: l.from, target: l.to, label: st.links[l.kind], animated: !!l.proposed, className: l.proposed ? 'proposed' : '', style: { strokeDasharray: l.proposed ? '6 4' : undefined }, selected: sel?.type === 'link' && sel.id === l.id })), [st, sel]);
 
@@ -109,7 +112,7 @@ export default function Roadmap({ ctx }) {
   const updateNode = patch => save({ ...map, nodes: map.nodes.map(n => (n.id === node.id ? { ...n, ...patch } : n)) });
   const updateLink = patch => save({ ...map, links: map.links.map(l => (l.id === link.id ? { ...l, ...patch } : l)) });
   const addNode = kind => {
-    const n = { id: `${kind.slice(0, 2)}-${Math.random().toString(36).slice(2, 8)}`, kind, title: `New ${LABEL[kind].toLowerCase()}`, summary: '', created: new Date().toISOString(), status: kind === 'character' ? 'alive' : kind === 'thread' ? 'open' : undefined };
+    const n = newNode(kind);
     save({ ...map, nodes: [...map.nodes, n] }, 0);
     setSel({ type: 'node', id: n.id });
   };

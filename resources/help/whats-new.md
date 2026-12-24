@@ -31,6 +31,12 @@
 - **Safer with explicit chapters:** a novel can't be closed or changed while a task still works on it, because its list of explicit chapters protects only the open novel.
   “Write next chapter” no longer sees notes from an explicit chapter further back. The end of an explicit chapter no longer goes to a writer on another computer.
 - **Map for readers:** names in link targets and in the top lines of a file no longer count. A place in doubt starts without a tick, for example when two places have the same name.
+- **Fixed: results in the wrong place:**
+  - In the planning room, the AI's answer no longer replaces a field while you type in it.
+  - Ideas, story cards and the “Fits your rules” mark of one novel no longer show up after you open another.
+  - An old AI error no longer comes back at every question of the story cards.
+  - Notes and revision findings always belong to the chapter that is open, also when you change chapters quickly.
+  - The results of search by meaning arrive, also when the reading was already running.
 - **Error messages stay until you close them,** and several messages can show at once.
 - **Fixed in the local writer:**
   - If a file was locked while a draft became a chapter, pressing the button again no longer makes a second chapter.

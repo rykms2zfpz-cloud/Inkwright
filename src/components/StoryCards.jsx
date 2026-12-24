@@ -2,8 +2,9 @@
 // genres, new hands as often as the author likes, cards of their own, and more from the AI. Works without any AI.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '../api.js';
+import { useJobDone } from '../useJobDone.js';
 import { usual } from '../suggest.js';
-import { HAND, dealStory, hand, isKept, keptOf, progress, random, sentence, shuffled, toggleCard } from '../storyCards.js';
+import { HAND, cardsMade, dealStory, hand, isKept, keptOf, progress, random, sentence, shuffled, toggleCard } from '../storyCards.js';
 
 const SIGN = /** @type {Record<string, string>} */ ({ promise: '✦', hero: '☉', world: '◈', against: '⚔\uFE0E', road: '➳', voice: '♪' });
 const typing = (/** @type {any} */ el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.tagName === 'SELECT');
@@ -16,7 +17,7 @@ export function StoryDeck({ ctx, bp, deck, act, tags, onChange, onNext, nextLabe
   const { job, notify } = ctx;
   const [round, setRound] = useState(0);
   const [all, setAll] = useState(false);
-  const [more, setMore] = useState(/** @type {any[]} */ ([]));      // from the AI
+  const [more, setMore] = useState(() => cardsMade(job, deck.id, ctx.novel?.root));   // from the AI, also when it finished while another question was open
   const [own, setOwn] = useState(/** @type {{ title: string, text: string } | null} */ (null));
   const naming = deck.to[0].startsWith('name:');
   const [direction, setDirection] = useState('');
@@ -28,11 +29,10 @@ export function StoryDeck({ ctx, bp, deck, act, tags, onChange, onNext, nextLabe
   const away = kept.filter(k => !shown.some(c => c.id === k.id));
   const thinking = job?.kind === 'cards' && job.status === 'running', busy = job?.status === 'running';
 
-  useEffect(() => {
-    if (job?.kind !== 'cards' || job.status === 'running') return;
-    if (job.status === 'error') notify(job.error, 'error');
-    else if (job.result?.deck === deck.id) { setMore(m => [...job.result.cards.filter((/** @type {any} */ c) => !m.some(x => x.id === c.id)), ...m]); setRound(0); }
-  }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useJobDone(job, 'cards', done => {
+    if (done.status === 'error') notify(done.error, 'error');
+    else if (done.result?.deck === deck.id) { setMore(m => [...cardsMade(done, deck.id, ctx.novel?.root).filter(c => !m.some(x => x.id === c.id)), ...m]); setRound(0); }
+  }, { where: ctx.novel?.root });
 
   const toggle = (/** @type {any} */ c) => onChange(toggleCard(bp, deck, c));
   const deal = () => { setAll(false); setRound(r => r + 1); };

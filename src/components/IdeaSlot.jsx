@@ -1,9 +1,11 @@
 // One question of the setup with its ideas (ADR 122): what the wizard suggested stands there at once, and every idea can be
 // kept, swapped for another, rewritten or taken out. "Add" opens the whole library, best fitting first, with a search, a
 // line for an idea of one's own, and "Ask the AI" for more.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { call } from '../api.js';
+import { useJobDone } from '../useJobDone.js';
 import { choose, idea, ranked } from '../suggest.js';
+import { cardsMade } from '../storyCards.js';
 
 const SHOWN = 24;
 const same = (/** @type {any} */ a, /** @type {any} */ b) => a.title === b.title;
@@ -73,16 +75,16 @@ function Picker({ ctx, bp, id, label, items, pool, tags, own, deck, about, onAdd
   const [q, setQ] = useState('');
   const [all, setAll] = useState(false);
   const [mine, setMine] = useState('');
-  const [more, setMore] = useState(/** @type {any[]} */ ([]));
+  const [more, setMore] = useState(() => cardsMade(job, deck || id, ctx.novel?.root));   // from the AI, also when it finished while this was closed
   const list = useMemo(() => ranked(pool, tags), [pool, tags]);
   const word = q.trim().toLowerCase();
   const hits = [...more, ...list].filter(c => !word || `${c.title} ${c.text} ${(c.tags || []).join(' ')}`.toLowerCase().includes(word));
   const shown = all || word ? hits : hits.slice(0, SHOWN);
   const busy = job?.status === 'running', thinking = busy && job.kind === 'cards';
-  useEffect(() => {
-    if (job?.kind !== 'cards' || job.status === 'running' || job.result?.deck !== (deck || id)) return;
-    setMore(m => [...job.result.cards.filter((/** @type {any} */ c) => !m.some(x => x.title === c.title)), ...m]);
-  }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useJobDone(job, 'cards', done => {
+    const made = cardsMade(done, deck || id, ctx.novel?.root);
+    if (made.length) setMore(m => [...made.filter(c => !m.some(x => x.title === c.title)), ...m]);
+  }, { where: ctx.novel?.root });
   const ask = () => call('cards.ideas', bp, deck || { id, question: about ? `${about}. ${label}` : label, examples: list.slice(0, 3).map(c => ({ title: c.title, text: c.text })) }, { direction: q.trim(), seen: [...items, ...more, ...list].map(c => c.title) }).catch(e => notify(e.message, 'error'));
   const keep = () => { if (mine.trim()) { onAdd({ title: mine.trim(), text: '' }); setMine(''); } };
   return (

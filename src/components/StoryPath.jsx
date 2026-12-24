@@ -4,6 +4,8 @@ import { onFlush } from '../flush.js';
 import { rows } from '../world.js';
 
 const NONE = new Set();
+/** An empty stop that goes on after the last one. @param {any} last */
+const nextStop = last => ({ id: `stop-${Date.now().toString(36)}`, place: '', goal: '', method: last?.method || 'foot', events: [], from: last ? Math.max(last.from || 0, last.to || 0) + 1 : 1 });
 
 /**
  * The main character's path through the universe (ADR 084): where they are in which chapters and what for, how far it is
@@ -28,7 +30,7 @@ export default function StoryPath({ nodes, notify, onOpen }) {
   const edit = (/** @type {any} */ patch) => { const n = { ...r, ...patch }; setR(n); pending.current = { who: n.who, stops: n.stops }; clearTimeout(timer.current); timer.current = setTimeout(flush, 500); };
   const stops = /** @type {any[]} */ (r.stops), set = (/** @type {number} */ i, /** @type {any} */ p) => edit({ stops: stops.map((s, j) => (j === i ? { ...s, ...p } : s)) });
   const again = (/** @type {any[]} */ next) => edit({ stops: next, legs: [], notes: [] });   // other neighbours: the ways are worked out anew
-  const add = () => { const last = stops.at(-1), from = last ? Math.max(last.from || 0, last.to || 0) + 1 : 1; again([...stops, { id: `stop-${Date.now().toString(36)}`, place: '', goal: '', method: last?.method || 'foot', events: [], from }]); };
+  const add = () => again([...stops, nextStop(stops.at(-1))]);
   const number = (/** @type {number} */ i, /** @type {string} */ k, /** @type {string} */ label) => <label>{label}<input type="number" min={k === 'days' ? 0 : 1} value={stops[i][k] ?? ''} onChange={e => set(i, { [k]: e.target.value === '' ? undefined : Math.max(k === 'days' ? 0 : 1, Number(e.target.value) || 0) })} /></label>;
   const places = rows(nodes, NONE), wrong = [...(r.legs || []).filter((/** @type {any} */ l) => l?.warn), ...(r.notes || []).flat()].length;
   return (

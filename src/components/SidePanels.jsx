@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import { call, streamCall, fmt, ago } from '../api.js';
+import { useJobDone } from '../useJobDone.js';
 import { forgetGone } from '../forget.js';
 import DraftReview from './DraftReview.jsx';
 import LongList from './LongList.jsx';
@@ -249,7 +250,12 @@ export function NotesPanel({ ctx, rel, onPick, getSelection }) {
   const [text, setText] = useState('');
   const [showResolved, setShowResolved] = useState(false);
   const load = () => call('novel.annotations', rel).then(setList);
-  useEffect(() => { if (rel) load(); }, [rel]);
+  useEffect(() => {
+    if (!rel) return undefined;
+    let here = true;   // a late answer about the chapter before must not put its notes under this one
+    call('novel.annotations', rel).then(l => { if (here) setList(l); });
+    return () => { here = false; };
+  }, [rel]);
   const add = async () => {
     const q = getSelection();
     if (!text.trim()) return;
@@ -419,7 +425,7 @@ export function AgentPanel({ ctx }) {
   const running = ctx.job?.status === 'running';
   const load = () => call('agent.review').then(setReview).catch(() => setReview(null));
   useEffect(() => { load(); }, [ctx.novel?.root]);
-  useEffect(() => { if (ctx.job?.kind === 'agent' && ctx.job.status !== 'running') load(); }, [ctx.job?.status, ctx.job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useJobDone(ctx.job, 'agent', load, { where: ctx.novel?.root });
   const pending = review?.pending > 0;
   const [busy, setBusy] = useState(false);   // the age check can ask the local model, which takes a few seconds
   const act = p => { setBusy(true); return p.then(setReview).catch(e => { ctx.notify(e.message, 'error'); load(); }).finally(() => setBusy(false)); };

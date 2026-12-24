@@ -21,6 +21,8 @@ const Graph = lazyPage(() => import('./views/Graph.jsx'));
 import Settings from './views/Settings.jsx';
 import JobDock from './components/JobDock.jsx';
 import { dockJob } from './jobLanes.js';
+import { withNovel } from './jobResult.js';
+import { useJobDone } from './useJobDone.js';
 import { askForPlace } from './jump.js';
 import { askPage } from './askPage.js';
 import { AIBadge } from './components/AISetup.jsx';
@@ -173,31 +175,31 @@ export default function App() {
 
   const refreshAI = useCallback(() => call('ai.status').then(setAI).catch(() => {}), []);
   const refreshNovel = useCallback(() => call('novel.info').then(setNovel).catch(() => setNovel(null)), []);
+  const now = useRef(/** @type {{ novel: any, job: any }} */ ({ novel: null, job: null }));
+  useEffect(() => { now.current = { novel, job }; }, [novel, job]);
 
   useEffect(() => {
     call('settings.get').then(s => { setSettings(s); showTheme(s.theme); call('window.zoom', s.uiScale || 1).catch(() => {}); });
     refreshAI();
     call('job.current').then(setJob);
     call('job.background').then(setBgJob);
-    const offJob = on('job', j => (j.lane === 'background' ? setBgJob : setJob)(j));
+    const offJob = on('job', j => { if (j.lane === 'background') setBgJob(j); else setJob(was => withNovel(was, j, now.current.novel?.root)); });
     const offFiles = on('files-changed', () => refreshNovel());
     const offUpd = on('update', setUpdate);
     return () => { offJob(); offFiles(); offUpd(); };
-  }, []);
+  }, [refreshAI, refreshNovel]);
 
-  useEffect(() => {
-    if (job && job.status !== 'running' && ['write', 'loop', 'plan', 'map', 'revise', 'agent', 'draft'].includes(job.kind)) refreshNovel();
-  }, [job?.status, job?.chapters?.length]);
+  useJobDone(job, ['write', 'loop', 'plan', 'map', 'revise', 'agent', 'draft'], refreshNovel);
   // a finished download may have changed the writer or helper model (main sets them)
-  useEffect(() => { if (bgJob && bgJob.status === 'done' && bgJob.kind === 'download') { call('settings.get').then(setSettings).catch(() => {}); refreshAI(); } }, [bgJob?.status, bgJob?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useJobDone(bgJob, 'download', done => { if (done.status === 'done') { call('settings.get').then(setSettings).catch(() => {}); refreshAI(); } });
 
   const saveSettings = async patch => { const s = await call('settings.set', patch); setSettings(s); showTheme(s.theme); if ('uiScale' in patch) call('window.zoom', s.uiScale || 1).catch(() => {}); return s; };
   const dark = document.documentElement.dataset.theme === 'dark';
 
-  const opened = (info, /** @type {string} */ at) => {
+  const opened = useCallback((info, /** @type {string} */ at) => {
     setNovel(info);
     setView(at || (info.planning && !info.planning.done && !info.chapters.length ? 'plan' : info.chapters.length ? 'write' : 'plan'));
-  };
+  }, [setView]);
   const restoring = useRef(false);
   // After a reload (an update of the window's code, Ctrl+R) the open novel and view come back. sessionStorage lives
   // as long as the window, so a fresh start of the app still begins in the Library.
@@ -206,10 +208,8 @@ export default function App() {
     if (!last?.root) return;
     restoring.current = true;
     call('library.open', last.root).then(info => opened(info, last.view)).catch(() => sessionStorage.removeItem('open.novel')).finally(() => { restoring.current = false; });
-  }, []);
+  }, [opened]);
   // A novel picked in the taskbar menu, at the start or while Inkwright runs (ADR 090).
-  const now = useRef(/** @type {{ novel: any, job: any }} */ ({ novel: null, job: null }));
-  useEffect(() => { now.current = { novel, job }; }, [novel, job]);
   const openAsked = async () => {
     const dir = await call('library.asked');
     if (!dir || now.current.novel?.root === dir) return;
@@ -312,7 +312,7 @@ export default function App() {
         {shown === 'refs' && <References ctx={ctx} />}
         {shown === 'settings' && <Settings ctx={ctx} />}
         {shown === 'help' && <Help page={helpPage} setPage={setHelpPage} tours={TOURS} progress={settings.tour || {}} onTour={startTour} onWizard={() => saveSettings({ onboarded: false })} />}
-        {novel && shown === 'plan' && <Planner ctx={ctx} />}
+        {novel && shown === 'plan' && <Planner key={novel.root} ctx={ctx} />}
         {novel && shown === 'write' && <Write ctx={ctx} />}
         {novel && shown === 'roadmap' && <Roadmap ctx={ctx} />}
         {novel && shown === 'outline' && <StoryOutline ctx={ctx} />}

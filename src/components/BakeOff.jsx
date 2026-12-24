@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
+import { useJobDone } from '../useJobDone.js';
 import PairReader from './PairReader.jsx';
 
 /**
@@ -19,11 +20,10 @@ export default function BakeOff({ ctx }) {
   const busy = job?.status === 'running';
 
   useEffect(() => { call('bakeoff.current').then(setR).catch(() => setR(null)); call('bakeoff.cards').then(setCards).catch(() => {}); }, []);
-  useEffect(() => {
-    if (job?.kind !== 'bakeoff' || job.status === 'running') return;
-    if (job.status === 'error') notify(job.error, 'error');
-    else if (job.result) setR({ ...job.result, standings: null });
-  }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useJobDone(job, 'bakeoff', done => {
+    if (done.status === 'error') notify(done.error, 'error');
+    else if (done.result) setR({ ...done.result, standings: null });
+  });
 
   const idx = r?.pairs ? r.pairs.findIndex(p => !p.winner) : -1;
   const vote = pick => call('bakeoff.vote', r.id, idx, pick).then(setR).catch(e => notify(e.message, 'error'));

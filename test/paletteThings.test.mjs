@@ -48,11 +48,12 @@ test('first in the list only when the name was meant', () => {
 });
 
 test('search by meaning: a reading that is over before the line saw it run still brings the results', async () => {
-  const { isNews } = await import('../src/components/PaletteMeaning.jsx');
-  const done = { id: 'a', status: 'done' };
-  expect(isNews('', done, 'a')).toBe(true);             // over at once
-  expect(isNews('a running', done, null)).toBe(true);   // started before the palette was opened
-  expect(isNews('a done', done, 'a')).toBe(false);      // told already
-  expect(isNews('', done, null)).toBe(false);           // an old one
-  expect(isNews('a running', { id: 'a', status: 'cancelled' }, 'a')).toBe(false);
+  const { justDone, nothingSeen } = await import('../src/useJobDone.js');   // the same rule for every page now
+  const done = { id: 'a', kind: 'meaning', status: 'done', started: 1 };
+  const isNews = (/** @type {any} */ was, /** @type {any} */ job, /** @type {string | null | undefined} */ mine) => !!justDone({ ...nothingSeen(), since: 2, ...was }, job, 'meaning', { mine });
+  expect(isNews({}, done, 'a')).toBe(true);                       // over at once
+  expect(isNews({ running: 'a' }, done, undefined)).toBe(true);   // started before the palette was opened
+  expect(isNews({ told: 'a' }, done, 'a')).toBe(false);           // told already
+  expect(isNews({}, done, undefined)).toBe(false);                // an old one
+  expect(isNews({}, done, null)).toBe(false);
 });

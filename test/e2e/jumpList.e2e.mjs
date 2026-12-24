@@ -27,3 +27,15 @@ test('a second start with a novel switches to it and saves what was typed; an un
     expect(fs.readFileSync(path.join(two, 'Chapters', '01 Arrival.md'), 'utf8')).not.toContain('Zebra');
   } finally { await app.close(); }
 });
+
+test('an idea typed on the Plan page of one novel does not stand in the next one', async () => {
+  const [one, two] = [0, 1].map(() => { const d = tempNovel(); fs.rmSync(path.join(d, 'Chapters'), { recursive: true }); return d; });
+  const { app, page, userData } = await launch({ novel: one, width: 1400, height: 900, settings: { recent: [one, two] } });
+  try {
+    const idea = page.getByLabel('Your idea (optional)');
+    await idea.fill('A lighthouse that eats ships');
+    await new Promise(done => spawn(exe, ['.', `--novel=${two}`], { env: { ...process.env, INKWRIGHT_USER_DATA: userData, INKWRIGHT_E2E: '1' }, stdio: 'ignore' }).on('exit', done));
+    await expect(page.locator('.titlebar .tb-novel')).toContainText(path.basename(two));
+    await expect(idea).toHaveValue('');
+  } finally { await app.close(); }
+});

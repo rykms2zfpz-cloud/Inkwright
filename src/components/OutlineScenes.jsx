@@ -60,7 +60,8 @@ export function ScenesPanel({ ctx, open }) {
   const [n, setN] = useState(/** @type {number | null} */ (null));
   const load = useCallback(() => call('outline.state').then(setSt).catch(() => setSt(null)), []);
   useEffect(() => { load(); }, [job?.status, ctx.novel.chapters.length, load]);
-  useEffect(() => { setN(null); }, [open]);
+  const [was, setWas] = useState(open);
+  if (was !== open) { setWas(open); setN(null); }   // another chapter in the editor: back to its plan
   if (!st) return <div className="panel" data-tour="outline-scenes"><p className="muted">Loading…</p></div>;
   const list = st.outline?.chapters || [], at = n ?? open ?? st.next, i = list.findIndex((/** @type {any} */ c) => c.number === at), c = list[i];
   const busy = job?.status === 'running', by = usualAI(ai, settings);

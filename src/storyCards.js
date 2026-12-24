@@ -1,6 +1,8 @@
 // Story cards (ADR 112): pure helpers for the renderer. What is kept lives in the Blueprint as `cards`; every function
 // returns a new Blueprint and never changes the one it gets.
 
+import { ofNovel } from './jobResult.js';
+
 /** @typedef {{ id?: string, title: string, text?: string, tags?: string[], auto?: boolean }} Card */
 
 /** The kept cards of a question. @param {any} bp @param {string} deck @returns {Card[]} */
@@ -61,3 +63,6 @@ export const progress = (bp, act) => ({ done: act.decks.filter((/** @type {any} 
 
 /** Title and text as one line. @param {Card} c */
 export const sentence = c => `${c.title}${c.text ? `${/[.?!…"]$/.test(c.title) ? '' : '.'} ${c.text}` : ''}`;
+
+/** The cards the AI made for this question, when that job is over and was about the open novel. @param {any} job @param {string} deck @param {string | undefined} root the open novel @returns {any[]} */
+export const cardsMade = (job, deck, root) => (job?.kind === 'cards' && job.status !== 'running' && job.result?.deck === deck && ofNovel(job, root) ? job.result.cards : []);
