@@ -109,3 +109,13 @@ test('habits of a hundred long chapters are counted quickly', () => {
   const t0 = performance.now(); R.habits(texts);
   assert.ok(performance.now() - t0 < 3000);
 });
+
+test('lines between two scene breaks written as --- are story, only a block at the very start of the file is not', () => {
+  const text = 'He suddenly stopped.';
+  for (const end of ['\n', '\r\n']) {
+    const t = ['---', 'status: draft', '---', '# One', '', text, '', '---', '', text, '', '---', '', text, ''].join(end);
+    assert.equal(R.paragraphs(t).filter(p => p.text === text).length, 3);
+    assert.ok(!R.paragraphs(t).some(p => p.text.includes('draft')));
+  }
+  assert.deepEqual(R.paragraphs('---\n\nThe first scene.\n\n---\n\nThe second.\n').map(p => p.text), ['The first scene.', 'The second.'], 'a chapter may begin with a scene break');
+});
