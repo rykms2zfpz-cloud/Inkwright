@@ -2,18 +2,17 @@ import { useEffect, useState } from 'react';
 import Clips from './Clips.jsx';
 import Models3d from '../components/Models3d.jsx';
 import ImageBakeOff from '../components/ImageBakeOff.jsx';
+import ArtImage from '../components/ArtImage.jsx';
 import { call } from '../api.js';
 
 const STYLE_NAMES = { painterly: 'Painterly fantasy', anime: 'Anime / light novel', realistic: 'Realistic' };
 
-/** One picture of the gallery; the bytes are loaded when it is shown. */
+/** One picture of the gallery. */
 function Picture({ item, onReference, onRepaint }) {
-  const [src, setSrc] = useState('');
   const [clothes, setClothes] = useState(null);   // what they wear in the painted version; null = not asked yet
-  useEffect(() => { let live = true; call('images.data', item.file).then(d => { if (live) setSrc(d); }).catch(() => {}); return () => { live = false; }; }, [item.file]);
   return (
     <figure className={`art-card${item.reference ? ' ref' : ''}`}>
-      {src ? <img src={src} alt={item.kind === 'moment' ? `Story moment: ${item.title || ''}` : item.character ? `${item.kind === 'poster' ? 'Poster' : 'Portrait'} of ${item.character}` : item.title} /> : <div className="art-placeholder" aria-busy="true" />}
+      <ArtImage file={item.file} version={item.created} alt={item.kind === 'moment' ? `Story moment: ${item.title || ''}` : item.character ? `${item.kind === 'poster' ? 'Poster' : 'Portrait'} of ${item.character}` : item.title} />
       <figcaption>
         <b>{item.kind === 'moment' ? item.title : item.character || item.title}</b>{item.reference && <span className="tag">Reference</span>}
         {item.kind === 'studio' ? <div className="muted small">{item.character ? `${item.title} · ` : ''}photographed in Studio</div> : item.kind === 'poster' ? <div className="muted small">Poster</div> : <div className="muted small">{item.model} · seed {item.seed}{item.license === 'check' ? ' · check the license before publishing' : item.license ? ` · ${item.license}` : ''}</div>}
