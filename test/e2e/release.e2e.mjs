@@ -12,6 +12,12 @@ test('publishing v2: a Patreon tier breaks the buffer, the Stub Planner plans th
   try {
     await page.locator('.nav').getByRole('button', { name: 'Publish', exact: true }).click();
 
+    // a hint above two chapters a day
+    const perDay = page.getByLabel('Chapters per release day'), hint = page.getByText('at most two a day');
+    await perDay.fill('2'); await expect(perDay).toHaveValue('2'); await expect(hint).toHaveCount(0);
+    await perDay.fill('3'); await expect(hint).toBeVisible();
+    await perDay.fill('1'); await expect(hint).toHaveCount(0);
+
     // 3 chapters written, none posted: a tier 5 ahead can't be kept
     await page.getByRole('button', { name: 'Patreon & buffer' }).click();
     const health = page.locator('[data-tour="release-health"]');
@@ -23,6 +29,15 @@ test('publishing v2: a Patreon tier breaks the buffer, the Stub Planner plans th
     await expect(health).toContainText('Running low');
     await expect(page.locator('[data-tour="release-tiers"]')).toContainText('Should be on Patreon now: 01 Arrival, 02 The Ledger');
 
+    // the texts to paste (ADR 141)
+    const texts = page.getByRole('group', { name: 'Texts to paste' });
+    await expect(texts.locator('blockquote')).toHaveCount(2);
+    await expect(texts).toContainText('Patrons are 2 chapters ahead of the public release.');
+    await expect(texts).toContainText('“Low Tide” is up for Tier 1.');
+    await texts.getByRole('button', { name: /^Copy: For Tier 1/ }).click();
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toMatch(/^“Low Tide” is up for Tier 1\. You are 2 chapters ahead/);
+
+    await page.screenshot({ path: 'test-results/release-texts.png' });
     // the stats import (the file dialog is answered by the test)
     const csv = path.join(os.tmpdir(), `inkwright-stats-${Date.now()}.csv`);
     fs.writeFileSync(csv, 'Date,Views\n2027-01-01,400\n2027-01-02,100\n');

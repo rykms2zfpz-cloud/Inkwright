@@ -42,6 +42,12 @@ export function ReleasePlan({ notify }) {
           </tbody></table>
           {!t.schedule.length && <p className="muted small">No written chapter is that far ahead yet.</p>}
         </div>)}
+        {s.notices.readers && <div className="notices" role="group" aria-label="Texts to paste">
+          <h3>Texts to paste</h3>
+          {[{ who: 'For your public readers, under a chapter', text: s.notices.readers }, ...s.notices.patrons.map(n => ({ who: `For ${n.name}, ${day(n.date)}`, text: n.text }))].map((n, i) => <div key={i}>
+            <div className="row"><span className="small">{n.who}</span><span className="grow" /><button className="small" aria-label={`Copy: ${n.who}`} onClick={() => navigator.clipboard.writeText(n.text).then(() => notify('Copied.'), e => notify(e.message, 'error'))}>Copy</button></div>
+            <blockquote className="notice">{n.text}</blockquote></div>)}
+        </div>}
       </section>
       <section className="card">
         <div className="row"><h2>Reader numbers</h2><span className="grow" /><button onClick={importCsv}>Import stats (CSV)…</button></div>
