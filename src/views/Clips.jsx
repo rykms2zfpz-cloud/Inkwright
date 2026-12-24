@@ -2,6 +2,7 @@
 // ComfyUI. One now, or a queue that renders one after another (for example overnight).
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
+import { useJobDone } from '../useJobDone.js';
 
 const label = it => `${it.kind === 'portrait' ? it.character : it.title || it.book || it.kind} · ${it.file.split('/').pop().replace(/[.]png$/i, '')}`;
 
@@ -13,11 +14,7 @@ export default function Clips({ items, job, notify, canStart }) {
   const [seconds, setSeconds] = useState(5);
   const load = () => call('images.clipStatus').then(setSt).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!job || job.status === 'running' || !['clip', 'comfy'].includes(job.kind)) return;
-    if (job.kind === 'clip' && job.status === 'error') notify(job.error, 'error');
-    load();
-  }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useJobDone(job, ['clip', 'comfy'], done => { if (done.kind === 'clip' && done.status === 'error') notify(done.error, 'error'); load(); });
 
   const sources = items.filter(it => ['portrait', 'moment', 'cover'].includes(it.kind));
   const busy = job?.status === 'running';

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
+import { useJobDone } from '../useJobDone.js';
 import ArtBrief from '../components/ArtBrief.jsx';
 import SeriesLook from '../components/SeriesLook.jsx';
 
@@ -18,11 +19,7 @@ export default function CoverStudio({ ctx }) {
   const [busy, setBusy] = useState('');
   const load = () => call('cover.get').then(s => { setSt(s); setIdea(i => i || s.spec.idea || ''); }).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!job || job.status === 'running' || !['image', 'title3d'].includes(job.kind)) return;
-    if (job.status === 'error') notify(job.error, 'error');
-    load();
-  }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useJobDone(job, ['image', 'title3d'], done => { if (done.status === 'error') notify(done.error, 'error'); load(); });
   if (!st) return <section className="card cover-studio"><h2>Cover studio</h2><p className="muted">Loading…</p></section>;
 
   const s = st.spec;
