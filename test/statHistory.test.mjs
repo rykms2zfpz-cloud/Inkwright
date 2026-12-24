@@ -57,3 +57,42 @@ test('a thousand chapters are quick', () => {
   const best = Math.min(...[1, 2, 3].map(() => { const s = performance.now(); h.history(big); return performance.now() - s; }));
   assert.ok(best < 100, `${best} ms`);
 });
+
+// S6 (ADR 136): a "what if" is worked out next to the real numbers and never kept
+const what = (...list) => h.history(ledger, list)[0];
+const add = (chapter, stat, value, who = 'Mara') => ({ who, chapter, stat, how: 'add', value }), set = (...a) => ({ ...add(...a), how: 'set' });
+
+test('what if: a change counts from its chapter on, and the ledger stays as it is', () => {
+  const before = JSON.stringify(ledger);
+  assert.deepEqual(rowsOf(what(add(1, 'level', 10)), 'Level'), [2, 13, 13, 15, 15]);
+  assert.deepEqual(rowsOf(what(add(0, 'Level', '-1')), 'Level'), [1, 2, 2, 4, 4]);
+  assert.deepEqual(rowsOf(what(add(1, 'Level', 1), add(3, 'Level', 1)), 'Level'), [2, 4, 4, 7, 7]);
+  assert.deepEqual(h.history(ledger, [add(1, 'Level', 10)])[1], h.history(ledger)[1], 'only this person');
+  assert.equal(JSON.stringify(ledger), before);
+  assert.deepEqual(h.history(ledger, []), h.history(ledger));
+});
+
+test('what if: a value the story sets later wins again; words and new numbers work too', () => {
+  assert.deepEqual(rowsOf(what(set(1, 'Gold', '1,000')), 'Gold'), [undefined, 1000, 1000, 55, 40]);
+  assert.deepEqual(rowsOf(what(set(3, 'Gold', 500)), 'Gold'), [undefined, undefined, undefined, 500, 485], 'after what the chapter itself says');
+  assert.deepEqual(rowsOf(what(set(2, 'Rank', 'Gold')), 'Rank'), [undefined, 'Copper', 'Gold', 'Gold', 'Iron']);
+  assert.deepEqual(rowsOf(what(set(2, 'Mana', 30)), 'Mana'), [undefined, undefined, 30, 30, 30]);
+  assert.deepEqual(rowsOf(what(add(2, 'Gold', 5)), 'Gold'), rowsOf(what(), 'Gold'), 'adding to a number nobody knows yet says nothing');
+});
+
+test('what if: what makes no sense is refused in plain words', () => {
+  const bad = (x, rx) => assert.throws(() => h.history(ledger, [x]), rx);
+  bad(add(1, 'Level', 'much'), /number/); bad(set(1, 'Level', ' '), /value/); bad(add(1, ' ', 1), /which number/i); bad(add(1, 'Level', 1, 'Zed'), /Zed/); bad({ ...add(1, 'Level', 1), chapter: 'x' }, /chapter/);
+});
+
+test('step through: before and after of one chapter, and what a "what if" makes of it', async () => {
+  const { stepOf } = await import('../src/chapterNumbers.js');
+  const real = h.history(ledger), alt = h.history(ledger, [add(1, 'Level', 10)]);
+  assert.deepEqual(stepOf(real, null, 3), [
+    { name: 'Mara', rows: [{ stat: 'Level', before: 3, after: 5, diff: 2, changed: true }, { stat: 'Gold', before: undefined, after: 55, diff: null, changed: true }] },
+    { name: 'Mara Vale', rows: [{ stat: 'Level', before: 5, after: 9, diff: 4, changed: true }] }]);
+  assert.deepEqual(stepOf(real, null, 2), [], 'nothing happens in chapter 2');
+  assert.deepEqual(stepOf(real, alt, 2), [{ name: 'Mara', rows: [{ stat: 'Level', before: 3, after: 3, diff: 0, changed: false, what: 13 }] }], 'but the what-if still shows');
+  assert.deepEqual(stepOf(real, null, 2, true).map(p => [p.name, p.rows.length]), [['Mara', 2], ['Mara Vale', 1]], 'everyone, with every number known by then');
+  assert.deepEqual(stepOf(real, null, 0).map(p => p.rows.map(r => [r.stat, r.after])), [[['Level', 2]], [['Level', 5]]], 'the start shows what is known');
+});

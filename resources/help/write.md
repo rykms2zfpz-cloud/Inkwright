@@ -69,6 +69,7 @@ a name that is almost right ("Firebolt" instead of "Fire Bolt"), days out of ord
   character when there is none. A row written in another way is left alone.
 - **Check the open chapter** runs the checks on the chapter you are reading. Tick "flashback" for a chapter set in
   the past, so the day order is not checked.
+- **Stat history… › Chapter by chapter** shows one chapter for everyone: each number before and after it, and the skills that start or end there. Move the slider to go through the book. With **What if…** you try a change ("in chapter 3, Mara's Level changes by 5") and see what it does to every later chapter. It is never saved; closing the window forgets it.
 - **Stat history…** (in the progression ledger) shows a character's numbers after every chapter. Bold means: changed in that chapter. **Copy window**
   gives you the status window of that chapter for the text, and **Save as a table (CSV)** makes a file for Excel or Google Sheets in `Upload/Stats`.
 - **Characters and things** lists everyone the ledger knows, with their status and numbers. **Main** marks your

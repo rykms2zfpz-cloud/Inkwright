@@ -1,6 +1,7 @@
 // Stat history: a character's numbers chapter by chapter, from the progression ledger, with a small line per number.
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
+import ChapterNumbers from './ChapterNumbers.jsx';
 
 /** A line through the numbers of one stat; nothing for words such as "Iron rank". @param {{ values: (string | number | undefined)[] }} props */
 function Line({ values }) {
@@ -16,6 +17,7 @@ export default function StatHistory({ ctx, who = '', onClose }) {
   const [people, setPeople] = useState(/** @type {any[] | null} */ (null));
   const [name, setName] = useState(who);
   const [every, setEvery] = useState(false);
+  const [steps, setSteps] = useState(false);   // one chapter at a time, for everyone
   useEffect(() => { call('stats.history').then(setPeople).catch(e => { notify(e.message, 'error'); onClose(); }); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const p = people?.find(x => x.name.toLowerCase() === name.toLowerCase()) || people?.[0];
   const rows = p ? p.rows.filter((/** @type {any} */ r) => every || r.changed.length || r === p.rows.at(-1) || (r.chapter === 0 && Object.keys(r.values).length)) : [];
@@ -25,6 +27,8 @@ export default function StatHistory({ ctx, who = '', onClose }) {
       <div className="modal-body stat-history" role="dialog" aria-label="Stat history" onClick={e => e.stopPropagation()}>
         <header><h2>Stat history</h2><button className="icon" aria-label="Close" onClick={onClose}>×</button></header>
         {!people ? <p className="muted">Loading…</p> : !p ? <p className="muted">No numbers yet. They come from finished chapters (levels, gold, stats), or from <b>Fix a number</b> in the progression ledger.</p> : <>
+          <div className="seg" role="group" aria-label="Show the numbers as">{[[false, 'Table'], [true, 'Chapter by chapter']].map(([on, label]) => <button key={String(label)} className={steps === on ? 'on' : ''} aria-pressed={steps === on} onClick={() => setSteps(!!on)}>{label}</button>)}</div>
+          {steps ? <ChapterNumbers people={people} ctx={ctx} /> : <>
           <div className="row wrap">
             <label>Character<select value={p.name} onChange={e => setName(e.target.value)}>{people.map(x => <option key={x.name}>{x.name}</option>)}</select></label>
             <label className="check"><input type="checkbox" checked={every} onChange={e => setEvery(e.target.checked)} /> Also chapters without a change</label>
@@ -40,6 +44,7 @@ export default function StatHistory({ ctx, who = '', onClose }) {
             </tr>)}</tbody>
           </table></div>
           <p className="muted small">Bold numbers changed in that chapter. A dash means the story had not said the number yet.</p>
+          </>}
         </>}
       </div>
     </div>
