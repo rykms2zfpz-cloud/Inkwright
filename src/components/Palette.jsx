@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { search } from '../palette.js';
 import { chapterIn, things } from '../paletteThings.js';
+import { settingThings } from '../settingsFind.js';
 import PaletteMeaning from './PaletteMeaning.jsx';
 
 const RECENT_KEY = 'palette.recent';
@@ -10,6 +11,7 @@ const NAMES = 8;   // names shown above the places in the text
  * Command palette (Ctrl+K). Type to filter; ↑/↓ to move; Enter to run; Esc to close. From three letters on it also
  * looks into the text of the novel (`find`, ADR 133) and lists the places under the names. A name, with or without a
  * chapter ("Kael at chapter 300"), brings what can be done with it (`names`, `onThing`, ADR 145).
+ * Settings come after the text, or first when "settings" is typed too.
  * With `meaning` it also finds passages by what happens in them (ADR 146): one line to choose, then its places stand alone.
  * @param {{ items: { id: string, label: string, group: string, hint?: string, run: () => void }[], onClose: () => void,
  *   find?: (q: string) => Promise<any>, onPlace?: (hit: any, pattern: string) => void,
@@ -38,6 +40,7 @@ export default function Palette({ items, onClose, find, onPlace, names: ask, cha
     return () => { on = false; clearTimeout(t); };
   }, [chapter]);   // eslint-disable-line react-hooks/exhaustive-deps
   const about = useMemo(() => { const r = things(want, { names: known, chapters }); return { ...r, items: r.items.map(x => ({ ...x, run: () => onThing?.(x) })) }; }, [want, known, chapters]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const set = useMemo(() => { const r = settingThings(want); return { ...r, items: r.items.map(x => ({ ...x, run: () => onThing?.(x) })) }; }, [want]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [deep, setDeep] = useState(/** @type {any} */ (null));   // the answer of the search by meaning, with the words it is for
   const think = (/** @type {string} */ words) => {
     setDeep({ want: words, state: 'asking' });
@@ -54,7 +57,7 @@ export default function Palette({ items, onClose, find, onPlace, names: ask, cha
   const place = (/** @type {any} */ h, /** @type {string} */ group, /** @type {string} */ pattern) => ({ id: `${group}:${h.path}:${h.nth}:${pattern}`, group, label: '', hint: h.title, place: h, run: () => onPlace?.(h, pattern) });
   const deeper = meaning && looks && !meant ? [{ id: 'meaning', group: 'Meaning', label: `Find passages about “${want}”`, hint: 'not word for word', stay: true, run: () => think(want) }] : [];
   /** @type {any[]} */
-  const results = meant?.hits?.length ? meant.hits.map((/** @type {any} */ h) => place(h, 'Meaning', h.pattern)) : [...(about.first ? [...about.items, ...listed] : [...listed, ...about.items]), ...(text?.hits || []).map((/** @type {any} */ h) => place(h, 'Text', text.pattern)), ...deeper];
+  const results = meant?.hits?.length ? meant.hits.map((/** @type {any} */ h) => place(h, 'Meaning', h.pattern)) : [...(set.first ? set.items : []), ...(about.first ? [...about.items, ...listed] : [...listed, ...about.items]), ...(text?.hits || []).map((/** @type {any} */ h) => place(h, 'Text', text.pattern)), ...(set.first ? [] : set.items), ...deeper];
 
   useEffect(() => { list.current?.querySelector('.on')?.scrollIntoView({ block: 'nearest' }); }, [sel]);
 
