@@ -28,7 +28,7 @@ const BIG = {
 test('the prompt fits 16K with the generation budget, and every part keeps its own limit', () => {
   const r = pb.build({ ...BIG, template: 'mistral', generate: 2048 });
   assert.ok(r.tokens + 2048 <= 16384, `${r.tokens}`);
-  for (const [k, max] of Object.entries({ rules: 600, card: 800, codex: 1500, summary: 400, exemplars: 1500, recent: 2500 })) {
+  for (const [k, max] of Object.entries({ rules: 1000, card: 800, codex: 2200, summary: 700, exemplars: 1500, recent: 2500 })) {
     assert.ok(r.sections[k] <= max, `${k}: ${r.sections[k]} > ${max}`);
   }
   assert.ok(r.sections.recent >= 1400, 'recent prose gets its 1.5–2.5k share when there is room');

@@ -30,6 +30,7 @@ required: ['title', 'scenes'] };
 
 // Sampler defaults for prose (Part 0.3): temp 0.85–1.0, min_p 0.05, top_p 1, top_k 0, repeat penalty 1.0–1.05.
 const SAMPLER = { temperature: 0.9, min_p: 0.05, top_p: 1, top_k: 0, repeat_penalty: 1.03 };
+const recall = require('./recall.cjs');
 const NUM_CTX = 16384;
 const STOP = ['[INST]', '</s>', '<|im_end|>', '<|im_start|>'];
 
@@ -57,13 +58,12 @@ function context(novel, pending = []) {
   // Style rules: POV/tense/spelling lines of the brief and the voice description; never the ban list.
   const povLines = brief.split('\n').filter((/** @type {string} */ l) => /\b(POV|point of view|tense|spelling|person)\b/i.test(l)).slice(0, 6).join('\n');
   const rules = [`You are the writer of the novel "${setup.title || novel.title()}". You write vivid, concrete prose in the author's voice.`,
-    povLines, voice?.description ? `The author's voice: ${voice.description}` : '',
-    changes ? `The author's latest changes to the Story Bible (these are true now, whatever else says otherwise):\n${changes.slice(0, 1500)}` : '',
-    'Show, with sensory detail and subtext. Keep every fact consistent with the canon given; anything the canon leaves open is yours to invent. Never add headings, notes or commentary.'].filter(Boolean).join('\n\n');
+    povLines, 'Show, with sensory detail and subtext. Keep every fact consistent with the canon given; anything the canon leaves open is yours to invent. Never add headings, notes or commentary.',
+    voice?.description ? `The author's voice: ${pb.head(voice.description, 330)}` : ''].filter(Boolean);
 
   // Codex: Story Bible characters plus roadmap entries, each with its aliases (matched per scene).
   const fields = new Map((setup.lists?.characters || []).concat(setup.lists?.cast || []).map((/** @type {any} */ e) => [e.name.toLowerCase(), e.fields || {}]));
-  /** @type {{ name: string, aliases: string[], text: string }[]} */
+  /** @type {{ name: string, aliases: string[], text: string, kind?: string }[]} */
   const codex = [];
   for (const n of map.nodes || []) {
     if (!['character', 'place', 'item', 'lore'].includes(n.kind) || n.proposed) continue;
@@ -71,6 +71,13 @@ function context(novel, pending = []) {
     codex.push({ name: n.title, aliases: n.aliases || [], text: [n.summary, ...Object.entries(f).filter(([k]) => ['look', 'voice', 'role', 'age', 'personality'].includes(k)).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join('\n') });
   }
   for (const [name, f] of fields) if (!codex.some(c => c.name.toLowerCase() === name)) codex.push({ name: [...(setup.lists?.characters || []), ...(setup.lists?.cast || [])].find((/** @type {any} */ e) => e.name.toLowerCase() === name).name, aliases: [], text: Object.entries(f).map(([k, v]) => `${k}: ${v}`).join('\n') });
+
+  // Places, groups and terms of the plan too (ADR 130): the writer used to know only the people, and made up the rest. What the plan calls secret stays with the director.
+  for (const [list, kind] of [['places', 'place'], ['factions', 'lore'], ['terms', 'lore']]) for (const e of setup.lists?.[list] || []) {
+    if (codex.some(c => c.name.toLowerCase() === String(e.name).toLowerCase())) continue;
+    const text = Object.entries(e.fields || {}).filter(([k, v]) => k !== 'secrets' && v).map(([k, v]) => `${k}: ${v}`).join('\n');
+    if (text) codex.push({ name: e.name, aliases: [], text, kind });
+  }
 
   // Exemplars: the author's own writing from the active voice profile, two passages of 300–500 words.
   /** @type {string[]} */
@@ -86,7 +93,9 @@ function context(novel, pending = []) {
   const cx = require('./codex.cjs');
   const codexEntries = cx.merge(novel.load(cx.STORE, []), cx.seed(codex));
 
-  const summary = log.slice(-2).map((/** @type {any} */ e) => `Chapter ${e.number} (${e.title}): ${e.summary}`).join('\n');
+  // the last chapter counts more than the one before it: that one is shortened first
+  const told = log.slice(-2).map((/** @type {any} */ e) => `Chapter ${e.number} (${e.title}): ${e.summary}`);
+  const newest = pb.head(told.at(-1) || '', 450), summary = [told.length > 1 ? pb.head(told[0], pb.LIMITS.summary - 10 - pb.estTokens(newest)) : '', newest].filter(Boolean).join('\n');
   const drafted = pending.map((p, i) => `- Ch ${chapters.length + i + 1} – ${p.title} (drafted tonight, not reviewed yet): ${(p.scenes || []).map(x => x.summary).filter(Boolean).join(' ')}`);
   const logText = [...log.map((/** @type {any} */ e) => `- Ch ${e.number} – ${e.title}: ${e.summary}${e.openThreads ? ` Open: ${e.openThreads}` : ''}`), ...drafted].join('\n');
   // The chapter plan (roadmap cards, from planning or the whole-book outline): the next unused card for this chapter.
@@ -99,7 +108,14 @@ function context(novel, pending = []) {
   const card = guide ? { id: `outline-${nextNumber}`, title: guide.chapter.title, synopsis: ol.synopsis(guide.chapter) } : cards[pending.length] || null;
   // The next few cards after it: the director must not make them happen early (nor make them impossible).
   const later = guide ? '' : cards.slice(pending.length + 1, pending.length + 5).map((/** @type {any} */ c) => `- “${c.title}”${c.synopsis ? `: ${String(c.synopsis).slice(0, 300)}` : ''}`).join('\n');
-  return { card, later, changes, guide: ol.guideText(guide), planned: guide?.chapter.scenes || [], title: setup.title || novel.title(), brief, rules, codex: codexEntries, exemplars, summary, logText, prevText, nextNumber };
+  // what this chapter is about, to look up what belongs to it (ADR 130)
+  const guideText = ol.guideText(guide), focus = [guideText, card && `${card.title}\n${card.synopsis || ''}`, summary].filter(Boolean).join('\n');
+  const laws = (setup.lists?.rules || []).map((/** @type {any} */ r) => `- ${r.name}: ${r.fields?.rule || ''}${r.fields?.cost ? ` (cost: ${r.fields.cost})` : ''}`).join('\n');
+  if (changes) rules.push(`The author's latest changes to the Story Bible (these are true now, whatever else says otherwise):\n${recall.fit(changes, { room: 1200, focus, names: false }).text}`);
+  if (laws) rules.push(`Rules of this world (never break them):\n${recall.fit(laws, { room: 1200, focus, names: false }).text}`);
+  const digest = setup.lists ? require('./planner.cjs').digest(setup) : '';
+  const longLog = [require('./memory.cjs').logText(novel, log), ...drafted].join('\n');
+  return { focus, digest, longLog, card, later, changes, guide: guideText, planned: guide?.chapter.scenes || [], title: setup.title || novel.title(), brief, rules: rules.join('\n\n'), codex: codexEntries, exemplars, summary, logText, prevText, nextNumber };
 }
 
 /**
@@ -164,7 +180,7 @@ function cardText(s, i, n) {
  *   template?: string, signal?: AbortSignal, onStage?: (msg: string) => void, onContext?: (c: any) => void, checkpoint?: { load: () => any, save: (s: any) => void },
  *   references?: { forScene: (s: { text: string, names: string[], adult: boolean }) => { title: string, author: string, text: string, tokens: number, why: string }[] } | null,
  *   fade?: boolean, craft?: (o: { text: string, names: string[] }) => string,
- *   voice?: string, phase?: (role: 'writer' | 'helper' | 'director', o?: { voice?: boolean }) => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
+ *   window?: number, voice?: string, phase?: (role: 'writer' | 'helper' | 'director', o?: { voice?: boolean }) => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
  */
 async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   const { direct, write, helper, model, signal, onStage } = deps;
@@ -192,8 +208,7 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
   // how strong scenes like these work (ADR 063); not canon, so the canon check does not see it
   const notes = deps.craft?.({ text: [ctx.guide, ctx.card && `${ctx.card.title}\n${ctx.card.synopsis || ''}`, note].filter(Boolean).join('\n'), names }) || '';
   const craft = notes && `HOW STRONG SCENES LIKE THESE WORK (craft notes from published web novels). Use what fits in the goals, turns and beats; everything above wins:\n${notes}`;
-  const prompt = [`Plan chapter ${ctx.nextNumber} of "${ctx.title}".`, `WRITING BRIEF:\n${pb.head(ctx.brief, 6000)}`, `WHAT HAS HAPPENED SO FAR:\n${ctx.logText || '(nothing yet: this is the first chapter)'}`,
-    ctx.changes && `THE AUTHOR'S OWN CHANGES TO THE STORY BIBLE (newer than the brief; where they disagree, these win):\n${ctx.changes}`,
+  const rest = [    ctx.changes && `THE AUTHOR'S OWN CHANGES TO THE STORY BIBLE (newer than the brief; where they disagree, these win):\n${ctx.changes}`,
     ctx.guide && `THE AUTHOR'S STORY OUTLINE (the guideline, so the book doesn't drift). Every scene card together must make everything THIS CHAPTER AS PLANNED says must happen, happen in this chapter, in a way and order that feel natural from where the story really is (what has happened so far wins over the plan). ${ctx.planned.length ? 'Its scenes are already worked out: return exactly one scene card for each of them, in their order, keep what happens, who is there, where, the turn and the steps, and spread the steps over the beats. Only details, small obstacles and texture are yours.' : 'The scenes, obstacles and details are yours.'} Leave the next chapter's events for the next chapter, but make them possible:\n${ctx.guide}`,
     !ctx.guide && ctx.card && `THIS CHAPTER'S PLAN CARD (follow it: the scenes must make these things happen, in this chapter): “${ctx.card.title}” — ${ctx.card.synopsis || ''}`,
     ctx.later && `PLANNED FOR LATER CHAPTERS (don't make these happen in this chapter, and don't make them impossible):\n${ctx.later}`,
@@ -202,6 +217,14 @@ async function draftChapter(novel, { note = '', pending = [] } = {}, deps) {
     deps.fade && FADE_PLAN,
     `LENGTH: about ${en(total)} words in total (${en(lo)}–${en(hi)}), so ${ctx.planned.length || `${sc[0]}–${sc[1]}`} scene${ctx.planned.length === 1 ? '' : 's'}; the beats' words must add up to that.`,
     'Return JSON: "title"; "scenes": the scene cards, each with "summary", "pov", "place", "goal", "conflict", "turn", "cast" (names as in the Story Bible), "mature" ("none", "violence" or "sexual"), "words" (target), and "beats": 2–4 beats, each {"goal": what happens in it, "words": 400–700}; and "inventions": what you invented that later chapters must remember (may be empty).'].filter(Boolean).join('\n\n');
+  // The brief, the log and the notes about this chapter share the room that is left (ADR 130); 2,500 tokens stay free for the plan itself, which goes back in for the canon check.
+  const room = Math.max(6000, Math.floor(((deps.window || NUM_CTX) - 4096 - 2500 - pb.estTokens(DIRECTOR_SYSTEM) - pb.estTokens(rest)) * 3.5));
+  const focus = [note, ctx.focus].join('\n');
+  const sheets = ctx.digest && ctx.brief.length + ctx.digest.length + ctx.logText.length > room ? recall.about(ctx.digest, focus, Math.floor(room * 0.25)) : ctx.digest;
+  const logRoom = Math.floor(room * 0.3), log = ctx.logText.length <= logRoom || ctx.logText.length + ctx.brief.length + sheets.length <= room ? ctx.logText : recall.fit(ctx.longLog, { room: logRoom, focus, recent: 5, names: false }).text;
+  const brief = recall.fit(ctx.brief, { room: Math.max(2000, room - sheets.length - log.length), focus, heart: ['Voice'] }).text;
+  const prompt = [`Plan chapter ${ctx.nextNumber} of "${ctx.title}".`, `WRITING BRIEF:\n${brief}`, sheets && `THE PLAN'S FULL NOTES ON WHO AND WHAT THIS CHAPTER IS ABOUT (canon; secrets in them are for you, not for the reader yet):\n${sheets}`,
+    `WHAT HAS HAPPENED SO FAR:\n${log || '(nothing yet: this is the first chapter)'}`, rest].filter(Boolean).join('\n\n');
   // room for as many cards as the author's outline has scenes
   const schema = ctx.planned.length ? { ...CARD_SCHEMA, properties: { ...CARD_SCHEMA.properties, scenes: { ...CARD_SCHEMA.properties.scenes, minItems: ctx.planned.length, maxItems: ctx.planned.length } } } : CARD_SCHEMA;
   let first = await direct({ guard: { purpose: 'scene-cards' }, system: DIRECTOR_SYSTEM, prompt, schema, kind: 'plan', signal });
@@ -435,6 +458,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
   const dir = directorOf(s);
   const onLocal = localDirector ?? (dir.via === 'local' && !dir.kobold);
   const ask = complete || require('../ai/llm.cjs').complete;
+  const window = dir.via === 'local' ? Number(s.numCtx) || NUM_CTX : 180000;   // how much the planning model reads
   const directLLM = async (/** @type {any} */ o) => (await ask({ ...o, onStage, via: dir.via, ...(dir.via === 'local' ? { model: dir.model } : {}) })).value;
   if (s.writerBackend === 'koboldcpp') {
     // KoboldCpp holds the writer; Ollama only runs the helper, and is emptied while KoboldCpp writes (one model on the card)
@@ -450,6 +474,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
     const name = managed ? require('path').basename(String(s.koboldModel)) : 'KoboldCpp';
     const stopKobold = async () => { if (kr && await kr.stop(kHost)) { onStage?.('Stopped KoboldCpp to free the graphics card'); return true; } return false; };
     return {
+      window: dir.kobold ? Number(s.koboldContext) || NUM_CTX : window,
       model: managed ? `KoboldCpp (${name}${v?.lora ? ` + ${v.name}` : ''})` : 'KoboldCpp', voice: v?.lora ? v.name : '', template: s.koboldTemplate === 'chatml' ? 'chatml' : 'mistral', signal, onStage, onContext, references, craft, fade,
       phase: async (/** @type {'writer'|'helper'|'director'} */ role, /** @type {{ voice?: boolean }} */ po = {}) => {
         const lora = v?.lora && po.voice !== false ? { lora: v.lora, loramult: v.loramult } : {};
@@ -488,7 +513,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
   if (!s.ollamaModel) throw new Error('Pick a writer model in Settings › AI (Ollama) first: the local model writes the prose.');
   const models = { writer: s.ollamaModel, helper: s.helperModel || s.ollamaModel, ...(dir.via === 'local' ? { director: dir.model } : {}) };
   return {
-    model: models.writer, voice: v?.ollamaModel ? v.name : '', signal, onStage, onContext, references, craft, fade,
+    window, model: models.writer, voice: v?.ollamaModel ? v.name : '', signal, onStage, onContext, references, craft, fade,
     phase: require('../ai/residency.cjs').phases(host, models, { ensure, onStage, onSwap }),
     direct: directLLM,
     write: localWriter({ host, model: models.writer, generate, tags, onToken }),

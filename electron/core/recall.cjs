@@ -11,7 +11,7 @@ const fieldWeight = key => (/^(core|world)\./.test(key) ? 3 : /^plan\.(start|end
 /** @type {Record<string, number>} */
 const LIST_WEIGHT = { rules: 3, characters: 2, arcs: 2, antagonists: 2, banned: 0 };
 /** @param {string} path the headings, lower case */
-const pathWeight = path => (/style|voice|craft|format|spelling|schedule|glossary/.test(path) ? 0 : /\bcore|premise|heart|spark|world rules|power|magic/.test(path) ? 3 : /main character|protagonist|arcs?\b|spine|ending/.test(path) ? 2 : 1);
+const pathWeight = path => (/style|voice|craft|format|spelling|schedule|glossary/.test(path) ? 0 : /\bcore|premise|heart|spark|world rules|world$|power|magic/.test(path) ? 3 : /main character|protagonist|arcs?\b|spine|ending/.test(path) ? 2 : 1);
 
 /** "Mara Venn" is also found as "Mara" and "Venn". @param {string} name */
 const parts = name => { const w = name.split(/\s+/).filter(x => /^\p{Lu}[\p{L}'’-]{2,}$/u.test(x) && !/^(The|Der|Die|Das|Lord|Lady|King|Queen|House|City|Old|New)$/.test(x)); return w.length > 1 ? w : []; };
@@ -19,7 +19,7 @@ const parts = name => { const w = name.split(/\s+/).filter(x => /^\p{Lu}[\p{L}'�
 /** The name a line of a document is about: its bold start, or what stands before a colon or dash. @param {string} line */
 function nameOf(line) {
   const t = line.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '').replace(/^\|\s*/, '');
-  const m = t.match(/^\*\*(.+?)\*\*/) || t.match(/^(?:Rule|Tier|Mystery|Arc \d+)\s+—?\s*[“"]?(.{2,60}?)["”]?\s*(?:[:(]|$)/) || t.match(/^([^:|—–.]{2,60}?)\s*(?::|\s[—–]\s|\|)/);
+  const m = t.match(/^\*\*(.+?)\*\*/) || t.match(/^(?:Rule|Tier|Mystery|Arc \d+)\s+—?\s*[“"]?(.{2,60}?)["”]?\s*(?:[:(]|$)/) || t.match(/^([^:|—–.]{2,60}?)\s*(?::|\s[—–→]\s|\|)/);
   return m ? String(m[1]).replace(/[:*_]/g, '').trim() : '';
 }
 
@@ -71,9 +71,9 @@ function named(list, text) {
 
 /**
  * The notes in the order they matter for a task. @param {Note[]} list
- * @param {{ focus?: string, must?: string[], recent?: number, kinds?: string[] }} o focus: what the prompt is about; must: names the AI asked for; recent: so many of the last notes always count; kinds: lists or decisions the task is about
+ * @param {{ focus?: string, must?: string[], recent?: number, kinds?: string[], heart?: string[] }} o focus: what the prompt is about; must: names the AI asked for; recent: so many of the last notes always count; kinds: lists or decisions the task is about; heart: sections that count as the heart of the story for this task (a writer needs voice and craft)
  */
-function ranked(list, { focus = '', must = [], recent = 0, kinds = [] }) {
+function ranked(list, { focus = '', must = [], recent = 0, kinds = [], heart = [] }) {
   const asked = new Set(must.map(m => m.toLowerCase().trim()));
   const direct = named(list, focus);
   const linked = named(list, list.filter(n => direct.has(n.id)).map(n => n.text).join('\n'));
@@ -84,7 +84,7 @@ function ranked(list, { focus = '', must = [], recent = 0, kinds = [] }) {
   for (const b of bags) for (const w of b) spread.set(w, (spread.get(w) || 0) + 1);
   const about = new Set(words(focus));
   const score = bags.map(b => { let s = 0; for (const w of b) if (about.has(w)) s += Math.log(1 + list.length / (spread.get(w) || 1)); return s / Math.sqrt(b.size + 5); });
-  const tier = (/** @type {Note} */ n) => (asked.has(n.name.toLowerCase()) || n.id >= list.length - recent ? 0 : direct.has(n.id) ? 1 : n.weight === 3 ? 2 : linked.has(n.id) || kinds.includes(n.kind) || kinds.includes(n.name) ? 3 : n.weight === 2 ? 4 : n.weight === 1 ? 5 : 6);
+  const tier = (/** @type {Note} */ n) => (asked.has(n.name.toLowerCase()) || n.id >= list.length - recent ? 0 : direct.has(n.id) ? 1 : n.weight === 3 || heart.includes(n.kind) ? 2 : linked.has(n.id) || kinds.includes(n.kind) || kinds.includes(n.name) ? 3 : n.weight === 2 ? 4 : n.weight === 1 ? 5 : 6);
   return list.map(n => ({ n, tier: tier(n) })).sort((a, b) => a.tier - b.tier || (direct.get(b.n.id) || 0) - (direct.get(a.n.id) || 0) || (score[b.n.id] || 0) - (score[a.n.id] || 0) || a.n.id - b.n.id);
 }
 
@@ -135,22 +135,22 @@ function excerpt(text, max, at) {
 
 /**
  * A text fitted into `room` characters by meaning. Everything when it fits; else the notes that matter, in their old order, and the names of the others.
- * @param {string} text @param {{ room: number, focus?: string, must?: string[], recent?: number, kinds?: string[], names?: boolean }} o names: false leaves out the list of the others
+ * @param {string} text @param {{ room: number, focus?: string, must?: string[], recent?: number, kinds?: string[], heart?: string[], names?: boolean }} o names: false leaves out the list of the others
  * @returns {{ text: string, left: Note[], short: Note[] }} left: notes that are not there, short: notes that were shortened
  */
-function fit(text, { room, focus = '', must = [], recent = 0, kinds = [], names = true }) {
+function fit(text, { room, focus = '', must = [], recent = 0, kinds = [], heart: also = [], names = true }) {
   const whole = String(text || '').replace(/\r\n/g, '\n').trim();
   if (whole.length <= room) return { text: whole, left: [], short: [] };
   if (room < 200) return { text: '', left: notes(whole), short: [] };
-  const list = notes(whole), rows = ranked(list, { focus, must, recent, kinds });
+  const list = notes(whole), rows = ranked(list, { focus, must, recent, kinds, heart: also });
   const listRoom = names ? Math.min(Math.floor(room * 0.25), LEFT.length + list.reduce((n, x) => n + x.name.length + 2, 200)) : 0;
   const total = room - listRoom;
   /** @type {Map<number, string>} */
   const take = new Map();
   let used = 0;
-  // a third of the room is kept for the rules and core facts, every one of them in short before any at length
-  const hearts = rows.filter(x => x.tier === 2), heart = Math.max(110, Math.floor(total * 0.35 / Math.max(1, hearts.length)));
-  const kept = Math.min(total * 0.35, hearts.reduce((n, x) => n + Math.min(heart, x.n.text.length) + 1, 0));
+  // a third of the room (half with voice and craft) is kept for the rules and core facts, every one of them in short before any at length
+  const hearts = rows.filter(x => x.tier === 2), part = also.length ? 0.5 : 0.35, heart = Math.max(110, Math.floor(total * part / Math.max(1, hearts.length)));
+  const kept = Math.min(total * part, hearts.reduce((n, x) => n + Math.min(heart, x.n.text.length) + 1, 0));
   for (const { n, tier } of rows) {
     const whole = n.text.trim(), head = n.path ? n.path.length + 4 : 0, free = total - used - head - 1 - (tier < 2 ? kept : 0);
     // one long note must not push out all others
@@ -170,6 +170,14 @@ function fit(text, { room, focus = '', must = [], recent = 0, kinds = [], names 
   const body = list.filter(n => take.has(n.id)).map(n => { const h = n.path && n.path !== at ? `[${n.path}]\n` : ''; at = n.path; return h + take.get(n.id); }).join('\n');
   const left = list.filter(n => !take.has(n.id)), short = list.filter(n => take.has(n.id) && String(take.get(n.id)).length < n.text.trim().length);
   return { text: [body, names ? index(left, Math.max(0, room - body.length - 2)) : ''].filter(Boolean).join('\n\n'), left, short };
+}
+
+/** Everything written down about what a text names: the whole notes, as many as fit. @param {string} text @param {string} focus @param {number} room */
+function about(text, focus, room) {
+  const list = notes(text), hits = named(list, focus);
+  let used = 0;
+  return list.filter(n => hits.has(n.id)).sort((a, b) => (hits.get(b.id) || 0) - (hits.get(a.id) || 0)).map(n => brief(n.text.trim(), Math.max(400, room * 0.3)))
+    .filter(t => { if (used + t.length + 1 > room) return false; used += t.length + 1; return true; }).join('\n');
 }
 
 /** The lines of the plan that the Story Bible does not already say, so nothing is sent twice. @param {string} plan @param {string} bible */
@@ -202,4 +210,4 @@ async function lookUp(ask, left, task, { purpose, signal }) {
   }
 }
 
-module.exports = { notes, fit, without, lookUp, index, excerpt };
+module.exports = { notes, fit, about, without, lookUp, index, excerpt };

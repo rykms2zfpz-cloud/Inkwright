@@ -17,6 +17,12 @@ In a made-up novel with 200 chapters (one numbered fact per entry), the second p
 6. **The whole story** keeps its beginning, its end and the place the chapters are at. Before, only its beginning was kept, so the outline of a late chapter did not know the ending.
 7. The brainstorm cards see the decisions that matter for the question, not the first 40.
 
+8. **Writing.** The chapter director gets the full notes on everyone and everything its chapter names, the last five chapters and the older ones that matter. The scene writer's codex now also holds places, groups and terms (without what the plan calls secret), and the rules of the world are in every prompt.
+   When the last two chapter summaries are too long, the older one is shortened; before, the newest was. The whole-chapter writer keeps voice and craft rules as part of the core. The notes desk and Muse get what the author's message is about.
+9. **The rule check** of a plan too long for the model runs in parts, each against what belongs to it, so every entry is really checked.
+
+The scene writer's limits grew a little (rules 600 to 1,000 tokens, codex 1,500 to 2,200, summary 400 to 700); a full prompt still fits 16,384.
+
 No vector search: names and shared words are exact, need no second model on the graphics card, and can be tested.
 
 ## Also fixed

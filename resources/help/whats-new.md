@@ -3,6 +3,7 @@
 ## 1.18.0
 - **Only what you accept becomes true** (Plan): the planning AI sometimes added facts of its own, and they went straight into your Story Bible. Now only your own words are saved at once. Anything the AI adds waits for you to accept, change or reject it, and a rejected idea is not proposed again. Merged cards show sentences that were in none of your cards.
 - **Less drift while planning and outlining:** a model on your PC can only read so much at once, and a long plan used to lose its end without a word. Now the AI gets what matters for the question, a list of everything else by name, and looks up the rest itself. The planner knows your whole plan in every step, and the outline knows how the story ends.
+- **Less drift while writing:** the writer now also knows your places, groups, terms and the rules of your world, not only the people. The scene planner gets the full notes on everyone in the chapter, and finds the old chapters that matter for it, also in chapter 200.
 - **Faster planning on your PC:** a thinking model such as qwen3 answers a planning question in about a quarter of the time.
 
 ## 1.17.0

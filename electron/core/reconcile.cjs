@@ -5,6 +5,7 @@
 // applied fix rewrites the documents as one History step.
 //
 // Targets are text values in setup.json: "field:<key>" or "list:<list>:<entry name>:<field key>".
+const recall = require('./recall.cjs');
 const crypto = require('crypto');
 const catalog = require('./catalog.cjs');
 const planner = require('./planner.cjs');
@@ -60,11 +61,20 @@ function cleanFix(s, fix, known) {
   return { target: String(fix.target), value: String(fix.value).trim(), summary: String(fix.summary || ''), knockOn: (fix.knockOn || []).map(String) };
 }
 
+/** A list in parts of at most `max`. @template T @param {T[]} list @param {(x: T) => number} size @param {number} max @returns {T[][]} */
+function inParts(list, size, max) {
+  /** @type {T[][]} */
+  const out = [[]];
+  let n = 0;
+  for (const x of list) { if (n && n + size(x) > max) { out.push([]); n = 0; } out[out.length - 1]?.push(x); n += size(x); }
+  return out;
+}
+
 /**
  * Asks for conflicts. { all: false } checks the pending brainstorm entries; { all: true } every entry. Stores the run;
- * changes nothing in the plan. @param {any} novel @param {{ all?: boolean }} o @param {(o: any) => Promise<any>} ask
+ * changes nothing in the plan. @param {any} novel @param {{ all?: boolean, room?: number, onPart?: (n: number, of: number) => void }} o room: characters a prompt may have @param {(o: any) => Promise<any>} ask
  */
-async function check(novel, { all = false } = {}, ask) {
+async function check(novel, { all = false, room = 400000, onPart } = {}, ask) {
   const s = novel.load('setup.json', null);
   if (!s) throw new Error('There is no plan to check yet.');
   const every = targets(s);
@@ -73,10 +83,25 @@ async function check(novel, { all = false } = {}, ask) {
   const f = read(novel);
   const run = { id: crypto.randomUUID().slice(0, 8), at: new Date().toISOString(), scope: all ? 'all' : 'new', checking: fresh.map(t => t?.target), decisions: all ? [] : pending(novel).map(p => p.decision), conflicts: /** @type {any[]} */ ([]) };
   if (fresh.length) {
-    const r = await ask({ purpose: 'plan.reconcile', system: SYSTEM, schema: SCHEMA,
-      prompt: `${all ? 'Check EVERY entry against the rules and against each other.' : 'Check these NEW entries against the established plan.'}\n\nENTRIES TO CHECK:\n${fresh.map(t => `[${t?.target}] ${t?.label}: ${t?.value}`).join('\n')}\n\nTHE ESTABLISHED PLAN (TARGETS):\n${every.map(t => `[${t.target}] ${t.label}: ${t.value}`).join('\n')}${s.exceptions?.length ? `\n\nINTENTIONAL EXCEPTIONS (not conflicts):\n${s.exceptions.map((/** @type {any} */ e) => `- ${e.about}: ${e.note}`).join('\n')}` : ''}` });
+    const row = (/** @type {any} */ t) => `[${t.target}] ${t.label}: ${t.value}`;
+    // for the look-up (ADR 130) each line starts like a line of the plan, so it is found by the name of its entry
+    const plan = every.map(t => { const [kind, list, ...rest] = t.target.split(':'); return `${kind === 'field' ? `${list}:` : `${list} “${rest.slice(0, -1).join(':')}”:`} ${row(t)}`; }).join('\n');
+    const except = s.exceptions?.length ? `\n\nINTENTIONAL EXCEPTIONS (not conflicts):\n${s.exceptions.map((/** @type {any} */ e) => `- ${e.about}: ${e.note}`).join('\n')}` : '';
+    // A plan too long for the model is checked in parts, each against what belongs to it
+    const parts = plan.length * (all ? 1 : 1.2) <= room ? [fresh] : inParts(fresh, t => row(t).length + 1, Math.floor(room * 0.4));
+    const found = [];
+    for (const [i, part] of parts.entries()) {
+      const entries = part.map(row).join('\n');
+      onPart?.(i + 1, parts.length);
+      const whole = all && parts.length === 1;   // every entry is in the plan already: not twice
+      const r = await ask({ purpose: 'plan.reconcile', system: SYSTEM, schema: SCHEMA,
+        prompt: `${whole ? 'Check EVERY entry of the plan against the rules and against each other.' : all ? 'Check these entries against the established plan and against each other.' : 'Check these NEW entries against the established plan.'}\n\n${whole ? '' : `ENTRIES TO CHECK:\n${entries}\n\n`}THE ESTABLISHED PLAN (TARGETS):\n${parts.length === 1 ? every.map(row).join('\n') : recall.fit(plan, { room: Math.floor(room * 0.55), focus: entries }).text}${except}` });
+      found.push(...(r?.conflicts || []));
+    }
+    const twice = new Set();
+    const conflicts = found.filter(c => { const k = [c.entry, c.rule].sort().join('|'); return parts.length === 1 || (!twice.has(k) && twice.add(k)); });
     const label = (/** @type {string} */ t) => every.find(x => x.target === t)?.label || t;
-    run.conflicts = (r?.conflicts || []).map((/** @type {any} */ c) => ({ id: crypto.randomUUID().slice(0, 6), entry: String(c.entry || ''), rule: String(c.rule || ''), entryLabel: label(String(c.entry || '')), ruleLabel: label(String(c.rule || '')), evidence: String(c.evidence || ''),
+    run.conflicts = conflicts.map((/** @type {any} */ c) => ({ id: crypto.randomUUID().slice(0, 6), entry: String(c.entry || ''), rule: String(c.rule || ''), entryLabel: label(String(c.entry || '')), ruleLabel: label(String(c.rule || '')), evidence: String(c.evidence || ''),
       fixIdea: cleanFix(s, c.fixIdea, known), fixRule: cleanFix(s, c.fixRule, known), choice: null, note: '' }));
   }
   f.runs = [...f.runs, run].slice(-30);

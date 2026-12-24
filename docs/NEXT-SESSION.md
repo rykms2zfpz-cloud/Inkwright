@@ -5,7 +5,8 @@
 
 ## Now
 - **1.17.0 is out** (24 Dec): the universe in Studio (ADR 062) and 3D models from words (ADR 124). 1.16.0 came out the same night: the new story setup, scenes in the outline, pictures and
-  3D files from Studio, posters. `package.json` is at 1.17.0; the next change starts 1.18.0. ADRs are used up to 124.
+  3D files from Studio, posters. `package.json` is at 1.18.0 (not released yet). ADRs are used up to 130.
+- **What the AI is told (24 Dec, ADRs 128–130):** only accepted facts go into the plan, every local prompt is counted and fits, and long plans are looked up by notes (`core/recall.cjs`). A new prompt that carries the plan, the Story Bible or the chapter log uses `recall.fit` or `outline.fitPrompt`, never `slice`.
 - **The plan is worked through.** Everything in Phases 1 to 6 that does not need the author is ticked. First ask the author what they think of the story setup, the story cards and Studio, and fix what they dislike.
   After that: the rest of the Phase 7 wish list (reference sheets and LoRA, inpainting, tagging moments, banners, hardcover covers, API key), one PR each.
 - **Story setup:** pages are in `resources/story-setup/steps.json`, ideas in `resources/story-cards/` and `resources/story-library/`, the chooser is `src/suggest.js`. New ideas are one line of text each; a test names every bad line.

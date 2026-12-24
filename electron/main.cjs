@@ -1334,7 +1334,8 @@ const api = {
     return jobs.start('reconcile', async job => {
       const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
       job.setStage(all ? 'Checking the whole Story Bible against your rules…' : 'Checking the new entries against your rules…');
-      job.result = await reconcile.check(n, { all: !!all }, deps.merger);
+      job.result = await reconcile.check(n, { all: !!all, ...(deps.claude ? {} : { room: Math.floor(((Number(settings.get().numCtx) || 16384) - 3500) * 3.3) }),
+        onPart: (i, of) => { if (of > 1) job.setStage(`Checking the plan: part ${i} of ${of}…`); } }, deps.merger);
     }).snapshot();
   },
   'reconcile.resolve': (/** @type {string} */ runId, /** @type {string} */ id, /** @type {'idea'|'rule'|'keep'} */ choice, /** @type {string} */ note) => {

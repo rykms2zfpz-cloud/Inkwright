@@ -2,6 +2,7 @@
 // plan → write scene by scene → style check → revise → fix the length → continuity pass → save.
 // The continuity pass keeps the chapter log and the progression ledger, and turns what happened into
 // roadmap proposals and "not sure" flags (Margin's way), so the author settles them afterwards.
+const recall = require('./recall.cjs');
 const lint = require('./lint.cjs');
 const K = require('./knowledge.cjs');
 const roadmap = require('./roadmap.cjs');
@@ -13,7 +14,7 @@ const { uuid } = require('./novel.cjs');
 /** @typedef {InstanceType<typeof import('./novel.cjs').Novel>} Novel */
 // setup.json, chapter-log entries, the ledger, a job and the model's JSON answers are untyped data: read defensively.
 /** @typedef {any} Data */
-/** @typedef {{ priority: number, label: string, text: string, order?: number }} Block */
+/** @typedef {{ priority: number, recall?: 'notes' | 'log', label: string, text: string, order?: number }} Block */
 
 /** @type {Record<string, string>} */
 const ENDINGS = {
@@ -145,7 +146,22 @@ function bannedFor(setup) { return (setup?.lists?.banned || []).map((/** @type {
 
 /** Packs the reference material by priority into the budget. Returns {text, included, dropped}. */
 /** @param {Block[]} blocks @param {number} budget */
-function packReference(blocks, budget) {
+function packReference(blocks, budget, focus = '') {
+  // The brief, the Story Bible and the log always go in. When they are too long, by what this chapter is about, with the names of the rest (ADR 130)
+  /** @type {string[]} */
+  const chosenParts = [];
+  const must = blocks.filter(b => b.priority === 0 && b.text?.trim()), size = (/** @type {Block[]} */ list) => list.reduce((n, b) => n + estTokens(b.text) + 10, 0);
+  if (size(must) > budget) {
+    const soft = must.filter(b => b.recall), room = Math.max(1500, budget - size(must.filter(b => !b.recall)));
+    const logs = soft.filter(b => b.recall === 'log'), canon = soft.filter(b => b.recall !== 'log');
+    const forLog = Math.min(size(logs), Math.floor(room * 0.35)), forCanon = room - forLog, all = size(canon);
+    for (const b of soft) {
+      const share = Math.floor((b.recall === 'log' ? forLog : forCanon * (estTokens(b.text) + 10) / all) - 12);
+      if (estTokens(b.text) <= share) continue;
+      b.text = recall.fit(b.text, { room: Math.floor(share * 3.5), focus, ...(b.recall === 'log' ? { recent: 5, names: false } : { heart: ['Voice', 'Craft'] }) }).text;
+      chosenParts.push(b.label);
+    }
+  }
   /** @type {Block[]} */
   const chosen = [];
   /** @type {string[]} */
@@ -157,7 +173,7 @@ function packReference(blocks, budget) {
     if (used + t <= budget || b.priority === 0) { chosen.push(b); used += t; } else dropped.push(b.label);
   }
   chosen.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-  return { text: chosen.map(b => `===== ${b.label} =====\n${b.text.trim()}`).join('\n\n'), included: chosen.map(b => b.label), dropped };
+  return { text: chosen.map(b => `===== ${b.label} =====\n${b.text.trim()}`).join('\n\n'), included: chosen.map(b => b.label), dropped, shortened: chosenParts };
 }
 
 /** @param {Novel} novel @param {Data} info @param {string} focus */
@@ -166,15 +182,15 @@ function referenceBlocks(novel, info, focus) {
   const brief = novel.readData('brief.md');
   /** @type {Block[]} */
   const blocks = [];
-  if (brief) blocks.push({ priority: 0, label: 'Writing brief (canon)', text: trimBrief(brief, info.arc) });
+  if (brief) blocks.push({ priority: 0, label: 'Writing brief (canon)', recall: 'notes', text: trimBrief(brief, info.arc) });
   const changes = brief ? require('./canon.cjs').changes(novel) : '';   // ADR 045: the author's edits after the brief
   if (changes) blocks.push({ priority: 0, label: "The author's own changes to the Story Bible (newer than the brief; these win)", text: changes });
   else {
-    blocks.push({ priority: 0, label: 'Story Bible', text: cleanMd(require('./canon.cjs').known(novel.read('Story Bible.md'))) });
+    blocks.push({ priority: 0, label: 'Story Bible', recall: 'notes', text: cleanMd(require('./canon.cjs').known(novel.read('Story Bible.md'))) });
     blocks.push({ priority: 3, label: 'Series Planning', text: cleanMd(novel.read('Series Planning.md')) });
   }
   // Story memory (ADR 039): closed arcs come as one summary each, so long serials still fit.
-  blocks.push({ priority: 0, label: 'Chapter log (what has happened so far)', text: require('./memory.cjs').logText(novel, chapterLog(novel)) });
+  blocks.push({ priority: 0, label: 'Chapter log (what has happened so far)', recall: 'log', text: require('./memory.cjs').logText(novel, chapterLog(novel)) });
   const ledger = novel.load('ledger.json', null);
   if (ledger) blocks.push({ priority: 0, label: 'Progression ledger (every current number)', text: ledgerText(ledger, novel) || '(nothing tracked yet)' });
   const map = roadmap.normalize(novel.load('roadmap.json', null));
@@ -375,9 +391,10 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
   const numCtx = backend === 'claude' ? 180000 : Number(s.numCtx) || 16384;
   const budget = numCtx - estTokens(rules) - estTokens(brief) - Math.round(target * 1.45) - 3000;
   const focus = [compressLog(chapterLog(novel), 3), extra, info.prev?.openThreads || '', info.card?.synopsis || ''].join(' ');
-  const ref = packReference(referenceBlocks(novel, info, focus), Math.max(budget, 2000));
+  const ref = packReference(referenceBlocks(novel, info, focus), Math.max(budget, 2000), `${brief}\n${focus}`);
   const system = `${rules}\n\n# REFERENCE MATERIAL (the only true facts)\n\n${ref.text}`;
   job.say(`Context: ~${(estTokens(system) + estTokens(brief)).toLocaleString('en')} tokens. Read: ${ref.included.join(', ')}.`);
+  if (ref.shortened.length) job.say(`Too long for the model to read at once, so it got what matters for this chapter and the names of the rest: ${ref.shortened.join(', ')}.`);
   if (ref.dropped.length) job.say(`Didn't fit in the context window (raise Context size in Settings to include): ${ref.dropped.join(', ')}`, 'warn');
 
   // 2. plan
@@ -690,4 +707,4 @@ async function reviseChapter(novel, rel, job, note = '') {
   return { file: rel, before: countWords(body), after: countWords(next) };
 }
 
-module.exports = { chapterBrief, referenceBlocks, mapChapter, rewritePassage, reviseChapter, chapterLog, writeChapter, writeLoop, nextInfo, trimBrief, arcFor, renderLedger, ledgerText, protect, restore, cleanScene, ENDINGS, compressLog, toAdditions };
+module.exports = { chapterBrief, packReference, referenceBlocks, mapChapter, rewritePassage, reviseChapter, chapterLog, writeChapter, writeLoop, nextInfo, trimBrief, arcFor, renderLedger, ledgerText, protect, restore, cleanScene, ENDINGS, compressLog, toAdditions };

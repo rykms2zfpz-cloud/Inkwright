@@ -1,6 +1,8 @@
 // Notes desk (from Margin) and Muse (a chat that knows the novel).
 // Notes desk: general notes about the novel ("feels too long-winded"); the model answers and proposes concrete changes
 // as cards (edit a planning file, add a standing lesson, a note on a chapter passage). Inkwright applies them itself.
+const { estTokens } = require('../ai/fitWindow.cjs');
+const settings = require('./settings.cjs');
 const llm = require('../ai/llm.cjs');
 const guard = require('../ai/guard.cjs');
 const { uuid } = require('./novel.cjs');
@@ -28,23 +30,28 @@ Rules:
 function desk(novel) { return { notes: [], turns: [], proposals: [], sessionID: null, ...novel.load('notes-desk.json', {}) }; }
 function saveDesk(novel, d) { novel.store('notes-desk.json', d); }
 
-function context(novel, { chapters = 2 } = {}) {
-  const parts = [];
-  const brief = novel.readData('brief.md');
-  if (brief) parts.push(`===== .margin/brief.md =====\n${brief.slice(0, 30000)}`);
-  for (const f of ['Story Bible.md', 'Style Guide.md', 'Series Planning.md']) {
-    const t = novel.read(f);
-    if (t) parts.push(`===== ${f} =====\n${t.slice(0, brief ? 6000 : 25000)}`);
-  }
-  const lessons = novel.readData('lessons.md');
-  if (lessons) parts.push(`===== .margin/lessons.md =====\n${lessons}`);
-  const ch = novel.chapters();
-  parts.push('Chapters: ' + ch.map(c => c.path).join(', '));
+function context(novel, { chapters = 2, focus = '', room = 400000 } = {}) {
+  const brief = novel.readData('brief.md'), lessons = novel.readData('lessons.md'), ch = novel.chapters();
   // Chapters marked explicit never go into a Claude prompt (claudeGuard); the local model may see them.
   const hidden = llm.backend() === 'claude' ? guard.load(novel).files : {};
-  for (const c of ch.filter(x => hidden[x.path] !== 'sexual').slice(-chapters)) parts.push(`===== ${c.path} =====\n${novel.read(c.path).slice(0, 30000)}`);
-  return parts.join('\n\n');
+  const { known } = require('./canon.cjs');
+  // Too long for the model: what the author's message is about, with the names of the rest, and the end of the last chapters (ADR 130)
+  return require('./outline.cjs').fitPrompt([
+    { label: '===== .margin/brief.md =====', text: brief, keep: 3, cut: 'notes', floor: 0.3 },
+    ...['Story Bible.md', 'Style Guide.md', 'Series Planning.md'].map((f, i) => ({ label: `===== ${f} =====`, text: known(novel.read(f)), keep: i === 1 ? 1 : 2, cut: /** @type {const} */ ('notes'), floor: brief ? 0.08 : 0.2 })),
+    { label: '===== .margin/lessons.md =====', text: lessons, keep: 5, cut: 'end', floor: 0.05 },
+    { text: 'Chapters: ' + ch.map(c => c.path).join(', '), keep: 0, cut: 'start', floor: 0.03 },
+    ...ch.filter(x => hidden[x.path] !== 'sexual').slice(-chapters).map((c, i, all) => ({ label: `===== ${c.path} =====`, text: novel.read(c.path), keep: i === all.length - 1 ? 4 : 1.5, cut: /** @type {const} */ ('start'), floor: i === all.length - 1 ? 0.2 : 0.05 })),
+  ], room, { focus });
 }
+
+/** Characters of context a model on this PC can take besides the conversation, its instructions and the answer. @param {string[]} other */
+function localRoom(other) {
+  const used = other.reduce((n, t) => n + estTokens(t), 0);
+  return Math.max(6000, Math.floor(((Number(settings.get().numCtx) || 16384) - 4096 - 200 - used) * 3.5));
+}
+/** The last messages that fit into 2,500 tokens. @param {{ role: string, content: string }[]} list */
+function lately(list) { let n = 0; const out = []; for (const m of list.slice().reverse()) { n += estTokens(m.content); if (n > 2500) break; out.unshift(m); } return out; }
 
 async function send(novel, text, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, onProgress?: (p: any) => void }} */ { signal } = {}) {
   const d = desk(novel);
@@ -53,10 +60,10 @@ async function send(novel, text, /** @type {{ signal?: AbortSignal, onToken?: (t
   d.notes.push({ id: uuid(), text: notes, created: new Date().toISOString(), sent: true });
   d.turns.push({ id: uuid(), fromAuthor: true, text: notes });
   const claude = llm.backend() === 'claude';
+  const history = claude ? undefined : lately(d.turns.slice(-8, -1).map(t => ({ role: t.fromAuthor ? 'user' : 'assistant', content: t.text })));
   const prompt = claude && d.sessionID
     ? `New notes:\n${notes}`
-    : `${claude ? 'You are in the novel\'s folder; use Grep/Glob/Read to look up only what you need.\n\nKey files, for orientation:\n' + context(novel, { chapters: 0 }).slice(0, 20000) : 'The novel:\n' + context(novel)}\n\nNotes from the author:\n${notes}`;
-  const history = claude ? undefined : d.turns.slice(-8, -1).map(t => ({ role: t.fromAuthor ? 'user' : 'assistant', content: t.text }));
+    : `${claude ? 'You are in the novel\'s folder; use Grep/Glob/Read to look up only what you need.\n\nKey files, for orientation:\n' + context(novel, { chapters: 0, focus: notes, room: 60000 }) : 'The novel:\n' + context(novel, { focus: notes, room: localRoom([SYSTEM, notes, ...(history || []).map(h => h.content)]) })}\n\nNotes from the author:\n${notes}`;
   let r;
   const ask = session => llm.complete({ guard: { purpose: 'notes.desk' }, system: SYSTEM, prompt, history, schema: SCHEMA, kind: 'chat', signal, cwd: novel.root, readTools: claude, session });
   if (claude) {
@@ -123,8 +130,8 @@ async function museSend(novel, text, /** @type {{ signal?: AbortSignal, onToken?
   const claude = llm.backend() === 'claude';
   const sel = selection ? `\n\n(The author has this passage selected:\n"""\n${selection.slice(0, 6000)}\n""")` : '';
   m.turns.push({ fromAuthor: true, text: text + (selection ? ' [with selection]' : ''), at: new Date().toISOString() });
-  const prompt = claude && m.sessionID ? text + sel : `${claude ? 'Key files, for orientation (read more with Grep/Read when needed):\n' + context(novel, { chapters: 1 }).slice(0, 40000) : context(novel)}\n\n---\n${text}${sel}`;
-  const history = claude ? undefined : m.turns.slice(-12, -1).map(t => ({ role: t.fromAuthor ? 'user' : 'assistant', content: t.text }));
+  const history = claude ? undefined : lately(m.turns.slice(-12, -1).map(t => ({ role: t.fromAuthor ? 'user' : 'assistant', content: t.text })));
+  const prompt = claude && m.sessionID ? text + sel : `${claude ? 'Key files, for orientation (read more with Grep/Read when needed):\n' + context(novel, { chapters: 1, focus: text + sel, room: 80000 }) : context(novel, { focus: text + sel, room: localRoom([MUSE, text, sel, ...(history || []).map(h => h.content)]) })}\n\n---\n${text}${sel}`;
   let r;
   const ask = session => llm.complete({ guard: { purpose: 'muse' }, system: MUSE, prompt, history, kind: 'chat', signal, onToken, cwd: novel.root, readTools: claude, session });
   if (claude) {
