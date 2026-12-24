@@ -866,6 +866,7 @@ function voiceFor(n, job) {
   if (r.notice) job.say(r.notice, 'warn');
   return r.active ? r : null;
 }
+let findNow = 0;   // the newest text search; an older one stops
 /** What the local writer works with: voice, reference books and the models from the settings. @param {any} n @param {any} job */
 function draftWith(n, job) {
   const voice = voiceFor(n, job);
@@ -2390,6 +2391,9 @@ const api = {
   'muse.get': () => notes.muse(need()),
   'muse.send': (text, sid, selection) => stream(sid, (signal, onToken) => notes.museSend(need(), text, { signal, onToken, selection })),
   'muse.clear': () => notes.museClear(need()),
+
+  // words in the text of the whole novel (Ctrl+K, ADR 133); null: a newer search has begun
+  'find.text': (/** @type {string} */ query) => { const mine = ++findNow; return require('./core/find.cjs').find(need(), query, { stale: () => mine !== findNow }); },
 
   // publishing
   'publish.platforms': () => publish.PLATFORMS,

@@ -10,6 +10,7 @@ The editor, with your chapters on the left and tools on the right.
 - **Rewrite selection** asks the AI to change a passage; you see before and after and choose.
 - **Who was that?** Rest the mouse on a name, or put the cursor in it and press F2. A card shows the portrait and what the Codex knows by this chapter, so nothing from later chapters. Esc closes it.
 - **Bring in chapters**: drag Word (.docx), Markdown or text files from the Explorer onto the window. A whole manuscript is cut at its headings (Heading 1), or at lines such as "Chapter 3: The Ledger". The chapters go after your last one, and nothing you have is changed. Bold, italic and scene breaks come along; pictures, comments and footnotes don't. The words count as yours in the authorship record.
+- **Find text** in the whole novel with **Ctrl+K**: type at least three letters, and every place in your chapters and notes is listed under the names, with the words around it. Enter or a click goes there and selects it. If nothing has your exact words, you see the paragraphs that have all of them.
 - **Typewriter** and **dimmed paragraphs**: Settings › Editor, or search for them with Ctrl+K. The line you write stays in the middle; in focus mode only your paragraph is at full strength.
 
 ## The side panel
