@@ -201,12 +201,11 @@ function page(novel, rel, kind, { photo = asItIs } = {}) {
 /** One Markdown or plain-text manuscript file. */
 function manuscript(novel, format = 'md') {
   const b = bookSettings(novel);
-  const chapters = selected(novel, b);
-  const body = chapters.map(c => novel.read(c.path).trim()).join('\n\n\n');
   const head = `# ${b.title}\n\n${b.author ? `by ${b.author}\n\n` : ''}`;
   // 'narration': an audiobook script, stat blocks read aloud as sentences (ADR 042)
-  if (format === 'narration') return md.toText(require('./statblock.cjs').narrateMarkdown(head + body));
-  return format === 'txt' ? md.toText(head + body) : head + body;
+  const as = format === 'narration' ? t => md.toText(require('./statblock.cjs').narrateMarkdown(t)) : format === 'txt' ? t => md.toText(t) : t => md.visible(t).trim();
+  // Each chapter on its own: a fence or a comment left open in one must not reach into the next.
+  return `${as(head)}\n\n${selected(novel, b).map(c => as(novel.read(c.path))).join('\n\n\n')}`;
 }
 
 module.exports = { TRIMS, pngOf, addMap, bookSettings, saveBookSettings, epub, printHTML, page, manuscript, chapterList, selected };

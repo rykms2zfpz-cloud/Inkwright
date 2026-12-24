@@ -39,7 +39,7 @@ function format(novel, rel, platform = 'royalroad', { includeNotes = true, inclu
   const n = notes.chapters[rel] || {};
   const before = includeNotes ? (n.before ?? notes.defaultBefore ?? '') : '';
   const after = includeNotes ? (n.after ?? notes.defaultAfter ?? '') : '';
-  const text = md.toText(src.replace(/^#\s+.*\n/, ''));
+  const text = md.toText(src, { dropFirstHeading: true });
   if (p.html) return { html: null, text: html, title, words: words(text), tip: p.tip, before, after };
   return { html, text, title, words: words(text), tip: p.tip, before, after };
 }

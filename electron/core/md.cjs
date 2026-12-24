@@ -113,19 +113,38 @@ function inline(s, smart = true) {
 const plain = s => parse(s).shown.map(t => t.v).join('');
 
 // ---------- blocks ----------
+// Only a block at the very start is front matter; with an empty line behind the first "---" it is a scene break.
+const FRONT = /^---\n(?![ \t]*\n)[\s\S]*?\n---(?:\n|$)/;
+const FENCED = /^[ \t]*```.*(?:\n(?![ \t]*```).*)*(?:\n[ \t]*```.*)?/;
+// The editor saves a comment that was typed into it as "&lt;!-- … --&gt;". One that never ends stays: it would take the rest of the chapter with it.
+const COMMENT = /(^[ \t]*|[ \t]?)(?:<|&lt;)!--[\s\S]*?--(?:>|&gt;)([ \t]*\n|[ \t]?)/;
+const HIDDEN = new RegExp(`${FENCED.source}|${COMMENT.source}`, 'gm');
+
+/** A chapter as its readers may see it: without front matter and without comments (a comment inside a fenced block is part of the block). @param {unknown} md */
+function visible(md) {
+  return clean(md || '').replace(/\r\n?/g, '\n').replace(FRONT, '').replace(HIDDEN, (all, lead, tail, at, text) => {
+    if (tail === undefined) return all;
+    // On lines of its own it leaves nothing; between two words, one space.
+    if (at === 0 || text[at - 1] === '\n') return '';
+    return tail.endsWith('\n') ? '\n' : lead || tail;
+  });
+}
+
 const isBreak = l => /^\s*(\*\s*\*\s*\*|-{3,}|_{3,}|#{1}\s*#\s*#|~{3,}|◇+|⁂)\s*$/.test(l);
 const isBox = l => /^\s*[┌│└├╔║╚╠╭╰┃━─]/.test(l);
 
 /** opts: {smart, sceneBreak: html for a scene break, boxClass, dropFirstHeading, statBlocks: 'aside' | 'table' | 'plain' | 'pre' | 'narrated' (ADR 042)} */
-function toHTML(md, opts = {}) {
+function toHTML(md, opts = {}) { return blocks(visible(md), opts); }
+/** @param {string} md @param {any} opts @returns {string} */
+function blocks(md, opts) {
   const { smart = true, sceneBreak = '<p class="scene-break">* * *</p>', boxClass = 'system', dropFirstHeading = false, statBlocks = 'aside' } = opts;
-  const lines = clean(md || '').replace(/\r\n?/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '').split('\n');
+  const lines = md.split('\n');
   const out = [];
   let para = [], list = null, quote = [], box = [], dropped = false;
   // Lines without a blank line between them are read together: italics may start in one and end in another.
   const flushPara = () => { if (para.length) { out.push(...inline(para.join(''), smart).split('\n').map(h => `<p>${h}</p>`)); para = []; } };
   const flushList = () => { if (list) { out.push(`<${list.tag}>${list.items.map(i => `<li>${inline(i, smart)}</li>`).join('')}</${list.tag}>`); list = null; } };
-  const flushQuote = () => { if (quote.length) { out.push(`<blockquote>${toHTML(quote.join('\n'), { ...opts, dropFirstHeading: false })}</blockquote>`); quote = []; } };
+  const flushQuote = () => { if (quote.length) { out.push(`<blockquote>${blocks(quote.join('\n'), { ...opts, dropFirstHeading: false })}</blockquote>`); quote = []; } };
   const flushBox = () => { if (box.length) { out.push(`<pre class="${boxClass}">${escHTML(box.join('\n'))}</pre>`); box = []; } };
   const flushAll = () => { flushPara(); flushList(); flushQuote(); flushBox(); };
   let fenced = false;   // inside ``` … ```: a System window, kept exactly as written
@@ -165,12 +184,32 @@ function toHTML(md, opts = {}) {
   return out.join('\n');
 }
 
-function toText(md) {
-  return String(md || '').replace(/^---\n[\s\S]*?\n---\n/, '').replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2').replace(/\[\[([^\]]+)\]\]/g, '$1')
-    .replace(/^#{1,6}\s+/gm, '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/(^|[^\w*])\*(?!\s)(.+?)\*(?!\w)/g, '$1$2').replace(/^\s*>\s?/gm, '').trim();
+/** The words of a chapter without the marks. Windows and stat blocks keep their lines, scene breaks and list signs stay. @param {unknown} md @param {{ dropFirstHeading?: boolean }} [opts] */
+function toText(md, { dropFirstHeading = false } = {}) { return words(dropFirstHeading ? visible(md).replace(/^#[ \t]+.*$/m, '') : visible(md)); }
+/** @param {string} md @returns {string} */
+function words(md) {
+  /** @type {string[]} */
+  const out = [];
+  let para = '', quote = '', fenced = false;   // lines that belong together are read together, as in toHTML
+  const flush = () => {
+    if (para) out.push(plain(para.slice(1)));
+    if (quote) out.push(words(quote.slice(1)));
+    para = quote = '';
+  };
+  for (const l of md.split('\n')) {
+    if (/^\s*```/.test(l)) { flush(); fenced = !fenced; continue; }
+    if (fenced || isBox(l) || isBreak(l)) { flush(); out.push(l); continue; }
+    if (/^\s*>/.test(l)) { if (para) flush(); quote += `\n${l.replace(/^\s*>\s?/, '')}`; continue; }
+    if (quote || !l.trim()) flush();
+    if (!l.trim()) { out.push(''); continue; }
+    const h = l.match(/^#{1,6}\s+(.*)$/);
+    if (h) { flush(); out.push(plain(h[1])); } else para += `\n${l}`;
+  }
+  flush();
+  return out.join('\n').trim();
 }
 
 /** "# Title" of a chapter, else the file name. */
-function titleOf(md, fallback) { return plain((String(md).match(/^#\s+(.+)$/m) || [])[1] || '').trim() || fallback; }
+function titleOf(md, fallback) { return plain((visible(md).match(/^#[ \t]+(.+)$/m) || [])[1] || '').trim() || fallback; }
 
-module.exports = { toHTML, toText, inline, escHTML, titleOf };
+module.exports = { toHTML, toText, visible, inline, escHTML, titleOf };

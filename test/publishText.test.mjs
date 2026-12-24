@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs'), os = require('os'), path = require('path');
 const JSZip = require('jszip');
 const sax = require('sax');
-const md = require('../electron/core/md.cjs'), book = require('../electron/core/book.cjs');
+const md = require('../electron/core/md.cjs'), book = require('../electron/core/book.cjs'), publish = require('../electron/core/publish.cjs');
 const { createNovel } = require('../electron/core/novel.cjs');
 
 /** A novel with these chapters. @param {...string} texts */
@@ -93,4 +93,41 @@ test('smart quotes: after a dash what follows decides; marks around the text don
   ];
   for (const [from, to] of cases) assert.equal(md.inline(from), to, from);
   assert.equal(md.inline('"Hi"', false), '&quot;Hi&quot;');
+});
+
+test('comments for the author reach no reader, in no copy and no export', async () => {
+  const n = novel('# One <!-- secret title -->\n\nMara waited. <!-- secret: she is the killer -->\n\n<!--\nsecret\n\nsecret, still\n-->\n\nTom <!-- secret --> left.\n&lt;!-- secret, saved by the editor --&gt;\nThe end.\n\n```system\n<!-- shown -->\n```\n');
+  const rel = 'Chapters/01 File.md';
+  for (const platform of Object.keys(publish.PLATFORMS)) {
+    const f = publish.format(n, rel, platform);
+    for (const t of [f.html || '', f.text, f.title]) assert.ok(!t.includes('secret') && !t.includes('--&gt;\n'), `${platform}: ${t}`);
+    if (platform !== 'ao3') assert.equal(f.words, 7, 'and are not counted');
+  }
+  for (const as of ['md', 'txt', 'narration']) { const t = book.manuscript(n, as); assert.ok(!t.includes('secret') && t.includes('Tom left.') && t.includes('<!-- shown -->'), t); }
+  assert.ok(!book.printHTML(n).html.includes('secret'));
+  assert.ok(!Object.values(await epub(n)).some(t => t.includes('secret')));
+  assert.equal(p('Mara waited. <!-- x -->\n\nTom <!-- y --> left.\n\n<!-- z -->'), '<p>Mara waited.</p>\n<p>Tom left.</p>');
+  assert.ok(p('One <!-- never closed\n\nThe rest of the chapter.').includes('The rest of the chapter.'), 'a comment without an end takes nothing away');
+  const two = book.manuscript(novel('# A\n\nOne <!-- never closed\n', '# B\n\nTwo.\n\nThree. <!-- x -->\n'), 'txt');
+  assert.ok(two.includes('Two.'), 'nor from the next chapter');
+});
+
+test('plain text keeps the words and loses the marks', () => {
+  assert.equal(md.toText('# The *Red* Door\n\nShe _ran_ and ***fell*** and `sat` and ~~stood~~.\n\n> *Dear Tom,\n> come.*\n\n- one\n\n* * *\n\n\\[Level 5\\] HP &lt; 10, \\*star\\*'),
+    'The Red Door\n\nShe ran and fell and sat and stood.\n\nDear Tom,\ncome.\n\n- one\n\n* * *\n\n[Level 5] HP < 10, *star*');
+  assert.equal(md.toText('A.\n\n```stat-status\n[Status]\nHP: 3 *\n---\nx_y_\n```\n\n┌────┐\n│ *HP* │\n└────┘\n\nB.'), 'A.\n\n[Status]\nHP: 3 *\n---\nx_y_\n\n┌────┐\n│ *HP* │\n└────┘\n\nB.', 'windows stay as they are, without the fence');
+  const n = novel('# A\n\nShe _ran_.\n\n```stat-status\n[Status]\nHP: 3\n```\n\n```system\nLevel up\n```\n');
+  assert.equal(book.manuscript(n, 'narration'), 'Tide\n\nA\n\nShe ran.\n\nStatus window. HP: 3.\n\nLevel up');
+  assert.equal(publish.format(n, 'Chapters/01 File.md', 'royalroad').text, 'She ran.\n\n[Status]\nHP: 3\n\nLevel up');
+});
+
+test('front matter is no text, with any line ending and in every chapter of a manuscript', () => {
+  assert.equal(md.toText('---\r\nstatus: draft\r\n---\r\n# A\r\n\r\nText.\r\n'), 'A\n\nText.');
+  assert.equal(p('---\nstatus: draft\n---\nText.'), '<p>Text.</p>');
+  assert.equal(md.titleOf('---\n# a remark\n---\n# A\n\nText.', 'f'), 'A');
+  const n = novel('# One\n\nText.\n', '---\nstatus: draft\n---\n# Two\n\nText.\n');
+  for (const as of ['md', 'txt', 'narration']) assert.ok(!book.manuscript(n, as).includes('draft'), as);
+  assert.equal(publish.format(n, 'Chapters/02 File.md', 'royalroad').text, 'Text.');
+  assert.equal(p('> ---\n> A letter.\n> ---'), '<blockquote><p class="scene-break">* * *</p>\n<p>A letter.</p>\n<p class="scene-break">* * *</p></blockquote>', 'two lines in a quote are no front matter');
+  assert.match(p('---\n\nThe first scene.\n\n---\n\nThe second.'), /The first scene/, 'a chapter may begin with a scene break');
 });
