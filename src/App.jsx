@@ -22,6 +22,7 @@ import Settings from './views/Settings.jsx';
 import JobDock from './components/JobDock.jsx';
 import { dockJob } from './jobLanes.js';
 import { askForPlace } from './jump.js';
+import { askPage } from './askPage.js';
 import { AIBadge } from './components/AISetup.jsx';
 import { applyTheme, nativeSource } from './theme.js';
 import { isUltrawide, LAYOUTS, UI_SIZES } from './layout.js';
@@ -340,6 +341,8 @@ export default function App() {
       </div>
       {!settings.onboarded && <Wizard ctx={ctx} onOpen={opened} onCreate={() => { sessionStorage.setItem('home.create', '1'); setView('home'); }} onTour={() => startTour('basics')} />}
       {palette && <Palette onClose={() => setPalette(false)} items={paletteItems()} find={novel ? q => call('find.text', q) : undefined}
+        names={novel ? c => call('find.names', c) : undefined} chapters={novel?.chapters}
+        onThing={t => { if (t.open) { setOpenFile(t.open); setView('write'); } else if (t.ask) { askPage(t.ask.page, t.ask); setView(t.ask.page); } }}
         onPlace={(h, pattern) => { askForPlace(h.path, pattern, h.nth); setOpenFile(h.path); setView('write'); }} />}
       {tour && !palette && <Tour id={tour.id} step={tour.step} setView={setView} onStep={i => setTour(t => t && { ...t, step: i })} onEnd={done => endTour(done)} />}
       {toast && <div className={`toast ${toast.kind}`} {...asButton} onClick={() => setToast(null)}>{toast.msg}</div>}

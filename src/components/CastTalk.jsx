@@ -7,12 +7,11 @@ const noteOf = (chapter, text) => `From a talk, as of ${chapter ? `chapter ${cha
 /**
  * Talk to a character as they are in a chapter (ADR 144). They know the chapters they were in up to it. Nothing they say
  * reaches the novel; "Put in the notes" adds an answer to the sheet's notes, which the author still saves.
- * @param {{ d: any, edit: (p: any) => void, ctx: any, chapters: number, known: boolean, saved: boolean }} props
+ * @param {{ d: any, edit: (p: any) => void, ctx: any, chapters: number, chapter: string, setChapter: (c: string) => void, known: boolean, saved: boolean }} props
  */
-export default function CastTalk({ d, edit, ctx, chapters, known, saved }) {
+export default function CastTalk({ d, edit, ctx, chapters, chapter: at, setChapter, known, saved }) {
   const { job, notify } = ctx;
-  const [pick, setPick] = useState(/** @type {number | null} */ (null));   // null: the newest chapter
-  const chapter = Math.min(chapters, pick ?? chapters);
+  const chapter = at === '' ? chapters : Math.min(chapters, Number(at));   // the same chapter as on the Stats tab; '' is the newest
   const [now, setNow] = useState(/** @type {any} */ (null));   // { id, chapter, knows, messages }
   const [text, setText] = useState('');
   const [asked, setAsked] = useState(/** @type {{ text: string, chapter: number, after?: string } | null} */ (null));   // the last question; after: the job before it
@@ -47,7 +46,7 @@ export default function CastTalk({ d, edit, ctx, chapters, known, saved }) {
     <div className="cast-talk">
       <div className="row wrap">
         <label className="row">As they are at the end of chapter
-          <input type="number" min={0} max={chapters} value={chapter} disabled={thinking} onChange={e => setPick(Math.max(0, Math.min(chapters, Math.round(Number(e.target.value) || 0))))} style={{ width: 80 }} /></label>
+          <input type="number" min={0} max={chapters} value={chapter} disabled={thinking} onChange={e => setChapter(String(Math.max(0, Math.min(chapters, Math.round(Number(e.target.value) || 0)))))} style={{ width: 80 }} /></label>
         {chapter === 0 && <span className="muted small">before the book begins</span>}
         <span className="grow" />
         <button className="small" disabled={!messages.length || busy} onClick={clear}>Forget this talk</button>

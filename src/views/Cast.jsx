@@ -10,6 +10,7 @@ import CastImport from '../components/CastImport.jsx';
 import BibleExport from '../components/BibleExport.jsx';
 import CastSkills from '../components/CastSkills.jsx';
 import CastTalk from '../components/CastTalk.jsx';
+import { useAsked } from '../askPage.js';
 import CastCompare from '../components/CastCompare.jsx';
 import { applyChanges } from '../castDescribe.js';
 import { assignRegion, baseIndex, isChimera, setChimera, sourceOf, STAT_REGIONS } from '../castRegions.js';
@@ -58,7 +59,9 @@ export default function Cast({ ctx }) {
 
   const edit = patch => { setDraft(d => ({ ...d, ...patch })); setSaved(false); };
   const leave = () => saved || window.confirm('Leave this character without saving your changes?');
-  const open = id => { if (!leave()) return; setImporting(false); call('cast.get', id).then(s => { setDraft(s); setSaved(true); setTab('identity'); }).catch(e => notify(e.message, 'error')); };
+  const open = (id, at = 'identity') => { if (!leave()) return; setImporting(false); call('cast.get', id).then(s => { setDraft(s); setSaved(true); setTab(at); }).catch(e => notify(e.message, 'error')); };
+  // Ctrl+K: "Kael at chapter 300". The sheet that is open stays open, with its unsaved changes
+  useAsked('cast', true, a => { setChapter(a.chapter ? String(a.chapter) : ''); if (draft?.id === a.id) { setImporting(false); setTab(a.tab); } else open(a.id, a.tab); });
   const create = name => {
     if (!name.trim()) return;
     call('cast.newId', name).then(id => {
@@ -319,7 +322,7 @@ function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters, ct
     return <TraitPicker lib={lib} on={on} toggle={toggle} />;
   }
   if (tab === 'psychology') return <CastPsych d={d} edit={edit} lib={lib.psychology} ctx={ctx} saved={saved} />;
-  if (tab === 'talk') return <CastTalk key={d.id} d={d} edit={edit} ctx={ctx} chapters={chapters} known={known} saved={saved} />;
+  if (tab === 'talk') return <CastTalk key={d.id} d={d} edit={edit} ctx={ctx} chapters={chapters} chapter={chapter} setChapter={setChapter} known={known} saved={saved} />;
   if (tab === 'skills') return <CastSkills d={d} edit={edit} ctx={ctx} chapters={chapters} traits={lib.traits} />;
   if (tab === 'relations') {
     const others = list.filter(s => s.id !== d.id);
