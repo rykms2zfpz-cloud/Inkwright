@@ -117,3 +117,52 @@ test('skills: a suggestion is planned for a chapter; the Continuity box notices 
     expect(issues.value.issues.map(i => i.message)).toContain('Wren seems to use Qi Blade here, but gets it in chapter 6 (Cast, Skills).');
   } finally { await app.close(); await ollama.close(); }
 });
+
+test('skills: resting on a skill says what is missing and what it opens; two chapters and two people side by side', async () => {
+  const dir = tempNovel(), data = path.join(dir, '.margin', 'inkwright'), sheet = (/** @type {string} */ name, more = {}) => ({ schemaVersion: 1, id: name.toLowerCase(), name, ancestry: [{ race: 'human', share: 1 }], ...more });
+  fs.mkdirSync(path.join(data, 'cast'), { recursive: true }); fs.mkdirSync(path.join(data, 'powers'), { recursive: true });
+  const skill = (/** @type {string} */ id, /** @type {string} */ name, /** @type {string[]} */ skills = [], stats = {}) => ({ id, name, effect: `${name} does something.`, limits: [], evolvesInto: [], prerequisites: { stats, traits: [], skills } });
+  fs.writeFileSync(path.join(data, 'powers', 'skills.json'), JSON.stringify({ schemaVersion: 1, skills: [skill('own-lamp-hook', 'Lamp Hook'), skill('own-tide-step', 'Tide Step', ['own-lamp-hook']), skill('own-deep-light', 'Deep Light', ['own-tide-step'], { INT: 30 })] }));
+  fs.writeFileSync(path.join(data, 'cast', 'wren.json'), JSON.stringify(sheet('Wren', { skills: [{ skill: 'own-lamp-hook', status: 'known', fromChapter: 2 }] })));
+  fs.writeFileSync(path.join(data, 'cast', 'tom.json'), JSON.stringify(sheet('Tom', { statsBase: { STR: 5 } })));
+  fs.writeFileSync(path.join(dir, '.margin', 'ledger.json'), JSON.stringify({ current: { Wren: { Strength: 18 } }, perChapter: [{ chapter: 'Chapter 2', changes: 'Wren Strength +8' }] }));
+  const { app, page } = await launch({ novel: dir, width: 1500, height: 950 });
+  try {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('.nav').getByRole('button', { name: 'Cast', exact: true }).click();
+    const view = page.locator('.cast');
+    await view.locator('.cast-list').getByRole('button', { name: 'Wren' }).click();
+    await view.getByRole('tab', { name: 'Skills' }).click();
+    await view.getByRole('button', { name: 'Tree', exact: true }).click();
+    const node = (/** @type {string} */ name) => view.locator('.skill-flow').getByRole('button', { name }), card = view.locator('.skill-card');
+    await node('Tide Step').hover();
+    await expect(card).toContainText('Wren could learn it now.');
+    await expect(card).toContainText('Opens the way to: Deep Light');
+    await expect(view.locator('.skill-node.leads')).toHaveText('Deep Light');
+    await page.screenshot({ path: 'test-results/skill-card.png' });
+    await view.getByRole('tab', { name: 'Skills' }).hover();
+    await expect(card).toBeHidden();
+    await node('Deep Light').focus();   // the same with the keyboard
+    await expect(card).toContainText('Too early for Wren.');
+    await expect(card).toContainText('Needs INT 30; Wren has 10. Needs Tide Step first.');
+    await node('Deep Light').click();
+    await expect(view.getByRole('region', { name: 'Deep Light' })).toContainText('Too early for Wren.');
+    await expect(card).toBeHidden();
+
+    await view.getByRole('tab', { name: 'Stats' }).click();
+    await view.getByRole('button', { name: 'Compare…' }).click();
+    const box = view.getByRole('region', { name: 'Compare' });
+    await expect(box.locator('[data-stat="STR"]')).toHaveText('Strength1018+8');
+    await expect(box).toContainText('Skills only Wren, nowLamp Hook');
+    await box.getByLabel('Right side: who').selectOption('Tom');
+    await box.getByLabel('Left side: chapter').fill('3');
+    await expect(box.locator('[data-stat="STR"]')).toHaveText('Strength1815−3');
+    await expect(box).toContainText('Skills only Wren, chapter 3Lamp Hook');
+    await page.screenshot({ path: 'test-results/cast-compare.png' });
+    await page.evaluate(AXE);
+    const r = await page.evaluate(() => /** @type {any} */ (window).axe.run('.cast', { runOnly: ['wcag2a', 'wcag2aa'] }));
+    expect(r.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(', ')}`)).toEqual([]);
+    await box.getByRole('button', { name: 'Close the comparison' }).click();
+    await expect(box).toHaveCount(0);
+  } finally { await app.close(); }
+});

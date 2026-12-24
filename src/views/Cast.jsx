@@ -9,6 +9,7 @@ import CastDescribe from '../components/CastDescribe.jsx';
 import CastImport from '../components/CastImport.jsx';
 import BibleExport from '../components/BibleExport.jsx';
 import CastSkills from '../components/CastSkills.jsx';
+import CastCompare from '../components/CastCompare.jsx';
 import { applyChanges } from '../castDescribe.js';
 import { assignRegion, baseIndex, isChimera, setChimera, sourceOf, STAT_REGIONS } from '../castRegions.js';
 
@@ -187,6 +188,7 @@ const num = v => (v === '' || v == null ? undefined : Number(v));
 /** One tab of the sheet. @param {{ tab: string, d: any, edit: (p: any) => void, lib: any, res: any, list: any[], chapter: string, setChapter: (c: string) => void, chapters: number, ctx: any, saved: boolean }} props */
 function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters, ctx, saved }) {
   const raceName = useMemo(() => Object.fromEntries(lib.races.map(r => [r.id, r.name])), [lib]);
+  const [comparing, setComparing] = useState(false);
   if (tab === 'identity') return (
     <div className="cast-form">
       <label>Name<input value={d.name} onChange={e => edit({ name: e.target.value })} /></label>
@@ -287,7 +289,9 @@ function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters, ct
           <label>Stats at chapter<input type="number" min={1} max={Math.max(1, chapters)} value={chapter} placeholder="now" onChange={e => setChapter(e.target.value)} style={{ width: 80 }} /></label>
           <input type="range" min={1} max={Math.max(1, chapters)} value={chapter || Math.max(1, chapters)} onChange={e => setChapter(e.target.value)} aria-label="Chapter slider" className="grow" disabled={!chapters} />
           <button className="small" disabled={chapter === ''} onClick={() => setChapter('')}>Now</button>
+          <button className="small" aria-expanded={comparing} onClick={() => setComparing(!comparing)}>Compare…</button>
         </div>
+        {comparing && <CastCompare key={d.id} sheet={d} list={list} chapters={chapters} names={STAT_NAMES} notify={ctx.notify} onClose={() => setComparing(false)} />}
         <table className="cast-stats">
           <thead><tr><th>Stat</th><th>Value</th><th>Your adjustment</th></tr></thead>
           <tbody>{Object.entries(STAT_NAMES).map(([id, name]) => {
@@ -314,7 +318,7 @@ function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters, ct
     return <TraitPicker lib={lib} on={on} toggle={toggle} />;
   }
   if (tab === 'psychology') return <CastPsych d={d} edit={edit} lib={lib.psychology} ctx={ctx} saved={saved} />;
-  if (tab === 'skills') return <CastSkills d={d} edit={edit} ctx={ctx} chapters={chapters} />;
+  if (tab === 'skills') return <CastSkills d={d} edit={edit} ctx={ctx} chapters={chapters} traits={lib.traits} />;
   if (tab === 'relations') {
     const others = list.filter(s => s.id !== d.id);
     const rel = d.relations || [];

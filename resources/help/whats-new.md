@@ -8,6 +8,8 @@
 - **Find text in the whole novel** (Ctrl+K): type a few words and see every place in your chapters and notes, with the text around it. A click takes you there. It works on your PC only, also for a book of a million words.
 - **Style checks know your names** (Write › Style, Revise): characters, places and skills from your codex no longer count as repeated words or AI words. And everything you set to "Never here" is now listed under Style & voice, where you can take it back.
 - **The tour shows what it talks about:** some steps pointed at something below the edge of the window, so you saw only a dark page. The tour now scrolls there.
+- **Skills with foresight** (Cast › Skills › Tree): rest the mouse on a skill and see whether the character could learn it now, what is still missing, and which skills it opens the way to.
+- **Compare characters** (Cast › Stats › Compare…): two people side by side, or one at two chapters, with the difference in every stat and in the skills.
 - **Another version of a part** (Write next › Review): a part of a draft doesn't convince you? Let the local writer write just that part again. Every version stays, and you switch between them until one fits. The whole review now works with the keyboard.
 - **AI disclosure is exact for small amounts** (Publish): in a long novel, a little AI text was rounded down to "No AI text is recorded". Now even a few words count, the page lists the chapters that have some, and there is a note for your readers to copy. Royal Road's rules of December 2026 are in.
 
