@@ -14,6 +14,7 @@
 - **Flashbacks in the right place** (Roadmap › Timeline › As it happens): say that an event happens before, after or together with another one, and see your story in the order in which it happens. The checks no longer complain about the dead in a flashback.
 - **A map for your readers** (Universe › Map for readers…): one web page with only the places they know by a chapter. You see the list before the file is made, and none of your notes go in.
 - **How far have they come?** The map of a region and the offline map show the path of your main character, with a slider for the chapter.
+- **See a chapter as a phone, an e-reader or a printed page**: E-book view › Show as. The printed page breaks exactly where your PDF will.
 - **Read aloud** (🔊 above the page): a voice of your PC reads the chapter, and the sentence it is at is marked. You hear what the eye skips, and can correct it meanwhile. It works without internet.
 - **Another version of a part** (Write next › Review): a part of a draft doesn't convince you? Let the local writer write just that part again. Every version stays, and you switch between them until one fits. The whole review now works with the keyboard.
 - **AI disclosure is exact for small amounts** (Publish): in a long novel, a little AI text was rounded down to "No AI text is recorded". Now even a few words count, the page lists the chapters that have some, and there is a note for your readers to copy. Royal Road's rules of December 2026 are in.

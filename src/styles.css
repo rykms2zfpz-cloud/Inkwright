@@ -228,7 +228,10 @@ html.mica .workspace { background: var(--bg); }
 .md-area { flex: 1; border: none; border-radius: 0; padding: 30px max(30px, calc(50% - 400px)); font-family: Consolas, monospace; line-height: 1.6; resize: none; background: var(--panel); }
 .ebook-bg { background: var(--panel2); padding: 30px 0; }
 .ebook { max-width: 640px; margin: 0 auto; background: var(--panel); padding: 50px 56px; font-family: Georgia, serif; font-size: 17px; line-height: 1.6; box-shadow: var(--shadow); border-radius: 4px; }
-.ebook.phone { max-width: 390px; padding: 24px 18px; font-size: 16px; border-radius: 26px; border: 10px solid var(--ink); }
+.ebook.phone { max-width: 410px; height: min(864px, 100%); overflow-y: auto; scrollbar-width: none; box-sizing: border-box; padding: 24px 18px; font-size: 16px; border-radius: 26px; border: 10px solid var(--ink); }
+.device-pick { width: auto; } .device { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--panel2); } .device-room { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+.device-frame { overflow: hidden; background: #fff; box-shadow: var(--shadow); } .device-frame iframe { border: 0; display: block; transform-origin: 0 0; } .device-frame.reader { box-sizing: content-box; border: 14px solid #33322f; border-bottom-width: 26px; border-radius: 12px; filter: grayscale(1) sepia(.12) contrast(.88); }
+.device-turn { justify-content: center; gap: 12px; padding: 8px 12px; flex-wrap: wrap; border-top: 1px solid var(--line); background: var(--bg); }
 .ebook p { margin: 0 0 1em; } .ebook h1 { font-weight: normal; text-align: center; } .ebook hr { border: none; text-align: center; } .ebook hr::after { content: '* * *'; color: var(--muted); }
 .ebook blockquote { font-family: Consolas, monospace; font-style: normal; font-size: .82em; background: var(--panel2); color: var(--ink); }
 .side { border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--bg); }

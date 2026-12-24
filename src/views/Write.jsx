@@ -7,6 +7,7 @@ import { forgetJump, jumpTo } from '../jump.js';
 import Recovered from '../components/Recovered.jsx';
 import Editor from '../components/Editor.jsx';
 import ReadAloud from '../components/ReadAloud.jsx';
+import DevicePage from '../components/DevicePage.jsx';
 import NameCard from '../components/NameCard.jsx';
 import Ask from '../components/Ask.jsx';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
@@ -51,7 +52,7 @@ export default function Write({ ctx }) {
   useEffect(() => { reportSave?.(rel ? saveState : null); }, [reportSave, saveState, rel]);
   const [rewrite, setRewrite] = useState(null);
   const [renaming, setRenaming] = useState(null);
-  const [phone, setPhone] = useState(false);
+  const [device, setDevice] = useState('screen');   // how the E-book view shows the chapter (ADR 140)
   // Chapter list ("binder") and side panel ("inspector") can be collapsed; the choice is remembered.
   const [binderClosed, setBinderClosed] = useState(() => localStorage.getItem('write.binderClosed') === '1');
   const [inspectorClosed, setInspectorClosed] = useState(() => localStorage.getItem('write.inspectorClosed') === '1');
@@ -232,6 +233,7 @@ export default function Write({ ctx }) {
   const target = novel.settings;
   const shownFlags = highlight ? flags : [];
   const isChapter = rel && novel.chapters.some(c => c.path === rel);
+  const shownAs = isChapter || device === 'phone' ? device : 'screen';
 
   return (
     <div className={`write${desk ? ' desk' : ''}${binderClosed ? ' binder-closed' : ''}${inspectorClosed ? ' inspector-closed' : ''}${binderOpen ? ' binder-open' : ''}`} style={panel.style}>
@@ -283,7 +285,7 @@ export default function Write({ ctx }) {
               <button onClick={() => { if (selection().trim()) setAsk('rewrite'); else notify('Select a passage first.'); }}>Your own instruction…</button>
             </div>
           </div>}
-          {mode === 'read' && <label className="check"><input type="checkbox" checked={phone} onChange={e => setPhone(e.target.checked)} /> Phone width</label>}
+          {mode === 'read' && <label className="row small">Show as<select className="device-pick" value={shownAs} onChange={e => setDevice(e.target.value)}><option value="screen">Screen</option><option value="phone">Phone</option>{isChapter && <><option value="reader">E-reader</option><option value="print">Printed page</option></>}</select></label>}
           {mode === 'write' && rel && <button className={`icon${reading === loaded ? ' on' : ''}`} title="Read aloud, with a voice of this PC" aria-label="Read aloud" aria-pressed={reading === loaded} onClick={() => setReading(reading === loaded ? null : loaded)}>🔊</button>}
           <span className="grow" />
           {rel && <span className={`count ${isChapter && (wc < target.chapterMin || wc > target.chapterMax) ? 'warn' : ''}`} title={isChapter ? `Target ${fmt(target.chapterMin)}–${fmt(target.chapterMax)}` : ''}>{fmt(wc)} words</span>}
@@ -296,7 +298,8 @@ export default function Write({ ctx }) {
         {!rel ? <div className="empty-editor"><p>Pick a chapter, create one, or let the AI write the next chapter.</p></div>
           : mode === 'write' && !(unsafe?.key === loaded && unsafe.diff) ? <NameCard editor={editor} rel={rel} className={`editor-scroll${isChapter ? '' : ' ref-doc'}${settings.typewriter ? ' typewriter' : ''}${settings.dimOthers ? ' dim-others' : ''}`}><Editor key={loaded} ref={editor} markdown={text} onChange={onChange} flags={shownFlags} settings={settings} onFidelity={diff => { if (diff && !(unsafe?.key === loaded && unsafe.override)) setUnsafe({ key: loaded, diff }); }} /></NameCard>
           : mode === 'markdown' || (mode === 'write' && unsafe?.key === loaded) ? <>{mode === 'write' && <div className="md-kept" role="status"><p className="small"><b>Shown as Markdown so nothing changes.</b> This file has formatting the Write view would change when saving (line {unsafe.diff.line}: <code>{unsafe.diff.file.slice(0, 80) || '(empty)'}</code>). Edit it here; it is saved exactly as you type.</p><button className="small" onClick={() => setUnsafe({ key: loaded, override: true })}>Use the Write view anyway</button></div>}<textarea ref={area} className="md-area" value={text} onChange={e => onChange(e.target.value)} spellCheck style={{ fontSize: settings.editorSize - 2 }} /></>
-          : <div className="editor-scroll ebook-bg"><article className={`ebook ${phone ? 'phone' : ''}${isChapter ? '' : ' ref-doc'}`} dangerouslySetInnerHTML={{ __html: marked.parse(text.replace(/^---\n[\s\S]*?\n---\n/, ''), { breaks: true }) }} /></div>}
+          : shownAs === 'reader' || shownAs === 'print' ? <DevicePage key={shownAs + rel} rel={rel} text={text} as={shownAs} />
+          : <div className="editor-scroll ebook-bg"><article tabIndex={shownAs === 'phone' ? 0 : undefined} className={`ebook ${shownAs === 'phone' ? 'phone' : ''}${isChapter ? '' : ' ref-doc'}`} dangerouslySetInnerHTML={{ __html: marked.parse(text.replace(/^---\n[\s\S]*?\n---\n/, ''), { breaks: true }) }} /></div>}
       </section>
 
       {(desk ? [CONTEXT_TABS, TOOL_TABS] : [[...CONTEXT_TABS, ...TOOL_TABS]]).map((tabs, col) => {
