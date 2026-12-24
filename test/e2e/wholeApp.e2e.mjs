@@ -104,7 +104,7 @@ test('the whole way: from an empty shelf to an e-book, and nothing is missing af
     await app.evaluate(({ dialog, shell }, file) => { dialog.showSaveDialog = /** @type {any} */ (async () => ({ canceled: false, filePath: file })); shell.showItemInFolder = () => {}; }, epub);
     await go('Book');
     await page.getByRole('button', { name: 'E-book (EPUB)' }).click();
-    await expect(page.locator('.toast')).toContainText('3 chapters');
+    await expect(page.locator('.toast', { hasText: '3 chapters' })).toBeVisible();   // where Windows has no voice, its message is still there too
     const zip = await require('jszip').loadAsync(fs.readFileSync(epub)), nav = await zip.file('OEBPS/nav.xhtml').async('string');
     expect([...nav.matchAll(/<a [^>]*>([^<]+)<\/a>/g)].map(m => m[1]).filter(t => /Lantern|Wreck|Quay/.test(t))).toEqual(['The Lantern', 'The Wreck', 'The Quay']);
 
