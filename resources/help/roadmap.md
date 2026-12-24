@@ -3,7 +3,7 @@
 Your story as a map: chapters, events and how they connect.
 
 - **Graph** shows the map; drag to arrange, connect events by dragging between them.
-- **Timeline** shows the same events in order.
+- **Timeline** shows the same events in order: as told, or as they happen. See below.
 - **Map chapters with AI** reads chapters and proposes events; nothing is added until you accept it.
 - **Plot lines** shows every setup as a row, with the chapters across. See below.
 - **Continuity** on the right lists contradictions found in the accepted roadmap.
@@ -16,6 +16,14 @@ Where does each thread run, and where did you forget it?
 - **Coming chapters** are shaded. They are there once you have a story outline. Click one in a row to come back to that setup there: Inkwright adds a line to what must happen in that chapter. Click the mark again to take it out. Your own words in the outline are never changed. A dashed ring also shows where your outline already names it.
 - **People and things** shows in which chapters each person, place and item is named, and who has been away for long.
 - Click a name to edit it on the right.
+
+## As told and as it happens
+A flashback in chapter 40 is told late but happened early. **Timeline › As it happens** shows the events in the order of your story's time.
+
+- An event happens when it is told, until you say otherwise. Click it and choose under **Happens**: before, after or at the same time as another event, or before the book begins.
+- It moves along when you move the event it hangs on, or add chapters in between.
+- Backstory that no chapter tells can have a place too. Without one it waits at the bottom of the list.
+- The continuity checks and the writer go by this order. Someone who dies in chapter 10 may appear in a flashback in chapter 40 without a warning.
 
 ## Story outline
 **Story outline…** (under *Chapter plan* on the right) opens the Story outline, where you work the book out from the whole story down to each chapter. See [Story outline](outline.md).

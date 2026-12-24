@@ -617,8 +617,9 @@ function roadmapState() {
   const chapters = n.chapterPaths();
   const textOf = p => n.read(p);
   roadmap.autoPlace(map, chapters);
-  const issues = roadmap.check(map, chapters, textOf, roadmap.mentions(map, chapters, textOf), n.settings);
-  return { map, chapters, issues, unmapped: roadmap.unmapped(map, chapters, textOf), kinds: roadmap.KINDS, links: roadmap.LINKS };
+  const story = require('./core/storyOrder.cjs'), happens = story.load(n), order = story.arrange(map, chapters, happens);
+  const issues = roadmap.check(map, chapters, textOf, roadmap.mentions(map, chapters, textOf), n.settings, order);
+  return { map, chapters, issues, happens, order, unmapped: roadmap.unmapped(map, chapters, textOf), kinds: roadmap.KINDS, links: roadmap.LINKS };
 }
 
 function stream(id, fn) {
@@ -2080,6 +2081,8 @@ const api = {
   'plotlines.get': () => require('./core/plotlines.cjs').load(need()),
   'plotlines.plan': (/** @type {string} */ id, /** @type {number} */ number, /** @type {boolean} */ on) => require('./core/plotlines.cjs').plan(need(), String(id), Number(number), on === true),
   'roadmap.save': map => { const n = need(); n.store('roadmap.json', roadmap.normalize(map)); n.writeData('ROADMAP.md', roadmap.markdown(map, n.chapterPaths(), n.title(), [])); return roadmapState(); },
+  // when an event happens, where that is not when it is told (ADR 137)
+  'roadmap.happens': (/** @type {string} */ id, /** @type {string} */ how, /** @type {string | null} */ to) => { require('./core/storyOrder.cjs').set(need(), String(id), String(how || ''), to == null ? null : String(to)); return roadmapState(); },
   'roadmap.settle': (accept, reject) => { const n = need(); const map = roadmap.settle(roadmap.normalize(n.load('roadmap.json', null)), { accept, reject }); n.store('roadmap.json', map); return roadmapState(); },
   'roadmap.ignore': (id, untilChapter) => { const n = need(); const map = roadmap.normalize(n.load('roadmap.json', null)); map.ignored = [...(map.ignored || []).filter(x => x.split('@')[0] !== id), untilChapter ? `${id}@${untilChapter}` : id]; n.store('roadmap.json', map); return roadmapState(); },
   'roadmap.map': paths => jobs.start('map', async job => {

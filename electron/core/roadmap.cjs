@@ -34,7 +34,9 @@ function slug(t) { return String(t).toLowerCase().split(/[^\p{L}\p{N}]+/u).filte
 function newID(kind, title) { return `${kind.slice(0, 2)}-${slug(title)}-${crypto.randomUUID().slice(0, 4)}`; }
 function linkID() { return 'l-' + crypto.randomUUID().slice(0, 8); }
 
-/** Story time of a node: explicit order, else its chapter's position. @param {RNode} n @param {Record<string, number>} idx @returns {number | null} */
+/** @typedef {{ placed: { id: string, rank: number, moved: boolean }[], notes: Record<string, string> }} Happening what `storyOrder.arrange` gives */
+
+/** Place of a node in the telling: explicit order, else its chapter's position. @param {RNode} n @param {Record<string, number>} idx @returns {number | null} */
 function time(n, idx) {
   const at = n.chapter == null ? undefined : idx[n.chapter];
   if (at == null) return n.order ?? null;
@@ -113,9 +115,10 @@ function autoPlace(map, chapters) {
 // ---------- continuity checks ----------
 /**
  * @param {RMap} map @param {string[]} chapters @param {TextOf} textOf @param {Record<string, Record<number, number>>} [mentions]
- * @param {{ threadWarnAfter?: number, absentWarnAfter?: number }} [settings] @returns {RIssue[]}
+ * @param {{ threadWarnAfter?: number, absentWarnAfter?: number }} [settings] @param {Happening | null} [story] the order in which things happen, where it differs from the telling (ADR 137)
+ * @returns {RIssue[]}
  */
-function check(map, chapters, textOf, mentions = {}, settings = {}) {
+function check(map, chapters, textOf, mentions = {}, settings = {}, story = null) {
   const threadWarnAfter = settings.threadWarnAfter ?? 30, absentWarnAfter = settings.absentWarnAfter ?? 15;
   /** @type {RIssue[]} */
   const out = [];
@@ -129,11 +132,17 @@ function check(map, chapters, textOf, mentions = {}, settings = {}) {
   /** @param {RNode} n */
   const chName = n => (n.chapter ? (n.chapter.split('/').pop() ?? '').replace(/\.md$/i, '') : 'no chapter');
 
+  const place = new Map((story?.placed || []).map(p => [p.id, p]));
   for (const l of accepted.filter(l => CAUSAL.has(l.kind))) {
     const a = byID[l.from], b = byID[l.to]; if (!a || !b) continue;
+    const pa = place.get(a.id), pb = place.get(b.id);
+    if (pa && pb && (pa.moved || pb.moved)) {   // the author said when one of them happens: go by that
+      if (pa.rank > pb.rank) out.push({ id: `order-${l.id}`, severity: 2, text: `“${a.title}” ${LINKS[l.kind]} “${b.title}”, but it happens later by your story order.`, nodes: [a.id, b.id], link: l.id });
+      continue;
+    }
     const ta = time(a, idx), tb = time(b, idx); if (ta == null || tb == null) continue;
     if (a.chapter === b.chapter && (a.order == null || b.order == null)) continue;
-    if (ta > tb + 1e-6) out.push({ id: `order-${l.id}`, severity: 2, text: `“${a.title}” ${LINKS[l.kind]} “${b.title}”, but it happens later (${a.chapter === b.chapter ? 'by story order' : `${chName(a)} vs ${chName(b)}`}). Set a story order if one is a flashback.`, nodes: [a.id, b.id], link: l.id });
+    if (ta > tb + 1e-6) out.push({ id: `order-${l.id}`, severity: 2, text: `“${a.title}” ${LINKS[l.kind]} “${b.title}”, but it happens later (${a.chapter === b.chapter ? 'by story order' : `${chName(a)} vs ${chName(b)}`}). If one is a flashback, click it and say when it happens.`, nodes: [a.id, b.id], link: l.id });
   }
   for (const l of accepted.filter(l => l.kind === 'paysOff')) {
     const thread = byID[l.from], payoff = byID[l.to]; if (!thread || !payoff) continue;
@@ -143,7 +152,7 @@ function check(map, chapters, textOf, mentions = {}, settings = {}) {
       if (setup && ts != null && ts > tp) out.push({ id: `payoff-${l.id}-${p.id}`, severity: 2, text: `“${thread.title}” is paid off in ${chName(payoff)} before it is set up in ${chName(setup)}.`, nodes: [thread.id, payoff.id, setup.id], link: l.id });
     }
   }
-  const events = map.nodes.filter(n => n.kind === 'event' && !n.proposed).map(e => /** @type {[RNode, number | null]} */ ([e, time(e, idx)])).filter(x => x[1] != null).sort((a, b) => (a[1] ?? 0) - (b[1] ?? 0));
+  const events = map.nodes.filter(n => n.kind === 'event' && !n.proposed).map(e => /** @type {[RNode, number | null]} */ ([e, story ? place.get(e.id)?.rank ?? null : time(e, idx)])).filter(x => x[1] != null).sort((a, b) => (a[1] ?? 0) - (b[1] ?? 0));
   /** @type {Record<string, [string, RNode]>} */
   const status = {};
   for (const [e] of events) {
@@ -209,8 +218,8 @@ function unmapped(map, chapters, textOf) { return chapters.filter(c => map.mappe
 
 const COMMON = new Set('the and for her his with from that this into who old new'.split(' '));
 /** Compact roadmap state for Claude: ids for wiring, current status, open setups, recent events. */
-/** @param {RMap} map @param {string[]} chapters @param {{ recent?: number, includeProposed?: boolean, issues?: RIssue[], about?: string }} [o] about: a text; of a large roadmap only the entries it names go in */
-function packet(map, chapters, { recent = 4, includeProposed = false, issues = [], about = '' } = {}) {
+/** @param {RMap} map @param {string[]} chapters @param {{ recent?: number, includeProposed?: boolean, issues?: RIssue[], about?: string, story?: Happening | null }} [o] about: a text; of a large roadmap only the entries it names go in */
+function packet(map, chapters, { recent = 4, includeProposed = false, issues = [], about = '', story = null } = {}) {
   // A roadmap of hundreds of entries: those the text names, and how many others there are (ADR 130). A new entry with the name of an old one is never made twice, see mergeAdditions.
   const words = about.toLowerCase(), named = (/** @type {RNode} */ n) => n.title.toLowerCase().split(/\s+/).some(w => w.length > 2 && !COMMON.has(w) && words.includes(w));
   const pick = (/** @type {RNode[]} */ list) => (about && list.length > 40 ? list.filter(named) : list);
@@ -222,7 +231,8 @@ function packet(map, chapters, { recent = 4, includeProposed = false, issues = [
   const evs = map.nodes.filter(n => n.kind === 'event' && usable(n)).sort((a, b) => (time(a, idx) ?? 0) - (time(b, idx) ?? 0));
   /** @type {Record<string, string>} */
   const current = {};
-  for (const e of evs) for (const s of e.states || []) if (s.key === 'status') current[s.entity] = s.value;
+  const rank = new Map((story?.placed || []).map(p => [p.id, p.rank]));   // a flashback says nothing about how someone is now
+  for (const e of story ? [...evs].sort((a, b) => (rank.get(a.id) ?? -1) - (rank.get(b.id) ?? -1)) : evs) for (const s of e.states || []) if (s.key === 'status') current[s.entity] = s.value;
   let md = '## Roadmap (ids for wiring)\n';
   for (const k of ['character', 'place', 'item', 'lore']) {
     const ns = map.nodes.filter(n => n.kind === k && usable(n)).sort((a, b) => a.title.localeCompare(b.title));
@@ -233,7 +243,7 @@ function packet(map, chapters, { recent = 4, includeProposed = false, issues = [
   if (open.length) md += 'Open setups: ' + pick(open).map(n => `${n.title} \`${n.id}\``).join('; ') + others(open) + '\n';
   const recentCh = new Set(chapters.slice(-recent));
   const recentEv = evs.filter(e => recentCh.has(e.chapter ?? ''));
-  if (recentEv.length) md += 'Recent events:\n' + recentEv.map(e => `- \`${e.id}\` ${e.title}${e.summary ? ' — ' + e.summary.slice(0, 200) : ''}${(e.states || []).map(s => ` ⇒ ${s.entity}.${s.key}=${s.value}`).join('')}`).join('\n') + '\n';
+  if (recentEv.length) md += 'Recent events:\n' + recentEv.map(e => `- \`${e.id}\` ${e.title}${story?.notes[e.id] ? ` (told here, happens ${story.notes[e.id]})` : ''}${e.summary ? ' — ' + e.summary.slice(0, 200) : ''}${(e.states || []).map(s => ` ⇒ ${s.entity}.${s.key}=${s.value}`).join('')}`).join('\n') + '\n';
   const warn = issues.filter(i => i.severity >= 1).slice(0, 8);
   if (warn.length) md += 'Continuity warnings: ' + warn.map(i => i.text).join(' | ') + '\n';
   return md;

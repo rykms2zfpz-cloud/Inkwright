@@ -5,6 +5,7 @@ import { ReactFlow, Background, Controls, MiniMap, Handle, Position, useNodesSta
 import '@xyflow/react/dist/style.css';
 import { call } from '../api.js';
 import { forgetGone } from '../forget.js';
+import StoryOrder, { HappensField } from '../components/StoryOrder.jsx';
 const StoryMemory = lazy(() => import('../components/StoryMemory.jsx'));
 const PlotLines = lazy(() => import('../components/PlotLines.jsx'));
 
@@ -45,6 +46,7 @@ export default function Roadmap({ ctx }) {
   const [sel, setSel] = useState(null);
   const [view, setView] = useState('graph');
   const [filter, setFilter] = useState('');
+  const [happening, setHappening] = useState(false);   // the timeline by story time instead of by chapter
   const [rfNodes, setRfNodes, onNodesChangeRF] = useNodesState([]);
   const saveTimer = useRef(null);
   const mapRef = useRef(null);
@@ -116,7 +118,7 @@ export default function Roadmap({ ctx }) {
   return (
     <div className="roadmap">
       <div className="toolbar">
-        <div className="seg"><button className={view === 'graph' ? 'on' : ''} onClick={() => setView('graph')}>Graph</button><button className={view === 'timeline' ? 'on' : ''} onClick={() => setView('timeline')}>Timeline</button><button className={view === 'plots' ? 'on' : ''} data-tour="plots-open" onClick={() => setView('plots')}>Plot lines</button></div>
+        <div className="seg"><button className={view === 'graph' ? 'on' : ''} onClick={() => setView('graph')}>Graph</button><button className={view === 'timeline' ? 'on' : ''} data-tour="timeline-open" onClick={() => setView('timeline')}>Timeline</button><button className={view === 'plots' ? 'on' : ''} data-tour="plots-open" onClick={() => setView('plots')}>Plot lines</button></div>
         <input className="search" placeholder="Find…" value={filter} onChange={e => setFilter(e.target.value)} />
         <div className="dropdown"><button>Add ▾</button><div className="menu">{Object.keys(LABEL).map(k => <button key={k} onClick={() => addNode(k)}>{LABEL[k]}</button>)}</div></div>
         <span className="grow" />
@@ -137,6 +139,9 @@ export default function Roadmap({ ctx }) {
         ) : view === 'plots' ? (
           <Suspense fallback={<div className="plot-lines" />}><PlotLines ctx={ctx} tick={st.issues} filter={filter} selected={sel?.type === 'node' ? sel.id : undefined} onSelect={id => setSel({ type: 'node', id })} /></Suspense>
         ) : (
+          <div className="timeline-page">
+            <div className="seg" role="group" aria-label="Order of the timeline">{[[false, 'As told'], [true, 'As it happens']].map(([on, label]) => <button key={String(label)} className={happening === on ? 'on' : ''} aria-pressed={happening === on} onClick={() => setHappening(!!on)}>{label}</button>)}</div>
+            {happening ? <StoryOrder st={st} filter={filter} selected={sel?.type === 'node' ? sel.id : undefined} onSelect={id => setSel({ type: 'node', id })} /> : (
           <div className="timeline">
             {[{ path: null, label: 'Not tied to a chapter' }, ...st.chapters.map((c, i) => ({ path: c, label: `${i + 1}. ${chName(c)}` }))].map(col => {
               const ns = map.nodes.filter(n => (n.chapter || null) === col.path && (n.kind === 'event' || n.kind === 'thread') && (!filter || n.title.toLowerCase().includes(filter.toLowerCase())));
@@ -150,6 +155,8 @@ export default function Roadmap({ ctx }) {
               );
             })}
           </div>
+            )}
+          </div>
         )}
 
         <aside className="inspector" data-region="inspector">
@@ -162,6 +169,7 @@ export default function Roadmap({ ctx }) {
               <label>Summary<textarea rows={4} value={node.summary || ''} onChange={e => updateNode({ summary: e.target.value })} /></label>
               <label>Kind<select value={node.kind} onChange={e => updateNode({ kind: e.target.value })}>{Object.keys(LABEL).map(k => <option key={k} value={k}>{LABEL[k]}</option>)}</select></label>
               <label>Chapter<select value={node.chapter || ''} onChange={e => updateNode({ chapter: e.target.value || null })}><option value="">None (shelf)</option>{st.chapters.map((c, i) => <option key={c} value={c}>{i + 1}. {chName(c)}</option>)}</select></label>
+              {node.kind === 'event' && <HappensField node={node} st={st} notify={notify} onSaved={s => setSt(x => ({ ...x, happens: s.happens, order: s.order, issues: s.issues }))} />}
               {node.kind !== 'event' && <label>Status<input value={node.status || ''} onChange={e => updateNode({ status: e.target.value })} placeholder={node.kind === 'thread' ? 'open / paid / dropped' : 'alive / dead / missing…'} /></label>}
               <label>Also called (comma separated)<input value={(node.aliases || []).join(', ')} onChange={e => updateNode({ aliases: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} /></label>
               {node.anchor?.quote && <blockquote className="small">{node.anchor.quote}</blockquote>}
