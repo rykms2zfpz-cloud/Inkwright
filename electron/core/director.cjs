@@ -368,7 +368,9 @@ async function draftChapter(novel, { note = '', pending = [], only = null } = {}
       }
       // Local writers often run on past the beat (a 3,000-word chapter came out at 5,000; live check 2026-12-14): a beat
       // far over its length ends at the last paragraph break before 1.35 × its words; the next beat carries on from there.
-      out = trimBeat(out, b.words * 1.35);
+      // With a head (other words, ADR 143) only the new text may be cut: the author kept what stands before it. A fade has set the end already.
+      if (!head) out = trimBeat(out, b.words * 1.35);
+      else if (!faded) out = head + trimBeat(out.slice(head.length), Math.max(b.words / 3, b.words * 1.35 - countWords(head)));
       if (level === 'sexual') guard.registerExplicit(novel, out);
       recent += out;
       beats.push({ goal: b.goal, text: out, words: countWords(out), model, provenance: 'ai-generated' });
