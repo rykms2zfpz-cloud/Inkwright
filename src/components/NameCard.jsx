@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import ArtImage from './ArtImage.jsx';
 import { call } from '../api.js';
 import { nameAt } from '../nameAt.js';
 
@@ -7,12 +8,11 @@ import { nameAt } from '../nameAt.js';
  * @param {{ editor: { current: any }, rel: string, children: any, className: string }} props
  */
 export default function NameCard({ editor, rel, children, className }) {
-  const [cards, setCards] = useState(/** @type {any[]} */ ([])), [shown, setShown] = useState(/** @type {any} */ (null)), [face, setFace] = useState('');
+  const [cards, setCards] = useState(/** @type {any[]} */ ([])), [shown, setShown] = useState(/** @type {any} */ (null));
   const wait = useRef(/** @type {any} */ (0)), spot = useRef(/** @type {{ x: number, y: number } | null} */ (null));
   const load = useCallback(() => call('codex.cards', rel).then(c => { setCards(c); return c; }).catch(() => []), [rel]);   // no codex, no cards: the page works without
   useEffect(() => { setShown(null); load(); return () => clearTimeout(wait.current); }, [load]);
   const picture = shown?.card.picture || '';
-  useEffect(() => { let here = true; setFace(''); if (picture) call('images.data', picture).then(d => { if (here) setFace(d); }).catch(() => {}); return () => { here = false; }; }, [picture]);
 
   /** @param {number} pos a place in the document @param {any[]} list */
   const lookup = (pos, list) => {
@@ -43,7 +43,7 @@ export default function NameCard({ editor, rel, children, className }) {
     <div className={className} onMouseMove={onMove} onMouseLeave={() => clearTimeout(wait.current)} onMouseDown={e => { if (!(/** @type {any} */ (e.target).closest('.name-card'))) close(); }} onScroll={e => { if (e.target === e.currentTarget) close(); }} onKeyDownCapture={onKey}>
       {children}
       <div role="status">{shown && <div className="name-card" style={{ left: shown.left, top: shown.top, bottom: shown.bottom }}>
-        {face && <img src={face} alt={`Portrait of ${shown.card.name}`} />}
+        {picture && <ArtImage quiet file={picture} alt={`Portrait of ${shown.card.name}`} />}
         <div><b>{shown.card.name}</b> <span className="muted small">{shown.card.kind}</span><p className="small">{shown.card.text || 'Nothing is written about this one yet.'}</p></div></div>}</div>
     </div>
   );
