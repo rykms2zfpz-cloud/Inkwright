@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { forceSimulation, forceLink, forceManyBody, forceCenter, forceCollide, forceX, forceY } from 'd3-force';
 import { call } from '../api.js';
+import { settle } from '../graphLayout.js';
 import { during, linksAt, mood } from '../relationships.js';
 import FactionForm from '../components/FactionForm.jsx';
 
@@ -76,8 +77,14 @@ export default function Graph({ ctx }) {
     let ticks = 0;
     s.on('tick', () => { post(); if (++ticks === 120 && !touched.current) setViewBox(fit(nodes, sizeRef.current)); });
     s.on('end', () => { if (!touched.current) setViewBox(fit(nodes, sizeRef.current)); });
-    if (reduced()) { s.stop(); s.tick(300); requestAnimationFrame(() => { post(); setViewBox(fit(nodes, sizeRef.current)); }); }
-    return () => s.stop();
+    // Drawn once it is laid out (ADR 125); points that already have a place still move to their new one in front of the author.
+    let frame = 0;
+    if (reduced() || !old.size) {
+      s.stop();
+      const still = reduced() ? !!s.tick(300) : settle(s, 100);
+      frame = requestAnimationFrame(() => { post(); if (!touched.current) setViewBox(fit(nodes, sizeRef.current)); if (!still) s.restart(); });
+    }
+    return () => { cancelAnimationFrame(frame); s.stop(); };
   }, [g, ties]);
 
   const near = useMemo(() => {
