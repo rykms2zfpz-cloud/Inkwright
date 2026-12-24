@@ -1,0 +1,347 @@
+// The text: writing, drafts, the agent, checks, canon, roadmap and search.
+// Moved out of main.cjs as it was; `ctx` is what main.cjs shares with it (the open novel, the jobs and so on).
+const { app, shell } = require('electron');
+const settings = require('../core/settings.cjs');
+const { sha } = require('../storage/atomic.cjs');
+const claude = require('../ai/providers/claude.cjs');
+const ollama = require('../ai/providers/ollama.cjs');
+const llm = require('../ai/llm.cjs');
+const guard = require('../ai/guard.cjs');
+const replay = require('../ai/providers/replay.cjs');
+const appPage = require('../core/appPage.cjs');
+const planner = require('../core/planner.cjs');
+const pipeline = require('../core/pipeline.cjs');
+const roadmap = require('../core/roadmap.cjs');
+const checks = require('../core/checks.cjs');
+const lint = require('../core/lint.cjs');
+const style = require('../core/style.cjs');
+const notes = require('../core/notes.cjs');
+
+/** @param {any} ctx */
+module.exports = ctx => {
+  const { afterReferences, afterVoiceDraft, jobs, keepAwake, meaningDir, minorHelper, need, ownWrites, sceneNotes, send, stream, streams, summaries, summarizeJob, templateLibrary, voiceFor, withKoboldExe } = ctx;
+
+  /** What the forms of the factions offer (ADR 083). @param {any} n */
+  function factionLists(n) {
+    const lib = templateLibrary(), F = require('../world/factions.cjs').read(n);
+    return { factions: F.factions, problem: F.problem, cast: require('../builders/sheets.cjs').list(n).filter((/** @type {any} */ s) => !s.draft).map((/** @type {any} */ s) => ({ id: s.id, name: s.name })),
+      kinds: [...lib.polities.values(), ...lib.organizations.values()].map(x => ({ id: x.id, name: x.name, description: x.description || '' })),
+      relations: [...lib.relations.values()].filter(r => r.between !== 'people' && r.id !== 'member').map(r => ({ id: r.id, name: r.name })),
+      places: require('../world/store.cjs').list(n).nodes.map((/** @type {any} */ x) => ({ id: x.id, name: x.name })) };
+  }
+  /** Applies Claude agent review decisions; the open chapter and the file list reload afterwards. @param {(rv: any, n: any, o: any) => Promise<any>} fn */
+  async function decideAgent(fn) {
+    const rv = require('../core/agentReview.cjs');
+    const n = need();
+    const before = new Map((rv.state(n)?.changes || []).map((/** @type {any} */ c) => [c.id, c.decision]));
+    try { await fn(rv, n, { helper: minorHelper() }); } finally {
+      const s = rv.state(n);
+      const touched = (s?.changes || []).filter((/** @type {any} */ c) => c.decision === 'accepted' && before.get(c.id) === 'pending').map((/** @type {any} */ c) => c.path);
+      for (const p of touched) ownWrites.set(p, Date.now());
+      if (touched.length) send('files-changed', touched);
+    }
+    return rv.state(n);
+  }
+  /** What the story says about a text, for rewrites (ADR 130). @param {any} n */
+  const factsOf = n => (/** @type {string} */ text) => require('../core/director.cjs').factsFor(n, text);
+  function roadmapState() {
+    const n = need();
+    const map = roadmap.normalize(n.load('roadmap.json', null));
+    const chapters = n.chapterPaths();
+    /** @type {Map<string, string>} */
+    const texts = new Map(), textOf = (/** @type {string} */ p) => { let t = texts.get(p); if (t === undefined) texts.set(p, t = n.read(p)); return t; };   // each chapter is asked for three times
+    roadmap.autoPlace(map, chapters);
+    const story = require('../core/storyOrder.cjs'), happens = story.load(n), order = story.arrange(map, chapters, happens);
+    const issues = roadmap.check(map, chapters, textOf, roadmap.mentions(map, chapters, textOf, (c, key, make) => n.once(c, 'mentions', key, make)), n.settings, order);
+    return { map, chapters, issues, happens, order, unmapped: roadmap.unmapped(map, chapters, textOf, c => n.once(c, 'sha', '', sha)), kinds: roadmap.KINDS, links: roadmap.LINKS };
+  }
+  /** One character of the stat history. @param {string} who */
+  function statPerson(who) {
+    const p = require('../core/statHistory.cjs').history(need().load('ledger.json', null)).find(x => x.name === who);
+    if (!p) throw new Error(`The ledger has no numbers for ${who}.`);
+    return p;
+  }
+  let findNow = 0;   // the newest text search; an older one stops
+  /** What the local writer works with: voice, reference books and the models from the settings. @param {any} n @param {any} job */
+  function draftWith(n, job) {
+    const voice = voiceFor(n, job);
+    const references = require('../library/service.cjs').forDraft(app.getPath('userData'), settings.get());
+    const deps = require('../core/director.cjs').realDeps(withKoboldExe(settings.get()), {
+      voice, references, craft: sceneNotes, signal: job.signal, onStage: m => job.setStage(m), onToken: t => job.token(t),
+      // Context Inspector: the last 60 calls are kept with the novel (block names, tokens, reasons; no prose)
+      onContext: c => { const log = [...n.load('inkwright/context-log.json', []), { ...c, at: new Date().toISOString() }].slice(-60); n.store('inkwright/context-log.json', log); },
+      onSwap: sw => job.say(`Switched to the ${sw.role} model (${sw.model}) in ${(sw.ms / 1000).toFixed(1)} s`, 'info'),
+    });
+    return { voice, references, deps };
+  }
+  /** Brings the arc and book summaries up to date with the local helper (ADR 039). @param {any} n */
+  function memoryJob(n) {
+    return jobs.start('memory', async job => {
+      const s = settings.get();
+      const model = s.helperModel || s.ollamaModel;
+      const mem = require('../core/memory.cjs');
+      job.setStage('Checking which story summaries are out of date');
+      await require('../ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m), signal: job.signal });
+      job.result = await mem.refresh(n, { summarize: mem.localSummarizer({ host: s.ollamaHost, model, signal: job.signal }), signal: job.signal, onStage: m => job.setStage(m) });
+      job.setStage(job.result.written ? `Story memory updated: ${job.result.written} summar${job.result.written === 1 ? 'y' : 'ies'} written on this PC.` : 'Story memory is already up to date.');
+    });
+  }
+
+  return {
+    // writing
+    'write.next': kind => pipeline.nextInfo(need(), kind || 'auto'),
+    'write.chapter': ({ kind, extra }) => jobs.start('write', job => pipeline.writeChapter(need(), job, { kind, extra })).snapshot(),
+    'write.loop': ({ kind, extra, chapters }) => jobs.start('loop', job => pipeline.writeLoop(need(), job, { kind, extra, chapters: Math.max(0, Math.min(20, Math.round(Number(chapters) || 0))), keepAwake })).snapshot(),
+    'write.revise': (rel, note) => jobs.start('revise', async job => { job.result = await pipeline.reviseChapter(need(), rel, job, note, factsOf(need())); }).snapshot(),
+    'write.rewrite': (id, passage, instruction, context, rel) => stream(id, (signal, onToken) => pipeline.rewritePassage(need(), passage, instruction, { signal, onToken, context, rel, facts: factsOf(need()) })),
+    // Claude directs, local writes (M4): the draft is staged, the author accepts or rejects each beat, then it lands.
+    'draft.start': (/** @type {{ note?: string }} */ o = {}) => jobs.start('draft', async job => {
+      const n = need();
+      const { voice, references, deps } = draftWith(n, job);
+      const draft = await require('../core/director.cjs').draftChapter(n, { note: o.note || '' }, deps);
+      afterVoiceDraft(n, job, voice, draft);
+      afterReferences(job, references, String(draft.text || ''));
+      const id = require('../core/staging.cjs').stage(n, draft);
+      if (draft.canonFixed?.length) job.say(`The canon check fixed ${draft.canonFixed.length} contradiction(s) in the scene plan before writing.`, 'info');
+      job.result = { draft: id, title: draft.title, words: draft.words };
+      job.setStage(`Draft ready: “${draft.title}”, ${draft.words} words. Review it to put it into a chapter.`);
+    }).snapshot(),
+    // What Inkwright still keeps from chapters no longer in the book, and forgetting it (ADR 046)
+    'forget.plan': () => require('../core/forget.cjs').plan(need()),
+    'forget.apply': (/** @type {{ own?: boolean }} */ o) => require('../core/forget.cjs').apply(need(), { own: o?.own === true }),
+    // Another version of one part (ADR 132); the versions so far stay
+    // `from`: keep the part up to a word and go on after another one (ADR 143)
+    'draft.again': (/** @type {string} */ id, /** @type {string} */ beatId, /** @type {{ start: number, word: string } | undefined} */ from) => jobs.start('draft-again', async job => {
+      const n = need(), st = require('../core/staging.cjs');
+      const { d } = st.room(n, id, beatId);
+      job.result = { again: id, beat: beatId };   // the review shows which part is being written
+      const { voice, references, deps } = draftWith(n, job);
+      const r = await require('../core/director.cjs').redoBeat(n, d, beatId, { pending: require('../core/overnight.cjs').earlier(n, d), ...(from ? { from: { start: Number(from.start), word: String(from.word) } } : {}) }, deps);
+      afterVoiceDraft(n, job, voice, { ...r, text: r.beat.text });
+      afterReferences(job, references, r.beat.text);
+      st.addVersion(n, id, beatId, r.beat);
+      job.setStage(`Another version is ready (${r.beat.words} words). The one before is still there.`);
+    }).snapshot(),
+    // Other words the writer considered at one place in a part (ADR 143); nothing is changed
+    'draft.words': (/** @type {string} */ id, /** @type {string} */ beatId, /** @type {number} */ start) => jobs.start('draft-words', async job => {
+      const n = need(), d = require('../core/staging.cjs').get(n, id);
+      job.result = { words: id, beat: beatId, start, version: d.scenes.flatMap((/** @type {any} */ s) => s.beats).find((/** @type {any} */ b) => b.id === beatId)?.pick || 0 };
+      const r = await require('../core/director.cjs').wordsAt(n, d, beatId, Number(start), { ...draftWith(n, job).deps, onContext: undefined }, { pending: require('../core/overnight.cjs').earlier(n, d) });
+      job.result = { ...job.result, ...r };
+      job.setStage(r.list.length ? 'These are the words the writer considered.' : 'The writer considered no other word here.');
+    }).snapshot(),
+    'draft.pick': (/** @type {string} */ id, /** @type {string} */ beatId, /** @type {number} */ i) => require('../core/staging.cjs').pick(need(), id, beatId, i),
+    'draft.list': () => require('../core/staging.cjs').list(need()),
+    'draft.get': id => require('../core/staging.cjs').get(need(), id),
+    'draft.decide': (id, beatId, decision) => require('../core/staging.cjs').decide(need(), id, beatId, decision),
+    'draft.decideAll': (id, decision) => require('../core/staging.cjs').decideAll(need(), id, decision),
+    'draft.discard': id => require('../core/staging.cjs').discard(need(), id),
+    'draft.land': id => {
+      const n = need();
+      const r = require('../core/staging.cjs').land(n, id);
+      // The local, non-explicit summary replaces the scene-card summary in the chapter log (M7); a failure only leaves the old one.
+      // While another task runs, the chapter waits for it (null): it has landed either way.
+      r.summaryJob = summaries.add(n, r.file);
+      return r;
+    },
+    'chapter.summarize': (/** @type {string} */ rel) => summarizeJob(need(), rel).snapshot(),
+    'memory.view': () => require('../core/memory.cjs').view(need()),
+    'memory.refresh': () => memoryJob(need()).snapshot(),
+    // Continuity v2 (M7, ADR 013): typed ledger, diffs to approve, deterministic checks
+    'continuity.state': () => { const s = require('../core/continuity.cjs').load(need()); return { ...s, snapshots: undefined, pending: s.diffs.filter((/** @type {any} */ d) => d.status === 'pending') }; },
+    'continuity.decide': (/** @type {string} */ id, /** @type {'approve'|'reject'} */ how, /** @type {any} */ to) => require('../core/continuity.cjs').decideAndSync(need(), id, how, to === undefined ? {} : { to }),
+    'continuity.entity': (/** @type {string} */ id, /** @type {any} */ patch) => require('../core/continuity.cjs').updateEntity(need(), id, patch),
+    'continuity.main': (/** @type {string} */ id) => require('../core/continuity.cjs').setMain(need(), id),
+    'continuity.check': (/** @type {string} */ rel, /** @type {boolean} */ flashback) => {
+      const n = need();
+      const number = n.chapters().findIndex((/** @type {any} */ c) => c.path === rel) + 1;
+      if (!number) throw new Error('Open a chapter to check it.');
+      return { number, ...require('../core/continuity.cjs').afterChapter(n, { number, text: n.read(rel), flashback: !!flashback }) };
+    },
+    // Export to Story Bible (M14b, ADR 076): the review, and writing what the author ticked
+    'bible.preview': () => require('../builders/storyBible.cjs').preview(need(), templateLibrary(), planner.blank),
+    'bible.export': (/** @type {{ stamp: string, take: Record<string, number[]> }} */ o) => {
+      if (jobs.current?.kind === 'plan' && jobs.current.status === 'running') throw new Error('The planning session is thinking and may change the Story Bible. Export when it has answered.');
+      ownWrites.set('Story Bible.md', Date.now());
+      return require('../builders/storyBible.cjs').apply(need(), templateLibrary(), { stamp: String(o?.stamp), take: o?.take || {} }, planner.blank);
+    },
+    // What the Story Bible still lacks (ADR 077): the list, the brainstorm question of one gap, and the author's answer
+    'bible.gaps': () => require('../builders/storyBible.cjs').gaps(need()),
+    'bible.gapCard': (/** @type {any} */ gap) => require('../builders/storyBible.cjs').gapCard(need(), gap),
+    'bible.fill': (/** @type {any} */ gap, /** @type {string} */ value) => { ownWrites.set('Story Bible.md', Date.now()); return require('../builders/storyBible.cjs').fill(need(), gap, String(value ?? '')); },
+    // Talk to a character as they are in a chapter (ADR 144): a model on this PC, and nothing changes the novel
+    'talk.about': (/** @type {string} */ id, /** @type {number} */ chapter) => { const n = need(), t = require('../core/characterTalk.cjs'); return { knows: t.background(n, id, Number(chapter) || 0, templateLibrary()).knows, messages: t.thread(n, id, Number(chapter) || 0) }; },
+    'talk.send': (/** @type {{ id: string, chapter: number, message: string }} */ o) => jobs.start('character-talk', async job => {
+      const n = need(), s = settings.get(), t = require('../core/characterTalk.cjs'), model = s.ollamaModel || s.helperModel;
+      const id = String(o.id), chapter = Number(o.chapter) || 0;
+      job.result = { id, chapter };
+      const play = t.localChat({ host: s.ollamaHost, model, numCtx: Number(s.numCtx) || 16384, signal: job.signal });
+      await t.send(n, { id, chapter, message: String(o.message || '') }, { by: model, lib: templateLibrary(), chat: async messages => {
+        if (model) await require('../ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m), signal: job.signal });
+        job.setStage('Thinking about an answer…');
+        return play(messages);
+      } });
+      job.setStage('Answered.');
+    }).snapshot(),
+    'talk.clear': (/** @type {string} */ id, /** @type {number} */ chapter) => require('../core/characterTalk.cjs').clear(need(), id, Number(chapter) || 0),
+    // how names are spoken when the chapter is read aloud (ADR 148), and the names the novel knows as suggestions
+    'spoken.list': () => { const n = need(), c = require('../core/director.cjs').context(n).codex; return { list: require('../core/spokenNames.cjs').list(n), names: [...new Set(c.flatMap((/** @type {any} */ e) => [e.name, ...(e.aliases || [])]).filter(Boolean))] }; },
+    'spoken.set': (/** @type {string} */ word, /** @type {string} */ as) => require('../core/spokenNames.cjs').set(need(), word, as),
+    'codex.list': () => require('../core/director.cjs').context(need()).codex,
+    'codex.cards': (/** @type {string} */ rel) => {
+      const n = need(), at = n.chapterPaths().indexOf(rel), ctx = require('../core/director.cjs').context(n);
+      return require('../core/codex.cjs').cards(ctx.codex, at < 0 ? ctx.nextNumber : at + 1, require('../comfy/art.cjs').gallery(n).filter((/** @type {any} */ g) => g.reference));
+    },
+    // The names Ctrl+K knows (ADR 145), with what the codex says of them by a chapter (null: now), never later
+    'find.names': (/** @type {number | null} */ chapter) => {
+      const n = need(), ctx = require('../core/director.cjs').context(n), sheets = require('../builders/sheets.cjs').list(n);
+      const lower = (/** @type {any} */ x) => String(x || '').toLowerCase(), groups = new Set(factionLists(n).factions.map((/** @type {any} */ f) => lower(f.name)));
+      const known = require('../core/codex.cjs').cards(ctx.codex, chapter ? Number(chapter) : ctx.nextNumber).map((/** @type {any} */ c) => {
+        const s = sheets.find((/** @type {any} */ x) => [x.name, ...(x.aliases || [])].some(a => c.names.some((/** @type {string} */ b) => lower(a) === lower(b))));
+        return { name: c.name, names: [...new Set([...c.names, ...(s ? [s.name, ...(s.aliases || [])] : [])])], kind: groups.has(lower(c.name)) ? 'faction' : s ? 'character' : c.kind, sheet: s?.id || '', text: c.text };
+      });
+      const have = new Set(known.map((/** @type {any} */ k) => k.sheet)), named = new Set(known.map((/** @type {any} */ k) => lower(k.name)));
+      return [...known, ...sheets.filter((/** @type {any} */ s) => !have.has(s.id)).map((/** @type {any} */ s) => ({ name: s.name, names: [s.name, ...(s.aliases || [])], kind: 'character', sheet: s.id, text: s.role || '' })),
+        ...factionLists(n).factions.filter((/** @type {any} */ f) => !named.has(lower(f.name))).map((/** @type {any} */ f) => ({ name: f.name, names: [f.name], kind: 'faction', sheet: '', text: '' }))];
+    },
+    'codex.save': (/** @type {any} */ entry) => {
+      const n = need();
+      const cx = require('../core/codex.cjs');
+      const e = cx.validate(entry);
+      const all = require('../core/director.cjs').context(n).codex;
+      const next = all.some((/** @type {any} */ x) => x.id === e.id) ? all.map((/** @type {any} */ x) => x.id === e.id ? { ...e, seeded: false } : x) : [...all, { ...e, id: e.id || `entry-${Date.now()}`, seeded: false }];
+      n.store(cx.STORE, next);
+      return next;
+    },
+    'codex.preview': (/** @type {string} */ text, /** @type {string[]} */ manual) => { const ctx = require('../core/director.cjs').context(need()); return { chapter: ctx.nextNumber, rows: require('../core/codex.cjs').select(ctx.codex, { text: String(text || ''), chapter: ctx.nextNumber, budget: 1500, manual: manual || [] }).map((/** @type {any} */ r) => ({ ...r, text: undefined })) }; },
+    'context.log': () => need().load('inkwright/context-log.json', []),
+    'write.log': () => pipeline.chapterLog(need()),
+    'write.ledger': value => { const n = need(); if (value) { n.store('ledger.json', value); n.write('Progression Ledger.md', pipeline.renderLedger(value, n.title()), 'edit', 'Ledger edited in Inkwright'); } return n.load('ledger.json', { current: {}, perChapter: [], items: [] }); },
+    // Stat history: worked out from the ledger, chapter by chapter
+    'stats.history': () => require('../core/statHistory.cjs').history(need().load('ledger.json', null)),
+    // imagined changes (ADR 136): the same rows, and where level and experience no longer fit together. Nothing is written.
+    'stats.whatIf': (/** @type {any[]} */ list) => {
+      const n = need(), curve = require('../builders/powers.cjs').get(n).system?.leveling, { mismatch } = require('../core/levels.cjs');
+      return require('../core/statHistory.cjs').history(n.load('ledger.json', null), Array.isArray(list) ? list.slice(0, 50) : [])
+        .map(p => ({ ...p, rows: p.rows.map(r => ({ ...r, note: curve ? mismatch(curve, r.values, p.name) : '' })) }));
+    },
+    'stats.window': (/** @type {string} */ who, /** @type {number} */ chapter) => { const h = require('../core/statHistory.cjs'); return h.statusWindow(statPerson(who), Number(chapter) || 0); },
+    'stats.csv': (/** @type {string} */ who) => {
+      const n = need(), p = statPerson(who), file = `Upload/Stats/${require('../core/novel.cjs').safeName(p.name)} - stat history.csv`;
+      n.writeRaw(file, require('../core/statHistory.cjs').csv(p));
+      shell.showItemInFolder(n.abs(file));
+      return file;
+    },
+    'stream.cancel': id => { streams.get(id)?.abort(); return true; },
+    'agent.run': prompt => jobs.start('agent', async job => {
+      if (replay.active()) throw new Error(replay.NONE);
+      if (llm.backend() !== 'claude') throw new Error('The Claude agent needs the Claude backend (Settings).');
+      const n = need();
+      const review = require('../core/agentReview.cjs');
+      // The agent works in a copy; nothing reaches the novel until the author accepts it (ADR 033).
+      const work = review.prepare(n, guard.current());
+      let r;
+      try {
+        job.setStage('Claude is working on a copy of your novel');
+        r = await claude.agent({ guard: { purpose: 'agent' }, prompt, cwd: work.dir, signal: job.signal, onLine: l => job.say(l.text, l.kind === 'tool' ? 'tool' : 'info'),
+          system: `You are working in a copy of the Markdown files of the novel "${n.title()}" for its author. Chapters are Markdown files in "${n.chapterFolder()}"; the Story Bible, Style Guide and Series Planning are in the root. Do exactly what the author asks, change only what is needed, keep canon, and say briefly what you changed. Apply the anti-AI style rules to anything you write:\n${require('../core/knowledge.cjs').antiAISheet()}` });
+      } catch (e) { review.discard(work); throw e; }
+      const rv = review.collect(n, work, { prompt, summary: r.text });
+      job.result = { ...r, review: rv.changes.length };
+      job.say(r.text, 'headline');
+      job.say(rv.changes.length ? `${rv.changes.length} file${rv.changes.length === 1 ? '' : 's'} changed. Nothing is saved until you accept the changes in the Claude agent panel.` : 'Claude changed no files.', 'info');
+    }).snapshot(),
+    'agent.review': () => require('../core/agentReview.cjs').state(need()),
+    'agent.decide': (/** @type {string} */ id, /** @type {'accept' | 'reject'} */ how, /** @type {string} */ text) => decideAgent((rv, n, o) => rv.decide(n, id, how === 'accept' ? 'accept' : 'reject', { ...o, text })),
+    'agent.decideAll': (/** @type {'accept' | 'reject'} */ how) => decideAgent((rv, n, o) => rv.decideAll(n, how === 'accept' ? 'accept' : 'reject', o)),
+    // roadmap
+    'roadmap.state': () => roadmapState(),
+    // story graph and Obsidian notes (ADR 031)
+    'graph.state': () => {
+      const n = need();
+      const vault = require('../core/vault.cjs');
+      const g = vault.graph(n);
+      const pictures = require('../comfy/art.cjs').gallery(n);
+      return {
+        nodes: g.nodes.map(x => ({ ...x, image: x.image ? appPage.mediaUrl(x.image) : '', note: x.kind === 'chapter' ? '' : vault.notePath(x),
+          pictures: pictures.filter((/** @type {any} */ p) => p.kind === 'moment' && x.kind === 'event' && p.title === x.title).slice(0, 3).map((/** @type {any} */ p) => appPage.mediaUrl(p.file)) })),
+        arcs: require('../core/memory.cjs').spans(n, n.chapters().length),
+        links: g.links, people: factionLists(n), storyNotes: !!n.settings.storyNotes, exported: n.load(vault.MANIFEST, null)?.exported || null,
+      };
+    },
+    'graph.export': (/** @type {boolean | undefined} */ keep) => {
+      const n = need();
+      if (typeof keep === 'boolean') n.saveSettings({ storyNotes: keep });
+      return require('../core/vault.cjs').exportNotes(n);
+    },
+    'graph.reveal': () => { const n = need(); shell.openPath(n.exists('Story Notes') ? n.abs('Story Notes') : n.root); return true; },
+    // Obsidian's own link opens the novel folder as a vault (Obsidian asks before it adds a new vault)
+    'graph.obsidian': () => shell.openExternal(`obsidian://open?path=${encodeURIComponent(need().root)}`).then(() => true, () => false),
+    // Revision passes (ADR 117): local checks only, no model
+    'revision.state': (/** @type {string} */ pass) => require('../core/revision.cjs').state(need(), pass ? String(pass) : undefined),
+    'revision.look': (/** @type {string} */ pass, /** @type {string} */ rel) => require('../core/revision.cjs').look(need(), String(pass), String(rel), templateLibrary),
+    'revision.tick': (/** @type {string} */ pass, /** @type {string} */ rel, /** @type {boolean} */ on) => require('../core/revision.cjs').tick(need(), String(pass), String(rel), on === true),
+    'revision.restart': (/** @type {string} */ pass) => require('../core/revision.cjs').restart(need(), String(pass)),
+    'revision.own': (/** @type {any} */ o) => require('../core/revision.cjs').own(need(), { question: o?.question, remove: o?.remove ? String(o.remove) : undefined }),
+    'plotlines.get': () => require('../core/plotlines.cjs').load(need()),
+    'plotlines.plan': (/** @type {string} */ id, /** @type {number} */ number, /** @type {boolean} */ on) => require('../core/plotlines.cjs').plan(need(), String(id), Number(number), on === true),
+    'roadmap.save': map => { const n = need(); n.store('roadmap.json', roadmap.normalize(map)); n.writeData('ROADMAP.md', roadmap.markdown(map, n.chapterPaths(), n.title(), [])); return roadmapState(); },
+    // when an event happens, where that is not when it is told (ADR 137)
+    'roadmap.happens': (/** @type {string} */ id, /** @type {string} */ how, /** @type {string | null} */ to) => { require('../core/storyOrder.cjs').set(need(), String(id), String(how || ''), to == null ? null : String(to)); return roadmapState(); },
+    'roadmap.settle': (accept, reject) => { const n = need(); const map = roadmap.settle(roadmap.normalize(n.load('roadmap.json', null)), { accept, reject }); n.store('roadmap.json', map); return roadmapState(); },
+    'roadmap.ignore': (id, untilChapter) => { const n = need(); const map = roadmap.normalize(n.load('roadmap.json', null)); map.ignored = [...(map.ignored || []).filter(x => x.split('@')[0] !== id), untilChapter ? `${id}@${untilChapter}` : id]; n.store('roadmap.json', map); return roadmapState(); },
+    'roadmap.map': paths => jobs.start('map', async job => {
+      const n = need();
+      const list = paths?.length ? paths : roadmapState().unmapped;
+      let i = 0;
+      for (const p of list) {
+        i++; job.setStage(`Mapping ${p.split('/').pop()} (${i} of ${list.length})`); job.progress = (i - 1) / list.length;
+        const c = await pipeline.mapChapter(n, p, job);
+        job.say(`${p.split('/').pop()}: ${c.newNodes} new nodes, ${c.newLinks} links proposed.`);
+      }
+      job.result = roadmapState();
+    }).snapshot(),
+    // style & voice
+    'style.run': text => style.run(need(), text, { templates: templateLibrary }),
+    'style.lint': text => lint.check(text, lint.countWords(text), { banned: (need().load('setup.json', null)?.lists?.banned || []).map(e => e.name), own: require('../core/ownNames.cjs').ownNames(need(), templateLibrary) }),
+    'style.stats': text => style.stats(text, need().settings),
+    'eval.text': (/** @type {string} */ text) => require('../core/proseEval.cjs').metrics(text),
+    'style.checks': () => style.checks(need()),
+    'style.feedback': (checkId, action, excerpt, forever) => { style.feedback(need(), checkId, action, excerpt, forever); return true; },
+    'style.muted': () => style.muted(need()),
+    'style.unmute': (/** @type {string} */ checkId, /** @type {string} */ text) => style.unmute(need(), checkId, text),
+    'style.toggle': (id, on) => { style.toggle(need(), id, on); return style.checks(need()); },
+    'style.reset': id => { style.resetLearning(need(), id); return style.checks(need()); },
+    'style.saveRule': rule => { style.saveCustom(need(), rule); return style.checks(need()); },
+    'style.removeRule': id => { style.removeCustom(need(), id); return style.checks(need()); },
+    'style.canon': text => { const n = need(); const c = checks.canonFrom(n.load('setup.json', null), roadmap.normalize(n.load('roadmap.json', null))); return checks.canonHits(text, c); },
+    // notes desk & muse
+    'notes.desk': () => notes.desk(need()),
+    'notes.send': (text, sid) => stream(sid, signal => notes.send(need(), text, { signal })),
+    'notes.apply': (id, edited) => notes.applyProposal(need(), id, edited),
+    'notes.skip': id => notes.skipProposal(need(), id),
+    'notes.clear': () => notes.clearDesk(need()),
+    // words in the text of the whole novel (Ctrl+K, ADR 133); null: a newer search has begun
+    'find.text': (/** @type {string} */ query) => { const mine = ++findNow; return require('../core/find.cjs').find(need(), query, { stale: () => mine !== findNow }); },
+    // Search by meaning (ADR 146). `state` says what is missing: Ollama, the model, or the first reading of the novel.
+    'find.meaning': async (/** @type {string} */ query) => {
+      const m = require('../ai/meaningModel.cjs'), host = settings.get().ollamaHost, n = need();
+      if (!ollama.isLocalHost(host)) return { state: 'remote' };   // the whole novel goes to this model: only to one on this PC
+      if (!(await ollama.version(host))) return { state: 'off' };
+      if (!m.installedIn(await ollama.tags(host))) return { state: 'model', model: m.MODEL, mb: m.MB };
+      if (jobs.current?.status === 'running' && jobs.current.kind === 'meaning') return { state: 'reading' };
+      const r = await require('../core/meaning.cjs').search(n, query, { dir: meaningDir(), model: m.MODEL, embed: m.embedder(host, { cpu: true }) });
+      return { state: r.count ? 'found' : r.unread ? 'new' : 'empty', ...r };
+    },
+    'find.learn': () => jobs.start('meaning', async job => {
+      const m = require('../ai/meaningModel.cjs'), host = settings.get().ollamaHost, n = need();
+      job.setStage('Reading the novel for search by meaning');
+      await require('../ai/residency.cjs').unloadAll(host);   // the card is free for a minute or two; the writer loads again when it is needed
+      try {
+        const r = await require('../core/meaning.cjs').learn(n, { dir: meaningDir(), model: m.MODEL, embed: m.embedder(host, { signal: job.signal }), signal: job.signal,
+          onProgress: (done, all) => { job.progress = done / all; job.stage = `Reading the novel for search by meaning: ${done} of ${all} passages`; job.changed(); } });
+        job.setStage(`Read ${r.read} passages. Search by meaning is ready.`);
+      } finally { await m.release(host); }
+    }).snapshot(),
+  };
+};
