@@ -5,6 +5,7 @@ import { ReactFlow, Background, Controls, MiniMap, Handle, Position, useNodesSta
 import '@xyflow/react/dist/style.css';
 import { call } from '../api.js';
 import { forgetGone } from '../forget.js';
+import LongList from '../components/LongList.jsx';
 import StoryOrder, { HappensField } from '../components/StoryOrder.jsx';
 const StoryMemory = lazy(() => import('../components/StoryMemory.jsx'));
 const PlotLines = lazy(() => import('../components/PlotLines.jsx'));
@@ -130,7 +131,7 @@ export default function Roadmap({ ctx }) {
           <div className="flow">
             <ReactFlow nodes={rfNodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onConnect={onConnect}
               onNodeClick={(_, n) => !n.id.startsWith('chapter-') && setSel({ type: 'node', id: n.id })} onEdgeClick={(_, e) => setSel({ type: 'link', id: e.id })} onPaneClick={() => setSel(null)}
-              fitView minZoom={0.1} maxZoom={2} proOptions={{ hideAttribution: true }} deleteKeyCode={null}>
+              fitView minZoom={0.1} maxZoom={2} proOptions={{ hideAttribution: true }} deleteKeyCode={null} onlyRenderVisibleElements={rfNodes.length > 200}>
               <Background gap={24} />
               <Controls />
               <MiniMap pannable zoomable nodeColor={n => COLORS[n.data?.node?.kind] || '#ccc'} />
@@ -201,12 +202,12 @@ export default function Roadmap({ ctx }) {
               </>}
               <h3>Continuity ({st.issues.length})</h3>
               {!st.issues.length && <p className="muted small">No continuity problems found in the accepted roadmap.</p>}
-              {st.issues.map(i => (
+              <LongList items={st.issues} first={30}>{i => (
                 <div key={i.id} className={`issue sev${i.severity}`} {...asButton} onClick={() => i.nodes?.[0] && setSel({ type: 'node', id: i.nodes[0] })}>
                   {i.text}
                   <div className="row small"><button className="link" onClick={e => { e.stopPropagation(); call('roadmap.ignore', i.id).then(setSt); }}>Ignore</button><button className="link" onClick={e => { e.stopPropagation(); call('roadmap.ignore', i.id, st.chapters.length + 5).then(setSt); }}>Snooze 5 chapters</button></div>
                 </div>
-              ))}
+              )}</LongList>
               <h3>Chapter plan</h3>
               <p className="muted small">The chapter cards “Write chapter” follows, one per chapter.</p>
               <button data-tour="outline-open" onClick={() => ctx.setView('outline')}>Story outline…</button>

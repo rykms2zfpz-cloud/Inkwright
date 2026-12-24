@@ -113,6 +113,7 @@ test('1M-word novel: start, chapter switch, typing and memory stay within budget
 // Every page with the novel of an author who has written for years: 500 chapters, 1M words, 60 people, 1,000 events (plan for the night
 // of 24 December, 1.3). A page is there when nothing in it has changed for 900 ms; that wait is not counted.
 const PAGE_MS = 1000;   // the limit no page may cross on the author's PC; the aim is 300
+const PAGE_PARTS = 9000;   // elements drawn at once; long lists show their first entries, big boards what is on the screen
 test('every page of a novel with 500 chapters', async () => {
   test.setTimeout(240000);
   const novel = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-perf-pages-'));
@@ -130,10 +131,11 @@ test('every page of a novel with 500 chapters', async () => {
   }), name);
   for (const name of names) {
     const first = await open(name), mb = await app.evaluate(({ app }) => Math.round(app.getAppMetrics().reduce((n, m) => n + (m.memory.privateBytes || m.memory.workingSetSize), 0) / 1024));
+    const parts = await page.evaluate(() => document.querySelectorAll('*').length);
     await open(name === 'Notes desk' ? 'Publish' : 'Notes desk');
-    rows.push({ page: name, ...first, again: (await open(name)).ms, mb });
+    rows.push({ page: name, ...first, again: (await open(name)).ms, mb, parts });
   }
   await app.close(); fs.rmSync(novel, { recursive: true, force: true });
-  console.log('pages\n' + rows.sort((a, b) => b.ms - a.ms).map(r => `${String(r.ms).padStart(5)} ms  again ${String(r.again).padStart(5)} ms  longest stop ${String(r.block).padStart(4)} ms  ${r.mb} MB  ${r.page}`).join('\n'));
-  for (const r of rows) expect.soft(r.ms, `${r.page} (ms)`).toBeLessThan(PAGE_MS * (process.env.GITHUB_ACTIONS ? 2 : 1));
+  console.log('pages\n' + rows.sort((a, b) => b.ms - a.ms).map(r => `${String(r.ms).padStart(5)} ms  again ${String(r.again).padStart(5)} ms  longest stop ${String(r.block).padStart(4)} ms  ${r.mb} MB  ${String(r.parts).padStart(5)} parts  ${r.page}`).join('\n'));
+  for (const r of rows) { expect.soft(r.ms, `${r.page} (ms)`).toBeLessThan(PAGE_MS * (process.env.GITHUB_ACTIONS ? 2 : 1)); expect.soft(r.parts, `${r.page} (elements)`).toBeLessThan(PAGE_PARTS); }
 });
