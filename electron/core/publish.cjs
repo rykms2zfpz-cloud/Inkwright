@@ -66,7 +66,7 @@ function plan(novel) {
     const free = i === 0 ? Math.max(0, per - postedToday) : per;
     for (let k = 0; k < free && slots.length < unposted.length; k++) slots.push(dayKey(d));
   }
-  const planned = unposted.map((c, i) => ({ path: c.path, name: c.name, date: slots[i], words: words(novel.read(c.path)) }));
+  const planned = unposted.map((c, i) => ({ path: c.path, name: c.name, date: slots[i], words: novel.facts(c.path).allWords }));
   const lastDate = planned.length ? planned[planned.length - 1].date : null;
   const bufferDays = lastDate ? Math.round((new Date(lastDate + 'T12:00').getTime() - today.getTime()) / DAY) : 0;
   const perWeek = days.length * per;

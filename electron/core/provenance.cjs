@@ -55,11 +55,11 @@ function diff(a, b) {
   return { at: p, removed: a.length - p - s, inserted: b.length - p - s };
 }
 
-/** What a chapter was before provenance existed: AI if its first History step was AI, else the author's. @param {any} novel @param {string} rel @param {number} length */
-function baseline(novel, rel, length) {
+/** What a chapter was before provenance existed: AI if its first History step was AI, else the author's. @param {any} novel @param {string} rel @param {number} length @param {(rel: string) => any} [firstStep] */
+function baseline(novel, rel, length, firstStep = r => novel.versions().find((/** @type {any} */ v) => v.path === r)) {
   if (!length) return [];
   let first;
-  try { first = novel.versions().find((/** @type {any} */ v) => v.path === rel); } catch { /* no history: the author's */ }
+  try { first = firstStep(rel); } catch { /* no history: the author's */ }
   return [first?.kind === 'claude' ? { from: 0, to: length, kind: /** @type {const} */ ('ai-generated') } : { from: 0, to: length, kind: /** @type {const} */ ('human') }];
 }
 
@@ -120,11 +120,12 @@ function spans(novel, rel) {
   return rec && rec.length === text.length ? rec.spans : baseline(novel, rel, text.length);
 }
 
-/** Shares of one chapter. @param {any} novel @param {string} rel */
-function share(novel, rel) {
+/** Shares of one chapter. @param {any} novel @param {string} rel @param {any} [store] the record, when it is already loaded @param {(rel: string) => any} [firstStep] */
+function share(novel, rel, store = load(novel), firstStep) {
   const text = novel.read(rel);
-  const rec = load(novel).chapters[rel];
-  const list = spans(novel, rel);
+  const rec = store.chapters[rel];
+  /** @type {Span[]} */
+  const list = rec && rec.length === text.length ? rec.spans : baseline(novel, rel, text.length, firstStep);
   const len = text.length || 1;
   const by = (/** @type {string} */ k) => list.filter(s => s.kind === k).reduce((a, s) => a + s.to - s.from, 0);
   const gen = by('ai-generated'), hea = by('human-edited-ai'), edited = by('ai-edited');
@@ -162,7 +163,14 @@ function hints(s, pictures = 0) {
 
 /** Every chapter and the whole book (weighted by length). @param {any} novel @param {number} [pictures] pictures made with an image model */
 function summary(novel, pictures = 0) {
-  const chapters = novel.chapters().map((/** @type {any} */ c) => share(novel, c.path));
+  const store = load(novel);
+  /** @type {Map<string, any> | undefined} */
+  let firsts;
+  const firstStep = (/** @type {string} */ rel) => {
+    if (!firsts) { firsts = new Map(); for (const v of novel.versions()) if (!firsts.has(v.path)) firsts.set(v.path, v); }
+    return firsts.get(rel);
+  };
+  const chapters = novel.chapters().map((/** @type {any} */ c) => share(novel, c.path, store, firstStep));
   const total = chapters.reduce((/** @type {number} */ a, /** @type {any} */ c) => a + c.length, 0) || 1;
   const book = {
     aiShare: round(chapters.reduce((/** @type {number} */ a, /** @type {any} */ c) => a + c.aiShare * c.length, 0) / total),
