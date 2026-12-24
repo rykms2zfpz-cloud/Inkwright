@@ -916,7 +916,7 @@ function refsNotesJob(count) {
         onProgress: (d, t) => { job.progress = d / t; job.stage = `Studying scenes: ${d} of ${t}…`; job.changed(); },
         // straight to Ollama on this PC, without thinking: a thinking model would spend the budget before the answer
         helper: async q => {
-          await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, {});
+          await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { signal: job.signal });
           return llm.parseJSON(await ollama.chat(s.ollamaHost, { model, think: false, signal: job.signal, format: q.schema, messages: [{ role: 'system', content: q.system }, { role: 'user', content: q.prompt }], options: { num_ctx: 8192, temperature: 0.3, num_predict: 600 } }));
         } });
       job.result = r;
@@ -987,7 +987,7 @@ function summarizeJob(n, rel) {
     job.setStage('Writing a private summary of the chapter with the local helper');
     const sum = require('./core/summary.cjs');
     const model = s.helperModel || s.ollamaModel;
-    await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m) });
+    await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m), signal: job.signal });
     job.result = await sum.summarizeChapter(n, rel, { summarize: sum.localSummarizer({ host: s.ollamaHost, model, signal: job.signal }) });
     job.setStage(job.result.source === 'local' ? 'Chapter summary saved (written on this PC).' : 'The summary quoted the explicit chapter, so it was withheld.');
     // Story memory (ADR 039): a chapter that closes an arc, or changes one, updates the arc and book summaries too.
@@ -1007,7 +1007,7 @@ function memoryJob(n) {
     const model = s.helperModel || s.ollamaModel;
     const mem = require('./core/memory.cjs');
     job.setStage('Checking which story summaries are out of date');
-    await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m) });
+    await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m), signal: job.signal });
     job.result = await mem.refresh(n, { summarize: mem.localSummarizer({ host: s.ollamaHost, model, signal: job.signal }), signal: job.signal, onStage: m => job.setStage(m) });
     job.setStage(job.result.written ? `Story memory updated: ${job.result.written} summar${job.result.written === 1 ? 'y' : 'ies'} written on this PC.` : 'Story memory is already up to date.');
   });
@@ -1136,7 +1136,7 @@ const api = {
     const host = settings.get().ollamaHost;
     const r = await bo.run(app.getPath('userData'), o, {
       resources: RESOURCES, signal: job.signal, onStage: m => job.setStage(m),
-      ensure: m => require('./ai/residency.cjs').ensureOnly(host, m, { onStage: x => job.setStage(x) }),
+      ensure: m => require('./ai/residency.cjs').ensureOnly(host, m, { onStage: x => job.setStage(x), signal: job.signal }),
       generate: async g => (await ollama.generate(host, { model: g.model, prompt: g.prompt, options: g.options, signal: g.signal, onToken: t => job.token(t) })).text,
     });
     job.result = bo.blind(r);
@@ -2024,7 +2024,7 @@ const api = {
     job.result = { id, chapter };
     const play = t.localChat({ host: s.ollamaHost, model, numCtx: Number(s.numCtx) || 16384, signal: job.signal });
     await t.send(n, { id, chapter, message: String(o.message || '') }, { by: model, lib: templateLibrary(), chat: async messages => {
-      if (model) await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m) });
+      if (model) await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m), signal: job.signal });
       job.setStage('Thinking about an answer…');
       return play(messages);
     } });

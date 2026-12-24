@@ -72,7 +72,7 @@ async function complete(opts) {
   const fw = guard.current();
   const text = [opts.system || '', opts.prompt || '', ...(opts.history || []).map(h => h.content || '')].join('\n\n');
   if (fw.active && ((opts.guard.sceneIds || []).some(p => fw.paths.has(p)) || fw.match(text) != null)) await assertPrivate(s.ollamaHost, model);
-  await residency.ensureOnly(s.ollamaHost, model, opts.onStage ? { onStage: opts.onStage } : {});
+  await residency.ensureOnly(s.ollamaHost, model, { onStage: opts.onStage, signal: opts.signal });
   const messages = [{ role: 'system', content: opts.system || '' }, ...(opts.history || []), { role: 'user', content: opts.prompt }];
   const window = Number(s.numCtx) || 16384;
   /** @type {Record<string, number>} */

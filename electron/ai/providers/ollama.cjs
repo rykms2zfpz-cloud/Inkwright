@@ -3,6 +3,8 @@ const http = require('http');
 const https = require('https');
 const { spawn } = require('child_process');
 
+const cancelled = () => Object.assign(new Error('Cancelled'), { cancelled: true });
+
 /**
  * One HTTP call to Ollama. With `onLine` the reply is read as JSON lines (streaming); otherwise it resolves to the parsed body.
  * @param {string} host @param {string} pathName @param {unknown} body
@@ -11,6 +13,7 @@ const { spawn } = require('child_process');
  */
 function request(host, pathName, body, { signal, timeout = 3600000, onLine } = {}) {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(cancelled());
     const u = new URL(pathName, host);
     const lib = u.protocol === 'https:' ? https : http;
     const data = body ? Buffer.from(JSON.stringify(body)) : null;
@@ -39,8 +42,8 @@ function request(host, pathName, body, { signal, timeout = 3600000, onLine } = {
       });
     });
     req.on('timeout', () => req.destroy(new Error('Ollama timed out.')));
-    req.on('error', e => reject(/** @type {any} */ (e).ollama ? e : new Error(`Can't reach Ollama at ${host} (${e.message}). Is Ollama running?`)));
-    if (signal) signal.addEventListener('abort', () => req.destroy(Object.assign(new Error('Cancelled'), { cancelled: true })), { once: true });
+    req.on('error', e => reject(/** @type {any} */ (e).ollama || /** @type {any} */ (e).cancelled ? e : new Error(`Can't reach Ollama at ${host} (${e.message}). Is Ollama running?`)));
+    if (signal) signal.addEventListener('abort', () => req.destroy(cancelled()), { once: true });
     if (data) req.write(data);
     req.end();
   });
@@ -76,9 +79,9 @@ async function ps(host) {
 }
 
 /** Loads a model without generating (empty prompt) and keeps it for `keepAlive`. */
-/** @param {string} host @param {string} model */
-async function load(host, model, keepAlive = '30m') {
-  await request(host, '/api/generate', { model, keep_alive: keepAlive, stream: false }, { timeout: 600000 });
+/** @param {string} host @param {string} model @param {string} [keepAlive] @param {AbortSignal | undefined} [signal] */
+async function load(host, model, keepAlive = '30m', signal) {
+  await request(host, '/api/generate', { model, keep_alive: keepAlive, stream: false }, { signal, timeout: 600000 });
 }
 
 /** Unloads a model from memory now (keep_alive 0). */

@@ -556,7 +556,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
         }
         if (role === 'helper' && helperModel) {
           const stopped = await stopKobold();
-          const r = await ensureH(host, helperModel, { onStage });
+          const r = await ensureH(host, helperModel, { onStage, signal });
           return { swapped: stopped || r.loadedMs > 0 || r.unloaded.length > 0, ms: Date.now() - t, role, model: helperModel, gpu: r.gpu };
         }
         const gone = await free(host);
@@ -584,7 +584,7 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
   const models = { writer: s.ollamaModel, helper: s.helperModel || s.ollamaModel, ...(dir.via === 'local' ? { director: dir.model } : {}) };
   return {
     window, model: models.writer, voice: v?.ollamaModel ? v.name : '', signal, onStage, onContext, references, craft, fade,
-    phase: require('../ai/residency.cjs').phases(host, models, { ensure, onStage, onSwap }),
+    phase: require('../ai/residency.cjs').phases(host, models, { ensure, onStage, onSwap, signal }),
     direct: directLLM,
     write: localWriter({ host, model: models.writer, generate, tags, onToken }),
     peek: localPeek({ host, model: models.writer, tags }),
