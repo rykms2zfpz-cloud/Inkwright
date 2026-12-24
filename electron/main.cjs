@@ -170,6 +170,7 @@ function withKoboldExe(s) { return s.writerBackend === 'koboldcpp' ? { ...s, kob
 
 // Crash reports (M11, ADR 025): redacted, kept on this PC only; the author can look at them, copy them or delete them.
 const crash = require('./core/crash.cjs');
+const meaningDir = () => path.join(app.getPath('userData'), 'meaning');   // numbers for search by meaning (ADR 146)
 const crashDir = () => path.join(app.getPath('userData'), 'crash-reports');
 function recordCrash(kind, error) {
   try {
@@ -2443,6 +2444,26 @@ const api = {
 
   // words in the text of the whole novel (Ctrl+K, ADR 133); null: a newer search has begun
   'find.text': (/** @type {string} */ query) => { const mine = ++findNow; return require('./core/find.cjs').find(need(), query, { stale: () => mine !== findNow }); },
+  // Search by meaning (ADR 146). `state` says what is missing: Ollama, the model, or the first reading of the novel.
+  'find.meaning': async (/** @type {string} */ query) => {
+    const m = require('./ai/meaningModel.cjs'), host = settings.get().ollamaHost, n = need();
+    if (!ollama.isLocalHost(host)) return { state: 'remote' };   // the whole novel goes to this model: only to one on this PC
+    if (!(await ollama.version(host))) return { state: 'off' };
+    if (!m.installedIn(await ollama.tags(host))) return { state: 'model', model: m.MODEL, mb: m.MB };
+    if (jobs.current?.status === 'running' && jobs.current.kind === 'meaning') return { state: 'reading' };
+    const r = await require('./core/meaning.cjs').search(n, query, { dir: meaningDir(), model: m.MODEL, embed: m.embedder(host, { cpu: true }) });
+    return { state: r.count ? 'found' : r.unread ? 'new' : 'empty', ...r };
+  },
+  'find.learn': () => jobs.start('meaning', async job => {
+    const m = require('./ai/meaningModel.cjs'), host = settings.get().ollamaHost, n = need();
+    job.setStage('Reading the novel for search by meaning');
+    await require('./ai/residency.cjs').unloadAll(host);   // the card is free for a minute or two; the writer loads again when it is needed
+    try {
+      const r = await require('./core/meaning.cjs').learn(n, { dir: meaningDir(), model: m.MODEL, embed: m.embedder(host, { signal: job.signal }), signal: job.signal,
+        onProgress: (done, all) => { job.progress = done / all; job.stage = `Reading the novel for search by meaning: ${done} of ${all} passages`; job.changed(); } });
+      job.setStage(`Read ${r.read} passages. Search by meaning is ready.`);
+    } finally { await m.release(host); }
+  }).snapshot(),
 
   // publishing
   'publish.platforms': () => publish.PLATFORMS,

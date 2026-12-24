@@ -6,19 +6,23 @@ import http from 'http';
 /**
  * `say`: the answer to a chat that is not about a plan (ADR 144).
  * `next`: the words it considers when asked for them, as [token, share] (ADR 143).
- * @param {{ model?: string, plan?: (n: number) => any, beat?: (n: number) => string, beatMs?: number, next?: [string, number][], say?: string }} [o]
+ * `embed`: a text as numbers, for search by meaning (ADR 146); /api/pull installs what is asked for.
+ * @param {{ embed?: (t: string) => number[], model?: string, plan?: (n: number) => any, beat?: (n: number) => string, beatMs?: number, next?: [string, number][], say?: string }} [o]
  */
-export async function fakeOllama({ model = 'fake-writer:12b', plan, beat, beatMs = 0, next = [], say = '' } = {}) {
-  const calls = { chat: [], checks: [], generate: [], words: [], loads: [], unloads: [] };
+export async function fakeOllama({ model = 'fake-writer:12b', plan, beat, beatMs = 0, next = [], say = '', embed } = {}) {
+  const calls = { chat: [], checks: [], generate: [], words: [], loads: [], unloads: [], embeds: [] };
+  const pulled = [];
   const loaded = new Set();
   const json = (res, v) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(v)); };
   const body = req => new Promise(r => { let s = ''; req.on('data', d => (s += d)); req.on('end', () => r(s ? JSON.parse(s) : {})); });
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/api/version') return json(res, { version: '0.12.0' });
-    if (url.pathname === '/api/tags') return json(res, { models: [{ name: model, size: 7e9, details: { family: 'llama', parameter_size: '12B', quantization_level: 'Q5_K_M', format: 'gguf' } }] });
+    if (url.pathname === '/api/tags') return json(res, { models: [{ name: model, size: 7e9, details: { family: 'llama', parameter_size: '12B', quantization_level: 'Q5_K_M', format: 'gguf' } }, ...pulled.map(name => ({ name, size: 6e8 }))] });
     if (url.pathname === '/api/ps') return json(res, { models: [...loaded].map(m => ({ name: m, model: m, size: 7e9, size_vram: 7e9, context_length: 16384 })) });
     const b = await body(req);
+    if (url.pathname === '/api/pull') { pulled.push(b.model); res.writeHead(200, { 'content-type': 'application/x-ndjson' }); return res.end('{"status":"pulling","completed":5,"total":10}\n{"status":"success"}\n'); }
+    if (url.pathname === '/api/embed') { calls.embeds.push(b); return json(res, { embeddings: b.input.map(t => (embed ? embed(t) : [1, 0])) }); }
     if (url.pathname === '/api/generate' && !b.prompt) {
       if (b.keep_alive === 0) { loaded.delete(b.model); calls.unloads.push(b.model); } else { loaded.add(b.model); calls.loads.push(b.model); }
       return json(res, { model: b.model, done: true, done_reason: b.keep_alive === 0 ? 'unload' : 'load' });

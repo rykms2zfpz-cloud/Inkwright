@@ -341,6 +341,7 @@ export default function App() {
       </div>
       {!settings.onboarded && <Wizard ctx={ctx} onOpen={opened} onCreate={() => { sessionStorage.setItem('home.create', '1'); setView('home'); }} onTour={() => startTour('basics')} />}
       {palette && <Palette onClose={() => setPalette(false)} items={paletteItems()} find={novel ? q => call('find.text', q) : undefined}
+        meaning={novel ? q => call('find.meaning', q) : undefined} jobs={[job, bgJob]} onLearn={() => call('find.learn')} onModel={m => call('ollama.pull', m, {})}
         names={novel ? c => call('find.names', c) : undefined} chapters={novel?.chapters}
         onThing={t => { if (t.open) { setOpenFile(t.open); setView('write'); } else if (t.ask) { askPage(t.ask.page, t.ask); setView(t.ask.page); } }}
         onPlace={(h, pattern) => { askForPlace(h.path, pattern, h.nth); setOpenFile(h.path); setView('write'); }} />}

@@ -1,5 +1,8 @@
 # What's new
 
+## 1.19.0
+- **Find by meaning** (Ctrl+K): you remember what happened, but not the words? Type “somebody breaks a promise”, choose “Find passages about …”, and a small model on your PC lists the nearest passages. It asks before it downloads anything, and nothing leaves your PC.
+
 ## 1.18.0
 - **Only what you accept becomes true** (Plan): the planning AI sometimes added facts of its own, and they went straight into your Story Bible. Now only your own words are saved at once. Anything the AI adds waits for you to accept, change or reject it, and a rejected idea is not proposed again. Merged cards show sentences that were in none of your cards.
 - **Less drift while planning and outlining:** a model on your PC can only read so much at once, and a long plan used to lose its end without a word. Now the AI gets what matters for the question, a list of everything else by name, and looks up the rest itself. The planner knows your whole plan in every step, and the outline knows how the story ends.

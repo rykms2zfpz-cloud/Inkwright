@@ -460,6 +460,7 @@ webview { display: inline-flex; }
 .palette-item .place { white-space: normal; font-family: var(--editor-font, Georgia), serif; }
 .palette-item mark { background: color-mix(in srgb, var(--accent) 25%, transparent); color: inherit; border-radius: 3px; }
 .palette-note { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+.palette-note button { margin-left: 10px; }
 
 /* ---------- resizable side panel (HANDOFF 8.1, 17.6); widths per view in src/panels.js ---------- */
 .side, .plan-sheet, .notes-desk .cards, .roadmap-body .inspector { position: relative; }

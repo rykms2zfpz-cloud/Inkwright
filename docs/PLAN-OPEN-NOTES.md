@@ -18,7 +18,7 @@ an open task. `[ASK]` = stop until the author answers. File and line hints are f
 
 1. One step = one branch = one PR, under about 400 changed lines. Split a step if it grows.
 2. Read the named ADR and code before editing. If the item is already done, tick it, say so, and move on.
-3. Bugs start with a failing test. New features need an ADR (next free number: **146**; 051–053 are reserved),
+3. Bugs start with a failing test. New features need an ADR (next free number: **147**; 051–053 are reserved),
    a help page, a tour step and a What's new entry (HANDOFF Part 16.4).
 4. `npm run check` green before every push; full `npm run e2e` if UI or tours changed. Merge only with all three CI checks green.
 5. **Never** touch `C:\Users\timlu\Documents\Novels` or the "TBD" novel. Use temp profiles and copies of the sample novel.
@@ -245,7 +245,7 @@ each idea was checked against the code first. Order: value for a serial author a
 
 - [x] S1. AI disclosure: small shares are no longer rounded to "none"; Royal Road's exception with a note to copy; rules of December 2026 (ADR 131).
 - [x] S2. **Another version of a part** in the draft review: write it again without losing the first, switch between versions, and decide with the keyboard (ADR 132).
-- [x] S3. **Find text in the whole novel** with Ctrl+K (ADR 133; no index needed). Search by meaning: `[ASK]`, it needs a small extra model.
+- [x] S3. **Find text in the whole novel** with Ctrl+K (ADR 133; no index needed). Search by meaning: ADR 146 (author, 24 Dec: do it).
 - [x] S4. Style checks leave the novel's own names and skills alone; everything set to "never flag again" is listed and can be taken back (ADR 134).
 - [x] S5. Skill tree: the card on a skill says whether it is too early and what it opens; compare two characters, or one at two chapters (ADR 135).
 - [x] S6. Go through the book chapter by chapter with the numbers before and after each one, and try a "what if" that is never saved (ADR 136).
@@ -259,7 +259,7 @@ each idea was checked against the code first. Order: value for a serial author a
 - [x] S14. Talk to a character as they are in chapter N (Cast › Talk, ADR 144). Answers never enter the book by themselves.
 - [x] S15. Ctrl+K with actions on a thing ("Kael at chapter 300", ADR 145).
 
-**Not doing:** TipTap's paid change tracking, posting for the author, anything that hides AI text from detectors, badges and streaks, a second database for search.
+**Not doing:** TipTap's paid change tracking, posting for the author, anything that hides AI text from detectors, badges and streaks, a second database for search (ADR 146 keeps one small file of numbers instead).
 **The report was wrong or out of date on:** React Flow (we use 13, not 12) and what the draft review and the disclosure page already do.
 
 ## Separate session: Margin (Mac app, its own repo)

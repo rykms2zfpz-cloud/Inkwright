@@ -119,6 +119,14 @@ const nextWords = (host, { model, prompt, options, signal }) => require('../next
 }, prompt, 'Ollama');
 
 /**
+ * Texts as lists of numbers (POST /api/embed), for search by meaning (ADR 146). `cpu`: leave the graphics card alone.
+ * @param {string} host @param {{ model: string, input: string[], cpu?: boolean, keepAlive?: string | number, signal?: AbortSignal | undefined }} o @returns {Promise<number[][]>}
+ */
+async function embed(host, { model, input, cpu = false, keepAlive = '5m', signal }) {
+  return (await request(host, '/api/embed', { model, input, keep_alive: keepAlive, options: { num_ctx: 2048, ...(cpu ? { num_gpu: 0 } : {}) } }, { signal, timeout: 300000 })).embeddings;
+}
+
+/**
  * messages: [{role, content}] → full reply text.
  * @param {string} host
  * @param {{ model: string, messages: { role: string, content: string }[], options?: Record<string, unknown>, format?: unknown, think?: boolean, onToken?: (t: string) => void, onEnd?: (e: { doneReason: string | null, promptTokens: number | null }) => void, signal?: AbortSignal | undefined }} o
@@ -184,4 +192,4 @@ function isLocalModel(installed, model) {
 
 const capabilities = Object.freeze({ jsonSchema: true, sessions: false, fileTools: false, rawCompletion: true, minP: true, dry: false, xtc: false, phraseBan: false, logitBias: false, local: true });
 
-module.exports = { id: 'ollama', capabilities, request, version, models, tags, ps, load, unload, chat, pull, ensureRunning, isLocalHost, isLocalModel, SERVE_ENV, generate, nextWords };
+module.exports = { id: 'ollama', capabilities, request, version, models, tags, ps, load, unload, chat, pull, ensureRunning, isLocalHost, isLocalModel, SERVE_ENV, generate, nextWords, embed };
