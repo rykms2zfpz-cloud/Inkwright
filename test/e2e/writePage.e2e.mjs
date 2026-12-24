@@ -50,3 +50,23 @@ test('"Write 2 chapters" lets the local writer draft them one after the other', 
     expect(JSON.parse(fs.readFileSync(path.join(novel, '.margin', 'inkwright', 'overnight.json'), 'utf8'))).toMatchObject({ status: 'done', chapters: 2, note: 'Keep it calm.' });
   } finally { await app.close(); await ollama.close(); }
 });
+
+test('a chapter deleted right after typing stays deleted, with the last words in the deleted copy', async () => {
+  const novel = tempNovel();
+  const { app, page } = await launch({ novel, width: 1500, height: 900 });
+  try {
+    await page.locator('.files .file', { hasText: 'Arrival' }).first().click();
+    await expect(page.locator('.tiptap')).toBeVisible();
+    await page.locator('.tiptap').click(); await page.keyboard.press('Control+End'); await page.keyboard.type(' The last words.');
+    await page.evaluate(() => { window.confirm = () => true; });
+    const row = page.locator('.file-row', { hasText: 'Arrival' }); await row.hover();
+    await row.getByTitle('Remove').click();
+    await expect(row).toHaveCount(0);
+    await page.waitForTimeout(1600);   // the save that used to bring the chapter back
+    const list = (/** @type {string} */ d) => (fs.existsSync(path.join(novel, d)) ? fs.readdirSync(path.join(novel, d)) : []);
+    expect(list('Chapters').filter(n => /Arrival/.test(n))).toEqual([]);
+    const gone = list('Reference Material/Deleted');
+    expect(gone).toHaveLength(1);
+    expect(fs.readFileSync(path.join(novel, 'Reference Material/Deleted', gone[0]), 'utf8')).toContain('The last words.');
+  } finally { await app.close(); }
+});

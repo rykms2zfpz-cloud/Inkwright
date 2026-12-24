@@ -97,7 +97,7 @@ export default function Write({ ctx }) {
 
   const keepCopy = useCallback(p => (p ? call('recovery.keep', p.rel, p.text, p.hash).catch(() => { /* the save itself reports a full or locked disk */ }) : null), []);
 
-  const flush = useCallback(async () => {
+  const saveNow = useCallback(async () => {
     clearTimeout(timer.current); clearTimeout(keepTimer.current); keepTimer.current = null;
     const p = pending.current;
     if (!p) return;
@@ -113,7 +113,10 @@ export default function Write({ ctx }) {
         // Changed elsewhere while the author typed: show that version (or the merged one, ADR 041); theirs is safe in
         // History ("Conflict"), and a merge that needs the author waits in History › Merge.
         notify(e.message, e.code === 'FS_MERGED' ? 'info' : 'error');
-        const now = await call('novel.load', p.rel).catch(() => null);
+        // More was typed meanwhile: it builds on the text just sent, which History has. The next save then merges it too.
+        const more = pending.current?.rel === p.rel;
+        if (more && e.code === 'FS_MERGED') base.current = { rel: p.rel, hash: await call('novel.hash', p.text) };
+        const now = more ? null : await call('novel.load', p.rel).catch(() => null);
         if (now) { base.current = { rel: p.rel, hash: now.hash }; if (relRef.current === p.rel && !pending.current) { setText(now.text); setLoaded(p.rel + ':' + Date.now()); } }
         setSaveState('saved');
       } else {
@@ -124,6 +127,10 @@ export default function Write({ ctx }) {
       }
     }
   }, []);
+
+  // One save at a time, so a slow one never ends after the page was changed
+  const line = useRef(Promise.resolve());
+  const flush = useCallback(() => (line.current = line.current.then(saveNow, saveNow)), [saveNow]);
 
   const open = useCallback(async r => {
     await flush();
@@ -230,9 +237,10 @@ export default function Write({ ctx }) {
     setRewrite(null);
   };
 
+  const stuck = r => pending.current?.rel === r;   // not saved (the message says why): then the page stays where it is
   const newChapter = async () => { const r = await call('novel.newChapter', 'Untitled'); await refreshNovel(); open(r); setRenaming(r); };
-  const doRename = async (r, title) => { setRenaming(null); if (!title.trim()) return; await flush(); const next = await call('novel.rename', r, title.trim()); await refreshNovel(); if (r === rel) open(next); };
-  const remove = async r => { if (!confirm('Move this chapter to Reference Material/Deleted? (Nothing is deleted.)')) return; await call('novel.remove', r); await refreshNovel(); if (r === rel) open(null); };
+  const doRename = async (r, title) => { setRenaming(null); if (!title.trim()) return; await flush(); if (stuck(r)) return; try { const next = await call('novel.rename', r, title.trim()); await refreshNovel(); if (r === rel) open(next); } catch (e) { notify(e.message, 'error'); } };
+  const remove = async r => { if (!confirm('Move this chapter to Reference Material/Deleted? (Nothing is deleted.)')) return; await flush(); if (stuck(r)) return; try { await call('novel.remove', r); await refreshNovel(); if (r === rel) open(null); } catch (e) { notify(e.message, 'error'); } };
 
   const wc = useMemo(() => countWords(text.replace(/^#.*$/m, '')), [text]);
   const target = novel.settings;

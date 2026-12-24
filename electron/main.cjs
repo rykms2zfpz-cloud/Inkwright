@@ -1268,6 +1268,7 @@ const api = {
     try { n.write(rel, text, kind, undefined, { baseHash }); } catch (e) { if (inHistory(e)) done(); throw e; }
     done(); return sha(text);
   },
+  'novel.hash': (/** @type {string} */ text) => sha(String(text)),
   'novel.newChapter': title => { const n = need(); const rel = n.nextChapterPath(title || 'Untitled'); ownWrites.set(rel, Date.now()); n.write(rel, `# ${title || 'Untitled'}\n\n`, 'edit', 'New chapter'); return rel; },
   'novel.newReference': name => { const n = need(); const rel = `Reference Material/${name.replace(/[\\/:*?"<>|]/g, '-')}.md`; if (!n.exists(rel)) n.write(rel, `# ${name}\n\n`, 'edit', 'New note'); return rel; },
   'novel.rename': (rel, title) => { const n = need(); ownWrites.set(rel, Date.now()); const to = n.renameChapter(rel, title); try { recovery.movePage(app.getPath('userData'), n.root, rel, to); } catch { /* locked: the copies stay under the old name */ } return to; },
@@ -2495,7 +2496,7 @@ const api = {
   'release.tiers': tiers => { const n = need(); publish.setSchedule(n, { tiers: (tiers || []).map(t => ({ name: String(t.name || 'Tier'), ahead: Math.max(0, Math.round(Number(t.ahead) || 0)) })) }); return releaseState(n); },
   'release.stub': opts => { const n = need(); publish.setSchedule(n, { stub: { ...(n.schedule().stub || {}), ...opts } }); return releaseState(n); },
   'release.stats': file => { const n = need(); const r = release.importStats(fs.readFileSync(file, 'utf8'), publish.plan(n).posted); return { ...r, file: path.basename(file) }; },
-  'provenance.expect': (rel, text) => { const s = settings.get(); require('./core/provenance.cjs').expect(rel, text, llm.backend() === 'claude' ? 'claude' : s.ollamaModel); return true; },
+  'provenance.expect': (rel, text) => { const s = settings.get(); need().newStep(rel); require('./core/provenance.cjs').expect(rel, text, llm.backend() === 'claude' ? 'claude' : s.ollamaModel); return true; },
   'publish.copy': async (rel, platform, opts) => {
     await exportGate(need(), [rel]);
     const f = publish.format(need(), rel, platform, opts);
