@@ -1571,7 +1571,6 @@ const api = {
   'images.log': () => { const f = comfyLog(); if (!fs.existsSync(f)) return false; shell.showItemInFolder(f); return true; },
   'images.gallery': () => require('./comfy/art.cjs').gallery(need()),
   'images.reference': (/** @type {string} */ file) => require('./comfy/art.cjs').setReference(need(), file),
-  'images.data': (/** @type {string} */ file) => { const n = need(); if (!/^Art\/[^\\:]+\.png$/i.test(file) || file.includes('..')) throw new Error('Not an image in Art/.'); return `data:image/png;base64,${fs.readFileSync(n.abs(file)).toString('base64')}`; },
   // Cover studio (M9, ADR 018/019): text-free art from ComfyUI, type set by Inkwright, files measured after export
   'cover.get': () => coverState(need()),
   'cover.set': (/** @type {Record<string, any>} */ patch) => { require('./core/coverExport.cjs').saveSpec(need(), patch); return coverState(need()); },

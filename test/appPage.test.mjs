@@ -60,3 +60,11 @@ test('only app://inkwright/index.html counts as Inkwright’s page', () => {
   assert.equal(guard.isHome(`${home}#x`, home), true);
   for (const u of ['app://media/index.html', 'app://media/Art/x.png', 'app://inkwright/assets/a.js', 'file:///C:/x/index.html', 'data:text/html,x', 'about:blank']) assert.equal(guard.isHome(u, home), false, u);
 });
+
+test('the window builds the same picture addresses as the app answers (ADR 126)', async () => {
+  const { mediaUrl } = await import('../src/mediaUrl.js');
+  for (const f of ['Art/a.png', "Art/Characters/Mara's (1) #2/ä ö!*.png"]) assert.equal(mediaUrl(f), page.mediaUrl(f));
+  const again = new URL(mediaUrl('Art/a.png', '2026-12-24T00:00:00Z'));
+  assert.equal(again.pathname, '/Art/a.png');
+  assert.notEqual(again.href, mediaUrl('Art/a.png', '2026-12-25T00:00:00Z'));
+});
