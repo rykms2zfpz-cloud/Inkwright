@@ -6,6 +6,7 @@ import Brainstorm from '../components/Brainstorm.jsx';
 import BibleGaps from '../components/BibleGaps.jsx';
 import BibleExport from '../components/BibleExport.jsx';
 import Reconcile from '../components/Reconcile.jsx';
+import PlanWaiting from '../components/PlanWaiting.jsx';
 
 const StorySetup = lazy(() => import('../components/StorySetup.jsx'));
 const PlanCards = lazy(() => import('../components/PlanCards.jsx'));
@@ -162,6 +163,7 @@ export default function Planner({ ctx }) {
         ) : <>
           {s.react && <div className="bubble">{s.react}</div>}
           {thinking && <div className="card thinking"><span className="spinner" /> {job.stage}{job.text && <pre className="live small">{job.text.slice(-400)}</pre>}<button onClick={() => call('job.cancel')}>Stop</button></div>}
+          <PlanWaiting waiting={st.waiting} catalog={catalog} disabled={thinking} run={run} onPlan={setSt} />
           {!thinking && card && (
             <div className="card decision">
               <div className="muted small">{catalog.topics.find(t => t.id === card.topic)?.title || card.topic}</div>
@@ -187,7 +189,7 @@ export default function Planner({ ctx }) {
                 </>}
               </div>
               {busyElsewhere && <p className="small warn" role="status">Waiting for another task to finish: {job.stage || job.kind}. You can stop it in the task panel at the bottom.</p>}
-              <p className="muted small">Ctrl+Enter to answer. Everything you decide lands in the documents right away; click any field on the right to edit it yourself.</p>
+              <p className="muted small">Ctrl+Enter to answer. What you say or pick lands in the documents right away; what the AI adds waits for your yes. Click any field on the right to edit it yourself.</p>
               </>}
             </div>
           )}
@@ -198,7 +200,7 @@ export default function Planner({ ctx }) {
                 <p>Everything is decided, the review came back clean and the final check against the writer’s reference is done.</p>
                 <button className="primary" onClick={() => run(call('plan.finish').then(x => { setSt(x); refreshNovel(); }))}>Finish planning</button>
               </> : <>
-                <p>{summary.complete ? 'Everything required is decided.' : 'Continue where you left off.'}</p>
+                <p>{summary.complete ? 'Everything required is decided.' : st.waiting?.length ? 'Accept or reject the ideas above first, or continue.' : 'Continue where you left off.'}</p>
                 <button className="primary" disabled={busyElsewhere} onClick={() => action(summary.complete ? '[REVIEW]' : '[ANSWER] Continue.')}>{summary.complete ? 'Review the whole plan' : 'Continue'}</button>
               </>}
             </div>

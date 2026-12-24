@@ -324,15 +324,19 @@ function plannerState() {
   const n = need();
   const s = n.load('setup.json', null);
   if (!s) return null;
-  return { setup: s, summary: planner.summary(s), catalog: { fields: catalog.fields, lists: catalog.lists, topics: catalog.topicsFor(!!s.deep), cards: require('./core/storyCards.cjs').keys() } };
+  return { setup: s, waiting: require('./core/accepted.cjs').list(n), summary: planner.summary(s), catalog: { fields: catalog.fields, lists: catalog.lists, topics: catalog.topicsFor(!!s.deep), cards: require('./core/storyCards.cjs').keys() } };
 }
+
+/** The plan can't change while the planning session thinks: its answer would write over it. */
+function planFree() { if (jobs.current?.kind === 'plan' && jobs.current.status === 'running') throw new Error('The planning session is thinking. Wait until it has answered, then try again.'); }
 
 /** @param {string} action @param {Record<string, string> | null} [keep] values that stay exactly as given (a merged brainstorm entry) */
 function plannerTurn(action, keep = null) {
   const n = need();
   return jobs.start('plan', async job => {
     job.setStage('Claude is thinking…'.replace('Claude', llm.backend() === 'claude' ? 'Claude' : 'The model'));
-    await planner.turn(n, action, { signal: job.signal, onProgress: m => job.setStage(m) });
+    if (keep) { const s = n.load('setup.json'); for (const [k, v] of Object.entries(keep)) planner.set(s, k, v); n.store('setup.json', s); }   // the AI plans on with it
+    await planner.turn(n, action, { signal: job.signal, onProgress: m => job.setStage(m), skip: Object.keys(keep || {}) });
     if (keep) { const s = n.load('setup.json'); s.changed = []; for (const [k, v] of Object.entries(keep)) planner.set(s, k, v); n.store('setup.json', s); }
     planner.writeDocs(n, n.load('setup.json'));
     job.result = plannerState();
@@ -1281,6 +1285,9 @@ const api = {
   'plan.removeEntry': (list, name) => { const n = need(); const s = n.load('setup.json'); s.lists[list] = (s.lists[list] || []).filter(e => e.name !== name); s.edited = [...new Set([...(s.edited || []), `${list}:${name}`])]; n.store('setup.json', s); planner.writeDocs(n, s); planner.syncRoadmap(n, s); return plannerState(); },
   'plan.dismissFlag': id => { const n = need(); const s = n.load('setup.json'); const f = (s.flags || []).find(x => x.id === id); s.flags = (s.flags || []).filter(x => x.id !== id); if (f) s.edited = [...new Set([...(s.edited || []), `accepted:${f.about} (${f.note.slice(0, 80)})`])]; n.store('setup.json', s); return plannerState(); },
   'plan.acceptIssue': id => { const n = need(); const s = n.load('setup.json'); s.accepted = [...new Set([...(s.accepted || []), id])]; n.store('setup.json', s); return plannerState(); },
+  // What the AI added waits for the author (ADR 128): yes (with their changes, if any) or no
+  'plan.accept': (/** @type {string[]} */ ids, /** @type {Record<string, any>} */ edits) => { planFree(); require('./core/accepted.cjs').accept(need(), (Array.isArray(ids) ? ids : []).map(String), planner, edits || {}); return plannerState(); },
+  'plan.reject': (/** @type {string[]} */ ids) => { planFree(); require('./core/accepted.cjs').reject(need(), (Array.isArray(ids) ? ids : []).map(String)); return plannerState(); },
   'plan.finish': () => { planner.finish(need()); return plannerState(); },
   'plan.preview': doc => planner.preview(need(), doc),
   'brainstorm.start': (/** @type {any} */ o) => brainstormJob('start', o).snapshot(),
