@@ -1,22 +1,23 @@
-import { useEffect, useState, useCallback, useRef, lazy, Suspense } from 'react';
+import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
 import { asButton, nextRegion, REGIONS } from './keyboard.js';
 import { call, on } from './api.js';
 import DropZone from './components/DropZone.jsx';
 import { answerFlush, flushAll } from './flush.js';
+import { lazyPage, pageSwitch } from './lazyPage.js';
 import Home from './views/Home.jsx';
-const Planner = lazy(() => import('./views/Planner.jsx'));
-const Write = lazy(() => import('./views/Write.jsx'));
-const Roadmap = lazy(() => import('./views/Roadmap.jsx'));
-const StoryOutline = lazy(() => import('./views/StoryOutline.jsx'));
-const Cast = lazy(() => import('./views/Cast.jsx'));
-const Powers = lazy(() => import('./views/Powers.jsx'));
-const World = lazy(() => import('./views/World.jsx'));
-const StyleLab = lazy(() => import('./views/StyleLab.jsx'));
-const Notes = lazy(() => import('./views/Notes.jsx'));
-const Publish = lazy(() => import('./views/Publish.jsx'));
-const Book = lazy(() => import('./views/Book.jsx'));
-const Images = lazy(() => import('./views/Images.jsx'));
-const Graph = lazy(() => import('./views/Graph.jsx'));
+const Planner = lazyPage(() => import('./views/Planner.jsx'));
+const Write = lazyPage(() => import('./views/Write.jsx'));
+const Roadmap = lazyPage(() => import('./views/Roadmap.jsx'));
+const StoryOutline = lazyPage(() => import('./views/StoryOutline.jsx'));
+const Cast = lazyPage(() => import('./views/Cast.jsx'));
+const Powers = lazyPage(() => import('./views/Powers.jsx'));
+const World = lazyPage(() => import('./views/World.jsx'));
+const StyleLab = lazyPage(() => import('./views/StyleLab.jsx'));
+const Notes = lazyPage(() => import('./views/Notes.jsx'));
+const Publish = lazyPage(() => import('./views/Publish.jsx'));
+const Book = lazyPage(() => import('./views/Book.jsx'));
+const Images = lazyPage(() => import('./views/Images.jsx'));
+const Graph = lazyPage(() => import('./views/Graph.jsx'));
 import Settings from './views/Settings.jsx';
 import JobDock from './components/JobDock.jsx';
 import { dockJob } from './jobLanes.js';
@@ -25,9 +26,9 @@ import { applyTheme, nativeSource } from './theme.js';
 import { isUltrawide, LAYOUTS, UI_SIZES } from './layout.js';
 import Palette from './components/Palette.jsx';
 import Tour from './components/Tour.jsx';
-const References = lazy(() => import('./views/References.jsx'));
-const Help = lazy(() => import('./views/Help.jsx'));
-const Revise = lazy(() => import('./views/Revise.jsx'));
+const References = lazyPage(() => import('./views/References.jsx'));
+const Help = lazyPage(() => import('./views/Help.jsx'));
+const Revise = lazyPage(() => import('./views/Revise.jsx'));
 import { TOURS } from './tour/tours.js';
 import { HELP_PAGES, VIEW_HELP as HELP_FOR, whatsNewNote } from './help.js';
 import Wizard from './components/Wizard.jsx';
@@ -41,6 +42,8 @@ const NAV_GROUPS = [
   { title: 'Publishing', views: [['images', 'Images', '◩'], ['book', 'Book', '❒'], ['publish', 'Publish', '⇪']] },
 ];
 const NAV = NAV_GROUPS.flatMap(g => g.views);
+/** The page each view shows; Library and Settings are part of the start. */
+const PAGES = { plan: Planner, write: Write, roadmap: Roadmap, outline: StoryOutline, cast: Cast, powers: Powers, world: World, graph: Graph, style: StyleLab, notes: Notes, revise: Revise, publish: Publish, book: Book, images: Images, refs: References, help: Help };
 
 /** Shows the theme in the window and matches the title bar and menus to it. @param {string} theme */
 function showTheme(theme) {
@@ -76,7 +79,9 @@ export default function App() {
   const [settings, setSettings] = useState(null);
   const [ai, setAI] = useState(null);
   const [novel, setNovel] = useState(null);
-  const [view, setView] = useState('home');
+  const [view, askView] = useState('home');   // the page asked for: the menu, and what a reload brings back
+  const [shown, showView] = useState('home');   // the page on screen, a moment behind while a page loads (ADR 125)
+  const [setView] = useState(() => { const go = pageSwitch(PAGES, showView); return (/** @type {string} */ v) => { askView(v); go(v); }; });
   const [job, setJob] = useState(null);
   // downloads and installs run next to the main job (ADR 032)
   const [bgJob, setBgJob] = useState(null);
@@ -124,7 +129,7 @@ export default function App() {
     setFocus(f.focus);
     if (f.focus) setView('write');
     call('window.fullscreen', f.fullscreen).catch(() => {});
-  }, []);
+  }, [setView]);
   useEffect(() => {
     const onKey = (/** @type {KeyboardEvent} */ e) => {
       const st = focusRef.current;
@@ -148,7 +153,7 @@ export default function App() {
     const onF1 = (/** @type {KeyboardEvent} */ e) => { if (e.key === 'F1') { e.preventDefault(); setHelpPage(HELP_FOR[viewRef.current] || 'index'); setView('help'); } };
     window.addEventListener('keydown', onF1);
     return () => window.removeEventListener('keydown', onF1);
-  }, []);
+  }, [setView]);
   useEffect(() => answerFlush(), []);
   useEffect(() => { call('window.info').then(i => document.documentElement.classList.toggle('mica', !!i.mica)).catch(() => {}); }, []);
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
@@ -299,24 +304,24 @@ export default function App() {
           </div>
         ))}
         <Suspense fallback={<div className="view-loading" aria-busy="true" />}>
-        {view === 'home' && <Home ctx={ctx} onOpen={opened} onTour={() => startTour('basics')} />}
-        {view === 'refs' && <References ctx={ctx} />}
-        {view === 'settings' && <Settings ctx={ctx} />}
-        {view === 'help' && <Help page={helpPage} setPage={setHelpPage} tours={TOURS} progress={settings.tour || {}} onTour={startTour} onWizard={() => saveSettings({ onboarded: false })} />}
-        {novel && view === 'plan' && <Planner ctx={ctx} />}
-        {novel && view === 'write' && <Write ctx={ctx} />}
-        {novel && view === 'roadmap' && <Roadmap ctx={ctx} />}
-        {novel && view === 'outline' && <StoryOutline ctx={ctx} />}
-        {novel && view === 'cast' && <Cast ctx={ctx} />}
-        {novel && view === 'powers' && <Powers ctx={ctx} />}
-        {novel && view === 'world' && <World ctx={ctx} />}
-        {novel && view === 'graph' && <Graph ctx={ctx} />}
-        {novel && view === 'style' && <StyleLab ctx={ctx} />}
-        {novel && view === 'notes' && <Notes ctx={ctx} />}
-        {novel && view === 'revise' && <Revise ctx={ctx} />}
-        {novel && view === 'publish' && <Publish ctx={ctx} />}
-        {novel && view === 'book' && <Book ctx={ctx} />}
-        {novel && view === 'images' && <Images ctx={ctx} />}
+        {shown === 'home' && <Home ctx={ctx} onOpen={opened} onTour={() => startTour('basics')} />}
+        {shown === 'refs' && <References ctx={ctx} />}
+        {shown === 'settings' && <Settings ctx={ctx} />}
+        {shown === 'help' && <Help page={helpPage} setPage={setHelpPage} tours={TOURS} progress={settings.tour || {}} onTour={startTour} onWizard={() => saveSettings({ onboarded: false })} />}
+        {novel && shown === 'plan' && <Planner ctx={ctx} />}
+        {novel && shown === 'write' && <Write ctx={ctx} />}
+        {novel && shown === 'roadmap' && <Roadmap ctx={ctx} />}
+        {novel && shown === 'outline' && <StoryOutline ctx={ctx} />}
+        {novel && shown === 'cast' && <Cast ctx={ctx} />}
+        {novel && shown === 'powers' && <Powers ctx={ctx} />}
+        {novel && shown === 'world' && <World ctx={ctx} />}
+        {novel && shown === 'graph' && <Graph ctx={ctx} />}
+        {novel && shown === 'style' && <StyleLab ctx={ctx} />}
+        {novel && shown === 'notes' && <Notes ctx={ctx} />}
+        {novel && shown === 'revise' && <Revise ctx={ctx} />}
+        {novel && shown === 'publish' && <Publish ctx={ctx} />}
+        {novel && shown === 'book' && <Book ctx={ctx} />}
+        {novel && shown === 'images' && <Images ctx={ctx} />}
         </Suspense>
       </main>
       <JobDock job={dockJob(job, bgJob, dockPick)} ctx={ctx} open={dockOpen} setOpen={setDockOpen} />
