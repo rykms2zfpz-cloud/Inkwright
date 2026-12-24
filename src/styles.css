@@ -221,7 +221,8 @@ html.mica .workspace { background: var(--bg); }
 .prose blockquote { font-family: Consolas, monospace; font-size: .8em; font-style: normal; color: var(--ink); background: var(--panel2); border-left-color: var(--accent); padding: 8px 12px; }
 .prose p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--muted); float: left; height: 0; pointer-events: none; }
 /* Style warnings: a soft wavy underline, so a page full of them still reads as prose. */
-.prose .reading { background: color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 3px; box-decoration-break: clone; } .read-aloud { gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--panel); } .read-aloud select { width: auto; } .read-aloud .offer { flex-basis: 100%; gap: 8px; }
+.prose .reading { background: color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 3px; box-decoration-break: clone; } .read-aloud { gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.spoken-names { flex-basis: 100%; } .spoken-names p { margin: 4px 0 8px; } .spoken-names ul { display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; margin: 8px 0 0; padding: 0; max-height: 22vh; overflow: auto; } .read-aloud select { width: auto; } .read-aloud .offer { flex-basis: 100%; gap: 8px; }
 .prose .flag { text-decoration: underline wavy rgba(200, 140, 20, .75); text-decoration-thickness: 1.5px; text-underline-offset: 4px; text-decoration-skip-ink: none; border-radius: 2px; }
 .prose .flag.canon { background: var(--canon); text-decoration: underline solid var(--bad) 2px; } .prose .flag.canon-warn { background: none; text-decoration: underline dotted var(--bad) 2px; }
 .prose ::selection { background: rgba(180, 83, 42, .25); }

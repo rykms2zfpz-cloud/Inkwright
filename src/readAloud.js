@@ -39,3 +39,17 @@ export const localVoices = all => all.filter(v => v.localService === true).sort(
 
 /** @param {any[]} voices @param {string} name the chosen one @returns {any} */
 export const pickVoice = (voices, name) => voices.find(v => v.name === name) || voices[0] || null;
+
+const ENDS = "(?![\\p{L}\\p{N}]|['’](?!(?:s|d|ll|ve|re|m)(?!\\p{L}))\\p{L})";   // “Kael’s” is Kael, “Kael’an” is another name
+/**
+ * What the voice is given instead of the names on the author's list (ADR 148). A word with a capital letter is a name and leaves the ordinary
+ * word alone; one in small letters is found however it is written. All in one go, so what is put in is not looked at again.
+ * @param {{ word: string, as: string }[]} list @returns {(text: string) => string}
+ */
+export function spokenAs(list) {
+  if (!list.length) return text => text;
+  const key = (/** @type {string} */ w) => w.replaceAll('’', "'"), words = list.map(x => key(x.word)).sort((a, b) => b.length - a.length);   // the longer name wins
+  const to = new Map(list.map(x => [key(x.word), x.as])), loud = new Map(list.map(x => [key(x.word).toUpperCase(), x.as]));
+  const find = new RegExp(`(?<![\\p{L}\\p{N}]['’]?)(?:${words.map(w => w.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&').replaceAll("'", "['’]")).join('|')})${ENDS}`, 'giu');
+  return text => text.replace(find, m => to.get(key(m)) ?? to.get(key(m).toLowerCase()) ?? loud.get(key(m)) ?? m);
+}
