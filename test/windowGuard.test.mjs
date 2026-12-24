@@ -41,6 +41,8 @@ test('pages are Markdown files of the novel, never its hidden data', () => {
     ok(c, 'Chapters/01 - One.md', 'x'); ok(c, 'Story Bible.md', 'x'); ok(c, 'Reference Material/Dr. No…md.md', 'x');
     no(c, '.margin/setup.json', 'x'); no(c, 'Chapters/../.margin/x.md', 'x'); no(c, '.MARGIN\\x.md', 'x'); no(c, '../other/x.md', 'x');
     no(c, 'C:\\Users\\x\\y.md', 'x'); no(c, '/etc/y.md', 'x'); no(c, 'Chapters/run.bat', 'x'); no(c, 'Chapters/a.md:stream.md', 'x'); no(c, 'a\0.md', 'x'); no(c, 5, 'x'); no(c, undefined, 'x');
+    no(c, 'MARGIN~1/x.md', 'x'); no(c, 'margin~2\\inkwright\\x.md', 'x'); no(c, 'MA1F3C~1/x.md', 'x'); no(c, '.margin./x.md', 'x'); no(c, '.margin /x.md', 'x');
+    ok(c, 'Chapters/Margins.md', 'x'); ok(c, 'Margin/One.md', 'x'); ok(c, 'Chapters/Draft~1.md', 'x');
   }
 });
 
@@ -60,6 +62,18 @@ test('files outside the novel must have been picked in a dialog', () => {
 test('settings can’t point Inkwright at a program nobody picked', () => {
   ok('settings.set', { theme: 'dark' }); ok('settings.set', { koboldExe: '' }); ok('settings.set', { koboldExe: 'C:\\tools\\koboldcpp.exe' }); ok('settings.set', { koboldExe: picked }); ok('settings.set', { novelsFolder: picked });
   no('settings.set', { koboldExe: 'C:\\evil.exe' }); no('settings.set', { novelsFolder: 'C:\\' }); no('settings.set', { recent: ['C:\\x'] }); no('settings.set', { overnightNovel: 'C:\\x' }); no('settings.set', 'x');
+  ok('settings.set', { blenderPath: '' }); ok('settings.set', { blenderPath: picked }); no('settings.set', { blenderPath: 'C:\\evil.exe' });
+});
+
+test('the cover of the book is a picked picture, the one it has, or the Cover studio', () => {
+  const at = (/** @type {any} */ patch) => () => guard.check('book.settings', [patch], { ...ctx(), cover: 'D:\\art\\old.png' });
+  for (const p of [undefined, { title: 'x' }, { cover: '' }, { cover: 'studio' }, { cover: 'D:\\art\\old.png' }, { title: 'x', cover: path.join(picked, 'a.csv') }]) assert.doesNotThrow(at(p), JSON.stringify(p));
+  for (const p of [{ cover: 'C:\\Users\\x\\secret.png' }, { cover: 5 }, { cover: null }, { cover: ['studio'] }]) assert.throws(at(p), { code: 'CALL_REFUSED' }, JSON.stringify(p));
+});
+
+test('a 3D model is copied from picked files only', () => {
+  ok('studio.addAsset', { id: 'ears', files: [path.join(picked, 'a.csv')] });
+  no('studio.addAsset', { id: 'ears', files: [path.join(picked, 'a.csv'), 'C:\\Users\\x\\id.png'] }); no('studio.addAsset', { id: 'ears', files: 'x' }); no('studio.addAsset', null);
 });
 
 test('calls without a rule pass', () => { ok('novel.info'); ok('constructor'); });

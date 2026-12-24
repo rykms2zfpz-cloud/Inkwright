@@ -19,6 +19,13 @@ test('another local page can’t open in the window, and could not call if it di
     expect((await call('library.trash', dir)).code).toBe('CALL_REFUSED');
     expect((await call('settings.set', { koboldExe: 'C:\\Windows\\System32\\calc.exe' })).code).toBe('CALL_REFUSED');
     expect(fs.existsSync(dir)).toBe(true);
+    expect((await call('settings.set', { blenderPath: 'C:\\Windows\\System32\\calc.exe' })).code).toBe('CALL_REFUSED');
+    // the cover: only a picture picked with the button, then it can also be taken out and put back
+    const cover = path.join(dir, 'cover.png');
+    expect((await call('book.settings', { cover })).code).toBe('CALL_REFUSED');
+    await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, cover);
+    expect((await call('book.pickCover')).value.cover).toBe(cover);
+    for (const c of ['studio', cover, '']) expect((await call('book.settings', { cover: c })).value.cover).toBe(c);
     await expect(call('constructor')).rejects.toThrow(/Unknown call/);
 
     // the page tries to go there by itself: refused
