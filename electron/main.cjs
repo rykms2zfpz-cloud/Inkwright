@@ -2003,6 +2003,12 @@ const api = {
   'write.ledger': value => { const n = need(); if (value) { n.store('ledger.json', value); n.write('Progression Ledger.md', pipeline.renderLedger(value, n.title()), 'edit', 'Ledger edited in Inkwright'); } return n.load('ledger.json', { current: {}, perChapter: [], items: [] }); },
   // Stat history: worked out from the ledger, chapter by chapter
   'stats.history': () => require('./core/statHistory.cjs').history(need().load('ledger.json', null)),
+  // imagined changes (ADR 136): the same rows, and where level and experience no longer fit together. Nothing is written.
+  'stats.whatIf': (/** @type {any[]} */ list) => {
+    const n = need(), curve = require('./builders/powers.cjs').get(n).system?.leveling, { mismatch } = require('./core/levels.cjs');
+    return require('./core/statHistory.cjs').history(n.load('ledger.json', null), Array.isArray(list) ? list.slice(0, 50) : [])
+      .map(p => ({ ...p, rows: p.rows.map(r => ({ ...r, note: curve ? mismatch(curve, r.values, p.name) : '' })) }));
+  },
   'stats.window': (/** @type {string} */ who, /** @type {number} */ chapter) => { const h = require('./core/statHistory.cjs'); return h.statusWindow(statPerson(who), Number(chapter) || 0); },
   'stats.csv': (/** @type {string} */ who) => {
     const n = need(), p = statPerson(who), file = `Upload/Stats/${require('./core/novel.cjs').safeName(p.name)} - stat history.csv`;

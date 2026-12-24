@@ -31,3 +31,38 @@ test('stat history: a character’s numbers chapter by chapter, a status window 
     await expect(box).toBeHidden();
   } finally { await app.close(); }
 });
+
+test('stat history chapter by chapter: before and after for everyone, and a “what if” that is never saved', async () => {
+  const novel = tempNovel(), data = path.join(novel, '.margin'), ledger = path.join(data, 'ledger.json');
+  fs.mkdirSync(path.join(data, 'inkwright', 'cast'), { recursive: true });
+  fs.writeFileSync(ledger, JSON.stringify({ current: { Mara: { Level: 5, Gold: 40 }, Tom: { Level: 1 } }, items: [],
+    perChapter: [{ chapter: 'Ch 1', changes: 'Mara Level +1' }, { chapter: 'Ch 2', changes: 'none' }, { chapter: 'Ch 3', changes: 'Mara Level +2; Mara Gold → 40' }] }));
+  fs.writeFileSync(path.join(data, 'inkwright', 'cast', 'mara.json'), JSON.stringify({ schemaVersion: 1, id: 'mara', name: 'Mara', ancestry: [{ race: 'human', share: 1 }], skills: [{ skill: 'lamp-hook', status: 'known', fromChapter: 3 }] }));
+  const { app, page } = await launch({ novel, width: 1600, height: 1000, settings: { ollamaHost: 'http://127.0.0.1:9' } });
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Write', exact: true }).click();
+    const before = fs.readFileSync(ledger, 'utf8');
+    await page.locator('[data-tour=ledger] summary').click();
+    await page.getByRole('button', { name: 'Stat history…' }).click();
+    const box = page.getByRole('dialog', { name: 'Stat history' }), rows = box.locator('tbody tr');
+    await box.getByRole('button', { name: 'Chapter by chapter' }).click();
+    await expect(rows).toHaveText(['MaraLevel35+2', 'MaraGold–40']);
+    await expect(box).toContainText('Skills: Mara: lamp-hook starts.');
+    await box.getByRole('button', { name: 'The chapter before' }).click();
+    await expect(box).toContainText('No number changes in this chapter.');
+    await box.getByLabel('Every number').check();
+    await expect(rows).toHaveText(['MaraLevel33', 'TomLevel11']);
+    await box.getByLabel('What if: value').fill('10');
+    await box.getByLabel('What if: value').press('Enter');
+    await expect(rows.first()).toHaveText('MaraLevel3313');
+    await box.getByRole('button', { name: 'The next chapter' }).click();
+    await expect(rows.first()).toHaveText('MaraLevel35+215');
+    await page.screenshot({ path: 'test-results/what-if.png' });
+    await page.addScriptTag({ content: fs.readFileSync('node_modules/axe-core/axe.min.js', 'utf8') }).catch(() => page.evaluate(fs.readFileSync('node_modules/axe-core/axe.min.js', 'utf8')));
+    const r = await page.evaluate(() => /** @type {any} */ (window).axe.run('.stat-history', { runOnly: ['wcag2a', 'wcag2aa'] }));
+    expect(r.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(', ')}`)).toEqual([]);
+    await box.getByRole('button', { name: 'Take back: Mara Level, Chapter 2' }).click();
+    await expect(rows.first()).toHaveText('MaraLevel35+2');
+    expect(fs.readFileSync(ledger, 'utf8')).toBe(before);
+  } finally { await app.close(); }
+});

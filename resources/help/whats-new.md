@@ -10,6 +10,7 @@
 - **The tour shows what it talks about:** some steps pointed at something below the edge of the window, so you saw only a dark page. The tour now scrolls there.
 - **Skills with foresight** (Cast › Skills › Tree): rest the mouse on a skill and see whether the character could learn it now, what is still missing, and which skills it opens the way to.
 - **Compare characters** (Cast › Stats › Compare…): two people side by side, or one at two chapters, with the difference in every stat and in the skills.
+- **Chapter by chapter, and “what if”** (Write › Progression ledger › Stat history): go through the book with everyone's numbers before and after each chapter. Try a change, such as five more levels in chapter 3, and see what it does later. It is never saved.
 - **Another version of a part** (Write next › Review): a part of a draft doesn't convince you? Let the local writer write just that part again. Every version stays, and you switch between them until one fits. The whole review now works with the keyboard.
 - **AI disclosure is exact for small amounts** (Publish): in a long novel, a little AI text was rounded down to "No AI text is recorded". Now even a few words count, the page lists the chapters that have some, and there is a note for your readers to copy. Royal Road's rules of December 2026 are in.
 

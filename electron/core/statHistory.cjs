@@ -31,31 +31,47 @@ function changes(ledger) {
 /**
  * One number at the end of each chapter, or undefined where the story had not said it yet. Goes through the changes once.
  * @param {Change[]} mine this number's changes in chapter order @param {unknown} now today's value @param {number[]} chapters ascending
+ * @param {Change[]} [ifs] imagined changes; each comes after what its chapter says
  * @returns {(string | number | undefined)[]}
  */
-function line(mine, now, chapters) {
+function line(mine, now, chapters, ifs = []) {
   const start = number(now), known = !mine.some(c => c.set !== undefined);   // a value set later says nothing about before
   /** @type {string | number | undefined} */
   let v = !known ? undefined : !mine.length ? start ?? (now === undefined || now === null || now === '' ? undefined : String(now)) : start == null ? undefined : tidy(start - mine.reduce((n, c) => n + (c.delta || 0), 0));
+  const all = ifs.length ? [...mine, ...ifs].sort((a, b) => a.chapter - b.chapter) : mine;
   let i = 0;
   return chapters.map(chapter => {
-    for (let c = mine[i]; c && c.chapter <= chapter; c = mine[++i]) v = c.set !== undefined ? number(c.set) ?? c.set : typeof v === 'number' ? tidy(v + (c.delta || 0)) : undefined;
+    for (let c = all[i]; c && c.chapter <= chapter; c = all[++i]) v = c.set !== undefined ? number(c.set) ?? c.set : typeof v === 'number' ? tidy(v + (c.delta || 0)) : undefined;
     return v;
   });
 }
 
+/** An imagined change, checked. @param {any} x @param {string[]} names @returns {Change} */
+function imagined(x, names) {
+  const who = names.find(n => n === x?.who), stat = String(x?.stat ?? '').trim(), value = String(x?.value ?? '').trim(), chapter = Number(x?.chapter);
+  if (!who) throw new Error(`The ledger has no numbers for ${x?.who || 'nobody'}.`);
+  if (!Number.isInteger(chapter) || chapter < 0) throw new Error('Pick the chapter in which it happens.');
+  if (!stat) throw new Error('Say which number changes.');
+  if (!value) throw new Error('Type a value.');
+  const delta = number(value);
+  if (x.how === 'add' && delta == null) throw new Error('Only a number can be added, such as 5 or -5.');
+  return { chapter, who, stat, key: `${who}\n${low(stat)}`, ...(x.how === 'add' ? { delta: Number(delta) } : { set: value }) };
+}
+
 /**
  * Everyone the ledger knows, with one row per tracked chapter. Chapter 0 is the state before the first of them.
- * @param {any} ledger @returns {{ name: string, stats: string[], rows: { chapter: number, values: Record<string, string | number>, changed: string[] }[] }[]}
+ * @param {any} ledger @param {any[]} [whatIf] imagined changes (ADR 136): worked in here, never kept
+ * @returns {{ name: string, stats: string[], rows: { chapter: number, values: Record<string, string | number>, changed: string[] }[] }[]}
  */
-function history(ledger) {
+function history(ledger, whatIf = []) {
+  const ifs = whatIf.map(x => imagined(x, Object.keys(ledger?.current || {})));
   const all = changes(ledger).sort((a, b) => a.chapter - b.chapter);
   const chapters = [...new Set((ledger?.perChapter || []).map((/** @type {any} */ r) => Number(String(r?.chapter ?? '').match(/\d+/)?.[0] ?? NaN)).filter(Number.isFinite))].sort((a, b) => a - b), when = [0, ...chapters.filter(c => c > 0)];
   return Object.entries(ledger?.current || {}).map(([name, raw]) => {
-    const now = /** @type {Record<string, unknown>} */ (raw || {}), mine = all.filter(c => c.who === name);
+    const now = /** @type {Record<string, unknown>} */ (raw || {}), mine = all.filter(c => c.who === name), extra = ifs.filter(c => c.who === name);
     /** @type {Map<string, string>} */ const stats = new Map(Object.keys(now).map(s => [low(s), s]));
-    for (const c of mine) if (!stats.has(low(c.stat))) stats.set(low(c.stat), c.stat);
-    const lines = [...stats].map(([k, stat]) => ({ stat, values: line(mine.filter(c => low(c.stat) === k), now[stat], when) }));
+    for (const c of [...mine, ...extra]) if (!stats.has(low(c.stat))) stats.set(low(c.stat), c.stat);
+    const lines = [...stats].map(([k, stat]) => ({ stat, values: line(mine.filter(c => low(c.stat) === k), now[stat], when, extra.filter(c => low(c.stat) === k)) }));
     /** @type {Map<number, Set<string>>} */ const changed = new Map();
     for (const c of mine) changed.set(c.chapter, (changed.get(c.chapter) || new Set()).add(stats.get(low(c.stat)) || c.stat));
     const rows = when.map((chapter, i) => ({ chapter, changed: [...(changed.get(chapter) || [])],

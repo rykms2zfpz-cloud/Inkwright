@@ -108,6 +108,9 @@ html.mica .workspace { background: var(--bg); }
 .modal-body { background: var(--panel); border-radius: 10px; padding: 18px 22px; width: min(900px, 92vw); max-height: 88vh; overflow: auto; box-shadow: 0 10px 40px rgba(0, 0, 0, .3); }
 .modal-body.wide { width: 94vw; height: 90vh; display: flex; flex-direction: column; }
 .modal-body header { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; } .modal-body header h2 { flex: 1; margin: 0; }
+.chapter-numbers { display: grid; gap: 10px; margin-top: 10px; } .chapter-numbers .chapter-now { min-width: 100px; } .chapter-numbers .stat-scroll { min-height: 200px; max-height: 45vh; } .stat-what { color: var(--accent); font-weight: 600; }
+.what-if .row { align-items: center; } .what-if select { width: auto; max-width: 260px; }
+.what-if { border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px; display: grid; gap: 8px; }
 .stat-history { width: min(1200px, 94vw); } .stat-scroll { overflow: auto; max-height: 60vh; } .stat-scroll thead th { position: sticky; top: 0; background: var(--panel); vertical-align: bottom; } .stat-new { font-weight: 700; }
 .stat-line polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; }
 .levels-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; max-width: 1000px; } .levels-form input { width: 100%; } .powers label.check { display: flex; justify-content: flex-start; } .powers label.check input { width: auto; flex: none; }
