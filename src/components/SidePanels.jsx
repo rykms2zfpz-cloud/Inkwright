@@ -212,7 +212,7 @@ export function StylePanel({ flags, lintIssues, stats, prose, onPick, onFix, onI
               {f.check && <div className="row small">
                 {f.replace != null && <button className="link" onClick={e => { e.stopPropagation(); onFix(f); }}>Fix</button>}
                 <button className="link" onClick={e => { e.stopPropagation(); onIgnore(f, false); }}>Ignore</button>
-                <button className="link" onClick={e => { e.stopPropagation(); onIgnore(f, true); }}>Never here</button>
+                <button className="link" title="Never flag this text again in this novel. You can take it back in Style & voice › Style checks." onClick={e => { e.stopPropagation(); onIgnore(f, true); }}>Never here</button>
               </div>}
             </div>
           ))}

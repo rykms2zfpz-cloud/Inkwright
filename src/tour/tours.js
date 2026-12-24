@@ -73,6 +73,7 @@ export const TOURS = [
       { id: 'compare', view: 'settings', target: 'compare', title: 'Does a setting help?', body: 'A blind comparison answers that with your own eyes: the same scene or question, once with a setting and once without, side by side. You pick the better one, or “about the same”. At the end you see the score and whether it could just be luck. You can stop and go on another day.' },
       { id: 'kobold', view: 'settings', target: 'kobold', title: 'KoboldCpp (optional)', body: 'KoboldCpp can write the prose instead of Ollama: it stops repeated phrases and bans typical AI phrases while it writes. Tick it, press Download, pick one of your Ollama models, and Inkwright starts and stops KoboldCpp by itself. Ollama still runs the helper. Explicit scenes only go to a KoboldCpp on this PC.' },
       { id: 'prose', view: 'write', target: 'prose-check', title: 'Prose check', body: 'The Style tab now shows a prose check for the open chapter: a slop score (typical AI words and phrases per 1,000 words; under 8 is fine), how much repeats, and the phrases it found. It is a hint, not a grade.' },
+      { id: 'style-checks', view: 'style', target: 'style-checks', title: 'Checks that learn', body: 'Each style check learns from what you fix and what you ignore. The names in your codex and your skills are never flagged. If you press “Never here” on a flag in the Write page, the text is listed here, and Flag again takes it back.' },
     ],
   },
   {

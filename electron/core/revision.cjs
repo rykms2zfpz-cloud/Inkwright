@@ -147,14 +147,14 @@ function state(novel, want) {
     chapters: all.map((/** @type {any} */ c, /** @type {number} */ i) => ({ path: c.path, name: c.name, number: i + 1, state: !done[c.path] ? 'open' : done[c.path] === sha(novel.read(c.path)) ? 'done' : 'changed' })) };
 }
 
-/** What a pass points at in one chapter. @param {any} novel @param {string} passId @param {string} rel */
-function look(novel, passId, rel) {
+/** What a pass points at in one chapter. @param {any} novel @param {string} passId @param {string} rel @param {() => any} [templates] */
+function look(novel, passId, rel, templates) {
   const paths = novel.chapterPaths(), i = paths.indexOf(rel);
   if (i < 0) throw err('That chapter is no longer there.', 'CHAPTER_GONE');
   const text = novel.read(rel), ps = paragraphs(text), before = (/** @type {number} */ b) => (i - b >= 0 ? novel.read(paths[i - b]) : ''), label = (/** @type {number} */ b) => `chapter ${i + 1 - b}`;
   /** @type {Finding[]} */ let found = [];
   /** @type {{ label: string, text: string } | null} */ let excerpt = null;
-  if (STYLE[passId]) found = style.run(novel, text, { only: STYLE[passId] }).map((/** @type {any} */ f) => at(text, f.index, f.length, f.message, f.check));
+  if (STYLE[passId]) found = style.run(novel, text, { only: STYLE[passId], templates }).map((/** @type {any} */ f) => at(text, f.index, f.length, f.message, f.check));
   if (passId === 'openings') { found = openings(text, before, label); excerpt = { label: 'How it starts', text: cut(ps, false) }; }
   if (passId === 'endings') { found = endings(text, before, label); excerpt = { label: 'How it ends', text: cut(ps, true) }; }
   if (passId === 'dialogue') found.unshift(...talk(text));

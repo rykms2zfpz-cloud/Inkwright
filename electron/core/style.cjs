@@ -2,6 +2,8 @@
 // what the author fixes and what they ignore, per novel. Flags whose learned weight drops below 0.15 go quiet.
 const fs = require('fs');
 const path = require('path');
+const names = require('./names.cjs');
+const { ownNames } = require('./ownNames.cjs');
 
 const PRIOR = 4;          // how many "votes" the baseline weight is worth
 const ACTIVE = 0.15;
@@ -42,13 +44,15 @@ function sentences(text) {
 }
 
 /** Runs all active checks over the text. Returns [{id, check, category, message, index, length, excerpt, replace?, weight}] */
-function run(novel, text, /** @type {{ only?: string[] }} */ { only } = {}) {
+function run(novel, text, /** @type {{ only?: string[], templates?: () => any }} */ { only, templates } = {}) {
   const L = learned(novel);
   const skip = skipRanges(text);
   const inSkip = i => skip.some(([a, b]) => i >= a && i < b);
+  const isName = names.within(names.ranges(text, ownNames(novel, templates)));   // the novel's own names are no mistakes (ADR 134)
+  const mine = new Set((L.custom || []).map(c => c.id));   // the author's own rules look at names too
   const out = [];
   const push = (c, index, length, replace) => {
-    if (inSkip(index)) return;
+    if (inSkip(index) || (c.kind !== 'starts' && !mine.has(c.id) && isName(index, length))) return;
     const excerpt = text.slice(index, index + length);
     if (L.ignoredText?.[`${c.id}|${excerpt.toLowerCase()}`]) return;
     out.push({ id: `${c.id}@${index}`, check: c.id, category: c.category, message: c.message, index, length, excerpt, replace, weight: c.learnedWeight });
@@ -81,7 +85,7 @@ function run(novel, text, /** @type {{ only?: string[] }} */ { only } = {}) {
         }
         case 'echo': {
           const span = c.param || 25;
-          const all = [...text.matchAll(/\p{L}[\p{L}'’]{4,}/gu)].map(m => ({ w: m[0].toLowerCase(), i: m.index }));
+          const all = [...text.matchAll(/\p{L}[\p{L}'’]{4,}/gu)].filter(m => !isName(m.index, m[0].length)).map(m => ({ w: m[0].toLowerCase(), i: m.index }));
           const freq = {};
           for (const x of all) freq[x.w] = (freq[x.w] || 0) + 1;
           const last = {};
@@ -126,6 +130,24 @@ function feedback(novel, checkId, action, excerpt, forever = false) {
   if (action === 'fixed') st.fixed++; else st.ignored++;
   if (forever && excerpt) (L.ignoredText = L.ignoredText || {})[`${checkId}|${excerpt.toLowerCase()}`] = true;
   novel.store('style-learning.json', L);
+}
+
+/** Everything set to "never flag again", the newest first. @returns {{ check: string, text: string, message: string }[]} */
+function muted(novel) {
+  const L = learned(novel), says = new Map([...base().checks, ...(L.custom || [])].map(c => [c.id, c.message]));
+  return Object.keys(L.ignoredText || {}).reverse().map(k => { const i = k.indexOf('|'), check = k.slice(0, i); return { check, text: k.slice(i + 1), message: says.get(check) || '' }; });
+}
+
+/** Flags this text again, and takes back what the check learned from it. */
+function unmute(novel, checkId, text) {
+  const L = learned(novel), key = `${checkId}|${text}`;
+  if (L.ignoredText?.[key]) {
+    delete L.ignoredText[key];
+    const st = L.checks[checkId];
+    if (st?.ignored) st.ignored--;
+    novel.store('style-learning.json', L);
+  }
+  return muted(novel);
 }
 
 function toggle(novel, checkId, on) {
@@ -174,4 +196,4 @@ function stats(text, ns = {}) {
   };
 }
 
-module.exports = { checks, run, feedback, toggle, resetLearning, saveCustom, removeCustom, stats, learned, base, ACTIVE, STOP };
+module.exports = { checks, run, feedback, muted, unmute, toggle, resetLearning, saveCustom, removeCustom, stats, learned, base, ACTIVE, STOP };

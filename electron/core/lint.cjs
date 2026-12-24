@@ -34,7 +34,7 @@ function proseOnly(text) { return text.split('\n').filter(l => !/^\s*[┌│└�
  * @typedef {{ rule: string, detail: string, excerpt: string, index: number }} Issue
  * @param {string} text
  * @param {number} [wordCount]
- * @param {{ banned?: string[], names?: string[] }} [extra]
+ * @param {{ banned?: string[], names?: string[], own?: string[] }} [extra] `own`: the novel's names, which are no mistakes (ADR 134)
  * @returns {Issue[]}
  */
 function check(text, wordCount, extra = {}) {
@@ -45,12 +45,15 @@ function check(text, wordCount, extra = {}) {
   /** @type {(rule: string, detail: string, idx?: number) => void} */
   const add = (rule, detail, idx) => issues.push({ rule, detail, excerpt: idx != null && idx >= 0 ? snip(text, idx) : '', index: idx ?? -1 });
 
-  for (const w of BANNED_WORDS) for (const m of low.matchAll(new RegExp(`\\b${w}\\b`, 'g'))) add('banned word', w, m.index);
-  for (const w of MAX_ONCE_WORDS) { const hits = [...low.matchAll(new RegExp(`\\b${w}\\w*`, 'g'))]; for (const m of hits.slice(1)) add('overused word (max 1 per chapter)', `${w} ×${hits.length}`, m.index); }
-  for (const w of MAX_ONCE_BOOK) for (const m of low.matchAll(new RegExp(`\\b${w}\\w*`, 'g'))) add('rare word (max 1 per book)', w, m.index);
-  for (const p of BANNED_PHRASES) for (const m of low.matchAll(new RegExp(esc(p), 'g'))) add('banned phrase', p, m.index);
-  for (const n of BANNED_NAMES) for (const m of text.matchAll(new RegExp(`\\b${n}\\b`, 'g'))) add('banned name', n, m.index);
-  for (const t of THERAPY) for (const m of low.matchAll(new RegExp(`\\b${t}\\b`, 'g'))) add('therapist vocabulary', t, m.index);
+  const own = require('./names.cjs'), isName = extra.own ? own.within(own.ranges(text, extra.own)) : () => false;
+  /** @type {(t: string, rx: RegExp) => RegExpMatchArray[]} */
+  const all = (t, rx) => [...t.matchAll(rx)].filter(m => !isName(m.index ?? 0, m[0].length));
+  for (const w of BANNED_WORDS) for (const m of all(low, new RegExp(`\\b${w}\\b`, 'g'))) add('banned word', w, m.index);
+  for (const w of MAX_ONCE_WORDS) { const hits = all(low, new RegExp(`\\b${w}\\w*`, 'g')); for (const m of hits.slice(1)) add('overused word (max 1 per chapter)', `${w} ×${hits.length}`, m.index); }
+  for (const w of MAX_ONCE_BOOK) for (const m of all(low, new RegExp(`\\b${w}\\w*`, 'g'))) add('rare word (max 1 per book)', w, m.index);
+  for (const p of BANNED_PHRASES) for (const m of all(low, new RegExp(esc(p), 'g'))) add('banned phrase', p, m.index);
+  for (const n of BANNED_NAMES) for (const m of all(text, new RegExp(`\\b${n}\\b`, 'g'))) add('banned name', n, m.index);
+  for (const t of THERAPY) for (const m of all(low, new RegExp(`\\b${t}\\b`, 'g'))) add('therapist vocabulary', t, m.index);
   for (const b of extra.banned || []) {
     if (!b || b.length < 3) continue;
     for (const m of low.matchAll(new RegExp(`\\b${esc(b.toLowerCase())}\\b`, 'g'))) add("banned in this novel's Style Guide", b, m.index);
