@@ -2,6 +2,7 @@
 // kept, swapped for another, rewritten or taken out. "Add" opens the whole library, best fitting first, with a search, a
 // line for an idea of one's own, and "Ask the AI" for more.
 import { useMemo, useState } from 'react';
+import Icon from './Icon.jsx';
 import { call } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
 import { choose, idea, ranked } from '../suggest.js';
@@ -43,12 +44,12 @@ export default function IdeaSlot({ ctx, bp, id, label, items, pool, tags, onChan
             {ordered && <span className="pos" aria-hidden="true">{i + 1}</span>}
             <span className="idea-text"><b>{c.title}</b>{c.text ? <span> {c.text}</span> : null}</span>
             <span className="idea-tools">
-              {c.auto && <button className="icon" aria-label={`Keep “${c.title}”`} title="Keep this one: “Suggest again” leaves it alone" onClick={() => put(i, plain(c))}>✓</button>}
+              {c.auto && <button className="icon" aria-label={`Keep “${c.title}”`} title="Keep this one: “Suggest again” leaves it alone" onClick={() => put(i, plain(c))}><Icon name="check" /></button>}
               {ordered && <><button className="icon" disabled={i === 0} aria-label={`Move “${c.title}” up`} title="Earlier" onClick={() => move(i, i - 1)}>↑</button>
                 <button className="icon" disabled={i === items.length - 1} aria-label={`Move “${c.title}” down`} title="Later" onClick={() => move(i, i + 1)}>↓</button></>}
-              <button className="icon" aria-label={`Another idea instead of “${c.title}”`} title="Another idea" onClick={() => swap(i)}>↻</button>
-              <button className="icon" aria-label={`Change “${c.title}”`} title="Change the text" onClick={() => setEditing(i)}>✎</button>
-              <button className="icon" aria-label={`Take out “${c.title}”`} title="Take it out" onClick={() => onChange(items.filter((_x, j) => j !== i))}>×</button>
+              <button className="icon" aria-label={`Another idea instead of “${c.title}”`} title="Another idea" onClick={() => swap(i)}><Icon name="update" /></button>
+              <button className="icon" aria-label={`Change “${c.title}”`} title="Change the text" onClick={() => setEditing(i)}><Icon name="edit" /></button>
+              <button className="icon" aria-label={`Take out “${c.title}”`} title="Take it out" onClick={() => onChange(items.filter((_x, j) => j !== i))}><Icon name="close" /></button>
             </span>
           </li>))}
       </ul>}

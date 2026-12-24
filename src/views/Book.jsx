@@ -46,7 +46,7 @@ export default function Book({ ctx }) {
           <h2>Export</h2>
           <div className="row wrap">
             <button className="primary" disabled={!!busy} onClick={() => run('epub', () => call('book.epub'))}>{busy === 'epub' ? 'Building…' : 'E-book (EPUB)'}</button>
-            <button className="primary" disabled={!!busy} onClick={() => run('pdf', () => call('book.pdf'))}>{busy === 'pdf' ? 'Building…' : 'Print-ready PDF'}</button>
+            <button disabled={!!busy} onClick={() => run('pdf', () => call('book.pdf'))}>{busy === 'pdf' ? 'Building…' : 'Print-ready PDF'}</button>
             <button disabled={!!busy} onClick={() => call('book.previewHTML').then(setPreview)}>Preview</button>
             <button disabled={!!busy} onClick={() => run('md', () => call('book.manuscript', 'md'))}>Manuscript (.md)</button>
             <button disabled={!!busy} onClick={() => run('txt', () => call('book.manuscript', 'txt'))}>Plain text</button>

@@ -1,6 +1,7 @@
 // The cast (ADR 122): people who fit the story stand here when the page opens, each with a role, a name and a handful of
 // things that make them somebody. Every line can be swapped, changed or taken out; more people come from the library of roles.
 import { useState } from 'react';
+import Icon from './Icon.jsx';
 import IdeaSlot from './IdeaSlot.jsx';
 import { PERSON_PARTS, castSize, idea, newName, newPerson, ranked, takenNames } from '../suggest.js';
 
@@ -49,10 +50,10 @@ export default function SetupCast({ ctx, bp, cast, tags, onChange }) {
                   {PERSON_PARTS.map(p => <IdeaSlot key={p.key} ctx={ctx} bp={bp} id={`${m.uid}.${p.key}`} label={p.label} about={`A person in the story: ${m.name}, ${m.role}`} items={m.parts[p.key] || []} pool={cast.parts[p.from]} tags={tags} one={p.key === 'age'} onChange={items => put(m.uid, { parts: { ...m.parts, [p.key]: items } })} />)}
                 </div>}
                 <span className="idea-tools">
-                  {m.auto && <button className="icon" aria-label={`Keep ${m.name}`} title="Keep this person: “Suggest again” leaves them alone" onClick={() => put(m.uid, {})}>✓</button>}
-                  <button className="icon" aria-label={`Somebody else instead of ${m.name}`} title="Same role, another person" onClick={() => recast(m)}>↻</button>
+                  {m.auto && <button className="icon" aria-label={`Keep ${m.name}`} title="Keep this person: “Suggest again” leaves them alone" onClick={() => put(m.uid, {})}><Icon name="check" /></button>}
+                  <button className="icon" aria-label={`Somebody else instead of ${m.name}`} title="Same role, another person" onClick={() => recast(m)}><Icon name="update" /></button>
                   <button className="small" aria-expanded={open === m.uid} aria-label={`${open === m.uid ? 'Close' : 'Details of'} ${m.name}`} onClick={() => setOpen(open === m.uid ? '' : m.uid)}>{open === m.uid ? 'Close' : 'Details'}</button>
-                  <button className="icon" aria-label={`Take out ${m.name}`} title="Take them out" onClick={() => onChange(without(m))}>×</button>
+                  <button className="icon" aria-label={`Take out ${m.name}`} title="Take them out" onClick={() => onChange(without(m))}><Icon name="close" /></button>
                 </span>
               </li>))}
           </ul>

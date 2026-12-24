@@ -6,6 +6,7 @@ import '@xyflow/react/dist/style.css';
 import { call } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
 import { forgetGone } from '../forget.js';
+import { startCards } from '../roadmapStart.js';
 import LongList from '../components/LongList.jsx';
 import StoryOrder, { HappensField } from '../components/StoryOrder.jsx';
 const StoryMemory = lazy(() => import('../components/StoryMemory.jsx'));
@@ -79,6 +80,9 @@ export default function Roadmap({ ctx }) {
     setRfNodes([...labels, ...shown.map(n => ({ id: n.id, type: 'story', position: { x: n.x ?? 0, y: n.y ?? 0 }, data: { node: n, issue: issuesByNode[n.id], title: titleOf }, selected: sel?.type === 'node' && sel.id === n.id }))]);
   }, [st, filter, sel, issuesByNode, setRfNodes]);
 
+  // where the map opens; later changes don't move it
+  const start = useMemo(() => startCards(st?.chapters.length || 0, st?.map.nodes || []), [st]);
+
   const edges = useMemo(() => (st?.map.links || []).map(l => ({ id: l.id, source: l.from, target: l.to, label: st.links[l.kind], animated: !!l.proposed, className: l.proposed ? 'proposed' : '', style: { strokeDasharray: l.proposed ? '6 4' : undefined }, selected: sel?.type === 'link' && sel.id === l.id })), [st, sel]);
 
   const onNodesChange = useCallback(changes => {
@@ -122,6 +126,7 @@ export default function Roadmap({ ctx }) {
   return (
     <div className="roadmap">
       <div className="toolbar">
+        <h1>Roadmap</h1>
         <div className="seg"><button className={view === 'graph' ? 'on' : ''} onClick={() => setView('graph')}>Graph</button><button className={view === 'timeline' ? 'on' : ''} data-tour="timeline-open" onClick={() => setView('timeline')}>Timeline</button><button className={view === 'plots' ? 'on' : ''} data-tour="plots-open" onClick={() => setView('plots')}>Plot lines</button></div>
         <input className="search" placeholder="Find…" value={filter} onChange={e => setFilter(e.target.value)} />
         <div className="dropdown"><button>Add ▾</button><div className="menu">{Object.keys(LABEL).map(k => <button key={k} onClick={() => addNode(k)}>{LABEL[k]}</button>)}</div></div>
@@ -134,7 +139,7 @@ export default function Roadmap({ ctx }) {
           <div className="flow">
             <ReactFlow nodes={rfNodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onConnect={onConnect}
               onNodeClick={(_, n) => !n.id.startsWith('chapter-') && setSel({ type: 'node', id: n.id })} onEdgeClick={(_, e) => setSel({ type: 'link', id: e.id })} onPaneClick={() => setSel(null)}
-              fitView minZoom={0.1} maxZoom={2} proOptions={{ hideAttribution: true }} deleteKeyCode={null} onlyRenderVisibleElements={rfNodes.length > 200}>
+              fitView fitViewOptions={{ nodes: start, minZoom: 0.6, maxZoom: 1 }} minZoom={0.1} maxZoom={2} proOptions={{ hideAttribution: true }} deleteKeyCode={null} onlyRenderVisibleElements={rfNodes.length > 200}>
               <Background gap={24} />
               <Controls />
               <MiniMap pannable zoomable nodeColor={n => COLORS[n.data?.node?.kind] || '#ccc'} />

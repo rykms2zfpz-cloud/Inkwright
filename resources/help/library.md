@@ -3,7 +3,7 @@
 All your novels. Click one to open it.
 
 - **New novel** makes a folder in your Novels folder (Settings › Files) with a first chapter.
-- **✎ Rename** (on a novel, when you point at it): gives the novel a new title, for example when you started without one ("Untitled novel"). If the folder was named after the old title, the folder gets the new name too; a folder you named yourself keeps its name.
+- **Rename** (the pencil) (on a novel, when you point at it): gives the novel a new title, for example when you started without one ("Untitled novel"). If the folder was named after the old title, the folder gets the new name too; a folder you named yourself keeps its name.
 - **Open folder…** opens any folder of Markdown files, including one Margin uses on the Mac.
 - A novel is a normal folder: chapters are `.md` files, Inkwright's own data is in a hidden `.margin` folder. Back it up or sync it like any folder.
 

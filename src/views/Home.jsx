@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import Icon from '../components/Icon.jsx';
 import { asButton } from '../keyboard.js';
 import { call } from '../api.js';
 import AISetup from '../components/AISetup.jsx';
@@ -91,9 +92,9 @@ export default function Home({ ctx, onOpen, onTour }) {
                 <p className="muted small" title={n.root}>{n.root}</p>
               </div>}
               {renaming?.root !== n.root && <div className="tile-actions">
-                <button className="icon" title="Rename this novel" aria-label={`Rename “${n.title}”`} onClick={() => setRenaming({ root: n.root, title: n.title })}>✎</button>
+                <button className="icon" title="Rename this novel" aria-label={`Rename “${n.title}”`} onClick={() => setRenaming({ root: n.root, title: n.title })}><Icon name="edit" /></button>
                 {n.recent && <button className="icon" title="Remove from this list (keeps the files)" onClick={() => call('library.forget', n.root).then(load)}>×</button>}
-                <button className="icon danger" title="Delete novel (moves the folder to the Recycle Bin)" onClick={() => trash(n)}>🗑</button>
+                <button className="icon danger" title="Delete novel (moves the folder to the Recycle Bin)" onClick={() => trash(n)}><Icon name="trash" /></button>
               </div>}
             </div>
           ))}

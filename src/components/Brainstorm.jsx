@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Icon from './Icon.jsx';
 import { call } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
 
@@ -123,7 +124,7 @@ export default function Brainstorm({ ctx, card, onActive, onApply }) {
                   {c.breaks?.length > 0 && <span className="badge breaks" title="Breaks something already decided. You can still pick it on purpose.">breaks: {c.breaks.join(', ')}</span>}
                   <span className="grow" />
                   <button className={`icon small${d.starred.includes(c.id) ? ' on' : ''}`} title="Star: keep this card when you ask for 8 more" aria-label={`Star card ${i + 1}`} onClick={() => patch({ starred: d.starred.includes(c.id) ? d.starred.filter(x => x !== c.id) : [...d.starred, c.id] })}>{d.starred.includes(c.id) ? '★' : '☆'}</button>
-                  <button className="icon small" title="Edit this card" aria-label={`Edit card ${i + 1}`} onClick={() => setEdit({ id: c.id, title: c.title, pitch: c.pitch })}>✎</button>
+                  <button className="icon small" title="Edit this card" aria-label={`Edit card ${i + 1}`} onClick={() => setEdit({ id: c.id, title: c.title, pitch: c.pitch })}><Icon name="edit" /></button>
                 </div>
                 {edit?.id === c.id ? <div className="bs-edit">
                   <input value={edit.title} onChange={e => setEdit({ ...edit, title: e.target.value })} aria-label="Card title" />

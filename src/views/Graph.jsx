@@ -133,7 +133,7 @@ export default function Graph({ ctx }) {
   }, []);
   const turn = useCallback((id, show) => setArcs(a => { const x = new Set(a?.open); if (show) x.add(id); else x.delete(id); return { on: true, open: x }; }), []);
 
-  if (!data) return <div className="view graph-view"><h2>Story graph</h2><p className="muted" aria-busy="true">Reading your story…</p></div>;
+  if (!data) return <div className="view graph-view"><h1>Story graph</h1><p className="muted" aria-busy="true">Reading your story…</p></div>;
 
   const toWorld = (cx, cy) => { const r = svg.current.getBoundingClientRect(); return { x: (cx - r.left - r.width / 2 - view.x) / view.k, y: (cy - r.top - r.height / 2 - view.y) / view.k }; };
   const onWheel = e => { touched.current = true; const k = Math.max(0.2, Math.min(4, view.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); setViewBox({ ...view, k }); };
@@ -165,7 +165,7 @@ export default function Graph({ ctx }) {
   return (
     <div className="view graph-view">
       <div className="graph-head row wrap">
-        <h2>Story graph</h2>
+        <h1>Story graph</h1>
         <span className="small muted">{g.nodes.length} entries · {g.links.length} connections</span>
         <span className="grow" />
         <button onClick={() => { touched.current = false; setViewBox(fit([...pos.values()], size)); }} title="Show the whole map">Fit</button>

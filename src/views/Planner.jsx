@@ -98,7 +98,7 @@ export default function Planner({ ctx }) {
         <h1>Plan {novel.title}</h1>
         <BibleGaps ctx={ctx} />
         {hasChapters ? <>
-          <p>This novel already has {novel.chapters.length} chapters{novel.hasBible ? ' and a story bible' : ''}. The planning session can read them and your documents, fill in what they settle, and ask you only about the gaps and contradictions. Your own documents stay untouched until you finish (then they move to Reference Material/Before Inkwright).</p>
+          <p>This novel already has {novel.chapters.length} chapter{novel.chapters.length === 1 ? '' : 's'}{novel.hasBible ? ' and a story bible' : ''}. The planning session can read them and your documents, fill in what they settle, and ask you only about the gaps and contradictions. Your own documents stay untouched until you finish (then they move to Reference Material/Before Inkwright).</p>
           <div className="row"><button className="primary" disabled={busyElsewhere} onClick={() => run(call('plan.start', { adopt: true }))}>Read my novel and start planning</button>
           <button disabled={busyElsewhere} onClick={() => setSetupOpen(true)}>{draft ? 'Resume story setup' : 'Choose genre, size and power system first'}</button>
           <button onClick={() => setView('write')}>Skip: just write</button></div>
