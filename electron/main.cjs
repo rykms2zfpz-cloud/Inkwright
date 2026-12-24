@@ -12,8 +12,6 @@ const lock = require('./storage/lock.cjs');
 const { findConflictCopies } = require('./storage/conflicts.cjs');
 const { Jobs } = require('./core/jobs.cjs');
 const jobDock = require('./core/jobDock.cjs');
-const hardware = require('./core/hardware.cjs');
-const recommender = require('./core/recommender.cjs');
 const RESOURCES = path.join(__dirname, '..', 'resources');
 const claude = require('./ai/providers/claude.cjs');
 const ollama = require('./ai/providers/ollama.cjs');
@@ -26,8 +24,6 @@ const appPage = require('./core/appPage.cjs');
 const SAMPLE_RES = path.join(__dirname, '..', 'resources', 'sample-novel');
 const planner = require('./core/planner.cjs');
 const catalog = require('./core/catalog.cjs');
-const publish = require('./core/publish.cjs');
-const release = require('./core/release.cjs');
 const book = require('./core/book.cjs');
 
 const DEV = !!process.env.INKWRIGHT_DEV;
@@ -113,9 +109,6 @@ function recordCrash(kind, error) {
 // the monitor only watches: the app still behaves as before (Electron's error dialog), the report is just written first
 process.on('uncaughtExceptionMonitor', e => recordCrash('main', e));
 process.on('unhandledRejection', e => { console.error('[inkwright] unhandled rejection:', e); recordCrash('main', e); });
-// The minor gate runs again before any text leaves the app (HANDOFF Part 4 P0 item 2, ADR 005). Only chapters marked
-// explicit are checked; the helper is the local model, loaded alone.
-const exportGate = (n, paths) => require('./ai/minorGate.cjs').exportCheck(n, paths, { helper: minorHelper() });
 function minorHelper() {
   const s = settings.get();
   const model = s.helperModel || s.ollamaModel;
@@ -335,22 +328,6 @@ async function coverWindow(html, { width, height }, fn) {
 
 
 
-/** Publishing v2 (ADR 021): tiers, buffer health, the Stub Planner and the compliance numbers. @param {any} n */
-function releaseState(n) {
-  const p = publish.plan(n);
-  const tiers = p.schedule.tiers || [];
-  const words = Object.fromEntries(p.planned.map(c => [c.path, c.words]));
-  const chapters = n.chapters().map((/** @type {any} */ c) => ({ path: c.path, name: c.name, words: words[c.path] ?? n.facts(c.path).allWords }));
-  const stub = { samplePct: 10, from: 1, to: chapters.length, title: n.title(), link: '', enrolled: '', ...(p.schedule.stub || {}) };
-  const book = chapters.slice(Math.max(0, stub.from - 1), Math.max(0, stub.to || chapters.length));
-  let explicit; try { explicit = guard.load(n).files || {}; } catch { explicit = Object.fromEntries(chapters.map(c => [c.path, 'sexual'])); }   // damaged flags: assume explicit
-  let aiShare = 0; try { aiShare = require('./core/provenance.cjs').summary(n).book.aiShare || 0; } catch { /* no provenance yet */ }
-  return {
-    tiers: release.tiers(p.planned, tiers), tierSettings: tiers, health: release.health(p, tiers), notices: release.notices({ planned: p.planned, title: n.title() }, tiers),
-    stub, stubPlan: release.stubPlan(book, { ...stub, enrolled: stub.enrolled || undefined }),
-    compliance: release.compliance({ chapters, explicit, aiShare }), rules: release.rules(),
-  };
-}
 
 
 
@@ -522,8 +499,6 @@ function summarizeJob(n, rel) {
 
 
 const api = {
-  // app & AI
-  'app.version': () => app.getVersion(),
   // Help pages (HANDOFF 16.3): Markdown shipped in resources/help. Only plain page names, never a path.
   'help.page': id => {
     if (!/^[a-z][a-z-]*$/.test(String(id))) throw new Error('Unknown help page.');
@@ -547,94 +522,9 @@ const api = {
     return nativeTheme.shouldUseDarkColors;
   },
   'window.fullscreen': on => { if (win && !win.isDestroyed()) win.setFullScreen(!!on); return !!on; },
-  'hardware.detect': async () => { const hw = await hardware.detect(); return { ...hw, advice: hardware.adviceFor(hw) }; },
   'window.info': () => ({ mica: MICA, titleBar: windowState.TITLE_BAR }),
   'window.title': title => { if (win && !win.isDestroyed()) win.setTitle(String(title || 'Inkwright').slice(0, 200)); return true; },
-  'ai.status': () => llm.status(),
-  'claude.login': () => { claude.login(); return true; },
-  'ollama.start': () => ollama.ensureRunning(),
-  'kobold.status': async () => {
-    const k = require('./ai/providers/koboldcpp.cjs'); const kr = require('./ai/koboldRun.cjs');
-    const s = settings.get(); const host = s.koboldHost;
-    const st = await kr.shared().state(host);
-    const exe = koboldExe(s);
-    // the models next to the author's own koboldcpp.exe first, then the ones Ollama has
-    return { host, version: st.version, state: st.state, model: st.version ? await k.model(host) : null, exe, installed: fs.existsSync(exe), models: [...kr.ggufNear(exe), ...kr.ollamaModels()] };
-  },
-  'kobold.release': () => require('./ai/koboldRun.cjs').latest(),
-  'kobold.install': (/** @type {'cuda' | 'vulkan'} */ variant) => jobs.start('download', async job => {
-    const kr = require('./ai/koboldRun.cjs');
-    job.setStage('Finding the newest KoboldCpp on GitHub');
-    const r = await kr.install(app.getPath('userData'), { variant: variant === 'vulkan' ? 'vulkan' : 'cuda', signal: job.signal,
-      onProgress: (d, t) => { job.progress = t ? d / t : 0; job.stage = `Downloading KoboldCpp: ${(d / 1e6).toFixed(0)} of ${(t / 1e6).toFixed(0)} MB`; job.changed(); } });
-    settings.set({ koboldExe: r.exe, koboldGpu: variant === 'vulkan' ? 'vulkan' : 'cuda' });
-    job.result = r;
-    job.setStage(`KoboldCpp ${r.version} is installed.`);
-  }).snapshot(),
-  'kobold.start': () => jobs.start('kobold', async job => {
-    const s = settings.get(); const kr = require('./ai/koboldRun.cjs');
-    if (s.ollamaHost) { const gone = await require('./ai/residency.cjs').unloadAll(s.ollamaHost).catch(() => []); if (gone.length) job.say(`Unloaded ${gone.join(', ')} from Ollama to make room`); }
-    const r = await kr.shared().ensure({ exe: koboldExe(s), model: s.koboldModel, host: s.koboldHost, contextsize: Number(s.koboldContext) || 16384, gpu: s.koboldGpu || 'cuda', onStage: m => job.setStage(m), signal: job.signal });
-    job.result = r;
-    job.setStage(r.external ? 'A KoboldCpp you started yourself is already running.' : `KoboldCpp is running (loaded in ${(r.ms / 1000).toFixed(0)} s).`);
-  }).snapshot(),
-  'kobold.stop': () => require('./ai/koboldRun.cjs').shared().stop(settings.get().koboldHost),
   'dialog.file': async (/** @type {string} */ title, /** @type {string[]} */ exts) => { const r = await dialog.showOpenDialog(win, { title, properties: ['openFile'], filters: exts?.length ? [{ name: 'Files', extensions: exts }] : [] }); return r.canceled ? null : r.filePaths[0]; },
-  // Frees the graphics card: unloads every model Ollama has in memory (keep_alive 0).
-  'ollama.unloadAll': () => require('./ai/residency.cjs').unloadAll(settings.get().ollamaHost),
-  'models.recommend': async () => {
-    const hw = await hardware.detect();
-    const catalog = recommender.load(RESOURCES, app.getPath('userData'));
-    return { ...recommender.recommend(hw, catalog, { monetize: settings.get().monetize !== false }), catalogDate: catalog.updated };
-  },
-  'models.updateCatalog': async () => {
-    const get = async (/** @type {string} */ url) => { const r = await fetch(url, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(`The model list could not be downloaded (${r.status}).`); return r.json(); };
-    const c = await recommender.update(app.getPath('userData'), get, RESOURCES);
-    return { updated: c.updated, count: c.models.length };
-  },
-  /** The settings that make a catalog model the writer (with its sampler preset) or the helper; the window saves them. */
-  'models.patch': (/** @type {string} */ id, /** @type {'writer'|'helper'} */ role) => {
-    const m = recommender.load(RESOURCES, app.getPath('userData')).models.find((/** @type {any} */ x) => x.id === id);
-    if (!m) throw new Error('That model is not in the list.');
-    return recommender.patchFor(m, role);
-  },
-  // Voice bake-off (M6, ADR 012): same card and seeds on 2–4 installed models, blind A/B pairs, local Elo.
-  'bakeoff.cards': () => require('./core/bakeoff.cjs').cards(RESOURCES).cards.map((/** @type {any} */ c) => ({ id: c.id, card: c.card, mood: c.mood })),
-  'bakeoff.current': () => { const bo = require('./core/bakeoff.cjs'); const r = bo.latest(app.getPath('userData')); return r ? { ...bo.blind(r), standings: r.done ? bo.standings(app.getPath('userData'), r) : null } : null; },
-  'bakeoff.start': (/** @type {{ cardId?: string, card?: string, models: string[], samples?: number }} */ o) => jobs.start('bakeoff', async job => {
-    const bo = require('./core/bakeoff.cjs');
-    const host = settings.get().ollamaHost;
-    const r = await bo.run(app.getPath('userData'), o, {
-      resources: RESOURCES, signal: job.signal, onStage: m => job.setStage(m),
-      ensure: m => require('./ai/residency.cjs').ensureOnly(host, m, { onStage: x => job.setStage(x), signal: job.signal }),
-      generate: async g => (await ollama.generate(host, { model: g.model, prompt: g.prompt, options: g.options, signal: g.signal, onToken: t => job.token(t) })).text,
-    });
-    job.result = bo.blind(r);
-    job.setStage(`Bake-off ready: ${r.pairs.length} pairs to read.`);
-  }).snapshot(),
-  'bakeoff.vote': (/** @type {string} */ id, /** @type {number} */ i, /** @type {'a'|'b'|'tie'} */ pick) => {
-    const bo = require('./core/bakeoff.cjs');
-    const r = bo.vote(app.getPath('userData'), id, i, pick);
-    return { ...bo.blind(r), standings: r.done ? bo.standings(app.getPath('userData'), r) : null };
-  },
-  // Blind comparisons of settings (ADR 068): the same scene with a setting on and off, read without knowing which.
-  'compare.current': () => require('./core/compare.cjs').current(app.getPath('userData')),
-  'compare.start': (/** @type {{ topic: string, pairs?: number, claude?: boolean }} */ o) => jobs.start('compare', async job => {
-    const c = require('./core/compare.cjs'), dir = app.getPath('userData');
-    if (c.current(dir).open) throw new Error('Read the open comparison first, or throw it away.');
-    const deps = await require('./ai/compareDeps.cjs').make(o.topic, { settings: settings.get(), userData: dir, resources: RESOURCES, claude: !!o.claude, signal: job.signal, onStage: m => job.setStage(m) });   // the text is never streamed: its order would tell which side is which
-    const r = await c.run(dir, o, { ...deps, resources: RESOURCES, signal: job.signal, onStage: m => job.setStage(m) });
-    job.setStage(`Ready: ${r.pairs.length} pairs to read.`);
-  }).snapshot(),
-  'compare.vote': (/** @type {string} */ id, /** @type {number} */ i, /** @type {'a'|'b'|'tie'} */ pick) => { const c = require('./core/compare.cjs'), dir = app.getPath('userData'); c.vote(dir, id, i, pick); return c.current(dir); },
-  'compare.drop': (/** @type {string} */ id) => { const c = require('./core/compare.cjs'), dir = app.getPath('userData'); c.drop(dir, id); return c.current(dir); },
-  'bakeoff.patch': (/** @type {string} */ model) => require('./core/bakeoff.cjs').winnerPatch(model, recommender.load(RESOURCES, app.getPath('userData'))),
-  /** Downloads a model; afterwards it becomes the writer, or the settings in `patch` apply (a helper, a sampler preset). */
-  'ollama.pull': (/** @type {string} */ model, /** @type {Record<string, any> | undefined} */ patch) => jobs.start('download', async job => {
-    job.setStage(`Downloading ${model}`);
-    await ollama.pull(settings.get().ollamaHost, model, { signal: job.signal, onProgress: ({ status: st, completed: done, total }) => { job.progress = total ? done / total : 0; job.stage = `${st}${total ? ` ${Math.round((done / total) * 100)}%` : ''}`; job.changed(); } });
-    settings.set(patch && typeof patch === 'object' ? patch : { ollamaModel: model });
-  }).snapshot(),
   'shell.open': url => { if (/^https?:\/\//.test(url)) shell.openExternal(url); },
   'shell.reveal': rel => shell.showItemInFolder(rel ? need().abs(rel) : need().root),
   'dialog.folder': async title => { const r = await dialog.showOpenDialog(win, { title, properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? null : r.filePaths[0]; },
@@ -751,10 +641,6 @@ const api = {
   'novel.settings': patch => { need().saveSettings(patch); return need().settings; },
   'novel.history': rel => need().versions().filter(v => !rel || v.path === rel).reverse(),
   'novel.version': id => { const n = need(); const v = n.versions().find(x => x.id === id); return v ? n.versionText(v) : null; },
-  // Three-way merge after a save conflict (ADR 041): what waits, the author's choices, or keep the text as it is now.
-  'merge.pending': rel => require('./core/merge3.cjs').pending(need(), rel),
-  'merge.apply': (rel, choices) => { ownWrites.set(rel, Date.now()); return require('./core/merge3.cjs').apply(need(), rel, choices); },
-  'merge.dismiss': rel => require('./core/merge3.cjs').dismiss(need(), rel),
   'novel.restore': id => { const n = need(); const v = n.versions().find(x => x.id === id); if (!v) throw new Error('Version not found.'); ownWrites.set(v.path, Date.now()); n.write(v.path, n.versionText(v), 'restore', `Restored the version from ${new Date(v.date).toLocaleString()}`); return v.path; },
   'novel.annotations': rel => need().load('annotations.json', []).filter(a => !rel || a.path === rel),
   'novel.annotate': (rel, quote, note) => { const n = need(); const t = n.read(rel); const i = t.indexOf(quote); const list = n.load('annotations.json', []); list.push({ id: require('./core/novel.cjs').uuid(), path: rel, kind: 'note', anchor: { quote, prefix: t.slice(Math.max(0, i - 32), i), suffix: t.slice(i + quote.length, i + quote.length + 32), hint: Math.max(0, i) }, note, created: new Date().toISOString(), resolved: false, exported: false }); n.store('annotations.json', list); return list.filter(a => a.path === rel); },
@@ -801,37 +687,7 @@ const api = {
 
 
 
-  // publishing
-  'publish.platforms': () => publish.PLATFORMS,
-  'publish.plan': () => publish.plan(need()),
-  // Provenance (M4): AI share per chapter and the platform hints; the editor reports accepted AI rewrites.
-  'provenance.summary': () => require('./core/provenance.cjs').summary(need(), require('./comfy/art.cjs').gallery(need()).filter((/** @type {any} */ p) => p.model).length),
-  // publishing v2 (M10, ADR 021): Patreon tiers + buffer health, Stub Planner, stats import, compliance
-  'release.state': () => releaseState(need()),
-  'release.tiers': tiers => { const n = need(); publish.setSchedule(n, { tiers: (tiers || []).map(t => ({ name: String(t.name || 'Tier'), ahead: Math.max(0, Math.round(Number(t.ahead) || 0)) })) }); return releaseState(n); },
-  'release.stub': opts => { const n = need(); publish.setSchedule(n, { stub: { ...(n.schedule().stub || {}), ...opts } }); return releaseState(n); },
-  'release.stats': file => { const n = need(); const r = release.importStats(fs.readFileSync(file, 'utf8'), publish.plan(n).posted); return { ...r, file: path.basename(file) }; },
-  'provenance.expect': (rel, text) => { const s = settings.get(); need().newStep(rel); require('./core/provenance.cjs').expect(rel, text, llm.backend() === 'claude' ? 'claude' : s.ollamaModel); return true; },
-  'publish.copy': async (rel, platform, opts) => {
-    await exportGate(need(), [rel]);
-    const f = publish.format(need(), rel, platform, opts);
-    await writeClipboard(clipboard, ClipboardItem, publish.withNotes(f));
-    return { title: f.title, words: f.words, tip: f.tip };
-  },
-  'publish.posted': (rel, on) => publish.markPosted(need(), rel, on),
-  'publish.schedule': patch => publish.setSchedule(need(), patch),
-  'publish.notes': value => { const n = need(); if (value) publish.saveAuthorNotes(n, value); return publish.authorNotes(n); },
 
-  // book export
-  'book.settings': patch => (patch ? book.saveBookSettings(need(), patch) : book.bookSettings(need())),
-  'book.trims': () => book.TRIMS,
-  'statblock.template': kind => require('./core/statblock.cjs').template(kind),
-  'book.pickCover': async () => { const r = await dialog.showOpenDialog(win, { title: 'Cover image', filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png'] }], properties: ['openFile'] }); if (r.canceled) return book.bookSettings(need()); picked.add(windowGuard.key(r.filePaths[0])); return book.saveBookSettings(need(), { cover: r.filePaths[0] }); },
-  'book.epub': async () => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const out = await saveDialog('Save e-book', path.join(n.root, `${book.bookSettings(n).title}.epub`), [{ name: 'EPUB', extensions: ['epub'] }]); if (!out) return null; const r = await book.epub(n, out, { photo, ...(book.bookSettings(n).cover === 'studio' ? { cover: (await renderEbookCover(n, true)).jpeg } : {}) }); shell.showItemInFolder(out); return r; },
-  'book.pdf': async () => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const b = book.bookSettings(n); const out = await saveDialog('Save print PDF', path.join(n.root, `${b.title} (${b.trim}).pdf`), [{ name: 'PDF', extensions: ['pdf'] }]); if (!out) return null; const p = book.printHTML(n, { photo: abs => photo(abs, 2400) }); await printPDF(p.html, p.width, p.height, out); shell.openPath(out); return { file: out, chapters: p.chapters, words: p.words, pictures: p.pictures }; },
-  'book.previewHTML': () => book.printHTML(need(), { photo: abs => photo(abs, 800) }).html,
-  'book.page': (rel, kind) => book.page(need(), String(rel), String(kind), { photo: abs => photo(abs, 800) }),
-  'book.manuscript': async fmt => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const txt = fmt === 'txt' || fmt === 'narration'; const out = await saveDialog(fmt === 'narration' ? 'Save narration script' : 'Save manuscript', path.join(n.root, `${n.title()} ${fmt === 'narration' ? 'narration' : 'manuscript'}.${txt ? 'txt' : 'md'}`), [{ name: txt ? 'Text' : 'Markdown', extensions: [txt ? 'txt' : 'md'] }]); if (!out) return null; fs.writeFileSync(out, book.manuscript(n, fmt), 'utf8'); shell.showItemInFolder(out); return { file: out }; },
 };
 
 // E2E tests can slow down one call to reproduce races between the window's requests (test/e2e/reload.e2e.mjs).
@@ -849,6 +705,8 @@ function callContext() {
 
 // What the calls in electron/ipc share with this file.
 const ctx = {
+  RESOURCES,
+  picked,
   keepAwake, meaningDir, minorHelper, ownWrites, streams, summaries, summarizeJob,
   afterReferences, afterVoiceDraft, sceneNotes, voiceFor, withKoboldExe,
   plannerState, saveDialog, setupLib, storySetupLibrary,
@@ -868,6 +726,8 @@ Object.assign(api, require('./ipc/voice.cjs')(ctx));
 Object.assign(api, require('./ipc/world.cjs')(ctx));
 Object.assign(api, require('./ipc/planning.cjs')(ctx));
 Object.assign(api, require('./ipc/text.cjs')(ctx));
+Object.assign(api, require('./ipc/publishing.cjs')(ctx));
+Object.assign(api, require('./ipc/models.cjs')(ctx));
 
 ipcMain.handle('call', async (e, name, args) => {
   if (!windowGuard.fromApp(e, win?.webContents, HOME)) throw new Error('This page may not use Inkwright.');
