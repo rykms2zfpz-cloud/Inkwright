@@ -1,5 +1,8 @@
 # What's new
 
+## 1.18.0
+- **Only what you accept becomes true** (Plan): the planning AI sometimes added facts of its own, and they went straight into your Story Bible. Now only your own words are saved at once. Anything the AI adds waits for you to accept, change or reject it, and a rejected idea is not proposed again. Merged cards show sentences that were in none of your cards.
+
 ## 1.17.0
 - **Fly through your universe** (Universe): with Inkwright Studio, press **Show in Studio** and see every place in 3D, from the realms and galaxies down to a planet and its towns. **Fly to …** takes you there without a loading screen, or steer yourself. Clouds, magic and states can be switched on and off.
 - **3D models from words** (Images): describe a thing or a creature, and Inkwright paints it and builds a 3D model with colours from it, in one to two minutes. Turn it around in the app, or use the file in Blender, for 3D printing, or as the body of a race in Studio. Needs the free model TRELLIS.2 (9 GB) in ComfyUI.

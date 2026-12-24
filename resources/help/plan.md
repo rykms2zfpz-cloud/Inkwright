@@ -17,6 +17,16 @@ On any question, **Brainstorm 8 ideas** asks Claude and your local model for fou
 - **Use this** saves the entry into the plan word for word. Every brainstorm is kept, so you can look back at the cards later. Open **Earlier brainstorms on this topic** below the button.
 - If Claude can't be used, the local model makes all eight (and the other way round).
 
+## Only what you accept becomes true
+What you say or pick goes into the plan in your words. If the AI adds something you did not say (a new name, a number, a reason, a piece of backstory), it does not go into your Story Bible. It appears under **Added by the AI: is this true in your story?**
+
+- **Accept** puts it into the plan. **Change** lets you rewrite it first.
+- **Reject** throws it away. The AI is told that it is false in your story, and the same idea is not proposed again.
+- The same goes for **You decide**, for filling in the rest, and for the final check: the AI proposes, you say yes.
+- When you merge cards, sentences that are in none of your cards are listed under **Not in your cards**, with **Take out**.
+
+Inkwright compares the words, so now and then it also asks about a sentence that only says your idea differently. Facts from before this version are still in your plan: click any field on the right to correct it.
+
 ## To fill in your Story Bible
 After an **Export to Story Bible** (see [Cast](cast.md)), the Plan page lists what your sheets can't answer, such as what a character wants, needs or believes. For each line:
 

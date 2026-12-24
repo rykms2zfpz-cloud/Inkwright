@@ -116,3 +116,36 @@ test('check against my rules: a conflict shows two fixes; picking one changes on
     await expect(box.getByRole('button', { name: 'Check against my rules' })).toBeDisabled();   // nothing new left
   } finally { await app.close(); }
 });
+
+test('what the AI added waits for a yes: accept, change and reject; only accepted text reaches the plan (ADR 128)', async () => {
+  const { app, page, userData } = await launch({ width: 1600, height: 1000 });
+  const dir = path.join(userData, 'sample-novel', 'The Keeper’s Light');
+  try {
+    await page.keyboard.press('Control+K');
+    await page.keyboard.type('Tour: Find');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.titlebar .tb-novel')).toHaveText('The Keeper’s Light');
+    await page.locator('.tour-card').press('Escape');
+    const w = (id, o) => ({ id, question: '', at: '', was: '', ...o });
+    fs.mkdirSync(path.join(dir, '.margin', 'inkwright'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '.margin', 'inkwright', 'plan-proposals.json'), JSON.stringify({ version: 1, rejected: [], waiting: [
+      w('one', { kind: 'field', key: 'core.themes', value: 'Debt.', extra: 'Debt.' }), w('two', { kind: 'field', key: 'plan.epilogue', value: 'Wren drowns.', extra: 'Wren drowns.' }),
+      w('three', { kind: 'entry', list: 'cast', name: 'Ilsa Marrow', fields: { role: 'A smuggler' }, was: {} })] }));
+    await page.locator('.nav button', { hasText: 'Plan' }).first().click();
+    const box = page.getByRole('region', { name: 'Ideas waiting for your yes' });
+    await expect(box.locator('.proposal')).toHaveCount(3);
+    await page.screenshot({ path: 'test-results/plan-waiting.png' });
+    await box.locator('.proposal', { hasText: 'Debt.' }).getByRole('button', { name: 'Accept' }).click();
+    await expect(box.locator('.proposal')).toHaveCount(2);
+    await box.locator('.proposal', { hasText: 'Wren drowns' }).getByRole('button', { name: 'Reject' }).click();
+    await expect(box.locator('.proposal')).toHaveCount(1);
+    await box.getByRole('button', { name: 'Change' }).click();
+    await box.getByRole('textbox').fill('A baker');
+    await box.getByRole('button', { name: 'Accept my version' }).click();
+    await expect(box).toHaveCount(0);
+    const s = JSON.parse(fs.readFileSync(path.join(dir, '.margin', 'setup.json'), 'utf8'));
+    expect(s.values['core.themes']).toBe('Debt.');
+    expect(s.values['plan.epilogue']).toBeUndefined();
+    expect(s.lists.cast.find(c => c.name === 'Ilsa Marrow').fields.role).toBe('A baker');
+  } finally { await app.close(); }
+});

@@ -14,6 +14,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
+const { notFrom } = require('./accepted.cjs');
+
 const DIR = 'inkwright/brainstorm';
 const SHOW = 8;
 
@@ -185,9 +187,9 @@ function properNouns(text) {
   return [...out];
 }
 
-const MERGE_SYSTEM = `You merge the brainstorm cards a novelist picked into ONE canonical entry for their Story Bible. Combine, do not soften: keep each picked idea's edge, and keep every concrete name, number and mechanic. Do not "fix" the ideas to fit earlier canon. List contradictions with the existing bible; do not resolve them. The author's comment wins over the cards. Reply only with JSON:
+const MERGE_SYSTEM = `You merge the brainstorm cards a novelist picked into ONE canonical entry for their Story Bible. Combine, do not soften: keep each picked idea's edge, and keep every concrete name, number and mechanic. Add nothing: no name, number, cause, backstory or consequence that is not in the picked cards or the author's comment. Do not "fix" the ideas to fit earlier canon. List contradictions with the existing bible; do not resolve them. The author's comment wins over the cards. Reply only with JSON:
 - field: the key from FIELDS this entry belongs to, or "" if none fits;
-- value: the finished bible text, concrete, 1–4 short paragraphs;
+- value: the finished bible text, concrete, only what the cards and the comment say, 1–4 short paragraphs;
 - rationale: one sentence on how you combined them;
 - keptFrom: for each paragraph number of value ("1", "2", …), the ids of the cards it draws on;
 - droppedDetails: every detail of a picked card you left out (so the author can restore it);
@@ -212,12 +214,15 @@ async function merge(/** @type {any} */ input, /** @type {(o: any) => Promise<an
   // names from the pitches only: titles are often in Title Case, where every word looks like a name
   const nouns = properNouns(cards.map((/** @type {any} */ c) => c.pitch).join('\n'));
   const lost = (/** @type {any} */ r) => { const all = `${r.value} ${(r.droppedDetails || []).join(' ')}`; return nouns.filter(n => !all.includes(n)); };
+  // sentences nobody picked: the author accepts the cards, not what the merge makes up around them (ADR 128)
+  const picked = [...cards.map((/** @type {any} */ c) => `${c.title}. ${c.pitch} ${c.implications || ''}`), input.comment || ''].join('\n');
+  const extra = (/** @type {any} */ r) => notFrom(String(r.value || ''), picked, input.bible || '', input.question || '');
   let r = await ask({ purpose: 'brainstorm.merge', system: MERGE_SYSTEM, prompt: base, schema: MERGE_SCHEMA });
-  let missing = lost(r || {});
-  if (missing.length) {
+  let missing = lost(r || {}), added = extra(r || {});
+  if (missing.length || added.length) {
     r = await ask({ purpose: 'brainstorm.merge', system: MERGE_SYSTEM, schema: MERGE_SCHEMA,
-      prompt: `${base}\n\nYour last merge lost these names from the picked cards: ${missing.join(', ')}. Keep each one in value, or list it in droppedDetails.` });
-    missing = lost(r || {});
+      prompt: `${base}\n\nYOUR LAST MERGE:\n${String(r?.value || '')}${missing.length ? `\n\nYour last merge lost these names from the picked cards: ${missing.join(', ')}. Keep each one in value, or list it in droppedDetails.` : ''}${added.length ? `\n\nThese sentences say something that no picked card and no comment says:\n${added.map(x => `- ${x}`).join('\n')}\nWrite them again with only what the cards say, or leave them out.` : ''}` });
+    missing = lost(r || {}); added = extra(r || {});
   }
   const source = (/** @type {string} */ n) => cards.find((/** @type {any} */ c) => `${c.title} ${c.pitch}`.includes(n));
   const keptFrom = Object.fromEntries(Object.entries(r?.keptFrom || {}).map(([k, v]) => [k, (Array.isArray(v) ? v : []).map(String).filter(id => ids.has(id))]));
@@ -228,6 +233,7 @@ async function merge(/** @type {any} */ input, /** @type {(o: any) => Promise<an
     keptFrom,
     droppedDetails: [...(r?.droppedDetails || []).map(String), ...missing.map(n => `${n} (from “${source(n)?.title || 'a picked card'}”)`)],
     contradictions: (r?.contradictions || []).map(String),
+    added,
   };
 }
 

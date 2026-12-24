@@ -257,3 +257,13 @@ test('"8 more in this direction": both models get the author\'s direction, and t
   assert.equal(d.directions['2'], 'darker, more political');
   assert.ok(d.cards.filter(c => c.round === 2).every(c => c.direction === 'darker, more political'));
 });
+
+test('the merge may not add facts: it is asked again, and what is still not in the cards is shown (ADR 128)', async () => {
+  const cards = [{ id: 'a', title: 'A debt to the Tidewarden', pitch: 'Every lighting adds a line to the Tidewarden’s ledger under the sea.' }];
+  const invented = 'He murdered her mother.';
+  const asked = [];
+  const r = await bs.merge({ question: 'What does the lamp cost?', fields: [], cards, comment: '', bible: 'Wren lights the lamps.' }, async o => { asked.push(o.prompt); return { field: '', value: `Every lighting of the lamp adds a line to the Tidewarden’s ledger under the sea. ${invented}`, rationale: '', keptFrom: {}, droppedDetails: [], contradictions: [] }; });
+  assert.equal(asked.length, 2);
+  assert.ok(asked[1].includes(invented) && asked[1].includes('leave them out'));
+  assert.deepEqual(r.added, [invented]);
+});

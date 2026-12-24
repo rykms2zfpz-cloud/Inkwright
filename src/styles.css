@@ -163,6 +163,9 @@ html.mica .workspace { background: var(--bg); }
 .thinking { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .issues .issue { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.45; }
 .issues .issue span { flex: 1; }
+.waiting .proposal { padding: 8px 12px; margin: 8px 0; line-height: 1.45; }
+.waiting .cap::first-letter { text-transform: uppercase; } .waiting .cap { display: block; }
+.waiting .proposal p, .waiting .proposal dl { margin: 4px 0; } .waiting dt { font-size: 13px; color: var(--muted); } .waiting dd { margin: 0 0 4px; } .waiting textarea { width: 100%; }
 .history > div { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .plan-sheet { border-left: 1px solid var(--line); padding: 18px; overflow: auto; background: var(--panel); }
 .plan-field { margin-bottom: 14px; }

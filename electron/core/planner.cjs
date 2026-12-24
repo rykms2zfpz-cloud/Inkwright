@@ -9,6 +9,7 @@ const checks = require('./checks.cjs');
 const K = require('./knowledge.cjs');
 const roadmap = require('./roadmap.cjs');
 const llm = require('../ai/llm.cjs');
+const accepted = require('./accepted.cjs');
 
 const TEMPLATES = path.join(__dirname, '..', '..', 'resources', 'templates');
 const DOCS = { 'Story Bible': 'Story Bible — Template.md', 'Style Guide': 'Style Guide — Template.md', 'Series Planning': 'Series Planning — Template.md' };
@@ -57,8 +58,8 @@ function system(s, extra = '') {
 
 Reply ONLY with JSON matching the schema:
 - react: your reaction to the author's last answer, ≤60 words, no preamble, no recap, no flattery. If you re-ask, say why.
-- set: fields this answer decided, as {key, value}. Write values as finished bible text: concrete and specific, usually 1–3 sentences, items separated by "; ". Merge the picked option(s) with the author's comment faithfully — the comment wins over the option. One answer may settle several fields. Fill obvious consequences yourself and mention them in react. Don't set anything the author hasn't effectively decided, unless they asked you to decide or fill.
-- add: list entries {list, name, fields:[{key,value}]}. Same name updates that entry (only the fields you send change); "rename" renames it.
+- set: fields this answer decided, as {key, value}. Write down what the author said or picked, in their own words, usually 1–3 short sentences, items separated by "; ". Merge the picked option(s) with the author's comment faithfully — the comment wins over the option. One answer may settle several fields. Add NOTHING of your own to it: no new name, number, cause, backstory, motive or consequence. If you think something follows from the answer, say it in react or make it an option on a card; if you do send it in set or add, put it in a sentence of its own. The app shows the author every sentence they didn't say and saves it only after their yes.
+- add: list entries {list, name, fields:[{key,value}]}, under the same rule as set. Same name updates that entry (only the fields you send change); "rename" renames it.
 - next: the next decision card —
   topic: the topic id it belongs to;
   problem: what has to be decided and why it matters for THIS story, tied to what's already decided (≤45 words);
@@ -70,14 +71,14 @@ Reply ONLY with JSON matching the schema:
 How to work: one decision per card. Follow the app's [OPEN] list: finish the current topic's open items, then move to the next topic in order. Settle each topic with as few cards as possible (combine small related fields, offer a sensible genre default the author can accept with one click). Develop each main character on its own cards. Never contradict decided facts. Keep it the author's story: offer, don't impose. Write in the author's language.
 Names: build them from each culture's sound rules; mix plain names, nicknames, bynames, patronymics. Never use ${K.bannedNames.join(', ')}; no apostrophe names. Plain words in bible text, never: ${K.bannedWords.join(', ')}.
 
-App messages: [START] (title + the author's idea, or a request to pitch premises), [ANSWER] (picked options and/or comment), [MORE] (same question, fresh different options, same:true), [YOU DECIDE] (choose the best option yourself, set it, explain in react), [FILL] (draft ALL open items of the current topic from what's decided, set/add them, tell the author in react to check them, then the next card), [EDITED] (the author changed values by hand — accept them as canon), [JUMP] (continue with that topic), [REVIEW] (everything required is decided: do a full coherence review — see below), [FINE-TUNE] (findings of the final check against the Writer's Reference). A STORY BLUEPRINT block (in [START] and at the end of these instructions) holds what the author already chose in the setup wizard: build on it, refine the fields it filled, and don't ask those questions again unless the author reopens them.
+App messages: [START] (title + the author's idea, or a request to pitch premises), [ANSWER] (picked options and/or comment), [MORE] (same question, fresh different options, same:true), [YOU DECIDE] (choose the best option yourself, set it, explain in react; the author still has to say yes to it), [FILL] (draft ALL open items of the current topic from what's decided, set/add them, tell the author in react to check them, then the next card), [EDITED] (the author changed or accepted these values — they are canon), [WAITING] (your proposals without a yes yet: not decided, don't build on them), [REJECTED] (the author said no: these are false in this story, never use them again), [JUMP] (continue with that topic), [REVIEW] (everything required is decided: do a full coherence review — see below), [FINE-TUNE] (findings of the final check against the Writer's Reference). A STORY BLUEPRINT block (in [START] and at the end of these instructions) holds what the author already chose in the setup wizard: build on it, refine the fields it filled, and don't ask those questions again unless the author reopens them.
 
 Coherence is the point of this session: the plan must become a system with firm rules and objectives that can't drift while writing.
 - [ISSUES] lists problems the app's checks found (⛔ blocking, ⚠ warning). Deal with the FIRST one on your next card before anything else: explain it in problem, offer concrete fixes as options (for a ⚠ warning, one option may be to keep it knowingly). Fix it via set/add once the author answers.
 - flags: whenever you notice a contradiction, a payoff without setup, a rule a planned event would break, a motivation that doesn't fit an arc, a timeline impossibility — or whenever you had to GUESS — add a flag {about: field key or "list:name", note}. Never guess silently. Flags block the end of planning until settled.
 - resolve: ids of flags (from [ISSUES], the ones starting "cf-" or "rf-") that the author's answer or your fix settled.
 - On [REVIEW]: check the WHOLE plan against itself (rules vs. planned events, setups vs. payoffs, character wants/needs vs. arcs, ending vs. spine, timeline, power progression vs. escalation, voice vs. genre). Report every problem as a flag and start a card on the first. If and only if there is nothing left, return no flags and a card asking whether they want to change anything before writing.
-- On [FINE-TUNE]: in this reply, fix by yourself every finding marked minor or that has an obvious answer from what is decided (set/add the fix, resolve its id, list them in react). Then ask about the most important remaining finding with fix options (first the smallest change that keeps what the author wanted, then bolder ones).
+- On [FINE-TUNE]: in this reply, propose a fix for every finding marked minor or that has an obvious answer from what is decided (set/add the fix, resolve its id, list them in react; the author accepts or rejects each). Then ask about the most important remaining finding with fix options (first the smallest change that keeps what the author wanted, then bolder ones).
 
 ${s.deep ? completeMode + '\n\n' : ''}Genre modules (add the fields of every module that applies to this story's genre into the fitting fields and lists):
 ${K.genreModules()}
@@ -128,8 +129,12 @@ function progress(s, t) {
   return total ? have / total : 1;
 }
 
+const stillOpen = openIn;
 const topicsOf = s => catalog.topicsFor(!!s.deep);
 const isComplete = s => topicsOf(s).every(t => !openIn(s, t).length);
+
+/** Everything still open has a proposal that waits for the author. @param {any} s @param {any[]} waiting */
+const onlyWaiting = (s, waiting) => waiting.length > 0 && topicsOf(s).every(t => openIn(s, t).every(x => accepted.covers(waiting, x)));
 
 function summary(s) {
   const issues = checks.planIssues(s);
@@ -180,9 +185,10 @@ function digest(s) {
 }
 
 // ---------- one turn ----------
-/** What the author did, plus the open items so Claude knows where it stands. */
-function message(s, action) {
-  let m = action;
+/** What the author did, plus the open items so Claude knows where it stands. `waiting`: proposals without a yes, `more`: what the AI must know about them. */
+function message(s, action, /** @type {any[]} */ waiting = [], more = '') {
+  let m = action + more;
+  const openIn = (/** @type {any} */ s, /** @type {any} */ t) => stillOpen(s, t).filter((/** @type {string} */ x) => !accepted.covers(waiting, x));
   if (s.edited.length) {
     const lines = s.edited.map(k => {
       if (catalog.field(k)) return `${k}: ${value(s, k)}`;
@@ -204,6 +210,7 @@ function message(s, action) {
   } else {
     const t = ts.find(x => openIn(s, x).length);
     if (t) m += `\n[OPEN] topic ${s.topic} is complete. Move on to topic ${t.id}: ${openIn(s, t).join('; ')}`;
+    else if (waiting.length) m += '\n[OPEN] Everything else is decided; the rest waits for the author. Leave out next.';
     else if (!issues.length) m += '\n[REVIEW] Everything required is decided.';
     else m += '\n[OPEN] Everything required is decided — settle the issues above first.';
   }
@@ -230,10 +237,11 @@ function apply(s, r, sentMessage) {
   else if (s.changed.length) s.reviewed = false;
 }
 
-async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, onProgress?: (p: any) => void }} */ { signal, onProgress } = {}) {
+/** `skip`: fields the caller saves word for word itself (a merged brainstorm entry). */
+async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, onProgress?: (p: any) => void, skip?: string[] }} */ { signal, onProgress, skip = [] } = {}) {
   const s = novel.load('setup.json', null);
   if (!s) throw new Error('No planning session in this novel.');
-  const msg = action.startsWith('[RAW]') ? action.slice(5) : message(s, action);
+  const msg = action.startsWith('[RAW]') ? action.slice(5) : message(s, action, accepted.list(novel), accepted.forPrompt(novel));
   s.lastMessage = msg;
   const backend = llm.backend();
   const fresh = !s.sessionID;
@@ -258,8 +266,10 @@ async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: 
     const seeded = `[START] Continuing an existing plan (the earlier conversation isn't available to you).\n${digest(s)}\n\n${msg}`;
     res = await llm.complete({ guard: { purpose: 'plan.turn' }, system: sys, prompt: seeded, schema, kind: 'plan', session: { id: s.sessionID, resume: false }, signal, cwd: novel.dir });
   }
-  const r = res.value || {};
-  apply(s, r, msg);
+  // Only the author's own words go into the plan; whatever the AI added waits for their yes (ADR 128)
+  const { r, waiting } = accepted.split(s, res.value || {}, action.startsWith('[RAW]') ? '' : action, { skip });
+  apply(s, waiting.length ? { ...r, resolve: [] } : r, msg);
+  if (waiting.length) { accepted.add(novel, waiting, r.resolve || []); s.reviewed = false; }
   // the idea the author typed is the premise until something better is written
   if (msg.includes("THE AUTHOR'S IDEA") && s.spark.trim() && !value(s, 'core.premise')) set(s, 'core.premise', s.spark.trim());
   const answer = (s.pendingAnswer || '').trim();
@@ -269,9 +279,9 @@ async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: 
   novel.store('setup.json', s);
   syncRoadmap(novel, s);
   // Weaker (local) models sometimes forget the next card: ask once more, briefly.
-  if (!s.card && !s.done && !isComplete(s) && !action.startsWith('[RAW]')) {
+  if (!s.card && !s.done && !isComplete(s) && !action.startsWith('[RAW]') && !onlyWaiting(s, accepted.list(novel))) {
     onProgress?.('Asking for the next question…');
-    return turn(novel, `[RAW]${message(s, '[CONTINUE] Your last reply had no "next" card. Keep what you set, and pose the next decision card now (the "next" field), following [OPEN].')}`, { signal, onProgress });
+    return turn(novel, `[RAW]${message(s, '[CONTINUE] Your last reply had no "next" card. Keep what you set, and pose the next decision card now (the "next" field), following [OPEN].', accepted.list(novel))}`, { signal, onProgress, skip });
   }
   // The plan holds together: test it against the Writer's Reference once, then fine-tune.
   if (s.reviewed && !s.refChecked && isComplete(s)) {

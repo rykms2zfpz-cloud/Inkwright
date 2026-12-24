@@ -164,6 +164,8 @@ export default function Brainstorm({ ctx, card, onActive, onApply }) {
         })()}
         {d.merged.droppedDetails?.length > 0 && <div className="small"><b>Left out</b> (restore any of them):
           <ul>{d.merged.droppedDetails.map((x, i) => <li key={i}>{x} <button className="link small" disabled={busy} onClick={() => run(call('brainstorm.update', card.topic, d.id, { comment: `${comment ? comment + '\n' : ''}Keep: ${x}`, merged: null }).then(() => call('brainstorm.merge', card.topic, d.id)))}>Restore</button></li>)}</ul></div>}
+        {d.merged.added?.some(x => value.includes(x)) && <div className="warn small"><b>Not in your cards</b> (the AI added this; take it out if it isn’t true in your story):
+          <ul>{d.merged.added.filter(x => value.includes(x)).map((x, i) => <li key={i}>{x} <button className="link small" onClick={() => setValue(v => v.replace(x, '').replace(/[ \t]{2,}/g, ' ').trim())}>Take out</button></li>)}</ul></div>}
         {d.merged.contradictions?.length > 0 && <div className="warn small"><b>Contradicts what is already decided</b> (kept on purpose; settle it later with “Check against my rules”):<ul>{d.merged.contradictions.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
         {d.blind && <p className="small">You picked blind: {d.cards.filter(c => d.picked.includes(c.id)).map(c => `card ${num(c.id)} by ${c.source === 'claude' ? 'Claude' : c.model}`).join(', ')}.{stats && ` So far you picked Claude’s ideas ${stats.claude.picked}× and the local model’s ${stats.local.picked}×.`}</p>}
         <div className="row wrap">
