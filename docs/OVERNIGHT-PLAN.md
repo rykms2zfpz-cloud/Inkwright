@@ -195,6 +195,8 @@ Changed by the author at 20:03: installs and downloads may be asked for, but are
 - 1.1 A **was a bug**, and worse than thought: a chapter with Windows line endings had no passages at all. Fixed at the root: `Novel.read` gives every reader the
   same text, without `\r` and without a byte order mark. That also covers B. The file itself changes only when the page is saved.
 - 1.1 H **was a bug**: `cafe` now finds `café`, `Xaelith` finds `Xae’lith`, and "well" still does not find "we’ll". A newer search already ended the older one.
+- 1.1 E **was a bug**: talks are now kept by the chapter's file. Old talks are read as before.
+- 1.1 F **was slow**: 0.34 s with 500 chapters at every move of the slider. Now 0.34 s once, then 14 ms, because only changed chapters are read again.
 - 1.1 D (search reads the whole novel each time): **not a bug**. 1 million words take 0.35 s, and the window is never held for more than 25 ms.
 
 ### What the audit found (1.2), in the order of repair
@@ -228,11 +230,11 @@ Four readers, each with scripts that show the bug. Ticked = repaired with a test
 - [x] W6 The EPUB is made without its cover when the file is gone
 - [x] W7 Author's notes in the copied HTML are not made safe; AO3 gets plain lines
 - [x] W8 The release plan counts "posted today" in world time, not in the author's
-- [ ] W9 "Forget the deleted chapters" misses chapters deleted with Inkwright's own button
+- [x] W9 "Forget the deleted chapters" misses chapters deleted with Inkwright's own button
 - [x] W10 Renaming drops the number of files not named "NN - Title"; a change of capitals only is refused
 - [ ] W11 Putting a draft into a chapter twice after a failed step makes two chapters; while another job runs it shows an error although it worked
-- [ ] W12 Rename forgets: a waiting merge, the agent's review, the chapter of a picture, cards of the notes desk
-- [ ] W13 Data kept by chapter number does not move when an earlier chapter is deleted
+- [x] W12 Rename forgets: a waiting merge, the agent's review, the chapter of a picture, cards of the notes desk
+- [x] W13 Data kept by chapter number does not move when an earlier chapter is deleted
 - [ ] W14 "Other words" late in a long part can throw the chosen word away
 - [ ] W15 Stop does nothing while an Ollama model loads
 - [ ] W16 The record of who wrote what names the wrong model for a picked version

@@ -3,10 +3,12 @@
 // they were not in, are not in the prompt at all, so they can't slip out. A model on this PC plays them. Nothing they say
 // reaches the novel unless the author pins it.
 //
-// Kept per character and chapter in `.margin/inkwright/character-talk.json`.
+// Kept per character and chapter in `.margin/inkwright/character-talk.json`, by the chapter's file, so a talk stays with its
+// chapter when others are renamed or deleted. Talks from before 1.20 are kept by number and are read as what they were.
 const { appError } = require('../storage/atomic.cjs');
 const { EXPLICIT } = require('../ai/explicitWords.cjs');
 const { ranges } = require('./names.cjs');
+const { byFile } = require('./talkKeys.cjs');
 
 const FILE = 'inkwright/character-talk.json';
 const HISTORY = 16;       // messages the model sees
@@ -16,21 +18,42 @@ const LIVED = 12000;      // characters of what they lived through
 const LINES = 6;          // of their own lines, for the voice
 
 const clean = (/** @type {any} */ s, n = 4000) => String(s ?? '').trim().slice(0, n);
-const key = (/** @type {string} */ id, /** @type {number} */ chapter) => `${id}@${chapter}`;
+/** @param {any} novel @param {string} id @param {number} chapter */
+const key = (novel, id, chapter) => `${id}@${(chapter && novel.chapterPaths()[chapter - 1]) || chapter}`;
 
 /** @param {any} novel */
-const loadAll = novel => /** @type {Record<string, any[]>} */ (novel.load(FILE, null)?.talks || {});
+const loadAll = novel => byFile(/** @type {Record<string, any[]>} */ (novel.load(FILE, null)?.talks || {}), novel.chapterPaths());
 /** @param {any} novel @param {string} id @param {number} chapter @returns {any[]} */
-const thread = (novel, id, chapter) => loadAll(novel)[key(id, chapter)] || [];
+const thread = (novel, id, chapter) => loadAll(novel)[key(novel, id, chapter)] || [];
 /** @param {any} novel @param {string} id @param {number} chapter @param {any[]} list */
 function keep(novel, id, chapter, list) {
   const all = loadAll(novel);
-  if (list.length) all[key(id, chapter)] = list.slice(-KEEP); else delete all[key(id, chapter)];
+  if (list.length) all[key(novel, id, chapter)] = list.slice(-KEEP); else delete all[key(novel, id, chapter)];
   novel.store(FILE, { version: 1, talks: all });
   return list.slice(-KEEP);
 }
 /** @param {any} novel @param {string} id @param {number} chapter */
 const clear = (novel, id, chapter) => keep(novel, id, chapter, []);
+
+/** @type {WeakMap<any, Map<string, { file: string, lines: string[] | null }>>} */
+const seen = new WeakMap();
+/**
+ * The short paragraphs of a chapter in which they are named and somebody speaks (how they talk); null when they are not in it.
+ * Read again only when the file changed: a long novel has hundreds of them before chapter N.
+ * @param {any} novel @param {string} rel @param {string[]} names
+ */
+function inChapter(novel, rel, names) {
+  let file = '';
+  try { const s = require('fs').statSync(novel.abs(rel)); file = `${s.size}:${s.mtimeMs}`; } catch { /* reading it says what is wrong */ }
+  if (!seen.has(novel)) seen.set(novel, new Map());
+  const all = /** @type {Map<string, any>} */ (seen.get(novel)), id = `${rel}\n${names.join('\n')}`, have = all.get(id);
+  if (have && file && have.file === file) return have.lines;
+  const text = novel.read(rel).replace(/^#.*\n+/, '');
+  const lines = !ranges(text, names).length ? null
+    : text.split(/\n\s*\n/).map((/** @type {string} */ p) => p.trim()).filter((/** @type {string} */ p) => p.length < 300 && /[“"„«]/.test(p) && ranges(p, names).length > 0 && !EXPLICIT.test(p)).slice(-LINES);
+  all.set(id, { file, lines });
+  return lines;
+}
 
 /**
  * Who they are at a chapter, as prompt text, and how much of the story that covers.
@@ -57,12 +80,12 @@ function background(novel, id, chapter, lib) {
   for (const [i, c] of novel.chapters().entries()) {
     const n = i + 1;
     if (n > chapter) break;
-    const text = novel.read(c.path).replace(/^#.*\n+/, '');
-    if (!ranges(text, names).length) continue;
+    const said = inChapter(novel, c.path, names);
+    if (!said) continue;
     const e = log.get(c.path);
     if (e?.summary && e.summary !== WITHHELD) lived.push({ n, title: String(e.title || c.title || ''), summary: String(e.summary) }); else without.push(n);
     // short paragraphs in which they are named and somebody speaks: how they talk
-    if (levels && levels[c.path] !== 'sexual') lines = [...lines, ...text.split(/\n\s*\n/).map((/** @type {string} */ p) => p.trim()).filter((/** @type {string} */ p) => p.length < 300 && /[“"„«]/.test(p) && ranges(p, names).length && !EXPLICIT.test(p))].slice(-LINES);
+    if (levels && levels[c.path] !== 'sexual') lines = [...lines, ...said].slice(-LINES);
   }
   let room = LIVED;
   const story = lived.map((e, i) => `- Chapter ${e.n}, ${e.title}: ${i < lived.length - FULL ? e.summary.split(/(?<=[.!?])\s/)[0] : e.summary}`).reverse()

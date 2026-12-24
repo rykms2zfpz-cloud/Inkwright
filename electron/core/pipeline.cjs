@@ -136,7 +136,8 @@ function nextInfo(novel, kind) {
   const notes = [];
   const cardNo = !guide && card ? Number(String(card.title).match(/^\s*(?:chapter|ch\.?|kapitel)\s*(\d+)\b/i)?.[1] || 0) : 0;
   if (cardNo && cardNo !== number) notes.push(`The next card left in your chapter plan is “${card.title}”, but the book has ${chapters.length} chapter${chapters.length === 1 ? '' : 's'}, so this is chapter ${number}. Cards are used up in order as chapters are written; check your plan in Roadmap, or work out a story outline.`);
-  const logged = log.filter((/** @type {Data} */ e) => Number(e.number) > chapters.length).length;
+  const files = new Set(novel.chapterPaths());
+  const logged = log.filter((/** @type {Data} */ e) => (e.path ? !files.has(e.path) : Number(e.number) > chapters.length)).length;
   if (logged) notes.push(`The chapter log lists ${log.length} chapter${log.length === 1 ? '' : 's'}, but the book has ${chapters.length} chapter file${chapters.length === 1 ? '' : 's'}: ${logged} entr${logged === 1 ? 'y is' : 'ies are'} for chapters that are no longer in the book (deleted or moved?). The writers still read them as what happened, and the roadmap still shows what came from them.`);
   const plan = card && setup ? (setup.lists?.chapters || []).find((/** @type {Data} */ e) => e.name.toLowerCase() === card.title.toLowerCase()) : null;
   const spans = (setup?.lists?.arcs || []).map((/** @type {Data} */ a) => a.fields?.span || '');

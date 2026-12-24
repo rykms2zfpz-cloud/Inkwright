@@ -144,7 +144,7 @@ export default function Roadmap({ ctx }) {
             {happening ? <StoryOrder st={st} filter={filter} selected={sel?.type === 'node' ? sel.id : undefined} onSelect={id => setSel({ type: 'node', id })} /> : (
           <div className="timeline">
             {[{ path: null, label: 'Not tied to a chapter' }, ...st.chapters.map((c, i) => ({ path: c, label: `${i + 1}. ${chName(c)}` }))].map(col => {
-              const ns = map.nodes.filter(n => (n.chapter || null) === col.path && (n.kind === 'event' || n.kind === 'thread') && (!filter || n.title.toLowerCase().includes(filter.toLowerCase())));
+              const ns = map.nodes.filter(n => ((novel.chapters.some(c => c.path === n.chapter) && n.chapter) || null) === col.path && (n.kind === 'event' || n.kind === 'thread') && (!filter || n.title.toLowerCase().includes(filter.toLowerCase())));
               if (!ns.length && col.path === null) return null;
               return (
                 <div key={col.path || 'none'} className="tl-chapter">
