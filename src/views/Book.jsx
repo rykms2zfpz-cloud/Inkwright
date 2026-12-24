@@ -14,7 +14,7 @@ export default function Book({ ctx }) {
   useEffect(() => { call('book.settings').then(setB); call('book.trims').then(setTrims); call('novelVoice.used').then(setVoiceUsed).catch(() => {}); }, []);
   if (!b) return <div className="page">Loading…</div>;
   const set = patch => { setB({ ...b, ...patch }); call('book.settings', patch); };
-  const run = async (what, fn) => { setBusy(what); try { const r = await fn(); if (r) notify(`Saved ${r.file}${r.chapters ? ` (${r.chapters} chapters, ${fmt(r.words)} words)` : ''}.`); } catch (e) { notify(e.message, 'error'); } setBusy(''); };
+  const run = async (what, fn) => { setBusy(what); try { const r = await fn(); if (r) notify(`Saved ${r.file}${r.chapters ? ` (${r.chapters} chapters, ${fmt(r.words)} words)` : ''}.${r.pictures ? ` ${r.pictures} picture${r.pictures === 1 ? '' : 's'} in the text ${r.pictures === 1 ? 'was' : 'were'} left out: put pictures into the book with “Pictures in the chapters”.` : ''}`); } catch (e) { notify(e.message, 'error'); } setBusy(''); };
   const all = !Array.isArray(b.chapters) || !b.chapters.length;
   const selected = p => all || b.chapters.includes(p);
   const toggle = p => { const cur = all ? novel.chapters.map(c => c.path) : b.chapters; set({ chapters: cur.includes(p) ? cur.filter(x => x !== p) : [...cur, p] }); };

@@ -90,7 +90,8 @@ class Novel {
     const have = this.counted.get(rel);
     if (have && file && have.file === file) return have.facts;
     const text = this.read(rel);
-    const facts = { title: text.match(/^#[^\S\n]+(\S.*)$/m)?.[1] || '', words: words(text.replace(/^#.*$/m, '')), allWords: words(text) };
+    const md = require('./md.cjs'), seen = md.visible(text);   // comments for the author are no words of the book
+    const facts = { title: md.titleOf(text, ''), words: words(seen.replace(/^#.*$/m, '')), allWords: words(seen) };
     this.counted.set(rel, { file, facts });
     return facts;
   }

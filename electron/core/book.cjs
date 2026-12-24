@@ -66,9 +66,12 @@ function selected(novel, b = bookSettings(novel)) {
 function chapterList(novel, b, of = selected(novel, b)) {
   return of.map((c, i) => {
     const src = novel.read(c.path);
-    return { path: c.path, title: md.titleOf(src, c.name), html: md.toHTML(src, { dropFirstHeading: true, sceneBreak: `<p class="scene-break">${md.escHTML(b.sceneBreak)}</p>` }), words: words(md.toText(src)), n: i + 1 };
+    return { path: c.path, title: md.titleOf(src, c.name), html: md.toHTML(src, { dropFirstHeading: true, sceneBreak: `<p class="scene-break">${md.escHTML(b.sceneBreak)}</p>` }), words: words(md.toText(src)), pictures: md.pictures(src), n: i + 1 };
   });
 }
+
+/** Pictures written into the text itself aren't printed; the author is told how many. @param {{ pictures: number }[]} chapters */
+const leftOut = chapters => chapters.reduce((a, c) => a + c.pictures, 0);
 
 const EBOOK_CSS = `body{font-family:serif;line-height:1.5;margin:0 5%}h1{text-align:center;margin:2em 0 1.5em;font-weight:normal}p{text-indent:1.4em;margin:0}h1+p,.scene-break+p,pre+p,table+p{text-indent:0}
 .scene-break{text-align:center;text-indent:0;margin:1em 0}aside.stat-block{border:1px solid #999;padding:.3em .6em;margin:1em 0;font-family:monospace;font-size:.85em}aside.stat-block table{border-collapse:collapse;width:100%}aside.stat-block caption{font-weight:bold}aside.stat-block th,aside.stat-block td{text-align:left;padding:0 .4em;font-weight:normal}aside.stat-block .divider td{border-top:1px solid #999}pre.system{font-family:monospace;font-size:.85em;white-space:pre-wrap;border:1px solid #999;padding:.5em;margin:1em 0}
@@ -139,7 +142,7 @@ ${spine}
 </package>`);
   const buf = await zip.generateAsync({ type: 'nodebuffer', mimeType: 'application/epub+zip', compression: 'DEFLATE' });
   fs.writeFileSync(outFile, buf);
-  return { file: outFile, chapters: chapters.length, words: chapters.reduce((a, c) => a + c.words, 0) };
+  return { file: outFile, chapters: chapters.length, words: chapters.reduce((a, c) => a + c.words, 0), pictures: leftOut(chapters) };
 }
 
 const MARGIN = { top: 0.75, outer: 0.6, bottom: 0.8, inner: 0.75 };   // inches; the inner one is at the spine
@@ -183,7 +186,7 @@ function printHTML(novel, { photo = asItIs } = {}) {
   for (const c of chapters) parts.push(printChapter(c, art));
   if (b.afterword) parts.push(`<section class="chapter"><h1>Afterword</h1>${md.toHTML(b.afterword)}</section>`);
   return { html: doc(b, b.title, printCSS(b), parts.join('\n')),
-    width: w, height: h, chapters: chapters.length, words: chapters.reduce((a, c) => a + c.words, 0) };
+    width: w, height: h, chapters: chapters.length, words: chapters.reduce((a, c) => a + c.words, 0), pictures: leftOut(chapters) };
 }
 
 /**

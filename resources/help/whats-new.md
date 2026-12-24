@@ -13,6 +13,14 @@
   - A chapter deleted right after typing no longer comes back. Changes to the plan stay when the AI is still thinking.
   - Renaming keeps the number of files like “Chapter 1” or “01 Dawn”, and no longer eats the first paragraph under an empty heading.
   - Stat blocks and boxes with heavy lines keep their numbers when a chapter is revised.
+- **Readers get exactly what you wrote,** in the e-book, the PDF and every copy:
+  - Comments (`<!-- … -->`) are for you only. They no longer appear in any copy or export, and their words don't count.
+  - Square brackets, stars and signs like < look as you typed them, also in chapter titles.
+  - Quotation marks after a dash and at the start of italics curl the right way, in the book and while you type.
+  - Tables and links in the text are no longer printed as code, and boxes with heavy lines stay in one piece. You are told when a picture in the text is left out.
+  - Bold and italics that overlap no longer break the e-book, plain text has no formatting signs left, and a missing cover file is reported.
+  - Author's notes are pasted as proper paragraphs with a line, also on AO3.
+- **Fixed:** style checks and revision passes skipped the scenes between two `---` lines, and a chapter posted around midnight counted for the wrong day.
 - **Safer with explicit chapters:** a novel can't be closed or changed while a task still works on it, because its list of explicit chapters protects only the open novel.
   “Write next chapter” no longer sees notes from an explicit chapter further back. The end of an explicit chapter no longer goes to a writer on another computer.
 - **Map for readers:** names in link targets and in the top lines of a file no longer count. A place in doubt starts without a tick, for example when two places have the same name.

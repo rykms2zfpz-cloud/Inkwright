@@ -204,7 +204,7 @@ Four readers, each with scripts that show the bug. Ticked = repaired with a test
 - [x] P1 Closing or switching the novel while a job runs takes away the protection of explicit chapters (and the tour could write its sample text into a chapter)
 - [x] P2 "Write next chapter" sends Claude the summary, threads and plants of an explicit chapter that is not the last one
 - [x] P3 The end of an explicit chapter goes to an Ollama or KoboldCpp on another computer when the next scene is not explicit
-- [ ] P4 Comments (`<!-- -->`) in a chapter are printed in every export
+- [x] P4 Comments (`<!-- -->`) in a chapter are printed in every export
 - [x] P5 Map for readers: places from front matter, link targets, parts of other names, and a second place with the same name count as known
 - [ ] P6 A chapter moved back out of "Deleted", or renamed outside, loses its explicit mark. **Not done:** the repair would change the age check at export, and that is a safety gate (not tonight). A question in the report
 
@@ -220,14 +220,14 @@ Four readers, each with scripts that show the bug. Ticked = repaired with a test
 - [x] L9 Closing the window ends an overnight run instead of pausing it
 
 **Wrong result**
-- [ ] W1 Brackets and `<` typed in Write show as `\[` and `&lt;` in the book, and stat checks miss them
-- [ ] W2 EPUB: bold that ends in bold-italic is not valid
-- [ ] W3 Straight quotes turn the wrong way after a dash and at the start of italics
-- [ ] W4 Style check and revision passes skip everything between two `---`
-- [ ] W5 Heavy boxes, tables, links and images in exports; Markdown marks in plain text
-- [ ] W6 The EPUB is made without its cover when the file is gone
-- [ ] W7 Author's notes in the copied HTML are not made safe; AO3 gets plain lines
-- [ ] W8 The release plan counts "posted today" in world time, not in the author's
+- [x] W1 Brackets and `<` typed in Write show as `\[` and `&lt;` in the book, and stat checks miss them
+- [x] W2 EPUB: bold that ends in bold-italic is not valid
+- [x] W3 Straight quotes turn the wrong way after a dash and at the start of italics
+- [x] W4 Style check and revision passes skip everything between two `---`
+- [x] W5 Heavy boxes, tables, links and images in exports; Markdown marks in plain text
+- [x] W6 The EPUB is made without its cover when the file is gone
+- [x] W7 Author's notes in the copied HTML are not made safe; AO3 gets plain lines
+- [x] W8 The release plan counts "posted today" in world time, not in the author's
 - [ ] W9 "Forget the deleted chapters" misses chapters deleted with Inkwright's own button
 - [x] W10 Renaming drops the number of files not named "NN - Title"; a change of capitals only is refused
 - [ ] W11 Putting a draft into a chapter twice after a failed step makes two chapters; while another job runs it shows an error although it worked

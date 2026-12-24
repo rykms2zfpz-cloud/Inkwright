@@ -2,8 +2,8 @@
 // block quotes, lists, and System windows (box-drawing lines) kept as monospaced blocks. Enough for chapters;
 // no dependency, so the same output goes to the clipboard, EPUB and PDF.
 // Characters XML forbids would make the whole e-book unreadable. \v is Word's line break, so it leaves a space.
-const clean = s => String(s).replace(/[\v\f]/g, ' ').replace(/[^\P{Cc}\t\n\r]|[\ufffe\uffff\p{Cs}]/gu, '');
-const escHTML = s => clean(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const clean = (/** @type {unknown} */ s) => String(s).replace(/[\v\f]/g, ' ').replace(/[^\P{Cc}\t\n\r]|[\ufffe\uffff\p{Cs}]/gu, '');
+const escHTML = (/** @type {unknown} */ s) => clean(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // ---------- the text of a line ----------
 // The editor saves "[Level 5]" as "\[Level 5\]" and "<" as "&lt;"; both are undone here, once, and escHTML escapes the result again.
@@ -71,7 +71,7 @@ function parse(s) {
     if (t.code) pairs.push({ tag: 'code', from: i, to: i });
     if (!t.tag) return;
     const same = (waiting[t.v] ||= []);
-    if (t.close && same.length) { const from = same.pop() ?? i; all[from].used = t.used = true; pairs.push({ tag: t.tag, from, to: i }); }
+    if (t.close && same.length) { const from = same.pop() ?? i; const first = all[from]; if (first) first.used = t.used = true; pairs.push({ tag: t.tag, from, to: i }); }
     else if (t.open) same.push(i);
   });
   const shown = all.flatMap((t, i) => (t.used ? [] : [{ ...t, i }]));
@@ -107,7 +107,7 @@ function typeset(list) {
 }
 
 /** One line or paragraph as HTML. Marks that cross are closed and opened again, so tags are always properly nested; each line of the text closes its own. */
-function inline(s, smart = true) {
+function inline(/** @type {unknown} */ s, smart = true) {
   const { shown, spans } = parse(String(s)), text = smart ? typeset(shown) : shown.map(t => t.v);
   /** @type {typeof spans} */
   const stack = [];
@@ -143,18 +143,18 @@ function visible(md) {
   });
 }
 
-const isBreak = l => /^\s*(\*\s*\*\s*\*|-{3,}|_{3,}|#{1}\s*#\s*#|~{3,}|◇+|⁂)\s*$/.test(l);
-const isBox = l => /^\s*[┌│└├╔║╚╠╭╰┃┏┗┣━─]/.test(l);   // the same signs as in the editor, and a line drawn alone
+const isBreak = (/** @type {string} */ l) => /^\s*(\*\s*\*\s*\*|-{3,}|_{3,}|#{1}\s*#\s*#|~{3,}|◇+|⁂)\s*$/.test(l);
+const isBox = (/** @type {string} */ l) => /^\s*[┌│└├╔║╚╠╭╰┃┏┗┣━─]/.test(l);   // the same signs as in the editor, and a line drawn alone
 
 // ---------- tables ----------
 const cells = (/** @type {string} */ l) => l.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
 /** The table that starts in this line: its rows, the head first, and how many lines it takes. @param {string[]} lines @param {number} i */
 function tableAt(lines, i) {
-  const rule = lines[i + 1] ?? '';
-  if (!lines[i].includes('|') || !rule.includes('|') || !/^[\s|:-]+$/.test(rule) || !cells(rule).every(c => /^:?-+:?$/.test(c)) || cells(rule).length !== cells(lines[i]).length) return null;
+  const head = lines[i] ?? '', rule = lines[i + 1] ?? '';
+  if (!head.includes('|') || !rule.includes('|') || !/^[\s|:-]+$/.test(rule) || !cells(rule).every(c => /^:?-+:?$/.test(c)) || cells(rule).length !== cells(head).length) return null;
   let end = i + 2;
-  while (end < lines.length && lines[end].includes('|')) end++;
-  return { rows: [lines[i], ...lines.slice(i + 2, end)].map(cells), size: end - i };
+  while (lines[end]?.includes('|')) end++;
+  return { rows: [head, ...lines.slice(i + 2, end)].map(cells), size: end - i };
 }
 /** In the forms stat blocks have (ADR 042). @param {string[][]} rows @param {string} mode @param {boolean} smart */
 function table(rows, mode, smart) {
@@ -173,13 +173,16 @@ function table(rows, mode, smart) {
 }
 
 /** opts: {smart, sceneBreak: html for a scene break, boxClass, dropFirstHeading, statBlocks: 'aside' | 'table' | 'plain' | 'pre' | 'narrated' (ADR 042)} */
-function toHTML(md, opts = {}) { return blocks(visible(md), opts); }
+function toHTML(/** @type {unknown} */ md, /** @type {any} */ opts = {}) { return blocks(visible(md), opts); }
 /** @param {string} md @param {any} opts @returns {string} */
 function blocks(md, opts) {
   const { smart = true, sceneBreak = '<p class="scene-break">* * *</p>', boxClass = 'system', dropFirstHeading = false, statBlocks = 'aside' } = opts;
   const lines = md.split('\n');
   const out = [];
-  let para = [], list = null, quote = [], box = [], dropped = false;
+  /** @type {string[]} */
+  let para = [], quote = /** @type {string[]} */ ([]), box = /** @type {string[]} */ ([]), dropped = false;
+  /** @type {{ tag: string, items: string[] } | null} */
+  let list = null;
   // Lines without a blank line between them are read together: italics may start in one and end in another.
   const flushPara = () => { if (para.length) { out.push(...inline(para.join(''), smart).split('\n').map(h => h.trim()).filter(Boolean).map(h => `<p>${h}</p>`)); para = []; } };
   const flushList = () => { if (list) { out.push(`<${list.tag}>${list.items.map(i => `<li>${inline(i, smart)}</li>`).join('')}</${list.tag}>`); list = null; } };
@@ -189,7 +192,7 @@ function blocks(md, opts) {
   let fenced = false;   // inside ``` … ```: a System window, kept exactly as written
   let stat = '';        // the fence's info when it is a LitRPG stat block (```stat-status, ADR 042)
   for (let i = 0; i < lines.length; i++) {
-    const l = lines[i].replace(/\s+$/, '');
+    const l = (lines[i] ?? '').replace(/\s+$/, '');
     if (/^\s*```/.test(l)) {
       if (fenced) { fenced = false; if (stat) { out.push(require('./statblock.cjs').render(box.join('\n'), stat, statBlocks)); box = []; stat = ''; } else flushBox(); }
       else { flushAll(); fenced = true; const info = l.replace(/^\s*```/, '').trim(); stat = require('./statblock.cjs').kindOf(info) ? info : ''; }
@@ -201,19 +204,19 @@ function blocks(md, opts) {
     if (!l.trim()) { flushPara(); flushList(); continue; }
     const t = tableAt(lines, i);
     if (t) { flushAll(); out.push(table(t.rows, statBlocks, smart)); i += t.size - 1; continue; }
-    const h = l.match(/^(#{1,6})\s+(.*)$/);
-    if (h && !isBreak(l)) {
+    const [, sign = '', heading = ''] = l.match(/^(#{1,6})\s+(.*)$/) || [];
+    if (sign && !isBreak(l)) {
       flushAll();
-      if (dropFirstHeading && !dropped && h[1].length === 1) { dropped = true; continue; }
-      out.push(`<h${h[1].length}>${inline(h[2], smart)}</h${h[1].length}>`);
+      if (dropFirstHeading && !dropped && sign.length === 1) { dropped = true; continue; }
+      out.push(`<h${sign.length}>${inline(heading, smart)}</h${sign.length}>`);
       continue;
     }
     if (isBreak(l)) { flushAll(); out.push(sceneBreak); continue; }
     const li = l.match(/^\s*([-*+]|\d+[.)])\s+(.*)$/);
     if (li && !para.length) {
-      const tag = /\d/.test(li[1]) ? 'ol' : 'ul';
+      const tag = /\d/.test(li[1] ?? '') ? 'ol' : 'ul';
       if (!list || list.tag !== tag) { flushList(); list = { tag, items: [] }; }
-      list.items.push(li[2]);
+      list.items.push(li[2] ?? '');
       continue;
     }
     if (list) { flushList(); }
@@ -239,7 +242,7 @@ function words(md) {
   };
   const lines = md.split('\n');
   for (let i = 0; i < lines.length; i++) {
-    const l = lines[i];
+    const l = lines[i] ?? '';
     if (/^\s*```/.test(l)) { flush(); fenced = !fenced; continue; }
     if (fenced || isBox(l) || isBreak(l)) { flush(); out.push(l); continue; }
     if (/^\s*>/.test(l)) { if (para) flush(); quote += `\n${l.replace(/^\s*>\s?/, '')}`; continue; }
@@ -248,7 +251,7 @@ function words(md) {
     const t = tableAt(lines, i);
     if (t) { flush(); out.push(...t.rows.map(r => r.map(plain).join(' | '))); i += t.size - 1; continue; }
     const h = l.match(/^#{1,6}\s+(.*)$/);
-    if (h) { flush(); out.push(plain(h[1])); } else para += `\n${l}`;
+    if (h) { flush(); out.push(plain(h[1] ?? '')); } else para += `\n${l}`;
   }
   flush();
   return out.join('\n').trim();
@@ -258,6 +261,6 @@ function words(md) {
 const pictures = md => (visible(md).replace(new RegExp(FENCED.source, 'gm'), '').match(new RegExp(PICTURE.source, 'g')) || []).length;
 
 /** "# Title" of a chapter, else the file name. */
-function titleOf(md, fallback) { return plain((visible(md).match(/^#[ \t]+(.+)$/m) || [])[1] || '').trim() || fallback; }
+function titleOf(/** @type {unknown} */ md, /** @type {string} */ fallback) { return plain((visible(md).match(/^#[ \t]+(.+)$/m) || [])[1] || '').trim() || fallback; }
 
 module.exports = { toHTML, toText, visible, pictures, inline, escHTML, titleOf };

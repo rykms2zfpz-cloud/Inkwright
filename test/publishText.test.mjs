@@ -205,3 +205,15 @@ test('any mix of marks gives well-formed text for the e-book, and no tag the aut
     md.toText(parts.join(''));
   }), { numRuns: 1500 });
 });
+
+test('the title and the number of words of a chapter are those readers get', () => {
+  const n = createNovel(fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-facts-')), 'Facts');
+  n.write('Chapters/1.md', '# \\[Quest\\] A *start*\n\nOne two three. <!-- not these four words -->\n');
+  assert.deepEqual(n.facts('Chapters/1.md'), { title: '[Quest] A start', words: 3, allWords: 6 });
+});
+
+test('the e-book and the PDF say how many pictures in the text they left out', async () => {
+  const n = novel('# A\n\nOne. ![map](a.png)\n\nTwo.', '# B\n\n![[b.jpg]]\n\nThree.');
+  assert.equal(book.printHTML(n, {}).pictures, 2);
+  assert.equal((await book.epub(n, path.join(n.root, 'a.epub'))).pictures, 2);
+});
