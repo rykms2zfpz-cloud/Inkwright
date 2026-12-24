@@ -147,3 +147,46 @@ test('GGUF files next to koboldcpp.exe and in its models folder are offered too'
   assert.equal(got[0].file, path.join(dir, 'models', 'Rocinante-X-12B-v1-Q5_K_M.gguf'));
   assert.deepEqual(kr.ggufNear(path.join(tmp(), 'nothing', 'koboldcpp.exe')), []);
 });
+
+/** A runner whose program is up, but does not answer the next `silent` version checks; `slowEnd`: checks until it has really ended. */
+async function silentProgram(silent, { slowEnd = 0 } = {}) {
+  const dir = tmp(), exe = path.join(dir, 'koboldcpp.exe'), model = path.join(dir, 'a.gguf');
+  fs.writeFileSync(exe, ''); fs.writeFileSync(model, '');
+  const host = 'http://127.0.0.1:5001', w = { alive: new Set(), most: 0, spawned: 0, killed: [], quiet: 0, sleeps: 0, ending: null };
+  const r = kr.runner({
+    version: async () => (w.quiet > 0 ? (w.quiet--, null) : w.alive.size ? '1.126.2' : null),
+    spawn: () => { const p = Object.assign(new EventEmitter(), { pid: 100 + w.spawned++, stdout: null, stderr: null }); w.alive.add(p); w.most = Math.max(w.most, w.alive.size); return p; },
+    kill: pid => { w.killed.push(pid); w.quiet = 0; w.ending = { p: [...w.alive].find(p => p.pid === pid), left: slowEnd }; if (!slowEnd) { w.alive.delete(w.ending.p); w.ending.p.emit('exit', 1); w.ending = null; } else w.quiet = 1000; },
+    sleep: async () => { w.sleeps++; if (w.ending && --w.ending.left <= 0) { w.alive.delete(w.ending.p); w.ending.p.emit('exit', 1); w.ending = null; w.quiet = 0; } },
+  });
+  const o = { exe, model, host };
+  await r.ensure(o);
+  w.quiet = silent;
+  return { r, w, o };
+}
+
+test('a program that is only busy and misses a version check is kept, not started a second time', async () => {
+  const { r, w, o } = await silentProgram(2);
+  assert.deepEqual(await r.ensure(o), { started: false, ms: 0, external: false });
+  assert.deepEqual([w.spawned, w.killed.length], [1, 0]);
+});
+
+test('a program that never answers again is stopped, and gone, before a new one starts', async () => {
+  const { r, w, o } = await silentProgram(1000, { slowEnd: 5 });
+  assert.equal((await r.ensure(o)).started, true);
+  assert.deepEqual(w.killed, [100]);
+  assert.deepEqual([w.spawned, w.most], [2, 1], 'never two at once');
+});
+
+test('Stop while a silent program is asked again: nothing is stopped or started', async () => {
+  const { r, w, o } = await silentProgram(1000), c = new AbortController(); c.abort();
+  await assert.rejects(r.ensure({ ...o, signal: c.signal }), e => e.cancelled === true);
+  assert.deepEqual([w.spawned, w.killed.length], [1, 0]);
+});
+
+test('another address in Settings: the program at the old one is stopped first', async () => {
+  const { r, w, o } = await silentProgram(0);
+  w.quiet = 1;   // nothing answers at the new address yet
+  assert.equal((await r.ensure({ ...o, host: 'http://127.0.0.1:5009' })).started, true);
+  assert.deepEqual([w.killed, w.most], [[100], 1]);
+});

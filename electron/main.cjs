@@ -63,6 +63,7 @@ function jobChanged(snap) {
     win.setProgressBar(t.progress, { mode: /** @type {any} */ (t.mode) });
   }
   const lane = snap.lane === 'background' ? 'background' : 'main';
+  if (lane === 'main' && snap.status !== 'running') summaries.ended();
   const n = jobDock.notificationFor(lastJob[lane], snap);
   lastJob[lane] = snap;
   if (n && Notification.isSupported() && !(win && !win.isDestroyed() && win.isFocused())) {
@@ -72,6 +73,7 @@ function jobChanged(snap) {
   }
 }
 const jobs = new Jobs(jobChanged);
+const summaries = require('./core/laterSummaries.cjs').laterSummaries({ jobs, open: () => (quitting ? null : novel), start: (n, rel) => summarizeJob(n, rel) });
 // E2E tests (test/e2e) start fake jobs through this; it only exists when the test runner sets INKWRIGHT_E2E.
 if (process.env.INKWRIGHT_E2E) Object.assign(globalThis, { inkwrightTest: { jobs } });
 
@@ -915,7 +917,7 @@ function refsNotesJob(count) {
         onProgress: (d, t) => { job.progress = d / t; job.stage = `Studying scenes: ${d} of ${t}…`; job.changed(); },
         // straight to Ollama on this PC, without thinking: a thinking model would spend the budget before the answer
         helper: async q => {
-          await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, {});
+          await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { signal: job.signal });
           return llm.parseJSON(await ollama.chat(s.ollamaHost, { model, think: false, signal: job.signal, format: q.schema, messages: [{ role: 'system', content: q.system }, { role: 'user', content: q.prompt }], options: { num_ctx: 8192, temperature: 0.3, num_predict: 600 } }));
         } });
       job.result = r;
@@ -986,7 +988,7 @@ function summarizeJob(n, rel) {
     job.setStage('Writing a private summary of the chapter with the local helper');
     const sum = require('./core/summary.cjs');
     const model = s.helperModel || s.ollamaModel;
-    await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m) });
+    await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m), signal: job.signal });
     job.result = await sum.summarizeChapter(n, rel, { summarize: sum.localSummarizer({ host: s.ollamaHost, model, signal: job.signal }) });
     job.setStage(job.result.source === 'local' ? 'Chapter summary saved (written on this PC).' : 'The summary quoted the explicit chapter, so it was withheld.');
     // Story memory (ADR 039): a chapter that closes an arc, or changes one, updates the arc and book summaries too.
@@ -1006,7 +1008,7 @@ function memoryJob(n) {
     const model = s.helperModel || s.ollamaModel;
     const mem = require('./core/memory.cjs');
     job.setStage('Checking which story summaries are out of date');
-    await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m) });
+    await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m), signal: job.signal });
     job.result = await mem.refresh(n, { summarize: mem.localSummarizer({ host: s.ollamaHost, model, signal: job.signal }), signal: job.signal, onStage: m => job.setStage(m) });
     job.setStage(job.result.written ? `Story memory updated: ${job.result.written} summar${job.result.written === 1 ? 'y' : 'ies'} written on this PC.` : 'Story memory is already up to date.');
   });
@@ -1135,7 +1137,7 @@ const api = {
     const host = settings.get().ollamaHost;
     const r = await bo.run(app.getPath('userData'), o, {
       resources: RESOURCES, signal: job.signal, onStage: m => job.setStage(m),
-      ensure: m => require('./ai/residency.cjs').ensureOnly(host, m, { onStage: x => job.setStage(x) }),
+      ensure: m => require('./ai/residency.cjs').ensureOnly(host, m, { onStage: x => job.setStage(x), signal: job.signal }),
       generate: async g => (await ollama.generate(host, { model: g.model, prompt: g.prompt, options: g.options, signal: g.signal, onToken: t => job.token(t) })).text,
     });
     job.result = bo.blind(r);
@@ -1504,7 +1506,8 @@ const api = {
     const n = need();
     const r = require('./core/staging.cjs').land(n, id);
     // The local, non-explicit summary replaces the scene-card summary in the chapter log (M7); a failure only leaves the old one.
-    r.summaryJob = summarizeJob(n, r.file).id;
+    // While another task runs, the chapter waits for it (null): it has landed either way.
+    r.summaryJob = summaries.add(n, r.file);
     return r;
   },
   'images.status': async () => {
@@ -2023,7 +2026,7 @@ const api = {
     job.result = { id, chapter };
     const play = t.localChat({ host: s.ollamaHost, model, numCtx: Number(s.numCtx) || 16384, signal: job.signal });
     await t.send(n, { id, chapter, message: String(o.message || '') }, { by: model, lib: templateLibrary(), chat: async messages => {
-      if (model) await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m) });
+      if (model) await require('./ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m), signal: job.signal });
       job.setStage('Thinking about an answer…');
       return play(messages);
     } });
@@ -2513,7 +2516,7 @@ const api = {
   'book.settings': patch => (patch ? book.saveBookSettings(need(), patch) : book.bookSettings(need())),
   'book.trims': () => book.TRIMS,
   'statblock.template': kind => require('./core/statblock.cjs').template(kind),
-  'book.pickCover': async () => { const r = await dialog.showOpenDialog(win, { title: 'Cover image', filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png'] }], properties: ['openFile'] }); if (r.canceled) return book.bookSettings(need()); return book.saveBookSettings(need(), { cover: r.filePaths[0] }); },
+  'book.pickCover': async () => { const r = await dialog.showOpenDialog(win, { title: 'Cover image', filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png'] }], properties: ['openFile'] }); if (r.canceled) return book.bookSettings(need()); picked.add(windowGuard.key(r.filePaths[0])); return book.saveBookSettings(need(), { cover: r.filePaths[0] }); },
   'book.epub': async () => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const out = await saveDialog('Save e-book', path.join(n.root, `${book.bookSettings(n).title}.epub`), [{ name: 'EPUB', extensions: ['epub'] }]); if (!out) return null; const r = await book.epub(n, out, { photo, ...(book.bookSettings(n).cover === 'studio' ? { cover: (await renderEbookCover(n, true)).jpeg } : {}) }); shell.showItemInFolder(out); return r; },
   'book.pdf': async () => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const b = book.bookSettings(n); const out = await saveDialog('Save print PDF', path.join(n.root, `${b.title} (${b.trim}).pdf`), [{ name: 'PDF', extensions: ['pdf'] }]); if (!out) return null; const p = book.printHTML(n, { photo: abs => photo(abs, 2400) }); await printPDF(p.html, p.width, p.height, out); shell.openPath(out); return { file: out, chapters: p.chapters, words: p.words, pictures: p.pictures }; },
   'book.previewHTML': () => book.printHTML(need(), { photo: abs => photo(abs, 800) }).html,
@@ -2531,7 +2534,7 @@ const HOME = DEV ? 'http://localhost:5199' : appPage.HOME;
 const picked = new Set();
 function callContext() {
   const s = settings.get();
-  return { picked, settings: s, novelsFolder: s.novelsFolder || '', known: [...(s.recent || []), s.overnightNovel, novel?.root || '', sample.home(app.getPath('userData'))].filter(Boolean) };
+  return { picked, settings: s, novelsFolder: s.novelsFolder || '', get cover() { return novel ? book.bookSettings(novel).cover : ''; }, known: [...(s.recent || []), s.overnightNovel, novel?.root || '', sample.home(app.getPath('userData'))].filter(Boolean) };
 }
 
 ipcMain.handle('call', async (e, name, args) => {

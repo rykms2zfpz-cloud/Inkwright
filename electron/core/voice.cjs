@@ -43,7 +43,8 @@ async function readSample(file) {
   }
   if (ext === '.html' || ext === '.htm' || ext === '.xhtml') return htmlToText(fs.readFileSync(file, 'utf8'));
   if (ext === '.pdf') throw new Error('PDFs can’t be read directly. Open the PDF, select all text, and paste it as a sample instead.');
-  return fs.readFileSync(file, 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '').replace(/^#+ .*$/gm, '');
+  // like Novel.read: with a byte order mark or Windows line endings the front matter would not be found
+  return fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '').replace(/^#+ .*$/gm, '');
 }
 
 /** Measurable fingerprint of a text. @param {unknown} text */

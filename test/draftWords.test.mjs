@@ -96,3 +96,25 @@ test('Ollama and KoboldCpp: fragments become whole words, the same word counts o
     await assert.rejects(ollama.nextWords(host, { model: 'm', prompt: 'x ', options: {} }), /Update Ollama/);
   } finally { server.closeAllConnections(); server.close(); }
 });
+
+test('another word late in a long part: the text before it is never cut, only what follows', async () => {
+  const { novel, d } = staged();
+  const b = d.scenes[0].beats[0], early = [1, 2, 3].map(i => para(720, `Old${i}`)).join('\n\n');
+  b.text = `${early} and the lamp was dark. Nobody came.`;
+  const from = { start: b.text.indexOf('dark'), word: 'cold' }, head = `${early} and the lamp was cold`;
+  const long = deps({ text: ` tonight.\n\n${para(300, 'New1')}\n\n${para(1200, 'New2')}` });
+  const r = await director.redoBeat(novel, d, 's1b1', { from }, long.deps);
+  assert.ok(r.beat.text.startsWith(`${head} tonight.`), 'the head and the new word stay');
+  assert.match(r.beat.text, /New1/); assert.doesNotMatch(r.beat.text, /New2/);
+  const one = await director.redoBeat(novel, d, 's1b1', { from }, deps({ text: ` tonight. ${para(1200, 'Whole')}` }).deps);
+  assert.match(one.beat.text, /cold tonight\. Whole/, 'a single long paragraph is kept whole');
+});
+
+test('another word in a scene that fades to black: the fade decides where the part ends', async () => {
+  const { novel, d } = staged('sexual');
+  const b = d.scenes[0].beats[0], early = [1, 2, 3].map(i => para(720, `Old${i}`)).join('\n\n');
+  b.text = `${early}\n\nThe lamp was dark.`;
+  const a = deps({ text: ' tonight.\n\nThey made love until morning.' });
+  const r = await director.redoBeat(novel, d, 's1b1', { from: { start: b.text.indexOf('dark'), word: 'cold' } }, { ...a.deps, fade: true });
+  assert.ok(r.beat.text.startsWith(early) && r.beat.text.endsWith('The lamp was cold tonight.'));
+});

@@ -31,6 +31,15 @@
 - **Safer with explicit chapters:** a novel can't be closed or changed while a task still works on it, because its list of explicit chapters protects only the open novel.
   “Write next chapter” no longer sees notes from an explicit chapter further back. The end of an explicit chapter no longer goes to a writer on another computer.
 - **Map for readers:** names in link targets and in the top lines of a file no longer count. A place in doubt starts without a tick, for example when two places have the same name.
+- **Error messages stay until you close them,** and several messages can show at once.
+- **Fixed in the local writer:**
+  - If a file was locked while a draft became a chapter, pressing the button again no longer makes a second chapter.
+  - A draft can become a chapter while another task runs. Its private summary is made afterwards.
+  - Asking for another word late in a long part no longer cuts the text before it.
+  - History and the AI record name the model that really wrote each part.
+  - **Stop** also works while a local model is still loading, and a busy KoboldCpp is no longer started a second time.
+- **Fixed:** reading aloud could start after you had closed the bar, and pressing **Listen** twice showed an error.
+- **Fixed:** the top lines of writing samples with Windows line endings no longer count as your prose.
 - **Fixed:** closing the window during an overnight run pauses it. It used to end it.
 - **Safer:** Inkwright's window can no longer use the microphone, camera or your location. Inkwright never did, but nothing stopped it.
 

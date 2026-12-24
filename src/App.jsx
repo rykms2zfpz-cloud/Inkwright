@@ -36,6 +36,8 @@ import { HELP_PAGES, VIEW_HELP as HELP_FOR, whatsNewNote } from './help.js';
 import Wizard from './components/Wizard.jsx';
 import { saveLabel, windowTitle } from './titlebar.js';
 import { focusKey } from './focus.js';
+import { add as addToast, drop as dropToast } from './toasts.js';
+import Toasts from './components/Toasts.jsx';
 
 /** The views of an open novel, in the order the work happens. */
 const NAV_GROUPS = [
@@ -88,7 +90,8 @@ export default function App() {
   // downloads and installs run next to the main job (ADR 032)
   const [bgJob, setBgJob] = useState(null);
   const [dockPick, setDockPick] = useState(null);   // the job whose status-bar button was clicked
-  const [toast, setToast] = useState(null);
+  const [toasts, setToasts] = useState(/** @type {import('./toasts.js').Toast[]} */ ([])), toastId = useRef(0);
+  const notify = useCallback((msg, kind = 'info') => { const id = ++toastId.current; setToasts(list => addToast(list, { id, msg, kind })); }, []);
   const [openFile, setOpenFile] = useState(null);
   const [update, setUpdate] = useState(null);
   const [dismissed, setDismissed] = useState(() => new Set());
@@ -106,9 +109,9 @@ export default function App() {
       const newest = list[0]?.at;
       if (!newest || (settings.crashSeen && newest <= settings.crashSeen)) return;
       call('settings.set', { crashSeen: newest }).catch(() => {});
-      setToast({ msg: 'Inkwright had a problem last time. A report is kept on this PC only: Settings › Crash reports.', kind: 'info' });
+      notify('Inkwright had a problem last time. A report is kept on this PC only: Settings › Crash reports.', 'keep');   // said once, so it waits to be seen
     }).catch(() => {});
-  }, [settings]);
+  }, [settings, notify]);
   // cold-start budget (HANDOFF 8.3): the first frame with the real app, not the splash, measured by test/e2e/perf
   const readyMarked = useRef(false);
   useEffect(() => {
@@ -188,7 +191,6 @@ export default function App() {
   // a finished download may have changed the writer or helper model (main sets them)
   useEffect(() => { if (bgJob && bgJob.status === 'done' && bgJob.kind === 'download') { call('settings.get').then(setSettings).catch(() => {}); refreshAI(); } }, [bgJob?.status, bgJob?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const notify = useCallback((msg, kind = 'info') => { setToast({ msg, kind }); setTimeout(() => setToast(t => (t?.msg === msg ? null : t)), kind === 'error' ? 7000 : 3500); }, []);
   const saveSettings = async patch => { const s = await call('settings.set', patch); setSettings(s); showTheme(s.theme); if ('uiScale' in patch) call('window.zoom', s.uiScale || 1).catch(() => {}); return s; };
   const dark = document.documentElement.dataset.theme === 'dark';
 
@@ -346,7 +348,7 @@ export default function App() {
         onThing={t => { if (t.open) { setOpenFile(t.open); setView('write'); } else if (t.ask) { askPage(t.ask.page, t.ask); setView(t.ask.page); } }}
         onPlace={(h, pattern) => { askForPlace(h.path, pattern, h.nth); setOpenFile(h.path); setView('write'); }} />}
       {tour && !palette && <Tour id={tour.id} step={tour.step} setView={setView} onStep={i => setTour(t => t && { ...t, step: i })} onEnd={done => endTour(done)} />}
-      {toast && <div className={`toast ${toast.kind}`} {...asButton} onClick={() => setToast(null)}>{toast.msg}</div>}
+      <Toasts list={toasts} onClose={id => setToasts(list => dropToast(list, id))} />
     </div>
   );
 }

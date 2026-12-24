@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { appError } = require('../storage/atomic.cjs');
+const { appError, sha } = require('../storage/atomic.cjs');
 const guard = require('../ai/guard.cjs');
 
 const DIR = 'inkwright/staging';
@@ -137,6 +137,41 @@ function discard(novel, id) {
 }
 
 /**
+ * The chapter an earlier try already wrote, when that try failed after it (a locked file). Its text is looked up in
+ * History, so a chapter the author has renamed or edited since is found, and one of their own is never taken for it.
+ * @param {any} novel @param {{ path: string, hashes: string[] } | undefined} landing
+ */
+function begun(novel, landing) {
+  if (!landing) return null;
+  const paths = novel.chapters().map((/** @type {any} */ c) => c.path);
+  if (paths.includes(landing.path) && landing.hashes.includes(sha(novel.read(landing.path)))) return landing.path;
+  const ours = new Set(novel.versions().filter((/** @type {any} */ v) => landing.hashes.includes(v.hash)).map((/** @type {any} */ v) => v.path));
+  return paths.find((/** @type {string} */ p) => ours.has(p)) || null;
+}
+
+/** The chapter's text, and which model wrote which stretch of it. @param {string} title @param {{ kept: any[] }[]} scenes @param {string} fallback */
+function compose(title, scenes, fallback) {
+  let text = `# ${title}\n\n`;
+  /** @type {{ from: number, to: number, model: string }[]} */
+  const parts = [];
+  for (const [i, s] of scenes.entries()) {
+    if (i) text += '\n\n* * *\n\n';
+    const raw = s.kept.map(b => b.text).join(''), trimmed = raw.trim(), lead = raw.length - raw.trimStart().length;
+    let at = 0;
+    for (const b of s.kept) {
+      const from = Math.min(trimmed.length, Math.max(0, at - lead)); at += b.text.length;
+      const to = Math.min(trimmed.length, Math.max(0, at - lead));
+      if (to > from) parts.push({ from: text.length + from, to: text.length + to, model: b.model || fallback });
+    }
+    text += trimmed;
+  }
+  text += '\n';
+  // the heading and the breaks belong to the part next to them, so no model is named that wrote nothing here
+  parts.forEach((p, i) => { p.from = i ? parts[i - 1].to : 0; if (i === parts.length - 1) p.to = text.length; });
+  return { text, parts };
+}
+
+/**
  * Writes a new chapter from the accepted beats. Every beat must have a decision first.
  * @param {any} novel @param {string} id
  */
@@ -148,18 +183,27 @@ function land(novel, id) {
   const scenes = d.scenes.map((/** @type {any} */ s) => ({ ...s, kept: s.beats.filter((/** @type {any} */ b) => b.decision === 'accepted') })).filter((/** @type {any} */ s) => s.kept.length);
   if (!scenes.length) throw appError('DRAFT_EMPTY', 'Nothing was accepted, so there is nothing to put into a chapter. Discard the draft instead.');
 
-  const body = scenes.map((/** @type {any} */ s) => s.kept.map((/** @type {any} */ b) => b.text).join('').trim()).join('\n\n* * *\n\n');
-  const number = novel.chapters().length + 1;
-  const rel = novel.nextChapterPath(d.title);
+  const { text, parts } = compose(d.title, scenes, d.model);
+  const earlier = begun(novel, d.landing);
+  const rel = earlier || novel.nextChapterPath(d.title);
+  const number = earlier ? novel.chapters().findIndex((/** @type {any} */ c) => c.path === rel) + 1 : novel.chapters().length + 1;
   // Explicit first: the chapter is fenced off from Claude before its text exists (claudeGuard, ADR 004).
   if (scenes.some((/** @type {any} */ s) => s.mature === 'sexual')) guard.setLevel(novel, rel, 'sexual');
-  novel.write(rel, `# ${d.title}\n\n${body}\n`, 'claude', `Drafted by the local writer (ai:local:${d.model}), accepted in review`, { provenance: { model: d.model, kind: 'ai-generated' } });
+  if (!earlier || d.landing.hashes.includes(sha(novel.read(rel)))) {   // else the author has edited it since: their text stays
+    d.landing = { path: rel, hashes: [...new Set([...(earlier ? d.landing.hashes : []), sha(text)])] };
+    novel.store(file(id), d);   // kept before the chapter exists: if a later step fails, the next try goes on with this chapter
+    const models = parts.length ? [...new Set(parts.map(p => p.model))] : [d.model];
+    novel.write(rel, text, 'claude', `Drafted by the local writer (${models.map(m => `ai:local:${m}`).join(', ')}), accepted in review`, { provenance: { model: models[0], kind: 'ai-generated', parts } });
+  }
 
+  const body = novel.read(rel).replace(/^# .*\n+/, '');
   const words = (body.match(/[\p{L}\p{N}’']+/gu) || []).length;
   const log = novel.load('chapter-log.json', []) || [];
-  log.push({ number, path: rel, title: d.title, words, pov: 'main', ending: '', summary: scenes.map((/** @type {any} */ s) => s.summary).join(' '),
-    newNames: [], plantsPayoffs: [], openThreads: '', canonAdditions: [], interludeNext: false, date: new Date().toISOString(), source: 'director', summarySource: 'card' });
-  novel.store('chapter-log.json', log);
+  if (!earlier || !log.some((/** @type {any} */ e) => e.path === rel)) {
+    log.push({ number, path: rel, title: d.title, words, pov: 'main', ending: '', summary: scenes.map((/** @type {any} */ s) => s.summary).join(' '),
+      newNames: [], plantsPayoffs: [], openThreads: '', canonAdditions: [], interludeNext: false, date: new Date().toISOString(), source: 'director', summarySource: 'card' });
+    novel.store('chapter-log.json', log);
+  }
 
   // the deterministic continuity checks (ADR 013); the director's scene cards carry no ledger changes
   const cont = require('./continuity.cjs').afterChapter(novel, { number, text: body });

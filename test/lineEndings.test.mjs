@@ -57,3 +57,14 @@ test('reading changes nothing on the disk, and saving the same words is no chang
   assert.equal(n.write(rel, n.read(rel)), false);
   assert.deepEqual(fs.readFileSync(n.abs(rel)), before);
 });
+
+test('a writing sample gives the same text with Windows line endings or a byte order mark: no front matter in it', async () => {
+  const { readSample } = require('../electron/core/voice.cjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-sample-')), text = '---\ntitle: Low Tide\nauthor: N.N.\n---\n# Low Tide\n\nMara lit the lamp.\n\nNobody came.\n';
+  const read = (name, t) => { fs.writeFileSync(path.join(dir, name), t); return readSample(path.join(dir, name)); };
+  const plain = await read('a.md', text);
+  assert.equal(plain.trim(), 'Mara lit the lamp.\n\nNobody came.');
+  assert.equal(await read('b.md', text.replace(/\n/g, '\r\n')), plain);
+  assert.equal(await read('c.txt', `\uFEFF${text}`), plain);
+  assert.equal(await read('d.md', `\uFEFF${text.replace(/\n/g, '\r\n')}`), plain);
+});
