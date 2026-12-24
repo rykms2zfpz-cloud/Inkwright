@@ -33,22 +33,27 @@ function safeLog(novel) {
 }
 
 /**
- * The arcs of the book: the planned spans ("Chapters 1–25") when the plan has them, else blocks of 10 chapters. An
- * arc is closed once the log has a chapter after it. @param {any} novel @param {Entry[]} [log] @returns {Arc[]}
+ * Where the arcs begin and end: the planned spans ("Chapters 1–25") when the plan has them, else blocks of 10 chapters.
+ * @param {any} novel @param {number} last the number of the last chapter @returns {{ arc: number, name: string, from: number, to: number }[]}
  */
-function arcs(novel, log = safeLog(novel)) {
+function spans(novel, last) {
   const setup = novel.load('setup.json', null);
   const planned = (setup?.lists?.arcs || []).map((/** @type {any} */ a, /** @type {number} */ i) => {
     const m = String(a?.fields?.span || '').match(/(?:Chapters?|Ch\.?)\s*(\d+)\s*[–-]\s*~?(\d+)/i);
     return m && +(m[2] ?? 0) >= +(m[1] ?? 0) ? { arc: i + 1, name: String(a?.name || `Arc ${i + 1}`), from: +(m[1] ?? 0), to: +(m[2] ?? 0) } : null;
   }).filter(Boolean);
-  const last = log.reduce((n, e) => Math.max(n, Number(e.number) || 0), 0);
   /** @type {{ arc: number, name: string, from: number, to: number }[]} */
-  const spans = planned.length ? /** @type {any[]} */ (planned) : [];
-  if (!spans.length) for (let from = 1, k = 1; from <= last; from += BLOCK, k++) spans.push({ arc: k, name: `Chapters ${from}–${from + BLOCK - 1}`, from, to: from + BLOCK - 1 });
+  const out = planned.length ? /** @type {any[]} */ (planned) : [];
+  if (!out.length) for (let from = 1, k = 1; from <= last; from += BLOCK, k++) out.push({ arc: k, name: `Chapters ${from}–${from + BLOCK - 1}`, from, to: from + BLOCK - 1 });
+  return out;
+}
+
+/** The arcs that have chapters. An arc is closed once the log has a chapter after it. @param {any} novel @param {Entry[]} [log] @returns {Arc[]} */
+function arcs(novel, log = safeLog(novel)) {
+  const last = log.reduce((n, e) => Math.max(n, Number(e.number) || 0), 0);
   /** @type {Arc[]} */
   const out = [];
-  for (const s of spans) {
+  for (const s of spans(novel, last)) {
     const entries = log.filter(e => e.number >= s.from && e.number <= s.to);
     if (entries.length) out.push({ ...s, entries, closed: last > s.to });
   }
@@ -208,4 +213,4 @@ function localSummarizer({ host, model, chat = require('../ai/providers/ollama.c
   };
 }
 
-module.exports = { load, arcs, refresh, logText, older, view, localSummarizer, clean, WITHHELD, ARC_WORDS, BOOK_WORDS };
+module.exports = { spans, load, arcs, refresh, logText, older, view, localSummarizer, clean, WITHHELD, ARC_WORDS, BOOK_WORDS };

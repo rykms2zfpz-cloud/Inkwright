@@ -2057,6 +2057,7 @@ const api = {
     return {
       nodes: g.nodes.map(x => ({ ...x, image: x.image ? appPage.mediaUrl(x.image) : '', note: x.kind === 'chapter' ? '' : vault.notePath(x),
         pictures: pictures.filter((/** @type {any} */ p) => p.kind === 'moment' && x.kind === 'event' && p.title === x.title).slice(0, 3).map((/** @type {any} */ p) => appPage.mediaUrl(p.file)) })),
+      arcs: require('./core/memory.cjs').spans(n, n.chapters().length),
       links: g.links, people: factionLists(n), storyNotes: !!n.settings.storyNotes, exported: n.load(vault.MANIFEST, null)?.exported || null,
     };
   },
