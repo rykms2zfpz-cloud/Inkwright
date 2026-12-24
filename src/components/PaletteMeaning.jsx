@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
+ * Has the job just ended well? A short one can be over before this line has seen it run: then it is news because it is ours.
+ * @param {string} before "id status" as last seen @param {any} job @param {string | null} mine the id of the job started here
+ */
+export const isNews = (before, job, mine) => job?.status === 'done' && before !== `${job.id} done` && (before === `${job.id} running` || job.id === mine);
+
+/**
  * The line under the search by meaning (ADR 146): what was found, or what is missing first and the button for it. The
  * model and the first reading of the novel come only when the author asks for them; afterwards the search goes on by itself.
  * @param {{ r: any, jobs: any[], again: () => void, onLearn?: () => Promise<any>, onModel?: (model: string) => Promise<any> }} props
@@ -11,9 +17,9 @@ export default function PaletteMeaning({ r, jobs, again, onLearn, onModel }) {
   const job = jobs.find(j => j && (mine ? j.id === mine : r.state === 'reading' && j.kind === kind && j.status === 'running'));
   const last = useRef('');
   useEffect(() => {   // done: search again; stopped or failed: the button comes back
-    const before = last.current; last.current = job?.status || '';
-    if (before === 'running' && job?.status === 'done') again();
-  }, [job?.status]);   // eslint-disable-line react-hooks/exhaustive-deps
+    const key = job ? `${job.id} ${job.status}` : '', before = last.current; last.current = key;
+    if (isNews(before, job, mine)) again();
+  }, [job?.id, job?.status]);   // eslint-disable-line react-hooks/exhaustive-deps
   const start = async (/** @type {(() => Promise<any>) | undefined} */ run) => { setError(''); try { setMine((await run?.())?.id || null); } catch (e) { setError(/** @type {any} */ (e)?.message || 'That did not work.'); } };
   const n = (r.unread || 0).toLocaleString('en-US'), some = `${n} ${r.unread === 1 ? 'passage' : 'passages'}`;
   if (job?.status === 'running') return <p className="palette-note" role="status">{job.stage}{job.progress > 0 && !/%|\d of /.test(job.stage) ? ` ${Math.round(job.progress * 100)}%` : ''} You can close this and go on writing.</p>;

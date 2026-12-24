@@ -6,6 +6,13 @@
 - **Fixed:** italics and bold words in a passage got lost when the AI rewrote it.
 - **Ctrl+K finds names however you type them:** “cafe” finds “café”, and “Xaelith” finds “Xae’lith”.
 - **Fixed:** chapters from Notepad and some other programs (with Windows line endings) were left out of the search by meaning and could be cut wrongly elsewhere.
+- **Your text is safer:**
+  - What you wrote in another program while Inkwright was closed is always kept in History.
+  - History starts a new step when many words go, and before the AI rewrites a passage. Before, ten minutes were one step, and what you deleted in them was gone.
+  - **Revise open chapter** no longer overwrites what you type meanwhile. Your text stays, and the revision joins it where it can.
+  - A chapter deleted right after typing no longer comes back. Changes to the plan stay when the AI is still thinking.
+  - Renaming keeps the number of files like “Chapter 1” or “01 Dawn”, and no longer eats the first paragraph under an empty heading.
+  - Stat blocks and boxes with heavy lines keep their numbers when a chapter is revised.
 - **Safer with explicit chapters:** a novel can't be closed or changed while a task still works on it, because its list of explicit chapters protects only the open novel.
   “Write next chapter” no longer sees notes from an explicit chapter further back. The end of an explicit chapter no longer goes to a writer on another computer.
 - **Map for readers:** names in link targets and in the top lines of a file no longer count. A place in doubt starts without a tick, for example when two places have the same name.

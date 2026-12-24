@@ -46,3 +46,13 @@ test('first in the list only when the name was meant', () => {
   expect(things('greyw ch 2', { names, chapters }).first).toBe(true);
   for (const q of ['', 'k', 'xyz', 'ael']) expect(ids(q), q).toEqual([]);
 });
+
+test('search by meaning: a reading that is over before the line saw it run still brings the results', async () => {
+  const { isNews } = await import('../src/components/PaletteMeaning.jsx');
+  const done = { id: 'a', status: 'done' };
+  expect(isNews('', done, 'a')).toBe(true);             // over at once
+  expect(isNews('a running', done, null)).toBe(true);   // started before the palette was opened
+  expect(isNews('a done', done, 'a')).toBe(false);      // told already
+  expect(isNews('', done, null)).toBe(false);           // an old one
+  expect(isNews('a running', { id: 'a', status: 'cancelled' }, 'a')).toBe(false);
+});

@@ -45,3 +45,7 @@ Margin):
 ## Update 2026-12-22: an event counts once
 An event that is exactly the same as one already read is skipped. A sync copy of a log used to apply its moves twice, which
 could put a step under the wrong name when two renames had the same time. Margin needs the same rule (`MARGIN-FOLLOWUPS.md`).
+
+## Addition, 2026-12-24
+Autosaves within ten minutes stay one step only while words are added. A step of its own begins when a save takes away 40 words or more, when a step has lost more than 150 words
+bit by bit, and at the first save after an AI rewrite. The step before then keeps the words. A text found on the disk that History doesn't have is written down before it is replaced.

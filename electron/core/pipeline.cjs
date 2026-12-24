@@ -334,8 +334,8 @@ Return JSON with:
 - "interlude_next": true if this chapter is a climax or the protagonist has just missed something important only another POV could show; otherwise false.`;
 }
 
-// System windows ("┌…└" boxes or "> " blocks) are locked during revision so their numbers can't change.
-const BOX_RE = /(?:^[ \t]*┌.*\n)(?:^[ \t]*[│├].*\n)*^[ \t]*└.*$|(?:^[ \t]*>.*(?:\n|$))+/gm;
+// System windows (stat blocks, "┌…└" boxes or "> " blocks) are locked during revision so their numbers can't change.
+const BOX_RE = /^```[^\n]*\n(?:(?!```).*\n)*```[ \t]*$|(?:^[ \t]*[┌┏╔].*\n)(?:^[ \t]*[│├┃┣║╠].*\n)*^[ \t]*[└┗╚].*$|(?:^[ \t]*>.*(?:\n|$))+/gm;
 /** @param {string} text @returns {[string, string[]]} */
 function protect(text) {
   /** @type {string[]} */
@@ -347,14 +347,27 @@ function protect(text) {
 function restore(text, boxes) {
   boxes.forEach((b, i) => {
     const ph = `[[SYSTEM WINDOW ${i + 1}]]`;
-    text = text.includes(ph) ? text.replace(ph, b) : text.trimEnd() + '\n\n' + b;
+    text = text.includes(ph) ? text.replace(ph, () => b) : text.trimEnd() + '\n\n' + b;
   });
   return text;
 }
 
+/** An answer that a model put into a fence as a whole, without it. A stat block inside keeps its own. @param {string} t */
+function unwrap(t) {
+  const lines = t.split('\n'), at = lines.flatMap((l, i) => (/^```/.test(l) ? [i] : [])), open = lines[0] ?? '', end = lines.length - 1;
+  if (!at.length) return t;
+  if (/^```(?:markdown|md|text|txt|plaintext)?\s*$/i.test(open)) {
+    const next = at[1];   // the fence after the first: the end of the answer, or a block with a name inside it
+    if (next === undefined) return lines.slice(1).join('\n');
+    if (next === end) return lines.slice(1, -1).join('\n');
+    if (/^```\S/.test(lines[next] ?? '')) return lines.slice(1, at.at(-1) === end ? -1 : undefined).join('\n');
+  }
+  return at.length % 2 && at.at(-1) === end && /^```\s*$/.test(lines[end] ?? '') ? lines.slice(0, -1).join('\n') : t;
+}
+
 /** @param {unknown} text */
 function cleanScene(text) {
-  const t = String(text || '').trim().replace(/^```\w*\n|\n```$/g, '').trim().replace(/^"|"$/g, '').trim();
+  const t = unwrap(String(text || '').trim()).trim().replace(/^"|"$/g, '').trim();
   const lines = t.split('\n');
   const head = () => (lines[0] ?? '').trim(), tail = () => (lines[lines.length - 1] ?? '').trim();
   while (lines.length && (head().startsWith('#') || /^\**\s*(scene|chapter|prologue|interlude)\b[^.]{0,60}$/i.test(head()) || ['* * *', '***', '---'].includes(head()))) lines.shift();
@@ -488,15 +501,14 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
 
   // 6. continuity pass
   job.setStage('Continuity pass: chapter log, ledger, roadmap and flags');
-  const ledger = novel.load('ledger.json', null) || { current: {}, perChapter: [], items: [] };
-  const map = roadmap.normalize(novel.load('roadmap.json', null));
-  const packet = roadmap.packet(map, novel.chapterPaths(), { story: require('./storyOrder.cjs').of(novel, map), includeProposed: true, about: body, hidden: guard.explicitPaths(novel) });
-  const book = await call(BOOK_SYSTEM, bookTask(info, title, ledger, packet, body, Object.keys(ENDINGS).join(', ')), { schema: BOOK_SCHEMA, temperature: 0.2, maxTokens: 4000 });
+  const readLedger = () => novel.load('ledger.json', null) || { current: {}, perChapter: [], items: [] }, readMap = () => roadmap.normalize(novel.load('roadmap.json', null)), seen = readMap();
+  const packet = roadmap.packet(seen, novel.chapterPaths(), { story: require('./storyOrder.cjs').of(novel, seen), includeProposed: true, about: body, hidden: guard.explicitPaths(novel) });
+  const book = await call(BOOK_SYSTEM, bookTask(info, title, readLedger(), packet, body, Object.keys(ENDINGS).join(', ')), { schema: BOOK_SCHEMA, temperature: 0.2, maxTokens: 4000 });
 
-  // 7. save
+  // 7. save. The roadmap and the ledger are read again: the author may have changed them while the model was reading.
   job.setStage('Saving');
   /** @type {Data} */
-  const result = save(novel, info, title, ending, body, wc, book, ledger, map);
+  const result = save(novel, info, title, ending, body, wc, book, readLedger(), readMap());
   result.styleLeft = remaining.length;
   result.styleIssues = remaining.slice(0, 40);
   result.droppedContext = ref.dropped;
@@ -658,12 +670,13 @@ async function writeLoop(novel, job, /** @type {{ kind?: string, extra?: string,
 async function mapChapter(novel, rel, job) {
   const text = cleanMd(novel.read(rel));
   if (!text) throw new Error(`Chapter not found: ${rel}`);
-  const map = roadmap.normalize(novel.load('roadmap.json', null));
+  let map = roadmap.normalize(novel.load('roadmap.json', null));
   const packet = roadmap.packet(map, novel.chapterPaths(), { story: require('./storyOrder.cjs').of(novel, map), includeProposed: true, about: text, hidden: guard.explicitPaths(novel) });
   const info = { label: (rel.split('/').pop() ?? '').replace(/\.md$/i, ''), pov: '' };
   const ledger = novel.load('ledger.json', null) || { current: {}, perChapter: [], items: [] };
   const r = await llm.complete({ guard: { purpose: 'roadmap.map', sceneIds: [rel] }, system: BOOK_SYSTEM, prompt: bookTask(info, info.label, ledger, packet, text, Object.keys(ENDINGS).join(', ')), schema: BOOK_SCHEMA, kind: 'write', temperature: 0.2, maxTokens: 4000, ...(job?.signal ? { signal: job.signal, onLimit: e => job.waitLimit(e) } : {}) });
   const book = r.value;
+  map = roadmap.normalize(novel.load('roadmap.json', null));   // the author may have changed it meanwhile
   const add = toAdditions(map, book, rel);
   const counts = roadmap.mergeAdditions(map, add, novel.chapterPaths(), p => novel.read(p));
   novel.store('roadmap.json', map);
@@ -696,7 +709,7 @@ async function rewritePassage(novel, passage, instruction, /** @type {{ signal?:
 /** @param {Novel} novel @param {string} rel @param {Data} job */
 async function reviseChapter(novel, rel, job, note = '', /** @type {((text: string) => string) | undefined} */ facts = undefined) {
   const src = novel.read(rel);
-  const head = (src.match(/^#\s+.*\n+/) || [''])[0];
+  const head = (src.match(/^#[^\S\n].*\n+/) || [''])[0];
   const body = src.slice(head.length);
   const scenes = body.split(/\n\s*\*\s*\*\s*\*\s*\n/);
   const out = [];
@@ -708,8 +721,16 @@ async function reviseChapter(novel, rel, job, note = '', /** @type {((text: stri
     out.push(countWords(r) < wc * 0.7 ? sc.trim() : r);
   }
   const next = head + out.join('\n\n* * *\n\n') + '\n';
-  novel.write(rel, next, 'claude', `Revised by ${llm.backend() === 'claude' ? 'Claude' : 'Ollama'}${note ? ': ' + note.slice(0, 60) : ''}`);
-  return { file: rel, before: countWords(body), after: countWords(next) };
+  const by = `Revised by ${llm.backend() === 'claude' ? 'Claude' : 'Ollama'}${note ? ': ' + note.slice(0, 60) : ''}`;
+  // The author may have gone on writing. Their text wins; the revision joins it where they changed other paragraphs.
+  const now = novel.read(rel), merged = now === src ? null : require('./merge3.cjs').merge3(src, now, next);
+  if (merged && merged.text === null) {
+    novel.adoptExternal(rel);
+    novel.record(rel, next, 'claude', `${by}. Kept aside, because you changed the chapter meanwhile`, [0, 0], true);
+    throw new Error('You changed this chapter while it was being revised, so it stays as you left it. The revised text is in History, marked “Kept aside”.');
+  }
+  novel.write(rel, merged?.text ?? next, 'claude', by);
+  return { file: rel, before: countWords(body), after: countWords(next), ...(merged ? { merged: true } : {}) };
 }
 
 module.exports = { chapterBrief, packReference, referenceBlocks, mapChapter, rewritePassage, reviseChapter, chapterLog, writeChapter, writeLoop, nextInfo, trimBrief, arcFor, renderLedger, ledgerText, protect, restore, cleanScene, ENDINGS, compressLog, toAdditions };

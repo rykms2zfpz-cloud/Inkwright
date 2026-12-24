@@ -240,6 +240,30 @@ function apply(s, r, sentMessage) {
   else if (s.changed.length) s.reviewed = false;
 }
 
+/** What only the planning session itself writes; everything else in the plan can be changed by the author while it thinks. */
+const SESSION = new Set(['values', 'lists', 'flags', 'edited', 'accepted', 'history', 'turns', 'card', 'topic', 'react', 'changed', 'pendingAnswer', 'pendingQuestion', 'lastMessage', 'reviewed', 'sessionID', 'started']);
+/**
+ * Puts what the author changed while the AI was thinking on top of its answer: the author wins.
+ * @param {any} s the plan with the answer @param {any} before the plan as the AI got it @param {any} now the plan on disk
+ */
+function keepMeanwhile(s, before, now) {
+  const same = (/** @type {any} */ a, /** @type {any} */ b) => JSON.stringify(a) === JSON.stringify(b), keys = (/** @type {any} */ a, /** @type {any} */ b) => new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+  if (!now || same(before, now)) return;
+  for (const k of keys(before.values, now.values)) if (before.values?.[k] !== now.values?.[k]) { if (now.values?.[k] === undefined) delete s.values[k]; else s.values[k] = now.values[k]; }
+  for (const l of keys(before.lists, now.lists)) {
+    const was = before.lists?.[l] || [], is = now.lists?.[l] || [], find = (/** @type {any[]} */ list, /** @type {string} */ name) => list.findIndex(e => e.name.toLowerCase() === name.toLowerCase());
+    if (same(was, is)) continue;
+    const list = s.lists[l] = [...(s.lists[l] || [])];
+    for (const e of was) if (find(is, e.name) < 0 && find(list, e.name) >= 0) list.splice(find(list, e.name), 1);
+    for (const e of is) if (!same(e, was[find(was, e.name)])) { const i = find(list, e.name); if (i < 0) list.push(e); else list[i] = e; }
+  }
+  const gone = new Set((before.flags || []).map((/** @type {any} */ f) => f.id).filter((/** @type {string} */ id) => !(now.flags || []).some((/** @type {any} */ f) => f.id === id)));
+  s.flags = (s.flags || []).filter((/** @type {any} */ f) => !gone.has(f.id));
+  for (const k of ['edited', 'accepted']) if (now[k]) s[k] = [...new Set([...(s[k] || []), ...now[k]])];
+  for (const k of keys(before, now)) if (!SESSION.has(k) && !same(before[k], now[k])) s[k] = now[k];
+  s.reviewed = false;
+}
+
 const ANSWER = 3000, RETELL = 8;
 /** The last messages of the conversation that fit into `max` tokens, starting with one of the author's. @param {any[]} turns @param {number} max */
 function recentTurns(turns, max) {
@@ -264,6 +288,7 @@ async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: 
   if (backend === 'claude' && fresh) s.sessionID = crypto.randomUUID();
   s.started = true;
   novel.store('setup.json', s);
+  const before = structuredClone(s);
   const sys = system(s, require('./blueprint.cjs').section(novel, backend === 'claude' ? 'claude' : 'local'));
   const ask = async (session) => {
     // Claude remembers the conversation, but a long one is compressed: the plan as it stands now is told again now and then
@@ -284,7 +309,7 @@ async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: 
     if (e.cancelled || backend !== 'claude' || fresh) throw e;
     // A session that can't be resumed (cleared, other computer): start a new one with the whole plan, once.
     s.sessionID = crypto.randomUUID();
-    novel.store('setup.json', s);
+    novel.store('setup.json', { ...novel.load('setup.json', s), sessionID: s.sessionID });
     const seeded = `[START] Continuing an existing plan (the earlier conversation isn't available to you).\n${digest(s)}\n\n${msg}`;
     res = await llm.complete({ guard: { purpose: 'plan.turn' }, system: sys, prompt: seeded, schema, kind: 'plan', session: { id: s.sessionID, resume: false }, signal, cwd: novel.dir });
   }
@@ -298,6 +323,7 @@ async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: 
   if (answer) s.history.push({ question: s.pendingQuestion || '', answer, date: new Date().toISOString() });
   s.pendingAnswer = ''; s.pendingQuestion = '';
   if (backend === 'ollama') s.turns = [...(s.turns || []), { role: 'user', content: msg }, { role: 'assistant', content: JSON.stringify(r) }].slice(-16);
+  keepMeanwhile(s, before, novel.load('setup.json', null));
   novel.store('setup.json', s);
   syncRoadmap(novel, s);
   // Weaker (local) models sometimes forget the next card: ask once more, briefly.

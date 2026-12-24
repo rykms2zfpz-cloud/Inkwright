@@ -209,14 +209,14 @@ Four readers, each with scripts that show the bug. Ticked = repaired with a test
 - [ ] P6 A chapter moved back out of "Deleted", or renamed outside, loses its explicit mark. **Not done:** the repair would change the age check at export, and that is a safety gate (not tonight). A question in the report
 
 **Text could get lost**
-- [ ] L1 Text changed outside while Inkwright was closed can be overwritten without a copy in History
-- [ ] L2 History keeps only the last text of ten minutes, also when a lot was deleted or an AI rewrite came in between
-- [ ] L3 "Revise chapter" overwrites what was typed while it ran
-- [ ] L4 A chapter deleted within a second of typing comes back
-- [ ] L5 Plan edits made while the planning AI thinks are lost
-- [ ] L6 Renaming a chapter with an empty heading deletes its first paragraph
-- [ ] L7 An outside change that was just merged is undone by the next autosave
-- [ ] L8 "Revise chapter" breaks a stat block at the end of a scene, and sends stat blocks to the model unlocked
+- [x] L1 Text changed outside while Inkwright was closed can be overwritten without a copy in History
+- [x] L2 History keeps only the last text of ten minutes, also when a lot was deleted or an AI rewrite came in between
+- [x] L3 "Revise chapter" overwrites what was typed while it ran
+- [x] L4 A chapter deleted within a second of typing comes back
+- [x] L5 Plan edits made while the planning AI thinks are lost
+- [x] L6 Renaming a chapter with an empty heading deletes its first paragraph
+- [x] L7 An outside change that was just merged is undone by the next autosave
+- [x] L8 "Revise chapter" breaks a stat block at the end of a scene, and sends stat blocks to the model unlocked
 - [x] L9 Closing the window ends an overnight run instead of pausing it
 
 **Wrong result**
@@ -229,7 +229,7 @@ Four readers, each with scripts that show the bug. Ticked = repaired with a test
 - [ ] W7 Author's notes in the copied HTML are not made safe; AO3 gets plain lines
 - [ ] W8 The release plan counts "posted today" in world time, not in the author's
 - [ ] W9 "Forget the deleted chapters" misses chapters deleted with Inkwright's own button
-- [ ] W10 Renaming drops the number of files not named "NN - Title"; a change of capitals only is refused
+- [x] W10 Renaming drops the number of files not named "NN - Title"; a change of capitals only is refused
 - [ ] W11 Putting a draft into a chapter twice after a failed step makes two chapters; while another job runs it shows an error although it worked
 - [ ] W12 Rename forgets: a waiting merge, the agent's review, the chapter of a picture, cards of the notes desk
 - [ ] W13 Data kept by chapter number does not move when an earlier chapter is deleted

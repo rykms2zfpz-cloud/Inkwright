@@ -90,7 +90,7 @@ class Novel {
     const have = this.counted.get(rel);
     if (have && file && have.file === file) return have.facts;
     const text = this.read(rel);
-    const facts = { title: text.match(/^#\s+(.+)$/m)?.[1] || '', words: words(text.replace(/^#.*$/m, '')), allWords: words(text) };
+    const facts = { title: text.match(/^#[^\S\n]+(\S.*)$/m)?.[1] || '', words: words(text.replace(/^#.*$/m, '')), allWords: words(text) };
     this.counted.set(rel, { file, facts });
     return facts;
   }
@@ -186,13 +186,19 @@ class Novel {
     const added = delta?.[0] ?? 0, removed = delta?.[1] ?? 0;
     const last = [...this.versions()].reverse().find(v => v.path === rel);
     if (!force && last && last.hash === sha(text)) return;
-    // Autosaves within ten minutes of the last autosave update that step instead of adding a new one.
-    if (kind === 'edit' && last && last.kind === 'edit' && last.summary === 'Edited in Inkwright' && Date.now() - Date.parse(last.date) < 600000) {
+    // Autosaves within ten minutes of the last autosave update that step instead of adding a new one. Not when words go:
+    // many at once, or many bit by bit, or by an AI rewrite. The step before then keeps them.
+    const apart = this.apart === rel || removed >= 40 || (removed > 0 && (last?.wordsRemoved ?? 0) + removed > 150);
+    if (kind === 'edit') this.apart = '';
+    if (kind === 'edit' && !apart && last && last.kind === 'edit' && last.summary === 'Edited in Inkwright' && Date.now() - Date.parse(last.date) < 600000) {
       this.history.add({ id: last.id, date: last.date, path: rel, text, kind, summary, wordsAdded: last.wordsAdded + added, wordsRemoved: last.wordsRemoved + removed });
       return;
     }
     this.history.add({ path: rel, text, kind, summary, wordsAdded: added, wordsRemoved: removed });
   }
+
+  /** The next save of this page gets a step of its own in History (the text before it stays). @param {string} rel */
+  newStep(rel) { this.apart = rel; }
 
   /** @param {import('../storage/history.cjs').Version} v */
   versionText(v) { return this.history.text(v); }
@@ -220,7 +226,12 @@ class Novel {
       if (m?.state === 'conflict') throw appError('FS_CONFLICT', `This chapter was also changed outside Inkwright (Margin, sync or the Claude agent) while you were editing, and ${m.conflicts === 1 ? 'one paragraph was' : `${m.conflicts} paragraphs were`} changed on both sides. The editor shows the other version for now; open History › Merge to combine both. Your version is safe in History (marked “Conflict”).`);
       throw appError('FS_CONFLICT', 'This chapter was changed outside Inkwright (Margin, sync or the Claude agent) while you were editing. Your version is safe in History (marked “Conflict”); the editor now shows the other version.');
     }
-    if (before !== null && !this.versions().some(v => v.path === rel)) this.record(rel, before, 'baseline', 'First version Inkwright saw');
+    if (before !== null) {
+      // The text that is about to be replaced must be in History: it isn't when the file was changed while Inkwright was closed.
+      const had = this.versions().filter(v => v.path === rel), hash = sha(before);
+      if (!had.length) this.record(rel, before, 'baseline', 'First version Inkwright saw');
+      else if (!had.some(v => v.hash === hash)) this.adoptExternal(rel);
+    }
     this.writeRaw(rel, text);
     this.record(rel, text, kind, summary, wordDelta(before || '', text));
     require('./provenance.cjs').track(this, rel, before, text, kind, provenance);   // never throws
@@ -233,8 +244,8 @@ class Novel {
     const text = this.read(rel);
     const last = [...this.versions()].reverse().find(v => v.path === rel);
     if (!last || last.hash !== sha(text)) {
-      const prev = last ? this.versionText(last) || '' : '';
-      this.record(rel, text, last ? 'external' : 'baseline', last ? summary : 'First version Inkwright saw', wordDelta(prev, text));
+      const prev = last ? this.versionText(last) : '';   // null: the step's text is gone, then nobody knows how many words are new
+      this.record(rel, text, last ? 'external' : 'baseline', last ? summary : 'First version Inkwright saw', prev === null ? [0, 0] : wordDelta(prev, text));
       return true;
     }
     return false;
@@ -258,16 +269,24 @@ class Novel {
     return p;
   }
 
+  /** The number at the start of a chapter's file name, with what stands between it and the title ("Chapter 1 – ", "01 ").
+   *  Without it the file would sort to the end. "1984" and "The 7 Swords" are titles. @param {string} rel @param {string} base */
+  numberOf(rel, base) {
+    const m = base.match(/^\D*\d+\s*-\s*/) || base.match(/^(?:chapter|kapitel|chap|ch|kap|episode|part|teil)\b\.?\s*\d+(?:\s*[–—.:)]\s*|\s+|$)/i) || base.match(/^\d{1,3}(?:\s*[–—.:)]\s*|$)/) || base.match(/^0\d+\s+/);
+    const by = m ? null : base.match(/^(\d{1,3})\s+/);   // "2 Storm": a number when it is the second chapter
+    const kept = m?.[0] || (by && this.chapterPaths().indexOf(rel) + 1 === Number(by[1]) ? by[0] : '');
+    return /\d$/.test(kept) ? `${kept} - ` : kept;
+  }
+
   /** @param {string} rel @param {string} newTitle */
   renameChapter(rel, newTitle) {
     const dir = path.posix.dirname(rel);
     const base = path.posix.basename(rel).replace(MD, '');
-    const m = base.match(/^(\D*\d+\s*-\s*)/);
-    const next = `${dir}/${m ? m[1] : ''}${safeName(newTitle)}.md`;
+    const next = `${dir}/${this.numberOf(rel, base)}${safeName(newTitle)}.md`;
     if (next === rel) return rel;
-    if (this.exists(next)) throw new Error('A chapter with that name already exists.');
+    if (this.exists(next) && next.toLowerCase() !== rel.toLowerCase()) throw new Error('A chapter with that name already exists.');
     let text = this.read(rel);
-    text = /^#\s+/m.test(text.split('\n')[0] || '') ? text.replace(/^#\s+.*$/m, `# ${newTitle}`) : `# ${newTitle}\n\n${text}`;
+    text = /^#(?:\s|$)/.test(text.split('\n')[0] || '') ? text.replace(/^#.*/, () => `# ${newTitle}`) : `# ${newTitle}\n\n${text}`;
     renameWithRetry(this.abs(rel), this.abs(next));
     this.movePathEverywhere(rel, next);
     this.write(next, text, 'rename', `Renamed from “${base}”`);
