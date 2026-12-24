@@ -17,7 +17,7 @@ test('the story outline: story, arcs and chapters shown and edited; the writers 
   const { app, page } = await launch({ novel: dir, width: 1500, height: 950 });
   try {
     const nav = page.locator('.nav');
-    const labels = await nav.getByRole('button').allTextContents();
+    const labels = await nav.locator('button:not(.pin)').allTextContents();
     expect(labels.findIndex(t => /Story outline/.test(t))).toBe(labels.findIndex(t => /^\W*Plan$/.test(t.trim())) + 1);
     await nav.getByRole('button', { name: 'Story outline', exact: true }).click();
     const view = page.locator('.story-outline');

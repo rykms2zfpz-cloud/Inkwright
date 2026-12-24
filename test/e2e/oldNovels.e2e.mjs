@@ -14,7 +14,7 @@ for (const version of ['v0.2.0', 'v1.7.0']) test(`a novel and the settings from 
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   try {
-    for (const b of await page.locator('.nav button').all()) {
+    for (const b of await page.locator('.nav button:not(.pin)').all()) {
       const name = await b.getAttribute('title');
       if (!name || /close novel|dark mode|light mode|help$/i.test(name)) continue;
       await b.click();

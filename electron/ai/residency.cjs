@@ -53,9 +53,17 @@ async function discover(host) {
   const [models, loaded] = await Promise.all([ollama.tags(host), ollama.ps(host).catch(() => [])]);
   return {
     host, running: true, version, loaded,
-    models: models.map(m => ({ ...m, sizeGB: Math.round(m.size / 1e8) / 10, local: ollama.isLocalModel(models, m.name) })),
+    models: models.map(m => ({ ...m, sizeGB: Math.round(m.size / 1e8) / 10, local: ollama.isLocalModel(models, m.name), writes: writes(m) })),
   };
 }
+
+/**
+ * Models for searching (embeddings) turn text into numbers and can't write a word. Ollama's list doesn't say so, so the name and the family tell.
+ * @param {{ name: string, family?: string }} m
+ */
+const writes = m => !/embed|minilm|(^|\/)(bge|gte|e5)-/i.test(m.name) && !/bert/i.test(m.family || '');
+/** The models a page may offer for writing and thinking. @param {{ name: string, writes: boolean }[]} models */
+const writers = models => models.filter(m => m.writes).map(m => m.name);
 
 /**
  * Phase switching for one job (HANDOFF Part 4 P0 item 4): each role (writer, helper) has its model; switching
@@ -82,4 +90,4 @@ function phases(host, models, { ensure = ensureOnly, onStage, onSwap, signal } =
   };
 }
 
-module.exports = { ensureOnly, unloadAll, discover, phases };
+module.exports = { ensureOnly, unloadAll, discover, writers, phases };

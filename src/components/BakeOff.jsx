@@ -10,7 +10,7 @@ import PairReader from './PairReader.jsx';
  */
 export default function BakeOff({ ctx }) {
   const { ai, job, notify, saveSettings, settings } = ctx;
-  const installed = (ai?.ollama?.details || ai?.ollama?.models || []).filter(m => m.local !== false).map(m => m.name || m);
+  const installed = (ai?.ollama?.details || ai?.ollama?.models || []).filter(m => m.local !== false && m.writes !== false).map(m => m.name || m);
   const [r, setR] = useState(undefined);
   const [cards, setCards] = useState([]);
   const [cardId, setCardId] = useState('lamp-quiet');

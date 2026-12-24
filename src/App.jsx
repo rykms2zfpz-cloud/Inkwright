@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
-import { asButton, nextRegion, REGIONS } from './keyboard.js';
+import { nextRegion, REGIONS } from './keyboard.js';
 import { call, on } from './api.js';
 import DropZone from './components/DropZone.jsx';
 import { answerFlush, flushAll } from './flush.js';
@@ -29,6 +29,9 @@ import { AIBadge } from './components/AISetup.jsx';
 import { applyTheme, nativeSource } from './theme.js';
 import { isUltrawide, LAYOUTS, UI_SIZES } from './layout.js';
 import Palette from './components/Palette.jsx';
+import Icon from './components/Icon.jsx';
+import Menu from './components/Menu.jsx';
+import { PAGES as MENU } from './menu.js';
 import Tour from './components/Tour.jsx';
 const References = lazyPage(() => import('./views/References.jsx'));
 const Help = lazyPage(() => import('./views/Help.jsx'));
@@ -42,12 +45,6 @@ import { add as addToast, drop as dropToast } from './toasts.js';
 import Toasts from './components/Toasts.jsx';
 
 /** The views of an open novel, in the order the work happens. */
-const NAV_GROUPS = [
-  { title: 'Planning', views: [['plan', 'Plan', '✎'], ['outline', 'Story outline', '☰'], ['cast', 'Cast', '♙'], ['powers', 'Power system', '✦'], ['world', 'Universe', '◎'], ['roadmap', 'Roadmap', '⟿'], ['graph', 'Story graph', '✺']] },
-  { title: 'Writing', views: [['write', 'Write', '¶'], ['style', 'Style & voice', '♪'], ['notes', 'Notes desk', '✉'], ['revise', 'Revise', '☑']] },
-  { title: 'Publishing', views: [['images', 'Images', '◩'], ['book', 'Book', '❒'], ['publish', 'Publish', '⇪']] },
-];
-const NAV = NAV_GROUPS.flatMap(g => g.views);
 /** The page each view shows; Library and Settings are part of the start. */
 const PAGES = { plan: Planner, write: Write, roadmap: Roadmap, outline: StoryOutline, cast: Cast, powers: Powers, world: World, graph: Graph, style: StyleLab, notes: Notes, revise: Revise, publish: Publish, book: Book, images: Images, refs: References, help: Help };
 
@@ -255,7 +252,7 @@ export default function App() {
     const i = UI_SIZES.indexOf(zoom);
     return [
       { id: 'v:home', label: 'Library', group: 'Go to', run: () => setView('home') },
-      ...(novel ? NAV.map(([id, label]) => ({ id: `v:${id}`, label, group: 'Go to', run: () => setView(id) })) : []),
+      ...(novel ? MENU.map(({ id, label }) => ({ id: `v:${id}`, label, group: 'Go to', run: () => setView(id) })) : []),
       { id: 'v:refs', label: 'Reference books', group: 'Go to', run: () => setView('refs') },
       { id: 'v:settings', label: 'Settings', group: 'Go to', run: () => setView('settings') },
       ...HELP_PAGES.map(p => ({ id: `h:${p.id}`, label: p.title, group: 'Help', run: () => openHelp(p.id) })),
@@ -278,24 +275,20 @@ export default function App() {
       <TitleBar novel={novel} save={saveLabel(view === 'write' ? saveState : null)} onSearch={() => setPalette(true)} />
       <div className="frame">
       <aside className="nav" data-region="nav" data-tour="nav" aria-label="Main menu">
-        <div className="brand" title="Inkwright" {...asButton} onClick={() => setView(novel ? 'write' : 'home')}><span className="long">Inkwright</span><span className="short">I</span></div>
         <div className="nav-views">
-        <button className={view === 'home' ? 'on' : ''} title="Library" onClick={() => setView('home')}><span aria-hidden="true">⌂</span><span className="lbl">Library</span></button>
-        <button className={view === 'refs' ? 'on' : ''} title="Reference books" onClick={() => setView('refs')}><span aria-hidden="true">❧</span><span className="lbl">Reference books</span></button>
+        <button className={view === 'home' ? 'on' : ''} title="Library" onClick={() => setView('home')}><Icon name="library" /><span className="lbl">Library</span></button>
+        <button className={view === 'refs' ? 'on' : ''} title="Reference books" onClick={() => setView('refs')}><Icon name="refs" /><span className="lbl">Reference books</span></button>
         {novel && <>
           <div className="nav-title" title={novel.root}>{novel.title}</div>
-          {NAV_GROUPS.map(g => <div key={g.title} className="nav-group" role="group" aria-label={g.title}>
-            <div className="nav-group-title" aria-hidden="true">{g.title}</div>
-            {g.views.map(([id, label, icon]) => <button key={id} className={view === id ? 'on' : ''} title={label} onClick={() => setView(id)}><span aria-hidden="true">{icon}</span><span className="lbl">{label}</span></button>)}
-          </div>)}
+          <Menu settings={settings} save={saveSettings} view={view} setView={setView} />
         </>}
         </div>
-        {update?.state === 'ready' && <button className="update-ready" title="The new version also installs by itself when you close Inkwright" onClick={() => call('update.install')}><span aria-hidden="true">↻</span><span className="lbl">Update to {update.version}</span></button>}
+        {update?.state === 'ready' && <button className="update-ready" title="The new version also installs by itself when you close Inkwright" onClick={() => call('update.install')}><Icon name="update" /><span className="lbl">Update to {update.version}</span></button>}
         <AIBadge ai={ai} settings={settings} onClick={() => setView('settings')} />
-        <button data-tour="help" className={view === 'help' ? 'on' : ''} title="Help (F1)" onClick={() => openHelp()}><span aria-hidden="true">?</span><span className="lbl">Help</span></button>
-        <button data-tour="theme" title="Switch between light and dark (more choices in Settings)" onClick={() => saveSettings({ theme: dark ? 'light' : 'dark' })}><span aria-hidden="true">{dark ? '☀' : '☾'}</span><span className="lbl">{dark ? 'Light mode' : 'Dark mode'}</span></button>
-        <button className={view === 'settings' ? 'on' : ''} title="Settings" onClick={() => setView('settings')}><span aria-hidden="true">⚙</span><span className="lbl">Settings</span></button>
-        {novel && <button title="Close novel" onClick={close}><span aria-hidden="true">×</span><span className="lbl">Close novel</span></button>}
+        <button data-tour="help" className={view === 'help' ? 'on' : ''} title="Help (F1)" onClick={() => openHelp()}><Icon name="help" /><span className="lbl">Help</span></button>
+        <button data-tour="theme" title="Switch between light and dark (more choices in Settings)" onClick={() => saveSettings({ theme: dark ? 'light' : 'dark' })}><Icon name={dark ? 'sun' : 'moon'} /><span className="lbl">{dark ? 'Light mode' : 'Dark mode'}</span></button>
+        <button className={view === 'settings' ? 'on' : ''} title="Settings" onClick={() => setView('settings')}><Icon name="settings" /><span className="lbl">Settings</span></button>
+        {novel && <button title="Close novel" onClick={close}><Icon name="close" /><span className="lbl">Close novel</span></button>}
       </aside>
       <div className="workspace">
       <DropZone notify={notify} onResult={async r => { try { if (r.open) { if (novel) await flushAll(); opened(await call('library.open', r.open), ''); } if (r.refresh) await refreshNovel(); if (r.message) notify(r.message); } catch (e) { notify(e.message, 'error'); } }} />
@@ -330,7 +323,7 @@ export default function App() {
       </main>
       <JobDock job={dockJob(job, bgJob, dockPick)} ctx={ctx} open={dockOpen} setOpen={setDockOpen} />
       <footer className="statusbar">
-        {novel && <span title="Words written today / daily goal">Today {Math.max(0, novel.wordsToday.mine + novel.wordsToday.outside).toLocaleString('en')} / {(novel.dailyGoal || 1500).toLocaleString('en')}{novel.streak ? ` · 🔥 ${novel.streak}` : ''}</span>}
+        {novel && <span title="Words written today / daily goal">Today {Math.max(0, novel.wordsToday.mine + novel.wordsToday.outside).toLocaleString('en')} / {(novel.dailyGoal || 1500).toLocaleString('en')}{novel.streak ? ` · ${novel.streak} ${novel.streak === 1 ? 'day' : 'days'} in a row` : ''}</span>}
         {novel && <span>{novel.totalWords.toLocaleString('en')} words · {novel.chapters.length} ch.</span>}
         <span className="grow" />
         {version && whatsNewNote(settings, version) && <button className="link whats-new" onClick={() => { saveSettings({ seenVersion: version }); openHelp('whats-new'); }}>What’s new in {version}</button>}

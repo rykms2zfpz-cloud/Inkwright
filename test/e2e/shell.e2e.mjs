@@ -60,8 +60,8 @@ test('side panel: drag to resize, remembered per view, keyboard works', async ()
     await page.keyboard.press('ArrowRight');
     expect((await side.boundingBox()).width).toBeCloseTo(after - 16, 0);
     // Another view keeps its own width; coming back restores this one.
-    await page.getByRole('button', { name: 'Roadmap' }).click();
-    await page.getByRole('button', { name: 'Write' }).first().click();
+    await page.getByRole('button', { name: 'Roadmap', exact: true }).click();
+    await page.getByRole('button', { name: 'Write', exact: true }).first().click();
     expect((await page.locator('.write > .side').first().boundingBox()).width).toBeCloseTo(after - 16, 0);
   } finally { await app.close(); }
 });
@@ -98,7 +98,7 @@ test('job dock: a bottom sheet with stage and progress, taskbar progress, folds 
 test('focus mode: Ctrl+. and F11 hide everything except the page; Esc brings it all back', async () => {
   const { app, page } = await launch({ novel: tempNovel(), width: 1600, height: 1000 });
   try {
-    await page.getByRole('button', { name: 'Roadmap' }).click();
+    await page.getByRole('button', { name: 'Roadmap', exact: true }).click();
     await page.keyboard.press('Control+.');
     await expect(page.locator('.app')).toHaveClass(/focus-mode/);
     await expect(page.locator('.editor-pane')).toBeVisible();   // jumps to the page
@@ -109,7 +109,7 @@ test('focus mode: Ctrl+. and F11 hide everything except the page; Esc brings it 
     await page.keyboard.press('Escape');
     await expect(page.locator('.nav')).toBeVisible();
     // the menu follows the work: three groups, each with its own views
-    const group = (/** @type {string} */ name) => page.locator('.nav').getByRole('group', { name, exact: true }).getByRole('button');
+    const group = (/** @type {string} */ name) => page.locator('.nav').getByRole('group', { name, exact: true }).locator('button:not(.pin)');
     await expect(group('Planning')).toHaveCount(7);   // 7 since the Universe page (ADR 078)
     await expect(group('Writing')).toHaveCount(4);   // 4 since the page Revise (ADR 117)
     await expect(group('Publishing')).toHaveCount(3);
