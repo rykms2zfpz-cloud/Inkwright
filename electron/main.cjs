@@ -63,6 +63,7 @@ function jobChanged(snap) {
     win.setProgressBar(t.progress, { mode: /** @type {any} */ (t.mode) });
   }
   const lane = snap.lane === 'background' ? 'background' : 'main';
+  if (lane === 'main' && snap.status !== 'running') summaries.ended();
   const n = jobDock.notificationFor(lastJob[lane], snap);
   lastJob[lane] = snap;
   if (n && Notification.isSupported() && !(win && !win.isDestroyed() && win.isFocused())) {
@@ -72,6 +73,7 @@ function jobChanged(snap) {
   }
 }
 const jobs = new Jobs(jobChanged);
+const summaries = require('./core/laterSummaries.cjs').laterSummaries({ jobs, open: () => (quitting ? null : novel), start: (n, rel) => summarizeJob(n, rel) });
 // E2E tests (test/e2e) start fake jobs through this; it only exists when the test runner sets INKWRIGHT_E2E.
 if (process.env.INKWRIGHT_E2E) Object.assign(globalThis, { inkwrightTest: { jobs } });
 
@@ -1502,7 +1504,8 @@ const api = {
     const n = need();
     const r = require('./core/staging.cjs').land(n, id);
     // The local, non-explicit summary replaces the scene-card summary in the chapter log (M7); a failure only leaves the old one.
-    r.summaryJob = summarizeJob(n, r.file).id;
+    // While another task runs, the chapter waits for it (null): it has landed either way.
+    r.summaryJob = summaries.add(n, r.file);
     return r;
   },
   'images.status': async () => {
