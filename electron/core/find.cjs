@@ -4,11 +4,29 @@
 const MIN = 3;   // letters before a search starts
 const MARKS = '[*_~`]*';
 const GAP = `${MARKS}(?:[^\\S\\n]+|[^\\S\\n]*\\n[^\\S\\n]*)${MARKS}`;   // between two words: also one line break, never an empty line
+const APOSTROPHE = "['’‘ʼ]";
+const MAYBE = `(?:${APOSTROPHE}(?!(?:ll|re|ve|[dstm])(?!\\p{L})))?`;   // inside a name, but "well" is not "we’ll"
 /** Characters a keyboard types in one way and a book prints in several. @type {[RegExp, string][]} */
-const SAME = [[/['’‘ʼ]/, "['’‘ʼ]"], [/["“”„]/, '["“”„]'], [/[-‐–—]/, '[-‐–—]']];
+const SAME = [[/['’‘ʼ]/, APOSTROPHE], [/["“”„]/, '["“”„]'], [/[-‐–—]/, '[-‐–—]']];
 
-/** @param {string} word */
-const letters = word => [...word].map(ch => SAME.find(([re]) => re.test(ch))?.[1] || ch.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('');
+/** Letters with accents by the plain letter: c → cçćč…, so "cafe" finds "café" and "Xaelith" finds "Xae’lith". */
+const KIN = (() => {
+  /** @type {Record<string, string>} */
+  const by = {};
+  for (let c = 0xC0; c < 0x250; c++) { const ch = String.fromCharCode(c), base = ch.normalize('NFD')[0].toLowerCase(); if (/[a-z]/.test(base) && ch.toLowerCase() === ch) by[base] = (by[base] || base) + ch; }
+  for (const c of 'abcdefghijklmnopqrstuvwxyz') by[c] ||= c;
+  return by;
+})();
+
+/** One word as a pattern. Accents don't count, and an apostrophe inside a name may be missing. @param {string} word */
+function letters(word) {
+  const all = [...word.normalize('NFD').replace(/\p{M}/gu, '')];
+  return all.map((ch, i) => {
+    const kin = KIN[ch.toLowerCase()], one = kin ? `${kin.length > 1 ? `[${kin}]` : kin}\\p{M}*` : SAME.find(([re]) => re.test(ch))?.[1] || ch.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+    if (one === APOSTROPHE && i && /\p{L}/u.test(all[i + 1] || '')) return `${one}?`;
+    return one + (kin && /\p{L}/u.test(all[i + 1] || '') ? MAYBE : '');
+  }).join('');
+}
 
 /** The words as a pattern (flags `giu`), used here and to jump to the place in the editor. @param {unknown} query */
 function pattern(query) { return String(query ?? '').trim().split(/\s+/).filter(Boolean).map(letters).join(GAP); }
