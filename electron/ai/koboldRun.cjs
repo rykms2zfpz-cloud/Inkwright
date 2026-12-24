@@ -19,6 +19,7 @@ const kobold = require('./providers/koboldcpp.cjs');
 const RELEASE_API = 'https://api.github.com/repos/LostRuins/koboldcpp/releases/latest';
 /** The Windows builds: koboldcpp.exe is for NVIDIA cards, the nocuda build runs on any card through Vulkan. */
 const VARIANTS = { cuda: 'koboldcpp.exe', vulkan: 'koboldcpp-nocuda.exe' };
+const RETRIES = 5;   // each version check waits up to 3 s for an answer
 const START_TIMEOUT = 5 * 60 * 1000;   // a 14 GB model from a hard disk can take minutes
 
 /** Where Inkwright keeps its own copy. @param {string} userData */
@@ -180,13 +181,22 @@ function runner(deps = {}) {
      * @param {{ exe: string, model: string, lora?: string, loramult?: number, host: string, contextsize?: number, gpu?: 'cuda' | 'vulkan' | 'cpu', onStage?: (m: string) => void, signal?: AbortSignal }} o
      */
     async ensure({ exe, model, lora = '', loramult = 1, host, contextsize, gpu, onStage, signal }) {
-      const running = await version(host);
+      let running = await version(host);
+      // A program that is writing can miss a check: ask again before believing it hangs. A second one next to it would
+      // take the memory twice, and nobody would ever stop the first.
+      for (let i = 0; !running && i < RETRIES && cur && !cur.exited && cur.host === host; i++) {
+        if (signal?.aborted) throw Object.assign(new Error('Cancelled'), { cancelled: true });
+        if (!i) onStage?.('KoboldCpp does not answer; asking again');
+        await sleep(1000);
+        running = await version(host);
+      }
       if (running && cur && !cur.exited && cur.host === host && cur.model === model && (cur.lora || '') === lora && (cur.loramult ?? 1) === loramult) return { started: false, ms: 0, external: false };
       if (running && !(cur && !cur.exited && cur.host === host)) return { started: false, ms: 0, external: true };
       if (running) await this.stop(host);
       if (!exe || !fs.existsSync(exe)) throw appError('KOBOLD_MISSING', 'KoboldCpp isn’t installed yet. Get it in Settings › AI › KoboldCpp.');
       if (!model || !fs.existsSync(model)) throw appError('KOBOLD_MODEL', 'Pick the model KoboldCpp should run in Settings › AI › KoboldCpp.');
       if (lora && !fs.existsSync(lora)) throw appError('KOBOLD_LORA', 'The preset voice’s adapter file is missing on this PC.');
+      if (cur && !cur.exited) await this.stop(cur.host);   // it hangs, or runs at an address from before
       const t = now();
       onStage?.(`Starting KoboldCpp with ${path.basename(model)}${lora ? ' and the preset voice' : ''}`);
       const proc = spawn(exe, (deps.args || args)({ model, lora, loramult, port: portOf(host), contextsize, gpu }), { cwd: path.dirname(exe), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -211,10 +221,11 @@ function runner(deps = {}) {
     /** Stops KoboldCpp if Inkwright started it (frees the graphics card). Returns true when it stopped one. @param {string} [host] */
     async stop(host) {
       if (!cur || cur.exited) { cur = null; return false; }
-      const h = host || cur.host;
-      kill(cur.proc.pid);
+      const h = host || cur.host, me = cur;
+      kill(me.proc.pid);
       cur = null;
       await waitGone(h);
+      for (let i = 0; i < 40 && !me.exited; i++) await sleep(250);   // one that hangs is silent long before it is gone
       return true;
     },
     /** For quitting the app: waits until Windows has stopped it, or it could outlive Inkwright and keep the graphics card. */
