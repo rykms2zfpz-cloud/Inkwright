@@ -9,12 +9,13 @@ The work stopped early, in the evening, because the usage limit was reached. Sec
 - **Tidier code**: `main.cjs` went from 2,801 to 993 lines (#283 to #287), and all 37 lint warnings are gone, with 8 bugs behind them (#288).
 - **Design**: calmer menu with own icons, folding groups and favourites (#289); one look on every page (#290); empty pages that help you start (#291); search in Settings and folding forms (the pull request with this report).
 
-#289 and later were still waiting for their checks when this was written. Look on GitHub whether they are merged; they must go in this order.
+#289 to #291 are merged. The one with this report was still waiting for its checks when this was written.
 
 Pictures: `E:\Test Programs\Inkwright-Pictures\2026-12-24 before` and `2026-12-24 after`. The "after" pictures were taken at #290, before the empty pages and the long forms.
 
 ## 2. Bugs
 - **Fixed:** the search model was offered as a writer in Story outline and other lists. The others are in What's new, under 1.20.0.
+- **Fixed:** in Ctrl+K, a mouse that only lay there could pick another line just before Enter.
 - **Open, not checked:** in Write, the review of the last finished draft seems to open again each time you come back to the page.
 - **Open:** boxes drawn with heavy or double lines are not skipped by the style checks everywhere (`lint.cjs`, `voice.cjs`, `style.cjs`, `revision.cjs`).
 - **Not reached:** memory 50 MB below the budget. Most of it belongs to Chromium and Electron.

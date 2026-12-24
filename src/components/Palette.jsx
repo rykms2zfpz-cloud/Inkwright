@@ -74,6 +74,7 @@ export default function Palette({ items, onClose, find, onPlace, names: ask, cha
     else if (e.key === 'Enter' && results[sel]) { e.preventDefault(); run(results[sel]); }
   };
 
+  // a line that appears under a resting mouse is not chosen: only a mouse that moves picks
   return (
     <div className="modal palette-bg" onMouseDown={onClose}>
       <div className="palette" role="dialog" aria-label="Command palette" onMouseDown={e => e.stopPropagation()}>
@@ -81,7 +82,7 @@ export default function Palette({ items, onClose, find, onPlace, names: ask, cha
           onChange={e => { setQ(e.target.value); setSel(0); }} aria-controls="palette-list" />
         <div className="palette-list" id="palette-list" role="listbox" ref={list}>
           {results.map((r, i) => (
-            <div key={r.id} role="option" aria-selected={i === sel} className={`palette-item${i === sel ? ' on' : ''}${'ask' in r ? ' thing' : ''}`} onMouseEnter={() => setSel(i)} onClick={() => run(r)}>
+            <div key={r.id} role="option" aria-selected={i === sel} className={`palette-item${i === sel ? ' on' : ''}${'ask' in r ? ' thing' : ''}`} onMouseMove={e => { if (e.movementX || e.movementY) setSel(i); }} onClick={() => run(r)}>
               <span className="g">{r.group}</span>
               {'place' in r ? <span className="l place"><span>{r.place.before}</span>{r.place.hit && <mark>{r.place.hit}</mark>}<span>{r.place.after}</span></span> : <span className="l">{r.label}</span>}{r.hint && <span className="h">{r.hint}</span>}
             </div>

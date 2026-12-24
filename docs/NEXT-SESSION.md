@@ -4,7 +4,7 @@
 `docs/archive/SESSIONS-2026-12.md` (history, not instructions) and to the ADRs.
 
 ## Now
-The night plan ([OVERNIGHT-PLAN.md](OVERNIGHT-PLAN.md)) is done up to section 3; [OVERNIGHT-REPORT.md](OVERNIGHT-REPORT.md) says what is open. First see that the design pull requests (289 to 291 and the one with the report) are merged, in that order, each on three green checks. Then finish section 3 (ultrawide, portrait, plain words) and carry on with section 4: undo everywhere.
+The night plan ([OVERNIGHT-PLAN.md](OVERNIGHT-PLAN.md)) is done up to section 3; [OVERNIGHT-REPORT.md](OVERNIGHT-REPORT.md) says what is open. First see that the pull request with the report (292) is merged, on three green checks. Then finish section 3 (ultrawide, portrait, plain words) and carry on with section 4: undo everywhere.
 
 ## Prompt for the next chat
 > Continue Inkwright (`E:\Test Programs\Inkwright`). Read `AGENTS.md`, `docs/HANDOFF.md` Part 0, `docs/NEXT-SESSION.md`
