@@ -202,7 +202,10 @@ Changed by the author at 20:03: installs and downloads may be asked for, but are
 - 1.1 I **was a bug**: a second message took the first one away. Errors now stay until they are closed, and up to four messages show at once.
 - 1.3 One long test walks through the whole app. It found one bug (drafts of a night stood in the wrong order), fixed. With 500 chapters and 1 million words, first opening:
   Roadmap 609 ms, Story graph 484 ms, Style 341 ms (over 300 ms); Images was 1,026 ms and is 108 ms; all others are at 108 ms or less. A second visit takes 0.3 s at most.
-  Memory of all processes: about 340 MB at the start, 860 MB after every page was opened once. Still open, see "Memory" in section 2.
+  Memory of all processes peaks while pages are opened quickly one after the other (860 MB) and falls back within seconds; nothing is kept for good.
+- 2 Memory: after a visit to every page 372 MB instead of 451, because Images read the roadmap a thousand times. The Roadmap draws only the cards on the screen (26,500 page elements,
+  now 4,400), and long lists show their first entries. **The goal of 50 MB below the budget is not reached:** with a long chapter open it is 355 to 400 MB. The two biggest holders
+  are Chromium's graphics process (115 to 135 MB; 77 MB with an empty window) and Electron's main process (105 MB, only 16 MB of it our data). Neither can be made smaller without turning off the graphics card.
 - 1.1 D (search reads the whole novel each time): **not a bug**. 1 million words take 0.35 s, and the window is never held for more than 25 ms.
 
 ### What the audit found (1.2), in the order of repair

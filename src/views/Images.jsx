@@ -4,6 +4,7 @@ import Models3d from '../components/Models3d.jsx';
 import ImageBakeOff from '../components/ImageBakeOff.jsx';
 import ArtImage from '../components/ArtImage.jsx';
 import { call } from '../api.js';
+import LongList from '../components/LongList.jsx';
 
 const STYLE_NAMES = { painterly: 'Painterly fantasy', anime: 'Anime / light novel', realistic: 'Realistic' };
 
@@ -129,7 +130,7 @@ License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) retu
         <h3>Story moments</h3>
         <p className="small muted">Events from your Roadmap. People are described by their age and look, never named; chapters marked explicit are left out.</p>
         {!moments.length && <p className="muted">No events in the Roadmap yet. Map a chapter in Roadmap to get suggestions.</p>}
-        {moments.map(m => (
+        <LongList items={moments} first={40}>{m => (
           <div key={m.id} className="cast-row">
             <div className="grow"><b>{m.title}</b> <span className="small muted">· {m.chapter.split('/').pop().replace(/[.]md$/i, '')}{m.cast.length ? ` · ${m.cast.join(', ')}` : ''}</span>
               {m.ok ? <div className="small muted">{m.summary}</div> : <div className="small warn">{m.message}</div>}
@@ -137,7 +138,7 @@ License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) retu
             </div>
             {m.ok && <button disabled={busy || !status?.installs?.length && !running} onClick={() => call('images.moment', m.id).catch(e => notify(e.message, 'error'))}>Paint this moment</button>}
           </div>
-        ))}
+        )}</LongList>
       </section>
 
       <Clips items={items} job={job} notify={notify} canStart={!!(status?.installs?.length || running)} />

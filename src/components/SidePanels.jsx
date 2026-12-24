@@ -3,6 +3,7 @@ import { asButton } from '../keyboard.js';
 import { call, streamCall, fmt, ago } from '../api.js';
 import { forgetGone } from '../forget.js';
 import DraftReview from './DraftReview.jsx';
+import LongList from './LongList.jsx';
 import StatHistory from './StatHistory.jsx';
 import { ContinuityBox } from './ContinuityPanels.jsx';
 import ChangeList, { taken } from './ChangeList.jsx';
@@ -121,7 +122,7 @@ export function WriteNextPanel({ ctx, rel }) {
       </div>
       {review && <DraftReview id={review} ctx={ctx} onClose={() => { setReview(null); loadDrafts(); }} />}
       <p className="muted small">{mode === 'claude' ? 'Plan → write scene by scene → anti-AI style revision → length fix → continuity pass (chapter log, ledger, roadmap proposals, flags). Every step is saved in History.' : 'Scene cards (following the next card of your chapter plan) → the local writer writes each scene in short beats → you accept or reject each part → it becomes a chapter.'}</p>
-      {log.length > 0 && <details><summary>Chapter log ({log.length})</summary>{log.slice().reverse().map(e => <div key={e.path + e.number} className="log-entry"><b>Ch {e.number} – {e.title}</b> <span className="muted small">{fmt(e.words)} w · {e.ending}</span><p className="small">{e.summary}</p>{e.openThreads && <p className="small muted">Open: {e.openThreads}</p>}</div>)}</details>}
+      {log.length > 0 && <details><summary>Chapter log ({log.length})</summary><LongList items={log.slice().reverse()} first={20}>{e => <div key={e.path + e.number} className="log-entry"><b>Ch {e.number} – {e.title}</b> <span className="muted small">{fmt(e.words)} w · {e.ending}</span><p className="small">{e.summary}</p>{e.openThreads && <p className="small muted">Open: {e.openThreads}</p>}</div>}</LongList></details>}
       <ContinuityBox ctx={ctx} rel={rel} />
       <LedgerBox ctx={ctx} />
     </div>
