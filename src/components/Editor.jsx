@@ -207,6 +207,7 @@ const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings,
     },
     marked() { const d = editor && !editor.isDestroyed ? readKey.getState(editor.state).find()[0] : null; if (!d) return null; const { toOff } = plainText(editor.state.doc); return { start: toOff(d.from), end: toOff(d.to) }; },
     cursor: () => (editor ? plainText(editor.state.doc).toOff(editor.state.selection.head) : 0),
+    marking: () => (editor ? editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, ' ').trim() : ''),   // the words the author has selected
     replace(index, length, text) {
       const { toPos } = plainText(editor.state.doc);
       const a = toPos(index), b = toPos(index + length);

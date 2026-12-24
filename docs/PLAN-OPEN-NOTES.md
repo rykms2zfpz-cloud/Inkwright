@@ -18,7 +18,7 @@ an open task. `[ASK]` = stop until the author answers. File and line hints are f
 
 1. One step = one branch = one PR, under about 400 changed lines. Split a step if it grows.
 2. Read the named ADR and code before editing. If the item is already done, tick it, say so, and move on.
-3. Bugs start with a failing test. New features need an ADR (next free number: **148**; 051–053 are reserved),
+3. Bugs start with a failing test. New features need an ADR (next free number: **149**; 051–053 are reserved),
    a help page, a tour step and a What's new entry (HANDOFF Part 16.4).
 4. `npm run check` green before every push; full `npm run e2e` if UI or tours changed. Merge only with all three CI checks green.
 5. **Never** touch `C:\Users\timlu\Documents\Novels` or the "TBD" novel. Use temp profiles and copies of the sample novel.
@@ -258,6 +258,24 @@ each idea was checked against the code first. Order: value for a serial author a
 - [x] S13. Other words the writer considered: double-click a word in a draft, choose one, and the part goes on from there (ADR 143). Works with Ollama and KoboldCpp.
 - [x] S14. Talk to a character as they are in chapter N (Cast › Talk, ADR 144). Answers never enter the book by themselves.
 - [x] S15. Ctrl+K with actions on a thing ("Kael at chapter 300", ADR 145).
+
+**Left out of S1 to S15 without saying so** (found 24 Dec, when the author asked and every line of the report was read against the code again). Same rules, one PR each:
+
+- [x] T1. **How names are spoken**: read aloud says invented names the way the author wants, the same every time (ADR 148).
+- [ ] T2. The single changes of an AI rewrite (edit, polish, agent) can be taken or left one by one, with the keyboard. Drafts already work by parts (S2).
+- [ ] T3. EPUB check: every export is checked, and a mistake leads to its chapter.
+- [ ] T4. A coloured bar above the draft: what the writer model was given, and how much of each.
+- [ ] T5. Who and what is in which scene, as a table (scenes down, characters, places and groups across).
+- [ ] T6. A place on the map lists the chapters that play there; pins can be hidden by kind.
+- [ ] T7. Skill tree: colours by how often a skill is used in the text, and what is lost when a learned skill is taken out.
+- [ ] T8. Chapter by chapter: the setups that are still open at that point.
+- [ ] T9. A switch for checks only, without any AI rewriting in Revise and Style.
+- [ ] T10. Books: a sign of your own between scenes, large first letters.
+- [ ] T11. Release plan: suggested times (at most two a day, varied), and the buffer in the status bar.
+- [ ] T12. A note that Royal Road runs a detector, and that AI-edited text can be flagged.
+- [ ] T13. Play a scene: two to four characters talk, the author steers, and the result is a list of beats, never prose.
+- [ ] T14. The app window refuses camera, microphone, location and the like by default (today only the browser part does).
+- [ ] T15. Cards on the boards can be locked, so that moving the board never moves a card.
 
 **Not doing:** TipTap's paid change tracking, posting for the author, anything that hides AI text from detectors, badges and streaks, a second database for search (ADR 146 keeps one small file of numbers instead).
 **The report was wrong or out of date on:** React Flow (we use 13, not 12) and what the draft review and the disclosure page already do.

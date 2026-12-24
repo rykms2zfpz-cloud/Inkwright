@@ -2026,6 +2026,9 @@ const api = {
     job.setStage('Answered.');
   }).snapshot(),
   'talk.clear': (/** @type {string} */ id, /** @type {number} */ chapter) => require('./core/characterTalk.cjs').clear(need(), id, Number(chapter) || 0),
+  // how names are spoken when the chapter is read aloud (ADR 148), and the names the novel knows as suggestions
+  'spoken.list': () => { const n = need(), c = require('./core/director.cjs').context(n).codex; return { list: require('./core/spokenNames.cjs').list(n), names: [...new Set(c.flatMap((/** @type {any} */ e) => [e.name, ...(e.aliases || [])]).filter(Boolean))] }; },
+  'spoken.set': (/** @type {string} */ word, /** @type {string} */ as) => require('./core/spokenNames.cjs').set(need(), word, as),
   'codex.list': () => require('./core/director.cjs').context(need()).codex,
   'codex.cards': (/** @type {string} */ rel) => {
     const n = need(), at = n.chapterPaths().indexOf(rel), ctx = require('./core/director.cjs').context(n);
