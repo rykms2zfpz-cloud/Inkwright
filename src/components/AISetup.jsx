@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import { call } from '../api.js';
 import { loadedText, modelLine } from '../ollamaInfo.js';
+import { useSettingsPart } from '../settingsShown.js';
 import ModelAdvisor from './ModelAdvisor.jsx';
 import BakeOff from './BakeOff.jsx';
 import Compare from './Compare.jsx';
@@ -30,6 +31,7 @@ export default function AISetup({ ctx, compact }) {
   const { ai, settings, saveSettings, refreshAI, notify } = ctx;
   const [busy, setBusy] = useState(false);
   const backend = settings.backend === 'ollama' ? 'ollama' : 'claude';
+  const { at, off } = useSettingsPart('ai');
 
   const login = async () => {
     await call('claude.login');
@@ -39,7 +41,7 @@ export default function AISetup({ ctx, compact }) {
 
   return (
     <div className={`ai-setup ${compact ? 'compact' : ''}`}>
-      <div className="choice">
+      <div className="choice" {...at('choice')}>
         <label className={backend === 'claude' ? 'on' : ''}>
           <input type="radio" checked={backend === 'claude'} onChange={() => saveSettings({ backend: 'claude' }).then(refreshAI)} />
           <div><b>Claude</b> (recommended)<small>Uses your own Claude subscription through the Claude app on this PC. No API key, no extra cost. Best writing quality.</small></div>
@@ -51,7 +53,7 @@ export default function AISetup({ ctx, compact }) {
       </div>
 
       {backend === 'claude' && (
-        <div className="status-box">
+        <div className="status-box" {...at('account')}>
           {!ai ? <p>Checking…</p> : !ai.claude?.installed ? (
             <>
               <p className="bad">Claude Code wasn’t found on this PC.</p>
@@ -74,7 +76,7 @@ export default function AISetup({ ctx, compact }) {
       )}
 
       {backend === 'ollama' && <LocalModels ctx={ctx} />}
-      {backend === 'claude' && !compact && <section className="local-writer">
+      {backend === 'claude' && !compact && <section className="local-writer" {...off(...LOCAL)}>
         <h3>Local writer (optional)</h3>
         <p className="small muted">For “Draft with the local writer”: Claude plans the scenes, a model on this PC writes the prose. Explicit scenes only ever go to this local model.</p>
         <LocalModels ctx={ctx} />
@@ -82,6 +84,8 @@ export default function AISetup({ ctx, compact }) {
     </div>
   );
 }
+
+const LOCAL = ['recommend', 'bakeoff', 'compare', 'models', 'mature', 'kobold'];   // the settings of the local writer, for the search
 
 /** Ollama status, the writer and helper model pickers and downloads. Shown for the Ollama backend, and as the
  * optional local writer next to Claude. */
@@ -91,21 +95,22 @@ function LocalModels({ ctx }) {
   const [pull, setPull] = useState('');
   const recheck = async () => { setBusy(true); await refreshAI(); setBusy(false); };
   const [advise, setAdvise] = useState(false);
+  const { at, off } = useSettingsPart('ai');
   return (
     <div data-tour="local-models">
-      <div className="advisor-box" data-tour="recommend">
+      <div className="advisor-box" data-tour="recommend" {...at('recommend')}>
         <button onClick={() => setAdvise(a => !a)} aria-expanded={advise}>{advise ? 'Hide recommendations' : 'Recommend models for my PC'}</button>
         {advise && <ModelAdvisor ctx={ctx} />}
       </div>
-      <details className="advisor-box" data-tour="bakeoff">
+      <details className="advisor-box" data-tour="bakeoff" {...at('bakeoff')}>
         <summary>Voice bake-off: compare models by reading</summary>
         {ai?.ollama?.running ? <BakeOff ctx={ctx} /> : <p className="muted small">Start Ollama first: the bake-off compares the models on this PC.</p>}
       </details>
-      <details className="advisor-box" data-tour="compare">
+      <details className="advisor-box" data-tour="compare" {...at('compare')}>
         <summary>Blind comparison: does a setting help?</summary>
         <Compare ctx={ctx} />
       </details>
-      <div className="status-box">
+      <div className="status-box" {...at('models')}>
         {!ai ? <p>Checking…</p> : !ai.ollama?.running ? (
           <>
             <p className="bad">Ollama isn’t running.</p>
@@ -145,13 +150,13 @@ function LocalModels({ ctx }) {
         )}
         <button onClick={recheck} disabled={busy}>{busy ? 'Checking…' : 'Check again'}</button>
       </div>
-      <label className="row" data-tour="mature-scenes">Sexual scenes
+      <label className="row" data-tour="mature-scenes" {...at('mature')}>Sexual scenes
         <select value={settings.matureScenes || 'explicit'} onChange={e => saveSettings({ matureScenes: e.target.value })}>
           <option value="explicit">Written out by the local writer</option>
           <option value="fade">Fade to black</option>
         </select>
       </label>
-      <p className="small muted">For chapters the local writer drafts. Such scenes always stay on this PC, and the checks for minors always run.</p>
+      <p className="small muted" {...off('mature')}>For chapters the local writer drafts. Such scenes always stay on this PC, and the checks for minors always run.</p>
       <KoboldBox ctx={ctx} />
     </div>
   );
@@ -163,6 +168,7 @@ function LocalModels({ ctx }) {
  */
 function KoboldBox({ ctx }) {
   const { settings, saveSettings, notify, job, bgJob } = ctx;
+  const { at } = useSettingsPart('ai');
   const [st, setSt] = useState(null);
   const [own, setOwn] = useState(false);
   const on = settings.writerBackend === 'koboldcpp';
@@ -184,7 +190,7 @@ function KoboldBox({ ctx }) {
   const models = st?.models || [];
   const picked = models.find(m => m.file === settings.koboldModel);
   return (
-    <details className="status-box" open={on} data-tour="kobold">
+    <details className="status-box" open={on} data-tour="kobold" {...at('kobold')}>
       <summary>Write with KoboldCpp instead (advanced)</summary>
       <p className="small">KoboldCpp is another program that runs a model on your graphics card, like Ollama. It writes better prose than Ollama with the same model: it stops repeated phrases (DRY), makes the wording less predictable (XTC) and bans typical AI phrases while it writes. Ollama still runs the helper for checks. Inkwright starts and stops KoboldCpp for you, so only one model is on the card at a time.</p>
       <label className="check"><input type="checkbox" checked={on} onChange={e => saveSettings({ writerBackend: e.target.checked ? 'koboldcpp' : 'ollama' })} /> KoboldCpp writes the prose</label>
