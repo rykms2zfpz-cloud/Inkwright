@@ -5,8 +5,10 @@ const DOCS = ['Story Bible.md', 'Series Planning.md'];
 const MAX = 4000;
 /** A gap the export marked (ADR 077): "- **To fill:** Want: …". It says what is missing, so no AI may read it as a fact. */
 const GAP = /^\s*(?:[-*+]\s+)?\*\*To fill:\*\*\s*(.*)$/;
+/** Lines, also of a file with Windows line endings: with the \r left on, no heading and no gap was found. @param {string} text */
+const linesOf = text => String(text).split(/\r?\n/);
 /** The text without the marked gaps. @param {string} text */
-const known = text => String(text).split('\n').filter(l => !GAP.test(l)).join('\n');
+const known = text => linesOf(text).filter(l => !GAP.test(l)).join('\n');
 
 /** The planning session's last rendering of a document (the base the author edited). @param {any} novel @param {string} rel */
 function baseOf(novel, rel) {
@@ -26,7 +28,7 @@ function facts(text) {
   const path = [];
   /** @type {{ key: string, where: string, line: string }[]} */
   const out = [];
-  for (const raw of String(text).split('\n')) {
+  for (const raw of linesOf(text)) {
     const h = raw.match(/^(#{1,4})\s+(.*)$/);
     if (h) { const depth = (h[1] || '#').length; path.length = depth - 1; path[depth - 1] = norm(h[2] || ''); continue; }
     const line = norm(raw);

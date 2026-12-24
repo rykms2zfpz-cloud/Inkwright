@@ -70,14 +70,14 @@ async function make(novel, input, deps) {
     const g = ol.around(o, n);
     const many = Math.max(1, Math.min(MOST, Math.round(Number(input.count) || 0)));
     const count = input.count ? `exactly ${many}` : `${Math.max(1, Math.round(input.words / 1800))}–${Math.max(2, Math.min(6, Math.ceil(input.words / 1000)))}`;
-    const prompt = ol.fitPrompt([
-      { label: 'THE PLAN:', text: String(input.plan || ''), keep: 1, cut: 'end' },
-      { label: 'THE STORY BIBLE (canon: never contradict it; it wins over everything else here):', text: String(input.bible || '').trim(), keep: 4, cut: 'end' },
+    const guide = ol.guideText(g, { storyChars: 6000, scenes: 'prev' });
+    const { prompt } = await ol.lookedUp(q => ol.fitPrompt([
+      ...ol.canonParts(input),
       ...ol.writtenParts(input, 'ALREADY WRITTEN (canon; the story goes on from here):', 2),
-      { text: ol.guideText(g, { storyChars: 6000, scenes: 'prev' }), keep: 6, cut: 'end' },
+      { text: guide, keep: 6, cut: 'end', floor: 0.3 },
       { text: input.note ? `THE AUTHOR'S WISHES: ${input.note}` : '' },
       { text: `Work out the scenes of chapter ${n}: "${c.title}". The chapter has about ${input.words.toLocaleString('en')} words, so ${count} scenes, in the order they are told. For each scene: "title" (a few words), "summary" (what happens, 3–6 sentences), "pov", "place" (where, when, one telling detail), "cast" (names as in the Story Bible), "goal" (what the point-of-view character wants here), "conflict" (who or what is in the way), "turn" (what is different at the end), "end" (the last image or line of thought, and how it pulls into the next scene), and "steps": 3–7 steps that tell the scene beat by beat, each one sentence. Return JSON: { "scenes": [...] }.` },
-    ], (input.budget || 400000) - SYSTEM.length);
+    ], (input.budget || 400000) - SYSTEM.length, q), { focus: `${input.note || ''}\n${guide}`, task: `Work out the scenes of chapter ${n}: "${c.title}".` }, deps);
     const ask = async (/** @type {string} */ extra) => {
       const r = await deps.ask({ purpose: 'outline', system: SYSTEM, prompt: extra ? `${prompt}\n\n${extra}` : prompt, schema: SCHEMA, signal: deps.signal });
       return (Array.isArray(r?.scenes) ? r.scenes : []).map(clean).filter((/** @type {any} */ s) => s.summary);

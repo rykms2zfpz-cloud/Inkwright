@@ -346,7 +346,12 @@ function plannerTurn(action, keep = null) {
 // ---------- brainstorm (M5, ADR 009) ----------
 /** The planning question as the brainstorm sees it: premise and decisions as inspiration, the rules only for labels. */
 /** @param {any} n @param {string} [topic] adds the applied story setup for this topic (ADR 057, §5.3) @param {boolean} [gap] a gap in the Story Bible: works without a plan */
-function brainstormContext(/** @type {any} */ n, topic = '', gap = false) {
+/** What is decided, for the cards: all of it, or what matters for this question when it is too long for the smaller model (ADR 130). @param {string[]} lines @param {string} focus @param {string} [topic] @param {number} [share] of the window */
+function decidedFor(lines, focus, topic = '', share = 0.55) {
+  const t = catalog.topic(topic), room = Math.max(4000, Math.floor((Number(settings.get().numCtx) || 16384) * 3.5 * share));
+  return require('./core/recall.cjs').fit(lines.join('\n'), { room, focus, kinds: [...(t?.keys || []), ...(t?.lists || [])] }).text;
+}
+function brainstormContext(/** @type {any} */ n, topic = '', gap = false, focus = '') {
   const s = n.load('setup.json', null) || (gap ? { title: n.title() } : null);
   if (!s) throw new Error('Start planning first: the brainstorm answers the planning questions.');
   const lines = (s.lists ? planner.digest(s) : require('./builders/storyBible.cjs').facts(n)).split('\n').filter(l => l && !/^(Title|Spark):/.test(l));
@@ -354,7 +359,7 @@ function brainstormContext(/** @type {any} */ n, topic = '', gap = false) {
   const setup = topic ? b.forBrainstorm(b.load(n).blueprint, setupLib(), topic) : { claude: '', local: '', open: false, checks: [] };
   // the labels compare cards with the setup's choices too; its rule messages go only there, never into card prompts
   const rules = lines.join('\n') + (setup.claude ? '\n\nSTORY SETUP CHOICES:\n' + setup.claude : '');
-  return { s, premise: s.spark || s.title || '', decisions: lines.slice(0, 40), rules, setup };
+  return { s, premise: s.spark || s.title || '', decisions: decidedFor(lines, focus, topic).split('\n').filter(Boolean), rules, setup };
 }
 /** @param {string} topic */
 function topicFields(topic) {
@@ -367,7 +372,7 @@ function brainstormJob(mode, o) {
   return jobs.start('brainstorm', async job => {
     // a Cast psychology brainstorm keeps its own history (psych-<id>) but reads the Blueprint's cast slice
     const gap = String(o.topic).startsWith('gap-');
-    const c = brainstormContext(n, String(o.topic).startsWith('psych-') ? 'cast' : gap ? '' : o.topic, gap);
+    const c = brainstormContext(n, String(o.topic).startsWith('psych-') ? 'cast' : gap ? '' : o.topic, gap, [o.question, o.problem, o.direction].filter(Boolean).join('\n'));
     const d0 = mode === 'more' ? brainstorm.get(n, o.topic, o.id) : null;
     const q = { topic: o.topic, question: d0?.question || o.question, problem: d0?.problem || o.problem || '', premise: c.premise, decisions: c.decisions,
       wildness: o.wildness || d0?.wildness || 'bold', rejected: d0 ? brainstorm.rejectedMemory(d0) : [], direction: String(o.direction || '').trim().slice(0, 600),
@@ -377,7 +382,7 @@ function brainstormJob(mode, o) {
     job.setStage(deps.claude && deps.local ? 'Claude and your local model are brainstorming…' : deps.claude ? 'Claude is brainstorming…' : 'Your local model is brainstorming…');
     const r = await brainstorm.generate(q, deps);
     job.setStage('Marking ideas that break your canon…');
-    const cards = await brainstorm.label(r.cards, c.rules, deps.merger, c.setup.checks);
+    const cards = await brainstorm.label(r.cards, deps.claude ? c.rules : decidedFor(c.rules.split('\n'), r.cards.map((/** @type {any} */ x) => `${x.title}. ${x.pitch}`).join('\n'), o.topic), deps.merger, c.setup.checks);
     job.result = mode === 'more' ? brainstorm.addRound(n, o.topic, o.id, cards, q.direction)
       : brainstorm.start(n, { ...q, cards, blind: !!o.blind, warnings: r.warnings });
     if (r.warnings.length) job.say(r.warnings.join(' '), 'warn');
@@ -591,8 +596,9 @@ function brainstormMergeJob(topic, id, youDecide = false) {
     }
     if (!d.picked.length) throw new Error('Pick at least one card first.');
     job.setStage(deps.claude ? 'Claude is merging your picks…' : 'Your local model is merging your picks (Claude is not in use)…');
-    const merged = await brainstorm.merge({ question: d.question, fields: topicFields(topic), comment: d.comment, bible: c.rules,
-      cards: d.cards.filter((/** @type {any} */ x) => d.picked.includes(x.id)) }, deps.merger);
+    const cards = d.cards.filter((/** @type {any} */ x) => d.picked.includes(x.id));
+    const merged = await brainstorm.merge({ question: d.question, fields: topicFields(topic), comment: d.comment, bible: deps.claude ? c.rules : decidedFor(c.rules.split('\n'), cards.map((/** @type {any} */ x) => `${x.title}. ${x.pitch}`).join('\n'), topic),
+      cards }, deps.merger);
     job.result = brainstorm.update(n, topic, id, { merged: { ...merged, by: deps.claude ? 'claude' : deps.localModel } });
   });
 }

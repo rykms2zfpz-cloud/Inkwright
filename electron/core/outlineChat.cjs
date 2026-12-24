@@ -82,17 +82,16 @@ async function send(novel, input, deps) {
   const past = thread(novel, input.target);
   const talk = past.slice(-HISTORY).map(m => `${m.role === 'author' ? 'Author' : 'You'}: ${m.text}${m.proposal ? ` [you proposed a change${m.applied ? '; the author applied it' : ''}]` : ''}`).join('\n');
   const budget = (input.budget || 400000) - SYSTEM.length;
-  const prompt = outline.fitPrompt([
-    { label: 'THE PLAN:', text: String(input.plan || ''), keep: 1, cut: 'end' },
-    { label: 'THE STORY BIBLE (canon: never contradict it):', text: String(input.bible || ''), keep: 4, cut: 'end' },
-    { label: 'THE WHOLE STORY:', text: p.kind !== 'story' ? o?.story?.text || '' : '', keep: 5, cut: 'end' },
+  const { prompt } = await outline.lookedUp(q => outline.fitPrompt([
+    ...outline.canonParts(input, 'THE STORY BIBLE (canon: never contradict it):'),
+    { label: 'THE WHOLE STORY:', text: p.kind !== 'story' ? o?.story?.text || '' : '', keep: 5, cut: 'story', at: p.kind === 'arc' && o?.total ? p.arc.from / o.total : 0.5, floor: 0.1 },
     { label: 'THE ARCS:', text: (o?.arcs || []).map((/** @type {any} */ a, /** @type {number} */ i) => `${i + 1}. "${a.name}" (chapters ${a.from}–${a.to})`).join('\n'), keep: 2, cut: 'end' },
     ...outline.writtenParts(input, 'ALREADY WRITTEN (canon: the outline cannot change it):', 1.5),
     { text: s.text, keep: 6, cut: 'end' },
-    { label: 'THE CONVERSATION SO FAR:', text: talk, keep: 3, cut: 'start' },
+    { label: 'THE CONVERSATION SO FAR:', text: talk, keep: 3, cut: 'start', floor: 0.1 },
     { label: 'THE AUTHOR NOW SAYS:', text: message },
     { text: `Return JSON: {"reply": your answer to the author, and, only when you propose a change, ${s.shape}}. Leave "proposal" out when you are only talking or asking.` },
-  ], budget);
+  ], budget, q), { focus: `${message}\n${s.text}\n${talk.slice(-2000)}`, task: message }, deps);
   const r = await deps.ask({ purpose: 'outline', system: SYSTEM, prompt, schema: SCHEMA, signal: deps.signal });
   const proposal = tidy(r?.proposal, p);
   const now = new Date().toISOString();
