@@ -1,5 +1,10 @@
 # Settings
 
+- **Find a setting:** type a word in the field at the top, for example *font*, *dark* or *backup*. Only what fits stays on the page. **Clear** or Esc shows everything again. Ctrl+K finds settings too: type *settings* and the word.
+- **The list at the side** shows the sections. A click goes there. In a narrow window it is a row at the top.
+- **Fold a section** with a click on its title. Inkwright remembers which ones are folded.
+
+## The sections
 - **AI:** Claude or Ollama, and which Claude model is used for what. See [Setting up the AI](ai-setup.md).
 - **Editor:** font, size and line width.
 - **Look:** theme (System, Light, Sepia, Dark), UI size (makes everything bigger) and layout (Automatic, Ultrawide, Normal).

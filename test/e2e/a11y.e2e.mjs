@@ -43,6 +43,18 @@ for (const theme of ['light', 'dark', 'sepia']) {
       }
       await page.locator('.nav').getByRole('button', { name: 'Settings', exact: true }).click();
       found.push(...await audit(page, 'Settings'));
+      await page.getByRole('searchbox', { name: 'Search the settings' }).fill('graphics card');
+      found.push(...await audit(page, 'Settings › a search'));
+      // the longest form: folded and open sections, with the list at the side
+      await page.locator('.nav').getByRole('button', { name: 'Cast', exact: true }).click();
+      await page.getByRole('button', { name: 'New character' }).click();
+      await page.getByLabel('Name of the new character').fill('Kael');
+      await page.getByLabel('Name of the new character').press('Enter');
+      await page.locator('.cast').getByRole('tab', { name: 'Psychology' }).click();
+      await page.getByLabel('Start from a story type').selectOption('protagonist.regressor');
+      await page.locator('.cast-psych .fold-head').getByRole('button', { name: 'Dimensions' }).click();
+      found.push(...await audit(page, 'Cast › Psychology'));
+      page.once('dialog', d => d.accept());   // leave the character unsaved
       await page.locator('.nav').getByRole('button', { name: 'Help', exact: true }).click();
       found.push(...await audit(page, 'Help'));
       await page.locator('.nav').getByRole('button', { name: 'Library', exact: true }).click();
