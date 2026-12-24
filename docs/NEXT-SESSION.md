@@ -4,22 +4,7 @@
 `docs/archive/SESSIONS-2026-12.md` (history, not instructions) and to the ADRs.
 
 ## Now
-- **1.19.0 is out** (24 Dec): search by meaning (ADR 146) and the Kokoro voice (ADR 147). 1.18.0, the same day: S1 to S15 of the second comparison, the speed round, less drift. 1.17.0: the universe in Studio (ADR 062) and 3D models from words (ADR 124). 1.16.0 came out the same night: the new story setup, scenes in the outline, pictures and
-  3D files from Studio, posters. `package.json` is at 1.20.0 (not released yet). ADRs are used up to 149.
-- **What the AI is told (24 Dec, ADRs 128–130):** only accepted facts go into the plan, every local prompt is counted and fits, and long plans are looked up by notes (`core/recall.cjs`). A new prompt that carries the plan, the Story Bible or the chapter log uses `recall.fit` or `outline.fitPrompt`, never `slice`.
-- **Speed round (24 Dec):** pages open without a 300 ms placeholder (ADR 125), pictures load when they are looked at (ADR 126), long novels don't read everything again (ADR 127).
-  Known and left: the story graph reads all chapters (150 ms) and still needs 0.6 s to open; Voice Lab inside Style & voice shows its placeholder for 300 ms; memory is close to its budget (387 of 400 MB).
-- **New list (24 Dec):** "To do from the second comparison" in the plan, S1 to S15, sorted against the code. S1 to S15 are done. Search by meaning and the better voice are done too. The author heard two samples of Kokoro with invented names and found them good (24 Dec).
-- **T1 to T15 (24 Dec):** suggestions of the same report that S1 to S15 had left out without saying so. The author asked about them. T1 (how names are spoken), T2 (single changes) and T14 (the window's permissions) are done; go on with T3, one PR each, before the Phase 7 wish list.
-- **The plan is worked through.** Everything in Phases 1 to 6 that does not need the author is ticked. Also ask the author what they think of the story setup, the story cards and Studio, and fix what they dislike.
-  After that: the rest of the Phase 7 wish list (reference sheets and LoRA, inpainting, tagging moments, banners, hardcover covers, API key), one PR each.
-- **Story setup:** pages are in `resources/story-setup/steps.json`, ideas in `resources/story-cards/` and `resources/story-library/`, the chooser is `src/suggest.js`. New ideas are one line of text each; a test names every bad line.
-- **Not checked with the author's own files:** six characters and all new Studio features in their own Studio project (only a trial project), steering through the universe with a real mouse, a real e-reader and printer.
-- **Studio scripts** can run without the editor window: `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=<file> -unattended -AllowCommandletRendering`
-  (about 2 minutes; with `-nullrhi` materials can't be built).
-- **3D models:** `resources/comfy-workflows/model-trellis2.json` builds with ComfyUI's own TRELLIS.2 nodes; `light` in it names the inputs for "Less detail".
-- **Waits for the author:** 2.2 (about 20 blind pairs per question), 2.5 (live checks with Claude), the installer in Windows Sandbox (1.6),
-  the Renovate app, a real Azgaar export, "Create Full Rig" in MetaHuman Creator, and `[ASK]` in 5.7 (its own repo for `studio/`).
+The night plan ([OVERNIGHT-PLAN.md](OVERNIGHT-PLAN.md)) is done up to section 3; [OVERNIGHT-REPORT.md](OVERNIGHT-REPORT.md) says what is open. First see that the design pull requests (289 to 291 and the one with the report) are merged, in that order, each on three green checks. Then finish section 3 (ultrawide, portrait, plain words) and carry on with section 4: undo everywhere.
 
 ## Prompt for the next chat
 > Continue Inkwright (`E:\Test Programs\Inkwright`). Read `AGENTS.md`, `docs/HANDOFF.md` Part 0, `docs/NEXT-SESSION.md`
