@@ -12,6 +12,12 @@ Click a point to see it on the right: its picture, its facts, and every connecti
 the background to move, drag a point to pull it, scroll to zoom. The buttons at the top show or hide each kind, and
 **Find a name** lights up matches (Enter jumps to the first). The list on the right works with the keyboard too.
 
+## A long book: arcs
+With more than 40 chapters, the chapters of an arc are folded into one big square. **Double-click** it to see its chapters, or
+click it and choose **Show its chapters**. **Fold this arc again** closes it, and **Fold chapters into arcs** at the top switches
+folding on or off for the whole map. The arcs are the ones in your plan (a span such as "Chapters 1–25"); without any, ten
+chapters make an arc. Search and the list still find every chapter.
+
 ## Relationships and factions
 **Relationships only** hides everything but people and factions and shows how they stand with each other. A solid green line
 is friendly, a dashed red line is hostile, a grey line is neither.

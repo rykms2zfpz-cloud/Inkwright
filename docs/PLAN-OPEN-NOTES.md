@@ -18,7 +18,7 @@ an open task. `[ASK]` = stop until the author answers. File and line hints are f
 
 1. One step = one branch = one PR, under about 400 changed lines. Split a step if it grows.
 2. Read the named ADR and code before editing. If the item is already done, tick it, say so, and move on.
-3. Bugs start with a failing test. New features need an ADR (next free number: **142**; 051–053 are reserved),
+3. Bugs start with a failing test. New features need an ADR (next free number: **143**; 051–053 are reserved),
    a help page, a tour step and a What's new entry (HANDOFF Part 16.4).
 4. `npm run check` green before every push; full `npm run e2e` if UI or tours changed. Merge only with all three CI checks green.
 5. **Never** touch `C:\Users\timlu\Documents\Novels` or the "TBD" novel. Use temp profiles and copies of the sample novel.
@@ -254,7 +254,7 @@ each idea was checked against the code first. Order: value for a serial author a
 - [x] S9. Read aloud with the current sentence marked, with the voices Windows already has (ADR 139). Kokoro as a better voice later: `[ASK]`, a download.
 - [x] S10. Preview of a chapter as phone, e-reader and printed page (ADR 140).
 - [x] S11. Release plan: a ready notice for patrons, and a hint above two chapters a day (ADR 141).
-- [ ] S12. Story graph: fold chapters into arcs, draw only what is on screen.
+- [x] S12. Story graph: fold chapters into arcs, draw only what is on screen (ADR 142).
 - [ ] S13. Other words the writer considered, on hover in a draft. Checked 24 Dec: Ollama 0.40.25 returns them, also for raw prompts. KoboldCpp not checked. After S2.
 - [ ] S14. Talk to a character as they are in chapter N. Answers never enter the book by themselves.
 - [ ] S15. Ctrl+K with actions on a thing ("Kael at chapter 300").
