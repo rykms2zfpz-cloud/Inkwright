@@ -96,7 +96,7 @@ export default function DraftReview({ id, ctx, onClose }) {
         </header>
         <p className="muted small">Nothing is in your chapters yet. Accept the parts you want to keep and reject the rest; a rejected part is left out, so the next part may need a bridging sentence after it lands. <b>Another version</b> writes a part again and keeps the one you have.
           {d.swaps?.length > 0 && ` Model switches during this draft: ${d.swaps.map(s => `${s.role} ${(s.ms / 1000).toFixed(1)} s`).join(', ')}.`}</p>
-        {d.canonFixed?.length > 0 && <p className="muted small">The canon check fixed before writing: {d.canonFixed.join('; ')}</p>}
+        {d.canonFixed?.length > 0 && <p className="muted small">Corrected against the Story Bible before writing: {d.canonFixed.join('; ')}</p>}
         {d.canonRisks?.length > 0 && <p className="muted small" title="Things the scene plan invented that the Story Bible doesn't cover. Add the ones you keep to the Story Bible, so later chapters remember them.">Invented beyond the Story Bible: {d.canonRisks.join('; ')}</p>}
         <p className="muted small">Keys: <kbd>J</kbd> next part, <kbd>K</kbd> the one before, <kbd>A</kbd> accept, <kbd>R</kbd> reject, <kbd>N</kbd> another version, <kbd>←</kbd> <kbd>→</kbd> switch versions.
           {d.plan && <> <b>Double-click a word</b> to see which others the writer considered there; by keyboard: <kbd>W</kbd>, the arrow keys, <kbd>Enter</kbd>.</>}</p>

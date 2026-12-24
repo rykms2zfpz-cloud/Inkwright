@@ -86,7 +86,7 @@ test("What's new 0.10.0 lists overnight runs; the Write help explains them", () 
   expect(wn).toContain('## 0.10.0');
   for (const f of ['Draft overnight', 'crash or restart', 'too hot', '3 failures in a row']) expect(wn).toContain(f);
   const w = read('write');
-  for (const f of ['## Write several chapters (overnight)', 'Start overnight run', 'GPU temperature limit', '83 °C', 'At most one beat', 'Stop the overnight run', 'Review']) expect(w).toContain(f);
+  for (const f of ['## Write several chapters (overnight)', 'Start overnight run', 'GPU temperature limit', '83 °C', 'At most one part', 'Stop the overnight run', 'Review']) expect(w).toContain(f);
 });
 
 test("M10 clips: What's new and the Images help explain clips, the queue and the files Wan 2.2 needs", () => {

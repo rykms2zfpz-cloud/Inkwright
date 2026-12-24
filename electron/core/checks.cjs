@@ -266,7 +266,7 @@ function canonHits(text, c, established = () => false) {
     const first = w.split(' ')[0] ?? w;
     if (commonCaps.has(first) || lower.has(w.toLowerCase()) || firsts.has(first.toLowerCase())) continue;
     const near = c.names.find(n => confusable(n.split(' ')[0] ?? n, first));
-    if (near) out.push({ index, length: word.length, severity: 'error', message: `Canon: “${w}” — did you mean “${near}”?` });
+    if (near) out.push({ index, length: word.length, severity: 'error', message: `“${w}” is not a name in your Story Bible. Did you mean “${near}”?` });
     else if (c.flagNewNames && !seen.has(w.toLowerCase()) && !isDictionaryWord(first) && !established(w)) {
       seen.add(w.toLowerCase());
       out.push({ index, length: word.length, severity: 'warning', message: `New name “${w}” — not in the bible or roadmap. Add it to the cast/glossary if it's meant to stay.` });

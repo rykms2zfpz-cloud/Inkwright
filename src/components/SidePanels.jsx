@@ -85,7 +85,7 @@ export function WriteNextPanel({ ctx, rel }) {
     <div className="panel">
       <h3>Write the next chapter</h3>
       {unchecked > 0 && <p className="warn small">{unchecked} new plan {unchecked === 1 ? 'entry was' : 'entries were'} brainstormed without your rules. <button className="link" onClick={() => ctx.setView('plan')}>Check them in Plan</button> before the writer uses {unchecked === 1 ? 'it' : 'them'}.</p>}
-      {!novel.hasBible && <p className="warn">Plan the novel first (or add a Story Bible.md), so the writer has canon to follow.</p>}
+      {!novel.hasBible && <p className="warn">Plan the novel first (or add a Story Bible.md), so the writer knows your story.</p>}
       {next && <div className="next-info">
         <b>{next.label}</b>
         <p className="muted">{next.reason}</p>
@@ -113,7 +113,7 @@ export function WriteNextPanel({ ctx, rel }) {
       <div className="local-draft" data-tour="local-draft">
         {mode === 'local' ? <h4>Drafts waiting for you</h4> : <>
           <h4>Or let your local model write</h4>
-          <p className="muted small">The local writer writes the prose beat by beat from scene cards; you review every part before it becomes a chapter.</p>
+          <p className="muted small">The local writer writes the prose part by part from scene cards; you review every part before it becomes a chapter.</p>
           <button disabled={running || !novel.hasBible} onClick={draft}>Draft with the local writer</button>
         </>}
         {mode === 'local' && !drafts.length && <p className="muted small">None. “Write chapter” makes one; it opens for review when it is ready.</p>}

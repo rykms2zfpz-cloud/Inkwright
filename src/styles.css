@@ -415,6 +415,7 @@ webview { display: inline-flex; }
   /* no room for the names of the groups, so a folded one shows its pages here */
   .nav-group details::details-content { content-visibility: visible; }
   .nav-item > button:first-child { padding-right: 0; }
+  .nav summary.nav-group-title { display: none; }
   .nav-title + .nav-group { border-top: 1px solid var(--line); padding-top: 6px; }
   .nav button { justify-content: center; padding: 9px 0; }
   .ai-badge { justify-content: center; padding: 8px 0; }
@@ -451,7 +452,9 @@ webview { display: inline-flex; }
 .app.ultrawide .side-body { font-size: 16px; }
 .app.ultrawide .files .file { font-size: 15px; padding: 7px 8px; }
 /* other views: use the width (bigger text and more columns) instead of stretching a narrow page */
+:where(.main p:not(.prose p), .help-md li) { max-width: 40em; }   /* about 75 characters; anything more exact wins */
 .app.ultrawide .main { font-size: 16px; }
+.app.ultrawide .revise-page > * { margin-inline: auto; }
 .app.ultrawide .page { max-width: 2400px; margin: 0 auto; padding: 32px 48px 60px; }
 .app.ultrawide .page.narrow { max-width: 1240px; } .app.ultrawide .help-page { max-width: none; margin: 0; } .app.ultrawide .images-view { width: 100%; max-width: 1700px; margin: 0 auto; }
 .app.ultrawide .grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }

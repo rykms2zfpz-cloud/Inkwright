@@ -106,8 +106,8 @@ then single pages. Put before and after pictures in a folder outside the repo an
   author pin favourites. Keep all pages in Ctrl+K.
 - [x] **Long forms** (Cast, Powers, World, Settings): sections that fold, a jump list at the side, a search field in Settings.
 - [x] **Empty pages** say in one sentence what the page is for, with one button to start and one link to an example.
-- [ ] **Ultrawide:** no empty halves, no text lines over about 75 characters. **Portrait:** nothing cut off, no sideways scrolling.
-- [ ] **Plain words:** the same name for the same thing everywhere (part or beat, codex or canon, Story Bible).
+- [x] **Ultrawide:** no empty halves, no text lines over about 75 characters. **Portrait:** nothing cut off, no sideways scrolling.
+- [x] **Plain words:** the same name for the same thing everywhere (part or beat, codex or canon, Story Bible).
 
 ---
 

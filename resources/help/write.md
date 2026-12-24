@@ -54,7 +54,7 @@ At the top of **Write next** you pick once who writes your chapters; **Write cha
 
 - Say how many chapters, add a note that counts for every chapter of the run if you like ("keep it tense"), and click **Start overnight run**. For a note about one chapter, use **Write chapter** instead.
 - Each chapter takes the next card of your chapter plan and is planned with the chapters drafted earlier in the run, so the story goes on from one to the next. A draft you already put into the book counts as a normal chapter.
-- Every finished beat is saved. If the PC crashes or restarts, start Inkwright again: it opens the novel and carries on where it stopped. At most one beat is written again.
+- Every finished part is saved. If the PC crashes or restarts, start Inkwright again: it opens the novel and carries on where it stopped. At most one part is written again.
 - **GPU temperature limit** (default 83 °C): when the graphics card is that hot, the run pauses and checks every 30 seconds. It goes on when the card is 5 °C cooler. This needs an NVIDIA card.
 - **If Claude’s usage limit is reached** (when Claude plans the scenes): the run waits until the limit resets and then goes on by itself. This does not count as a failure, and it also works after a restart. The task panel shows when the next try is, with **Continue with the local director** (your local model plans the rest of this run) and **Stop**. Choose **Let my local model plan the rest** before you start if you never want to wait. When Claude writes whole chapters itself, it waits too; keep Inkwright open then.
 - If a step fails 3 times in a row (for example Ollama stopped), the run stops and says why. Chapters finished before that are kept.
@@ -94,7 +94,7 @@ The **Codex** tab holds what the writer must know about each character, place, i
 - New characters and places from your plan and roadmap are added by themselves. Your own edits always win.
 
 ## Context Inspector
-The **Context** tab shows what the local writer saw for each beat it wrote: every part of the prompt (rules, scene
+The **Context** tab shows what the local writer saw for each part of the draft: everything in the prompt (rules, scene
 card, codex, summary, your sample passages, recent prose) with its size in tokens, and why each codex entry was
 picked or left out. No prose is kept there. **Show what would be included** previews the codex for the open
 chapter. Use it when the writer forgets something: you'll see whether it was ever told.

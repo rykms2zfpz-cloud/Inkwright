@@ -93,7 +93,7 @@ module.exports = ctx => {
       const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
       job.setStage(deps.claude && deps.local ? 'Claude and your local model are brainstorming…' : deps.claude ? 'Claude is brainstorming…' : 'Your local model is brainstorming…');
       const r = await brainstorm.generate(q, deps);
-      job.setStage('Marking ideas that break your canon…');
+      job.setStage('Marking ideas that break your Story Bible…');
       const cards = await brainstorm.label(r.cards, deps.claude ? c.rules : decidedFor(c.rules.split('\n'), r.cards.map((/** @type {any} */ x) => `${x.title}. ${x.pitch}`).join('\n'), o.topic), deps.merger, c.setup.checks);
       job.result = mode === 'more' ? brainstorm.addRound(n, o.topic, o.id, cards, q.direction)
         : brainstorm.start(n, { ...q, cards, blind: !!o.blind, warnings: r.warnings });

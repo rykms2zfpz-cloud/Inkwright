@@ -4,6 +4,20 @@ import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'node:module';
 import { launch, tempNovel } from './app.mjs';
+
+test('cast: the page opens at a sheet, and later at the one looked at last', async () => {
+  const { app, page } = await launch({ novel: tempNovel(), width: 1500, height: 950 });
+  try {
+    for (const [id, name] of [['ann', 'Ann'], ['bo', 'Bo']]) await page.evaluate(s => window.inkwright.invoke('cast.save', [s]), { schemaVersion: 1, id, name, aliases: [], sex: 'other', role: '', ancestry: [{ race: 'human', share: 1 }], look: {}, traits: [], handicaps: [], relations: [], notes: '' });
+    const go = (/** @type {string} */ n) => page.locator('.nav').getByRole('button', { name: n, exact: true }).click(), sheet = page.locator('.cast-sheet .cast-head h3');
+    await go('Cast');
+    await expect(sheet).toHaveText('Ann');
+    await page.locator('.cast-list').getByRole('button', { name: 'Bo' }).click();
+    await expect(sheet).toHaveText('Bo');
+    await go('Plan'); await go('Cast');
+    await expect(sheet).toHaveText('Bo');
+  } finally { await app.close(); }
+});
 import { fakeOllama } from '../fakes/ollama.mjs';
 
 const AXE = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');

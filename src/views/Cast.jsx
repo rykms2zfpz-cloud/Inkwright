@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import EmptyPage from '../components/EmptyPage.jsx';
 import { call, on } from '../api.js';
 import CastPsych from '../components/CastPsych.jsx';
@@ -22,6 +22,8 @@ import { assignRegion, baseIndex, isChimera, setChimera, sourceOf, STAT_REGIONS 
  * the chapter picked; each stat shows where its value comes from. Nothing is written until Save.
  * @param {{ ctx: any }} props
  */
+const LAST = 'cast.last';   // the sheet you looked at last, until Inkwright closes
+
 export default function Cast({ ctx }) {
   const { notify, novel } = ctx;
   const [lib, setLib] = useState(null);
@@ -41,7 +43,7 @@ export default function Cast({ ctx }) {
   const chapters = novel?.chapters?.length || 0;
 
   const loadList = () => call('cast.list').then(setList).catch(e => notify(e.message, 'error'));
-  useEffect(() => { call('cast.library').then(setLib).catch(e => notify(e.message, 'error')); loadList(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { call('cast.library').then(setLib).catch(e => notify(e.message, 'error')); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!draft) return undefined;
     const t = setTimeout(() => call('cast.preview', draft, chapter === '' ? null : Number(chapter)).then(r => { setRes(r); setProblem(''); }).catch(e => setProblem(e.message)), 120);
@@ -59,12 +61,20 @@ export default function Cast({ ctx }) {
   }), [draft?.id, draft?.name, saved]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const edit = patch => { setDraft(d => ({ ...d, ...patch })); setSaved(false); };
+  const shown = useRef(false);   // a sheet was opened, by the author, by Ctrl+K or below
   const leave = () => saved || window.confirm('Leave this character without saving your changes?');
-  const open = (id, at = 'identity') => { if (!leave()) return; setImporting(false); call('cast.get', id).then(s => { setDraft(s); setSaved(true); setTab(at); }).catch(e => notify(e.message, 'error')); };
+  const open = (id, at = 'identity') => { if (!leave()) return; shown.current = true; sessionStorage.setItem(LAST, id); setImporting(false); call('cast.get', id).then(s => { setDraft(s); setSaved(true); setTab(at); }).catch(e => notify(e.message, 'error')); };
   // Ctrl+K: "Kael at chapter 300". The sheet that is open stays open, with its unsaved changes
   useAsked('cast', true, a => { setChapter(a.chapter ? String(a.chapter) : ''); if (draft?.id === a.id) { setImporting(false); setTab(a.tab); } else open(a.id, a.tab); });
+  // the page opens at the sheet you looked at last, or at the first one, instead of half empty
+  const first = useEffectEvent((/** @type {any[]} */ all) => {
+    if (shown.current || !all.length || draft || naming != null) return;
+    open((all.find(s => s.id === sessionStorage.getItem(LAST)) || all[0]).id);
+  });
+  useEffect(() => { call('cast.list').then(all => { setList(all); first(all); }).catch(e => notify(e.message, 'error')); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const create = name => {
     if (!name.trim()) return;
+    shown.current = true;
     call('cast.newId', name).then(id => {
       setDraft({ schemaVersion: 1, id, name: name.trim(), aliases: [], sex: 'other', role: '', ancestry: [{ race: 'human', share: 1 }], look: {}, traits: [], handicaps: [], relations: [], notes: '' });
       setSaved(false); setNaming(null); setTab('identity');

@@ -240,7 +240,7 @@ function fit(pts, size) {
   const xs = pts.map(p => p.x).filter(Number.isFinite), ys = pts.map(p => p.y).filter(Number.isFinite);
   if (!xs.length) return { x: 0, y: 0, k: 1 };
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const k = Math.max(0.2, Math.min(2.5, (size.w - 120) / Math.max(1, x1 - x0), (size.h - 120) / Math.max(1, y1 - y0)));
+  const k = Math.max(0.2, Math.min(4, (size.w - 120) / Math.max(1, x1 - x0), (size.h - 120) / Math.max(1, y1 - y0)));
   return { x: -((x0 + x1) / 2) * k, y: -((y0 + y1) / 2) * k, k };
 }
 

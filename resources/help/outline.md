@@ -24,7 +24,7 @@ Every part has a button with a speech bubble: **Talk it through** for the whole 
 A proposal is shown in the chat. Nothing changes until you press **Apply this change**. Applied, it counts as your own edit: the parts below are marked **may be out of date**. Each part keeps its own conversation (⟲ forgets it); closing the window keeps it.
 
 ## Staying true to the Story Bible
-Every level reads your **Story Bible** (and Series Planning) as canon, as you last saved it, besides the plan. After each batch of chapters a second call checks them against the Story Bible, the whole story and the arc, and the batch is outlined again with the contradictions fixed. A chapter it still finds a problem in gets a **check** mark with the reason: edit it (the mark goes away) or outline its arc again. With a local model, long books are fitted into the model's memory: older chapters are kept as titles, and the Story Bible and plan are shortened before the arc and the story are.
+Every level reads your **Story Bible** (and Series Planning) as the truth, as you last saved it, besides the plan. After each batch of chapters a second call checks them against the Story Bible, the whole story and the arc, and the batch is outlined again with the contradictions fixed. A chapter it still finds a problem in gets a **check** mark with the reason: edit it (the mark goes away) or outline its arc again. With a local model, long books are fitted into the model's memory: older chapters are kept as titles, and the Story Bible and plan are shortened before the arc and the story are.
 
 In a long book the AI sees the last 40 written chapters one by one, and the chapters before them through the story memory: one short summary per arc. If your local model has little room, that memory is left out first.
 
@@ -38,6 +38,6 @@ Turn it on (top right), and every chapter is written to its outline. This works 
 - chapter N's outline: everything that must happen in it;
 - the previous chapter's outline and what really happened in it, and the next chapter's outline.
 
-It has to fit everything chapter N needs into the chapter, in a way that follows from where the story really is. It sets up the next chapter without making it happen early. The outline is a guideline, not a script: the scenes, details and dialogue are still the writer's, unless you worked out the chapter's scenes. With the local writer, the canon check also catches a scene plan that leaves out something the outline says must happen.
+It has to fit everything chapter N needs into the chapter, in a way that follows from where the story really is. It sets up the next chapter without making it happen early. The outline is a guideline, not a script: the scenes, details and dialogue are still the writer's, unless you worked out the chapter's scenes. With the local writer, the check against the Story Bible also catches a scene plan that leaves out something the outline says must happen.
 
 When it is off, the writers follow your chapter plan cards (Roadmap) as before.
