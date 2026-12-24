@@ -12,9 +12,9 @@ const num = (/** @type {string} */ v) => (v === '' || !Number.isFinite(Number(v)
 /**
  * The Skills tab of a sheet (Builders M14 item 10, ADR 075): what this character can do, and from which chapter to which.
  * Kept with the sheet's own Save; the author's own skills are saved at once, for the whole novel.
- * @param {{ d: any, edit: (patch: any) => void, ctx: any, chapters: number }} props
+ * @param {{ d: any, edit: (patch: any) => void, ctx: any, chapters: number, traits?: { id: string, name: string }[] }} props
  */
-export default function CastSkills({ d, edit, ctx, chapters }) {
+export default function CastSkills({ d, edit, ctx, chapters, traits = [] }) {
   const { notify, setView } = ctx;
   const [lib, setLib] = useState(/** @type {any} */ (null));
   const [form, setForm] = useState(/** @type {any} */ (null));   // the own skill being made or changed
@@ -49,7 +49,7 @@ export default function CastSkills({ d, edit, ctx, chapters }) {
           <div className="cast-chips" role="group" aria-label="Affinities">{lib.affinities.map((/** @type {any} */ a) => { const on = (d.affinities || []).includes(a.id); return <button key={a.id} className={`chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => edit({ affinities: on ? d.affinities.filter((/** @type {string} */ x) => x !== a.id) : [...(d.affinities || []), a.id] })}>{a.name || 'Unnamed'}</button>; })}</div></details>
       </div>}
       <div className="seg" role="group" aria-label="Show skills as">{[['list', 'List'], ['tree', 'Tree'], ['timeline', 'Timeline']].map(([id, label]) => <button key={id} className={show === id ? 'on' : ''} aria-pressed={show === id} onClick={() => setShow(id)}>{label}</button>)}</div>
-      {show === 'tree' && <Suspense fallback={<p className="muted">Loading…</p>}><SkillTree lib={lib} mine={mine} labels={LABELS} rank={rank} onAdd={(id, status) => edit({ skills: [...mine, { skill: id, status }] })} /></Suspense>}
+      {show === 'tree' && <Suspense fallback={<p className="muted">Loading…</p>}><SkillTree sheet={d} chapters={chapters} traits={traits} lib={lib} mine={mine} labels={LABELS} rank={rank} onAdd={(id, status) => edit({ skills: [...mine, { skill: id, status }] })} /></Suspense>}
       {show === 'timeline' && <SkillTimeline mine={mine} nameOf={id => byId.get(id)?.name || id} labels={LABELS} chapters={chapters} />}
       {show === 'list' && <>
       {!mine.length && <p className="muted small">No skills yet.</p>}

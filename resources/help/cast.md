@@ -25,9 +25,13 @@ Pick ready-made skills of your [power system](powers.md), or press **New skill o
 
 - **Status and chapters**: known, learning, planned, locked or lost, with the first and last chapter in which the character has it. Empty means from the start, and with no end.
 - **Rank now** and **Affinities**: Inkwright warns when a skill needs a higher rank or a skill they lack, or when two skills use opposed affinities.
-- **Tree** shows which skill leads to which. **Timeline** shows the skills chapter by chapter against the arcs of your [story outline](outline.md).
+- **Tree** shows which skill leads to which. Rest the mouse on a skill (or reach it with Tab): the card says whether the character could learn it in the next chapter, what is still missing, what it costs and which skills it opens the way to. Click a skill to keep that open.
+- **Timeline** shows the skills chapter by chapter against the arcs of your [story outline](outline.md).
 - **Suggest skills…**: Claude or your local model picks up to eight, only from skills the character could learn now, and says why, when and what it risks. Plan the ones you like.
 - **Used too early**: after each chapter, the Continuity box in [Write](write.md) says when someone seems to use a skill they don't have yet, or have lost.
+
+## Compare
+On the **Stats** tab, **Compare…** puts two characters side by side, or one character at two chapters: every stat with the difference, and the skills only one of them has. Race, traits and rank have no chapters, so they count as they are now. Nothing is changed.
 
 ## Import cast
 **Import cast…** lists the characters your novel already knows and that have no sheet: from the codex, the plan, the Story Bible file (under a "Characters" or "Cast" heading) and the roadmap. Tick who you want, correct the race if needed, and press **Make draft sheets**.
