@@ -1,7 +1,7 @@
 // Collects what the Universe page shows, draws the pictures and puts everything into one HTML file (ADR 086).
 import { call } from './api.js';
 import { picture, planetPictures, regionPictures, round } from './mapPictures.js';
-import { AU, facts, layout, mapFile } from './worldMap.js';
+import { AU, facts, forReaders, layout, mapFile } from './worldMap.js';
 import viewer from './mapViewer.js?raw';
 import css from './mapViewer.css?raw';
 
@@ -18,7 +18,7 @@ const galaxyPicture = g => picture(1400, 1400, c => {
  * @param {any} st the state of the Universe page @param {(done: number, of: number) => void} onStep
  * @param {(n: any, made: any) => any} [more] what else to keep of a place, from what was made for it
  * @param {{ type?: string, wide?: number, soft?: number }} [look] of the planets' pictures
- * @returns {Promise<{ places: any[], stops: number[], skipped: string[] }>} skipped: places whose map could not be made
+ * @returns {Promise<{ places: any[], stops: number[], when: (number | null)[], skipped: string[] }>} when: the first chapter of each stop; skipped: places whose map could not be made
  */
 export async function gather(st, onStep, more = () => ({}), look = {}) {
   const types = new Map(st.celestial.map((/** @type {any} */ c) => [c.id, c])), laws = new Map(st.laws.map((/** @type {any} */ l) => [l.id, l]));
@@ -47,12 +47,18 @@ export async function gather(st, onStep, more = () => ({}), look = {}) {
     return { ...p, scale: n.scale, colour: t?.colour || '', ...drawn, ways: n.links.map((/** @type {any} */ l) => st.nodes.findIndex((/** @type {any} */ x) => x.id === l.to)).filter((/** @type {number} */ k) => k >= 0),
       ...facts(n, { type: t?.name, laws: rules.get(n.id), lives: lives || [], stops: path.stops.filter((/** @type {any} */ s) => s.place === n.id) }) };
   });
-  const stops = path.stops.map((/** @type {any} */ s) => st.nodes.findIndex((/** @type {any} */ n) => n.id === s.place)).filter((/** @type {number} */ k) => k >= 0);
-  return { places, stops, skipped };
+  const way = path.stops.map((/** @type {any} */ s) => ({ at: st.nodes.findIndex((/** @type {any} */ n) => n.id === s.place), from: s.from || null })).filter((/** @type {any} */ s) => s.at >= 0);
+  return { places, stops: way.map((/** @type {any} */ s) => s.at), when: way.map((/** @type {any} */ s) => s.from), skipped };
 }
 
 /** The whole file. @param {any} st @param {string} title @param {(done: number, of: number) => void} onStep @returns {Promise<{ html: string, skipped: string[] }>} */
 export async function buildMap(st, title, onStep) {
-  const { places, stops, skipped } = await gather(st, onStep);
-  return { html: mapFile({ title: `${title}: map`, data: { title, places, stops, AU }, viewer, css }), skipped };
+  const { places, stops, when, skipped } = await gather(st, onStep);
+  return { html: mapFile({ title: `${title}: map`, data: { title, places, stops, when, AU }, viewer, css }), skipped };
+}
+
+/** The file for readers (ADR 138). @param {any} st @param {string} title @param {any} known from `world.known` @param {Set<string>} keep the places the author left in @param {(done: number, of: number) => void} onStep */
+export async function buildReaderMap(st, title, known, keep, onStep) {
+  const made = forReaders(await gather(st, onStep), keep, known.stops, known.upTo);
+  return { html: mapFile({ title: `${title}: map up to chapter ${known.upTo}`, data: { title, ...made, AU, readers: known.upTo }, viewer, css }) };
 }

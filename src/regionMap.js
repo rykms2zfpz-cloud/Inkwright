@@ -49,6 +49,30 @@ export function labels(towns, w, h) {
   return out;
 }
 
+/**
+ * The main character's path on a region, up to a chapter (null: all of it). A stop inside a town counts as the town; a line is
+ * drawn only between two stops that follow each other here. @param {any} m the map @param {string} region @param {any[]} nodes @param {any[]} stops @param {number | null} upTo
+ * @returns {{ towns: { key: number, name: string, x: number, y: number, when: number[] }[], lines: number[][][], last: number }} last: the last chapter the path names
+ */
+export function pathOn(m, region, nodes, stops, upTo) {
+  const by = new Map(nodes.map(n => [n.id, n])), towns = new Map();
+  /** @type {number[][][]} */
+  const lines = [];
+  const townOf = (/** @type {string} */ id) => { for (let n = by.get(id); n; n = by.get(n.parent)) if (n.parent === region) return m.towns.find((/** @type {any} */ t) => t.id === n.id); };
+  let before = /** @type {any} */ (null);
+  for (const s of stops) {
+    if (upTo !== null && !(s.from && s.from <= upTo)) continue;
+    const t = townOf(s.place);
+    if (t) {
+      if (!towns.has(t.key)) towns.set(t.key, { key: t.key, name: by.get(t.id).name, x: t.x, y: t.y, when: [] });
+      if (s.from) towns.get(t.key).when.push(s.from);
+      if (before && before !== t) lines.push([[before.x, before.y], [t.x, t.y]]);
+    }
+    before = t || null;
+  }
+  return { towns: [...towns.values()], lines, last: Math.max(0, ...stops.filter(s => townOf(s.place)).map(s => s.from || 0)) };
+}
+
 /** A length that is easy to read, about a fifth of the map. @param {number} km @returns {number} */
 export function scaleBar(km) {
   const want = km / 5, ten = 10 ** Math.floor(Math.log10(want));

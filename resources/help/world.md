@@ -86,7 +86,16 @@ Tick **This place is in the story** (About) for places your chapters use.
 - **Show** switches between landscapes, states and magic. Path, ways and rivers, and names can be switched off.
 - Distances and sizes are the true ones, so planets are only dots until you come close. The bar at the bottom right shows the scale.
 - Places that no map knows the spot of are drawn beside the map.
-- The file holds everything you wrote about your places, also secrets. Think before you share it. It does not follow later changes; save a new one.
+- **Path up to chapter** shows how far your main character has come by a chapter. The map of a region has the same slider.
+- The file holds everything you wrote about your places, also secrets. For readers, use the map below.
+- It does not follow later changes; save a new one.
+
+## Map for readers
+**Map for readers…** at the top makes a map you can share: one web page with only the places your readers know by a chapter.
+
+- Pick the chapter. Inkwright lists the places a chapter has named by then, and those your path has reached. Take the tick off a place to leave it out.
+- Your notes, ideas, laws, states, goals, roads, the towns Inkwright made up and links between places are never in it. The region or planet around a known place is drawn without its name.
+- A place named like an ordinary word can turn up too early. Look at the chapter next to it, and look through the file once before you share it.
 
 ## Universe in Studio
 If Inkwright Studio is set up (**Cast** › any adult character › **Studio**), the top of this page also has **Open Studio** and then **Show in Studio**: your whole universe in 3D, in the Unreal window.

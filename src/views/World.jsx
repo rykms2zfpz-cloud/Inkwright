@@ -5,6 +5,7 @@ import { inside, rows, scaleName, SCALES, TYPES } from '../world.js';
 const StudioUniverse = lazy(() => import('../components/StudioUniverse.jsx'));
 const PlaneMap = lazy(() => import('../components/PlaneMap.jsx'));
 const SpaceView = lazy(() => import('../components/SpaceView.jsx'));
+const ReaderMap = lazy(() => import('../components/ReaderMap.jsx'));
 const RegionMap = lazy(() => import('../components/RegionMap.jsx'));
 const Peoples = lazy(() => import('../components/Peoples.jsx'));
 const Ideas = lazy(() => import('../components/Ideas.jsx'));
@@ -29,6 +30,7 @@ export default function World({ ctx }) {
   const [saved, setSaved] = useState(true);
   const pending = useRef(/** @type {any} */ (null));
   const timer = useRef(/** @type {any} */ (null));
+  const [readers, setReaders] = useState(false);   // the window for the readers' map
   const [making, setMaking] = useState('');   // the offline map, while it is made
   const [stamp, setStamp] = useState(0);   // goes up after each save, so the laws are read again
 
@@ -78,7 +80,8 @@ export default function World({ ctx }) {
   const tabs = [['about', 'About'], ['laws', 'Laws'], ...(picture ? [picture] : []), ...(['body', 'system', 'galaxy'].includes(node?.scale) ? [['peoples', 'Peoples']] : []), ['ideas', 'Ideas']];
   return (
     <div className="page world" data-tour="world">
-      <header className="page-head"><h2>Universe</h2>{st.nodes.length > 0 && <div className="row" role="group" aria-label="Places or path"><button className={`chip${path ? '' : ' on'}`} aria-pressed={!path} onClick={() => setPath(false)}>Places</button><button className={`chip${path ? ' on' : ''}`} aria-pressed={path} onClick={() => flush().then(() => setPath(true))}>Path</button></div>}{st.nodes.length > 0 && <button className="small" disabled={!!making} title="One file with every place, to zoom through in any browser, without internet" onClick={offline}>Offline map…</button>}{node && !path && <Suspense fallback={null}><StudioUniverse node={node} title={ctx.novel?.title || 'Universe'} flush={flush} notify={notify} /></Suspense>}{making && <span className="muted small" role="status"><span className="spinner" /> {making}</span>}{node && !path && <span className="muted small" role="status">{saved ? 'Saved' : 'Saving…'}</span>}</header>
+      <header className="page-head"><h2>Universe</h2>{st.nodes.length > 0 && <div className="row" role="group" aria-label="Places or path"><button className={`chip${path ? '' : ' on'}`} aria-pressed={!path} onClick={() => setPath(false)}>Places</button><button className={`chip${path ? ' on' : ''}`} aria-pressed={path} onClick={() => flush().then(() => setPath(true))}>Path</button></div>}{st.nodes.length > 0 && <button className="small" disabled={!!making} title="One file with every place, to zoom through in any browser, without internet" onClick={offline}>Offline map…</button>}{st.nodes.length > 0 && <button className="small" title="One file with only the places readers know by a chapter" onClick={() => flush().then(() => setReaders(true))}>Map for readers…</button>}{node && !path && <Suspense fallback={null}><StudioUniverse node={node} title={ctx.novel?.title || 'Universe'} flush={flush} notify={notify} /></Suspense>}{making && <span className="muted small" role="status"><span className="spinner" /> {making}</span>}{node && !path && <span className="muted small" role="status">{saved ? 'Saved' : 'Saving…'}</span>}</header>
+      {readers && <Suspense fallback={null}><ReaderMap st={st} title={ctx.novel?.title || 'Universe'} notify={notify} onClose={() => setReaders(false)} /></Suspense>}
       {st.problems.length > 0 && <p className="warn">{st.problems.length === 1 ? 'A place' : `${st.problems.length} places`} can’t be read and {st.problems.length === 1 ? 'was' : 'were'} left alone ({st.problems.join(', ')}). Is it from a newer version of Inkwright?</p>}
       {!st.nodes.length ? (st.problems.length ? null : <Start st={st} onStart={o => call('world.start', o).then(r => { show(r); setSel(r.nodes[0].id); }).catch(e => notify(e.message, 'error'))} />)
         : path ? <Suspense fallback={<p className="muted">Loading…</p>}><StoryPath nodes={st.nodes} notify={notify} onOpen={id => { setPath(false); open(id); }} /></Suspense>
@@ -103,7 +106,7 @@ export default function World({ ctx }) {
                 : tab === 'map' ? <Suspense fallback={<p className="muted">Loading…</p>}><PlanetMap key={node.id} node={node} stamp={stamp} change={change} notify={notify} regions={st.nodes.filter((/** @type {any} */ n) => n.parent === node.id && n.scale === 'region')} onOpen={enter} onRegion={at => add({ scale: 'region', name: `Region of ${node.name}`, at }).then(goTo)} /></Suspense>
                 : tab === 'peoples' ? <Suspense fallback={<p className="muted">Loading…</p>}><Peoples key={node.id} node={node} stamp={stamp} change={change} notify={notify} onMap={() => setTab(picture?.[0] || 'about')} /></Suspense>
                 : tab === 'ideas' ? <Suspense fallback={<p className="muted">Loading…</p>}><Ideas key={node.id} node={node} ctx={ctx} change={change} save={flush} /></Suspense>
-                : tab === 'region' ? <Suspense fallback={<p className="muted">Loading…</p>}><RegionMap key={node.id} node={node} stamp={stamp} change={change} notify={notify} onOpen={open} onKeep={yours} /></Suspense>
+                : tab === 'region' ? <Suspense fallback={<p className="muted">Loading…</p>}><RegionMap key={node.id} node={node} nodes={st.nodes} stamp={stamp} change={change} notify={notify} onOpen={open} onKeep={yours} /></Suspense>
                 : <About key={node.id} st={st} node={node} change={change} onAdd={add} onOpen={open} onRemove={remove} onImport={importMap} />}
             </div>
           </section>}
