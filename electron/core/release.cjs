@@ -40,6 +40,24 @@ function health({ buffer, perWeek }, tiers = []) {
 }
 
 /**
+ * Texts to paste (ADR 141): one for the public readers, and one per tier for its next chapter. They name what is written, not what is promised.
+ * @param {{ planned: { path: string, name: string, date: string }[], title: string }} p @param {{ name: string, ahead: number }[]} list
+ */
+function notices({ planned, title }, list) {
+  const has = (list || []).filter(t => t && t.ahead > 0).map(t => ({ name: t.name, ahead: Math.min(t.ahead, planned.length) })).filter(t => t.ahead);
+  const most = Math.max(0, ...has.map(t => t.ahead));
+  const bare = (/** @type {string} */ n) => n.replace(/^(?:0\d+|\d{2,})[\s._-]+(?=\S)/, '');   // "02 The Ledger": the number is the file's
+  return {
+    readers: !most ? '' : `Thank you for reading ${title}! Patrons are ${has.length > 1 ? 'up to ' : ''}${plural(most, 'chapter')} ahead of the public release${has.length > 1 ? `: ${has.map(t => `${t.name} ${t.ahead}`).join(', ')}` : ''}.`,
+    patrons: tiers(planned, list).filter(t => t.schedule.length).map(t => ({ name: t.name, date: t.schedule[0].date,
+      text: `“${bare(t.schedule[0].name)}” is up for ${t.name}. You are ${plural(t.ahead, 'chapter')} ahead of the public release. Thank you for your support!` })),
+  };
+}
+
+/** A hint above two chapters a day. The advice comes from a report; Royal Road's pages can't be read automatically. @param {number} perDay */
+const pace = perDay => (perDay > 2 ? `${perDay} chapters a day use up your buffer fast. Royal Road is also said to advise at most two a day, at varying hours. That comes from a report and is not checked: look it up in Royal Road’s FAQ.` : '');
+
+/**
  * Stub Planner: going exclusive with KDP Select (Kindle+) means taking the book's chapters down elsewhere. Keeps the
  * first chapters while they stay within `samplePct` of the words, lists the rest to unpublish, writes a stub notice
  * and the 90-day terms with a reminder a week before each renewal.
@@ -133,4 +151,4 @@ function compliance({ chapters, explicit, aiShare }) {
   return { explicitChapters: ex.length, explicitWords: exWords, explicitWordShare: share, notes };
 }
 
-module.exports = { tiers, health, stubPlan, importStats, rules, compliance };
+module.exports = { tiers, health, notices, pace, stubPlan, importStats, rules, compliance };

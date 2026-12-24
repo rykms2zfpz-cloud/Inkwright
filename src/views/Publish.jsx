@@ -95,6 +95,7 @@ export default function Publish({ ctx }) {
             <label className="row">Chapters per release day<input type="number" min={1} max={5} value={s.perDay} onChange={e => call('publish.schedule', { perDay: Number(e.target.value) || 1 }).then(setP)} style={{ width: 60 }} /></label>
             <label className="row">Daily word goal<input type="number" min={0} step={100} value={p.dailyGoal} onChange={e => call('publish.schedule', { dailyGoal: Number(e.target.value) || 0 }).then(setP)} style={{ width: 90 }} /></label>
           </div>
+          {p.pace && <p className="notice warn small" role="status">{p.pace}</p>}
         </section>
         <section className="card">
           <div className="row"><h2>Chapters</h2><span className="grow" /><label className="row">Copy for<select value={platform} onChange={e => { setPlatform(e.target.value); localStorage.setItem('platform', e.target.value); }}>{Object.entries(platforms).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}</select></label>{platforms[platform] && <button onClick={() => call('shell.open', platforms[platform].url)}>Open {platforms[platform].name}</button>}</div>

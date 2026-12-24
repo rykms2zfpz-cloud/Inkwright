@@ -2,7 +2,7 @@
 
 Plan releases for web serials (Royal Road, Patreon and others).
 
-- **Release schedule:** which days you publish and how many chapters. Above it you see how long the chapters you have written will last.
+- **Release schedule:** which days you publish and how many chapters. Above it you see how long the chapters you have written will last. Above two chapters a day you get a hint.
 - **Chapters:** copy a chapter ready to paste into the platform, then mark it posted. System windows and stat blocks become a table on Royal Road and Scribble Hub, bold lines on Patreon and Wattpad, and a fixed-width block on AO3.
 - **Author's notes** are added before or after every chapter you copy.
 
@@ -11,6 +11,7 @@ The **Patreon & buffer** tab plans early access for patrons.
 
 - **Add a tier** and say how many chapters ahead it is. A tier that is 5 chapters ahead gets chapter 15 on the day chapter 10 goes public.
 - Each tier shows which chapters should already be on Patreon now, and what to post to it on each release day.
+- **Texts to paste**: one tells your public readers how far ahead patrons are, and one announces the next chapter to each tier. They count what you have written, not what you promised.
 - **Buffer health** counts the chapters you have written beyond what is public, minus what your highest tier needs:
   - **Healthy:** 2 weeks or more to spare.
   - **Running low:** less than 2 weeks.

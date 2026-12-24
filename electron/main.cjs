@@ -743,7 +743,7 @@ function releaseState(n) {
   let explicit; try { explicit = guard.load(n).files || {}; } catch { explicit = Object.fromEntries(chapters.map(c => [c.path, 'sexual'])); }   // damaged flags: assume explicit
   let aiShare = 0; try { aiShare = require('./core/provenance.cjs').summary(n).book.aiShare || 0; } catch { /* no provenance yet */ }
   return {
-    tiers: release.tiers(p.planned, tiers), tierSettings: tiers, health: release.health(p, tiers),
+    tiers: release.tiers(p.planned, tiers), tierSettings: tiers, health: release.health(p, tiers), notices: release.notices({ planned: p.planned, title: n.title() }, tiers),
     stub, stubPlan: release.stubPlan(book, { ...stub, enrolled: stub.enrolled || undefined }),
     compliance: release.compliance({ chapters, explicit, aiShare }), rules: release.rules(),
   };

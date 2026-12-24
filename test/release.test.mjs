@@ -30,6 +30,31 @@ test('buffer health: ok with 2+ weeks to spare beyond the highest tier, low unde
   assert.equal(release.health({ buffer: 4, perWeek: 3 }, []).level, 'low');
 });
 
+// S11 (ADR 141)
+test('notices to paste: what patrons really have, never more than is written', () => {
+  const n = (buffer, tiers) => release.notices({ planned: planned(buffer), title: 'Tide' }, tiers);
+  const two = n(12, [{ name: 'Mate', ahead: 5 }, { name: 'Captain', ahead: 10 }]);
+  assert.equal(two.readers, 'Thank you for reading Tide! Patrons are up to 10 chapters ahead of the public release: Mate 5, Captain 10.');
+  assert.deepEqual(two.patrons, [
+    { name: 'Mate', date: '2027-01-01', text: '“Chapter 15” is up for Mate. You are 5 chapters ahead of the public release. Thank you for your support!' },
+    { name: 'Captain', date: '2027-01-01', text: '“Chapter 20” is up for Captain. You are 10 chapters ahead of the public release. Thank you for your support!' }]);
+  const one = n(3, [{ name: 'Mate', ahead: 5 }]);
+  assert.equal(one.readers, 'Thank you for reading Tide! Patrons are 3 chapters ahead of the public release.');
+  assert.deepEqual(one.patrons, [], 'nothing new to announce');
+  assert.match(n(1, [{ name: 'Mate', ahead: 1 }]).readers, / 1 chapter ahead /);
+  assert.deepEqual([n(4, []), n(0, [{ name: 'Mate', ahead: 5 }]), n(4, [{ name: 'Free', ahead: 0 }])].map(x => [x.readers, x.patrons.length]), [['', 0], ['', 0], ['', 0]]);
+});
+
+test('the number in front of a file name stays out of the notice, a title that is a number stays', () => {
+  const say = name => release.notices({ planned: [planned(1)[0], { ...planned(1)[0], name }], title: 'T' }, [{ name: 'A', ahead: 1 }]).patrons[0].text.match(/“(.*?)”/)[1];
+  assert.deepEqual(['02 The Ledger', '003 - Low Tide', '12', '7 Days'].map(say), ['The Ledger', 'Low Tide', '12', '7 Days']);
+});
+
+test('more than two chapters a day gets a hint that says where the advice comes from', () => {
+  assert.deepEqual([release.pace(1), release.pace(2)], ['', '']);
+  assert.match(release.pace(3), /3 chapters a day.*two.*not checked/s);
+});
+
 test('Stub Planner keeps the first chapters up to the sample share and unpublishes the rest, with a notice and 90-day reminders', () => {
   const chapters = Array.from({ length: 20 }, (_, i) => ({ path: `Chapters/${i + 1}.md`, name: `Chapter ${i + 1}`, words: 3000 }));
   const p = release.stubPlan(chapters, { samplePct: 10, enrolled: '2027-03-01', title: 'The Keeper\'s Light', link: 'https://amazon.com/dp/X' });
