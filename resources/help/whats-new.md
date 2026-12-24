@@ -5,6 +5,7 @@
 - **Less drift while planning and outlining:** a model on your PC can only read so much at once, and a long plan used to lose its end without a word. Now the AI gets what matters for the question, a list of everything else by name, and looks up the rest itself. The planner knows your whole plan in every step, and the outline knows how the story ends.
 - **Less drift while writing:** the writer now also knows your places, groups, terms and the rules of your world, not only the people. The scene planner gets the full notes on everyone in the chapter, and finds the old chapters that matter for it, also in chapter 200.
 - **Faster planning on your PC:** a thinking model such as qwen3 answers a planning question in about a quarter of the time.
+- **AI disclosure is exact for small amounts** (Publish): in a long novel, a little AI text was rounded down to "No AI text is recorded". Now even a few words count, the page lists the chapters that have some, and there is a note for your readers to copy. Royal Road's rules of December 2026 are in.
 
 ## 1.17.0
 - **Fly through your universe** (Universe): with Inkwright Studio, press **Show in Studio** and see every place in 3D, from the realms and galaxies down to a planet and its towns. **Fly to …** takes you there without a loading screen, or steer yourself. Clouds, magic and states can be switched on and off.

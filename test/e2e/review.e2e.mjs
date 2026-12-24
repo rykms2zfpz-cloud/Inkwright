@@ -59,6 +59,7 @@ test('review a draft: decide every part, then only accepted parts land in a new 
     await expect(card.locator('tr', { hasText: 'Lamp Room' })).toContainText('100%');
     await expect(card.locator('tr', { hasText: 'Arrival' })).toContainText('0%');
     await expect(card).toContainText('KDP:');
+    await expect(card).toContainText('3 of 4 chapters are estimates');   // written before Inkwright saw them (ADR 131)
     await page.waitForTimeout(200);
     await page.screenshot({ path: 'test-results/ai-disclosure.png' });
   } finally { await app.close(); }

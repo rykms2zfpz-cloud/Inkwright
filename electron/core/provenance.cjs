@@ -136,22 +136,33 @@ function share(novel, rel, store = load(novel), firstStep) {
     uncertain: !!rec?.uncertain || !rec || rec.length !== text.length,
   };
 }
-const round = (/** @type {number} */ x) => Math.round(x * 1000) / 1000;
+// A trace never becomes "nothing" and never "everything": what is told to the platforms depends on whether there is any (ADR 131).
+const round = (/** @type {number} */ x) => (x <= 0 ? 0 : x >= 1 ? 1 : Math.min(0.999, Math.max(0.001, Math.round(x * 1000) / 1000)));
+
+// Royal Road makes an exception for a "negligible" amount and gives no number. Below this share the exception is mentioned.
+const SMALL = 0.05;
+const SMALL_NOTE = 'Note: a small part of this chapter was written with an AI tool.';
 
 /**
  * Platform hints (HANDOFF Part 2.3). KDP was checked against its Content Guidelines (2026): AI-generated text must
  * be disclosed and stays AI-generated after edits; AI-assisted editing of the author's own text need not be.
  * The same page counts pictures (cover and inside) and translations made by an AI tool; read again on 2026-12-23.
- * Royal Road and Scribble Hub pages could not be read automatically: their hints follow the HANDOFF and say so.
+ * Royal Road and Scribble Hub pages could not be read automatically: their hints follow the HANDOFF and the author's
+ * comparison of 2026-12-24, and say so (resources/platform-rules.json).
  * @param {{ aiShare: number, assisted: number }} s @param {number} [pictures] pictures in the novel made with an image model
+ * @param {{ path: string, aiShare: number, uncertain: boolean }[]} [chapters]
  */
-function hints(s, pictures = 0) {
-  /** @type {{ platform: string, level: string, text: string }[]} */
+function hints(s, pictures = 0, chapters = []) {
+  /** @type {{ platform: string, level: string, text: string, note?: string, chapters?: string[] }[]} */
   const out = [];
   if (pictures) out.push({ platform: 'KDP', level: 'disclose', text: `This novel has ${pictures === 1 ? 'a picture' : `${pictures} pictures`} made with AI. If one goes on the cover or into the book, tell KDP about AI images too. Edits don’t change this.` });
+  const guessed = chapters.filter(c => c.uncertain).length;
+  if (guessed) out.push({ platform: 'All', level: 'estimate', text: `${guessed} of ${chapters.length} chapters ${guessed === 1 ? 'is an estimate' : 'are estimates'}: Inkwright did not see all of the writing. If an AI wrote part of them, count that too.` });
   if (!s.aiShare && !s.assisted) return [...out, { platform: 'All', level: 'none', text: 'No AI text is recorded here.' }];
   if (s.aiShare > 0) {
     out.push({ platform: 'Royal Road', level: 'generated', text: 'Contains AI-generated prose: use Royal Road’s AI-Generated tag (check the current rules on Royal Road).' });
+    if (s.aiShare <= SMALL) out.push({ platform: 'Royal Road', level: 'small', note: SMALL_NOTE, chapters: chapters.filter(c => c.aiShare > 0).map(c => c.path),
+      text: 'For a negligible amount of AI text, Royal Road also allows the AI-Assisted tag, with a note on each chapter that has some. It gives no number for “negligible”; when in doubt, use AI-Generated.' });
     out.push({ platform: 'KDP', level: 'disclose', text: 'Contains AI-generated text: tell KDP when you publish (its AI content question). Edits don’t change this.' });
   } else {
     out.push({ platform: 'Royal Road', level: 'assisted', text: 'Only AI edits of your own text: Royal Road’s AI-Assisted tag fits (check the current rules on Royal Road).' });
@@ -176,7 +187,7 @@ function summary(novel, pictures = 0) {
     aiShare: round(chapters.reduce((/** @type {number} */ a, /** @type {any} */ c) => a + c.aiShare * c.length, 0) / total),
     assisted: round(chapters.reduce((/** @type {number} */ a, /** @type {any} */ c) => a + c.assisted * c.length, 0) / total),
   };
-  return { chapters, book, hints: hints(book, pictures) };
+  return { chapters, book, hints: hints(book, pictures, chapters) };
 }
 
 module.exports = { STORE, apply, diff, track, spans, share, hints, summary, expect, baseline };
