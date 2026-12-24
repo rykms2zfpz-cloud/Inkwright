@@ -103,6 +103,6 @@ chapter. Use it when the writer forgets something: you'll see whether it was eve
 On a 21:9 monitor the Write view becomes four columns: chapters, the page, the scene's context and the AI tools. Switch it with **Layout** in the status bar.
 
 ## Explicit chapters
-The 🔒 button on a chapter marks it as explicit: its text is never sent to Claude. See [Privacy](privacy.md).
+The lock button on a chapter marks it as explicit: its text is never sent to Claude. See [Privacy](privacy.md).
 
 See also: [Keyboard shortcuts](keyboard.md).

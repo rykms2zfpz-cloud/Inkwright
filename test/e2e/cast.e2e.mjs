@@ -17,6 +17,7 @@ test('cast: create a character, change the ancestry, see the stats update with t
     await page.locator('.nav').getByRole('button', { name: 'Cast', exact: true }).click();
     const view = page.locator('.cast');
     await expect(view).toContainText('No characters yet');
+    await expect(view.locator('.empty-page').getByRole('button', { name: 'New character' })).toBeVisible();
     await view.getByRole('button', { name: 'New character' }).click();
     await view.getByLabel('Name of the new character').fill('Mara Vell');
     await view.getByLabel('Name of the new character').press('Enter');

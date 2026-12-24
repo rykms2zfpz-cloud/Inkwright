@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import EmptyPage from '../components/EmptyPage.jsx';
 import { asButton } from '../keyboard.js';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
-import { ReactFlow, Background, Controls, MiniMap, Handle, Position, useNodesState } from '@xyflow/react';
+import { ReactFlow, Background, Controls, MiniMap, Handle, Panel, Position, useNodesState } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { call } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
@@ -140,6 +141,7 @@ export default function Roadmap({ ctx }) {
             <ReactFlow nodes={rfNodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onConnect={onConnect}
               onNodeClick={(_, n) => !n.id.startsWith('chapter-') && setSel({ type: 'node', id: n.id })} onEdgeClick={(_, e) => setSel({ type: 'link', id: e.id })} onPaneClick={() => setSel(null)}
               fitView fitViewOptions={{ nodes: start, minZoom: 0.6, maxZoom: 1 }} minZoom={0.1} maxZoom={2} proOptions={{ hideAttribution: true }} deleteKeyCode={null} onlyRenderVisibleElements={rfNodes.length > 200}>
+              {!map.nodes.length && <Panel position="top-center"><EmptyPage start={st.unmapped.length ? `Map ${st.unmapped.length} chapter${st.unmapped.length === 1 ? '' : 's'} with AI` : 'Add an event'} disabled={running} onStart={() => (st.unmapped.length ? call('roadmap.map', st.unmapped).catch(e => notify(e.message, 'error')) : addNode('event'))} onExample={() => ctx.openHelp('roadmap')}>The Roadmap shows what happens in each chapter, and what leads to what. Nothing is added until you accept it.</EmptyPage></Panel>}
               <Background gap={24} />
               <Controls />
               <MiniMap pannable zoomable nodeColor={n => COLORS[n.data?.node?.kind] || '#ccc'} />

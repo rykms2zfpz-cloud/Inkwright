@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import EmptyPage from '../components/EmptyPage.jsx';
 import Icon from '../components/Icon.jsx';
 import { asButton } from '../keyboard.js';
 import { marked } from 'marked';
@@ -311,7 +312,7 @@ export default function Write({ ctx }) {
 
         {mode === 'write' && rel && reading === loaded && !(unsafe?.key === loaded && unsafe.diff) && <ReadAloud key={loaded} editor={editor} settings={settings} saveSettings={ctx.saveSettings} notify={notify} onClose={() => setReading(null)} />}
         {recovered && recovered.rel === rel && <Recovered offer={recovered} current={text} onRestore={() => decide('recovery.restore')} onDelete={() => decide('recovery.drop')} />}
-        {!rel ? <div className="empty-editor"><p>Pick a chapter, create one, or let the AI write the next chapter.</p></div>
+        {!rel ? <div className="empty-editor">{novel.chapters.length ? <p>Pick a chapter on the left, or make a new one.</p> : <EmptyPage start="New chapter" onStart={newChapter} onExample={() => ctx.openHelp('write')}>Here you write your chapters. Start one yourself, or let the AI write the first one on the right.</EmptyPage>}</div>
           : mode === 'write' && !(unsafe?.key === loaded && unsafe.diff) ? <NameCard editor={editor} rel={rel} className={`editor-scroll${isChapter ? '' : ' ref-doc'}${settings.typewriter ? ' typewriter' : ''}${settings.dimOthers ? ' dim-others' : ''}`}><Editor key={loaded} ref={editor} markdown={text} onChange={onChange} flags={shownFlags} settings={settings} onFidelity={diff => { if (diff && !(unsafe?.key === loaded && unsafe.override)) setUnsafe({ key: loaded, diff }); }} /></NameCard>
           : mode === 'markdown' || (mode === 'write' && unsafe?.key === loaded) ? <>{mode === 'write' && <div className="md-kept" role="status"><p className="small"><b>Shown as Markdown so nothing changes.</b> This file has formatting the Write view would change when saving (line {unsafe.diff.line}: <code>{unsafe.diff.file.slice(0, 80) || '(empty)'}</code>). Edit it here; it is saved exactly as you type.</p><button className="small" onClick={() => setUnsafe({ key: loaded, override: true })}>Use the Write view anyway</button></div>}<textarea ref={area} className="md-area" value={text} onChange={e => onChange(e.target.value)} spellCheck style={{ fontSize: settings.editorSize - 2 }} /></>
           : shownAs === 'reader' || shownAs === 'print' ? <DevicePage key={shownAs + rel} rel={rel} text={text} as={shownAs} />

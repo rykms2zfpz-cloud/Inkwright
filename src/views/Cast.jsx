@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import EmptyPage from '../components/EmptyPage.jsx';
 import { call, on } from '../api.js';
 import CastPsych from '../components/CastPsych.jsx';
 import Figure from '../components/Figure.jsx';
@@ -93,11 +94,11 @@ export default function Cast({ ctx }) {
       {models && lib && <CastModels lib={lib} notify={notify} onClose={() => setModels(false)} />}
       <div className="cast-body">
         <aside className="cast-list" aria-label="Characters" data-tour="cast-new">
-          <button className="primary small" onClick={() => { if (leave()) setNaming(''); }}>New character</button>
+          {(list.length > 0 || draft) && <button className="primary small" onClick={() => { if (leave()) setNaming(''); }}>New character</button>}
           <button className="small" disabled={!lib} aria-expanded={importing} onClick={() => setImporting(!importing)}>Import cast…</button>
           {naming != null && <input autoFocus value={naming} onChange={e => setNaming(e.target.value)} placeholder="Name, then Enter" aria-label="Name of the new character"
             onKeyDown={e => { if (e.key === 'Enter') create(naming); if (e.key === 'Escape') setNaming(null); }} />}
-          {!list.length && naming == null && !draft && <p className="muted small">No characters yet. A sheet holds a character's race, body, look, stats, traits and relations; the codex and the stat windows follow it.</p>}
+          {!list.length && naming == null && !draft && <p className="muted small">No characters yet.</p>}
           <ul>
             {list.map(s => <li key={s.id}><button className={draft?.id === s.id ? 'on' : ''} onClick={() => open(s.id)}>{s.name}{s.role ? <span className="muted small"> · {s.role}</span> : null}{s.draft ? <span className="tag">draft</span> : null}</button></li>)}
             {draft && !known && <li><button className="on">{draft.name} <span className="muted small">(not saved)</span></button></li>}
@@ -126,7 +127,8 @@ export default function Cast({ ctx }) {
           </div>
           {WITH_FIGURE.has(tab) && <Figure key={draft.id} sheet={draft} />}
           </div>
-        </section> : <p className="muted cast-empty">Pick a character, or make a new one.</p>}
+        </section> : list.length ? <p className="muted cast-empty">Pick a character, or make a new one.</p>
+          : <EmptyPage start="New character" onStart={() => setNaming('')} onExample={() => ctx.openHelp('cast')}>Every character gets a sheet with race, body, look, stats, traits and relations. The codex, the stat windows and the pictures follow it.</EmptyPage>}
       </div>
     </div>
   );

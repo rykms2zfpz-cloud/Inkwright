@@ -98,14 +98,14 @@ First take pictures of **every page** with the sample novel and an invented full
 dark and sepia. Let one agent per page judge them against this list. Fix shared parts first (`styles.css`, shared components),
 then single pages. Put before and after pictures in a folder outside the repo and name it in the report.
 
-- [ ] **One look for the same thing.** Headers, buttons, cards, empty pages, loading and error states are the same on all pages.
+- [x] **One look for the same thing.** Headers, buttons, cards, empty pages, loading and error states are the same on all pages.
   One main button per screen.
 - [x] **Real icons.** (ADR 150) The menu uses text characters (✎ ☰ ♙ ✦ ◎ ⟿ ✺), which look uneven and depend on the Windows font. Use one small
   set of own SVG icons with the same line width.
 - [x] **Calmer menu.** (ADR 150) 14 pages for an open novel plus Library, Reference books, Help and Settings. Let groups fold, and let the
   author pin favourites. Keep all pages in Ctrl+K.
 - [ ] **Long forms** (Cast, Powers, World, Settings): sections that fold, a jump list at the side, a search field in Settings.
-- [ ] **Empty pages** say in one sentence what the page is for, with one button to start and one link to an example.
+- [x] **Empty pages** say in one sentence what the page is for, with one button to start and one link to an example.
 - [ ] **Ultrawide:** no empty halves, no text lines over about 75 characters. **Portrait:** nothing cut off, no sideways scrolling.
 - [ ] **Plain words:** the same name for the same thing everywhere (part or beat, codex or canon, Story Bible).
 

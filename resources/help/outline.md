@@ -2,6 +2,9 @@
 
 Optional. Work your story out **from big to small** before it is written, so the book doesn't drift. Nothing here is written as prose.
 
+## An example
+The whole story: a lighthouse keeper hides a smuggler and loses her post over it. Its first arc, chapters 1 to 12: *The Wreck*. Chapter 3 of it: *The harbour master asks questions*, and in it must happen that Mara lies for the first time. Its second scene: the lamp room at night, Mara and Teo, she wants him gone before dawn and he can't walk.
+
 ## The four levels
 1. **The whole story**: one summary from the first chapter to the last: the setup, every big turn, the climax and the ending. Press **Work out the whole story**, or **Write it yourself**.
 2. **The arcs**: each arc with its chapters (for example 1–12) and a summary of what happens in it. They grow from the whole story. If your plan already has arcs, their names and chapter ranges are kept. **Add an arc** to make one by hand.

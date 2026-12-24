@@ -10,6 +10,9 @@ A book is easier to correct with one question at a time than with all of them at
 - A dashed number means the chapter **changed** since you ticked it.
 - **Your own question** adds one of yours, for example “Is every chapter funny at least once?”. Inkwright finds nothing for it; you read and tick.
 
+## An example
+You pick **Openings**. Chapter 4 starts with the weather, like chapters 2 and 3. You press **Open in Write**, begin with the knock on the door instead, come back and press **Done, next chapter**. An hour later all openings are done, and you haven't thought about a single comma.
+
 Nothing here is sent anywhere and no AI reads along: these are checks that run on your PC. They point at things. Whether something is wrong is up to you.
 
 See also: [Write](write.md), [Style & voice](style.md), [Roadmap](roadmap.md).
