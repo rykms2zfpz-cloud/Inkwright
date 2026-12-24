@@ -1,6 +1,7 @@
 // The power ladder (ADR 057; redesigned in ADR 122): build one from a set of names, how many steps, how high it goes and what
 // it is about; then every step says what it can do, what others notice, what it costs and how many people get that far.
 import { useRef, useState } from 'react';
+import Icon from './Icon.jsx';
 import { editLadder, move } from '../storySetup.js';
 import { CEILINGS, STYLES, buildLadder, ceilingFor, choose, feat, fillTiers, levelAt, namingsFor, spread, styleFor } from '../suggest.js';
 
@@ -116,7 +117,7 @@ function TierText({ label, value, onSave, onAnother }) {
   const [v, setV] = useState(value);
   return <label>{label}
     <span className="row"><input className="grow" value={v} onChange={e => setV(e.target.value)} onBlur={() => v !== value && onSave(v.trim())} onKeyDown={e => { if (e.key === 'Enter') /** @type {HTMLInputElement} */ (e.target).blur(); }} />
-      {onAnother && <button type="button" className="icon" aria-label={`Another idea: ${label}`} title="Another idea" onClick={onAnother}>↻</button>}</span>
+      {onAnother && <button type="button" className="icon" aria-label={`Another idea: ${label}`} title="Another idea" onClick={onAnother}><Icon name="update" /></button>}</span>
   </label>;
 }
 

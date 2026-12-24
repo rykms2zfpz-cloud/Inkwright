@@ -65,7 +65,7 @@ License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) retu
 
   return (
     <div className="view images-view">
-      <h2>Images</h2>
+      <h1>Images</h1>
       <section className="panel" data-tour="images-status">
         <h3>ComfyUI</h3>
         {!status ? <p className="muted">Looking for ComfyUI…</p>
@@ -106,17 +106,16 @@ License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) retu
         <h3>Portraits of your cast</h3>
         <p className="small muted">Built from the Story Bible: the age and the look. Only adults (a numeric age of 18 or more), safe for work, and never a real person.</p>
         {!cast.length && <p className="muted">No characters in the Story Bible yet.</p>}
-        {cast.map(c => (
+        {cast.filter(c => c.ok).map(c => (
           <div key={c.name} className="cast-row">
-            <div className="grow"><b>{c.name}</b>{c.age ? <span className="muted small"> · {c.age}</span> : null}
-              {c.ok ? <div className="small muted">{c.look}</div> : <div className="small warn">{c.message}</div>}
-            </div>
-            {c.ok && <>
+            <div className="grow"><b>{c.name}</b>{c.age ? <span className="muted small"> · {c.age}</span> : null}<div className="small muted">{c.look}</div></div>
+            <>
               <input aria-label={`Extra details for ${c.name}`} placeholder="Extra details (optional)" value={extra[c.name] || ''} onChange={e => setExtra(x => ({ ...x, [c.name]: e.target.value }))} />
-              <button className="primary" disabled={busy || !status?.installs?.length && !running} onClick={() => paint(c.name)}>Paint portrait</button>
-            </>}
+              <button disabled={busy || !status?.installs?.length && !running} onClick={() => paint(c.name)}>Paint portrait</button>
+            </>
           </div>
         ))}
+        <NoPortrait people={cast.filter(c => !c.ok)} />
       </section>
 
       <section className="panel" data-tour="images-moments">
@@ -145,4 +144,14 @@ License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) retu
       </section>
     </div>
   );
+}
+
+/** Who gets no portrait and why: one line for each reason instead of the same sentence for everybody. @param {{ people: { name: string, message: string, why?: string }[] }} props */
+function NoPortrait({ people }) {
+  /** @type {Map<string, string[]>} */
+  const by = new Map();
+  for (const p of people) { const why = String(p.message || '').replaceAll(p.name, 'This person'); by.set(why, [...(by.get(why) || []), p.name]); }
+  return [...by].map(([why, names]) => names.length === 1
+    ? <p key={why} className="small warn">{why.replaceAll('This person', names[0])}</p>
+    : <details key={why} className="no-portrait"><summary className="small warn">{names.length} people can’t have a portrait yet</summary><p className="small">{why.replaceAll('This person', 'Each of them')}</p><p className="small muted">{names.join(', ')}</p></details>);
 }

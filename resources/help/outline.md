@@ -16,7 +16,7 @@ On the **Write** page the tab **Scenes** (between **Write next** and **Style**) 
 Fill them in that order. Each level can be made by Claude or one of your local models (pick under **Who works it out**; a local model keeps everything on your PC). Add wishes if you like ("the twist at chapter 40").
 
 ## Talk it through
-Every part has a **💬** button: **Talk it through** for the whole story, 💬 next to each arc, and **Talk about these chapters** for an arc's chapters. It opens a chat window with the AI you picked under **Who works it out**. Say where you want that part to go, in your own words: "this arc is too slow", "Teo should betray her at the midpoint", "what if the twist came ten chapters earlier?". The AI answers like a story editor: it asks when your wish is unclear, offers choices, and proposes a change to that part. It sees your Story Bible, the whole story, the arcs and the conversation so far.
+Every part has a button with a speech bubble: **Talk it through** for the whole story, a small bubble next to each arc, and **Talk about these chapters** for an arc's chapters. It opens a chat window with the AI you picked under **Who works it out**. Say where you want that part to go, in your own words: "this arc is too slow", "Teo should betray her at the midpoint", "what if the twist came ten chapters earlier?". The AI answers like a story editor: it asks when your wish is unclear, offers choices, and proposes a change to that part. It sees your Story Bible, the whole story, the arcs and the conversation so far.
 
 A proposal is shown in the chat. Nothing changes until you press **Apply this change**. Applied, it counts as your own edit: the parts below are marked **may be out of date**. Each part keeps its own conversation (⟲ forgets it); closing the window keeps it.
 
@@ -26,7 +26,7 @@ Every level reads your **Story Bible** (and Series Planning) as canon, as you la
 In a long book the AI sees the last 40 written chapters one by one, and the chapters before them through the story memory: one short summary per arc. If your local model has little room, that memory is left out first.
 
 ## Changing it
-- ✎ edits any part by hand. What you edit is yours: working it out again doesn't count it as out of date.
+- The pencil edits any part by hand. What you edit is yours: working it out again doesn't count it as out of date.
 - When a level changes, the parts below it get a **may be out of date** mark. They are never overwritten by themselves: redo them, or edit them.
 
 ## Writers follow this outline

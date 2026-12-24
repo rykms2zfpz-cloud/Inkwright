@@ -45,6 +45,7 @@ textarea { resize: vertical; line-height: 1.45; }
 input[type=checkbox], input[type=radio] { width: auto; accent-color: var(--accent); }
 label { display: block; margin: 0 0 10px; font-size: 14px; color: var(--muted); }
 label > input, label > select, label > textarea { margin-top: 4px; color: var(--ink); }
+label:not(.row, .check) > :is(input:not([type=checkbox], [type=radio]), select) { display: block; }
 label.check { display: flex; gap: 6px; align-items: center; color: var(--ink); }
 label.row { display: flex; gap: 6px; margin: 0; } label.row > * { margin: 0; width: auto; }
 details { margin: 8px 0; } summary { cursor: pointer; font-weight: 500; padding: 4px 0; }
@@ -211,8 +212,8 @@ summary.nav-group-title::after { content: '›'; margin-left: auto; padding-righ
 .file-row { position: relative; }
 .file-row .acts { display: flex; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); opacity: 0; pointer-events: none; }
 .file-row:hover .acts, .file-row:focus-within .acts { opacity: 1; pointer-events: auto; }
-.file-row:hover .w, .file-row:focus-within .w { visibility: hidden; }
-.file-row .acts button { padding: 0 4px; font-size: 14px; }
+.file-row:hover .w, .file-row:focus-within .w { visibility: hidden; min-width: 66px; }   /* the name makes room for the buttons */
+.file-row .acts button { padding: 2px 4px; font-size: 14px; } .file-row .acts .ico { width: 14px; height: 14px; }
 .file-rename { width: 100%; }
 .file input { padding: 2px 4px; }
 .refs { margin-top: auto; flex: 0 1 auto; min-height: 30px; max-height: 50%; overflow: auto; } .refs > summary { position: sticky; top: 0; background: var(--bg); z-index: 1; }
@@ -450,7 +451,7 @@ webview { display: inline-flex; }
 /* other views: use the width (bigger text and more columns) instead of stretching a narrow page */
 .app.ultrawide .main { font-size: 16px; }
 .app.ultrawide .page { max-width: 2400px; margin: 0 auto; padding: 32px 48px 60px; }
-.app.ultrawide .page.narrow { max-width: 1240px; }
+.app.ultrawide .page.narrow { max-width: 1240px; } .app.ultrawide .help-page { max-width: none; margin: 0; } .app.ultrawide .images-view { width: 100%; max-width: 1700px; margin: 0 auto; }
 .app.ultrawide .grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 .app.ultrawide .planner { grid-template-columns: 300px minmax(0, 1fr) minmax(480px, 640px); }
 .app.ultrawide .notes-desk { grid-template-columns: minmax(0, 1fr) 640px; }
@@ -528,7 +529,7 @@ webview { display: inline-flex; }
 .help-nav { border-right: 1px solid var(--line); padding: 14px 8px; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
 .help-nav button { text-align: left; border: none; background: none; white-space: normal; }
 .help-nav button.on { background: var(--panel); box-shadow: var(--shadow); }
-.help-page { overflow: auto; max-width: 860px; }
+.help-page { overflow: auto; } .help-page > * { max-width: 800px; }
 .help-md { line-height: 1.6; } .help-md h1 { margin-bottom: 14px; } .help-md h2 { margin-top: 22px; }
 .help-md table { border-collapse: collapse; margin: 8px 0 14px; } .help-md td, .help-md th { border: 1px solid var(--line); padding: 6px 10px; text-align: left; }
 .help-md code, .help-md kbd { font-family: Consolas, monospace; background: var(--panel2); padding: 1px 5px; border-radius: 4px; }
@@ -638,7 +639,7 @@ ul.ctx-codex li { margin: 3px 0; }
 /* Images (M8) */
 /* Same page look as Book, Publish and Style & voice: a page title and a card per section. */
 .images-view { padding: 24px 32px 60px; display: grid; gap: 16px; align-content: start; }
-.images-view > h2 { font-size: 24px; margin: 0 0 -4px; letter-spacing: -.01em; }
+.images-view > h1 { margin: 0; }
 .images-view .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
 .images-view .panel > h3 { font-size: 17px; margin-bottom: 10px; }
 .cast-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
@@ -707,7 +708,7 @@ blockquote.notice { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var
 :root { --g-chapter: #9b4724; --g-character: #3a6ea5; --g-place: #4f7f3f; --g-event: #8f6d1c; --g-thread: #7f4597; --g-item: #24807b; --g-lore: #5f636b; --g-faction: #b03a4e; }
 [data-theme='dark'] { --g-chapter: #e07a4b; --g-character: #78a6dc; --g-place: #84b86f; --g-event: #d4ad55; --g-thread: #bb8bd2; --g-item: #5cc0b8; --g-lore: #a3a8b0; --g-faction: #e8808f; }
 .graph-view { display: flex; flex-direction: column; height: 100%; padding: 12px 20px 0; gap: 8px; }
-.graph-head h2 { margin: 0 12px 0 0; }
+.graph-head h1, .toolbar h1 { margin: 0 12px 0 0; } .page-head h1 { margin: 0; }
 .graph-search { width: 220px; }
 .graph-kinds .chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 10px; opacity: .55; }
 .graph-kinds .chip.on, .graph-kinds .graph-ties { opacity: 1; } .graph-kinds .graph-ties.on { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -756,7 +757,7 @@ blockquote.notice { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var
 .bs-steer input { min-width: 0; }
 .kobold-steps { padding-left: 20px; display: grid; gap: 8px; }
 .kobold-steps select { max-width: 100%; margin-top: 4px; }
-.outline-form { align-items: flex-end; gap: 12px; margin: 8px 0; }
+.outline-form { align-items: flex-start; gap: 12px; margin: 8px 0; } .outline-form > label { margin: 0; } .outline-form > button { align-self: flex-end; }
 .outline-list { overflow: auto; flex: 1; padding-left: 36px; }
 .outline-list > li { margin: 0 0 10px; padding: 6px 8px; border-radius: 6px; background: var(--bg); }
 .outline-list > li ul { margin: 4px 0; padding-left: 18px; }
@@ -811,7 +812,6 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .ref-doc .prose blockquote, .ebook.ref-doc blockquote { font-family: inherit; font-size: .95em; font-style: italic; background: none; border-left: 3px solid var(--line); color: var(--muted); padding: 2px 12px; }
 
 /* Story outline (ADR 046): the whole story, the arcs, the chapters */
-.story-outline { overflow: auto; height: 100%; }
 .story-outline .follow { gap: 6px; font-weight: 600; }
 .outline-level { margin: 18px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; }
 .outline-level h3 { margin: 0; font-size: 16px; }

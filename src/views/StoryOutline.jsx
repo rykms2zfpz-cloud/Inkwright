@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Icon from '../components/Icon.jsx';
 import { call } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
 import OutlineChat from '../components/OutlineChat.jsx';
@@ -22,7 +23,7 @@ export default function StoryOutline({ ctx }) {
   const [edit, setEdit] = useState(null);       // { number, title, summary, happens (one per line), purpose }
   const [talk, setTalk] = useState(null);       // { target, label }: the open conversation (ADR 054)
   const running = job?.kind === 'outline' && job.status === 'running';
-  const talkBtn = (target, label, text = '💬') => <button className="icon small" title={`Talk through ${label} with the AI`} aria-label={`Talk through ${label}`} onClick={() => setTalk({ target, label })}>{text}</button>;
+  const talkBtn = (target, label, text = <Icon name="talk" />) => <button className="icon small" title={`Talk through ${label} with the AI`} aria-label={`Talk through ${label}`} onClick={() => setTalk({ target, label })}>{text}</button>;
   const busy = job?.status === 'running';
   const load = () => call('outline.state').then(s => { setSt(s); setTotal(t => t || String(s.outline?.total || s.planned || '')); }).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, [job?.status]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -64,7 +65,7 @@ export default function StoryOutline({ ctx }) {
           {c.written && <span className="tag">written</span>}
           {c.flags?.length > 0 && <span className="tag warn" title="The check after outlining found a contradiction it could not fix.">check</span>}
           {staleCh.has(c.number) && <span className="tag warn" title="Its arc changed after this chapter was outlined.">may be out of date</span>}
-          {!c.written && <button className="icon small" title="Edit this chapter" aria-label={`Edit chapter ${c.number}`} onClick={() => setEdit({ number: c.number, title: c.title, summary: c.summary || '', happens: (c.happens || []).join('\n'), purpose: c.purpose || '' })}>✎</button>}</div>
+          {!c.written && <button className="icon small" title="Edit this chapter" aria-label={`Edit chapter ${c.number}`} onClick={() => setEdit({ number: c.number, title: c.title, summary: c.summary || '', happens: (c.happens || []).join('\n'), purpose: c.purpose || '' })}><Icon name="edit" /></button>}</div>
         {c.flags?.length > 0 && <p className="warn small" data-flags={c.number}>May contradict the Story Bible or the arc: {c.flags.join(' ')} Edit the chapter, or outline its arc again.</p>}
         {c.summary && <p className="small">{c.summary}</p>}
         {c.happens?.length > 0 && <ul>{c.happens.map((h, i) => <li key={i}>{h}</li>)}</ul>}
@@ -77,9 +78,13 @@ export default function StoryOutline({ ctx }) {
     </li>
   );
 
+  // one main button: the next step from big to small
+  const next1 = !o?.story ? 'story' : !o.arcs?.length ? 'arcs' : !o.chapters?.some(c => !c.written) ? 'chapters' : 'scenes';
+  const step = (/** @type {string} */ id) => (id === next1 ? 'primary small' : 'small');
+
   return (
     <div className={`page narrow story-outline${talk ? ' with-chat' : ''}`} data-tour="story-outline">
-      <header className="page-head"><h2>Story outline</h2>
+      <header className="page-head"><h1>Story outline</h1>
         {o && <label className="row follow" title="When on, “Write chapter”, the local writer and the overnight run write every chapter to its outline: what must happen in it, with the chapters around it, its arc and the whole story in view.">
           <input type="checkbox" checked={!!o.follow} onChange={e => save(call('outline.follow', e.target.checked))} /> Writers follow this outline</label>}
       </header>
@@ -106,9 +111,9 @@ export default function StoryOutline({ ctx }) {
 
       <section className="outline-level" aria-label="1. The whole story">
         <div className="row"><h3 className="grow">1. The whole story</h3>
-          <button className="small" data-tour="outline-talk" onClick={() => setTalk({ target: 'story', label: 'the whole story' })} title="Direct the whole story in a conversation with the AI">💬 Talk it through</button>
+          <button className="small" data-tour="outline-talk" onClick={() => setTalk({ target: 'story', label: 'the whole story' })} title="Direct the whole story in a conversation with the AI"><Icon name="talk" /> Talk it through</button>
           {story == null && <button className="small" disabled={!o?.story} onClick={() => setStory(o.story.text)}>Edit</button>}
-          <button className="primary small" disabled={busy || !st?.hasPlan} onClick={() => make('story', {}, o?.story ? 'Work out the whole story again? Your current summary is replaced; the arcs and chapters stay and are marked as possibly out of date.' : '')}>{o?.story ? 'Work it out again' : 'Work out the whole story'}</button></div>
+          <button className={step('story')} disabled={busy || !st?.hasPlan} onClick={() => make('story', {}, o?.story ? 'Work out the whole story again? Your current summary is replaced; the arcs and chapters stay and are marked as possibly out of date.' : '')}>{o?.story ? 'Work it out again' : 'Work out the whole story'}</button></div>
         {story != null ? <div className="outline-edit">
           <textarea rows={12} value={story} onChange={e => setStory(e.target.value)} aria-label="The whole story" />
           <div className="row"><button className="primary small" onClick={() => { save(call('outline.story', story)); setStory(null); }}>Save</button><button className="small" onClick={() => setStory(null)}>Cancel</button></div>
@@ -119,14 +124,14 @@ export default function StoryOutline({ ctx }) {
       <section className="outline-level" aria-label="2. The arcs">
         <div className="row"><h3 className="grow">2. The arcs</h3>
           <button className="small" disabled={!o?.story} onClick={() => setArcEdit({ index: o.arcs.length, name: '', from: (o.arcs.at(-1)?.to || 0) + 1, to: Number(total) || '', summary: '' })}>Add an arc</button>
-          <button className="primary small" disabled={busy || !o?.story} title={o?.story ? '' : 'Work out the whole story first'} onClick={() => make('arcs', {}, o?.arcs?.length ? 'Work out the arcs again? Your current arcs are replaced; the chapters stay and are marked as possibly out of date.' : '')}>{o?.arcs?.length ? 'Work them out again' : 'Work out the arcs'}</button></div>
+          <button className={step('arcs')} disabled={busy || !o?.story} title={o?.story ? '' : 'Work out the whole story first'} onClick={() => make('arcs', {}, o?.arcs?.length ? 'Work out the arcs again? Your current arcs are replaced; the chapters stay and are marked as possibly out of date.' : '')}>{o?.arcs?.length ? 'Work them out again' : 'Work out the arcs'}</button></div>
         {!o?.story && <p className="muted small">Work out the whole story first: the arcs grow from it.</p>}
         {o?.arcs?.map((a, i) => <div key={i} className="outline-arc" data-arc={i}>
           {arcEdit?.index === i ? <ArcForm f={arcEdit} set={setArcEdit} onSave={() => { save(call('outline.arc', i, { name: arcEdit.name, from: +arcEdit.from, to: +arcEdit.to, summary: arcEdit.summary })); setArcEdit(null); }} /> : <>
             <div className="row"><b className="grow">{a.name} <span className="muted small">· chapters {a.from}–{a.to}</span></b>
               {staleArcs.has(i) && <span className="tag warn" title="The whole story changed after this arc was worked out.">may be out of date</span>}
               {talkBtn(`arc:${i}`, `the arc “${a.name}”`)}
-              <button className="icon small" title="Edit this arc" aria-label={`Edit arc ${a.name}`} onClick={() => setArcEdit({ index: i, name: a.name, from: a.from, to: a.to, summary: a.summary })}>✎</button>
+              <button className="icon small" title="Edit this arc" aria-label={`Edit arc ${a.name}`} onClick={() => setArcEdit({ index: i, name: a.name, from: a.from, to: a.to, summary: a.summary })}><Icon name="edit" /></button>
               <button className="icon small" title="Remove this arc (its chapters stay)" aria-label={`Remove arc ${a.name}`} onClick={() => { if (window.confirm(`Remove the arc “${a.name}”? Its chapters stay in the outline.`)) save(call('outline.removeArc', i)); }}>×</button></div>
             <p className="small">{a.summary}</p>
           </>}
@@ -136,12 +141,12 @@ export default function StoryOutline({ ctx }) {
 
       <section className="outline-level" aria-label="3. The chapters">
         <div className="row"><h3 className="grow">3. The chapters</h3>
-          <button className="primary small" disabled={busy || !st?.hasPlan} onClick={() => make('chapters', {}, o?.chapters?.some(c => !c.written) ? `Outline every chapter from ${next} again? The chapter outlines you have, and their scenes, are replaced.` : '')}>{o?.chapters?.some(c => !c.written) ? 'Outline all again' : 'Outline the chapters'}</button></div>
+          <button className={step('chapters')} disabled={busy || !st?.hasPlan} onClick={() => make('chapters', {}, o?.chapters?.some(c => !c.written) ? `Outline every chapter from ${next} again? The chapter outlines you have, and their scenes, are replaced.` : '')}>{o?.chapters?.some(c => !c.written) ? 'Outline all again' : 'Outline the chapters'}</button></div>
         {!o?.arcs?.length && <p className="muted small">Works best after the arcs: each arc's chapters are made from its summary. Without arcs, the chapters grow from the plan{o?.story ? ' and the whole story' : ''}.</p>}
         {o?.warnings?.length > 0 && <p className="warn small">{o.warnings.join(' ')}</p>}
         {o?.arcs?.map((a, i) => <div key={i} className="outline-arc-chapters">
           <div className="row"><h4 className="grow">{a.name} <span className="muted small">· chapters {a.from}–{a.to}</span></h4>
-            <button className="small" onClick={() => setTalk({ target: `chapters:${i}`, label: `the chapters of “${a.name}”` })} title="Direct these chapters in a conversation with the AI">💬 Talk about these chapters</button>
+            <button className="small" onClick={() => setTalk({ target: `chapters:${i}`, label: `the chapters of “${a.name}”` })} title="Direct these chapters in a conversation with the AI"><Icon name="talk" /> Talk about these chapters</button>
             {a.to >= next && <button className="small" disabled={busy} onClick={() => make('chapters', { arc: i }, chaptersOf(a).some(c => !c.written) ? `Outline the chapters of “${a.name}” again? Their outlines and scenes are replaced.` : '')}>{chaptersOf(a).some(c => !c.written) ? 'Outline this arc again' : 'Outline this arc'}</button>}</div>
           {chaptersOf(a).length > 0 && <ol className="outline-list">{chaptersOf(a).map(chapterItem)}</ol>}
         </div>)}
@@ -153,7 +158,7 @@ export default function StoryOutline({ ctx }) {
         <div className="row wrap">
           <label className="row small">Chapters<input type="number" min={1} max={50} value={many.chapters} onChange={e => setMany({ ...many, chapters: Math.max(1, Math.min(50, Number(e.target.value) || 1)) })} style={{ width: 70 }} /></label>
           <label className="row small">Scenes in each<select value={many.scenes} onChange={e => setMany({ ...many, scenes: Number(e.target.value) })}><option value={0}>As the length needs</option>{[1, 2, 3, 4, 5, 6, 7, 8].map(k => <option key={k} value={k}>{k}</option>)}</select></label>
-          <button className="primary small" disabled={busy || !bare} onClick={() => scenes({ most: many.chapters })}>Work out the scenes of the next {Math.min(many.chapters, bare) || ''} chapter{Math.min(many.chapters, bare) === 1 ? '' : 's'}</button>
+          <button className={step('scenes')} disabled={busy || !bare} onClick={() => scenes({ most: many.chapters })}>Work out the scenes of the next {Math.min(many.chapters, bare) || ''} chapter{Math.min(many.chapters, bare) === 1 ? '' : 's'}</button>
         </div>
         {!bare && <p className="muted small">{o?.chapters?.some(c => !c.written) ? 'Every planned chapter has its scenes.' : 'Outline the chapters first: the scenes grow from them.'}</p>}
       </section>

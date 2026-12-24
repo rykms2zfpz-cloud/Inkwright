@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import Icon from '../components/Icon.jsx';
 import { asButton } from '../keyboard.js';
 import { marked } from 'marked';
 import { call, streamCall, fmt } from '../api.js';
@@ -260,9 +261,9 @@ export default function Write({ ctx }) {
             <div key={c.path} className="file-row">
               {renaming === c.path ? <input className="file-rename" aria-label="Chapter title" autoFocus defaultValue={c.title === 'Untitled' ? '' : c.title} onBlur={e => doRename(c.path, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') setRenaming(null); }} />
                 : <><div className={`file ${c.path === rel ? 'on' : ''}`} {...asButton} onClick={() => { setBinderOpen(false); open(c.path); }} onDoubleClick={() => setRenaming(c.path)}>
-                  <span className="n">{i + 1}</span><span className="t">{c.title}</span>{novel.mature?.[c.path] === 'sexual' && <span className="lock" title="Marked explicit: never sent to Claude, only to the local model">🔒</span>}<span className="w">{fmt(c.words)}</span>
+                  <span className="n">{i + 1}</span><span className="t">{c.title}</span>{novel.mature?.[c.path] === 'sexual' && <span className="lock" title="Marked explicit: never sent to Claude, only to the local model"><Icon name="lock" size={14} /></span>}<span className="w">{fmt(c.words)}</span>
                 </div>
-                <span className="acts"><button className="icon" title="Rename" onClick={() => setRenaming(c.path)}>✎</button><button className="icon" title={novel.mature?.[c.path] === 'sexual' ? 'Unmark explicit (Claude may read it again)' : 'Mark as explicit (never sent to Claude)'} onClick={async () => { await call('novel.mature', c.path, novel.mature?.[c.path] === 'sexual' ? 'none' : 'sexual'); await refreshNovel(); }}>{novel.mature?.[c.path] === 'sexual' ? '🔓' : '🔒'}</button><button className="icon" title="Remove" onClick={() => remove(c.path)}>🗑</button></span></>}
+                <span className="acts"><button className="icon" title="Rename" onClick={() => setRenaming(c.path)}><Icon name="edit" /></button><button className="icon" title={novel.mature?.[c.path] === 'sexual' ? 'Unmark explicit (Claude may read it again)' : 'Mark as explicit (never sent to Claude)'} onClick={async () => { await call('novel.mature', c.path, novel.mature?.[c.path] === 'sexual' ? 'none' : 'sexual'); await refreshNovel(); }}>{novel.mature?.[c.path] === 'sexual' ? <Icon name="unlock" /> : <Icon name="lock" />}</button><button className="icon" title="Remove" onClick={() => remove(c.path)}><Icon name="trash" /></button></span></>}
             </div>
           ))}
           {!novel.chapters.length && <p className="muted small">No chapters yet. Write one yourself (+) or let the AI write the first one (right).</p>}
@@ -301,7 +302,7 @@ export default function Write({ ctx }) {
             </div>
           </div>}
           {mode === 'read' && <label className="row small">Show as<select className="device-pick" value={shownAs} onChange={e => setDevice(e.target.value)}><option value="screen">Screen</option><option value="phone">Phone</option>{isChapter && <><option value="reader">E-reader</option><option value="print">Printed page</option></>}</select></label>}
-          {mode === 'write' && rel && <button className={`icon${reading === loaded ? ' on' : ''}`} title="Read aloud, with a voice of this PC" aria-label="Read aloud" aria-pressed={reading === loaded} onClick={() => setReading(reading === loaded ? null : loaded)}>🔊</button>}
+          {mode === 'write' && rel && <button className={`icon${reading === loaded ? ' on' : ''}`} title="Read aloud, with a voice of this PC" aria-label="Read aloud" aria-pressed={reading === loaded} onClick={() => setReading(reading === loaded ? null : loaded)}><Icon name="listen" /></button>}
           <span className="grow" />
           {rel && <span className={`count ${isChapter && (wc < target.chapterMin || wc > target.chapterMax) ? 'warn' : ''}`} title={isChapter ? `Target ${fmt(target.chapterMin)}–${fmt(target.chapterMax)}` : ''}>{fmt(wc)} words</span>}
           <button className="icon inspector-toggle" title="Show the side panel (Ctrl+Alt+B)" onClick={() => setInspectorClosed(false)}>◧</button>

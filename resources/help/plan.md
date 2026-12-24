@@ -11,7 +11,7 @@ On any question, **Brainstorm 8 ideas** asks Claude and your local model for fou
 
 - **Wildness:** Grounded, Bold (default) or Wild ideas from the local model.
 - **Blind:** hides who wrote which card until after the merge, so you pick by the idea alone. Inkwright counts which model's ideas you pick.
-- Pick one or more cards: click them, or press **1–8**. ☆ keeps a card for the next round; ✎ edits it. Add a comment like "combine them, but darker".
+- Pick one or more cards: click them, or press **1–8**. ☆ keeps a card for the next round; the pencil edits it. Add a comment like "combine them, but darker".
 - **Enter** (or **Merge**) combines your picks into one entry. It keeps every name from them; anything left out is listed with **Restore**. Contradictions are listed, not quietly fixed.
 - **8 more** brings new ideas and skips the ones you passed over. Not the right kind of ideas? Type a direction in the box above the buttons ("more political", "smaller and personal", "like a heist") and press **8 more this way** (or Enter): both AIs follow it for the next eight. **You decide** lets the AI pick and say why.
 - **Use this** saves the entry into the plan word for word. Every brainstorm is kept, so you can look back at the cards later. Open **Earlier brainstorms on this topic** below the button.
@@ -54,7 +54,7 @@ A new novel can start with **Set up my story**. The **guided setup** goes throug
 
 Every page opens with **suggestions** that fit what you chose so far. They have a dashed border until you touch them:
 
-- **✓** keeps an idea, **↻** swaps it for another, **✎** changes its words, **×** takes it out.
+- **✓** keeps an idea, the **round arrow** swaps it for another, the **pencil** changes its words, **×** takes it out.
 - **+ Add** (or **Choose**) opens all ideas for that question, the best fitting ones first. Search them, write your own, or press **Ask the AI** for more.
 - **Suggest again** replaces only what is still dashed. **Keep all** makes the page yours, **Clear this page** empties it.
 - **Suggest the whole story** (on the page *Genre and size*) fills every page at once. You can still change everything.

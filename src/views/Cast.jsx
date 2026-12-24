@@ -82,7 +82,7 @@ export default function Cast({ ctx }) {
 
   return (
     <div className="page cast" data-tour="cast">
-      <header className="page-head"><h2>Cast</h2>
+      <header className="page-head"><h1>Cast</h1>
         <div className="row studio-bar">
           <button className="small" data-tour="bible-export" onClick={() => setExporting(true)}>Export to Story Bible…</button>
           <CastStudio id={draft && saved && known ? draft.id : null} cast={list} notify={notify} />

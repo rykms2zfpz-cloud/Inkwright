@@ -185,7 +185,7 @@ function check(map, chapters, textOf, mentions = {}, settings = {}, story = null
   }
   for (const e of map.nodes.filter(n => n.kind === 'event' && !n.proposed)) {
     const ls = accepted.filter(l => (l.from === e.id || l.to === e.id) && (CAUSAL.has(l.kind) || l.kind === 'plants' || l.kind === 'paysOff'));
-    if (!ls.length && !(e.states || []).length) out.push({ id: `isolated-${e.id}`, severity: 0, text: `“${e.title}” has no cause, effect or setup wired — is it plot-relevant?`, nodes: [e.id] });
+    if (!ls.length && !(e.states || []).length) out.push({ id: `isolated-${e.id}`, severity: 0, text: `“${e.title}” is not connected to anything: nothing leads to it and nothing follows from it. Does the story need it?`, nodes: [e.id] });
   }
   for (const n of map.nodes.filter(n => n.anchor?.quote && n.chapter && idx[n.chapter] != null)) {
     if (!textOf(n.chapter ?? '').includes(n.anchor?.quote ?? '')) out.push({ id: `anchor-${n.id}`, severity: 1, text: `The passage behind “${n.title}” changed (${chName(n)}). Check the node is still true.`, nodes: [n.id], forClaude: true });

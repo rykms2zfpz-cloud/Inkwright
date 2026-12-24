@@ -1,5 +1,6 @@
 // The scenes of a planned chapter (ADR 121): shown and edited in the Story outline, and shown next to the editor. Both use the same list, so there is one place where they live.
 import { useCallback, useEffect, useState } from 'react';
+import Icon from './Icon.jsx';
 import { call } from '../api.js';
 
 const LINES = /** @type {[string, string][]} */ ([['pov', 'Point of view'], ['place', 'Where'], ['cast', 'Who'], ['goal', 'Goal'], ['conflict', 'In the way'], ['turn', 'Turn'], ['end', 'Ends']]);
@@ -37,7 +38,7 @@ export default function OutlineScenes({ number, scenes, onSave, ticks = false })
                   : <b className="grow">{i + 1}. {s.title || 'Scene'}</b>}
                 <button className="icon small" disabled={i === 0} aria-label={`Move scene ${i + 1} up`} title="Move up" onClick={() => onSave(swap(scenes, i, i - 1))}>↑</button>
                 <button className="icon small" disabled={i === scenes.length - 1} aria-label={`Move scene ${i + 1} down`} title="Move down" onClick={() => onSave(swap(scenes, i, i + 1))}>↓</button>
-                <button className="icon small" aria-label={`Edit scene ${i + 1}`} title="Edit" onClick={() => open(i)}>✎</button>
+                <button className="icon small" aria-label={`Edit scene ${i + 1}`} title="Edit" onClick={() => open(i)}><Icon name="edit" /></button>
                 <button className="icon small" aria-label={`Remove scene ${i + 1}`} title="Remove" onClick={() => { if (window.confirm(`Remove the scene “${s.title || i + 1}”?`)) onSave(scenes.filter((_x, k) => k !== i)); }}>×</button>
               </div>
               {s.summary && <p>{s.summary}</p>}
