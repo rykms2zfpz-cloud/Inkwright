@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
+import { useJobDone } from '../useJobDone.js';
 
 /**
  * Story ideas for a place (ADR 085): eight patterns that can happen there, worded for it by an AI if the author likes, and
@@ -14,7 +15,7 @@ export default function Ideas({ node, ctx, change, save }) {
   const [mine, setMine] = useState(/** @type {string | null} */ (null));
   const own = mine && job?.id === mine ? job : null, running = own?.status === 'running';
   useEffect(() => { let here = true; save().then(() => call('world.ideas', node.id, round)).then(c => { if (here) setCards(c); }).catch(e => notify(e.message, 'error')); return () => { here = false; }; }, [node.id, round]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (own?.status === 'done' && own.result?.place === node.id) setCards(own.result.cards); if (own?.status === 'error') notify(own.error, 'error'); }, [own?.status]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useJobDone(job, 'ideas', done => { if (done.status === 'done' && done.result?.place === node.id) setCards(done.result.cards); if (done.status === 'error') notify(done.error, 'error'); }, { mine });
   const kept = node.hooks || [], open = (cards || []).filter(c => !kept.some((/** @type {any} */ k) => k.hook === c.hook));
   const keep = (/** @type {any} */ c) => change({ hooks: [...kept, { hook: c.hook, title: c.title, text: c.text, growth: c.growth, risk: c.risk }] });
   const set = (/** @type {number} */ i, /** @type {any} */ p) => change({ hooks: kept.map((/** @type {any} */ k, /** @type {number} */ j) => (j === i ? { ...k, ...p } : k)) });

@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
+import { ofNovel } from '../jobResult.js';
+import { useJobDone } from '../useJobDone.js';
+
+/** What was checked when nothing was wrong: 'all' or 'new'; else null. @param {any} job */
+const fits = job => (job?.kind === 'reconcile' && job.status !== 'running' && job.result && !job.result.conflicts.length ? job.result.scope : null);
 
 /**
  * "Check against my rules" (HANDOFF 2.2c, ADR 010): brainstorm ideas are made without the rules; this checks them
@@ -10,20 +15,19 @@ export default function Reconcile({ ctx, onPlan }) {
   const { job, notify } = ctx;
   const [st, setSt] = useState(null);
   const [notes, setNotes] = useState({});
-  const [clean, setClean] = useState(null);
+  const [clean, setClean] = useState(() => (ofNovel(job, ctx.novel.root) ? fits(job) : null));
   const running = job?.kind === 'reconcile' && job.status === 'running';
   const busy = job?.status === 'running';
   const load = () => call('reconcile.state').then(setSt).catch(() => setSt(null));
   useEffect(() => { load(); }, [ctx.novel.root]);
   // a plan turn may have put a brainstorm entry into the plan
-  useEffect(() => {
-    if (job?.status === 'running') return;
-    if (job?.kind === 'reconcile') {
-      if (job.status === 'error') notify(job.error, 'error');
-      else if (job.result) setClean(job.result.conflicts.length ? null : job.result.scope);
+  useJobDone(job, ['reconcile', 'plan'], done => {
+    if (done.kind === 'reconcile') {
+      if (done.status === 'error') notify(done.error, 'error');
+      else if (done.result) setClean(fits(done));
     }
-    if (job?.kind === 'reconcile' || job?.kind === 'plan') load();
-  }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+    load();
+  }, { where: ctx.novel.root });
 
   if (!st) return null;
   const run = st.open;
