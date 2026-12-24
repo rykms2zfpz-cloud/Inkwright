@@ -33,6 +33,15 @@ Pick ready-made skills of your [power system](powers.md), or press **New skill o
 ## Compare
 On the **Stats** tab, **Compare…** puts two characters side by side, or one character at two chapters: every stat with the difference, and the skills only one of them has. Race, traits and rank have no chapters, so they count as they are now. Nothing is changed.
 
+## Talk to a character
+
+On the **Talk** tab of a saved sheet you can ask a character anything, and a model on your PC answers in their voice. Pick the chapter first: they are as they were at the end of it. They know the chapters they are in up to there, and nothing later; **0** is before the book begins. Every chapter has its own talk.
+
+- What they know comes from the chapter summaries. The page names chapters that have none yet.
+- Nothing they say gets into your book. If an answer is worth keeping, press **Put in the notes**, then **Save**. The note says that it came from the AI.
+- They can be wrong: it is a way to get to know them, not a source of facts.
+- The talk stays on your PC and is never explicit.
+
 ## Import cast
 **Import cast…** lists the characters your novel already knows and that have no sheet: from the codex, the plan, the Story Bible file (under a "Characters" or "Cast" heading) and the roadmap. Tick who you want, correct the race if needed, and press **Make draft sheets**.
 

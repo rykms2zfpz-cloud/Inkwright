@@ -833,6 +833,7 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .outline-chat-proposal ol { margin: 4px 0; padding-left: 22px; }
 .outline-chat-input { gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); align-items: flex-end; }
 .outline-chat-input textarea { resize: vertical; min-height: 44px; }
+.cast-talk { display: flex; flex-direction: column; gap: 6px; max-width: 760px; } .cast-talk-log { flex: none; min-height: 180px; max-height: 52vh; border: 1px solid var(--line); border-radius: 8px; }
 @media (min-width: 1100px) { .story-outline.with-chat { padding-right: 470px; } }
 
 /* Cast (Builders M13, ADR 055): characters as sheets */

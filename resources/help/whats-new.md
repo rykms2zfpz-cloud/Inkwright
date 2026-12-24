@@ -18,6 +18,7 @@
 - **Texts for your patrons** (Publish › Patreon & buffer): how far ahead patrons are, and the announcement of the next chapter for each tier, ready to copy.
 - **See a chapter as a phone, an e-reader or a printed page**: E-book view › Show as. The printed page breaks exactly where your PDF will.
 - **Read aloud** (🔊 above the page): a voice of your PC reads the chapter, and the sentence it is at is marked. You hear what the eye skips, and can correct it meanwhile. It works without internet.
+- **Talk to a character** (Cast › Talk): pick a chapter and ask them anything. They answer as they are at that point, and know nothing that happens later. Nothing they say gets into your book unless you put it there.
 - **Other words** (Write next › Review): one word sends a draft the wrong way? Double-click it to see which other words the local writer considered. Choose one, and the part goes on from there. The version you had stays.
 - **Another version of a part** (Write next › Review): a part of a draft doesn't convince you? Let the local writer write just that part again. Every version stays, and you switch between them until one fits. The whole review now works with the keyboard.
 - **AI disclosure is exact for small amounts** (Publish): in a long novel, a little AI text was rounded down to "No AI text is recorded". Now even a few words count, the page lists the chapters that have some, and there is a note for your readers to copy. Royal Road's rules of December 2026 are in.

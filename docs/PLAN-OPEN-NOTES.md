@@ -18,7 +18,7 @@ an open task. `[ASK]` = stop until the author answers. File and line hints are f
 
 1. One step = one branch = one PR, under about 400 changed lines. Split a step if it grows.
 2. Read the named ADR and code before editing. If the item is already done, tick it, say so, and move on.
-3. Bugs start with a failing test. New features need an ADR (next free number: **144**; 051–053 are reserved),
+3. Bugs start with a failing test. New features need an ADR (next free number: **145**; 051–053 are reserved),
    a help page, a tour step and a What's new entry (HANDOFF Part 16.4).
 4. `npm run check` green before every push; full `npm run e2e` if UI or tours changed. Merge only with all three CI checks green.
 5. **Never** touch `C:\Users\timlu\Documents\Novels` or the "TBD" novel. Use temp profiles and copies of the sample novel.
@@ -256,7 +256,7 @@ each idea was checked against the code first. Order: value for a serial author a
 - [x] S11. Release plan: a ready notice for patrons, and a hint above two chapters a day (ADR 141).
 - [x] S12. Story graph: fold chapters into arcs, draw only what is on screen (ADR 142).
 - [x] S13. Other words the writer considered: double-click a word in a draft, choose one, and the part goes on from there (ADR 143). Works with Ollama and KoboldCpp.
-- [ ] S14. Talk to a character as they are in chapter N. Answers never enter the book by themselves.
+- [x] S14. Talk to a character as they are in chapter N (Cast › Talk, ADR 144). Answers never enter the book by themselves.
 - [ ] S15. Ctrl+K with actions on a thing ("Kael at chapter 300").
 
 **Not doing:** TipTap's paid change tracking, posting for the author, anything that hides AI text from detectors, badges and streaks, a second database for search.

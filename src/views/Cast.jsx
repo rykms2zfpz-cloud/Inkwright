@@ -9,6 +9,7 @@ import CastDescribe from '../components/CastDescribe.jsx';
 import CastImport from '../components/CastImport.jsx';
 import BibleExport from '../components/BibleExport.jsx';
 import CastSkills from '../components/CastSkills.jsx';
+import CastTalk from '../components/CastTalk.jsx';
 import CastCompare from '../components/CastCompare.jsx';
 import { applyChanges } from '../castDescribe.js';
 import { assignRegion, baseIndex, isChimera, setChimera, sourceOf, STAT_REGIONS } from '../castRegions.js';
@@ -118,7 +119,7 @@ export default function Cast({ ctx }) {
           <div className="cast-panel" role="tabpanel" id="cast-panel" aria-labelledby={`cast-tab-${tab}`}>
             {draft.draft && <p className="small">This is a draft, made from what your novel says. Check it, then press Save: only then does it reach the codex.</p>}
             {problem && <p className="warn small">{problem}</p>}
-            {lib && <Panel tab={tab} d={draft} edit={edit} lib={lib} res={res} list={list} chapter={chapter} setChapter={setChapter} chapters={chapters} ctx={ctx} saved={saved && known} />}
+            {lib && <Panel tab={tab} d={draft} edit={edit} lib={lib} res={res} list={list} chapter={chapter} setChapter={setChapter} chapters={chapters} ctx={ctx} saved={saved && known} known={known} />}
           </div>
           {WITH_FIGURE.has(tab) && <Figure key={draft.id} sheet={draft} />}
           </div>
@@ -129,7 +130,7 @@ export default function Cast({ ctx }) {
 }
 
 const WITH_FIGURE = new Set(['identity', 'ancestry', 'body', 'look']);   // the tabs whose fields change the figure
-const TABS = [['identity', 'Identity'], ['ancestry', 'Ancestry'], ['body', 'Body'], ['look', 'Look'], ['anatomy', 'Anatomy'], ['stats', 'Stats'], ['traits', 'Traits & handicaps'], ['skills', 'Skills'], ['relations', 'Relations'], ['psychology', 'Psychology'], ['notes', 'Notes']];
+const TABS = [['identity', 'Identity'], ['ancestry', 'Ancestry'], ['body', 'Body'], ['look', 'Look'], ['anatomy', 'Anatomy'], ['stats', 'Stats'], ['traits', 'Traits & handicaps'], ['skills', 'Skills'], ['relations', 'Relations'], ['psychology', 'Psychology'], ['talk', 'Talk'], ['notes', 'Notes']];
 const STAT_NAMES = { STR: 'Strength', AGI: 'Agility', VIT: 'Vitality', INT: 'Intelligence', WIS: 'Wisdom', PER: 'Perception', CHA: 'Charisma', MAN: 'Mana' };
 const BUILDS = ['frail', 'slender', 'lean', 'average', 'athletic', 'stocky', 'heavy', 'massive'];
 const SWATCH = ['#b5651d', '#3f7cac', '#5a9a4a', '#9b59b6', '#c0392b', '#d4a017'];
@@ -185,8 +186,8 @@ function BodyMap({ ancestry, raceName, onAssign }) {
 
 const num = v => (v === '' || v == null ? undefined : Number(v));
 
-/** One tab of the sheet. @param {{ tab: string, d: any, edit: (p: any) => void, lib: any, res: any, list: any[], chapter: string, setChapter: (c: string) => void, chapters: number, ctx: any, saved: boolean }} props */
-function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters, ctx, saved }) {
+/** One tab of the sheet. @param {{ tab: string, d: any, edit: (p: any) => void, lib: any, res: any, list: any[], chapter: string, setChapter: (c: string) => void, chapters: number, ctx: any, saved: boolean, known: boolean }} props */
+function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters, ctx, saved, known }) {
   const raceName = useMemo(() => Object.fromEntries(lib.races.map(r => [r.id, r.name])), [lib]);
   const [comparing, setComparing] = useState(false);
   if (tab === 'identity') return (
@@ -318,6 +319,7 @@ function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters, ct
     return <TraitPicker lib={lib} on={on} toggle={toggle} />;
   }
   if (tab === 'psychology') return <CastPsych d={d} edit={edit} lib={lib.psychology} ctx={ctx} saved={saved} />;
+  if (tab === 'talk') return <CastTalk key={d.id} d={d} edit={edit} ctx={ctx} chapters={chapters} known={known} saved={saved} />;
   if (tab === 'skills') return <CastSkills d={d} edit={edit} ctx={ctx} chapters={chapters} traits={lib.traits} />;
   if (tab === 'relations') {
     const others = list.filter(s => s.id !== d.id);
