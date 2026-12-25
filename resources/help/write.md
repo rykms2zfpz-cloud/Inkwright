@@ -99,6 +99,8 @@ card, codex, summary, your sample passages, recent prose) with its size in token
 picked or left out. No prose is kept there. **Show what would be included** previews the codex for the open
 chapter. Use it when the writer forgets something: you'll see whether it was ever told.
 
+In the review of a draft, the thin bar over each part shows the same for that part alone. Click a colour to see that block.
+
 ## Ultrawide
 On a 21:9 monitor the Write view becomes four columns: chapters, the page, the scene's context and the AI tools. Switch it with **Layout** in the status bar.
 

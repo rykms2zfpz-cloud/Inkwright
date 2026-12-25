@@ -57,10 +57,10 @@ test('continuity, codex and Context Inspector in Write', async () => {
 
     await page.getByRole('button', { name: 'Context', exact: true }).click();
     const insp = page.locator('[data-tour="context-inspector"]');
-    await expect(insp).toContainText('prompt 3200 + answer 1500 of 16384 tokens');
+    await expect(insp).toContainText(/prompt 3.?200 \+ answer 1.?500 of 16.?384 tokens/);
     await expect(insp).toContainText('mentioned 3× (“Mara”)');
     await insp.getByText('Preview: the codex for the open chapter').click();
     await insp.getByRole('button', { name: 'Show what would be included' }).click();
-    await expect(insp.locator('.ctx-codex').last()).toContainText('Tide Law');
+    await expect(insp.locator('.ctx-list').last()).toContainText('Tide Law');
   } finally { await app.close(); }
 });

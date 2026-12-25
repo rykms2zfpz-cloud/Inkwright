@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
 import { ChapterDoor, Door, Named } from './Door.jsx';
+import ContextCall from './ContextCall.jsx';
 
 const KIND_LABEL = { arithmetic: 'Numbers', rule: 'Rule', window: 'Status window', name: 'Spelling', timeline: 'Timeline', dead: 'Dead character', absent: 'Absent character', evidence: 'Quote', skill: 'Skill' };
 const show = v => v === null || v === undefined || v === '' ? '—' : String(v);
@@ -114,8 +115,6 @@ export function CodexPanel({ ctx }) {
   );
 }
 
-const SECTION = { rules: 'Rules and voice', card: 'Scene card', codex: 'Codex', summary: 'Story so far', exemplars: 'Your writing', references: 'Reference passages', recent: 'Text so far' };
-
 /**
  * Context Inspector (M7, ADR 014): for every call to the local writer, each block of the prompt, its tokens and why
  * it was included; plus a preview of what the codex would add for the open chapter.
@@ -128,26 +127,18 @@ export function ContextPanel({ ctx, getText }) {
   const [preview, setPreview] = useState(null);
   useEffect(() => { call('context.log').then(l => { setLog(l); setI(l.length - 1); }).catch(() => setLog([])); }, [job?.status, novel.root]);
   const c = log[i];
-  const total = c ? c.numCtx : 16384;
   return (
     <div className="panel" data-tour="context-inspector">
       <h3>Context Inspector</h3>
       <p className="muted small">What the local writer was given for each part of a draft: every block, how many tokens it took, and why codex entries are in or out. The prose itself is not stored.</p>
       {!log.length ? <p className="muted">No draft calls yet. Draft with the local writer, then look here.</p> : <>
         <label className="row">Call<select value={i} onChange={e => setI(Number(e.target.value))}>{log.map((x, k) => <option key={k} value={k}>{x.call} · {new Date(x.at).toLocaleString()}</option>)}</select></label>
-        {c && <>
-          <p className="small">{c.model} · prompt {c.tokens} + answer {c.generate} of {total} tokens</p>
-          <div className="ctx-bar" aria-hidden="true">{Object.entries(c.sections).map(([k, t]) => <span key={k} className={`ctx-${k}`} style={{ width: `${(t / total) * 100}%` }} title={`${SECTION[k] || k}: ${t}`} />)}</div>
-          <table className="small ctx-table"><tbody>{Object.entries(c.sections).map(([k, t]) => <tr key={k}><th>{SECTION[k] || k}</th><td>{t} tokens</td><td className="warn">{c.dropped?.includes(k) ? 'left out: no room' : ''}</td></tr>)}</tbody></table>
-          {c.references?.length > 0 && <><h4>Reference passages</h4><ul className="ctx-codex">{c.references.map(r => <li key={r.id}>✓ <b>{r.title}</b> <span className="small">{r.author} · {r.tokens} tokens · matches: {r.why}</span></li>)}</ul></>}
-          <h4>Codex</h4>
-          <ul className="ctx-codex">{c.codex.map(r => <li key={r.id} className={r.included ? '' : 'muted'}>{r.included ? '✓' : '·'} <b>{r.name}</b> <span className="small">{r.included ? `${r.tokens} tokens · ` : ''}{r.reason}</span></li>)}</ul>
-        </>}
+        {c && <ContextCall c={c} />}
       </>}
       <details>
         <summary>Preview: the codex for the open chapter</summary>
         <button className="small" onClick={() => call('codex.preview', getText()).then(setPreview)}>Show what would be included</button>
-        {preview && <ul className="ctx-codex">{preview.rows.filter(r => r.included || r.reason !== 'not mentioned').map(r => <li key={r.id} className={r.included ? '' : 'muted'}>{r.included ? '✓' : '·'} <b>{r.name}</b> <span className="small">{r.reason}</span></li>)}</ul>}
+        {preview && <ul className="ctx-list">{preview.rows.filter(r => r.included || r.reason !== 'not mentioned').map(r => <li key={r.id} className={r.included ? '' : 'muted'}>{r.included ? '✓' : '·'} <b>{r.name}</b> <span className="small">{r.reason}</span></li>)}</ul>}
       </details>
     </div>
   );

@@ -38,7 +38,16 @@ test('another version of a part: the first one stays, the keyboard switches and 
     await expect(two).toContainText('Fresh 1.'); await expect(two).not.toContainText('The flame was dull.');
     expect(ollama.calls.generate[0].prompt).toContain('Mara lit the lamp.');
     await expect(dlg.getByRole('button', { name: 'Put into a new chapter' })).toBeDisabled();   // the new text is not decided yet
+    // what the writer saw (ADR 154): a bar over the new version, none over a part of an older Inkwright
+    const bar = two.locator('.writer-saw-bar');
+    await expect(one.locator('.writer-saw-bar')).toHaveCount(0);
+    await expect(bar).toContainText('What the writer saw');
+    await bar.locator('[data-part="card"]').click();
+    await expect(two.locator('.ctx-table tr[aria-current]')).toContainText('Scene card');
+    await expect(two.locator('.writer-saw-more')).toContainText('Text so far');
     await page.screenshot({ path: 'test-results/draft-versions.png' });
+    await bar.locator('[data-part="card"]').click();
+    await expect(two.locator('.writer-saw-more')).toHaveCount(0);
 
     await page.keyboard.press('ArrowLeft');
     await expect(two).toContainText('1 of 2'); await expect(two).toContainText('The flame was dull.');

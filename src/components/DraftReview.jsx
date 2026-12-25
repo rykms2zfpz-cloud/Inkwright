@@ -3,6 +3,7 @@ import { call, fmt } from '../api.js';
 import WriterExamples from './WriterExamples.jsx';
 import DraftText from './DraftText.jsx';
 import { stepWord } from '../draftWords.js';
+import { WriterSaw } from './ContextCall.jsx';
 
 // Review of a local-writer draft (M4 step 4, ADR 007): every beat is accepted or rejected before anything lands in a
 // chapter. The draft is a new chapter, so the whole text is shown as additions. A part can be written again; every
@@ -118,6 +119,7 @@ export default function DraftReview({ id, ctx, onClose }) {
                     <button aria-pressed={b.decision === 'accepted'} className={b.decision === 'accepted' ? 'primary' : ''} onClick={() => decide(b.id, b.decision === 'accepted' ? 'pending' : 'accepted')}>Accept</button>
                     <button aria-pressed={b.decision === 'rejected'} className={b.decision === 'rejected' ? 'danger on' : 'danger'} onClick={() => decide(b.id, b.decision === 'rejected' ? 'pending' : 'rejected')}>Reject</button>
                   </div>
+                  <WriterSaw key={`${b.id} ${b.pick || 0}`} saw={b.saw} />
                   {picked?.beat === b.id && <div className="draft-words row wrap" role="group" aria-label="Other words">
                     <span className="small" role="status">{picked.asked ? 'Asking the writer…' : !picked.list ? <>“{b.text.slice(picked.start, picked.end)}”: <kbd>Enter</kbd> asks for other words</> : picked.list.some(o => o.word !== b.text.slice(picked.start, picked.end)) ? <>Instead of “{b.text.slice(picked.start, picked.end)}”. The rest of the part is written anew from there; this version stays.</> : 'The writer considered no other word here.'}</span>
                     {picked.list?.map((o, k) => { const now = o.word === b.text.slice(picked.start, picked.end); return <button key={o.word} className="small" disabled={now || running || full(b)} title={now ? 'The word that is there' : full(b) ? 'This part has 12 versions; pick one' : `Key ${k + 1}`} onClick={() => change(o.word)}>{o.word} <span className="muted">{o.share < 0.01 ? '<1' : Math.round(o.share * 100)}%</span></button>; })}
