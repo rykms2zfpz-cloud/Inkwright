@@ -7,6 +7,7 @@ import { useUndone } from '../undo.js';
 import OutlineChat from '../components/OutlineChat.jsx';
 import OutlineScenes, { SCENE, usualAI } from '../components/OutlineScenes.jsx';
 import { ChapterDoor, Named } from '../components/Door.jsx';
+import { placeOf } from '../places.js';
 import Rehearsal from '../components/Rehearsal.jsx';
 
 /**
@@ -23,7 +24,7 @@ export default function StoryOutline({ ctx }) {
   const [by, setBy] = useState(usualAI(ai, settings));
   const [many, setMany] = useState({ chapters: 5, scenes: 0 });   // how many chapters' scenes at once, and how many scenes in each (0: as the length needs)
   const [story, setStory] = useState(null);     // the story text while it is being edited
-  const [arcEdit, setArcEdit] = useState(null); // { index, name, from, to, summary }
+  const [arcEdit, setArcEdit] = useState(null); // { was: the arc as it was, index, name, from, to, summary }
   const [edit, setEdit] = useState(null);       // { number, title, summary, happens (one per line), purpose }
   const [rehearse, setRehearse] = useState(false);   // characters play a scene (ADR 161)
   const [talk, setTalk] = useState(null);       // { target, label }: the open conversation (ADR 054)
@@ -63,7 +64,9 @@ export default function StoryOutline({ ctx }) {
     onDragLeave: (/** @type {any} */ e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(0); },
     onDrop: (/** @type {any} */ e) => { if (!holds(e)) return; e.preventDefault(); setOver(0); const m = JSON.parse(e.dataTransfer.getData(SCENE)); if (m.from !== c.number) moveScene({ ...m, to: c.number }); },
   });
-  const save = (p) => p.then(nx => { setSt(s => ({ ...s, outline: nx })); load(); }).catch(e => notify(e.message, 'error'));
+  const save = (p) => p.then(nx => { setSt(s => ({ ...s, outline: nx })); load(); return true; }).catch(e => { notify(e.message, 'error'); return false; });
+  const arcAt = arcEdit ? placeOf(o?.arcs || [], arcEdit.was, arcEdit.index) : -1;
+  const arcForm = arcEdit && <ArcForm f={arcEdit} set={setArcEdit} onSave={() => save(call('outline.arc', arcAt, { name: arcEdit.name, from: +arcEdit.from, to: +arcEdit.to, summary: arcEdit.summary })).then(ok => { if (ok) setArcEdit(null); })} />;
   const chaptersOf = a => (o?.chapters || []).filter(c => c.number >= a.from && c.number <= a.to);
   const loose = (o?.chapters || []).filter(c => !(o?.arcs || []).some(a => c.number >= a.from && c.number <= a.to));
 
@@ -74,7 +77,7 @@ export default function StoryOutline({ ctx }) {
         <textarea rows={3} value={edit.summary} onChange={e => setEdit({ ...edit, summary: e.target.value })} aria-label="What happens in the chapter" placeholder="What happens, in a few sentences" />
         <textarea rows={4} value={edit.happens} onChange={e => setEdit({ ...edit, happens: e.target.value })} aria-label="What must happen, one per line" placeholder="What must happen, one per line" />
         <input value={edit.purpose} onChange={e => setEdit({ ...edit, purpose: e.target.value })} aria-label="Why the chapter matters" placeholder="Why it matters" />
-        <div className="row"><button className="primary small" onClick={() => { save(call('outline.edit', edit.number, { title: edit.title, summary: edit.summary, happens: edit.happens.split('\n'), purpose: edit.purpose })); setEdit(null); }}>Save</button><button className="small" onClick={() => setEdit(null)}>Cancel</button></div>
+        <div className="row"><button className="primary small" onClick={() => { save(call('outline.edit', edit.number, { title: edit.title, summary: edit.summary, happens: edit.happens.split('\n'), purpose: edit.purpose })).then(ok => { if (ok) setEdit(null); }); }}>Save</button><button className="small" onClick={() => setEdit(null)}>Cancel</button></div>
       </div> : <>
         <div className="row"><b className="grow">{c.written ? <ChapterDoor number={c.number}>{c.title}</ChapterDoor> : c.title}</b>
           {c.written && <span className="tag">written</span>}
@@ -86,7 +89,7 @@ export default function StoryOutline({ ctx }) {
         {c.happens?.length > 0 && <ul>{c.happens.map((h, i) => <li key={i}><Named>{h}</Named></li>)}</ul>}
         {c.purpose && <p className="muted small">{c.purpose}</p>}
         {(!c.written || c.scenes?.length > 0) && <details className="chapter-scenes"><summary>{c.scenes?.length ? `Scenes (${c.scenes.length})` : 'Scenes'}{staleSc.has(c.number) && <span className="tag warn" title="The chapter changed after its scenes were worked out.">may be out of date</span>}</summary>
-          <OutlineScenes number={c.number} scenes={c.scenes || []} chapters={free.filter(x => x.number !== c.number)} onMove={(index, to, scene) => moveScene({ from: c.number, index, to, scene })} onSave={list => call('outline.scenes', c.number, list).then(nx => { setSt(s => ({ ...s, outline: nx })); load(); }).catch(e => notify(e.message, 'error'))} />
+          <OutlineScenes number={c.number} scenes={c.scenes || []} chapters={free.filter(x => x.number !== c.number)} onMove={(index, to, scene) => moveScene({ from: c.number, index, to, scene })} onSave={list => call('outline.scenes', c.number, list).then(nx => { setSt(s => ({ ...s, outline: nx })); load(); return true; }).catch(e => { notify(e.message, 'error'); return false; })} />
           {!c.written && <button className="small" disabled={busy} onClick={() => scenes({ numbers: [c.number] }, c.scenes?.length ? `Work out the scenes of chapter ${c.number} again? The ones you have are replaced.` : '')}>{c.scenes?.length ? 'Work them out again' : 'Let the AI work them out'}</button>}
         </details>}
       </>}
@@ -138,20 +141,20 @@ export default function StoryOutline({ ctx }) {
 
       <section className="outline-level" aria-label="2. The arcs">
         <div className="row"><h3 className="grow">2. The arcs</h3>
-          <button className="small" disabled={!o?.story} onClick={() => setArcEdit({ index: o.arcs.length, name: '', from: (o.arcs.at(-1)?.to || 0) + 1, to: Number(total) || '', summary: '' })}>Add an arc</button>
+          <button className="small" disabled={!o?.story} onClick={() => setArcEdit({ was: null, index: o.arcs.length, name: '', from: (o.arcs.at(-1)?.to || 0) + 1, to: Number(total) || '', summary: '' })}>Add an arc</button>
           <button className={step('arcs')} disabled={busy || !o?.story} title={o?.story ? '' : 'Work out the whole story first'} onClick={() => make('arcs', {}, o?.arcs?.length ? 'Work out the arcs again? Your current arcs are replaced; the chapters stay and are marked as possibly out of date.' : '')}>{o?.arcs?.length ? 'Work them out again' : 'Work out the arcs'}</button></div>
         {!o?.story && <p className="muted small">Work out the whole story first: the arcs grow from it.</p>}
         {o?.arcs?.map((a, i) => <div key={i} className="outline-arc" data-arc={i}>
-          {arcEdit?.index === i ? <ArcForm f={arcEdit} set={setArcEdit} onSave={() => { save(call('outline.arc', i, { name: arcEdit.name, from: +arcEdit.from, to: +arcEdit.to, summary: arcEdit.summary })); setArcEdit(null); }} /> : <>
+          {arcAt === i ? arcForm : <>
             <div className="row"><b className="grow">{a.name} <span className="muted small">· chapters {a.from}–{a.to}</span></b>
               {staleArcs.has(i) && <span className="tag warn" title="The whole story changed after this arc was worked out.">may be out of date</span>}
               {talkBtn(`arc:${i}`, `the arc “${a.name}”`)}
-              <button className="icon small" title="Edit this arc" aria-label={`Edit arc ${a.name}`} onClick={() => setArcEdit({ index: i, name: a.name, from: a.from, to: a.to, summary: a.summary })}><Icon name="edit" /></button>
+              <button className="icon small" title="Edit this arc" aria-label={`Edit arc ${a.name}`} onClick={() => setArcEdit({ was: a, index: i, name: a.name, from: a.from, to: a.to, summary: a.summary })}><Icon name="edit" /></button>
               <button className="icon small" title="Remove this arc (its chapters stay)" aria-label={`Remove arc ${a.name}`} onClick={() => save(call('outline.removeArc', i))}>×</button></div>
             <p className="small"><Named>{a.summary}</Named></p>
           </>}
         </div>)}
-        {arcEdit && arcEdit.index >= (o?.arcs?.length || 0) && <ArcForm f={arcEdit} set={setArcEdit} onSave={() => { save(call('outline.arc', arcEdit.index, { name: arcEdit.name, from: +arcEdit.from, to: +arcEdit.to, summary: arcEdit.summary })); setArcEdit(null); }} />}
+        {arcAt >= (o?.arcs?.length || 0) && arcForm}
       </section>
 
       <section className="outline-level" aria-label="3. The chapters">
