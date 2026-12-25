@@ -111,3 +111,22 @@ test('the list and the picture: folded places, no two planes on one spot, heaven
   assert.deepEqual(rows(nodes, new Set([home.parent])).map(r => r.depth), [0, 1, 1, 1, 1]);
   assert.equal(rows(nodes, new Set()).length, nodes.length);
 });
+
+test('star systems keep their spots in a galaxy, whatever is added or removed, also in a novel from before (ADR 170)', () => {
+  const n = temp(), plane = begin(n).find(x => x.scale === 'plane'), g = world.add(n, { parent: plane.id, scale: 'galaxy', name: 'Milk' });
+  const add = (name, scale = 'system') => world.add(n, { parent: g.id, scale, name }), kids = () => world.list(n).nodes.filter(x => x.parent === g.id);
+  const where = () => Object.fromEntries(kids().map(k => [k.name, world.spots(kids()).get(k.id)]));
+  for (const x of ['A', 'B', 'C']) add(x);
+  for (const k of kids()) { const { slot, ...old } = k; n.store(`${world.DIR}/${k.id}.json`, old); }   // as an older version wrote them
+  assert.deepEqual(where(), { A: 0, B: 1, C: 2 });
+  assert.ok(kids().every(k => k.slot === undefined), 'looking writes nothing');
+  add('Rim', 'sector');   // a sector comes first in the list
+  assert.deepEqual(where(), { Rim: 3, A: 0, B: 1, C: 2 });
+  world.remove(n, at(n, 'A').id);
+  assert.deepEqual(where(), { Rim: 3, B: 1, C: 2 });
+  world.save(n, { ...at(n, 'B'), name: 'Bee', slot: undefined }, lib); add('D');
+  assert.deepEqual(where(), { Rim: 3, Bee: 1, C: 2, D: 0 });
+  const twin = at(n, 'C'); n.store(`${world.DIR}/${twin.id}.json`, { ...twin, slot: 1 });   // edited by hand: two on one spot
+  assert.equal(new Set(Object.values(where())).size, 4);
+  const other = at(n, 'Home system'); assert.equal(other.slot, undefined, 'only a galaxy has spots');
+});

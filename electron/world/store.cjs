@@ -96,6 +96,27 @@ function freeId(novel, name) {
   return id;
 }
 
+/**
+ * Where the places right inside a galaxy stand: the number of a spot from `galaxy@1` for each id (ADR 170). Each has its own in
+ * `slot`. One from before that has the spot of its place in the list, as it always did. @param {any[]} kids in the order of `list` @returns {Map<string, number>}
+ */
+function spots(kids) {
+  const on = new Map(), taken = new Set();
+  const put = (/** @type {any} */ k, /** @type {number} */ i) => { on.set(k.id, i); taken.add(i); };
+  for (const k of kids) if (Number.isInteger(k.slot) && k.slot >= 0 && !taken.has(k.slot)) put(k, k.slot);
+  kids.forEach((k, i) => { if (!on.has(k.id) && !taken.has(i)) put(k, i); });
+  for (const k of kids) if (!on.has(k.id)) put(k, free(taken));
+  return on;
+}
+/** @param {Set<number>} taken */
+function free(taken) { let i = 0; while (taken.has(i)) i++; return i; }
+/** Writes down where everything in a galaxy stands, before a place is added or removed, so nothing moves. @param {any} novel @param {string} id @returns {Set<number>} the spots that are taken */
+function pin(novel, id) {
+  const kids = list(novel).nodes.filter(n => n.parent === id), on = spots(kids);
+  for (const k of kids) if (k.slot !== on.get(k.id)) store(novel, { ...k, slot: on.get(k.id) });
+  return new Set(on.values());
+}
+
 /** @param {any} novel @param {any} input */
 function store(novel, input) {
   const r = WorldNode.safeParse({ ...input, schemaVersion: SCHEMA_VERSION });
@@ -116,7 +137,8 @@ function add(novel, { parent, scale, name, ...rest }) {
   const up = parent ? get(novel, parent) : null;
   if (up && rank(scale) <= rank(up.scale)) throw err('A place can only stand inside a larger one.');
   const order = up ? list(novel).nodes.filter(n => n.parent === up.id).reduce((m, n) => Math.max(m, (n.order ?? 0) + 1), 0) : 0;
-  return store(novel, { seed: childSeed(up?.seed ?? 0, `${scale}:${order}`), generator: GENERATOR[scale] || 'none@1', order, ...rest, id: freeId(novel, clean), parent, scale, name: clean });
+  const spot = up?.scale === 'galaxy' ? { slot: free(pin(novel, up.id)) } : {};
+  return store(novel, { seed: childSeed(up?.seed ?? 0, `${scale}:${order}`), generator: GENERATOR[scale] || 'none@1', order, ...spot, ...rest, id: freeId(novel, clean), parent, scale, name: clean });
 }
 
 /** Saves what the author changed. Where a place stands, its scale and what made it are not changed here. @param {any} novel @param {any} input @param {any} lib */
@@ -130,7 +152,8 @@ function save(novel, input, lib) {
 
 /** Removes a place and everything in it; copies go to the novel's backups. @param {any} novel @param {string} id */
 function remove(novel, id) {
-  get(novel, id);
+  const up = get(novel, id).parent;
+  if (list(novel).nodes.some(n => n.id === up && n.scale === 'galaxy')) pin(novel, up);
   const { nodes } = list(novel), gone = new Set([id]);
   for (let more = true; more;) { more = false; for (const n of nodes) if (gone.has(n.parent) && !gone.has(n.id)) { gone.add(n.id); more = true; } }
   const to = path.join(novel.backupDir, `world-removed-${new Date().toISOString().replace(/[:.]/g, '-')}`);
@@ -168,4 +191,4 @@ function start(novel, { cosmology, preset, name, world, seed }, lib) {
   return list(novel);
 }
 
-module.exports = { DIR, SCALES, GENERATOR, list, get, lawsAt, add, save, remove, start };
+module.exports = { DIR, SCALES, GENERATOR, list, get, lawsAt, spots, add, save, remove, start };

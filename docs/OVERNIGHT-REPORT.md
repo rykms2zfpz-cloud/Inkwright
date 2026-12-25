@@ -21,7 +21,7 @@ New pictures of the pages: `E:\Test Programs\Inkwright-Pictures\2026-12-25 after
   - A hidden comment could put a secret place on the map for readers (#325). If you have shared such a map, look at it again.
   - Long titles ran off the spine of the cover (#325).
 - **Fixed after the night, with your yes:** a chapter marked explicit lost its mark when it was moved out of "Deleted" or renamed outside Inkwright, and the age check at export then skipped it (ADR 167).
-- **Open:** in a galaxy, adding or removing a star system moves the others. See question 5.
+- **Fixed after the night, with your yes:** in a galaxy, adding or removing a star system moved the others (ADR 170).
 - **Open, seen once:** in the last big test the app wrote all its files, but then did not end by itself. In 49 more runs it did not happen again, so I don't know the cause. If Inkwright ever does not start again after closing, end it in the Task Manager and tell me.
 - **Open, rare:** two titles that differ only in a sign such as ":" share one note in the Obsidian folder.
 - **Not a bug:** the search reads the whole novel each time, but a million words take a third of a second.
@@ -38,7 +38,7 @@ New pictures of the pages: `E:\Test Programs\Inkwright-Pictures\2026-12-25 after
 2. *Answered on 25 December: yes, and done (ADR 168).* Shall **Revise open chapter** show its changes one by one, like the agent does?
 3. *Answered on 25 December: yes, and done (ADR 169).* In a rehearsal, shall you be able to whisper something to one person only?
 4. Install Java and EPUBCheck for the official e-book check? Suggested: later; our own check runs after every export.
-5. Shall star systems keep their places in a galaxy? Inkwright would have to store each place in your novel's files, so I did not change it. Suggested: yes.
+5. *Answered on 25 December: yes, and done (ADR 170).* Shall star systems keep their places in a galaxy?
 
 ## 5. Not finished
 - **Memory** is not 50 MB below the budget. Most of it belongs to Chromium and Electron.

@@ -13,7 +13,7 @@ The plan names three.js with WebGPU for the globe and the galaxy. The author's g
 2. **`system@1`** makes 5 to 10 orbits; one is always where water stays liquid. The author's planets take the free orbit that suits their type.
    The rest are ideas and are not stored. **Keep this planet** makes one a place, with its orbit in `slot`.
 3. **Shortened or real.** Shortened spaces the orbits by their logarithm and enlarges the planets; real uses true distances and radii.
-4. **`galaxy@1`** makes four kinds of galaxies. Star systems and sectors of the author get the first spots, in their order.
+4. **`galaxy@1`** makes four kinds of galaxies. Star systems and sectors of the author get the first spots, in their order, and keep them (ADR 170).
 5. **In and out:** a click in a picture opens the next smaller picture; "↑ Out to …" goes back.
 6. Both generators are frozen like `planet@1`, with fingerprints in the tests.
 

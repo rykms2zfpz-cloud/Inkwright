@@ -11,7 +11,7 @@ const r4 = (/** @type {number} */ n) => Number(n.toPrecision(7));
  * Every place with its spot in the place around it. A place reaches from -1 to 1 from left to right, and from -tall to tall from
  * top to bottom; `r` is how wide it is, measured in the place around it. `km`: half its width, null where distances mean nothing.
  * `sure`: false if no map says where it is, so it stands beside the map or in a free spot.
- * @param {any[]} nodes parents first @param {Map<string, any>} seen what the maps say, by place: `{ system?, galaxy?, rim?, region?, disc?, ground? }`
+ * @param {any[]} nodes parents first @param {Map<string, any>} seen what the maps say, by place: `{ system?, galaxy?, places?, rim?, region?, disc?, ground? }`
  * @returns {{ id: string, up: number, x: number, y: number, r: number, km: number | null, tall: number, round: boolean, sure: boolean }[]}
  */
 export function layout(nodes, seen) {
@@ -36,8 +36,8 @@ export function layout(nodes, seen) {
     const free = [];
     const planes = n.scale === 'universe' ? planeLayout(nodes, n.id).nodes : [], wide = Math.max(1, ...planes.map(p => Math.abs(p.x)), ...planes.map(p => Math.abs(p.y)));
     const mid = planes.length ? (Math.min(...planes.map(p => p.y)) + Math.max(...planes.map(p => p.y))) / 2 : 0;
-    inside.forEach((k, i) => {
-      const o = orbit(k), t = town(k), g = s.galaxy?.places[i], a = seen.get(k.id)?.region?.at, p = planes.find(x => x.id === k.id);
+    inside.forEach(k => {
+      const o = orbit(k), t = town(k), g = s.places?.find((/** @type {any} */ x) => x.id === k.id)?.at, a = seen.get(k.id)?.region?.at, p = planes.find(x => x.id === k.id);
       if (o && own) spots.set(k.id, { x: Math.cos(o.turn * 2 * Math.PI) * o.au * AU / own, y: Math.sin(o.turn * 2 * Math.PI) * o.au * AU / own, sure: true });
       else if (g) spots.set(k.id, { x: g[0], y: -g[1], sure: true });
       else if (t) spots.set(k.id, { x: t.x / s.region.w * 2 - 1, y: (t.y / s.region.h * 2 - 1) * tall(n), sure: true });
