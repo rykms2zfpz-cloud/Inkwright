@@ -16,15 +16,16 @@ export default function Today({ ctx }) {
   const [t, setT] = useState(/** @type {any} */ (null));
   const load = useCallback(() => { call('today.state').then(setT).catch(e => notify(e.message, 'error')); }, [notify]);
   useEffect(() => { load(); }, [load, novel]);
-  useJobDone(job, ['draft', 'overnight', 'write', 'map'], load, { where: novel.root });
-  const go = (/** @type {any} */ g) => { if (g.open) ctx.setOpenFile(g.open); if (g.ask) askPage(g.page, g.ask); ctx.setView(g.open ? 'write' : g.page); };
+  useJobDone(job, ['draft', 'overnight', 'write', 'map', 'revise'], load, { where: novel.root });
+  const go = (/** @type {any} */ g) => { if (g.open) ctx.setOpenFile(g.open); if (g.ask) askPage(g.page || 'write', g.ask); ctx.setView(g.open ? 'write' : g.page); };
   if (!t) return <div className="page today" aria-busy="true"><h1>Today</h1><p className="muted">Loading…</p></div>;
-  const { carry, drafts, checks, release, night, next } = t;
+  const { carry, drafts, revisions, checks, release, night, next } = t;
   /** @type {{ id: string, title: string, text: string, go: any, warn?: boolean }[]} */
   const lines = [
     ...(carry && next.go.open !== carry.path ? [{ id: 'carry', title: `Carry on with chapter ${carry.number}: ${carry.title}`, text: `${many(carry.words, 'word')}${carry.when ? ` · you wrote here on ${day(carry.when)}` : ''}`, go: { open: carry.path } }] : []),
     ...(night ? [{ id: 'night', title: night.resumable ? 'The overnight run stopped early' : `The overnight run wrote ${many(night.written, 'chapter')}`, text: `${night.written} of ${night.asked} written · ${day(night.when)}${night.trouble ? ` · ${night.trouble}` : ''}${night.resumable ? ' · You can continue it in Write.' : ''}`, go: { page: 'write', ask: { tab: 'next' } }, warn: night.resumable || night.written < night.asked }] : []),
     ...drafts.filter((/** @type {any} */ d) => d.id !== next.go.ask?.draft).slice(0, 5).map((/** @type {any} */ d) => ({ id: d.id, title: `Draft: ${d.title}`, text: `${many(d.words, 'word')} · ${d.pending ? `${many(d.pending, 'part')} to decide` : 'every part is decided; it can become a chapter'}`, go: { page: 'write', ask: { draft: d.id } } })),
+    ...revisions.slice(0, 5).map((/** @type {any} */ r) => ({ id: `revision ${r.path}`, title: `Revision: ${r.title}`, text: 'Say yes or no to each change.', go: { open: r.path, ask: { revision: r.path } } })),
     ...(checks.numbers ? [{ id: 'numbers', title: `${many(checks.numbers, 'change')} in the story to check`, text: 'Levels, injuries and places the continuity check read in your chapters.', go: { page: 'write', ask: { tab: 'next' } } }] : []),
     ...(checks.conflicts.length ? [{ id: 'conflicts', title: many(checks.conflicts.length, 'contradiction'), text: checks.conflicts[0].text, go: { page: 'roadmap', ask: { node: checks.conflicts[0].node } }, warn: true }] : []),
     ...(checks.open ? [{ id: 'open', title: `${many(checks.open, 'loose end')} in the Roadmap`, text: 'Promises left open for long, and people who have not appeared for a while.', go: { page: 'roadmap' } }] : []),

@@ -11,7 +11,7 @@ const OLD = JSON.parse(fs.readFileSync('test/fixtures/old-novels/v1.7.0.json', '
 const MORE = {
   'factions.json': { schemaVersion: 1, factions: [{ id: 'guild', name: 'Salt Guild' }] }, 'path.json': { schemaVersion: 1, stops: [{ chapter: 1 }] }, 'revision.json': { version: 1, pass: 'threads', done: { threads: {} }, own: [] },
   'story-order.json': { schemaVersion: 1, events: {} }, 'whereabouts.json': { version: 1, chapters: {} }, 'world-pages.json': { pages: {} }, 'character-talk.json': { talks: {} }, 'rehearsal.json': { version: 1, turns: [] },
-  'outline-chat.json': { version: 1, turns: [] }, 'agent-review.json': { changes: [] }, 'merges.json': {}, 'clips.json': { clips: [] }, 'overnight.json': { status: 'done', chapters: 1 }, 'spoken-names.json': { names: {} }, 'vault.json': { files: {} }, 'voice.json': { profile: {} },
+  'outline-chat.json': { version: 1, turns: [] }, 'agent-review.json': { changes: [] }, 'chapter-revisions.json': { version: 1, chapters: {} }, 'merges.json': {}, 'clips.json': { clips: [] }, 'overnight.json': { status: 'done', chapters: 1 }, 'spoken-names.json': { names: {} }, 'vault.json': { files: {} }, 'voice.json': { profile: {} },
   'plan-proposals.json': { proposals: [] }, 'reconcile.json': { items: [] }, 'context-log.json': [{ at: 1 }], 'novel.json': { id: 'x' }, 'powers/system.json': { schemaVersion: 1, ranks: [] }, 'powers/skills.json': { schemaVersion: 1, skills: [] },
   'world/home.json': { schemaVersion: 1, id: 'home', name: 'Home', scale: 'universe' }, 'world/coast.json': { schemaVersion: 1, id: 'coast', name: 'Coast', scale: 'region', parent: 'home' }, '../notes-desk.json': { proposals: [], cards: [] }, '../muse.json': { cards: [] },
 };

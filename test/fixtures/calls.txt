@@ -297,6 +297,9 @@ release.state
 release.stats
 release.stub
 release.tiers
+revise.decide
+revise.get
+revise.waiting
 revision.look
 revision.own
 revision.restart

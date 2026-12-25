@@ -88,7 +88,7 @@ export default function Write({ ctx }) {
     window.addEventListener('tour:reveal', onReveal);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('tour:reveal', onReveal); };
   }, []);
-  useAsked('write', true, a => { setInspectorClosed(false); setTab('next'); if (a.draft) askPage('write/draft', a); });   // from Today (ADR 155)
+  useAsked('write', true, a => { setInspectorClosed(false); setTab('next'); if (a.draft || a.revision) askPage('write/draft', a); });   // from Today (ADR 155)
   const editor = useRef(null);
   const area = useRef(null);
   const pending = useRef(null);

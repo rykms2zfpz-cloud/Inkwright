@@ -4,7 +4,7 @@
 `docs/archive/SESSIONS-2026-12.md` (history, not instructions) and to the ADRs.
 
 ## Now
-The night plan ([OVERNIGHT-PLAN.md](OVERNIGHT-PLAN.md)) is done; [OVERNIGHT-REPORT.md](OVERNIGHT-REPORT.md) says what is better and what is open. 1.20.0 is published. Question 1 is answered and done (the explicit mark follows the text, ADR 167; not released yet). Ask the author the questions 2 to 5 in the report, and do what they say yes to, one PR each.
+The night plan ([OVERNIGHT-PLAN.md](OVERNIGHT-PLAN.md)) is done; [OVERNIGHT-REPORT.md](OVERNIGHT-REPORT.md) says what is better and what is open. 1.20.0 is published. Questions 1 and 2 are answered and done (the explicit mark follows the text, ADR 167; a revised chapter waits, change by change, ADR 168; not released yet). Ask the author the questions 3 to 5 in the report, and do what they say yes to, one PR each.
 
 ## Prompt for the next chat
 > Continue Inkwright (`E:\Test Programs\Inkwright`). Read `AGENTS.md`, `docs/HANDOFF.md` Part 0, `docs/NEXT-SESSION.md`

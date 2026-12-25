@@ -17,4 +17,4 @@ A rewritten passage could only be used whole, and the agent's work only file by 
 
 ## Consequences
 - Left-out choices are not saved. Closing the panel or the app forgets them; the review itself stays.
-- "Revise this chapter" still writes a whole new version, with History to go back.
+- "Revise this chapter" still writes a whole new version, with History to go back. *(Changed on 25 December: ADR 168.)*
