@@ -270,7 +270,7 @@ each idea was checked against the code first. Order: value for a serial author a
 - [ ] T7. Skill tree: colours by how often a skill is used in the text, and what is lost when a learned skill is taken out.
 - [ ] T8. Chapter by chapter: the setups that are still open at that point.
 - [ ] T9. A switch for checks only, without any AI rewriting in Revise and Style.
-- [ ] T10. Books: a sign of your own between scenes, large first letters.
+- [x] T10. Books: a sign of your own between scenes, large first letters (ADR 158).
 - [ ] T11. Release plan: suggested times (at most two a day, varied), and the buffer in the status bar.
 - [ ] T12. A note that Royal Road runs a detector, and that AI-edited text can be flagged.
 - [ ] T13. Play a scene: two to four characters talk, the author steers, and the result is a list of beats, never prose.
