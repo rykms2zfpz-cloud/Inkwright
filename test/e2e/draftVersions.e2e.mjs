@@ -114,3 +114,31 @@ test('other words: double-click or keyboard, and the rest of the part is written
     await expect(one.locator('.draft-text')).toContainText('The flame was dull. She waited.');
   } finally { await app.close(); await ollama.close(); }
 });
+
+test('a finished draft opens its review once: not again after another page, another panel, or when the draft is gone', async () => {
+  const novel = tempNovel(), staging = path.join(novel, '.margin', 'inkwright', 'staging'), id = '2026-12-24-abcd1234';
+  fs.mkdirSync(staging, { recursive: true });
+  fs.writeFileSync(path.join(staging, `${id}.json`), JSON.stringify({ version: 1, id, status: 'open', created: '2026-12-24T10:00:00Z', title: 'Lamp Room', model: 'nemo:12b', swaps: [], plan, note: '',
+    scenes: [{ summary: 'Mara keeps the light.', mature: 'none', cast: ['Mara'], beats: [beat('s1b1', 'Mara lit the lamp.')] }] }));
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  const finished = (/** @type {string} */ draft) => app.evaluate(async (_e, d) => { globalThis.inkwrightTest.jobs.start('draft', async job => { job.result = { draft: d }; }); }, draft);
+  const nav = (/** @type {string} */ name) => page.locator('.nav').getByRole('button', { name, exact: true }).click(), dlg = page.getByRole('dialog', { name: /Review draft/ });
+  const quiet = async () => { await expect(page.locator('[data-tour="local-draft"]')).toContainText('Lamp Room'); await page.waitForTimeout(400); await expect(dlg).toHaveCount(0); };
+  try {
+    await nav('Cast');
+    await finished(id);                             // it ends while the author is elsewhere
+    await nav('Write');
+    await expect(dlg).toBeVisible();                // the first visit shows it
+    await dlg.getByTitle('Close (the draft stays open)').click();
+    await page.locator('.side').getByRole('button', { name: 'Notes', exact: true }).click();
+    await page.locator('.side').getByRole('button', { name: 'Write next', exact: true }).click();
+    await quiet();
+    await nav('Cast'); await nav('Write');
+    await quiet();
+    await finished('2026-12-24-00000000');          // thrown away meanwhile, or of another novel
+    await quiet();
+    await expect(page.locator('.toast.error')).toHaveCount(0);
+    await finished(id);
+    await expect(dlg).toBeVisible();                // a new job is news again
+  } finally { await app.close(); }
+});
