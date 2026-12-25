@@ -7,7 +7,7 @@ import { GROUPS, PAGES, menuOf, pin, fold } from '../src/menu.js';
 test('the menu shows every page once, in its group', () => {
   const m = menuOf({}, 'plan');
   assert.deepEqual(m.pinned, []);
-  assert.deepEqual(m.groups.flatMap(g => g.pages.map(p => p.id)), PAGES.map(p => p.id));
+  assert.deepEqual(m.groups.flatMap(g => g.pages.map(p => p.id)), PAGES.slice(1).map(p => p.id));   // Today stands above the groups
   assert.equal(new Set(PAGES.map(p => p.id)).size, PAGES.length);
 });
 

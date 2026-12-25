@@ -10,6 +10,7 @@ import { ContinuityBox } from './ContinuityPanels.jsx';
 import ChangeList, { taken } from './ChangeList.jsx';
 import { changesOf, diffBlocks, diffCount, foldRows, sideBySide, withChanges } from '../diff.js';
 import { ChapterDoor, Door } from './Door.jsx';
+import { useAsked } from '../askPage.js';
 
 // ---------- Write next chapter (pipeline) ----------
 /**
@@ -70,6 +71,7 @@ export function WriteNextPanel({ ctx, rel }) {
     return (mode === 'local' ? call('night.start', { chapters: many, note: extra, tempLimit: settings.nightTempLimit || 83, clips: false }) : call('write.loop', { kind, extra, chapters: many })).then(() => setExtra('')).catch(e => notify(e.message, 'error')); };
   const [drafts, setDrafts] = useState([]);
   const [review, setReview] = useState(null);
+  useAsked('write/draft', true, a => setReview(a.draft));
   const loadDrafts = () => call('draft.list').then(setDrafts).catch(() => setDrafts([]));
   useEffect(() => { if (!running) loadDrafts(); }, [running, novel.chapters.length]);
   const draft = () => call('draft.start', { note: extra }).then(() => setExtra('')).catch(e => notify(e.message, 'error'));

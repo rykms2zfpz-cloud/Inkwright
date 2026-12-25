@@ -355,6 +355,7 @@ style.unmute
 talk.about
 talk.clear
 talk.send
+today.state
 tour.start
 undo.step
 update.check

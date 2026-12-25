@@ -19,6 +19,7 @@ import { WriteNextPanel, StylePanel, NotesPanel, HistoryPanel, MusePanel, AgentP
 import { ScenesPanel } from '../components/OutlineScenes.jsx';
 import { CodexPanel, ContextPanel } from '../components/ContinuityPanels.jsx';
 import { spotOf, useSpot } from '../visits.js';
+import { askPage, useAsked } from '../askPage.js';
 
 const PRESETS = [
   ['Tighten', 'Tighten this passage: cut filler and repetition, keep every beat.'],
@@ -87,6 +88,7 @@ export default function Write({ ctx }) {
     window.addEventListener('tour:reveal', onReveal);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('tour:reveal', onReveal); };
   }, []);
+  useAsked('write', true, a => { setInspectorClosed(false); setTab('next'); if (a.draft) askPage('write/draft', a); });   // from Today (ADR 155)
   const editor = useRef(null);
   const area = useRef(null);
   const pending = useRef(null);

@@ -1,5 +1,5 @@
 import Icon from './Icon.jsx';
-import { fold, menuOf, pin } from '../menu.js';
+import { TODAY, fold, menuOf, pin } from '../menu.js';
 
 /** @param {{ page: import('../menu.js').Page, on: boolean, pinned: boolean, onOpen: () => void, onPin: () => void }} props */
 function Item({ page, on, pinned, onOpen, onPin }) {
@@ -17,6 +17,7 @@ export default function Menu({ settings, save, view, setView }) {
   const { pinned, groups } = menuOf(settings, view);
   const item = (/** @type {import('../menu.js').Page} */ p, fav = false) => <Item key={p.id} page={p} on={view === p.id} pinned={fav} onOpen={() => setView(p.id)} onPin={() => save(pin(settings, p.id, !fav))} />;
   return <>
+    <button className={`nav-today${view === TODAY.id ? ' on' : ''}`} title={TODAY.label} aria-current={view === TODAY.id ? 'page' : undefined} onClick={() => setView(TODAY.id)}><Icon name="today" /><span className="lbl">{TODAY.label}</span></button>
     {pinned.length > 0 && <div className="nav-group favourites" role="group" aria-label="Favourites"><div className="nav-group-title">Favourites</div>{pinned.map(p => item(p, true))}</div>}
     {groups.map(g => (
       <div key={g.id} className="nav-group" role="group" aria-label={g.title}>

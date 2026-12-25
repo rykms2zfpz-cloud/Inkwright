@@ -108,6 +108,7 @@ function EditorPart({ s, set }) {
         <label {...at('size')}>Size<input type="number" min={12} max={28} value={s.editorSize} onChange={e => set({ editorSize: Number(e.target.value) })} /></label>
         <label {...at('width')}>Line width<input type="number" min={480} max={1200} step={20} value={s.lineWidth} onChange={e => set({ lineWidth: Number(e.target.value) })} /></label>
       </div>
+      <label {...at('start')}>A novel opens with<select value={s.startPage === 'write' ? 'write' : 'today'} onChange={e => set({ startPage: e.target.value })}><option value="today">Today: what waits for you</option><option value="write">Write: the chapter</option></select></label>
       <label className="check" {...at('quotes')}><input type="checkbox" checked={s.smartQuotes} onChange={e => set({ smartQuotes: e.target.checked })} /> Smart quotes while typing</label>
       <label className="check" {...at('typewriter')}><input type="checkbox" checked={!!s.typewriter} onChange={e => set({ typewriter: e.target.checked })} /> Typewriter: the line you write stays in the middle</label>
       <label className="check" {...at('dim')}><input type="checkbox" checked={!!s.dimOthers} onChange={e => set({ dimOthers: e.target.checked })} /> Focus mode: dim the other paragraphs</label>

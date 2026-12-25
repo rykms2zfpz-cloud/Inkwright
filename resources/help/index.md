@@ -9,6 +9,7 @@ Inkwright helps you plan, write and publish a novel. Your chapters are ordinary 
 
 ## The menu on the left
 - [Library](library.md): your novels.
+- [Today](today.md): what is waiting, and a next step.
 - [Reference books](references.md): your own books as examples for the AI.
 
 **Planning**

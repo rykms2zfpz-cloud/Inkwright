@@ -74,8 +74,9 @@ test('in a narrow window the tour opens the hidden chapter list itself', async (
     await page.keyboard.type('Tour: Find');
     await page.keyboard.press('Enter');
     await expect(page.locator('.tour-count')).toContainText('1 of');
+    await page.locator('.tour-card').getByRole('button', { name: 'Next' }).click();   // Today
     await page.locator('.tour-card').getByRole('button', { name: 'Next' }).click();
-    await expect(page.locator('.tour-count')).toContainText('2 of');
+    await expect(page.locator('.tour-count')).toContainText('3 of');
     await expect(page.locator('.tour-card')).not.toContainText('not open right now');
     await expect(page.locator('[data-tour="binder"]')).toBeVisible();
     await page.locator('.tour-card').getByRole('button', { name: 'Next' }).click();

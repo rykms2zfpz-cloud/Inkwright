@@ -126,7 +126,7 @@ From the second comparison (24 Dec). Many ideas from it are already built as S1 
   counts. A click opens the Context Inspector at that part (as in NovelAI).
 
 **Medium**
-- [ ] **"Today" page** when a novel opens: carry on where you stopped, drafts waiting for review, warnings, buffer and next release, last
+- [x] **"Today" page** when a novel opens: carry on where you stopped, drafts waiting for review, warnings, buffer and next release, last
   night's run, and **one suggested next step**. Every line is a button. No badges or streak pressure.
 - [ ] **Two pages side by side** in ultrawide: outline and text, map and timeline, sheet and chapter. Choosing something on one side
   shows it on the other. Drag a scene from the outline to another chapter.
