@@ -81,8 +81,9 @@ export function WriteNextPanel({ ctx, rel }) {
   // a finished local draft opens its review right away, or when the author comes back to it; once, and only while it is there
   useEffect(() => {
     if (job?.kind !== 'draft' || job.status !== 'done' || !job.result?.draft || shownDraft === job.id) return;
-    shownDraft = job.id;
-    call('draft.list').then(l => { if (l.some(d => d.id === job.result.draft)) setReview(job.result.draft); }).catch(() => {});
+    let left = false;   // the author went to another page before the answer: then the next visit shows it
+    call('draft.list').then(l => { if (left) return; shownDraft = job.id; if (l.some(d => d.id === job.result.draft)) setReview(job.result.draft); }).catch(() => {});
+    return () => { left = true; };
   }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   // brainstorm entries not yet checked against the rules (HANDOFF 2.2c: before "Write next chapter" uses them)
   const [unchecked, setUnchecked] = useState(0);
