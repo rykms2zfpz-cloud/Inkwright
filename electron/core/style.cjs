@@ -31,7 +31,7 @@ function checks(novel) {
 /** Text ranges that aren't prose: headings, system boxes, quotes, code, front matter (only at the very start: any other --- is a scene break). */
 function skipRanges(text) {
   const out = [];
-  const re = /(?<![\s\S])---\r?\n(?![ \t]*\r?\n)[\s\S]*?\n---(?:\r?\n|$)|^#.*$|^\s*[┌│└├>].*$|```[\s\S]*?```/gm;
+  const re = /(?<![\s\S])---\r?\n(?![ \t]*\r?\n)[\s\S]*?\n---(?:\r?\n|$)|^#.*$|^\s*[┌│└├╔║╚╠╭╰┃┏┗┣>].*$|```[\s\S]*?```/gm;
   for (const m of text.matchAll(re)) out.push([m.index, m.index + m[0].length]);
   return out;
 }
@@ -176,7 +176,7 @@ function removeCustom(novel, id) { const L = learned(novel); L.custom = (L.custo
 
 /** Rhythm stats for the Style lab and the e-book view. */
 function stats(text, ns = {}) {
-  const prose = text.replace(/^#.*$/gm, '').replace(/^\s*[┌│└├>].*$/gm, '');
+  const prose = require('./md.cjs').unboxed(text).replace(/^#.*$/gm, '');
   const ss = sentences(prose).map(x => (x.s.match(/\S+/g) || []).length).filter(n => n > 0);
   const paras = prose.split(/\n\s*\n/).filter(p => !/^\s*(\*\s*\*\s*\*|-{3,}|_{3,}|⁂)\s*$/.test(p)).map(p => (p.match(/\S+/g) || []).length).filter(n => n > 0);
   const words = (prose.match(/\S+/g) || []).length;

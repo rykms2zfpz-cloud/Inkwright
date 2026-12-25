@@ -16,6 +16,7 @@ const THERAPY = ['trauma', 'boundaries', 'validate', 'validated'];
 
 /** @param {string} s */
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const { unboxed } = require('./md.cjs');
 /** @param {unknown} t */
 const countWords = t => (String(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
 
@@ -27,7 +28,7 @@ function snip(text, i, w = 70) {
 
 /** Lines that are system windows (boxes or "> " blocks) or headings aren't prose. */
 /** @param {string} text */
-function proseOnly(text) { return text.split('\n').filter(l => !/^\s*[┌│└├#>]/.test(l)).join('\n'); }
+function proseOnly(text) { return unboxed(text).split('\n').filter(l => !/^\s*#/.test(l)).join('\n'); }
 
 /**
  * Returns [{rule, detail, excerpt, index}]. `extra` = {banned: [words/phrases from the novel's Style Guide], names: [pov names]}
@@ -93,7 +94,7 @@ function check(text, wordCount, extra = {}) {
     const a = pa.split(/\s+/)[0] || '', b = pb.split(/\s+/)[0] || '';
     if (a && a === b && pron.has(a.toLowerCase())) add('consecutive paragraphs start with the same name/pronoun', a, text.indexOf(pb.slice(0, 40)));
   }
-  const boxes = (text.match(/^\s*┌/gm) || []).length + countSystemBlocks(text);
+  const boxes = (text.match(/^\s*[┌╔╭┏]/gm) || []).length + countSystemBlocks(text);
   if (boxes > 2) add('too many System windows', `${boxes} windows, max 2`);
 
   const seen = new Set();

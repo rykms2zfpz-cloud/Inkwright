@@ -144,6 +144,11 @@ function visible(md) {
 }
 
 const isBreak = (/** @type {string} */ l) => /^\s*(\*\s*\*\s*\*|-{3,}|_{3,}|#{1}\s*#\s*#|~{3,}|◇+|⁂)\s*$/.test(l);
+/** What a line of a drawn system window begins with: thin, double, heavy or round (the same signs as in the editor). */
+const FRAME = '┌│└├╔║╚╠╭╰┃┏┗┣';
+const BOXES = new RegExp(`^\`\`\`[^\\n]*\\n[\\s\\S]*?^\`\`\`[^\\n]*$|^[^\\S\\n]*[${FRAME}>].*$`, 'gm');
+/** A text without its system windows, stat blocks and quoted blocks, for everything that measures the story's own words. @param {string} text */
+const unboxed = text => text.replace(BOXES, '');
 const isBox = (/** @type {string} */ l) => /^\s*[┌│└├╔║╚╠╭╰┃┏┗┣━─]/.test(l);   // the same signs as in the editor, and a line drawn alone
 
 // ---------- tables ----------
@@ -263,4 +268,4 @@ const pictures = md => (visible(md).replace(new RegExp(FENCED.source, 'gm'), '')
 /** "# Title" of a chapter, else the file name. */
 function titleOf(/** @type {unknown} */ md, /** @type {string} */ fallback) { return plain((visible(md).match(/^#[ \t]+(.+)$/m) || [])[1] || '').trim() || fallback; }
 
-module.exports = { toHTML, toText, visible, pictures, inline, escHTML, titleOf };
+module.exports = { unboxed, toHTML, toText, visible, pictures, inline, escHTML, titleOf };
