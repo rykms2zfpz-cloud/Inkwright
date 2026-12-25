@@ -76,3 +76,40 @@ test('what is typed on one side is saved before the other side changes anything,
     await expect(page.getByRole('button', { name: 'Two pages', exact: true })).toHaveCount(0);
   } finally { await app.close(); }
 });
+
+test('the roadmap and Revise beside a page that changes: a renamed chapter, a card still being saved, a fixed line', async () => {
+  const dir = tempNovel(), names = fs.readdirSync(path.join(dir, 'Chapters')).filter(f => f.endsWith('.md')).sort(), map = path.join(dir, '.margin', 'roadmap.json');
+  fs.mkdirSync(path.dirname(map), { recursive: true });
+  fs.writeFileSync(map, JSON.stringify({ version: 1, nodes: [{ id: 'key', kind: 'thread', title: 'The brass key', summary: '', chapter: `Chapters/${names[0]}`, status: 'open', x: 0, y: 0 }], links: [] }));
+  fs.writeFileSync(path.join(dir, 'Chapters', names[0]), '# Arrival\n\nShe opened the the door.\n');
+  const { app, page } = await launchAt({ novel: dir, width: 3440, height: 1392, settings: { beside: 'roadmap' } });
+  try {
+    const main = page.locator('main.main'), beside = page.getByRole('region', { name: 'The second page' }), node = () => JSON.parse(fs.readFileSync(map, 'utf8')).nodes[0];
+    const card = beside.locator('.react-flow__node', { hasText: 'The brass key' });
+    await expect(card).toBeVisible();
+    const row = main.locator('.file-row', { hasText: 'Arrival' }); await row.hover(); await row.getByTitle('Rename').click();
+    await main.locator('.file-row input').fill('The Quay'); await page.keyboard.press('Enter');
+    await expect.poll(() => node().chapter).toContain('The Quay');
+    await card.click();
+    await beside.getByLabel('Title', { exact: true }).fill('The iron key');
+    await expect.poll(() => node().title).toBe('The iron key');
+    expect(node().chapter).toContain('The Quay');   // not the name from before
+    // the card is not saved yet when the author goes to the other page: that page shows it all the same
+    await page.locator('.nav').getByRole('button', { name: 'Revise', exact: true }).click();
+    const open = main.locator('.revise-promises');
+    await expect(open).toContainText('The iron key');
+    await beside.getByLabel('Title', { exact: true }).fill('The silver key');
+    await main.locator('.revise-page h2').click();
+    await expect(open).toContainText('The silver key');
+    // a line fixed in the chapter is no longer pointed at
+    await main.getByRole('button', { name: /^Last polish/ }).click();
+    await expect(main.locator('.revise-found')).toContainText('the the');
+    await beside.getByLabel('Page on this side').selectOption('write');
+    await beside.locator('.file-row', { hasText: 'The Quay' }).locator('.file').click();
+    const prose = beside.locator('.editor-content .prose');
+    await prose.locator('p').first().click(); await page.keyboard.press('Home'); await page.keyboard.press('Shift+End'); await page.keyboard.type('She opened the door.');
+    await main.locator('.revise-page h2').click();
+    await expect(main.locator('.revise-page')).toContainText('Nothing stands out here');
+    await expect(main.locator('.revise-found')).toHaveCount(0);
+  } finally { await app.close(); }
+});

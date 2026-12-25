@@ -18,3 +18,5 @@ A card, a wire, an arc or a scene could be deleted with one click. Some places a
 - Steps live in memory only: at most 60 and 40 MB for each novel, gone when Inkwright closes. The format of the novel folder does not change.
 - A new page that deletes or moves something needs an entry in the table, its name in `UNDO_PAGES` and `useUndone` to read its data again.
 - Chapters are not part of it: deleting one moves it to Reference Material/Deleted, and History keeps every version.
+
+**Added 2026-12-25.** One step is one *field*: the names of the changed fields are part of the word that joins saves. A task that is still running begins anew for a file each time something else changes that file, so its Undo takes back the task only. The question chosen in Revise is kept in memory, not in the file, because a file that changes when one looks at something can't be undone. The Path, "Writers follow this outline" and an idea put on the roadmap are steps too.

@@ -1,19 +1,21 @@
 // Story cards (ADR 112): plan the broad strokes by picking cards. One question at a time, a hand of six cards that fit the
 // genres, new hands as often as the author likes, cards of their own, and more from the AI. Works without any AI.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '../api.js';
+import { notMine } from '../keys.js';
+import { Pane } from '../pane.js';
 import { useJobDone } from '../useJobDone.js';
 import { usual } from '../suggest.js';
 import { HAND, cardsMade, dealStory, hand, isKept, keptOf, progress, random, sentence, shuffled, toggleCard } from '../storyCards.js';
 
 const SIGN = /** @type {Record<string, string>} */ ({ promise: '✦', hero: '☉', world: '◈', against: '⚔\uFE0E', road: '➳', voice: '♪' });
-const typing = (/** @type {any} */ el) => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.tagName === 'SELECT');
 
 /**
  * One question: the hand, and everything the author can do with it. Used by the setup and by the plan's own fields.
  * @param {{ ctx: any, bp: any, deck: any, act: any, tags: string[], onChange: (bp: any) => void, onNext?: () => void, nextLabel?: string, onBack?: () => void }} props
  */
 export function StoryDeck({ ctx, bp, deck, act, tags, onChange, onNext, nextLabel = 'Next question', onBack }) {
+  const here = useContext(Pane);
   const { job, notify } = ctx;
   const [round, setRound] = useState(0);
   const [all, setAll] = useState(false);
@@ -41,7 +43,7 @@ export function StoryDeck({ ctx, bp, deck, act, tags, onChange, onNext, nextLabe
 
   useEffect(() => {
     const onKey = (/** @type {KeyboardEvent} */ e) => {
-      if (typing(e.target) || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (notMine(e, here)) return;
       if (/^[1-9]$/.test(e.key) && shown[Number(e.key) - 1]) { e.preventDefault(); toggle(shown[Number(e.key) - 1]); }
       else if (e.key.toLowerCase() === 'd' && order.length > HAND) { e.preventDefault(); deal(); }
       else if (e.key === 'Enter' && onNext && !/** @type {HTMLElement} */ (e.target)?.closest?.('button')) { e.preventDefault(); onNext(); }

@@ -15,6 +15,9 @@ const quoted = (/** @type {unknown} */ s) => `“${String(s || '').trim().slice(
 const many = (/** @type {number} */ n, /** @type {string} */ one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const json = (/** @type {Buffer | null | undefined} */ b) => { try { return b ? JSON.parse(b.toString('utf8')) : null; } catch { return null; } };
 
+/** Which parts of a thing changed: typing in one field is one step, another field is another. @param {any} a @param {any} b */
+const fields = (a, b) => [...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])].filter(k => JSON.stringify(a?.[k]) !== JSON.stringify(b?.[k])).sort().join();
+
 /** What a save of the roadmap did: it is always saved whole. @param {(f: string) => { was: any, now: any }} at */
 function mapChange(at) {
   const { was, now } = at(MAP[0]), rows = (/** @type {any} */ m, /** @type {string} */ k) => /** @type {any[]} */ (m?.[k] || []);
@@ -29,7 +32,7 @@ function mapChange(at) {
   const other = [...kept.values()].filter(n => JSON.stringify(n) !== JSON.stringify(before.get(n.id)));
   const moved = other.length > 0 && other.every(n => { const { x: _x, y: _y, ...a } = n, { x: _p, y: _q, ...b } = before.get(n.id); return JSON.stringify(a) === JSON.stringify(b); });
   const what = other.length === 1 ? quoted(other[0].title) : other.length ? many(other.length, 'card') : 'the roadmap';
-  return { says: `${moved ? 'Moved' : 'Changed'} ${what}.`, join: moved ? undefined : other.map(n => n.id).join() || undefined };
+  return { says: `${moved ? 'Moved' : 'Changed'} ${what}.`, join: moved ? undefined : other.map(n => `${n.id}:${fields(before.get(n.id), n)}`).join() || undefined };
 }
 
 /** The one thing in a list that is no longer there. @param {any[]} was @param {any[]} now @param {(x: any) => string} id */
@@ -42,7 +45,7 @@ function placeChange(at, [node]) {
   if (less('edits') > 1) return { says: `Took back your changes on the map of ${name}.`, show: true };
   if (less('links') > 0) return { says: `Removed a way from ${name}.`, show: true };
   if (less('laws') > 0) return { says: `Took a law out of ${name}.` };
-  return { says: `Changed ${name}.`, join: String(node?.id || '') };
+  return { says: `Changed ${name}.`, join: `${node?.id || ''}:${fields(was, now)}` };
 }
 
 /** What a save of a faction did. @param {(f: string) => { was: any, now: any }} at @param {any[]} args */
@@ -51,7 +54,7 @@ function factionChange(at, [f]) {
   const less = (/** @type {string} */ k) => (a?.[k]?.length || 0) > (b?.[k]?.length || 0);
   if (less('members')) return { says: `Took a member out of ${quoted(b?.name)}.`, show: true };
   if (less('relations')) return { says: `Removed a relation of ${quoted(b?.name)}.`, show: true };
-  return { says: `Changed ${quoted(b?.name || f?.name)}.`, join: String(f?.id || '') };
+  return { says: `Changed ${quoted(b?.name || f?.name)}.`, join: `${f?.id || ''}:${fields(a, b)}` };
 }
 
 /** What a save of the power system did: it is saved whole. @param {(f: string) => { was: any, now: any }} at */
@@ -76,6 +79,7 @@ const STEPS = {
   'whereabouts.set': { pages: ['roadmap', 'outline'], files: [own('whereabouts.json'), ...OUTLINE], about: (_at, [, name, on]) => ({ says: on ? `Put ${quoted(name)} into a scene.` : `Took ${quoted(name)} out of a scene.` }) },
   'outline.generate': { pages: ['outline'], files: [...OUTLINE, ...MAP], about: () => ({ says: 'The AI worked on the outline.', show: true }) },
   'outline.edit': { pages: ['outline'], files: OUTLINE, about: (_at, [n]) => ({ says: `Changed the plan of chapter ${n}.` }) },
+  'outline.follow': { pages: ['outline'], files: OUTLINE, about: (_at, [on]) => ({ says: on ? 'Writers follow the outline.' : 'Writers no longer follow the outline.' }) },
   'outline.story': { pages: ['outline'], files: OUTLINE, about: () => ({ says: 'Changed the whole story.' }) },
   'outline.arc': { pages: ['outline'], files: OUTLINE, about: () => ({ says: 'Changed an arc.' }) },
   'outline.removeArc': { pages: ['outline'], files: OUTLINE, about: at => { const { was, now } = at(OUTLINE[0]), [a] = lost(was?.arcs, now?.arcs, x => `${x.name}|${x.from}`); return { says: `Removed the arc ${quoted(a?.name)}. Its chapters stay.`, show: true }; } },
@@ -99,6 +103,11 @@ const STEPS = {
   'rehearsal.toOutline': { pages: ['outline'], files: OUTLINE, about: (_at, [o]) => ({ says: `Added a scene to chapter ${o?.number}.` }) },
   'powers.save': { pages: ['powers'], files: POWERS, about: powerChange },
   'powers.start': { pages: ['powers'], files: POWERS, about: (_at, [o]) => ({ says: o?.replace ? 'Replaced your power system.' : 'Started a power system.', show: true }) },
+  'world.ideaToRoadmap': { pages: ['roadmap'], files: MAP, about: () => ({ says: 'Put an idea on the roadmap.' }) },
+  'path.save': { pages: ['world'], files: [own('path.json'), ...PLACES], about: at => {
+    const { was, now } = at(own('path.json')), less = (was?.stops?.length || 0) - (now?.stops?.length || 0);
+    return less > 0 ? { says: `Removed ${less === 1 ? 'a stop' : many(less, 'stop')} from the path.`, show: true } : { says: 'Changed the path.', join: less < 0 ? undefined : (now?.stops || []).map((/** @type {any} */ s, /** @type {number} */ i) => fields(was?.stops?.[i], s)).join(';') };
+  } },
   'world.start': { pages: ['world'], files: PLACES, about: () => ({ says: 'Started your universe.', show: true }) },
   'world.add': { pages: ['world'], files: PLACES, about: (_at, [o]) => ({ says: `Added ${quoted(o?.name)}.` }) },
   'world.save': { pages: ['world'], files: PLACES, about: placeChange },
@@ -120,15 +129,16 @@ const STEPS = {
 
 /** @typedef {{ was: Buffer | null, now: Buffer | null }} Change */
 /** @typedef {{ id: number, pages: string[], says: string, join: string, at: number, files: Map<string, Change>, bytes: number }} Step */
+/** @typedef {{ files: string[], was: Map<string, Buffer | null>, cut: boolean }} Open `cut`: something else changed the same files meanwhile */
 
 const same = (/** @type {Buffer | null} */ a, /** @type {Buffer | null} */ b) => (a && b ? a.equals(b) : a === b);
 const read = (/** @type {string} */ p) => { try { return fs.readFileSync(p); } catch (e) { if (/** @type {any} */ (e).code === 'ENOENT') return null; throw e; } };
 
 class Undo {
-  constructor({ steps = STEPS, now = Date.now } = {}) { this.kinds = steps; this.now = now; this.root = ''; this.last = 0; /** @type {Step[]} */ this.done = []; /** @type {Step[]} */ this.undone = []; }
+  constructor({ steps = STEPS, now = Date.now } = {}) { this.kinds = steps; this.now = now; this.root = ''; this.last = 0; /** @type {Step[]} */ this.done = []; /** @type {Step[]} */ this.undone = []; /** @type {Set<Open>} changes that are not finished yet */ this.open = new Set(); }
 
   /** Another novel is open: its steps are its own. @param {{ root: string }} novel */
-  in(novel) { if (this.root !== novel.root) { this.root = novel.root; this.done = []; this.undone = []; } }
+  in(novel) { if (this.root !== novel.root) { this.root = novel.root; this.done = []; this.undone = []; this.open.clear(); } }
 
   /** @param {any} novel @param {string[]} files @returns {Map<string, Buffer | null>} */
   look(novel, files) {
@@ -151,8 +161,10 @@ class Undo {
     const kind = Object.hasOwn(this.kinds, name) ? this.kinds[name] : null;
     if (!kind || !novel) return null;
     this.in(novel);
-    const was = this.look(novel, kind.files);
+    const was = this.look(novel, kind.files), mine = /** @type {Open} */ ({ files: kind.files, was, cut: false });
+    this.open.add(mine);
     return () => {
+      this.open.delete(mine);
       if (this.root !== novel.root) return null;
       const now = this.look(novel, kind.files), files = /** @type {Map<string, Change>} */ (new Map());
       for (const f of new Set([...was.keys(), ...now.keys()])) { const c = { was: was.get(f) ?? null, now: now.get(f) ?? null }; if (!same(c.was, c.now)) files.set(f, c); }
@@ -160,12 +172,15 @@ class Undo {
       const said = kind.about(f => { const c = files.get(f); return { was: json(c ? c.was : was.get(f)), now: json(c ? c.now : now.get(f)) }; }, args || []);
       const join = said.join ? `${name}:${said.join}` : '', top = this.done[this.done.length - 1], at = this.now();
       this.undone = [];
+      // A task that is still running began before this change: its Undo must not take this change away, so for these files it begins here.
+      for (const o of this.open) for (const [f, c] of files) if (o.files.some(p => p === f || (p.endsWith('/') && f.startsWith(p)))) { o.was.set(f, c.now); o.cut = true; }
+      const says = mine.cut ? `${said.says} What you changed meanwhile stays.` : said.says;
       if (join && top?.join === join && at - top.at < TOGETHER) {
         for (const [f, c] of files) { const t = top.files.get(f); top.files.set(f, { was: t ? t.was : c.was, now: c.now }); }
         top.at = at; top.bytes = size(top.files);
         return { id: top.id, says: top.says, show: false };
       }
-      const step = { id: ++this.last, pages: kind.pages, says: said.says, join, at, files, bytes: size(files) };
+      const step = { id: ++this.last, pages: kind.pages, says, join, at, files, bytes: size(files) };
       this.done.push(step);
       while (this.done.length > 1 && (this.done.length > MOST || this.done.reduce((n, s) => n + s.bytes, 0) > MOST_BYTES)) this.done.shift();
       return { id: step.id, says: step.says, show: !!said.show };

@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
+import { notMine } from '../keys.js';
+import { Pane } from '../pane.js';
 
 const paragraphs = t => t.split(/\n\s*\n/).map((x, i) => <p key={i}>{x}</p>);
 
@@ -7,12 +9,11 @@ const paragraphs = t => t.split(/\n\s*\n/).map((x, i) => <p key={i}>{x}</p>);
  * @param {{ pair: { a: { text: string }, b: { text: string } }, index: number, total: number, ask: string, hidden: string, card: string, better?: string, onVote: (pick: 'a' | 'b' | 'tie') => void }} props
  */
 export default function PairReader({ pair, index, total, ask, hidden, card, better = 'reads better', onVote }) {
-  const box = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const here = useContext(Pane), box = useRef(/** @type {HTMLDivElement | null} */ (null));
   useEffect(() => {
     const onKey = e => {
       // never judge a pair that is folded away, and one key is one answer when two readers are open
-      if (e.defaultPrevented || !box.current?.checkVisibility()) return;
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+      if (notMine(e, here) || e.repeat || !box.current?.checkVisibility()) return;
       const k = e.key.toLowerCase();
       if (k === 'a' || k === 'b' || k === 't') { e.preventDefault(); onVote(k === 't' ? 'tie' : k); }
     };

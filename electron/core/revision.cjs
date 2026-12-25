@@ -139,10 +139,13 @@ const store = novel => ({ version: 1, pass: 'threads', done: /** @type {Record<s
 /** @param {any} s */
 const passes = s => [...PASSES, ...s.own.map((/** @type {any} */ o) => ({ id: o.id, label: 'My question', question: o.question, tip: 'Your own question. Read the chapter with it in mind.', own: true }))];
 
+/** The question each open novel looks at. Not in the file: going to another question is no change, and would stand in the way of Undo. The file keeps the one ticked last. @type {Map<string, string>} */
+const chosen = new Map();
+
 /** Everything the page shows beside the chapter itself. @param {any} novel @param {string} [want] the pass to go to */
 function state(novel, want) {
-  const s = store(novel), list = passes(s), pass = list.find(p => p.id === (want || s.pass)) || list[0], all = novel.chapters(), here = new Set(all.map((/** @type {any} */ c) => c.path));
-  if (want && pass.id !== s.pass) novel.store(FILE, { ...s, pass: pass.id });
+  const s = store(novel), list = passes(s), pass = list.find(p => p.id === (want || chosen.get(novel.root) || s.pass)) || list[0], all = novel.chapters(), here = new Set(all.map((/** @type {any} */ c) => c.path));
+  if (want) chosen.set(novel.root, pass.id);
   const done = s.done[pass.id] || {};
   return { pass: pass.id, passes: list.map(p => ({ ...p, done: Object.keys(s.done[p.id] || {}).filter(c => here.has(c)).length, total: all.length })),
     chapters: all.map((/** @type {any} */ c, /** @type {number} */ i) => ({ path: c.path, name: c.name, number: i + 1, state: !done[c.path] ? 'open' : done[c.path] === sha(novel.read(c.path)) ? 'done' : 'changed' })) };
