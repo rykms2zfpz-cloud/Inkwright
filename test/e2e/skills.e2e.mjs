@@ -148,6 +148,8 @@ test('skills: resting on a skill says what is missing and what it opens; two cha
     await node('Deep Light').click();
     await expect(view.getByRole('region', { name: 'Deep Light' })).toContainText('Too early for Wren.');
     await expect(card).toBeHidden();
+    await view.getByRole('region', { name: 'Deep Light' }).getByRole('button', { name: 'Tide Step' }).last().click();   // a skill named on a card is a door (ADR 152)
+    await expect(view.getByRole('region', { name: 'Tide Step' })).toContainText('Opens the way to: Deep Light');
 
     await view.getByRole('tab', { name: 'Stats' }).click();
     await view.getByRole('button', { name: 'Compare…' }).click();

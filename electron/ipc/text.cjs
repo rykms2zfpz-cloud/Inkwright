@@ -196,13 +196,15 @@ module.exports = ctx => {
     'find.names': (/** @type {number | null} */ chapter) => {
       const n = need(), ctx = require('../core/director.cjs').context(n), sheets = require('../builders/sheets.cjs').list(n);
       const lower = (/** @type {any} */ x) => String(x || '').toLowerCase(), groups = new Set(factionLists(n).factions.map((/** @type {any} */ f) => lower(f.name)));
-      const known = require('../core/codex.cjs').cards(ctx.codex, chapter ? Number(chapter) : ctx.nextNumber).map((/** @type {any} */ c) => {
+      const nodes = require('../world/store.cjs').list(n).nodes, places = new Map(nodes.map((/** @type {any} */ p) => [lower(p.name), p.id])), faces = require('../comfy/art.cjs').gallery(n).filter((/** @type {any} */ g) => g.reference);
+      const known = require('../core/codex.cjs').cards(ctx.codex, chapter ? Number(chapter) : ctx.nextNumber, faces).map((/** @type {any} */ c) => {
         const s = sheets.find((/** @type {any} */ x) => [x.name, ...(x.aliases || [])].some(a => c.names.some((/** @type {string} */ b) => lower(a) === lower(b))));
-        return { name: c.name, names: [...new Set([...c.names, ...(s ? [s.name, ...(s.aliases || [])] : [])])], kind: groups.has(lower(c.name)) ? 'faction' : s ? 'character' : c.kind, sheet: s?.id || '', text: c.text };
+        return { name: c.name, names: [...new Set([...c.names, ...(s ? [s.name, ...(s.aliases || [])] : [])])], kind: groups.has(lower(c.name)) ? 'faction' : s ? 'character' : c.kind, sheet: s?.id || '', place: s ? '' : places.get(lower(c.name)) || '', text: c.text, picture: c.picture };
       });
       const have = new Set(known.map((/** @type {any} */ k) => k.sheet)), named = new Set(known.map((/** @type {any} */ k) => lower(k.name)));
       return [...known, ...sheets.filter((/** @type {any} */ s) => !have.has(s.id)).map((/** @type {any} */ s) => ({ name: s.name, names: [s.name, ...(s.aliases || [])], kind: 'character', sheet: s.id, text: s.role || '' })),
-        ...factionLists(n).factions.filter((/** @type {any} */ f) => !named.has(lower(f.name))).map((/** @type {any} */ f) => ({ name: f.name, names: [f.name], kind: 'faction', sheet: '', text: '' }))];
+        ...factionLists(n).factions.filter((/** @type {any} */ f) => !named.has(lower(f.name))).map((/** @type {any} */ f) => ({ name: f.name, names: [f.name], kind: 'faction', sheet: '', text: '' })),
+        ...nodes.filter((/** @type {any} */ p) => !named.has(lower(p.name))).map((/** @type {any} */ p) => ({ name: p.name, names: [p.name], kind: 'place', sheet: '', place: p.id, graph: false, text: String(p.notes || '').slice(0, 160) }))];
     },
     'codex.save': (/** @type {any} */ entry) => {
       const n = need();

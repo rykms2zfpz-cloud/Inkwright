@@ -4,6 +4,8 @@ import { onFlush } from '../flush.js';
 import Sections, { Section } from '../components/Sections.jsx';
 import { inside, rows, scaleName, SCALES, TYPES } from '../world.js';
 import { useUndone } from '../undo.js';
+import { useSpot } from '../visits.js';
+import { useAsked } from '../askPage.js';
 const StudioUniverse = lazy(() => import('../components/StudioUniverse.jsx'));
 const PlaneMap = lazy(() => import('../components/PlaneMap.jsx'));
 const SpaceView = lazy(() => import('../components/SpaceView.jsx'));
@@ -56,6 +58,8 @@ export default function World({ ctx }) {
   // from one picture into the next: the plane, its star system, the planet
   const enter = useCallback((/** @type {string} */ id) => { flush().then(() => { setSel(id); setTab(PICTURE[st?.nodes.find((/** @type {any} */ n) => n.id === id)?.scale]?.[0] || 'about'); }); }, [flush, st]);
   const list = useMemo(() => rows(st?.nodes || [], closed), [st, closed]);
+  useAsked('world', !!st, (/** @type {any} */ a) => { if (a.id && st.nodes.some((/** @type {any} */ n) => n.id === a.id)) open(a.id); });
+  useSpot('world', { sel, tab }, !!st, s => { if (st.nodes.some((/** @type {any} */ n) => n.id === s.sel)) flush().then(() => { setSel(s.sel); setTab(s.tab); }); });
 
   if (!st) return <div className="page world" data-tour="world"><h1>Universe</h1><p className="muted">Loading…</p></div>;
   const node = st.nodes.find((/** @type {any} */ n) => n.id === sel);

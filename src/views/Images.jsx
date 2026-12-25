@@ -6,6 +6,7 @@ import ArtImage from '../components/ArtImage.jsx';
 import { call } from '../api.js';
 import LongList from '../components/LongList.jsx';
 import { useJobDone } from '../useJobDone.js';
+import { ChapterDoor, Door, DoorList } from '../components/Door.jsx';
 
 const STYLE_NAMES = { painterly: 'Painterly fantasy', anime: 'Anime / light novel', realistic: 'Realistic' };
 
@@ -16,7 +17,7 @@ function Picture({ item, onReference, onRepaint }) {
     <figure className={`art-card${item.reference ? ' ref' : ''}`}>
       <ArtImage file={item.file} version={item.created} alt={item.kind === 'moment' ? `Story moment: ${item.title || ''}` : item.character ? `${item.kind === 'poster' ? 'Poster' : 'Portrait'} of ${item.character}` : item.title} />
       <figcaption>
-        <b>{item.kind === 'moment' ? item.title : item.character || item.title}</b>{item.reference && <span className="tag">Reference</span>}
+        <b>{item.kind !== 'moment' && item.character ? <Door name={item.character} /> : item.title}</b>{item.reference && <span className="tag">Reference</span>}
         {item.kind === 'studio' ? <div className="muted small">{item.character ? `${item.title} · ` : ''}photographed in Studio</div> : item.kind === 'poster' ? <div className="muted small">Poster</div> : <div className="muted small">{item.model} · seed {item.seed}{item.license === 'check' ? ' · check the license before publishing' : item.license ? ` · ${item.license}` : ''}</div>}
         {!item.reference && (item.kind === 'portrait' || (item.kind === 'studio' && item.character)) && <button className="small" onClick={() => onReference(item.file)}>Use as reference</button>}
         {onRepaint && item.kind === 'studio' && item.character && (clothes === null
@@ -108,7 +109,7 @@ License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) retu
         {!cast.length && <p className="muted">No characters in the Story Bible yet.</p>}
         {cast.filter(c => c.ok).map(c => (
           <div key={c.name} className="cast-row">
-            <div className="grow"><b>{c.name}</b>{c.age ? <span className="muted small"> · {c.age}</span> : null}<div className="small muted">{c.look}</div></div>
+            <div className="grow"><b><Door name={c.name} /></b>{c.age ? <span className="muted small"> · {c.age}</span> : null}<div className="small muted">{c.look}</div></div>
             <>
               <input aria-label={`Extra details for ${c.name}`} placeholder="Extra details (optional)" value={extra[c.name] || ''} onChange={e => setExtra(x => ({ ...x, [c.name]: e.target.value }))} />
               <button disabled={busy || !status?.installs?.length && !running} onClick={() => paint(c.name)}>Paint portrait</button>
@@ -124,7 +125,7 @@ License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) retu
         {!moments.length && <p className="muted">No events in the Roadmap yet. Map a chapter in Roadmap to get suggestions.</p>}
         <LongList items={moments} first={40}>{m => (
           <div key={m.id} className="cast-row">
-            <div className="grow"><b>{m.title}</b> <span className="small muted">· {m.chapter.split('/').pop().replace(/[.]md$/i, '')}{m.cast.length ? ` · ${m.cast.join(', ')}` : ''}</span>
+            <div className="grow"><b>{m.title}</b> <span className="small muted">· <ChapterDoor path={m.chapter}>{m.chapter.split('/').pop().replace(/[.]md$/i, '')}</ChapterDoor>{m.cast.length > 0 && <> · <DoorList names={m.cast} /></>}</span>
               {m.ok ? <div className="small muted">{m.summary}</div> : <div className="small warn">{m.message}</div>}
               {m.ok && m.references?.length > 0 && <div className="small muted">Uses the reference picture of {m.references.join(', ')} when a model that reads reference pictures (FLUX.2 [klein]) is installed.</div>}
             </div>

@@ -1,6 +1,6 @@
 // What can be done with a thing named in Ctrl+K (ADR 145): "Kael at chapter 300", "chapter 212". Pure; the palette runs it.
 
-/** @typedef {{ name: string, names: string[], kind: string, sheet: string, text: string }} Named what the codex says of a name by the chapter asked for */
+/** @typedef {{ name: string, names: string[], kind: string, sheet: string, place?: string, graph?: boolean, text: string }} Named what the codex says of a name by the chapter asked for */
 /** @typedef {{ id: string, label: string, group: string, hint?: string, open?: string, ask?: { page: string, [k: string]: any } }} Thing `open`: a chapter's file; `ask`: what another page should show */
 
 const CHAPTER = /(?:^|\s)(?:(?:at|in|by|as of|go to|open)\s+)?(?:chapter|chap|ch)\.?\s*(\d{1,5})(?=\s|$)|\s*@\s*(\d{1,5})(?=\s|$)|^\s*(\d{1,5})\s*$/i;
@@ -40,6 +40,8 @@ export function things(q, { names, chapters }) {
       add('sheet', n ? `${at}: stats` : `${at}: open the sheet`, { page: 'cast', id: x.sheet, tab: n ? 'stats' : 'identity', chapter: n });
       add('talk', `${at}: talk to them`, { page: 'cast', id: x.sheet, tab: 'talk', chapter: n });
     }
+    if (x.place) add('place', `${x.name}: open the place`, { page: 'world', id: x.place });
+    if (x.graph === false) continue;   // a place the story does not use yet is not in the graph
     const ties = n && ['character', 'faction'].includes(x.kind);
     add('graph', ties ? `${at}: relationships` : `${x.name}: show in the story graph`, { page: 'graph', name: x.name, chapter: ties ? n : null });
   }

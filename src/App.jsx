@@ -25,6 +25,7 @@ import { withNovel } from './jobResult.js';
 import { useJobDone } from './useJobDone.js';
 import { askForPlace } from './jump.js';
 import { askPage } from './askPage.js';
+import { forgetSpots, scrollBack, scrolled, spotOf, stepOf, useSpot, visits } from './visits.js';
 import { AIBadge } from './components/AISetup.jsx';
 import { applyTheme, nativeSource } from './theme.js';
 import { isUltrawide, LAYOUTS, UI_SIZES } from './layout.js';
@@ -44,7 +45,9 @@ import { focusKey } from './focus.js';
 import { add as addToast, drop as dropToast } from './toasts.js';
 import Toasts from './components/Toasts.jsx';
 import { ownStep, tellUndone, undoKey } from './undo.js';
+import { DoorNames } from './components/Door.jsx';
 
+const NO_CHAPTERS = /** @type {any[]} */ ([]);
 /** The views of an open novel, in the order the work happens. */
 /** The page each view shows; Library and Settings are part of the start. */
 const PAGES = { plan: Planner, write: Write, roadmap: Roadmap, outline: StoryOutline, cast: Cast, powers: Powers, world: World, graph: Graph, style: StyleLab, notes: Notes, revise: Revise, publish: Publish, book: Book, images: Images, refs: References, help: Help };
@@ -85,7 +88,24 @@ export default function App() {
   const [novel, setNovel] = useState(null);
   const [view, askView] = useState('home');   // the page asked for: the menu, and what a reload brings back
   const [shown, showView] = useState('home');   // the page on screen, a moment behind while a page loads (ADR 125)
-  const [setView] = useState(() => { const go = pageSwitch(PAGES, showView); return (/** @type {string} */ v) => { askView(v); go(v); }; });
+  // the visited pages (ADR 152): every change of page goes through here, so Back and Forward know it
+  const [road] = useState(() => visits('home')), [ways, setWays] = useState({ back: false, on: false }), scrolling = useRef(/** @type {(() => void) | null} */ (null)), page = useRef(/** @type {HTMLElement | null} */ (null));
+  const [{ setView, goBack }] = useState(() => {
+    const go = pageSwitch(PAGES, showView), turn = (/** @type {string} */ v) => { askView(v); go(v); setWays({ back: road.back, on: road.on }); };
+    const keep = () => { scrolling.current?.(); scrolling.current = null; road.keep({ spot: spotOf(road.now.page), scroll: page.current ? scrolled(page.current) : [] }); };
+    return {
+      /** `anew`: a new step also on the same page, for another thing on it */
+      setView: (/** @type {string} */ v, /** @type {{ anew?: boolean } | undefined} */ o = undefined) => { keep(); road.go(v, o?.anew === true); turn(v); },
+      goBack: (/** @type {number} */ by) => {
+        keep();
+        const to = road.step(by);
+        if (!to) return;
+        if (to.spot) askPage(`${to.page}/spot`, to.spot);
+        turn(to.page);
+        if (to.scroll?.length && page.current) scrolling.current = scrollBack(page.current, to.scroll);
+      },
+    };
+  });
   const [job, setJob] = useState(null);
   // downloads and installs run next to the main job (ADR 032)
   const [bgJob, setBgJob] = useState(null);
@@ -112,6 +132,7 @@ export default function App() {
   const [palette, setPalette] = useState(false);
   const [tour, setTour] = useState(/** @type {{ id: string, step: number } | null} */ (null));
   const [helpPage, setHelpPage] = useState('index');
+  useSpot('help', { page: helpPage }, true, s => setHelpPage(s.page));
   const [version, setVersion] = useState('');
   useEffect(() => { call('app.version').then(setVersion).catch(() => {}); }, []);
   // a problem since the last start: say so once, and where the report is (M11)
@@ -162,11 +183,18 @@ export default function App() {
       const f = focusKey(e, st.focus);
       if (f) { e.preventDefault(); setFocusMode(f); }
     };
+    // Alt+Left and Alt+Right, or the side buttons of the mouse: the page before, and the next one again
+    const onStep = (/** @type {any} */ e) => {
+      const by = stepOf(e);
+      if (!by || e.defaultPrevented || focusRef.current.focus || focusRef.current.palette || document.querySelector('.modal')) return;
+      e.preventDefault(); goBack(by);
+    };
+    window.addEventListener('keydown', onStep); window.addEventListener('mouseup', onStep);
     window.addEventListener('keydown', onKey);
     window.addEventListener('keydown', onRegionKey);
     const off = on('focus', () => setFocusMode(focusRef.current.focus ? { focus: false, fullscreen: false } : { focus: true, fullscreen: true }));
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keydown', onRegionKey); off(); };
-  }, [setFocusMode, undo]);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keydown', onRegionKey); window.removeEventListener('keydown', onStep); window.removeEventListener('mouseup', onStep); off(); };
+  }, [setFocusMode, undo, goBack]);
   const [saveState, setSaveState] = useState(null);   // the Write view reports it; the title bar shows it
   // F1: help for the view you are in
   useEffect(() => { viewRef.current = view; }, [view]);
@@ -211,9 +239,10 @@ export default function App() {
   const dark = document.documentElement.dataset.theme === 'dark';
 
   const opened = useCallback((info, /** @type {string} */ at) => {
+    forgetSpots(); road.reset('home');
     setNovel(info);
     setView(at || (info.planning && !info.planning.done && !info.chapters.length ? 'plan' : info.chapters.length ? 'write' : 'plan'));
-  }, [setView]);
+  }, [setView, road]);
   const restoring = useRef(false);
   // After a reload (an update of the window's code, Ctrl+R) the open novel and view come back. sessionStorage lives
   // as long as the window, so a fresh start of the app still begins in the Library.
@@ -250,6 +279,8 @@ export default function App() {
   useEffect(() => { document.title = title; call('window.title', title).catch(() => {}); }, [title]);
   // Help (HANDOFF 16.3): F1 opens the page of the current view.
   const openHelp = (/** @type {string} */ page = HELP_FOR[view] || 'index') => { setHelpPage(page); setView('help'); };
+  // a name or a chapter was clicked anywhere (ADR 152): a step of its own, so Back returns to where it stood
+  const through = useCallback((/** @type {any} */ t) => { if (t.open) { setView('write', { anew: true }); setOpenFile(t.open); } else if (t.ask) { setView(t.ask.page, { anew: true }); askPage(t.ask.page, t.ask); } }, [setView]);
   const ctx = { ultrawide, settings, saveSettings, ai, refreshAI, novel, refreshNovel, job, bgJob, notify, setView, openHelp, openFile, setOpenFile, setSaveState };
 
   if (!settings) return <div className="splash">Inkwright</div>;
@@ -289,7 +320,7 @@ export default function App() {
 
   return (
     <div className={`app${ultrawide ? ' ultrawide' : ''}${focus && novel ? ' focus-mode' : ''}`}>
-      <TitleBar novel={novel} save={saveLabel(view === 'write' ? saveState : null)} onSearch={() => setPalette(true)} />
+      <TitleBar novel={novel} save={saveLabel(view === 'write' ? saveState : null)} onSearch={() => setPalette(true)} ways={ways} onStep={goBack} />
       <div className="frame">
       <aside className="nav" data-region="nav" data-tour="nav" aria-label="Main menu">
         <div className="nav-views">
@@ -309,7 +340,7 @@ export default function App() {
       </aside>
       <div className="workspace">
       <DropZone notify={notify} onResult={async r => { try { if (r.open) { if (novel) await flushAll(); opened(await call('library.open', r.open), ''); } if (r.refresh) await refreshNovel(); if (r.message) notify(r.message); } catch (e) { notify(e.message, 'error'); } }} />
-      <main className="main" data-region="page">
+      <main className="main" data-region="page" ref={page}>
         {novel?.warnings?.filter(w => !dismissed.has(w.key)).map(w => (
           <div key={w.key} className={`warning-bar ${w.kind}`} role="status">
             <span>{w.text}</span>
@@ -317,6 +348,7 @@ export default function App() {
             <button className="link" title="Hide until the novel is opened again" onClick={() => setDismissed(d => new Set(d).add(w.key))}>Hide</button>
           </div>
         ))}
+        <DoorNames root={novel?.root || ''} stamp={`${shown} ${novel?.chapters.length} ${job?.status}`} chapters={novel?.chapters || NO_CHAPTERS} onGo={through}>
         <Suspense fallback={<div className="view-loading" aria-busy="true" />}>
         {shown === 'home' && <Home ctx={ctx} onOpen={opened} onTour={() => startTour('basics')} />}
         {shown === 'refs' && <References ctx={ctx} />}
@@ -337,6 +369,7 @@ export default function App() {
         {novel && shown === 'book' && <Book ctx={ctx} />}
         {novel && shown === 'images' && <Images ctx={ctx} />}
         </Suspense>
+        </DoorNames>
       </main>
       <JobDock job={dockJob(job, bgJob, dockPick)} ctx={ctx} open={dockOpen} setOpen={setDockOpen} />
       <footer className="statusbar">
@@ -355,7 +388,7 @@ export default function App() {
       {palette && <Palette onClose={() => setPalette(false)} items={paletteItems()} find={novel ? q => call('find.text', q) : undefined}
         meaning={novel ? q => call('find.meaning', q) : undefined} jobs={[job, bgJob]} onLearn={() => call('find.learn')} onModel={m => call('ollama.pull', m, {})}
         names={novel ? c => call('find.names', c) : undefined} chapters={novel?.chapters}
-        onThing={t => { if (t.open) { setOpenFile(t.open); setView('write'); } else if (t.ask) { askPage(t.ask.page, t.ask); setView(t.ask.page); } }}
+        onThing={through}
         onPlace={(h, pattern) => { askForPlace(h.path, pattern, h.nth); setOpenFile(h.path); setView('write'); }} />}
       {tour && !palette && <Tour id={tour.id} step={tour.step} setView={setView} onStep={i => setTour(t => t && { ...t, step: i })} onEnd={done => endTour(done)} />}
       <Toasts list={toasts} onClose={id => setToasts(list => dropToast(list, id))} onStep={undo} />
@@ -364,9 +397,13 @@ export default function App() {
 }
 
 /** The custom title bar: draggable, with the novel's name, the save state and search. Windows draws the window buttons on the right. */
-function TitleBar({ novel, save, onSearch }) {
+function TitleBar({ novel, save, onSearch, ways, onStep }) {
   return (
     <header className="titlebar">
+      <span className="tb-steps" data-tour="back">
+        <button aria-label="Back" title="Back to the page before (Alt+←)" disabled={!ways.back} onClick={() => onStep(-1)}>‹</button>
+        <button aria-label="Forward" title="Forward again (Alt+→)" disabled={!ways.on} onClick={() => onStep(1)}>›</button>
+      </span>
       <span className="tb-app">Inkwright</span>
       {novel && <span className="tb-novel" title={novel.root}>{novel.title}</span>}
       {save && <span className={`tb-save ${save.kind}`} role="status">{save.text}</span>}

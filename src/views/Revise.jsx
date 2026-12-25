@@ -4,6 +4,7 @@ import EmptyPage from '../components/EmptyPage.jsx';
 import { call } from '../api.js';
 import { askFor } from '../jump.js';
 import { useUndone } from '../undo.js';
+import { ChapterDoor } from '../components/Door.jsx';
 
 /** Where the author was, so that coming back from Write goes on there. @type {Record<string, string>} */
 const last = {};
@@ -59,7 +60,7 @@ export default function Revise({ ctx }) {
             {chapters.map((/** @type {any} */ c) => <button key={c.path} className={`${c.state}${c.path === path ? ' on' : ''}`} aria-pressed={c.path === path} title={`${c.name}${c.state === 'changed' ? ' (changed since you ticked it)' : ''}`}
               aria-label={`Chapter ${c.number}, ${c.name}: ${c.state === 'done' ? 'done' : c.state === 'changed' ? 'changed since it was ticked' : 'open'}`} onClick={() => setRel(c.path)}>{c.number}{c.state === 'done' ? ' ✓' : ''}</button>)}
           </div>
-          <h3>{at.name} {at.state === 'changed' && <span className="tag warn">Changed since you ticked it</span>}</h3>
+          <h3><ChapterDoor path={at.path}>{at.name}</ChapterDoor> {at.state === 'changed' && <span className="tag warn">Changed since you ticked it</span>}</h3>
           {!seen ? <p className="muted">Reading…</p> : <>
             {seen.excerpt && <><p className="muted small">{seen.excerpt.label}</p><div className="revise-text">{seen.excerpt.text || 'This chapter has no text yet.'}</div></>}
             {seen.findings.length > 0 ? <ul className="revise-found">

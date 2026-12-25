@@ -6,6 +6,7 @@ import { useJobDone } from '../useJobDone.js';
 import { useUndone } from '../undo.js';
 import OutlineChat from '../components/OutlineChat.jsx';
 import OutlineScenes, { usualAI } from '../components/OutlineScenes.jsx';
+import { ChapterDoor, Named } from '../components/Door.jsx';
 
 /**
  * The story outline (ADR 046): optional, worked out from big to small. 1. the whole story, 2. the arcs, 3. the
@@ -64,14 +65,14 @@ export default function StoryOutline({ ctx }) {
         <input value={edit.purpose} onChange={e => setEdit({ ...edit, purpose: e.target.value })} aria-label="Why the chapter matters" placeholder="Why it matters" />
         <div className="row"><button className="primary small" onClick={() => { save(call('outline.edit', edit.number, { title: edit.title, summary: edit.summary, happens: edit.happens.split('\n'), purpose: edit.purpose })); setEdit(null); }}>Save</button><button className="small" onClick={() => setEdit(null)}>Cancel</button></div>
       </div> : <>
-        <div className="row"><b className="grow">{c.title}</b>
+        <div className="row"><b className="grow">{c.written ? <ChapterDoor number={c.number}>{c.title}</ChapterDoor> : c.title}</b>
           {c.written && <span className="tag">written</span>}
           {c.flags?.length > 0 && <span className="tag warn" title="The check after outlining found a contradiction it could not fix.">check</span>}
           {staleCh.has(c.number) && <span className="tag warn" title="Its arc changed after this chapter was outlined.">may be out of date</span>}
           {!c.written && <button className="icon small" title="Edit this chapter" aria-label={`Edit chapter ${c.number}`} onClick={() => setEdit({ number: c.number, title: c.title, summary: c.summary || '', happens: (c.happens || []).join('\n'), purpose: c.purpose || '' })}><Icon name="edit" /></button>}</div>
         {c.flags?.length > 0 && <p className="warn small" data-flags={c.number}>May contradict the Story Bible or the arc: {c.flags.join(' ')} Edit the chapter, or outline its arc again.</p>}
-        {c.summary && <p className="small">{c.summary}</p>}
-        {c.happens?.length > 0 && <ul>{c.happens.map((h, i) => <li key={i}>{h}</li>)}</ul>}
+        {c.summary && <p className="small"><Named>{c.summary}</Named></p>}
+        {c.happens?.length > 0 && <ul>{c.happens.map((h, i) => <li key={i}><Named>{h}</Named></li>)}</ul>}
         {c.purpose && <p className="muted small">{c.purpose}</p>}
         {(!c.written || c.scenes?.length > 0) && <details className="chapter-scenes"><summary>{c.scenes?.length ? `Scenes (${c.scenes.length})` : 'Scenes'}{staleSc.has(c.number) && <span className="tag warn" title="The chapter changed after its scenes were worked out.">may be out of date</span>}</summary>
           <OutlineScenes number={c.number} scenes={c.scenes || []} onSave={list => call('outline.scenes', c.number, list).then(nx => { setSt(s => ({ ...s, outline: nx })); load(); }).catch(e => notify(e.message, 'error'))} />
@@ -120,7 +121,7 @@ export default function StoryOutline({ ctx }) {
         {story != null ? <div className="outline-edit">
           <textarea rows={12} value={story} onChange={e => setStory(e.target.value)} aria-label="The whole story" />
           <div className="row"><button className="primary small" onClick={() => { save(call('outline.story', story)); setStory(null); }}>Save</button><button className="small" onClick={() => setStory(null)}>Cancel</button></div>
-        </div> : o?.story ? <div className="outline-text">{o.story.text.split(/\n\s*\n/).map((p, i) => <p key={i}>{p}</p>)}</div>
+        </div> : o?.story ? <div className="outline-text">{o.story.text.split(/\n\s*\n/).map((p, i) => <p key={i}><Named>{p}</Named></p>)}</div>
           : <p className="muted small">The story from the first chapter to the last in one summary: the setup, every big turn, the climax and the ending. <button className="link" onClick={() => setStory('')}>Write it yourself</button></p>}
       </section>
 
@@ -136,7 +137,7 @@ export default function StoryOutline({ ctx }) {
               {talkBtn(`arc:${i}`, `the arc “${a.name}”`)}
               <button className="icon small" title="Edit this arc" aria-label={`Edit arc ${a.name}`} onClick={() => setArcEdit({ index: i, name: a.name, from: a.from, to: a.to, summary: a.summary })}><Icon name="edit" /></button>
               <button className="icon small" title="Remove this arc (its chapters stay)" aria-label={`Remove arc ${a.name}`} onClick={() => save(call('outline.removeArc', i))}>×</button></div>
-            <p className="small">{a.summary}</p>
+            <p className="small"><Named>{a.summary}</Named></p>
           </>}
         </div>)}
         {arcEdit && arcEdit.index >= (o?.arcs?.length || 0) && <ArcForm f={arcEdit} set={setArcEdit} onSave={() => { save(call('outline.arc', arcEdit.index, { name: arcEdit.name, from: +arcEdit.from, to: +arcEdit.to, summary: arcEdit.summary })); setArcEdit(null); }} />}

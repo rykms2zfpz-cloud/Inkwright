@@ -8,6 +8,8 @@ import { during, linksAt, mood } from '../relationships.js';
 import FactionForm from '../components/FactionForm.jsx';
 import { useAsked } from '../askPage.js';
 import { useUndone } from '../undo.js';
+import { useSpot } from '../visits.js';
+import { Door, Named } from '../components/Door.jsx';
 
 // Story graph (ADR 031): every chapter, character, place, item, piece of lore, event and thread, and how they connect,
 // drawn like Obsidian's graph view. The same graph can be saved as Obsidian notes in the "Story Notes" folder.
@@ -55,6 +57,7 @@ export default function Graph({ ctx }) {
     return () => ro.disconnect();
   }, [data]);
 
+  useSpot('graph', { sel }, !!data, s => { if (data.nodes.some(n => n.id === s.sel)) setSel(s.sel); });
   // Ctrl+K: a name in the graph, or how somebody stands with the others in a chapter (ADR 145)
   useAsked('graph', !!data, a => {
     const want = a.name.toLowerCase(), n = data.nodes.find(x => x.kind !== 'chapter' && [x.title, ...x.aliases].some(t => t.toLowerCase() === want));
@@ -263,12 +266,12 @@ function Details({ n, data, onPick, onOpen }) {
   return (
     <div className="graph-details">
       <p className="small muted"><i className={`dot kind-${n.kind}`} aria-hidden="true" />{KIND_ONE[n.kind]}{n.words ? ` · ${n.words.toLocaleString()} words` : ''}</p>
-      <h3>{n.title}</h3>
+      <h3>{n.kind === 'chapter' ? n.title : <Door name={n.title} />}</h3>
       {n.image && <img src={n.image} alt={`Reference picture of ${n.title}`} className="graph-pic" />}
       {n.pictures?.map(p => <img key={p} src={p} alt={`Picture of ${n.title}`} className="graph-pic" />)}
       {n.aliases.length > 0 && <p className="small">Also called {n.aliases.join(', ')}</p>}
-      {Object.entries(n.fields).map(([k, v]) => <p key={k} className="small"><b>{k[0].toUpperCase() + k.slice(1)}:</b> {v}</p>)}
-      {n.summary && <p>{n.summary}</p>}
+      {Object.entries(n.fields).map(([k, v]) => <p key={k} className="small"><b>{k[0].toUpperCase() + k.slice(1)}:</b> <Named>{String(v)}</Named></p>)}
+      {n.summary && <p><Named>{n.summary}</Named></p>}
       {n.kind === 'chapter' && <button onClick={() => onOpen(n.file)}>Open chapter</button>}
       <h4>Connections ({links.length})</h4>
       <ul className="graph-list">
