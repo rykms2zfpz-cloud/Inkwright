@@ -2,6 +2,7 @@
 // The layout and file formats match Margin (the Mac app), so the same novel opens on both.
 const fs = require('fs');
 const path = require('path');
+const { fits, filled } = require('./shapes.cjs');
 const crypto = require('crypto');
 const { sha, stamp, appError, renameWithRetry, atomicWrite, readText, storeJSON, readJSON } = require('../storage/atomic.cjs');
 const { History, deviceId, writeReadme } = require('../storage/history.cjs');
@@ -109,7 +110,7 @@ class Novel {
 
   /** JSON from disk is untyped: callers check the shape they use.
    * @param {string} name @param {unknown} fallback @param {() => unknown} [onCorrupt] @returns {any} */
-  load(name, fallback, onCorrupt) { return readJSON(path.join(this.dir, name), fallback, onCorrupt ? { backupDir: this.backupDir, onCorrupt } : { backupDir: this.backupDir }); }
+  load(name, fallback, onCorrupt) { return filled(name, readJSON(path.join(this.dir, name), fallback, { backupDir: this.backupDir, check: (/** @type {unknown} */ v) => fits(name, v), ...(onCorrupt ? { onCorrupt } : {}) })); }
   // Margin decodes .margin JSON with Swift's ISO-8601 strategy, which rejects fractional seconds: one
   // "2026-12-05T20:01:37.123Z" makes the whole file unreadable for Margin. Shared files get whole seconds.
   /** @param {string} name @param {unknown} value */

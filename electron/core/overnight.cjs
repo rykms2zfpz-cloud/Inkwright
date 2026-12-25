@@ -20,7 +20,7 @@ const MAX_FAILS = 3;
 const RETRY_WAIT = 15000;
 
 /** @param {any} novel */
-const load = novel => novel.load(RUN, null);
+const load = novel => { const r = novel.load(RUN, null); return Array.isArray(r?.done) ? r : null; };
 /** @param {any} novel @param {any} run */
 function save(novel, run) { run.updated = new Date().toISOString(); run.events = (run.events || []).slice(-200); novel.store(RUN, run); return run; }
 /** @param {any} run @param {string} msg @param {string} [level] */

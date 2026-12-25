@@ -17,7 +17,7 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const STOP = new Set('the a an and or but if then of to in on at by for with from as is was were be been being it its this that these those he she they we i you him her them us me my your his their our not no so do did done have has had what which who whom whose when where why how all any each some there here up down out over under again very just than too can could would should will shall may might must one two into onto off about after before because while said asked'.split(' '));
 
 /** Learned state per novel: {checks: {id: {fixed, ignored}}, custom: [check], off: [id], ignoredText: {key: true}} */
-function learned(novel) { return novel.load('style-learning.json', { checks: {}, custom: [], off: [], ignoredText: {} }); }
+function learned(novel) { return { checks: {}, custom: [], off: [], ignoredText: {}, ...novel.load('style-learning.json', {}) }; }
 
 function checks(novel) {
   const L = learned(novel);
