@@ -213,6 +213,26 @@ module.exports = ctx => {
       const small = require('electron').nativeImage.createFromBuffer(r.jpeg).resize({ width: 480, quality: 'best' });
       return { image: `data:image/jpeg;base64,${small.toJPEG(85).toString('base64')}`, warnings: r.warnings, contrast: r.contrast };
     },
+    // A wide banner from the cover picture (ADR 165): shown first, saved only when asked
+    'cover.banner': async (/** @type {{ part?: number, words?: boolean, save?: boolean }} */ pick) => {
+      const n = need(), ce = require('../core/coverExport.cjs'), layout = require('../core/coverLayout.cjs'), { nativeImage } = require('electron');
+      const spec = ce.spec(n), art = ce.coverArt(n, spec.art), size = layout.BANNER;
+      if (!art) throw new Error('Pick or paint a cover picture first.');
+      if (pick?.words !== false && spec.titleLook && !coverState(n).title3d.ready) throw new Error(NO_SOLID);
+      const html = layout.banner({ ...spec, artUrl: pictureData(art.abs), ...solidTitle(n, spec) }, pick || {}, { fontDir: FONT_DIR });
+      const img = await coverWindow(html, size, async (_w, shot) => nativeImage.createFromBuffer(await shot()));
+      const width = art.pixels?.width || nativeImage.createFromPath(art.abs).getSize().width;
+      const soft = width < size.width * 0.6 ? `The picture is only ${width} px wide, so the banner will look soft.` : '';
+      if (!pick?.save) return { image: `data:image/jpeg;base64,${img.resize({ width: 900, quality: 'best' }).toJPEG(85).toString('base64')}`, soft, file: '' };
+      let jpeg = img.toJPEG(92);
+      for (let q = 84; jpeg.length >= size.maxBytes && q >= 60; q -= 8) jpeg = img.toJPEG(q);
+      const px = ce.jpegSize(jpeg);
+      if (px?.width !== size.width || px?.height !== size.height) throw new Error(`The banner rendered at ${px?.width} × ${px?.height} px instead of ${size.width} × ${size.height}. Nothing was saved.`);
+      const file = `Upload/Covers/${require('../core/novel.cjs').safeName(spec.title || n.title())} - banner${pick.words === false ? ' without words' : ''}.jpg`;
+      n.writeRaw(file, jpeg);
+      shell.showItemInFolder(n.abs(file));
+      return { image: '', soft, file };
+    },
     // A brief for a human designer (ADR 091): a PDF in Upload/Covers. Nothing is sent anywhere.
     'cover.brief': async () => {
       const n = need(), st = coverState(n), brief = require('../core/artBrief.cjs');

@@ -87,6 +87,7 @@ continuity.decide
 continuity.entity
 continuity.main
 continuity.state
+cover.banner
 cover.brief
 cover.export
 cover.get

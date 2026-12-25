@@ -35,6 +35,10 @@ Make the Kindle cover and the paperback cover for KDP.
 4. **Preview** shows the cover large and at Amazon's search size. Warnings tell you when the title is too small or too faint, or the picture has too few pixels.
 5. **Export for KDP** saves two files in `Upload/Covers`: the eBook cover (1600 × 2560 JPEG) and the paperback full wrap (PDF). Both are measured after saving. Leave the white box on the back free: KDP prints the barcode there.
 
+### Wide banner
+
+**Wide banner** makes a picture for the top of your Patreon page or website from your cover picture. Move the slider until the right part of the picture shows, choose whether the title and your name stand on it, and press **Show the banner**. **Save the banner** writes a JPEG of 2500 × 625 pixels into `Upload/Covers`. Phones cut off the sides, so the words stand in the middle. Patreon has changed its sizes more than once: compare with what its page editor asks for.
+
 ### Hire a designer instead
 
 Some readers dislike AI covers. **Make the brief** writes a PDF for a human designer into `Upload/Covers`: the book, your idea, the people you tick with their looks, colours and the exact sizes for KDP. Only the genre and the logline come from your plan, so the brief gives nothing else away. Inkwright doesn't send it: that's up to you. Read it once before you do.

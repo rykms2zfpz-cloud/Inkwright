@@ -113,6 +113,38 @@ test('cover studio: paint art, see the KDP sizes, export the eBook JPEG and the 
   } finally { await app.close(); await comfy.close(); }
 });
 
+test('cover studio: a wide banner is cut from the chosen part of the picture, shown, and saved at the exact size', async () => {
+  const novel = tempNovel(), dir = path.join(novel, 'Upload', 'Covers');
+  fs.mkdirSync(path.join(novel, '.margin'), { recursive: true }); fs.mkdirSync(path.join(novel, 'Art', 'Covers', 'Ash'), { recursive: true });
+  fs.writeFileSync(path.join(novel, '.margin', 'book.json'), JSON.stringify({ title: 'Ash and Bone', author: 'T. L. Writer' }));
+  const { app, page } = await launch({ novel, width: 1500, height: 1000, settings: { comfyHost: 'http://127.0.0.1:9', ollamaHost: 'http://127.0.0.1:9' } });
+  try {
+    await app.evaluate(({ shell }) => { shell.showItemInFolder = () => {}; });
+    // red above, blue below; made by the author, so without a sidecar
+    const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1600; c.height = 2560; const x = c.getContext('2d'); x.fillStyle = '#c02020'; x.fillRect(0, 0, 1600, 1280); x.fillStyle = '#2020c0'; x.fillRect(0, 1280, 1600, 1280); return c.toDataURL('image/png').split(',')[1]; });
+    fs.writeFileSync(path.join(novel, 'Art', 'Covers', 'Ash', 'mine.png'), Buffer.from(png, 'base64'));
+    await page.evaluate(() => window.inkwright.invoke('cover.set', [{ art: 'Art/Covers/Ash/mine.png' }]));
+    await page.locator('.nav').getByRole('button', { name: 'Book', exact: true }).click();
+    const box = page.locator('.cover-studio details', { hasText: 'Wide banner' });
+    await box.getByText('Wide banner').click();
+    await box.getByLabel('Which part of the picture').fill('0');
+    await box.getByRole('button', { name: 'Show the banner' }).click();
+    await expect(box.getByAltText('Banner preview')).toBeVisible({ timeout: 20000 });
+    await box.screenshot({ path: 'test-results/cover-banner.png' });
+    expect(fs.existsSync(dir)).toBe(false);   // only shown so far
+    const corner = () => app.evaluate(({ nativeImage }, d) => { const img = nativeImage.createFromPath(d), b = img.toBitmap(), i = (300 * img.getSize().width + 20) * 4; return { size: img.getSize(), red: b[i + 2], blue: b[i] }; }, path.join(dir, 'Ash and Bone - banner.jpg'));
+    await box.getByRole('button', { name: 'Save the banner' }).click();
+    await expect(page.locator('.toast').last()).toContainText('Ash and Bone - banner.jpg', { timeout: 20000 });
+    const top = await corner();
+    expect(top.size).toEqual({ width: 2500, height: 625 });
+    expect(top.red).toBeGreaterThan(top.blue + 60);
+    await box.getByLabel('Which part of the picture').fill('100');
+    await expect(box.getByAltText('Banner preview')).toHaveCount(0);   // the old look is gone with the new choice
+    await box.getByRole('button', { name: 'Save the banner' }).click();
+    await expect.poll(async () => { const c = await corner(); return c.blue - c.red; }, { timeout: 20000 }).toBeGreaterThan(60);
+  } finally { await app.close(); }
+});
+
 // 3D titles (ADR 113): Blender is never started in tests. Without it the page says what to do; with a finished title the
 // preview and both exports use it, and a changed book title is refused until the lettering is made again.
 test('cover studio: a 3D title needs Blender, lands on the cover, and never goes out with an old book title', async () => {

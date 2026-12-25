@@ -15,6 +15,7 @@
 - **Revise** shows for each chapter which setups are still open for the reader at that point, and where they come back.
 - **Only point out, never rewrite** (Settings › Editor): the checks stay, but no AI changes the text of a chapter you have.
 - **Write › Style** shows repeated words and heavy sentences first; the rest is folded.
+- **Wide banner** in the Cover studio (Book) cuts a banner for your Patreon page from the cover picture, with or without the title.
 - **Fixed:** a damaged data file could leave a white window. Inkwright now sets such a file aside and takes the last good copy; and if a page fails all the same, only that page says so.
 - **Fixed:** Story outline: what you changed while the AI outlined an arc was lost, an open form could save over another scene or arc, and a scene without a title was thrown away.
 - **Fixed:** the Notes desk could change the text of a chapter. It now changes planning files only; for a chapter it leaves a note on the passage.
