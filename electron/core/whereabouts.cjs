@@ -24,6 +24,19 @@ function index(known) {
   return by;
 }
 
+/** Goes through every name in a text; at one place only the longest counts. @param {string} body @param {ReturnType<typeof index>} by @param {(name: string, at: number, word: string) => void} hit */
+function eachName(body, by, hit) {
+  let from = 0;
+  for (const m of body.matchAll(WORD)) {
+    const at = m.index || 0;
+    if (at < from) continue;
+    const found = (by.get(m[0]) || []).find(({ word, before }) => { const a = at - before; return a >= from && body.startsWith(word, a) && !letter(body[a - 1]) && !letter(body[a + word.length]); });
+    if (!found) continue;
+    hit(found.name, at - found.before, found.word);
+    from = at - found.before + found.word.length;
+  }
+}
+
 /** The scenes of a chapter, and how often each name stands in them. @param {string} text @param {ReturnType<typeof index>} by @returns {Scene[]} */
 function scenesOf(text, by) {
   /** @type {string[][]} */
@@ -32,15 +45,7 @@ function scenesOf(text, by) {
   return parts.map(p => p.join('\n').trim()).filter(Boolean).map(body => {
     /** @type {Record<string, number>} */
     const named = {};
-    let from = 0;
-    for (const m of body.matchAll(WORD)) {
-      const at = m.index || 0;
-      if (at < from) continue;
-      const hit = (by.get(m[0]) || []).find(({ word, before }) => { const a = at - before; return a >= from && body.startsWith(word, a) && !letter(body[a - 1]) && !letter(body[a + word.length]); });
-      if (!hit) continue;
-      named[hit.name] = (named[hit.name] || 0) + 1;
-      from = at - hit.before + hit.word.length;
-    }
+    eachName(body, by, name => { named[name] = (named[name] || 0) + 1; });
     const plain = body.replace(/[*_>#`]/g, '').replace(/\s+/g, ' ').trim();
     return { sign: crypto.createHash('sha256').update(plain.slice(0, 120)).digest('hex').slice(0, 12), start: plain.slice(0, 70).replace(/\s\S*$/, plain.length > 70 ? '…' : '$&'), named };
   });
@@ -112,4 +117,4 @@ function planned(novel, number, n, who, on) {
   return table(novel);
 }
 
-module.exports = { FILE, table, set, scenesOf, index };
+module.exports = { FILE, table, set, scenesOf, index, eachName };

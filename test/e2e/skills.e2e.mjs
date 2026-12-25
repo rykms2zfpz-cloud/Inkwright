@@ -58,6 +58,25 @@ test('skills: from the power system to a sheet with a chapter range, plus one of
     await tree.getByRole('button', { name: 'Sword Intent' }).click();
     await page.screenshot({ path: 'test-results/skill-tree.png' });
     await check();
+    // what if (ADR 160): tried in a copy, then one of the changes goes into the sheet
+    await view.getByRole('button', { name: 'What if…' }).click();
+    const trial = view.getByRole('region', { name: 'What if' });
+    await expect(trial).toContainText('Knows now: 1');
+    await view.getByRole('button', { name: 'Try it', exact: true }).click();
+    await expect(trial).toContainText('Knows now: 2 (+1)');
+    await tree.getByRole('button', { name: 'Lamplight Step · Known' }).click();
+    await view.getByRole('button', { name: 'Try without it' }).click();
+    await expect(trial).toContainText('Knows now: 1');
+    await trial.getByRole('button', { name: 'Suggest as change…' }).click();
+    await trial.getByRole('checkbox', { name: /Lamplight Step/ }).uncheck();
+    await view.getByLabel('Colour by use').check();
+    await expect(tree.getByRole('button', { name: /Qi Blade.*never named/ })).toBeVisible();
+    await page.screenshot({ path: 'test-results/skill-what-if.png' });
+    await check();
+    await trial.getByRole('button', { name: 'Stop trying' }).click();
+    await expect(tree.getByRole('button', { name: /^Lamplight Step · Known/ })).toBeVisible();
+    await view.getByLabel('Colour by use').uncheck();
+    await tree.getByRole('button', { name: 'Sword Intent' }).click();
     await view.getByRole('button', { name: 'Plan it' }).click();
     await expect(tree.getByRole('button', { name: 'Sword Intent · Planned' })).toBeVisible();
     await view.getByRole('button', { name: 'Timeline', exact: true }).click();
