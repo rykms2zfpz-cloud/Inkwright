@@ -16,7 +16,7 @@ const THERAPY = ['trauma', 'boundaries', 'validate', 'validated'];
 
 /** @param {string} s */
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const { unboxed } = require('./md.cjs');
+const { unboxed, blankBoxes } = require('./md.cjs');
 /** @param {unknown} t */
 const countWords = t => (String(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
 
@@ -33,18 +33,19 @@ function proseOnly(text) { return unboxed(text).split('\n').filter(l => !/^\s*#/
 /**
  * Returns [{rule, detail, excerpt, index}]. `extra` = {banned: [words/phrases from the novel's Style Guide], names: [pov names]}
  * @typedef {{ rule: string, detail: string, excerpt: string, index: number }} Issue
- * @param {string} text
+ * @param {string} whole
  * @param {number} [wordCount]
  * @param {{ banned?: string[], names?: string[], own?: string[] }} [extra] `own`: the novel's names, which are no mistakes (ADR 134)
  * @returns {Issue[]}
  */
-function check(text, wordCount, extra = {}) {
+function check(whole, wordCount, extra = {}) {
+  const text = blankBoxes(whole);   // a system window may have dashes and class names
   /** @type {Issue[]} */
   const issues = [];
   const low = text.toLowerCase();
-  const prose = proseOnly(text);
+  const prose = proseOnly(whole);
   /** @type {(rule: string, detail: string, idx?: number) => void} */
-  const add = (rule, detail, idx) => issues.push({ rule, detail, excerpt: idx != null && idx >= 0 ? snip(text, idx) : '', index: idx ?? -1 });
+  const add = (rule, detail, idx) => issues.push({ rule, detail, excerpt: idx != null && idx >= 0 ? snip(whole, idx) : '', index: idx ?? -1 });
 
   const own = require('./names.cjs'), isName = extra.own ? own.within(own.ranges(text, extra.own)) : () => false;
   /** @type {(t: string, rx: RegExp) => RegExpMatchArray[]} */
@@ -57,7 +58,7 @@ function check(text, wordCount, extra = {}) {
   for (const t of THERAPY) for (const m of all(low, new RegExp(`\\b${t}\\b`, 'g'))) add('therapist vocabulary', t, m.index);
   for (const b of extra.banned || []) {
     if (!b || b.length < 3) continue;
-    for (const m of low.matchAll(new RegExp(`\\b${esc(b.toLowerCase())}\\b`, 'g'))) add("banned in this novel's Style Guide", b, m.index);
+    for (const m of whole.toLowerCase().matchAll(new RegExp(`\\b${esc(b.toLowerCase())}\\b`, 'g'))) add("banned in this novel's Style Guide", b, m.index);
   }
 
   const wc = wordCount || countWords(prose);
@@ -94,7 +95,7 @@ function check(text, wordCount, extra = {}) {
     const a = pa.split(/\s+/)[0] || '', b = pb.split(/\s+/)[0] || '';
     if (a && a === b && pron.has(a.toLowerCase())) add('consecutive paragraphs start with the same name/pronoun', a, text.indexOf(pb.slice(0, 40)));
   }
-  const boxes = (text.match(/^\s*[┌╔╭┏]/gm) || []).length + countSystemBlocks(text);
+  const boxes = (whole.match(/^\s*[┌╔╭┏]/gm) || []).length + countSystemBlocks(whole);
   if (boxes > 2) add('too many System windows', `${boxes} windows, max 2`);
 
   const seen = new Set();

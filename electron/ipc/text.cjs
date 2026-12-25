@@ -34,7 +34,7 @@ module.exports = ctx => {
     const rv = require('../core/agentReview.cjs');
     const n = need();
     const before = new Map((rv.state(n)?.changes || []).map((/** @type {any} */ c) => [c.id, c.decision]));
-    try { await fn(rv, n, { helper: minorHelper() }); } finally {
+    try { await fn(rv, n, { helper: minorHelper(), chaptersStay: settings.get().pointOut === true }); } finally {
       const s = rv.state(n);
       const touched = (s?.changes || []).filter((/** @type {any} */ c) => c.decision === 'accepted' && before.get(c.id) === 'pending').map((/** @type {any} */ c) => c.path);
       for (const p of touched) ownWrites.set(p, Date.now());

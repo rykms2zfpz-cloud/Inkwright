@@ -72,9 +72,20 @@ async function send(novel, text, /** @type {{ signal?: AbortSignal, onToken?: (t
   } else r = await ask();
   const v = r.value;
   d.turns.push({ id: uuid(), fromAuthor: false, text: v.answer || '' });
-  for (const p of (v.proposals || []).slice(0, 6)) d.proposals.push({ id: uuid(), status: 'open', ...p });
+  for (const p of (v.proposals || []).slice(0, 6)) d.proposals.push({ id: uuid(), status: 'open', ...tame(novel, p) });
   saveDesk(novel, d);
   return d;
+}
+
+/** A file named on a card, as the novel names it; `chapter`: the chapter it is, if it is one. @param {any} novel @param {unknown} file */
+function named(novel, file) {
+  const rel = require('path').posix.normalize(String(file || '').replace(/\\/g, '/')), chapter = novel.chapterPaths().find((/** @type {string} */ p) => p.toLowerCase() === rel.toLowerCase());
+  return { file: chapter || rel, chapter };
+}
+/** The desk changes planning files only. A card that would rewrite a chapter becomes a note on that passage, with the text as a suggestion. @param {any} novel @param {any} p */
+function tame(novel, p) {
+  const at = named(novel, p.file);
+  return p.kind === 'edit' && at.chapter ? { kind: 'chapterNote', file: at.file, find: p.find || '', text: `Suggested instead: ${p.text}`, why: p.why } : p;
 }
 
 function applyProposal(novel, id, edited) {
@@ -94,6 +105,9 @@ function applyProposal(novel, id, edited) {
       note: q.text, created: new Date().toISOString(), resolved: false, exported: false });
     novel.store('annotations.json', notes);
   } else {
+    const at = named(novel, q.file);
+    if (at.chapter || !/\.md$/i.test(at.file) || at.file.startsWith('..')) throw new Error('The notes desk changes planning files only, never a chapter. Skip the card, or make the change in the chapter yourself.');
+    q.file = at.file;
     const isData = q.file.startsWith('.margin/');
     const cur = isData ? novel.readData(q.file.slice(8)) : novel.read(q.file);
     let next;
@@ -144,4 +158,4 @@ async function museSend(novel, text, /** @type {{ signal?: AbortSignal, onToken?
 }
 function museClear(novel) { const m = { turns: [], sessionID: null }; novel.store('muse.json', m); return m; }
 
-module.exports = { desk, send, applyProposal, skipProposal, clearDesk, muse, museSend, museClear, context };
+module.exports = { desk, send, applyProposal, tame, skipProposal, clearDesk, muse, museSend, museClear, context };

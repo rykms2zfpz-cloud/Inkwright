@@ -106,7 +106,9 @@ function collect(novel, work, { prompt, summary, chaptersStay = false }) {
     }
   } finally { discard(work); }
   const mine = new Set(chaptersStay ? novel.chapterPaths() : []), kept = changes.filter(c => mine.has(c.path)).length;   // ADR 163
-  if (kept) changes.splice(0, changes.length, ...changes.filter(c => !mine.has(c.path)));
+  // A chapter it renamed stays too, so the same text under the new name is not offered as one more chapter.
+  const body = (/** @type {string | null} */ t) => String(t || '').replace(/^#.*$/m, '').trim(), renamed = new Set(changes.filter(c => mine.has(c.path) && c.status === 'removed').map(c => body(c.before)));
+  if (kept) changes.splice(0, changes.length, ...changes.filter(c => !mine.has(c.path) && !(c.status === 'added' && renamed.has(body(c.after)))));
   changes.sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
   /** @type {Review} */
   const review = { id: id(), date: new Date().toISOString(), prompt: String(prompt || '').slice(0, 2000), summary: String(summary || '').slice(0, 4000), changes };
@@ -124,13 +126,14 @@ function discard(work) {
  * so an edit the author made while the agent worked is never overwritten. The text first passes the age check (ADR 005);
  * a blocked change stays pending. That check can take seconds, so everything is read again after it.
  * @param {any} novel @param {string} changeId @param {'accept' | 'reject'} decision
- * @param {{ text?: string, helper?: (text: string) => Promise<{ minorRisk?: unknown }> }} [o] the local helper model of the age check
+ * @param {{ text?: string, helper?: (text: string) => Promise<{ minorRisk?: unknown }>, chaptersStay?: boolean }} [o] the local helper model of the age check; `chaptersStay`: “Only point out” is on (ADR 163)
  */
 async function decide(novel, changeId, decision, o = {}) {
   // a changed file can be taken in part (ADR 149): then this is the text with only the changes the author took
   const part = (/** @type {Change} */ c) => (c.status === 'changed' && typeof o.text === 'string' ? o.text : c.after);
   if (decision === 'accept') {
     const c = load(novel)?.changes.find(x => x.id === changeId);
+    if (o.chaptersStay && c?.decision === 'pending' && c.before != null && novel.chapterPaths().includes(c.path)) throw appError('POINT_OUT', `“Only point out, never rewrite” is on (Settings › Editor), so “${path.posix.basename(c.path)}” stays as it is. Reject this change, or turn the switch off.`);
     const text = c && part(c);
     if (c?.decision === 'pending' && text != null) await require('../ai/minorGate.cjs').textCheck(novel, c.path, text, o);
   }
@@ -151,7 +154,7 @@ async function decide(novel, changeId, decision, o = {}) {
   return r;
 }
 
-/** Decides every pending change; stops at the first that can't be applied and says which. @param {any} novel @param {'accept' | 'reject'} decision @param {{ helper?: (text: string) => Promise<{ minorRisk?: unknown }> }} [o] */
+/** Decides every pending change; stops at the first that can't be applied and says which. @param {any} novel @param {'accept' | 'reject'} decision @param {{ helper?: (text: string) => Promise<{ minorRisk?: unknown }>, chaptersStay?: boolean }} [o] */
 async function decideAll(novel, decision, o = {}) {
   let r = load(novel);
   for (const c of r?.changes || []) if (c.decision === 'pending') r = await decide(novel, c.id, decision, o);
