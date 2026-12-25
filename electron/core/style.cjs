@@ -85,7 +85,7 @@ function run(novel, text, /** @type {{ only?: string[], templates?: () => any }}
         }
         case 'echo': {
           const span = c.param || 25;
-          const all = [...text.matchAll(/\p{L}[\p{L}'’]{4,}/gu)].filter(m => !isName(m.index, m[0].length)).map(m => ({ w: m[0].toLowerCase(), i: m.index }));
+          const all = [...text.matchAll(/\p{L}[\p{L}'’]{4,}/gu)].filter(m => !inSkip(m.index) && !isName(m.index, m[0].length)).map(m => ({ w: m[0].toLowerCase(), i: m.index }));
           const freq = {};
           for (const x of all) freq[x.w] = (freq[x.w] || 0) + 1;
           const last = {};

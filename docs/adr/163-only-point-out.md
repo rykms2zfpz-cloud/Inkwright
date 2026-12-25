@@ -8,7 +8,7 @@ Some authors want hints, but no AI in their sentences. On Royal Road, a chapter 
 
 ## Decision
 1. A switch in Settings › Editor (`pointOut`, off by default). When it is on, no AI changes the text of a chapter that exists.
-2. **The main process refuses**, not only the buttons: rewriting a passage and revising a chapter end with a message. Changes the Claude agent made to existing chapters are left out of its review, and the log says so.
+2. **The main process refuses**, not only the buttons: rewriting a passage and revising a chapter end with a message. Changes the Claude agent made to existing chapters are left out of its review, and the log says so. A run from before the switch was turned on can only be rejected for chapters, and a chapter it renamed is not offered as a new one. The Notes desk never changes a chapter, whatever the switch says: such a card becomes a note on the passage.
 3. New chapters an AI writes are not affected. The author asks for those, and the disclosure counts them.
 4. "Fix" under a style hint stays. It is a fixed rule, not an AI.
 5. In Write › Style, repeated words and heavy sentences stand open at the top. The other groups are folded.

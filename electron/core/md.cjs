@@ -149,6 +149,8 @@ const FRAME = '┌│└├╔║╚╠╭╰┃┏┗┣';
 const BOXES = new RegExp(`^\`\`\`[^\\n]*\\n[\\s\\S]*?^\`\`\`[^\\n]*$|^[^\\S\\n]*[${FRAME}>].*$`, 'gm');
 /** A text without its system windows, stat blocks and quoted blocks, for everything that measures the story's own words. @param {string} text */
 const unboxed = text => text.replace(BOXES, '');
+/** The same with spaces in their place, so that every position stays what it is in the chapter. @param {string} text */
+const blankBoxes = text => text.replace(BOXES, (/** @type {string} */ b) => b.replace(/[^\n]/g, ' '));
 const isBox = (/** @type {string} */ l) => /^\s*[┌│└├╔║╚╠╭╰┃┏┗┣━─]/.test(l);   // the same signs as in the editor, and a line drawn alone
 
 // ---------- tables ----------
@@ -268,4 +270,4 @@ const pictures = md => (visible(md).replace(new RegExp(FENCED.source, 'gm'), '')
 /** "# Title" of a chapter, else the file name. */
 function titleOf(/** @type {unknown} */ md, /** @type {string} */ fallback) { return plain((visible(md).match(/^#[ \t]+(.+)$/m) || [])[1] || '').trim() || fallback; }
 
-module.exports = { FRONT, unboxed, toHTML, toText, visible, pictures, inline, escHTML, titleOf };
+module.exports = { FRONT, unboxed, blankBoxes, toHTML, toText, visible, pictures, inline, escHTML, titleOf };
