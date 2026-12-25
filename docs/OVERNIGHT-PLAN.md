@@ -237,7 +237,7 @@ Four readers, each with scripts that show the bug. Ticked = repaired with a test
 - [x] P3 The end of an explicit chapter goes to an Ollama or KoboldCpp on another computer when the next scene is not explicit
 - [x] P4 Comments (`<!-- -->`) in a chapter are printed in every export
 - [x] P5 Map for readers: places from front matter, link targets, parts of other names, and a second place with the same name count as known
-- [ ] P6 A chapter moved back out of "Deleted", or renamed outside, loses its explicit mark. **Not done:** the repair would change the age check at export, and that is a safety gate (not tonight). A question in the report
+- [x] P6 A chapter moved back out of "Deleted", or renamed outside, loses its explicit mark. Done after the night, with the author's yes (25 Dec, ADR 167)
 
 **Text could get lost**
 - [x] L1 Text changed outside while Inkwright was closed can be overwritten without a copy in History

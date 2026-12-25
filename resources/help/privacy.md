@@ -10,6 +10,7 @@ Claude's rules don't allow sexually explicit content, and it is your own Claude 
 
 - Mark a chapter as explicit with the 🔒 button in the chapter list.
 - From then on, no text from that chapter (or its older versions in History) is sent to Claude, not even a copied passage. The step stops with a message instead.
+- The mark follows the text: a chapter you bring back from “Deleted”, or rename in the Explorer, stays explicit, and the check before an export looks at it. Inkwright knows it by its text, if at least half of it is still the same. If you take the mark off yourself, it stays off.
 - Explicit chapters only go to Ollama running on this PC, with a model you downloaded (never a cloud model).
 
 ## Minors are never in sexual scenes

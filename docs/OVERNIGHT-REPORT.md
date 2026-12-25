@@ -20,7 +20,7 @@ New pictures of the pages: `E:\Test Programs\Inkwright-Pictures\2026-12-25 after
   - Two people or places with the same name overwrote each other (#324).
   - A hidden comment could put a secret place on the map for readers (#325). If you have shared such a map, look at it again.
   - Long titles ran off the spine of the cover (#325).
-- **Open:** a chapter marked explicit loses its mark when it is moved out of "Deleted" or renamed outside Inkwright. See question 1.
+- **Fixed after the night, with your yes:** a chapter marked explicit lost its mark when it was moved out of "Deleted" or renamed outside Inkwright, and the age check at export then skipped it (ADR 167).
 - **Open:** in a galaxy, adding or removing a star system moves the others. See question 5.
 - **Open, seen once:** in the last big test the app wrote all its files, but then did not end by itself. In 49 more runs it did not happen again, so I don't know the cause. If Inkwright ever does not start again after closing, end it in the Task Manager and tell me.
 - **Open, rare:** two titles that differ only in a sign such as ":" share one note in the Obsidian folder.
@@ -34,7 +34,7 @@ New pictures of the pages: `E:\Test Programs\Inkwright-Pictures\2026-12-25 after
 5. **Write › Notes**: type one sentence and press **Story moment**. Then look at Images.
 
 ## 4. Questions
-1. Shall a chapter keep its explicit mark when it comes back from "Deleted" or was renamed outside? It changes a safety gate, so it waited for you. Suggested: yes.
+1. *Answered on 25 December: yes, and done (ADR 167).* Shall a chapter keep its explicit mark when it comes back from "Deleted" or was renamed outside?
 2. Shall **Revise open chapter** show its changes one by one, like the agent does? Suggested: yes.
 3. In a rehearsal, shall you be able to whisper something to one person only? Suggested: yes, it is small.
 4. Install Java and EPUBCheck for the official e-book check? Suggested: later; our own check runs after every export.
