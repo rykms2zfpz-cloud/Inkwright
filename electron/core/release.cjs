@@ -115,13 +115,25 @@ function splitRow(line, sep) {
   out.push(cur);
   return out.map(s => s.trim());
 }
-function toDay(s) {
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-  const m = /^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/.exec(s);   // 31.12.2026 or 12/31/2026
-  if (m) { const [a, b] = [+m[1], +m[2]]; const [d, mo] = s.includes('.') || a > 12 ? [a, b] : [b, a]; return `${m[3]}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
-  return null;
+const SLASHED = /^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/;   // 31.12.2026 or 12/31/2026
+const dayOf = (y, m, d) => (m >= 1 && m <= 12 && d >= 1 && d <= new Date(y, m, 0).getDate() ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : null);
+/** A whole column of dates as days, null where one can't be read. Which of 04/12 is the month is decided once for the file: from a number above 12, else by the order that keeps the rows together. */
+function toDays(column) {
+  const parts = column.map(s => SLASHED.exec(s)).filter(Boolean).map(m => [+m[1], +m[2], +m[3]]);
+  const read = first => parts.map(([a, b, y]) => (first === 'day' ? dayOf(y, b, a) : dayOf(y, a, b)));
+  const span = days => (days.includes(null) ? Infinity : Math.max(...days.map(d => +new Date(d))) - Math.min(...days.map(d => +new Date(d))));
+  const [day, month] = parts.length ? [span(read('day')), span(read('month'))] : [0, 0];
+  const first = column.some(s => SLASHED.test(s) && s.includes('.')) || day < month ? 'day' : 'month';
+  return column.map(s => {
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const m = SLASHED.exec(s);
+    if (m) return first === 'day' ? dayOf(+m[3], +m[2], +m[1]) : dayOf(+m[3], +m[1], +m[2]);
+    const t = /\p{L}{3}/u.test(s) && /\b\d{4}\b/.test(s) ? new Date(s) : null;   // Dec 4, 2026
+    return t && !Number.isNaN(+t) ? dayOf(t.getFullYear(), t.getMonth() + 1, t.getDate()) : null;
+  });
 }
-const num = s => { const n = Number(String(s).replace(/[,\s]/g, '')); return Number.isFinite(n) ? n : null; };
+/** A number, or null; an empty cell is no 0. `dots`: 1.234 is one thousand (files with ";" between the columns). */
+const num = (s, dots = false) => { const t = String(s ?? '').replace(/\s/g, ''), n = Number(dots && /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t.replace(/,/g, '')); return t && Number.isFinite(n) ? n : null; };
 
 /**
  * Reads a stats export (Royal Road, Patreon, any CSV with a date column) and compares release days with other days.
@@ -133,18 +145,22 @@ function importStats(csv, posted) {
   const head = splitRow(lines[0] || '', sep);
   const rows = lines.slice(1).map(l => splitRow(l, sep));
   let di = head.findIndex(h => /date|day/i.test(h));
-  if (di < 0) di = head.findIndex((_, i) => rows.length && rows.every(r => toDay(r[i] || '')));
+  const column = i => toDays(rows.map(r => r[i] || '')), count = v => num(v, sep === ';');
+  if (di < 0) di = head.findIndex((_, i) => rows.length && column(i).every(Boolean));
   if (di < 0 || !rows.length) throw new Error('No date column found. Export the stats as CSV with one row per day.');
   let vi = head.findIndex((h, i) => i !== di && /view/i.test(h));
-  if (vi < 0) vi = head.findIndex((_, i) => i !== di && rows.every(r => num(r[i]) != null));
+  if (vi < 0) vi = head.findIndex((_, i) => i !== di && rows.every(r => !r[i] || count(r[i]) != null) && rows.some(r => count(r[i]) != null));
   if (vi < 0) throw new Error('No number column found next to the dates.');
   const release = new Set((posted || []).map(p => localDay(p.date)));
-  const days = rows.map(r => ({ day: toDay(r[di] || ''), value: num(r[vi]) })).filter(d => d.day && d.value != null);
+  const dates = column(di), unread = dates.filter(d => !d).length;
+  if (unread === rows.length) throw new Error(`The dates in the column “${head[di]}” can’t be read (for example “${rows[0][di] || ''}”). Export them as 2026-12-31.`);
+  const days = rows.map((r, i) => ({ day: dates[i], value: count(r[vi]) })).filter(d => d.day && d.value != null);
   const avg = a => (a.length ? Math.round(a.reduce((s, d) => s + d.value, 0) / a.length) : 0);
   const rel = days.filter(d => release.has(d.day)), other = days.filter(d => !release.has(d.day));
   const releaseAvg = avg(rel), otherAvg = avg(other);
-  const message = !rel.length ? `No release days in this file (${days.length} days read). Mark chapters as posted to compare.`
-    : `${head[vi]}: ${releaseAvg} on release days, ${otherAvg} on other days${otherAvg ? ` (${(releaseAvg / otherAvg).toFixed(1)}×)` : ''}.`;
+  const left = unread ? ` ${unread} ${unread === 1 ? 'row was' : 'rows were'} left out: no date that can be read.` : '';
+  const message = (!rel.length ? `No release days in this file (${days.length} days read). Mark chapters as posted to compare.`
+    : `${head[vi]}: ${releaseAvg} on release days, ${otherAvg} on other days${otherAvg ? ` (${(releaseAvg / otherAvg).toFixed(1)}×)` : ''}.`) + left;
   return { column: head[vi], days: days.map(d => ({ ...d, release: release.has(d.day) })), releaseAvg, otherAvg, message };
 }
 

@@ -30,6 +30,9 @@
 - **Fixed:** aliases can be typed with spaces and commas. On the Roadmap, Accept, Ignore and Snooze no longer lose what was typed or dragged just before. Ties to a deleted character no longer show another person.
 - **Fixed: map for readers.** A place that stands only in a hidden comment typed into the editor no longer shows on the map for readers.
 - **Fixed: covers.** Long titles stay on the spine and no word is cut in two. The back cover text gets smaller before it reaches the white box for the barcode, and a warning says when it is still too long. Letters typed quickly in a long novel are no longer lost, and the e-book no longer gets a flat title when the 3D one is not made yet.
+- **Fixed: files from Word and Obsidian.** Word files with Track Changes no longer lose chapters, and moved text comes over once. Obsidian's properties stay out of the story. In a Story Bible, headings such as “Appearance” no longer become characters.
+- **Fixed: text for readers.** Numbered lists keep their numbers, an emptied heading no longer prints “#”, and an empty stat block no longer swallows text when read aloud.
+- **Fixed: statistics.** Day and month are no longer mixed up in one file, empty cells don't count as 0, and Release says when dates can't be read.
 - **Fixed:** renaming a chapter from “Wait” to “Wait.” left the old heading, and in a chapter with Obsidian properties the new heading came before them.
 - **Fixed:** style checks and numbers took the text in system windows and stat blocks for prose, also for repeated words, dashes and class names.
 - **Two pages side by side** on a wide 21:9 monitor (status bar › Two pages): the outline beside the text, the roadmap beside the map, a character beside a chapter. What you choose on one side opens on the other.

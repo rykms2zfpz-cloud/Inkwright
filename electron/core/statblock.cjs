@@ -51,7 +51,7 @@ function parse(body, info) {
 function split(md) {
   /** @type {(Block & { body: string })[]} */
   const blocks = [];
-  const rest = String(md || '').replace(/\r\n?/g, '\n').replace(/^[ \t]*```[ \t]*(\S+)[ \t]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gm, (all, info, body) => {
+  const rest = String(md || '').replace(/\r\n?/g, '\n').replace(/^[ \t]*```[ \t]*(\S+)[ \t]*\n(?:([\s\S]*?)\n)??[ \t]*```[ \t]*$/gm, (all, info, body = '') => {
     if (!kindOf(info)) return all;
     blocks.push({ ...parse(body, info), body });
     return '';
@@ -115,7 +115,7 @@ function narrate(b) {
 
 /** A whole chapter's Markdown with every stat block replaced by its narrated sentences. @param {string} md */
 function narrateMarkdown(md) {
-  return String(md || '').replace(/\r\n?/g, '\n').replace(/^```[ \t]*(\S+)[ \t]*\n([\s\S]*?)\n```[ \t]*$/gm, (all, info, body) => (kindOf(info) ? narrate(parse(body, info)) : all));
+  return String(md || '').replace(/\r\n?/g, '\n').replace(/^```[ \t]*(\S+)[ \t]*\n(?:([\s\S]*?)\n)??```[ \t]*$/gm, (all, info, body = '') => (kindOf(info) ? (body.trim() ? narrate(parse(body, info)) : '') : all));
 }
 
 /**

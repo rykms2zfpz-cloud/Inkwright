@@ -143,7 +143,7 @@ function visible(md) {
   });
 }
 
-const isBreak = (/** @type {string} */ l) => /^\s*(\*\s*\*\s*\*|-{3,}|_{3,}|#{1}\s*#\s*#|~{3,}|◇+|⁂)\s*$/.test(l);
+const isBreak = (/** @type {string} */ l) => /^\s*((?:\*\s*){3,}|-{3,}|_{3,}|#{1}\s*#\s*#|~{3,}|◇+|⁂)\s*$/.test(l);
 /** What a line of a drawn system window begins with: thin, double, heavy or round (the same signs as in the editor). */
 const FRAME = '┌│└├╔║╚╠╭╰┃┏┗┣';
 const BOXES = new RegExp(`^\`\`\`[^\\n]*\\n[\\s\\S]*?^\`\`\`[^\\n]*$|^[^\\S\\n]*[${FRAME}>].*$`, 'gm');
@@ -181,6 +181,8 @@ function table(rows, mode, smart) {
 
 /** opts: {smart, sceneBreak: html for a scene break, boxClass, dropFirstHeading, statBlocks: 'aside' | 'table' | 'plain' | 'pre' | 'narrated' (ADR 042)} */
 function toHTML(/** @type {unknown} */ md, /** @type {any} */ opts = {}) { return blocks(visible(md), opts); }
+const ITEM = /^\s*([-*+]|\d{1,9}[.)])\s+(.*)$/;
+const kindOf = (/** @type {string | undefined} */ sign) => (/\d/.test(sign ?? '') ? 'ol' : 'ul');
 /** @param {string} md @param {any} opts @returns {string} */
 function blocks(md, opts) {
   const { smart = true, sceneBreak = '<p class="scene-break">* * *</p>', boxClass = 'system', dropFirstHeading = false, statBlocks = 'aside' } = opts;
@@ -188,11 +190,11 @@ function blocks(md, opts) {
   const out = [];
   /** @type {string[]} */
   let para = [], quote = /** @type {string[]} */ ([]), box = /** @type {string[]} */ ([]), dropped = false;
-  /** @type {{ tag: string, items: string[] } | null} */
+  /** @type {{ tag: string, from: number, items: string[] } | null} */
   let list = null;
   // Lines without a blank line between them are read together: italics may start in one and end in another.
   const flushPara = () => { if (para.length) { out.push(...inline(para.join(''), smart).split('\n').map(h => h.trim()).filter(Boolean).map(h => `<p>${h}</p>`)); para = []; } };
-  const flushList = () => { if (list) { out.push(`<${list.tag}>${list.items.map(i => `<li>${inline(i, smart)}</li>`).join('')}</${list.tag}>`); list = null; } };
+  const flushList = () => { if (list) { out.push(`<${list.tag}${list.tag === 'ol' && list.from !== 1 ? ` start="${list.from}"` : ''}>${list.items.map(i => `<li>${inline(i, smart)}</li>`).join('')}</${list.tag}>`); list = null; } };
   const flushQuote = () => { if (quote.length) { out.push(`<blockquote>${blocks(quote.join('\n'), { ...opts, dropFirstHeading: false })}</blockquote>`); quote = []; } };
   const flushBox = () => { if (box.length) { out.push(`<pre class="${boxClass}">${escHTML(box.join('\n'))}</pre>`); box = []; } };
   const flushAll = () => { flushPara(); flushList(); flushQuote(); flushBox(); };
@@ -208,21 +210,30 @@ function blocks(md, opts) {
     if (fenced) { box.push(l); continue; }
     if (isBox(l)) { flushPara(); flushList(); flushQuote(); box.push(l); continue; } else flushBox();
     if (/^\s*>/.test(l)) { flushPara(); flushList(); quote.push(l.replace(/^\s*>\s?/, '')); continue; } else flushQuote();
-    if (!l.trim()) { flushPara(); flushList(); continue; }
+    if (!l.trim()) {
+      flushPara();
+      let next = i + 1;
+      while (next < lines.length && !lines[next]?.trim()) next++;
+      const more = lines[next]?.match(ITEM);   // a list with empty lines between its points is still one list
+      if (!more || isBreak(lines[next] ?? '') || list?.tag !== kindOf(more[1])) flushList();
+      continue;
+    }
     const t = tableAt(lines, i);
     if (t) { flushAll(); out.push(table(t.rows, statBlocks, smart)); i += t.size - 1; continue; }
-    const [, sign = '', heading = ''] = l.match(/^(#{1,6})\s+(.*)$/) || [];
+    const [, sign = '', heading = ''] = l.match(/^(#{1,6})(?:\s+(.*))?$/) || [];
     if (sign && !isBreak(l)) {
       flushAll();
-      if (dropFirstHeading && !dropped && sign.length === 1) { dropped = true; continue; }
+      const first = !out.length && !dropped;
+      if (dropFirstHeading && !dropped && sign.length === 1) { dropped = true; if (heading || first) continue; }
+      if (!heading) { if (sign === '#' && !first) out.push(sceneBreak); continue; }   // an emptied heading shows nothing; "#" alone between two scenes is a break, as in a manuscript
       out.push(`<h${sign.length}>${inline(heading, smart)}</h${sign.length}>`);
       continue;
     }
     if (isBreak(l)) { flushAll(); out.push(sceneBreak); continue; }
-    const li = l.match(/^\s*([-*+]|\d+[.)])\s+(.*)$/);
+    const li = l.match(ITEM);
     if (li && !para.length) {
-      const tag = /\d/.test(li[1] ?? '') ? 'ol' : 'ul';
-      if (!list || list.tag !== tag) { flushList(); list = { tag, items: [] }; }
+      const tag = kindOf(li[1]);
+      if (!list || list.tag !== tag) { flushList(); list = { tag, from: parseInt(li[1] ?? '', 10), items: [] }; }
       list.items.push(li[2] ?? '');
       continue;
     }
