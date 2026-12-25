@@ -10,6 +10,7 @@ import { useAsked } from '../askPage.js';
 import { useUndone } from '../undo.js';
 import { useSpot } from '../visits.js';
 import { Door, Named } from '../components/Door.jsx';
+import BoardLock, { useLock } from '../components/BoardLock.jsx';
 
 // Story graph (ADR 031): every chapter, character, place, item, piece of lore, event and thread, and how they connect,
 // drawn like Obsidian's graph view. The same graph can be saved as Obsidian notes in the "Story Notes" folder.
@@ -40,7 +41,7 @@ export default function Graph({ ctx }) {
   const [fresh, setFresh] = useState('');   // the name of a new faction
   const svg = useRef(null);
   const sim = useRef(null);
-  const drag = useRef(null);
+  const drag = useRef(null), pick = useRef(''), [free, setFree] = useLock(!!data);
   const touched = useRef(false);   // the author moved or zoomed: don't fit again by itself
   const sizeRef = useRef(size);
   useEffect(() => { sizeRef.current = size; }, [size]);
@@ -133,21 +134,24 @@ export default function Graph({ ctx }) {
   const grab = useCallback((e, id) => {
     const node = sim.current?.nodes().find(x => x.id === id);
     if (!node) return;
+    if (!free) { pick.current = id; return; }   // locked: goes on to `down`, so a drag that begins on a point moves the picture
     e.stopPropagation();
     e.currentTarget.setPointerCapture?.(e.pointerId);
     drag.current = { node, moved: false };
     node.fx = node.x; node.fy = node.y; sim.current.alphaTarget(0.2).restart();
-  }, []);
+  }, [free]);
   const turn = useCallback((id, show) => setArcs(a => { const x = new Set(a?.open); if (show) x.add(id); else x.delete(id); return { on: true, open: x }; }), []);
 
   if (!data) return <div className="view graph-view"><h1>Story graph</h1><p className="muted" aria-busy="true">Reading your story…</p></div>;
 
   const toWorld = (cx, cy) => { const r = svg.current.getBoundingClientRect(); return { x: (cx - r.left - r.width / 2 - view.x) / view.k, y: (cy - r.top - r.height / 2 - view.y) / view.k }; };
   const onWheel = e => { touched.current = true; const k = Math.max(0.2, Math.min(4, view.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); setViewBox({ ...view, k }); };
-  const down = e => { e.currentTarget.setPointerCapture?.(e.pointerId); drag.current = { pan: true, sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false }; };
+  // held on a point the pointer is caught only once it moves: else a double-click would not reach the point
+  const down = e => { const id = pick.current; pick.current = ''; if (!id) e.currentTarget.setPointerCapture?.(e.pointerId); drag.current = { pan: true, id, sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false }; };
   const move = e => {
     const d = drag.current;
-    if (!d) return;
+    if (!d || (d.id && !d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 4)) return;
+    if (d.id && !d.moved) e.currentTarget.setPointerCapture?.(e.pointerId);
     d.moved = true;
     touched.current = true;
     if (d.pan) setViewBox(v => ({ ...v, x: d.vx + e.clientX - d.sx, y: d.vy + e.clientY - d.sy }));
@@ -157,7 +161,7 @@ export default function Graph({ ctx }) {
     const d = drag.current;
     drag.current = null;
     if (d?.node) { d.node.fx = null; d.node.fy = null; sim.current?.alphaTarget(0); if (!d.moved) setSel(d.node.id); }
-    else if (d && !d.moved) setSel(null);
+    else if (d && !d.moved) setSel(d.id || null);
   };
   const center = id => { const p = pos.get(g.at(id)); if (p) setViewBox(v => ({ ...v, x: -p.x * v.k, y: -p.y * v.k })); setSel(id); };
   const toggle = kind => setHidden(h => { const x = new Set(h); if (x.has(kind)) x.delete(kind); else x.add(kind); return x; });
@@ -175,6 +179,7 @@ export default function Graph({ ctx }) {
         <h1>Story graph</h1>
         <span className="small muted">{g.nodes.length} entries · {g.links.length} connections</span>
         <span className="grow" />
+        <BoardLock free={free} setFree={setFree} what="Points" />
         <button onClick={() => { touched.current = false; setViewBox(fit([...pos.values()], size)); }} title="Show the whole map">Fit</button>
         <input type="search" className="graph-search" placeholder="Find a name…" aria-label="Find in the story graph" value={query} onChange={e => setQuery(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && matches[0]) center(matches[0]); }} />

@@ -14,7 +14,7 @@ A name anywhere in Inkwright leads here, or to its own page: rest the mouse on i
 Mara is a large point, because she is in nearly every chapter. A thin line leads from the old bell to chapter 3 only: it was named once and never again. That is a loose end you see at a glance.
 
 Click a point to see it on the right: its picture, its facts, and every connection (click one to jump there). Drag
-the background to move, drag a point to pull it, scroll to zoom. The buttons at the top show or hide each kind, and
+the background to move, scroll to zoom. The points are locked; press **E** to pull them. The buttons at the top show or hide each kind, and
 **Find a name** lights up matches (Enter jumps to the first). The list on the right works with the keyboard too.
 
 ## A long book: arcs

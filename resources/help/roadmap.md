@@ -2,7 +2,7 @@
 
 Your story as a map: chapters, events and how they connect.
 
-- **Graph** shows the map; drag to arrange, connect events by dragging between them.
+- **Graph** shows the map; the cards are locked, so a drag moves the picture. Press **E** or click **Cards locked** to arrange them and to connect events by dragging between them.
 - **Timeline** shows the same events in order: as told, or as they happen. See below.
 - **Map chapters with AI** reads chapters and proposes events; nothing is added until you accept it.
 - **Plot lines** shows every setup as a row, with the chapters across. See below.
