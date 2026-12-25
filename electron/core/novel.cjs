@@ -291,14 +291,15 @@ class Novel {
     return /\d$/.test(kept) ? `${kept} - ` : kept;
   }
 
-  /** @param {string} rel @param {string} newTitle */
-  renameChapter(rel, newTitle) {
+  /** @param {string} rel @param {string} typed */
+  renameChapter(rel, typed) {
+    const newTitle = String(typed).replace(/[\r\n\u2028\u2029]+/g, ' ');   // a heading is one line; copied text can bring line breaks nobody sees
     const dir = path.posix.dirname(rel);
     const base = path.posix.basename(rel).replace(MD, '');
     const next = `${dir}/${this.numberOf(rel, base)}${safeName(newTitle)}.md`;
     if (this.exists(next) && next.toLowerCase() !== rel.toLowerCase()) throw new Error('A chapter with that name already exists.');
     const was = this.read(rel), front = was.match(require('./md.cjs').FRONT)?.[0] || '', rest = was.slice(front.length);   // the properties of Obsidian stay on top
-    const text = front + (/^\s*#(?:\s|$)/.test(rest) ? rest.replace(/^(\s*)#.*/, (_, space) => `${space}# ${newTitle}`) : `# ${newTitle}\n\n${rest}`);
+    const text = front + (/^\s*#(?:\s|$)/.test(rest) ? rest.replace(/^(\s*)#[^\r\n]*/, (_, space) => `${space}# ${newTitle}`) : `# ${newTitle}\n\n${rest}`);
     // "Wait" → "Wait…" can be the same file name; the heading still changes
     if (next === rel) { if (text !== was) this.write(rel, text, 'rename', `Renamed from “${base}”`); return rel; }
     renameWithRetry(this.abs(rel), this.abs(next));
