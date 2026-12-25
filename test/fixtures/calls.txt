@@ -315,6 +315,7 @@ skills.library
 skills.remove
 skills.save
 skills.suggest
+skills.use
 spoken.list
 spoken.set
 statblock.template

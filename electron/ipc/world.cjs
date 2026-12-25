@@ -241,6 +241,7 @@ module.exports = ctx => {
     },
     // The novel's skill library (M14 item 10, ADR 075)
     'skills.library': () => require('../builders/skills.cjs').library(need(), templateLibrary()),
+    'skills.use': () => { const n = need(); return require('../core/skillUse.cjs').skillUse(n, require('../builders/skills.cjs').library(n, templateLibrary()).skills); },
     'skills.save': (/** @type {any} */ skill) => require('../builders/skills.cjs').save(need(), skill, templateLibrary()),
     'skills.remove': (/** @type {string} */ id) => require('../builders/skills.cjs').remove(need(), String(id), templateLibrary()),
     'skills.suggest': (/** @type {{ sheet: any, by: string }} */ o) => jobs.start('skills', async job => {

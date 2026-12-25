@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
+import SheetChanges from './SheetChanges.jsx';
 
 /**
  * "Fill from a description" (ADR 072): the author's own words go to the AI they pick, and come back as changes to this
@@ -11,15 +12,13 @@ export default function CastDescribe({ sheet, ctx, onApply, onClose }) {
   const [text, setText] = useState('');
   const [by, setBy] = useState(ai?.claude?.loggedIn ? 'claude' : (settings.ollamaModel || ''));
   const [mine, setMine] = useState(/** @type {string | null} */ (null));   // the job asked for here
-  const [off, setOff] = useState(/** @type {Record<string, boolean>} */ ({}));
   const models = ai?.ollama?.models || [];
   const own = mine && job?.id === mine ? job : null;
   const running = own?.status === 'running';
   const result = own?.status === 'done' ? own.result : null;
   useEffect(() => { if (own?.status === 'error') notify(own.error, 'error'); }, [own?.status]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const ask = () => { setOff({}); call('cast.describe', { sheet, text, by }).then(j => setMine(j.id)).catch(e => notify(e.message, 'error')); };
-  const taken = (result?.changes || []).filter((/** @type {any} */ c) => !off[c.id]);
+  const ask = () => { call('cast.describe', { sheet, text, by }).then(j => setMine(j.id)).catch(e => notify(e.message, 'error')); };
   return (
     <section className="panel cast-describe" aria-label="Fill from a description">
       <header className="row"><b className="grow">Fill from a description</b><button className="icon small" aria-label="Close" onClick={onClose}>×</button></header>
@@ -41,14 +40,9 @@ export default function CastDescribe({ sheet, ctx, onApply, onClose }) {
       {result && <div className="cast-changes" role="group" aria-label="Proposed changes">
         {result.changes.length ? <p className="small">Untick what you don&apos;t want. Your sheet changes when you press the button below, and is written when you save.</p>
           : <p className="small">The sheet already says all of this.</p>}
-        {result.changes.map((/** @type {any} */ c) => (
-          <label key={c.id} className="setup-change">
-            <input type="checkbox" checked={!off[c.id]} onChange={e => setOff({ ...off, [c.id]: !e.target.checked })} />
-            <span><b>{c.title}</b>{c.now && <span><span className="muted">Now:</span> {c.now}</span>}<span><span className="muted">{c.now ? 'New:' : 'Add:'}</span> {c.next}</span></span>
-          </label>
-        ))}
-        {result.leftOut.length > 0 && <p className="small muted">Left out, because Inkwright doesn&apos;t know it: {result.leftOut.join(', ')}.</p>}
-        {result.changes.length > 0 && <button className="primary" disabled={!taken.length} onClick={() => onApply(taken)}>Take {taken.length === result.changes.length ? 'all' : 'these'} ({taken.length})</button>}
+        <SheetChanges key={own?.id} changes={result.changes} onApply={onApply}>
+          {result.leftOut.length > 0 && <p className="small muted">Left out, because Inkwright doesn&apos;t know it: {result.leftOut.join(', ')}.</p>}
+        </SheetChanges>
       </div>}
     </section>
   );

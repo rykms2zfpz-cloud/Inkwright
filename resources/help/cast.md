@@ -28,6 +28,8 @@ Pick ready-made skills of your [power system](powers.md), or press **New skill o
 
 - **Status and chapters**: known, learning, planned, locked or lost, with the first and last chapter in which the character has it. Empty means from the start, and with no end.
 - **Rank now** and **Affinities**: Inkwright warns when a skill needs a higher rank or a skill they lack, or when two skills use opposed affinities.
+- **What if…** (in the Tree) lets you try skills without changing anything. Click a skill, then **Try it** or **Try without it**. You see at once how many they would know and could learn next, what opens, what no longer fits and what it costs. You can try another rank too. **Suggest as change…** lists it for you to tick: what they would learn is planned for the next chapter, what you took out counts as lost. Close it, and all of it is gone.
+- **Colour by use** (in the Tree) shows which of their skills your chapters name: lately, not for ten chapters or more, or never. It counts names, so a skill you only describe looks unused.
 - **Tree** shows which skill leads to which. Rest the mouse on a skill (or reach it with Tab): the card says whether the character could learn it in the next chapter, what is still missing, what it costs and which skills it opens the way to. Click a skill to keep that open.
 - **Timeline** shows the skills chapter by chapter against the arcs of your [story outline](outline.md).
 - **Suggest skills…**: Claude or your local model picks up to eight, only from skills the character could learn now, and says why, when and what it risks. Plan the ones you like.

@@ -133,7 +133,7 @@ From the second comparison (24 Dec). Many ideas from it are already built as S1 
 - [x] **Who is where:** a grid of scenes against characters, places and factions; click to set, filter by one column (as in Aeon's matrix).
   Fill it first from what the chapters already say.
 - [x] **Map folders:** show or hide groups of pins; click a place to see every scene there.
-- [ ] **Skill tree what-if:** try skills in a copy that is never saved, see each change in the numbers at once, then "Suggest as change"
+- [x] **Skill tree what-if:** try skills in a copy that is never saved, see each change in the numbers at once, then "Suggest as change"
   through the normal review. Colour the tree by use, so forgotten skills stand out (as in Path of Building).
 - [ ] **Scene rehearsal:** pick 2 to 4 characters and a place; the local model plays them turn by turn, the author steers.
   The result is a **list of beats for the outline, never prose for the book**. Same limits as Cast › Talk (ADR 144).
