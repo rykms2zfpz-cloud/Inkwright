@@ -9,7 +9,7 @@ const python = ['python3', 'python'].find(p => spawnSync(p, ['-c', 'print(1)'], 
 const n = (id, parent, scale) => ({ id, parent, scale, name: id, kind: '', links: [] });
 const nodes = [n('u', null, 'universe'), n('p', 'u', 'plane'), n('g', 'p', 'galaxy'), n('sys', 'g', 'system'), n('earth', 'sys', 'body'), n('land', 'earth', 'region'), n('ald', 'land', 'settlement'), n('mars', 'sys', 'body'), n('dale', 'mars', 'region')];
 const region = (lat, lon, towns = []) => ({ region: { w: 200, h: 200, km: 1000, at: { lat, lon, km: 1000 }, towns } });
-const seen = new Map([['g', { galaxy: { places: [[0.5, 0.25]] }, rim: 50000 }], ['sys', { system: { orbits: [{ body: 'earth', au: 1, turn: 0.25, radiusKm: 6000 }, { body: 'mars', au: 1.6, turn: 0.7, radiusKm: 6000 }] } }],
+const seen = new Map([['g', { galaxy: {}, places: [{ id: 'sys', at: [0.5, 0.25] }], rim: 50000 }], ['sys', { system: { orbits: [{ body: 'earth', au: 1, turn: 0.25, radiusKm: 6000 }, { body: 'mars', au: 1.6, turn: 0.7, radiusKm: 6000 }] } }],
   ['earth', { ground: true }], ['mars', { ground: true }], ['land', region(20, 30, [{ id: 'ald', x: 150, y: 80, tier: 'city' }])], ['dale', region(-40, 100)]]);
 const world = studioWorld('T', { stops: [], places: layout(nodes, seen).map((p, i) => ({ ...p, scale: nodes[i].scale, name: nodes[i].name, ...(p.id === 'earth' || p.id === 'mars' ? { pics: { land: 'x' } } : {}) })) });
 const PLAY = `

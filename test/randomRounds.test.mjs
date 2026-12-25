@@ -142,10 +142,10 @@ test('random round: a manuscript is cut into chapters without losing a line', ()
     const got = importer.split(lines.join(nl), 'My Book.txt'), words = s => s.replace(/^#+/gm, '').match(/\S+/g) || [];
     const shown = s => s.replace(/^(\d+)\\([.)])(?=\s|$)/gm, '$1$2');   // "2025. A new year." is kept as "2025\.", or it would become a list
     const bag = list => { const m = {}; for (const w of list) m[w] = (m[w] || 0) + 1; return m; };
-    const had = bag(words(lines.join('\n'))), have = bag(got.flatMap(c => [...words(c.title), ...words(shown(c.text))]));
+    const had = bag(words(shown(lines.join('\n')))), have = bag(got.flatMap(c => [...words(c.title), ...words(shown(c.text))]));
     for (const c of got) { assert.ok(c.title.trim()); assert.ok(c.text.trim()); }
     // a heading without any text under it (a part page, a table of contents) is left out on purpose
-    const bare = bag(lines.filter(l => /^#|^(chapter|prologue)/i.test(l.trim())).flatMap(words));
+    const bare = bag(lines.filter(l => /^#|^(chapter|prologue)/i.test(l.trim())).flatMap(l => words(shown(l))));
     for (const [w, k] of Object.entries(had)) assert.ok((have[w] || 0) + (bare[w] || 0) >= k, `lost “${w}”`);
-  }), { numRuns: 1500 });
+  }), { numRuns: 1500, examples: [[['0\\)'], '\n']] });   // the example: a manuscript that has the sign "\" itself
 });

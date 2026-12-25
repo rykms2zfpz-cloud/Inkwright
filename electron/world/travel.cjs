@@ -79,7 +79,7 @@ async function distance(novel, nodes, a, b, lib) {
   const ga = at(la, 'galaxy');
   if (sa && sb && sa !== sb && ga && ga === at(lb, 'galaxy')) {
     const g = S.make(ga.generator, { seed: ga.seed, type: (lib.celestial.get(ga.template) || lib.celestial.get('spiral-galaxy')).id }), kids = nodes.filter(n => n.parent === ga.id);
-    const of = (/** @type {any[]} */ l) => g.places[kids.findIndex(k => l.includes(k))], p = of(la), q = of(lb);
+    const on = require('./store.cjs').spots(kids), of = (/** @type {any[]} */ l) => g.places[on.get(kids.find(k => l.includes(k))?.id) ?? -1], p = of(la), q = of(lb);
     if (p && q && p !== q) return { kind: 'stars', ly: Math.hypot(p[0] - q[0], p[1] - q[1]) * RIM(ga.template) };
   }
   return { kind: 'unknown', why: 'the maps don’t say how far apart they are' };

@@ -164,7 +164,7 @@ module.exports = ctx => {
       const W = require('../world/store.cjs'), S = require('../world/space.cjs'), lib = templateLibrary(), { nodes } = W.list(need()), node = nodes.find(n => n.id === id), kids = nodes.filter(n => n.parent === id);
       if (!node || !['system', 'galaxy'].includes(node.scale)) throw new Error('This place is no longer there.');
       const star = lib.celestial.get(node.template) || lib.celestial.get(node.scale === 'system' ? 'yellow-dwarf' : 'spiral-galaxy');
-      if (node.scale === 'galaxy') { const galaxy = S.make(node.generator, { seed: node.seed, type: star.id }); return { star, galaxy, rim: require('../world/travel.cjs').RIM(star.id), places: kids.slice(0, galaxy.places.length).map((k, i) => ({ id: k.id, name: k.name, at: galaxy.places[i] })) }; }
+      if (node.scale === 'galaxy') { const galaxy = S.make(node.generator, { seed: node.seed, type: star.id }); return { star, galaxy, rim: require('../world/travel.cjs').RIM(star.id), places: [...W.spots(kids)].flatMap(([k, i]) => (galaxy.places[i] ? [{ id: k, name: kids.find(x => x.id === k).name, at: galaxy.places[i] }] : [])) }; }
       const sys = S.make(node.generator, { seed: node.seed, star });
       return { star, system: { ...sys, ...S.settle(sys, kids.filter(k => k.scale === 'body'), lib) }, types: Object.fromEntries([...lib.celestial.values()].map(c => [c.id, { name: c.name, description: c.description, colour: c.colour }])) };
     },

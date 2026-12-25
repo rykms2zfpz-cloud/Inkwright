@@ -47,7 +47,7 @@ Open **Peoples** of a planet and pick who lives there. They spread from the land
 ## Star systems and galaxies
 - **Orbits** of a star system shows its planets. Yours stand where they fit; the others are ideas from the seed. **Keep this planet** makes one yours.
 - Distances and sizes are shortened so that you see everything. Tick **Real distances and sizes** to see how empty space is.
-- Add a galaxy inside a plane, and star systems inside it: **Picture** shows them in the galaxy.
+- Add a galaxy inside a plane, and star systems inside it: **Picture** shows them in the galaxy. Each keeps its place there, also when you add or remove others.
 - Click a place in a picture to go in; **↑ Out to …** goes back.
 
 ## Picture

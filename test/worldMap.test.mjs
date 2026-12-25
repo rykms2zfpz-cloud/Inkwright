@@ -7,7 +7,7 @@ import { AU, EARTH, layout, LY, mapFile } from '../src/worldMap.js';
 const n = (id, parent, scale, more = {}) => ({ id, parent, scale, name: id, kind: '', links: [], ...more });
 const nodes = [n('u', null, 'universe'), n('p', 'u', 'plane'), n('hell', 'u', 'plane', { kind: 'hell' }), n('g', 'p', 'galaxy'), n('sys', 'g', 'system'), n('earth', 'sys', 'body'), n('land', 'earth', 'region'), n('moon', 'earth', 'body'), n('ald', 'land', 'settlement'), n('lost', 'land', 'settlement'), n('inn', 'ald', 'site')];
 const seen = new Map([
-  ['g', { galaxy: { places: [[0.5, 0.25]] }, rim: 50000 }], ['sys', { system: { orbits: [{ body: 'earth', au: 1, turn: 0.25, radiusKm: 6000 }, { au: 10, turn: 0, radiusKm: 60000 }] } }], ['earth', { ground: true, disc: false }],
+  ['g', { galaxy: {}, places: [{ id: 'sys', at: [0.5, 0.25] }], rim: 50000 }], ['sys', { system: { orbits: [{ body: 'earth', au: 1, turn: 0.25, radiusKm: 6000 }, { au: 10, turn: 0, radiusKm: 60000 }] } }], ['earth', { ground: true, disc: false }],
   ['land', { region: { w: 320, h: 200, km: 1000, at: { lat: 0, lon: 90, km: 1000 }, towns: [{ id: 'ald', x: 160, y: 50, tier: 'city' }] } }],
 ]);
 

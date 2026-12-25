@@ -84,7 +84,7 @@ and `fromWorld` (what was last written there); `.margin/inkwright/world-pages.js
 `id`, `parent`, `scale`, `name`, `seed`, `generator` (`planet@1`), `template`, `laws[]` (overrides), `edits[]`
 (`{ path, value }`), `canon`, `codexId`, `notes`; and since ADR 078 `without[]` (the parent's laws that don't hold here), `params`
 (`"seasons.tiltDeg": 40`), `kind` and `inhabitants[]` of a plane, `links[]` (`{ to, via, twoWay }`), `order` among its siblings, `slot`, the
-orbit of a kept planet (ADR 080) or the number of a kept town (ADR 081), and `at` (`{ lat, lon, km }`), where a region is. `edits[]` of a planet
+orbit of a kept planet (ADR 080) or the number of a kept town (ADR 081) or the spot in a galaxy (ADR 170), and `at` (`{ lat, lon, km }`), where a region is. `edits[]` of a planet
 has the paths `water`, `plates`, `warmth`, `rain` (ADR 079) and, with galaxies
 and star systems, `races`, `states`, `history`, `state.<n>.name`, `state.<n>.type`, `relation.<a>.<b>` (ADR 082). An imported map stands in `world/maps/<id>.json` (ADR 081).
 See `UNIVERSE-GENERATOR.md`.
