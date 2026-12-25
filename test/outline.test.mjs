@@ -243,3 +243,18 @@ test('a long book: every level and the outline chat see the early chapters throu
     assert.ok(!p.includes('m'.repeat(3000)));
   }
 });
+
+test('what the author changes while the AI outlines an arc stays: other chapters, their scenes, and a chapter of the arc itself', async () => {
+  const novel = novelFixture(), ch = n => ({ number: n, title: `Old${n}`, summary: `S${n}`, happens: [], purpose: '' });
+  outline.save(novel, { version: 2, story: { text: 'Story.', rev: 1 }, arcs: [{ name: 'One', from: 1, to: 3, summary: 'x', rev: 1 }, { name: 'Two', from: 4, to: 6, summary: 'y', rev: 1 }], total: 6,
+    chapters: [2, 3, 4, 5, 6].map(ch).map(c => (c.number === 2 ? { ...c, scenes: [{ title: 'Boat' }] } : c)) });
+  const f = fakeAsk(); let first = true;
+  const ask = async o => {
+    if (first) { first = false; outline.edit(novel, 3, { summary: 'MY OWN PLAN' }); require('../electron/core/outlineScenes.cjs').move(novel, { from: 2, index: 0, to: 3 }); outline.edit(novel, 5, { title: 'MY TITLE' }); }
+    return f.ask(o);
+  };
+  const o = await outline.generate(novel, { setup: {}, from: 2, total: 6, arc: 1, check: false }, { ask, by: 'claude' }), of = n => o.chapters.find(c => c.number === n);
+  assert.equal(of(3).summary, 'MY OWN PLAN'); assert.deepEqual(of(3).scenes, [{ title: 'Boat' }]); assert.equal(of(2).scenes, undefined);
+  assert.equal(of(5).title, 'MY TITLE'); assert.match(o.warnings.join(' '), /Chapter 5.*you changed/);
+  assert.notEqual(of(4).title, 'Old4'); assert.notEqual(of(6).title, 'Old6');
+});

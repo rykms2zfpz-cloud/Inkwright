@@ -36,6 +36,27 @@ describe('scenes in the story outline', () => {
     expect(sc.stale(ol.load(novel))).toEqual([3]);
   });
 
+  it('keeps a scene that has a goal or a place but no title yet', () => {
+    const novel = make();
+    sc.set(novel, 2, [{ goal: 'the truth', place: 'Lamp room' }, { cast: ['Mara'] }, { title: '  ' }]);
+    expect(of(novel, 2).scenes).toEqual([{ goal: 'the truth', place: 'Lamp room' }, { cast: ['Mara'] }]);
+  });
+
+  it('a tick or another order keeps the warning and who made them; a changed text is the author’s and up to date', () => {
+    const novel = make();
+    sc.set(novel, 2, [S('A'), S('B')], 'claude'); ol.edit(novel, 2, { summary: 'Changed.' });
+    sc.set(novel, 2, [S('B'), S('A', { done: true })]);
+    expect([sc.stale(ol.load(novel)), of(novel, 2).scenesBy, of(novel, 2).scenes.map(s => [s.title, !!s.done])]).toEqual([[2], 'claude', [['B', false], ['A', true]]]);
+    sc.set(novel, 2, [S('B2'), S('A', { done: true })]);
+    expect([sc.stale(ol.load(novel)), of(novel, 2).scenesBy]).toEqual([[], 'you']);
+  });
+
+  it('says so when a ninth scene does not fit', () => {
+    const novel = make(), nine = Array.from({ length: 9 }, (_, i) => S(`S${i}`));
+    expect(() => sc.set(novel, 2, nine)).toThrow(/8 scenes/);
+    expect(of(novel, 2).scenes).toBeUndefined();
+  });
+
   it('refuses a move that would lose a scene, and changes nothing', () => {
     const novel = make();
     sc.set(novel, 2, [S('A')]); sc.set(novel, 3, Array.from({ length: 8 }, (_, i) => S(`C${i}`)));

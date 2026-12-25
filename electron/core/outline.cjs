@@ -365,7 +365,13 @@ async function generate(novel, input, deps) {
       made.push(rest);
     }
   }
-  const base = load(novel) || empty(total);
+  // The author may have worked on the outline meanwhile: every chapter outside this part is taken as it is now, and one inside it that they changed stays theirs.
+  const base = load(novel) || empty(total), was = new Map((cur?.chapters || []).map((/** @type {any} */ c) => [c.number, JSON.stringify(c)]));
+  const log = new Map([...keep].filter(([n]) => n < next));
+  keep.clear();
+  for (const c of base.chapters) if (c.number < from || c.number > to || was.get(c.number) !== JSON.stringify(c)) keep.set(c.number, c);
+  for (const e of input.written || []) if (log.has(e.number)) keep.set(e.number, log.get(e.number));
+  for (const c of made.splice(0)) if (keep.has(c.number)) warnings.push(`Chapter ${c.number} is as you changed it while the AI was working.`); else made.push(c);
   const chapters = [...keep.values(), ...made].sort((x, y) => x.number - y.number);
   return save(novel, { ...base, total, chapters, warnings, note: String(input.note || ''), by: deps.by, created: base.created || new Date().toISOString() });
 }

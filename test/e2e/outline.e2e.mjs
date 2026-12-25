@@ -199,3 +199,33 @@ test('a scene goes to another chapter: dragged by its dots, or picked under the 
     await expect(four.getByLabel('Scene title')).toHaveCount(0);
   } finally { await app.close(); }
 });
+
+test('an open form follows its scene or arc when the list changes under it, and never saves over another', async () => {
+  const dir = tempNovel(), file = path.join(dir, '.margin', 'inkwright', 'outline.json');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const arc = (name, from, to) => ({ name, from, to, summary: `About ${name}.`, rev: 1, basedOn: 1 });
+  fs.writeFileSync(file, JSON.stringify({ version: 2, follow: false, total: 9, story: { text: 'The whole story.', rev: 1 }, arcs: [arc('One', 1, 3), arc('Two', 4, 6), arc('Three', 7, 9)], chapters: [{ number: 4, title: 'Tide', scenes: [{ title: 'A' }, { title: 'B' }, { title: 'C' }] }] }));
+  const { app, page } = await launch({ novel: dir, width: 1500, height: 950 });
+  try {
+    const kept = () => JSON.parse(fs.readFileSync(file, 'utf8')), scenes = () => kept().chapters[0].scenes.map(s => s.title), arcs = () => kept().arcs.map(a => a.name);
+    await page.locator('.nav').getByRole('button', { name: 'Story outline', exact: true }).click();
+    const four = page.locator('[data-chapter="4"]');
+    await four.locator('summary').click();
+    await four.getByRole('button', { name: 'Edit scene 2' }).click();
+    await four.getByLabel('Scene title').fill('B again');
+    await four.getByRole('button', { name: 'Remove scene 1' }).click();
+    await expect.poll(scenes).toEqual(['B', 'C']);
+    await expect(four.getByLabel('Scene title')).toHaveValue('B again');
+    await four.getByRole('button', { name: 'Save' }).click();
+    await expect.poll(scenes).toEqual(['B again', 'C']);
+    await page.getByRole('button', { name: 'Remove arc One' }).click();
+    await expect.poll(arcs).toEqual(['Two', 'Three']);
+    await page.getByRole('button', { name: 'Edit arc Two' }).click();
+    const form = page.locator('.outline-arc').filter({ has: page.getByRole('button', { name: 'Save' }) });
+    await form.getByRole('textbox').first().fill('Two again');
+    await page.locator('.toast button.act').last().click();
+    await expect.poll(arcs).toEqual(['One', 'Two', 'Three']);
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect.poll(arcs).toEqual(['One', 'Two again', 'Three']);
+  } finally { await app.close(); }
+});

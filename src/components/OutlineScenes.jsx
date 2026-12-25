@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import { call } from '../api.js';
 import { useUndone } from '../undo.js';
+import { placeOf } from '../places.js';
 import { DoorList, Named } from './Door.jsx';
 
 const LINES = /** @type {[string, string][]} */ ([['pov', 'Point of view'], ['place', 'Where'], ['cast', 'Who'], ['goal', 'Goal'], ['conflict', 'In the way'], ['turn', 'Turn'], ['end', 'Ends']]);
@@ -17,15 +18,16 @@ export const SCENE = 'application/x-inkwright-scene';
 
 /**
  * @param {{ number: number, scenes: any[], onSave: (scenes: any[]) => Promise<any>, ticks?: boolean, chapters?: { number: number, title: string }[], onMove?: (index: number, to: number, scene?: any) => Promise<any> }} props
- * `ticks`: show the boxes for scenes already written; `chapters` and `onMove`: where a scene can go to
+ * `onSave`: answers true when it is saved, else the form stays open; `ticks`: show the boxes for scenes already written; `chapters` and `onMove`: where a scene can go to
  */
 export default function OutlineScenes({ number, scenes, onSave, ticks = false, chapters = [], onMove }) {
-  const [edit, setEdit] = useState(/** @type {any} */ (null));   // { i, …the scene as text }
-  const open = (/** @type {number} */ i) => { const s = scenes[i] || {}; setEdit({ ...s, i, cast: (s.cast || []).join(', '), steps: (s.steps || []).join('\n') }); };
+  const [edit, setEdit] = useState(/** @type {any} */ (null));   // { i, was: the scene as it was, …the scene as text }
+  const at = edit ? placeOf(scenes, edit.was, edit.i) : -1;
+  const open = (/** @type {number} */ i) => { const s = scenes[i] || {}; setEdit({ ...s, i, was: scenes[i] || null, cast: (s.cast || []).join(', '), steps: (s.steps || []).join('\n') }); };
   const save = () => {
-    const { i, to, ...s } = edit, one = { ...s, cast: s.cast.split(','), steps: s.steps.split('\n') };
-    if (to && onMove) return onMove(i, to, one).then(ok => { if (ok) setEdit(null); });
-    return onSave(i < scenes.length ? scenes.map((x, k) => (k === i ? one : x)) : [...scenes, one]).then(() => setEdit(null));
+    const { i: _i, was: _w, to, ...s } = edit, one = { ...s, cast: s.cast.split(','), steps: s.steps.split('\n') };
+    if (to && onMove && at < scenes.length) return onMove(at, to, one).then(ok => { if (ok) setEdit(null); });
+    return onSave(at < scenes.length ? scenes.map((x, k) => (k === at ? one : x)) : [...scenes, one]).then(ok => { if (ok) setEdit(null); });
   };
   const form = () => (
     <div className="outline-edit">
@@ -33,7 +35,7 @@ export default function OutlineScenes({ number, scenes, onSave, ticks = false, c
       <textarea rows={3} value={edit.summary || ''} onChange={e => setEdit({ ...edit, summary: e.target.value })} aria-label="What happens in the scene" placeholder="What happens" />
       {LINES.map(([k, label]) => <label key={k} className="scene-field"><span>{label}</span><input value={edit[k] || ''} onChange={e => setEdit({ ...edit, [k]: e.target.value })} placeholder={k === 'cast' ? 'Names, separated by commas' : ''} /></label>)}
       <textarea rows={5} value={edit.steps} onChange={e => setEdit({ ...edit, steps: e.target.value })} aria-label="Step by step, one per line" placeholder="Step by step, one per line" />
-      {onMove && chapters.length > 0 && edit.i < scenes.length && <label className="scene-field"><span>In chapter</span><select value={edit.to || ''} onChange={e => setEdit({ ...edit, to: Number(e.target.value) || 0 })}><option value="">{number}, as now</option>{chapters.map(c => <option key={c.number} value={c.number}>{c.number}. {c.title}</option>)}</select></label>}
+      {onMove && chapters.length > 0 && at < scenes.length && <label className="scene-field"><span>In chapter</span><select value={edit.to || ''} onChange={e => setEdit({ ...edit, to: Number(e.target.value) || 0 })}><option value="">{number}, as now</option>{chapters.map(c => <option key={c.number} value={c.number}>{c.number}. {c.title}</option>)}</select></label>}
       <div className="row"><button className="primary small" onClick={save}>Save</button><button className="small" onClick={() => setEdit(null)}>Cancel</button></div>
     </div>
   );
@@ -42,7 +44,7 @@ export default function OutlineScenes({ number, scenes, onSave, ticks = false, c
       <ol aria-label={`Scenes of chapter ${number}`}>
         {scenes.map((s, i) => (
           <li key={i} className={ticks && s.done ? 'done' : ''}>
-            {edit?.i === i ? form() : <>
+            {at === i ? form() : <>
               <div className="row">
                 {onMove && chapters.length > 0 && <span className="scene-grip" draggable title="Drag this scene to another chapter" aria-hidden="true" onDragStart={e => { e.dataTransfer.setData(SCENE, JSON.stringify({ from: number, index: i })); e.dataTransfer.effectAllowed = 'move'; const li = e.currentTarget.closest('li'); if (li) e.dataTransfer.setDragImage(li, 10, 10); }}>⠿</span>}
                 {ticks ? <label className="check grow"><input type="checkbox" checked={!!s.done} aria-label={`Scene ${i + 1} is written`} onChange={e => onSave(scenes.map((x, k) => (k === i ? { ...x, done: e.target.checked } : x)))} /> <b>{i + 1}. {s.title || 'Scene'}</b></label>
@@ -58,7 +60,7 @@ export default function OutlineScenes({ number, scenes, onSave, ticks = false, c
             </>}
           </li>
         ))}
-        {edit && edit.i >= scenes.length && <li>{form()}</li>}
+        {edit && at >= scenes.length && <li>{form()}</li>}
       </ol>
       {!edit && scenes.length < MOST && <button className="small" onClick={() => open(scenes.length)}>{scenes.length ? 'Add a scene' : 'Write the scenes yourself'}</button>}
     </div>
@@ -78,7 +80,7 @@ export function ScenesPanel({ ctx, open }) {
   if (!st) return <div className="panel" data-tour="outline-scenes"><p className="muted">Loading…</p></div>;
   const list = st.outline?.chapters || [], at = n ?? open ?? st.next, i = list.findIndex((/** @type {any} */ c) => c.number === at), c = list[i];
   const busy = job?.status === 'running', by = usualAI(ai, settings);
-  const save = (/** @type {any[]} */ scenes) => call('outline.scenes', at, scenes).then(o => setSt({ ...st, outline: o })).catch(e => notify(e.message, 'error'));
+  const save = (/** @type {any[]} */ scenes) => call('outline.scenes', at, scenes).then(o => { setSt({ ...st, outline: o }); return true; }).catch(e => { notify(e.message, 'error'); return false; });
   const make = () => {
     if (!by) return notify('Set up an AI in Settings first, or write the scenes yourself.', 'error');
     if (c.scenes?.length && !window.confirm(`Work out the scenes of chapter ${at} again? The ones you have are replaced.`)) return undefined;

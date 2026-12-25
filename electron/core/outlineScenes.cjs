@@ -23,21 +23,26 @@ function clean(s) {
   const cast = list(s?.cast, 20, 120), steps = list(s?.steps, 10, 600);
   return { ...out, ...(cast.length ? { cast } : {}), ...(steps.length ? { steps } : {}), ...(s?.done ? { done: true } : {}) };
 }
-const filled = (/** @type {any} */ s) => !!(s.title || s.summary || s.steps);
+/** Anything written in it, also without a title. @param {any} s */
+const filled = s => Object.keys(s).some(k => k !== 'done');
 
 /** What the scenes of a chapter were made from: when this changes, they may be out of date. @param {any} c */
 const from = c => require('crypto').createHash('sha256').update(JSON.stringify([c.title, c.summary, c.happens])).digest('hex').slice(0, 12);
 /** Chapters whose outline changed after their scenes were made. @param {any} o @returns {number[]} */
 const stale = o => (o?.chapters || []).filter((/** @type {any} */ c) => c.scenes?.length && c.scenesFrom && c.scenesFrom !== from(c)).map((/** @type {any} */ c) => c.number);
 
-/** Saves a chapter's scenes: the author's edit, or the AI's. An empty list takes them away. @param {any} novel @param {number} number @param {any[]} scenes @param {string} [by] */
+/** The scenes without their ticks and their order. @param {any[]} l */
+const words = l => (l || []).map(({ done: _d, ...s }) => JSON.stringify(clean(s))).sort().join('\n');
+
+/** Saves a chapter's scenes: the author's edit, or the AI's. An empty list takes them away. A tick or another order changes neither who made them nor the warning that they may be out of date. @param {any} novel @param {number} number @param {any[]} scenes @param {string} [by] */
 function set(novel, number, scenes, by = 'you') {
   const o = ol.load(novel);
   const c = o?.chapters.find((/** @type {any} */ x) => x.number === number);
   if (!o || !c) throw err(`Chapter ${number} is not in the story outline yet.`, 'OUTLINE_NONE');
-  const next = (Array.isArray(scenes) ? scenes : []).map(clean).filter(filled).slice(0, MOST);
-  const { scenes: _s, scenesFrom: _f, scenesBy: _b, ...rest } = c;
-  Object.assign(o, { chapters: o.chapters.map((/** @type {any} */ x) => (x !== c ? x : next.length ? { ...rest, scenes: next, scenesFrom: from(rest), scenesBy: by } : rest)) });
+  const all = (Array.isArray(scenes) ? scenes : []).map(clean).filter(filled), next = all.slice(0, MOST);
+  if (by === 'you' && all.length > MOST) throw err(`A chapter has at most ${MOST} scenes. Move or remove one first.`, 'OUTLINE_FULL');
+  const { scenes: _s, scenesFrom: _f, scenesBy: _b, ...rest } = c, same = by === 'you' && c.scenesFrom && words(c.scenes) === words(next);
+  Object.assign(o, { chapters: o.chapters.map((/** @type {any} */ x) => (x !== c ? x : next.length ? { ...rest, scenes: next, scenesFrom: same ? c.scenesFrom : from(rest), scenesBy: same ? c.scenesBy : by } : rest)) });
   return ol.save(novel, o);
 }
 
