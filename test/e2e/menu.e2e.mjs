@@ -25,6 +25,7 @@ test('groups fold, favourites stay at the top, and both are remembered', async (
     // the narrow menu has no names to unfold a group, so it shows every page
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1100, 900));
     await expect(go('Plan')).toBeVisible();
+    await expect(nav.locator('.nav-group-title').first()).toBeHidden();
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1600, 1000));
 
     await go('Take Revise out of the favourites').click();

@@ -63,7 +63,7 @@ test('pace, showing, names and polish use the checks the app has, and lead to th
   assert.ok(says('showing', 4).length >= 1);
   n.store('setup.json', { lists: { characters: [{ name: 'Marabel' }] } });
   put(5, 'Then Marabell came.');
-  assert.match(says('names', 5)[0] || '', /did you mean “Marabel”/);
+  assert.match(says('names', 5)[0] || '', /[Dd]id you mean “Marabel”/);
 });
 
 test('threads: what a chapter sets up and whether it ever returns', () => {

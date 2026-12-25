@@ -49,7 +49,7 @@ export default function JobDock({ job, ctx, open, setOpen }) {
             {r.flags > 0 && <p className="warn">{r.flags} passage(s) flagged for you to confirm (notes in the chapter).</p>}
             {r.styleLeft > 0 && <p className="muted">{r.styleLeft} mechanical style issue(s) left.</p>}
             {(r.warnings || []).map((w, i) => <p key={i} className="warn">⚠ {w}</p>)}
-            {(r.canonRisks || []).length > 0 && <p className="muted">Invented beyond canon: {r.canonRisks.join('; ')}</p>}
+            {(r.canonRisks || []).length > 0 && <p className="muted">Invented, not in your Story Bible: {r.canonRisks.join('; ')}</p>}
             <button className="primary" onClick={() => { ctx.setOpenFile(r.file); ctx.setView('write'); }}>Open the chapter</button>
           </div>
         )}

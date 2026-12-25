@@ -5,6 +5,7 @@
 - **Every page looks the same way:** one size for the titles, the same small icons, space between a name and its field, and one main button that shows the next step. The scroll bar of Story outline and Help is at the edge of the window now.
 - **Settings has a search.** Type a word like *font*, *dark* or *backup*, and only what fits stays on the page. Ctrl+K finds settings too.
 - **Long forms are easier to get around:** a list at the side of Settings, a character's Psychology and the laws of a place takes you to a section. Sections fold with a click on their title, also in Skills and in Levels and loot, and Inkwright remembers which.
+- **Easier to read on a wide screen:** lines of text stop at about 75 characters, and Cast opens at the sheet you looked at last instead of half empty.
 - **Empty pages help you start:** they say what the page is for, with one button to begin and an example.
 - **The Roadmap opens where you are writing:** at the newest chapters, large enough to read. The fit button still shows the whole map.
 - **Images** says once why people can't have a portrait yet, instead of the same sentence for everybody.
