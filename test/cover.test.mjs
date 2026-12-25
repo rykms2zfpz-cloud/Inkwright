@@ -103,6 +103,25 @@ test('the paperback wrap puts back, spine and front at the calculated inches, sp
   assert.ok(!thin.includes('class="spine-text"'));
 });
 
+test('the longest word of the title is never cut in two', () => {
+  const px = title => Number(layout.front({ ...SPEC, title, titlePx: 320 }, { fontDir: FONTS }).match(/\.title \{ font: 700 ([\d.]+)px/)[1]);
+  assert.equal(px('Ash'), 320);
+  assert.ok(px('The Extraordinary Ledger') < 145);
+});
+
+test('a long title stays on the spine, and the back cover text stays above the barcode or a warning says so', () => {
+  const long = 'The Extraordinary Ledger of the Drowned Harbour', text = n => Array.from({ length: 4 }, () => `${Array.from({ length: n / 4 }, () => 'ledger').join(' ')}.`).join('\n\n');
+  const at = (s, o) => layout.fitWrap({ ...SPEC, ...s }, cover.paperback({ paper: 'cream', ...o }));
+  const short = at({ title: 'The Ember Road', author: 'Ann Vale', blurb: text(80) }, { trim: '6x9', pages: 300 });
+  assert.equal(short.blurb, 0.17); assert.ok(short.spine > 0.3); assert.deepEqual(short.warnings, []);
+  const small = at({ title: long, author: 'Ann Vale', blurb: text(200) }, { trim: '5x8', pages: 400 });
+  assert.ok(small.spine < 0.2 && small.spine > 0.097, String(small.spine));
+  assert.ok(small.blurb < 0.17);
+  assert.match(at({ title: long, blurb: text(400) }, { trim: '5x8', pages: 400 }).warnings.join(' '), /barcode/);
+  assert.match(at({ title: `${long} ${long} ${long}` }, { trim: '5x8', pages: 400 }).warnings.join(' '), /spine/);
+  assert.match(layout.wrap({ ...SPEC, title: long }, cover.paperback({ trim: '5x8', pages: 400, paper: 'cream' }), { fontDir: FONTS }), /white-space: nowrap/);
+});
+
 test('the wide banner: 2500 × 625, words in the middle or none, long titles get smaller letters, nothing from outside', () => {
   const size = (/** @type {string} */ html) => Number(/font: 700 (\d+)px/.exec(html)?.[1]);
   const html = layout.banner(SPEC, { part: 20 }, { fontDir: FONTS });

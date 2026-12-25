@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { call } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
 import CoverBanner from '../components/CoverBanner.jsx';
@@ -18,13 +18,14 @@ export default function CoverStudio({ ctx }) {
   const [idea, setIdea] = useState('');
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState('');
+  const edits = useRef(0);   // in a long novel an answer takes a while: one from before the last letter would take that letter back
   const load = () => call('cover.get').then(s => { setSt(s); setIdea(i => i || s.spec.idea || ''); }).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useJobDone(job, ['image', 'title3d'], done => { if (done.status === 'error') notify(done.error, 'error'); load(); });
   if (!st) return <section className="card cover-studio"><h2>Cover studio</h2><p className="muted">Loading…</p></section>;
 
   const s = st.spec;
-  const set = patch => { setSt({ ...st, spec: { ...s, ...patch } }); setPreview(null); call('cover.set', patch).then(setSt).catch(e => notify(e.message, 'error')); };
+  const set = patch => { const turn = ++edits.current; setSt(x => ({ ...x, spec: { ...x.spec, ...patch } })); setPreview(null); call('cover.set', patch).then(r => { if (turn === edits.current) setSt(r); }).catch(e => notify(e.message, 'error')); };
   const run = async (what, fn) => { setBusy(what); try { await fn(); } catch (e) { notify(e.message, 'error'); } setBusy(''); };
   const d = st.dims;
 

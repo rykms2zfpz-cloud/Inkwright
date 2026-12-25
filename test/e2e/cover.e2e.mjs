@@ -113,6 +113,21 @@ test('cover studio: paint art, see the KDP sizes, export the eBook JPEG and the 
   } finally { await app.close(); await comfy.close(); }
 });
 
+test('cover studio: letters typed while an answer is still on its way stay (long novels)', async () => {
+  const { app, page } = await launch({ novel: tempNovel(), width: 1500, height: 1000 });
+  try {
+    await app.evaluate(({ ipcMain }) => {
+      const all = ipcMain._invokeHandlers;
+      for (const [channel, handler] of all) all.set(channel, async (...a) => { const r = await handler(...a); if (a.includes('cover.set')) await new Promise(ok => setTimeout(ok, 250)); return r; });
+    });
+    await page.locator('.nav').getByRole('button', { name: 'Book', exact: true }).click();
+    const field = page.locator('.cover-studio').getByLabel('Tagline');
+    await field.pressSequentially('Every lamp has a keeper', { delay: 60 });
+    await page.waitForTimeout(600);
+    await expect(field).toHaveValue('Every lamp has a keeper');
+  } finally { await app.close(); }
+});
+
 test('cover studio: a wide banner is cut from the chosen part of the picture, shown, and saved at the exact size', async () => {
   const novel = tempNovel(), dir = path.join(novel, 'Upload', 'Covers');
   fs.mkdirSync(path.join(novel, '.margin'), { recursive: true }); fs.mkdirSync(path.join(novel, 'Art', 'Covers', 'Ash'), { recursive: true });
@@ -164,6 +179,8 @@ test('cover studio: a 3D title needs Blender, lands on the cover, and never goes
     await studio.getByRole('button', { name: 'Show preview' }).click();
     await expect(studio).toContainText('The 3D title is not made yet');
     expect((await invoke('cover.export')).error).toMatch(/3D title is not made yet/);
+    await invoke('book.settings', { cover: 'studio' });
+    expect((await invoke('book.epub')).error).toMatch(/3D title is not made yet/);   // never a flat title without a word
 
     // a finished title, as Blender would leave it: a yellow block
     const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 950; c.height = 350; const x = c.getContext('2d'); x.fillStyle = '#ffd000'; x.fillRect(0, 0, 950, 350); return c.toDataURL('image/png').split(',')[1]; });
