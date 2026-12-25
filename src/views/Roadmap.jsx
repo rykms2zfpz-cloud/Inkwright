@@ -17,6 +17,7 @@ import { ChapterDoor, Door, Named } from '../components/Door.jsx';
 import BoardLock, { useLock } from '../components/BoardLock.jsx';
 import { useAsked } from '../askPage.js';
 const StoryMemory = lazy(() => import('../components/StoryMemory.jsx'));
+const StoryLanes = lazy(() => import('../components/StoryLanes.jsx'));
 const PlotLines = lazy(() => import('../components/PlotLines.jsx'));
 const WhoIsWhere = lazy(() => import('../components/WhoIsWhere.jsx'));
 
@@ -60,6 +61,7 @@ export default function Roadmap({ ctx }) {
   const [view, setView] = useState('graph');
   const [filter, setFilter] = useState('');
   const [happening, setHappening] = useState(false);   // the timeline by story time instead of by chapter
+  const [lanes, setLanes] = useState('');   // one lane per faction or region
   const [rfNodes, setRfNodes, onNodesChangeRF] = useNodesState([]);
   const [free, setFree] = useLock(view === 'graph' && !!st);
   const saveTimer = useRef(null);
@@ -71,7 +73,7 @@ export default function Roadmap({ ctx }) {
   useJobDone(job, 'map', load, { where: novel.root });
   useUndone(load);
   useAsked('roadmap', !!st, a => { setView('graph'); if (a.node) setSel({ type: 'node', id: a.node }); });
-  useSpot('roadmap', { view, sel }, !!st, s => { setView(s.view); setSel(s.sel); });
+  useSpot('roadmap', { view, sel, happening, lanes }, !!st, s => { setView(s.view); setSel(s.sel); setHappening(!!s.happening); setLanes(s.lanes || ''); });
 
   const store = useCallback(() => {
     clearTimeout(saveTimer.current); saveTimer.current = null;
@@ -170,8 +172,9 @@ export default function Roadmap({ ctx }) {
           <Suspense fallback={<div className="plot-lines" />}><PlotLines ctx={ctx} tick={st.issues} filter={filter} selected={sel?.type === 'node' ? sel.id : undefined} onSelect={id => setSel({ type: 'node', id })} /></Suspense>
         ) : (
           <div className="timeline-page">
-            <div className="seg" role="group" aria-label="Order of the timeline">{[[false, 'As told'], [true, 'As it happens']].map(([on, label]) => <button key={String(label)} className={happening === on ? 'on' : ''} aria-pressed={happening === on} onClick={() => setHappening(!!on)}>{label}</button>)}</div>
-            {happening ? <StoryOrder st={st} filter={filter} selected={sel?.type === 'node' ? sel.id : undefined} onSelect={id => setSel({ type: 'node', id })} /> : (
+            <div className="row"><div className="seg" role="group" aria-label="Order of the timeline">{[[false, 'As told'], [true, 'As it happens']].map(([on, label]) => <button key={String(label)} className={happening === on ? 'on' : ''} aria-pressed={happening === on} onClick={() => setHappening(!!on)}>{label}</button>)}</div>
+              <label className="lanes-by">One lane per <select value={lanes} onChange={e => setLanes(e.target.value)}><option value="">–</option><option value="faction">faction</option><option value="place">region</option></select></label></div>
+            {lanes ? <Suspense fallback={<div className="lanes" />}><StoryLanes st={st} by={lanes} happening={happening} filter={filter} notify={notify} selected={sel?.type === 'node' ? sel.id : undefined} onSelect={id => setSel({ type: 'node', id })} /></Suspense> : happening ? <StoryOrder st={st} filter={filter} selected={sel?.type === 'node' ? sel.id : undefined} onSelect={id => setSel({ type: 'node', id })} /> : (
           <div className="timeline">
             {[{ path: null, label: 'Not tied to a chapter' }, ...st.chapters.map((c, i) => ({ path: c, label: `${i + 1}. ${chName(c)}` }))].map(col => {
               const ns = map.nodes.filter(n => ((novel.chapters.some(c => c.path === n.chapter) && n.chapter) || null) === col.path && (n.kind === 'event' || n.kind === 'thread') && (!filter || n.title.toLowerCase().includes(filter.toLowerCase())));

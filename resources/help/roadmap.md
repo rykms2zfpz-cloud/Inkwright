@@ -41,6 +41,14 @@ A flashback in chapter 40 is told late but happened early. **Timeline › As it 
 - Backstory that no chapter tells can have a place too. Without one it waits at the bottom of the list.
 - The continuity checks and the writer go by this order. Someone who dies in chapter 10 may appear in a flashback in chapter 40 without a warning.
 
+## One lane per faction or region
+What does the Guild do while your hero is in the desert? In the **Timeline**, choose **One lane per** faction or region. It works for both orders.
+
+- An event stands in a lane when its title or summary names the faction or place, or when the two are wired on the graph. It can stand in several lanes.
+- A town counts for the region it lies in on the Universe page. A place outside of every region has its own lane.
+- Only chapters with events have a column. What belongs to no lane stands under **Everything else**.
+- An empty stretch in a lane means that readers hear nothing from there for a while. Sometimes that is what you want.
+
 ## Story outline
 **Story outline…** (under *Chapter plan* on the right) opens the Story outline, where you work the book out from the whole story down to each chapter. See [Story outline](outline.md).
 

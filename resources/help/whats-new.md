@@ -9,6 +9,7 @@
 - **Who is where** (Roadmap): a table of every scene against your people, places and groups, filled in from your chapters. Click a square to correct it, or a name to see only its scenes.
 - **Universe:** hide groups of towns on a region map, or show only those where a scene plays. Every place now lists its scenes.
 - **What if…** (Cast › Skills › Tree): try skills in a copy and see what opens, what breaks and what it costs. Nothing is saved until you take it over. **Colour by use** shows the skills your chapters have forgotten.
+- **Roadmap › Timeline** can show one lane per faction or region, as told or as it happens.
 - **Drafts:** all versions of a part in one list, and “Keep only the accepted versions” to tidy up. **Bring back** returns the others.
 - **Revise** shows for each chapter which setups are still open for the reader at that point, and where they come back.
 - **Only point out, never rewrite** (Settings › Editor): the checks stay, but no AI changes the text of a chapter you have.

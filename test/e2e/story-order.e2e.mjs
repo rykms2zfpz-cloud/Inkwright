@@ -49,3 +49,32 @@ test('timeline: as told and as it happens; a flashback finds its place', async (
     expect(JSON.parse(fs.readFileSync(path.join(own, 'roadmap.json'), 'utf8')).nodes).toEqual(nodes);
   } finally { await app.close(); }
 });
+
+test('timeline: one lane per faction, as told and as it happens; a click opens the event', async () => {
+  const dir = tempNovel(), own = path.join(dir, '.margin'), names = fs.readdirSync(path.join(dir, 'Chapters')).filter(f => f.endsWith('.md')).sort();
+  fs.mkdirSync(path.join(own, 'inkwright'), { recursive: true });
+  fs.writeFileSync(path.join(own, 'inkwright', 'factions.json'), JSON.stringify({ schemaVersion: 1, factions: [{ id: 'salt-guild', name: 'Salt Guild' }, { id: 'lamp-order', name: 'Lamp Order' }] }));
+  fs.writeFileSync(path.join(own, 'roadmap.json'), JSON.stringify({ nodes: [{ id: 'a', kind: 'event', title: 'The Salt Guild closes the harbour', chapter: `Chapters/${names[0]}`, x: 0, y: 0 },
+    { id: 'b', kind: 'event', title: 'A fire at night', summary: 'The Lamp Order and the Salt Guild blame each other.', chapter: `Chapters/${names[2]}`, x: 600, y: 0 }, { id: 'c', kind: 'event', title: 'Mara leaves', chapter: `Chapters/${names[2]}`, x: 600, y: 200 }], links: [] }));
+  const { app, page } = await launch({ novel: dir, width: 1600, height: 900 });
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Roadmap', exact: true }).click();
+    await page.getByRole('button', { name: 'Timeline', exact: true }).click();
+    await page.getByLabel('One lane per').selectOption('faction');
+    const lane = (/** @type {string} */ name) => page.locator('.lanes tbody tr').filter({ has: page.getByRole('rowheader', { name, exact: true }) });
+    await expect(page.locator('.lanes thead th')).toHaveCount(3);   // the names, and the two chapters with events
+    await expect(lane('Salt Guild').locator('.tl-item')).toHaveCount(2);
+    await expect(lane('Lamp Order').locator('.tl-item b')).toHaveText(['A fire at night']);
+    await expect(lane('Everything else').locator('.tl-item b')).toHaveText(['Mara leaves']);
+    await page.screenshot({ path: 'test-results/time-lanes.png' });
+    await page.evaluate(AXE);
+    const bad = await page.evaluate(() => /** @type {any} */ (window).axe.run('.timeline-page', { runOnly: ['wcag2a', 'wcag2aa'] }).then((/** @type {any} */ r) => r.violations.map((/** @type {any} */ v) => v.id)));
+    expect(bad).toEqual([]);
+    await page.getByRole('button', { name: 'As it happens' }).click();
+    await expect(lane('Lamp Order')).toContainText('chapter 3');
+    await lane('Lamp Order').getByText('A fire at night').click();
+    await expect(page.locator('.inspector').getByLabel('Title')).toHaveValue('A fire at night');
+    await page.getByLabel('One lane per').selectOption('place');
+    await expect(page.locator('.lanes')).toContainText('No event belongs to a region yet.');
+  } finally { await app.close(); }
+});
