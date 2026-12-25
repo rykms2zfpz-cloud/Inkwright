@@ -187,7 +187,7 @@ test('tour chapter "Keep the story straight" runs end to end', async () => {
     await page.keyboard.press('Enter');
     const card = page.locator('.tour-card');
     const total = Number((await page.locator('.tour-count').textContent()).match(/of (\d+)/)[1]);
-    expect(total).toBe(14);   // + flashbacks and side stories (ADR 137), undo (ADR 151)
+    expect(total).toBe(15);   // + flashbacks and side stories (ADR 137), undo (ADR 151)
     for (let i = 1; i <= total; i++) {
       await expect(page.locator('.tour-count')).toContainText(`${i} of ${total}`);
       await expect(card).not.toContainText('not open right now');

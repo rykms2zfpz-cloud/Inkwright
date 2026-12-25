@@ -73,6 +73,7 @@ const STEPS = {
   'roadmap.ignore': { pages: ['roadmap'], files: MAP, about: () => ({ says: 'Put a warning aside.', show: true }) },
   'roadmap.map': { pages: ['roadmap'], files: MAP, about: () => ({ says: 'Mapped chapters with AI.', show: true }) },
   'plotlines.plan': { pages: ['roadmap', 'outline'], files: OUTLINE, about: (_at, [, n, on]) => ({ says: on ? `Planned in chapter ${n}.` : `Taken out of chapter ${n}.` }) },
+  'whereabouts.set': { pages: ['roadmap', 'outline'], files: [own('whereabouts.json'), ...OUTLINE], about: (_at, [, name, on]) => ({ says: on ? `Put ${quoted(name)} into a scene.` : `Took ${quoted(name)} out of a scene.` }) },
   'outline.generate': { pages: ['outline'], files: [...OUTLINE, ...MAP], about: () => ({ says: 'The AI worked on the outline.', show: true }) },
   'outline.edit': { pages: ['outline'], files: OUTLINE, about: (_at, [n]) => ({ says: `Changed the plan of chapter ${n}.` }) },
   'outline.story': { pages: ['outline'], files: OUTLINE, about: () => ({ says: 'Changed the whole story.' }) },
