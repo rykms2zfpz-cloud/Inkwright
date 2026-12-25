@@ -47,7 +47,7 @@ export default function Rehearsal({ ctx, chapters, open, onApplied, onClose }) {
         {people.length < 2 ? <p className="small">This needs at least two characters with a sheet. <button className="link" onClick={() => ctx.setView('cast')}>Open the Cast</button></p> : <>
           <fieldset><legend>Who is there ({form.cast.length} of 4)</legend><div className="cast-chips">{people.map(p => { const on = form.cast.includes(p.id); return <button key={p.id} className={`chip${on ? ' on' : ''}`} aria-pressed={on} disabled={!on && form.cast.length >= 4} onClick={() => pick(p.id)}>{p.name}</button>; })}</div></fieldset>
           <label>Where<input list="rehearsal-places" value={form.place} onChange={e => setForm({ ...form, place: e.target.value })} placeholder="A place of your story, or any other" /></label><datalist id="rehearsal-places">{places.map(p => <option key={p} value={p} />)}</datalist>
-          <label>What it is about<textarea rows={3} value={form.about} onChange={e => setForm({ ...form, about: e.target.value })} placeholder="Mara wants the key. Teo knows it is gone." /></label>
+          <label>What it is about (everyone in the scene knows this)<textarea rows={3} value={form.about} onChange={e => setForm({ ...form, about: e.target.value })} placeholder="The key to the cellar is gone, and the guards come at midnight." /></label>
           <label className="row">As they are at the end of chapter<input type="number" min={0} max={chapters} value={form.chapter} onChange={e => setForm({ ...form, chapter: Math.max(0, Math.min(chapters, Math.round(Number(e.target.value) || 0))) })} style={{ width: 80 }} /></label>
           <button className="primary" disabled={form.cast.length < 2} onClick={begin}>Begin</button></>}
       </div> : <>
@@ -72,7 +72,7 @@ export default function Rehearsal({ ctx, chapters, open, onApplied, onClose }) {
               {r.cast.map((/** @type {any} */ c) => <button key={c.id} className="small" disabled={busy} title={c.id === r.next ? 'Next in turn' : undefined} onClick={() => run({ who: c.id })}>{c.name}</button>)}
               <button className="small" disabled={busy || !r.lines.some((/** @type {any} */ l) => l.who !== 'author')} onClick={() => run({ beats: true })}>Make beats…</button></>}
           </div></div>
-          <div className="outline-chat-input row"><textarea rows={2} className="grow" value={text} onChange={e => setText(e.target.value)} aria-label="Direct the scene" placeholder="Direct the scene: “A bell rings.” “Teo lies.”"
+          <div className="outline-chat-input row"><textarea rows={2} className="grow" value={text} onChange={e => setText(e.target.value)} aria-label="Direct the scene" placeholder="Direct the scene, for everyone to hear: “A bell rings.” “Teo stands up.”"
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); direct(); } }} />
             <button disabled={!text.trim()} onClick={direct}>Direct</button></div></>}
       </>}
