@@ -303,9 +303,16 @@ export default function App() {
   }, [setView, setBeside]);
   // what was changed on one side is read again on the other; anything still being typed there is saved first
   const settle = useCallback((/** @type {string | undefined} */ which) => { if (panes.current.beside) flushAll().then(() => tellUndone(which)); }, []);
-  useEffect(() => on('changed', () => settle(side.current === 'beside' ? 'main' : 'beside')), [settle]);
+  const left = useRef('');   // the side just left, while what was still being typed there is saved: a change that is told now was made on it
+  useEffect(() => on('changed', () => settle((left.current || side.current) === 'beside' ? 'main' : 'beside')), [settle]);
   useJobDone(job, job?.kind || '', () => settle(undefined));
-  const touch = (/** @type {string} */ which) => { if (side.current === which) return; side.current = which; if (panes.current.beside) flushAll(); };
+  const touch = (/** @type {string} */ which) => { if (side.current === which) return;
+    const was = /** @type {'main' | 'beside'} */ (side.current), now = panes.current;
+    side.current = which;
+    if (!now.beside) return;
+    left.current = was;
+    flushAll().then(() => { if (left.current === was) left.current = ''; if (now[was] === 'write' && panes.current[/** @type {'main' | 'beside'} */ (which)] === 'revise') tellUndone(which); });   // a saved chapter is no step, but Revise points at its lines
+  };
   const title = windowTitle(novel);
   useEffect(() => { document.title = title; call('window.title', title).catch(() => {}); }, [title]);
   // Help (HANDOFF 16.3): F1 opens the page of the current view.

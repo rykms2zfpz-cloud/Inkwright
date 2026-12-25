@@ -17,3 +17,5 @@ A 21:9 monitor has room for two pages, but the app showed one. To compare the ou
 ## Consequences
 - The four columns of the Writer's desk need the whole width, so with two pages Write shows its normal three.
 - The halves have equal width. A movable border can come later if it is missed.
+
+**Added 2026-12-25.** While the side just left is still being saved, a change that is told counts as made there, so the other side reads again. The Roadmap and Revise read again when a chapter is renamed, and Revise also after a stay in Write. Keys without Ctrl that listen on the whole window (A, B, T, 1–9, Enter) go through `notMine` in `src/keys.js`: never from a text or the chapter, never from the other side.

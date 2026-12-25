@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import { call } from '../api.js';
+import { notMine } from '../keys.js';
+import { Pane } from '../pane.js';
 import { useJobDone } from '../useJobDone.js';
 
 const WILD = [['grounded', 'Grounded'], ['bold', 'Bold'], ['wild', 'Wild']];
-const typing = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.isContentEditable);
 
 /** What was brainstormed on this topic before: read it and copy ideas; nothing here changes the plan. @param {{ topic: string, notify: any }} props */
 function Earlier({ topic, notify }) {
@@ -31,6 +32,7 @@ function Earlier({ topic, notify }) {
  * @param {{ ctx: any, card: { topic: string, question: string, problem?: string }, onActive: (on: boolean) => void, onApply?: (value: string) => void }} props
  */
 export default function Brainstorm({ ctx, card, onActive, onApply }) {
+  const here = useContext(Pane);
   const { job, notify, settings, saveSettings } = ctx;
   const [d, setD] = useState(null);
   const [wild, setWild] = useState('bold');
@@ -79,7 +81,7 @@ export default function Brainstorm({ ctx, card, onActive, onApply }) {
   useEffect(() => {
     if (!d || d.merged || running) return;
     const onKey = e => {
-      if (typing(e.target) || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (notMine(e, here)) return;
       if (/^[1-9]$/.test(e.key)) { const c = shown[Number(e.key) - 1]; if (c) { e.preventDefault(); toggle(c.id); } }
       else if (e.key === 'Enter' && dRef.current?.picked.length) { e.preventDefault(); merge(); }
     };

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { call } from '../api.js';
 import { onFlush } from '../flush.js';
 import { rows } from '../world.js';
+import { useUndone } from '../undo.js';
 
 const NONE = new Set();
 /** An empty stop that goes on after the last one. @param {any} last */
@@ -24,6 +25,7 @@ export default function StoryPath({ nodes, notify, onOpen }) {
     pending.current = null;
     try { const x = await call('path.save', p); if (!pending.current) setR(x); } catch (e) { pending.current ||= p; notify(/** @type {Error} */ (e).message, 'error'); }
   }, [notify]);
+  useUndone(() => { if (!pending.current) call('path.view').then(x => { if (!pending.current) setR(x); }).catch(e => notify(e.message, 'error')); });
   useEffect(() => { const off = onFlush(flush); return () => { off(); flush(); }; }, [flush]);
   if (!r) return <p className="muted">Working out the way…</p>;
   if (r.problem) return <p className="warn">The path can’t be read and was left alone. Is the file from a newer version of Inkwright?</p>;

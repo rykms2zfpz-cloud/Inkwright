@@ -69,7 +69,8 @@ export default function Roadmap({ ctx }) {
 
   const [gone, setGone] = useState(null);   // what is left over from deleted chapters (ADR 046)
   const load = useCallback(() => { call('roadmap.state').then(s => { setSt(s); mapRef.current = s.map; }).catch(e => notify(e.message, 'error')); call('forget.plan').then(setGone).catch(() => setGone(null)); }, [notify]);
-  useEffect(() => { load(); }, [load, novel.chapters.length]);
+  const paths = novel.chapters.map((/** @type {any} */ c) => c.path).join('\n');   // a renamed chapter too: its cards point to the new name now
+  useEffect(() => { load(); }, [load, paths]);
   useJobDone(job, 'map', load, { where: novel.root });
   useUndone(load);
   useAsked('roadmap', !!st, a => { setView('graph'); if (a.node) setSel({ type: 'node', id: a.node }); });

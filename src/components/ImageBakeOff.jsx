@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { call } from '../api.js';
+import { notMine } from '../keys.js';
+import { Pane } from '../pane.js';
 import { useJobDone } from '../useJobDone.js';
 
 /**
@@ -8,6 +10,7 @@ import { useJobDone } from '../useJobDone.js';
  * The winner can go first for its style.
  */
 export default function ImageBakeOff({ ctx, style, styleName, canStart, onPick }) {
+  const here = useContext(Pane);
   const { job, notify, settings, saveSettings } = ctx;
   const [r, setR] = useState(undefined);
   const [subjects, setSubjects] = useState([]);
@@ -40,7 +43,7 @@ export default function ImageBakeOff({ ctx, style, styleName, canStart, onPick }
   useEffect(() => {
     if (!pair) return;
     const onKey = e => {
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (notMine(e, here) || e.repeat) return;
       const k = e.key.toLowerCase();
       if (k === 'a' || k === 'b' || k === 't') { e.preventDefault(); vote(k === 't' ? 'tie' : k); }
     };

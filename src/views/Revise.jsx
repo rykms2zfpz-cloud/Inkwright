@@ -29,9 +29,11 @@ export default function Revise({ ctx }) {
   const [rel, setRel] = useState(/** @type {string} */ (last[novel.root] || ''));
   const [look, setLook] = useState(/** @type {{ at: string, r: any } | null} */ (null));   // what was found, and in which chapter for which question
   const [mine, setMine] = useState('');
+  const [again, setAgain] = useState(0);   // what was found is looked for again: something changed on the other page, or was undone
+  const paths = novel.chapters.map((/** @type {any} */ c) => c.path).join('\n');
   const bad = (/** @type {any} */ e) => notify(e.message, 'error');
-  useEffect(() => { let on = true; call('revision.state').then(r => { if (on) setS(r); }).catch(bad); return () => { on = false; }; }, [novel.chapters.length]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useUndone(() => call('revision.state').then(r => setS(r)).catch(bad));
+  useEffect(() => { let on = true; call('revision.state').then(r => { if (on) setS(r); }).catch(bad); return () => { on = false; }; }, [paths]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useUndone(() => call('revision.state').then(r => { setS(r); setAgain(n => n + 1); }).catch(bad));
   const chapters = s?.chapters || [], at = chapters.find((/** @type {any} */ c) => c.path === rel) || chapters.find((/** @type {any} */ c) => c.state !== 'done') || chapters[0], path = at?.path || '';
   const here = `${s?.pass} ${path}`, seen = look?.at === here ? look.r : null;
   useEffect(() => {
@@ -40,7 +42,7 @@ export default function Revise({ ctx }) {
     last[novel.root] = path;
     call('revision.look', s.pass, path).then(r => { if (on) setLook({ at: here, r }); }).catch(bad);
     return () => { on = false; };
-  }, [path, s?.pass]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [path, s?.pass, again]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return <div className="page">Loading…</div>;
 
   const pass = s.passes.find((/** @type {any} */ p) => p.id === s.pass);

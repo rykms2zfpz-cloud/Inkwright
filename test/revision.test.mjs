@@ -132,3 +132,12 @@ test('lines between two scene breaks written as --- are story, only a block at t
   }
   assert.deepEqual(R.paragraphs('---\n\nThe first scene.\n\n---\n\nThe second.\n').map(p => p.text), ['The first scene.', 'The second.'], 'a chapter may begin with a scene break');
 });
+
+test('looking at another question changes no file, so a tick or a removed question can still be undone', () => {
+  const { Undo } = require('../electron/core/undo.cjs'), u = new Undo(); put(1, 'Text.'); const one = rel(1);
+  const step = (name, args, make) => { const kept = u.start(n, name, args); make(); return kept(); };
+  step('revision.tick', ['threads', one, true], () => R.tick(n, 'threads', one, true));
+  assert.equal(R.state(n, 'pace').pass, 'pace'); assert.equal(R.state(n).pass, 'pace', 'the page comes back to it');
+  u.go(n, { page: 'revise' });
+  assert.equal(R.state(n, 'threads').chapters[0].state, 'open');
+});

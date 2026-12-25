@@ -140,3 +140,33 @@ test('only the newest change is offered in a message, with a button', () => {
   assert.deepEqual(l.map(t => [t.msg, t.count]), [['Saved', 1], ['Deleted “A”.', 1]]);
   assert.match(renderToStaticMarkup(createElement(Toasts, { list: l, onClose() {} })), /Deleted “A”\.<\/span><button type="button" class="act">Undo<\/button>/);
 });
+
+test('a task and a change by hand meanwhile: Undo takes back the task only, then the change', () => {
+  const n = novel(), u = new Undo(), save = (a, b) => n.store('inkwright/outline.json', { version: 2, arcs: [], chapters: [{ number: 1, summary: a }, { number: 2, summary: b }] }), now = () => n.load('inkwright/outline.json').chapters.map(c => c.summary);
+  save('one', 'two');
+  const task = u.start(n, 'outline.generate', []);
+  change(u, n, 'outline.edit', [2], () => save('one', 'MINE'));
+  save('ai', 'MINE');
+  assert.match(task().says, /The AI worked on the outline\. What you changed meanwhile stays/);
+  u.go(n, { page: 'outline' }); assert.deepEqual(now(), ['one', 'MINE']);
+  u.go(n, { page: 'outline' }); assert.deepEqual(now(), ['one', 'two']);
+});
+
+test('one step is one field: another field of the same card is a step of its own', () => {
+  let t = 0; const n = novel(), u = new Undo({ now: () => (t += 1000) });
+  saveMap(u, n, [card('a')]);
+  for (const summary of ['T', 'Th', 'The']) saveMap(u, n, [card('a', { summary })]);
+  saveMap(u, n, [card('a', { summary: 'The', status: 'done' })]);
+  assert.equal(u.done.length, 3);
+  u.go(n, { page: 'roadmap' }); assert.equal(n.load('roadmap.json').nodes[0].summary, 'The');
+  u.go(n, { page: 'roadmap' }); assert.equal(n.load('roadmap.json').nodes[0].summary, undefined);
+});
+
+test('the path of the main character, "Writers follow this outline" and an idea on the roadmap can be undone', () => {
+  const n = novel(), u = new Undo(), stops = l => change(u, n, 'path.save', [{ stops: l }], () => n.store('inkwright/path.json', { stops: l }));
+  stops([{ id: 'a' }, { id: 'b' }]);
+  const step = stops([{ id: 'b' }]);
+  assert.deepEqual([step.says, step.show], ['Removed a stop from the path.', true]);
+  u.go(n, { page: 'world' }); assert.equal(n.load('inkwright/path.json').stops.length, 2);
+  assert.ok(STEPS['outline.follow'].pages.includes('outline')); assert.ok(STEPS['world.ideaToRoadmap'].pages.includes('roadmap'));
+});

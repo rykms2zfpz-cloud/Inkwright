@@ -1,12 +1,10 @@
 // Undo on the pages outside the editor (ADR 151). The main process keeps the steps; here are the keys and the signal to read again.
 import { useContext, useEffect, useEffectEvent } from 'react';
+import { typing } from './keys.js';
 import { Pane } from './pane.js';
 
 /** The pages where Ctrl+Z takes back the last change. The editor and the story cards have an undo of their own. */
 export const UNDO_PAGES = new Set(['roadmap', 'outline', 'cast', 'powers', 'world', 'graph', 'revise', 'notes']);
-
-/** Does a key belong to the text being typed? @param {any} el */
-const typing = el => !!el && (/^(TEXTAREA|SELECT)$/.test(el.tagName) || (el.tagName === 'INPUT' && !/^(checkbox|radio|button|range|color)$/.test(el.type)) || !!el.isContentEditable);
 
 /**
  * What a key press asks for. @param {{ key: string, ctrlKey: boolean, shiftKey: boolean, altKey: boolean, metaKey: boolean, target?: any }} e
