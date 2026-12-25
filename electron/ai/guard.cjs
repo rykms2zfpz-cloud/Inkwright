@@ -12,6 +12,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { appError } = require('../storage/atomic.cjs');
+const { follow } = require('./markFollows.cjs');
 
 const N = 8;
 /** The purpose of every call that carries imported book text (Voice Lab): never allowed to reach Claude. */
@@ -35,8 +36,8 @@ function fingerprints(text) {
   return out;
 }
 
-/** @param {any} novel @returns {MatureFile} */
-function load(novel) {
+/** The marks as they are written down. @param {any} novel @returns {MatureFile} */
+function stored(novel) {
   const damaged = () => appError('CLAUDE_BLOCKED', 'The list of explicit chapters (.margin/inkwright/mature.json) is damaged and has no backup, so nothing is sent to Claude and explicit chapters are not exported. A copy was kept next to it as mature.json.corrupt-…: restore it, or delete that copy and mark your explicit chapters again.');
   const m = novel.load(STORE, null, () => { throw damaged(); });
   if (m == null) {
@@ -53,13 +54,29 @@ function load(novel) {
   return { version: 1, files: { ...m.files }, explicit: [...(m.explicit || [])] };
 }
 
+/** The marks, with those of chapters that came back from "Deleted" or were renamed outside: these are written down when they are found (ADR 167). @param {any} novel @returns {MatureFile} */
+function load(novel) {
+  const m = stored(novel), found = /** @type {MatureFile['files']} */ (follow(novel, m.files, words));
+  if (!Object.keys(found).length) return m;
+  Object.assign(m.files, found);
+  try { novel.store(STORE, m); } catch (e) { console.warn('[inkwright] the explicit marks were not saved:', e instanceof Error ? e.message : e); }   // they still count, and are found again next time
+  return m;
+}
+
 /** @param {any} novel @param {string} rel @param {'none' | 'violence' | 'sexual'} level */
 function setLevel(novel, rel, level) {
   if (!LEVELS.includes(level)) throw new Error(`Unknown content level: ${level}`);
   const m = load(novel);
-  if (level === 'none') delete m.files[rel]; else m.files[rel] = level;
+  if (level === 'none') {
+    delete m.files[rel];
+    if (follow(novel, m.files, words)[rel]) m.files[rel] = 'none';   // the author's word: its marked twin must not bring the mark back
+  } else {
+    // One click marks one chapter: those that are already here without a mark stay as the author left them.
+    m.files[rel] = level;
+    for (const twin of Object.keys(follow(novel, m.files, words))) m.files[twin] = 'none';
+  }
   novel.store(STORE, m);
-  return m.files;
+  return load(novel).files;   // also makes sure that History has the text a mark belongs to
 }
 
 /** The files marked explicit, for prompts made of notes about chapters. A damaged list stops the call, as everywhere. @param {any} novel @returns {Set<string>} */

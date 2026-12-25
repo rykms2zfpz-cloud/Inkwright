@@ -16,7 +16,7 @@ declare `guard: { purpose, sceneIds? }`. A call without a purpose is refused (a 
 
 - **Marks.** The author marks a chapter as explicit (the lock button in the chapter list). Marks are stored in
   `.margin/inkwright/mature.json` as `{ version: 1, files: { path: 'sexual' | 'violence' }, explicit: [fingerprints] }`.
-  They follow renames (`Novel.movePathEverywhere`).
+  They follow renames (`Novel.movePathEverywhere`), and the text when a file moved outside Inkwright (ADR 167).
 - **Fingerprints.** The current text of every marked file, every History version of it, and every text that autosave
   coalescing replaced are cut into overlapping 8-word fingerprints (normalised words, sha256, first 20 hex
   characters). Explicit output of the local writer can be registered the same way. Only hashes are stored.
