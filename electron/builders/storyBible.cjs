@@ -66,14 +66,15 @@ const during = (/** @type {any} */ k) => (k.fromChapter && k.untilChapter ? `cha
 function characterLines(s, lib, known, names) {
   const trait = (/** @type {string} */ id) => lib.traits.get(id)?.name || id;
   const skill = (/** @type {any} */ k) => { const extra = list([k.status !== 'known' && k.status, during(k)]); return `${known.skills.find((/** @type {any} */ x) => x.id === k.skill)?.name || k.skill}${extra ? ` (${extra})` : ''}`; };
-  const rank = s.rank && (known.ranks.find((/** @type {any} */ r) => r.id === s.rank)?.name || s.rank);
+  const rank = s.rank && (known.ranks.find((/** @type {any} */ r) => r.id === s.rank)?.name || (known.ranks.length ? '' : s.rank));
+  const affinities = list(s.affinities.map((/** @type {string} */ id) => known.affinities.find((/** @type {any} */ a) => a.id === id)?.name || (known.affinities.length ? '' : id)));   // one the author removed is left out
   const race = list(s.ancestry.map((/** @type {any} */ a) => `${lib.races.get(a.race)?.name || a.race}${s.ancestry.length > 1 ? ` ${Math.round(a.share * 100)}%` : ''}`));
   return [
     ...item('Role in story', one(s.role)), ...item('Age / birthday', s.age != null ? String(s.age) : ''),
     ...item('Race', list([race, ...s.overlays.map((/** @type {string} */ o) => lib.overlays.get(o)?.name || o)])),
     ...item('Appearance', one(sheets.appearance(s, lib))),
     ...item('Traits', list(s.traits.map(trait))), ...item('Handicaps', list(s.handicaps.map(trait))),
-    ...item('Skills / power level', say(rank && `Rank: ${rank}`, s.affinities.length && `Affinities: ${list(s.affinities.map((/** @type {string} */ id) => known.affinities.find((/** @type {any} */ a) => a.id === id)?.name || id))}`,
+    ...item('Skills / power level', say(rank && `Rank: ${rank}`, affinities && `Affinities: ${affinities}`,
       s.skills.length && `Skills: ${list(s.skills.map(skill))}`)),
     ...item('Relationships', list(s.relations.filter((/** @type {any} */ r) => names.has(r.to)).map((/** @type {any} */ r) => `${names.get(r.to)} (${list([lib.relations.get(r.type)?.name || r.type, r.fromChapter && `from chapter ${r.fromChapter}`])})`))),
     ...['want', 'need', 'wound'].filter(k => !(/** @type {Record<string, string>} */ (bibleSeeds(s, lib))[k])).map(gapLine),   // not what the Psychology tab already says

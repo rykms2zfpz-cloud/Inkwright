@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import EmptyPage from '../components/EmptyPage.jsx';
+import { CommaField } from '../components/CommaField.jsx';
 import { asButton } from '../keyboard.js';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { ReactFlow, Background, Controls, MiniMap, Handle, Panel, Position, useNodesState } from '@xyflow/react';
@@ -140,7 +141,11 @@ export default function Roadmap({ ctx }) {
     save({ ...map, nodes: [...map.nodes, n] }, 0);
     setSel({ type: 'node', id: n.id });
   };
-  const settle = (accept, reject) => call('roadmap.settle', accept, reject).then(s => { setSt(s); mapRef.current = s.map; });
+  // what was just typed or dragged is stored first, or the answer would bring the map from before it back
+  const ask = async (name, ...args) => {
+    try { if (saveTimer.current) await store(); const s = await call(name, ...args); mapRef.current = s.map; setSt(s); } catch (e) { notify(e.message, 'error'); }
+  };
+  const settle = (accept, reject) => ask('roadmap.settle', accept, reject);
   const running = job?.status === 'running';
 
   return (
@@ -206,7 +211,7 @@ export default function Roadmap({ ctx }) {
               <label>Chapter<select value={node.chapter || ''} onChange={e => updateNode({ chapter: e.target.value || null })}><option value="">None (shelf)</option>{st.chapters.map((c, i) => <option key={c} value={c}>{i + 1}. {chName(c)}</option>)}</select></label>
               {node.kind === 'event' && <HappensField node={node} st={st} notify={notify} onSaved={s => setSt(x => ({ ...x, happens: s.happens, order: s.order, issues: s.issues }))} />}
               {node.kind !== 'event' && <label>Status<input value={node.status || ''} onChange={e => updateNode({ status: e.target.value })} placeholder={node.kind === 'thread' ? 'open / paid / dropped' : 'alive / dead / missing…'} /></label>}
-              <label>Also called (comma separated)<input value={(node.aliases || []).join(', ')} onChange={e => updateNode({ aliases: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} /></label>
+              <label>Also called (comma separated)<CommaField key={node.id} value={node.aliases || []} onChange={aliases => updateNode({ aliases })} /></label>
               {node.anchor?.quote && <blockquote className="small">{node.anchor.quote}</blockquote>}
               {node.comment && <p className="small muted">{node.comment}</p>}
               <h4>Wires</h4>
@@ -239,7 +244,7 @@ export default function Roadmap({ ctx }) {
               <LongList items={st.issues} first={30}>{i => (
                 <div key={i.id} className={`issue sev${i.severity}`}>
                   <Named>{i.text}</Named>
-                  <div className="row small">{i.nodes?.[0] && <button className="link" onClick={() => setSel({ type: 'node', id: i.nodes[0] })}>Show</button>}<button className="link" onClick={e => { e.stopPropagation(); call('roadmap.ignore', i.id).then(setSt); }}>Ignore</button><button className="link" onClick={e => { e.stopPropagation(); call('roadmap.ignore', i.id, st.chapters.length + 5).then(setSt); }}>Snooze 5 chapters</button></div>
+                  <div className="row small">{i.nodes?.[0] && <button className="link" onClick={() => setSel({ type: 'node', id: i.nodes[0] })}>Show</button>}<button className="link" onClick={e => { e.stopPropagation(); ask('roadmap.ignore', i.id); }}>Ignore</button><button className="link" onClick={e => { e.stopPropagation(); ask('roadmap.ignore', i.id, st.chapters.length + 5); }}>Snooze 5 chapters</button></div>
                 </div>
               )}</LongList>
               <h3>Chapter plan</h3>

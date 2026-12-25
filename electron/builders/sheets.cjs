@@ -76,8 +76,15 @@ function appearance(sheet, lib) {
  */
 function syncCodex(novel, sheet, lib) {
   const entries = /** @type {any[]} */ (novel.load(CODEX, []) || []);
-  const lower = String(sheet.name).toLowerCase();
-  let e = entries.find(x => sheet.codexId && x.id === sheet.codexId) || entries.find(x => x.sheetId === sheet.id) || entries.find(x => String(x.name).toLowerCase() === lower);
+  const lower = String(sheet.name).toLowerCase(), was = get(novel, sheet.id)?.name;
+  // two people may share a name, and a valley may have the name of a man: an entry that belongs to another stays theirs
+  const free = (/** @type {any} */ x) => !x.sheetId || x.sheetId === sheet.id || !get(novel, x.sheetId);
+  let e = entries.find(x => sheet.codexId && x.id === sheet.codexId && free(x)) || entries.find(x => x.sheetId === sheet.id)
+    || entries.find(x => String(x.name).toLowerCase() === lower && (x.kind || 'character') === 'character' && !x.worldId && free(x));
+  if (was && was !== sheet.name) {   // a new name: the entry follows, and the old name still finds the person in the chapters and the ledger
+    if (e && e.name === was) e.name = sheet.name;
+    if (!(sheet.aliases || []).some((/** @type {string} */ a) => a.toLowerCase() === was.toLowerCase()) && was.toLowerCase() !== lower) sheet.aliases = [...(sheet.aliases || []), was];
+  }
   const mine = { age: sheet.age, appearance: appearance(sheet, lib) };
   if (!e) {
     // the same shape and id rule as codex.seed: a new entry the author can edit in the codex like any other
@@ -236,12 +243,16 @@ function ledgerAt(novel, sheet, chapter) {
   return { ledger: out, ...(integration !== undefined ? { integration } : {}) };
 }
 
-/** The rank's name in the novel's power system (the sheet keeps its id). @param {any} novel @param {any} sheet */
-const rankName = (novel, sheet) => (sheet.rank ? require('./powers.cjs').get(novel).system?.ranks.find((/** @type {any} */ r) => r.id === sheet.rank)?.name || sheet.rank : undefined);
+/** The rank's name in the novel's power system (the sheet keeps its id); null when the system has no such rank any more. @param {any} novel @param {any} sheet */
+const rankName = (novel, sheet) => {
+  if (!sheet.rank) return null;
+  const system = require('./powers.cjs').get(novel).system;
+  return system ? system.ranks.find((/** @type {any} */ r) => r.id === sheet.rank)?.name || null : sheet.rank;
+};
 
 /** The resolved stats as a stat-status block (ADR 042), fenced. @param {any} sheet @param {Record<string, number>} values @param {any} lib */
 function statusBlock(sheet, values, lib, rank = sheet.rank) {
-  const extra = [`Race: ${raceLabel(sheet, lib)}`, ...(sheet.rank ? [`Rank: ${rank}`] : [])];
+  const extra = [`Race: ${raceLabel(sheet, lib)}`, ...(rank ? [`Rank: ${rank}`] : [])];
   return `\`\`\`stat-status\n${stats.statBlock(sheet.name, values, extra)}\n\`\`\``;
 }
 
@@ -269,11 +280,13 @@ function preview(novel, input, chapter, lib) {
   return { ...out, chapter, block: statusBlock(sheet, out.stats, lib, rankName(novel, sheet)) };
 }
 
-/** An id for a new character, from its name, that no other sheet has. @param {any} novel @param {string} name */
+/** An id for a new character, from its name, that no other sheet has, nor a deleted one that somebody is still tied to. @param {any} novel @param {string} name */
 function newId(novel, name) {
   const base = String(name || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/æ/gi, 'ae').replace(/ø/gi, 'o').replace(/ß/g, 'ss')
     .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'character';
-  const taken = new Set(list(novel).map(x => x.id));
+  const all = list(novel), gone = fs.existsSync(novel.backupDir) ? fs.readdirSync(novel.backupDir).map(f => f.match(/^cast-(.+)-deleted-/)?.[1]) : [];
+  const members = (novel.load('inkwright/factions.json', null)?.factions || []).flatMap((/** @type {any} */ f) => (f.members || []).map((/** @type {any} */ m) => m.who));
+  const taken = new Set([...all.map(x => x.id), ...all.flatMap(x => (x.relations || []).map((/** @type {any} */ r) => r.to)), ...members, ...gone]);
   let id = base;
   for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
   return id;
