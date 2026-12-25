@@ -13,6 +13,12 @@ Maps from the Universe page stand in front of the first chapter; see [Universe](
 
 **Pictures in the chapters** puts portraits and story moments from the Images page under a chapter title, in the EPUB and the PDF. Only pictures from models that allow selling can go in.
 
+**How it looks** (under Layout). The same choices hold for the preview, the e-book and the PDF:
+
+- **Scene break:** the sign between two scenes. The signs in the list are in every font you can pick here, and most e-readers have them. With **Your own…** you type any sign or word. Look at it in the preview, and on an e-reader if you can: a rare sign may be missing in its font.
+- **Large first letter in each chapter** (a drop cap): the first letter is three lines high. An opening quotation mark stays in front of it, a little smaller. A chapter that begins with a box, a number or a scene break stays as it is. This is off at first.
+- **Page ends** (only for the PDF): **Fewer lonely lines** never leaves a single line of a paragraph at the bottom or the top of a page, so some pages end a line early. **Even page ends** fills every page, and single lines may stand alone. Boxes, tables and pictures stay in one piece either way. To see the pages, show the chapter in Write as a printed page.
+
 **Cover image…** takes any picture as the e-book's cover. **Use the Cover studio** takes the cover you made below, as it is on the day you export.
 
 **Check of the e-book.** After every EPUB export, Inkwright opens the saved file and looks for mistakes: missing pictures, links that lead nowhere, chapters without text, damaged pages, and a missing title or language. The result stands under the export buttons: *No mistakes found*, or a list. Click a chapter's name in the list to open it in Write; Alt+← brings you back to the list. The check only reports. It never stops the export and never changes the file.

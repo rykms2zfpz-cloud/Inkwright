@@ -3,6 +3,7 @@ import { call, fmt } from '../api.js';
 import CoverStudio from './CoverStudio.jsx';
 import BookPictures from '../components/BookPictures.jsx';
 import AplusContent from './AplusContent.jsx';
+import BookLooks from '../components/BookLooks.jsx';
 import EpubCheck from '../components/EpubCheck.jsx';
 import { useSpot } from '../visits.js';
 
@@ -41,11 +42,11 @@ export default function Book({ ctx }) {
           <div><b className="small">Maps</b>{b.maps.length ? <ul className="plain">{b.maps.map(m => <li key={m.file} className="row"><span className="grow">{m.title}</span><button className="link" aria-label={`Take ${m.title} out of the book`} onClick={() => set({ maps: b.maps.filter(x => x.file !== m.file) })}>remove</button></li>)}</ul> : <p className="small muted">None. Make one on a map of the Universe page, under “Map for the book”.</p>}</div>
         </section>
         <section className="card">
-          <h2>Print layout</h2>
+          <h2>Layout</h2>
           <label>Trim size<select value={b.trim} onChange={e => set({ trim: e.target.value })}>{Object.entries(trims).map(([k, [w, h]]) => <option key={k} value={k}>{k === 'a5' ? 'A5' : `${w}″ × ${h}″`}</option>)}</select></label>
           <div className="grid2"><label>Font<select value={b.font} onChange={e => set({ font: e.target.value })}>{['Georgia', 'Garamond', 'Palatino Linotype', 'Book Antiqua', 'Cambria', 'Times New Roman', 'Constantia'].map(f => <option key={f}>{f}</option>)}</select></label>
             <label>Size (pt)<input type="number" min={8} max={14} step={0.5} value={b.fontSize} onChange={e => set({ fontSize: Number(e.target.value) })} /></label></div>
-          <label>Scene break<input value={b.sceneBreak} onChange={e => set({ sceneBreak: e.target.value })} /></label>
+          <BookLooks b={b} set={set} />
           <label className="check"><input type="checkbox" checked={b.toc} onChange={e => set({ toc: e.target.checked })} /> Table of contents</label>
           <h2>Export</h2>
           <div className="row wrap">
