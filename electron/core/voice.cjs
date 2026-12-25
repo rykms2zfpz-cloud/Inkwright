@@ -49,7 +49,7 @@ async function readSample(file) {
 
 /** Measurable fingerprint of a text. @param {unknown} text */
 function features(text) {
-  const t = String(text).replace(/^\s*[┌│└├>].*$/gm, '');
+  const t = require('./md.cjs').unboxed(String(text));
   const words = t.match(/\p{L}[\p{L}'’-]*/gu) || [];
   const n = Math.max(1, words.length);
   const sents = t.split(/(?<=[.!?…])["”’)]*\s+/).map(s => (s.match(/\S+/g) || []).length).filter(x => x > 0);

@@ -41,7 +41,7 @@ function paragraphs(text) {
   const out = [], hidden = [...text.matchAll(/(?<![\s\S])---\r?\n(?![ \t]*\r?\n)[\s\S]*?\n---(?:\r?\n|$)|^```[\s\S]*?^```/gm)].map(m => [m.index, m.index + m[0].length]);
   for (const m of text.matchAll(/^.+$/gm)) {
     const t = m[0].trim();
-    if (!t || /^(#|>|[┌│└├|])/.test(t) || /^([*\-_⁂]\s*){1,5}$/.test(t) || hidden.some(([a = 0, b = 0]) => m.index >= a && m.index < b)) continue;
+    if (!t || /^(#|>|[┌│└├╔║╚╠╭╰┃┏┗┣|])/.test(t) || /^([*\-_⁂]\s*){1,5}$/.test(t) || hidden.some(([a = 0, b = 0]) => m.index >= a && m.index < b)) continue;
     out.push({ text: t, at: m.index });
   }
   return out;
