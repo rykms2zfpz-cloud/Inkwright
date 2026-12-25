@@ -13,6 +13,8 @@ import { ChapterDoor, Door } from './Door.jsx';
 import { useAsked } from '../askPage.js';
 import { styleGroups } from '../styleOrder.js';
 
+let shownDraft = '';   // the draft job whose review was opened: the panel is built anew at every visit and would open it again
+
 // ---------- Write next chapter (pipeline) ----------
 /**
  * Who writes and who plans the scenes (author's list 2026-12-14, ADR 037): picked once here, used by "Write chapter",
@@ -76,10 +78,11 @@ export function WriteNextPanel({ ctx, rel }) {
   const loadDrafts = () => call('draft.list').then(setDrafts).catch(() => setDrafts([]));
   useEffect(() => { if (!running) loadDrafts(); }, [running, novel.chapters.length]);
   const draft = () => call('draft.start', { note: extra }).then(() => setExtra('')).catch(e => notify(e.message, 'error'));
-  // a finished local draft opens its review right away
-  const lastDraftJob = useRef(null);
+  // a finished local draft opens its review right away, or when the author comes back to it; once, and only while it is there
   useEffect(() => {
-    if (job?.kind === 'draft' && job.status === 'done' && job.result?.draft && lastDraftJob.current !== job.id) { lastDraftJob.current = job.id; setReview(job.result.draft); }
+    if (job?.kind !== 'draft' || job.status !== 'done' || !job.result?.draft || shownDraft === job.id) return;
+    shownDraft = job.id;
+    call('draft.list').then(l => { if (l.some(d => d.id === job.result.draft)) setReview(job.result.draft); }).catch(() => {});
   }, [job?.status, job?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   // brainstorm entries not yet checked against the rules (HANDOFF 2.2c: before "Write next chapter" uses them)
   const [unchecked, setUnchecked] = useState(0);

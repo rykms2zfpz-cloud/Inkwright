@@ -23,6 +23,7 @@
 - **Fixed:** two pages side by side: keys typed in the chapter no longer vote in a comparison on the other page, and the Roadmap and Revise follow what changes beside them.
 - **Fixed:** with the keyboard alone, tick boxes and sliders did not show that they were chosen.
 - **Fixed:** “Colour by use” now finds skills of two words or more in small letters too, and release times no longer go past midnight.
+- **Fixed:** the review of a finished draft opened again each time you came back to Write.
 - **Fixed:** renaming a chapter from “Wait” to “Wait.” left the old heading, and in a chapter with Obsidian properties the new heading came before them.
 - **Fixed:** style checks and numbers took the text in system windows and stat blocks for prose, also for repeated words, dashes and class names.
 - **Two pages side by side** on a wide 21:9 monitor (status bar › Two pages): the outline beside the text, the roadmap beside the map, a character beside a chapter. What you choose on one side opens on the other.
