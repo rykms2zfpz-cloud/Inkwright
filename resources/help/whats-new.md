@@ -9,6 +9,7 @@
 - **Empty pages help you start:** they say what the page is for, with one button to begin and an example.
 - **The Roadmap opens where you are writing:** at the newest chapters, large enough to read. The fit button still shows the whole map.
 - **Images** says once why people can't have a portrait yet, instead of the same sentence for everybody.
+- **Fixed:** on a few planets the capital was missing from the map of its own region.
 - **Fixed:** in Ctrl+K, a mouse that only lay there could pick another line just before you pressed Enter.
 - **Fixed:** the small model for the search by meaning was offered as a writer, for example in Story outline. It can't write, so it is no longer in those lists.
 - **Names sound right** (the speaker above the page › Say names right…): write an invented name the way it should sound, listen to it, and keep it. The voice then says it that way every time, in this novel. Your text stays as it is.
