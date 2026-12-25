@@ -16,8 +16,8 @@ const THERAPY = ['trauma', 'boundaries', 'validate', 'validated'];
 
 /** @param {string} s */
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** @param {unknown} t */
 const { unboxed } = require('./md.cjs');
+/** @param {unknown} t */
 const countWords = t => (String(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
 
 /** @param {string} text @param {number} i @param {number} [w] */
