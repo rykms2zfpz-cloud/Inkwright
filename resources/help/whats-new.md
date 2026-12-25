@@ -28,6 +28,8 @@
 - **Fixed:** the check for dead characters who act finds names such as Élodie or Zoë, and Plot lines no longer counts “Ash” inside “washed”.
 - **Fixed: people and places of one name.** Two characters called John, or a valley and a man called Vale, no longer share one codex entry. A renamed character keeps the old name as an alias, and the codex entry follows.
 - **Fixed:** aliases can be typed with spaces and commas. On the Roadmap, Accept, Ignore and Snooze no longer lose what was typed or dragged just before. Ties to a deleted character no longer show another person.
+- **Fixed: map for readers.** A place that stands only in a hidden comment typed into the editor no longer shows on the map for readers.
+- **Fixed: covers.** Long titles stay on the spine and no word is cut in two. The back cover text gets smaller before it reaches the white box for the barcode, and a warning says when it is still too long. Letters typed quickly in a long novel are no longer lost, and the e-book no longer gets a flat title when the 3D one is not made yet.
 - **Fixed:** renaming a chapter from “Wait” to “Wait.” left the old heading, and in a chapter with Obsidian properties the new heading came before them.
 - **Fixed:** style checks and numbers took the text in system windows and stat blocks for prose, also for repeated words, dashes and class names.
 - **Two pages side by side** on a wide 21:9 monitor (status bar › Two pages): the outline beside the text, the roadmap beside the map, a character beside a chapter. What you choose on one side opens on the other.

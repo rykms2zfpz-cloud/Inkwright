@@ -40,7 +40,8 @@ const SOLID_MAX = 1420;   // of 1600: on paper this leaves 0.2 in to the cut edg
 function frontParts(s, u) {
   const accent = color(s.accent, '#c8692a'), ink = color(s.titleColor, '#f6efe4');
   const top = (s.titlePosition || 'top') === 'top';
-  const titlePx = Math.max(60, Math.min(320, Number(s.titlePx) || 200));
+  const longest = Math.max(1, ...String(s.title || '').split(/[\s-]+/).map(w => [...w].length));
+  const titlePx = Math.max(60, Math.min(320, Number(s.titlePx) || 200, s.title3dUrl ? 320 : 1380 / (longest * 0.76)));   // the longest word stays in one piece
   // a 3D title is nearly as wide as the cover from the middle of the size slider on; its letters are about 0.7 of a line high
   const solid = s.title3dUrl ? artUrl(s.title3dUrl) : '', solidPx = SOLID_MAX * Math.min(1, titlePx / 200);
   const css = `
@@ -72,6 +73,25 @@ ${p.css}
 </style></head><body><div class="cover">${p.html}</div></body></html>`;
 }
 
+const SPINE_LEAST = 0.097;   // 7 pt, the smallest type KDP prints on a spine
+/**
+ * How big the spine's words and the back cover text can be, so that the words stay on the spine and the text above the
+ * white box for the barcode. Widths are counted from the letters (a little too wide, never too narrow). @param {CoverSpec} s
+ * @param {ReturnType<typeof import('./cover.cjs').paperback>} d @returns {{ spine: number, blurb: number, warnings: string[] }}
+ */
+function fitWrap(s, d) {
+  const letters = [s.title, s.author].map(x => [...String(x || '')].length).reduce((a, b) => a + b, 0), room = d.trim.height + 2 * d.bleed - 0.6 - 0.25;
+  const spine = Math.min(0.32, Math.max(0.08, d.spineTextWidth * 0.62), room / (Math.max(1, letters) * 0.86));
+  const wide = d.layout.spineX - d.bleed - 1.2, high = d.height - 2 * d.bleed - 0.8 - 1.45 - 0.1;
+  const parts = String(s.blurb || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+  const tall = (/** @type {number} */ px) => parts.reduce((sum, p) => sum + Math.max(1, Math.ceil(p.length * px * 0.44 / wide)) * px * 1.45 + 0.12, 0);
+  let blurb = 0.17;
+  while (blurb > 0.131 && tall(blurb) > high) blurb = Math.round((blurb - 0.005) * 1000) / 1000;
+  return { spine, blurb, warnings: [
+    ...(d.spineText && spine < SPINE_LEAST ? ['The title and the author are too long for the spine: the letters get smaller than KDP prints (7 pt). A shorter title helps.'] : []),
+    ...(tall(blurb) > high ? ['The back cover text is too long: it runs behind the white box where KDP prints the barcode. Make it shorter.'] : [])] };
+}
+
 /**
  * The paperback full wrap (back, spine, front with bleed) in inches, from `cover.paperback`.
  * @param {CoverSpec} s @param {ReturnType<typeof import('./cover.cjs').paperback>} d @param {{ fontDir: string }} o
@@ -82,7 +102,7 @@ function wrap(s, d, o) {
   const p = frontParts(s, px => inch(px / 1600 * frontW));
   const accent = color(s.accent, '#c8692a');
   const blurb = String(s.blurb || '').split(/\n\s*\n/).filter(Boolean).map(x => `<p>${esc(x.trim())}</p>`).join('');
-  const spineFont = Math.min(0.32, Math.max(0.08, d.spineTextWidth * 0.62));
+  const fit = fitWrap(s, d);
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 ${fontFaces(o)}
 @page { size: ${inch(d.width)} ${inch(d.height)}; margin: 0; }
@@ -90,11 +110,11 @@ html, body { margin: 0; width: ${inch(d.width)}; height: ${inch(d.height)}; over
 .panel { position: absolute; top: 0; height: ${inch(d.height)}; overflow: hidden; }
 .back { left: 0; width: ${inch(d.layout.spineX)}; background: #15110e; color: #efe6d8; }
 .back .bg { position: absolute; inset: -0.4in; background: ${s.artUrl ? `url('${artUrl(s.artUrl)}') center / cover` : accent}; filter: blur(0.25in) brightness(.35); }
-.back .text { position: absolute; left: ${inch(d.bleed + 0.6)}; right: 0.6in; top: ${inch(d.bleed + 0.8)}; font: 400 0.17in / 1.45 'EB Garamond', serif; }
+.back .text { position: absolute; left: ${inch(d.bleed + 0.6)}; right: 0.6in; top: ${inch(d.bleed + 0.8)}; font: 400 ${inch(fit.blurb)} / 1.45 'EB Garamond', serif; }
 .back .text p { margin: 0 0 0.12in; }
 .barcode { position: absolute; width: 2in; height: 1.2in; right: 0.25in; bottom: ${inch(d.bleed + 0.25)}; background: #fff; }
 .spine { left: ${inch(d.layout.spineX)}; width: ${inch(d.spine)}; background: ${accent}; }
-.spine-text { position: absolute; inset: 0.3in 0; display: flex; align-items: center; justify-content: space-between; writing-mode: vertical-rl; text-orientation: sideways; font: 700 ${inch(spineFont)} 'Cinzel', serif; color: #fff; letter-spacing: .08em; }
+.spine-text { position: absolute; inset: 0.3in 0; display: flex; align-items: center; justify-content: space-between; writing-mode: vertical-rl; text-orientation: sideways; font: 700 ${inch(fit.spine)} 'Cinzel', serif; color: #fff; letter-spacing: .08em; white-space: nowrap; }
 .front { left: ${inch(d.layout.frontX)}; width: ${inch(frontW)}; }
 ${p.css}
 </style></head><body>
@@ -174,4 +194,4 @@ const MEASURE = `(async () => {
   return { rgb: [R / n, G / n, B / n], ink, titlePx: parseFloat(getComputedStyle(t).fontSize) };
 })()`;
 
-module.exports = { SOLID_MAX, BANNER, front, wrap, banner, contrast, thumbnailCheck, MEASURE, esc, fontFaces, artUrl };
+module.exports = { SOLID_MAX, BANNER, front, fitWrap, wrap, banner, contrast, thumbnailCheck, MEASURE, esc, fontFaces, artUrl };

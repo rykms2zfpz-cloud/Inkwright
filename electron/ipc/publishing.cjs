@@ -5,6 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const settings = require('../core/settings.cjs');
 const { writeClipboard } = require('../core/clip.cjs');
+const { safeName } = require('../core/novel.cjs');
 const llm = require('../ai/llm.cjs');
 const guard = require('../ai/guard.cjs');
 const publish = require('../core/publish.cjs');
@@ -14,7 +15,7 @@ const windowGuard = require('../core/windowGuard.cjs');
 
 /** @param {any} ctx */
 module.exports = ctx => {
-  const { minorHelper, need, ownWrites, photo, picked, printPDF, renderEbookCover, saveDialog } = ctx;
+  const { NO_SOLID, coverState, minorHelper, need, ownWrites, photo, picked, printPDF, renderEbookCover, saveDialog } = ctx;
 
   // The minor gate runs again before any text leaves the app (HANDOFF Part 4 P0 item 2, ADR 005). Only chapters marked
   // explicit are checked; the helper is the local model, loaded alone.
@@ -66,10 +67,10 @@ module.exports = ctx => {
     'book.trims': () => book.TRIMS,
     'statblock.template': kind => require('../core/statblock.cjs').template(kind),
     'book.pickCover': async () => { const r = await dialog.showOpenDialog(ctx.win, { title: 'Cover image', filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png'] }], properties: ['openFile'] }); if (r.canceled) return book.bookSettings(need()); picked.add(windowGuard.key(r.filePaths[0])); return book.saveBookSettings(need(), { cover: r.filePaths[0] }); },
-    'book.epub': async () => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const out = await saveDialog('Save e-book', path.join(n.root, `${book.bookSettings(n).title}.epub`), [{ name: 'EPUB', extensions: ['epub'] }]); if (!out) return null; const r = await book.epub(n, out, { photo, ...(book.bookSettings(n).cover === 'studio' ? { cover: (await renderEbookCover(n, true)).jpeg } : {}) }); shell.showItemInFolder(out); return { ...r, check: await require('../core/epubCheck.cjs').checkFile(out, r.pages) }; },
-    'book.pdf': async () => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const b = book.bookSettings(n); const out = await saveDialog('Save print PDF', path.join(n.root, `${b.title} (${b.trim}).pdf`), [{ name: 'PDF', extensions: ['pdf'] }]); if (!out) return null; const p = book.printHTML(n, { photo: abs => photo(abs, 2400) }); await printPDF(p.html, p.width, p.height, out); shell.openPath(out); return { file: out, chapters: p.chapters, words: p.words, pictures: p.pictures }; },
+    'book.epub': async () => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const studio = book.bookSettings(n).cover === 'studio' && coverState(n); if (studio && studio.spec.titleLook && !studio.title3d.ready) throw new Error(NO_SOLID); const out = await saveDialog('Save e-book', path.join(n.root, `${safeName(book.bookSettings(n).title)}.epub`), [{ name: 'EPUB', extensions: ['epub'] }]); if (!out) return null; const r = await book.epub(n, out, { photo, ...(studio ? { cover: (await renderEbookCover(n, true)).jpeg } : {}) }); shell.showItemInFolder(out); return { ...r, check: await require('../core/epubCheck.cjs').checkFile(out, r.pages) }; },
+    'book.pdf': async () => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const b = book.bookSettings(n); const out = await saveDialog('Save print PDF', path.join(n.root, `${safeName(b.title)} (${b.trim}).pdf`), [{ name: 'PDF', extensions: ['pdf'] }]); if (!out) return null; const p = book.printHTML(n, { photo: abs => photo(abs, 2400) }); await printPDF(p.html, p.width, p.height, out); shell.openPath(out); return { file: out, chapters: p.chapters, words: p.words, pictures: p.pictures }; },
     'book.previewHTML': () => book.printHTML(need(), { photo: abs => photo(abs, 800) }).html,
     'book.page': (rel, kind) => book.page(need(), String(rel), String(kind), { photo: abs => photo(abs, 800) }),
-    'book.manuscript': async fmt => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const txt = fmt === 'txt' || fmt === 'narration'; const out = await saveDialog(fmt === 'narration' ? 'Save narration script' : 'Save manuscript', path.join(n.root, `${n.title()} ${fmt === 'narration' ? 'narration' : 'manuscript'}.${txt ? 'txt' : 'md'}`), [{ name: txt ? 'Text' : 'Markdown', extensions: [txt ? 'txt' : 'md'] }]); if (!out) return null; fs.writeFileSync(out, book.manuscript(n, fmt), 'utf8'); shell.showItemInFolder(out); return { file: out }; },
+    'book.manuscript': async fmt => { const n = need(); await exportGate(n, book.selected(n).map(c => c.path)); const txt = fmt === 'txt' || fmt === 'narration'; const out = await saveDialog(fmt === 'narration' ? 'Save narration script' : 'Save manuscript', path.join(n.root, `${safeName(n.title())} ${fmt === 'narration' ? 'narration' : 'manuscript'}.${txt ? 'txt' : 'md'}`), [{ name: txt ? 'Text' : 'Markdown', extensions: [txt ? 'txt' : 'md'] }]); if (!out) return null; fs.writeFileSync(out, book.manuscript(n, fmt), 'utf8'); shell.showItemInFolder(out); return { file: out }; },
   };
 };

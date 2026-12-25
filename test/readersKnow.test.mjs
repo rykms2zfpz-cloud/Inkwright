@@ -27,6 +27,11 @@ test('what readers never see does not count: front matter, comments, the target 
   assert.deepEqual(reads(text, ['Port Nine', 'Hidden City', 'Drowned Throne', 'Black Keep', 'Grey Hall', 'Aldgate', 'Vey']), { sure: ['Aldgate', 'Vey'], doubt: [] });
 });
 
+test('a comment typed into the editor, and one that never ends, stay hidden too', () => {
+  assert.deepEqual(reads('# One\n\nThey walked to Vey. &lt;!-- Port Nine is where the traitor hides --&gt; Then home.\n', ['Port Nine', 'Vey']), { sure: ['Vey'], doubt: [] });
+  assert.deepEqual(reads('# One\n\nThey walked to Vey. &lt;!-- Port Nine is where the traitor hides\n', ['Port Nine', 'Vey']), { sure: ['Vey'], doubt: [] });
+});
+
 test('two places with one name: nobody can tell which, so both start without a tick', () => {
   assert.deepEqual(reads('# One\n\nShe passed The Gate.\n', ['The Gate', 'The Gate']), { sure: [], doubt: ['The Gate: twin', 'The Gate: twin'] });
 });

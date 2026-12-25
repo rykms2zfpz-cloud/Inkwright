@@ -355,7 +355,7 @@ function coverState(n) {
   try { dims = cover.paperback({ trim: spec.trim, pages, paper: spec.paper }); } catch (e) { sizeError = /** @type {Error} */ (e).message; }
   try { art = ce.coverArt(n, spec.art); } catch (e) { artError = /** @type {Error} */ (e).message; }
   const choices = require('./comfy/art.cjs').gallery(n).filter((/** @type {any} */ g) => g.kind === 'cover' || g.kind === 'moment').map((/** @type {any} */ g) => ({ file: g.file, kind: g.kind, license: g.license, model: g.model }));
-  return { spec, pages, estimated: !Number(spec.pages), words, dims, sizeError, artError, warnings: ce.sharpness(art?.pixels, dims),
+  return { spec, pages, estimated: !Number(spec.pages), words, dims, sizeError, artError, warnings: [...ce.sharpness(art?.pixels, dims), ...(dims ? require('./core/coverLayout.cjs').fitWrap(spec, dims).warnings : [])],
     art: art && { file: art.rel, pixels: art.pixels, model: art.sidecar?.model || '', license: art.sidecar?.license || '' },
     title3d: { looks: title3d.MATERIALS, blender: !!blenderExe(), ready: !!title3d.current(n, spec) },
     choices, trims: cover.TRIMS, papers: Object.keys(cover.PER_PAGE), series: seriesState(n) };
@@ -405,7 +405,7 @@ async function renderEbookCover(n, forExport) {
     if (sz.width !== 1600 || sz.height !== 2560) throw new Error(`The cover rendered at ${sz.width} × ${sz.height} px instead of 1600 × 2560. Nothing was saved.`);
     const contrast = layout.contrast(m.ink || spec.titleColor || '#f6efe4', m.rgb);
     const dims = coverState(n).dims;
-    return { jpeg: img.toJPEG(92), contrast, warnings: [...(spec.titleLook && !m.ink ? [NO_SOLID] : []), ...layout.thumbnailCheck({ titlePx: m.titlePx, contrast, solid: !!m.ink }), ...ce.sharpness(art?.pixels, dims)] };
+    return { jpeg: img.toJPEG(92), contrast, warnings: [...(spec.titleLook && !m.ink ? [NO_SOLID] : []), ...layout.thumbnailCheck({ titlePx: m.titlePx, contrast, solid: !!m.ink }), ...ce.sharpness(art?.pixels, dims), ...(dims ? layout.fitWrap(spec, dims).warnings : [])] };
   });
 }
 

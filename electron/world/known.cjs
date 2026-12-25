@@ -2,6 +2,7 @@
 // A place nobody has read about must never be in it, so in doubt it is left out.
 const { ranges } = require('../core/names.cjs');
 const { ownNames } = require('../core/ownNames.cjs');
+const { FRONT } = require('../core/md.cjs');
 const W = require('./store.cjs');
 const { read } = require('./path.cjs');
 
@@ -14,8 +15,11 @@ function partOfName(text, a, b) {
   const before = /([\p{L}\p{N}'’-]+)[ \t]+$/u.exec(text.slice(Math.max(0, a - 40), a))?.[1], after = /^[ \t]+(\p{Lu}[\p{L}'’-]*)/u.exec(text.slice(b, b + 40))?.[1];
   return (!!before && /^\p{Lu}/u.test(before) && !SMALL.has(before.toLowerCase())) || (!!after && !SMALL.has(after.toLowerCase()));
 }
-/** The text as readers get it: no front matter, no comments, of a link only its words. @param {string} text */
-const forReaders = text => text.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '').replace(/<!--[\s\S]*?(-->|$)/g, ' ').replace(/!\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)/g, ' ')
+/**
+ * The text as readers get it: no front matter, of a link only its words, and no comments. The editor saves a comment typed
+ * into it as "&lt;!-- … --&gt;"; one that never ends takes the rest with it, because in doubt a place is left out. @param {string} text
+ */
+const forReaders = text => text.replace(/\r\n?/g, '\n').replace(FRONT, '').replace(/(?:<|&lt;)!--[\s\S]*?(--(?:>|&gt;)|$)/g, ' ').replace(/!\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)/g, ' ')
   .replace(/\[\[(?:[^\]|]*\|)?([^\]|]*)\]\]/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
 
 const plain = (/** @type {string} */ s) => s.replace(/[’‘]/g, "'").trim().toLowerCase();
