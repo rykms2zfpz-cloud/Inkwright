@@ -70,7 +70,7 @@ test('realms: stars have an owner or none, worlds in a system belong to a realm'
 });
 
 test('in the novel: nobody until the author picks; names, forms and relations are kept; the region map shows the same states', async () => {
-  const n = novel(), world = W.start(n, { cosmology: 'single-world', preset: 'classic-high-fantasy' }, lib).nodes.find(x => x.scale === 'body');
+  const n = novel(), world = W.start(n, { cosmology: 'single-world', preset: 'classic-high-fantasy', seed: 7 }, lib).nodes.find(x => x.scale === 'body');
   const empty = await N.view(n, world.id, lib, ['dwarf']);
   assert.deepEqual([empty.people, empty.chosen, empty.suggested[0]], [null, [], 'dwarf']);
   const set = edits => W.save(n, { ...W.get(n, world.id), edits }, lib);
@@ -90,6 +90,16 @@ test('in the novel: nobody until the author picks; names, forms and relations ar
   assert.ok(map.state.some(Boolean) && map.towns.length > map.towns.filter(t => t.key >= 1000).length, 'and villages of its own');
   const kept = await G.keep(n, region.id, 1000, lib);
   assert.match(kept.node.notes, /capital of Velmora/);
+});
+
+test('a capital the fine coast puts under water moves to the nearest land instead of vanishing', async () => {
+  const n = novel(), world = W.start(n, { cosmology: 'single-world', preset: 'classic-high-fantasy', seed: 376 }, lib).nodes.find(x => x.scale === 'body');
+  W.save(n, { ...W.get(n, world.id), edits: [{ path: 'races', value: ['human', 'orc'] }] }, lib);
+  const v = await N.view(n, world.id, lib), input = P.inputOf(W.get(n, world.id), W.lawsAt(W.list(n).nodes, world.id, lib).laws, lib), p = P.make('planet@1', input), c = v.people.towns[0].cell, d = 180 / Math.PI;
+  const region = W.add(n, { parent: world.id, scale: 'region', name: 'Heartland', at: { lat: Math.asin(p.points[c * 3 + 1]) * d, lon: Math.atan2(p.points[c * 3 + 2], p.points[c * 3]) * d, km: 1200 } });
+  const { map } = await G.view(n, region.id, lib), seat = map.towns.find(t => t.key === 1000);
+  assert.equal(seat?.name, v.people.towns[0].name);
+  assert.ok(map.elevation[Math.floor(seat.y) * map.w + Math.floor(seat.x)] >= 0 && Math.hypot(seat.x - 180, seat.y - 120) < 20);
 });
 
 test('no peoples on a dead world, and the reason is said', async () => {
