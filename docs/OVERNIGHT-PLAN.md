@@ -172,6 +172,16 @@ Repeat until the usage is gone, one area per round:
 
 **Round 1, random tests (`test/randomRounds.test.mjs`):** chapters renamed and deleted with all that belongs to them, undo and redo, draft review, story order, moved scenes, import. Two bugs found and fixed, both in renaming a chapter. Faults planted on purpose were found.
 
+**Round 2, fresh reviews:** two readers who had not seen the earlier findings read the core and the pages. 19 findings, all repaired (#316 to #319). The worst were in Story outline: four ways to lose the author's text.
+**Round 3, one page each way:**
+- *Damaged file:* some data files left a white window when they were damaged. Now such a file is set aside, and a broken page says so without taking the other pages with it (#315).
+- *Empty novel:* nothing found; `emptyPages.e2e.mjs` already covers every page.
+- *Large text:* at 150 %, the largest size Inkwright offers, nothing is cut off or out of reach.
+- *Only the keyboard:* Tab reaches every control on all pages. Tick boxes and sliders showed no focus: fixed (#319).
+**Round 4, the help page of Publish:** followed step by step with 20 chapters. Every step and every number is right.
+**Round 5, Phase 7 wishes:** a wide banner (#320, ADR 165) and story moments while writing (#321, ADR 166). Hardcover covers are **not done**: we have no formula for their sizes, only KDP's own calculator.
+**Round 6, two more fresh reviews (25 Dec):** one for world, cast and numbers, one for imports, exports and covers. About 20 findings, each with a script that showed it; repaired in #323 to #326. Left open: star systems that move in a galaxy (needs a new field in the novel's files) and two Obsidian notes with nearly the same title (rare).
+
 Do not invent work to fill time. A round that finds nothing is a good result: write it down and take the next area.
 
 ---

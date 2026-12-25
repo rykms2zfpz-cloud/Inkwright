@@ -1,10 +1,10 @@
-# Next session (updated 2026-12-24)
+# Next session (updated 2026-12-25)
 
 **One "Now" only.** Replace the text below in each PR; do not add a second "Now". Finished work goes to
 `docs/archive/SESSIONS-2026-12.md` (history, not instructions) and to the ADRs.
 
 ## Now
-The night plan ([OVERNIGHT-PLAN.md](OVERNIGHT-PLAN.md)) is done up to section 3; [OVERNIGHT-REPORT.md](OVERNIGHT-REPORT.md) says what is open. First see that the pull request with the report (292) is merged, on three green checks. Then finish section 3 (ultrawide, portrait, plain words) and carry on with section 4: undo everywhere.
+The night plan ([OVERNIGHT-PLAN.md](OVERNIGHT-PLAN.md)) is done; [OVERNIGHT-REPORT.md](OVERNIGHT-REPORT.md) says what is better and what is open. First look whether 1.20.0 is published: if not, check `main` (three checks and `npm run e2e`), then publish it as described under Releases. After that, ask the author the five questions in the report, and do what they say yes to, one PR each.
 
 ## Prompt for the next chat
 > Continue Inkwright (`E:\Test Programs\Inkwright`). Read `AGENTS.md`, `docs/HANDOFF.md` Part 0, `docs/NEXT-SESSION.md`

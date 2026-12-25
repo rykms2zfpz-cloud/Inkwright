@@ -207,7 +207,7 @@ Comes before Phase 5, except for the parts that need Studio. Large. Start each m
 
 ## Phase 7: Post-1.0 wish list
 
-The author left the choice to Claude (23 Dec). Done: chapter pictures with captions, EPUB cover from the Cover studio (ADR 088);
+The author left the choice to Claude (23 Dec). Done: chapter pictures with captions, EPUB cover from the Cover studio (ADR 088); wide banner (ADR 165); marking story moments while writing (ADR 166);
 cards with portraits on hover, typewriter scrolling and dimmed paragraphs (ADR 089); recent novels in
 the taskbar menu (ADR 090); art brief (ADR 091); drag and drop (ADR 092).
 
