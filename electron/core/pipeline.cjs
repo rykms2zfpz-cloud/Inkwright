@@ -5,6 +5,7 @@
 const recall = require('./recall.cjs');
 const lint = require('./lint.cjs');
 const K = require('./knowledge.cjs');
+const { amount, plus } = require('./amount.cjs');
 const roadmap = require('./roadmap.cjs');
 const checks = require('./checks.cjs');
 const llm = require('../ai/llm.cjs');
@@ -592,22 +593,24 @@ function save(novel, info, title, ending, body, wc, book, ledger, map) {
 
   // Ledger: numbers computed here, not by the model.
   /** @type {string[]} */
-  const changes = [];
+  const changes = [], continuity = require('./continuity.cjs'), known = continuity.load(novel);
   for (const c of book.ledger || []) {
-    const who = String(c.who || '').trim(), stat = String(c.stat || '').trim();
+    const said = String(c.who || '').trim(), who = ledger.current[said] ? said : continuity.resolve(known, said)?.name || said, stat = String(c.stat || '').trim();
     if (!who || !stat) continue;
     const cur = (ledger.current[who] = ledger.current[who] || {});
     if (c.change != null && !isNaN(+c.change) && +c.change !== 0) {
-      cur[stat] = (Number(cur[stat]) || 0) + Number(c.change);
+      const next = plus(cur[stat], Number(c.change));
+      if (next === null) { warnings.push(`${who}'s ${stat} is “${cur[stat]}”, so ${+c.change > 0 ? '+' : ''}${c.change} could not be added. Correct it in the continuity list.`); continue; }
+      cur[stat] = next;
       changes.push(`${who} ${stat} ${+c.change > 0 ? '+' : ''}${c.change}`);
-      if (/unspent|current|hp|mp|gold|money|points/i.test(stat) && cur[stat] < 0) warnings.push(`${who}'s ${stat} went negative (${cur[stat]}). Check the ledger.`);
+      if (/unspent|current|hp|mp|gold|money|points/i.test(stat) && (amount(next) ?? 0) < 0) warnings.push(`${who}'s ${stat} went negative (${cur[stat]}). Check the ledger.`);
     } else if (c.value) { cur[stat] = c.value; changes.push(`${who} ${stat} → ${c.value}`); }
   }
   for (const it of book.items || []) ledger.items.push({ who: it.who, item: it.item, note: it.note || '', chapter: `Ch ${info.number}` });
   ledger.perChapter.push({ chapter: `Ch ${info.number}`, changes: changes.join('; '), note: book.ledger_note || '' });
   novel.store('ledger.json', ledger);
   // Continuity v2 (ADR 013): the same changes as diffs for the author to approve, and the deterministic checks.
-  const cont = require('./continuity.cjs').afterChapter(novel, { number: info.number, text: body, flashback: /flashback/i.test(info.extra || ''),
+  const cont = continuity.afterChapter(novel, { number: info.number, text: body, flashback: /flashback/i.test(info.extra || ''),
     reported: (book.ledger || []).map((/** @type {any} */ c) => ({ who: c.who, field: c.stat, change: c.change, to: c.value != null && c.value !== '' ? c.value : undefined, evidenceQuote: c.quote })) });
   for (const i of cont.issues) if (i.severity === 'error') warnings.push(`Continuity: ${i.message}`);
   if (Object.keys(ledger.current).length || ledger.items.length) novel.write('Progression Ledger.md', renderLedger(ledger, novel.title()), 'claude', 'Updated by the continuity pass');

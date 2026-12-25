@@ -169,7 +169,7 @@ function remove(novel, id) {
 
 /** A ledger value as a number (percentages for integration as 0…1), or null. @param {any} v @param {boolean} share */
 function num(v, share) {
-  const n = Number(String(v ?? '').replace(/[%\s]/g, ''));
+  const n = Number(String(v ?? '').replace(/[%\s]|,(?=\d{3})/g, ''));
   if (!Number.isFinite(n) || String(v ?? '').trim() === '') return null;
   return share && (String(v).includes('%') || n > 1) ? n / 100 : n;
 }

@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const { distance } = require('./checks.cjs');
 const statblock = require('./statblock.cjs');
 const levels = require('./levels.cjs');
+const { amount, plus } = require('./amount.cjs');
 
 const STORE = 'inkwright/continuity.json';
 const ACT = 'said|says|asked|replied|answered|shouted|yelled|whispered|called|muttered|laughed|smiled|nodded|grinned|sighed|ran|walked|climbed|came|went|stepped|stood|sat|turned|looked|grabbed|took|pulled|pushed|held|opened|closed|drew|struck|spat|raised|reached|caught|threw|kissed|leaned|waved';
@@ -15,7 +16,7 @@ const MEMORY = /\b(remember(?:ed|s)?|recall(?:ed|s)?|memor(?:y|ies)|used to|grav
 
 const norm = (/** @type {string} */ s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const esc = (/** @type {string} */ s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const num = (/** @type {any} */ v) => typeof v === 'number' ? v : (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim()) ? Number(v) : null);
+const num = (/** @type {any} */ v) => typeof v === 'number' ? v : (typeof v === 'string' && /^-?[\d,]+(\.\d+)?$/.test(v.trim()) ? amount(v) : null);
 const slug = (/** @type {string} */ s) => norm(s).slice(0, 40) || 'entity';
 const signed = (/** @type {number} */ n) => `${n < 0 ? '-' : '+'} ${Math.abs(n)}`;
 
@@ -55,6 +56,20 @@ function resolve(s, who) {
     || all.find(e => names(e).some(n => norm(n).length >= 5 && distance(norm(n), norm(w)) <= 1)) || null;
 }
 
+/** Do two reported changes speak of the same number? People the ledger does not know yet are the same by name. @param {any} a @param {any} b */
+const sameLine = (a, b) => a.field === b.field && (a.entityId || b.entityId ? a.entityId === b.entityId : norm(a.newEntity) === norm(b.newEntity));
+const approvedValue = (/** @type {any} */ s, /** @type {any} */ d) => { const e = d.entityId ? s.entities[d.entityId] : null; return (e ? (d.field === 'status' ? e.status : e.fields[d.field]) : null) ?? null; };
+/** Where a change leads from a value; a value that is not a number stays, for the author to correct. @param {any} from @param {any} d */
+const leads = (from, d) => (adds(d) ? plus(from, d.change) ?? from : d.to);
+/** Does it add to what was there, or name the new value itself? "+2, now 15" from 12 names the value; the check of the arithmetic speaks up. @param {any} d */
+const adds = d => typeof d.change === 'number' && String(plus(d.from, d.change)) === String(d.to);
+
+/** The changes still waiting, one after the other from the approved value: 10 → 12, then 12 → 15. @param {any} s @param {any} d any change of that number */
+function chain(s, d) {
+  let v = approvedValue(s, d);
+  for (const x of s.diffs) if (x.status === 'pending' && sameLine(x, d)) { const to = leads(v, x); x.from = v; v = x.to = to; }
+}
+
 /**
  * Turns what the continuity pass reported into pending diffs. Nothing in the ledger changes until approved.
  * @param {any} s @param {number} chapter @param {{ who: string, field: string, change?: number, to?: any, evidenceQuote?: string }[]} reported @param {string} text
@@ -65,14 +80,14 @@ function propose(s, chapter, reported, text = '') {
   for (const r of reported || []) {
     const field = String(r.field || '').trim();
     if (!field) continue;
-    const e = resolve(s, r.who);
-    const cur = e ? (field === 'status' ? e.status : e.fields[field]) : null;
-    const from = cur === undefined ? null : cur;
-    const change = num(r.change);
-    const to = r.to !== undefined && r.to !== null ? r.to : change !== null ? (num(from) ?? 0) + change : null;
+    const e = resolve(s, r.who), change = num(r.change);
     const quote = String(r.evidenceQuote || '').trim();
-    const d = { id: crypto.randomUUID(), entityId: e ? e.id : null, ...(e ? {} : { newEntity: String(r.who || '').trim() }), field, from, to, change,
+    /** @type {any} */
+    const d = { id: crypto.randomUUID(), entityId: e ? e.id : null, ...(e ? {} : { newEntity: String(r.who || '').trim() }), field, from: null, to: null, change,
       evidenceQuote: quote, evidenceFound: !!quote && flat.includes(quote.replace(/\s+/g, ' ')), chapter, status: 'pending' };
+    const before = s.diffs.findLast((/** @type {any} */ x) => x.status === 'pending' && sameLine(x, d));
+    d.from = before ? before.to : approvedValue(s, d);
+    d.to = r.to ?? (change === null ? null : plus(d.from, change) ?? d.from);
     s.diffs.push(d);
     out.push(d);
   }
@@ -84,17 +99,25 @@ function decide(s, id, how, edit = {}) {
   const d = s.diffs.find((/** @type {any} */ x) => x.id === id);
   if (!d) throw new Error('Unknown diff.');
   if (d.status !== 'pending') return d;
-  if (how === 'reject') { d.status = 'rejected'; return d; }
-  if (edit.to !== undefined) d.to = edit.to;
-  let e = d.entityId ? s.entities[d.entityId] : null;
-  if (!e) {
-    let nid = slug(d.newEntity);
-    while (s.entities[nid]) nid += '2';
-    e = s.entities[nid] = { id: nid, name: d.newEntity, kind: 'character', aliases: [], status: 'alive', fields: {} };
-    d.entityId = nid;
+  if (how === 'reject') { d.status = 'rejected'; chain(s, d); return d; }
+  if (edit.to !== undefined) {
+    const old = { ...d }, from = d.from === null ? 0 : amount(d.from), to = amount(edit.to);
+    d.to = edit.to;
+    if (from !== null && to !== null && adds(old)) d.change = Math.round((to - from) * 1e6) / 1e6; else d.change = null;
   }
-  if (d.field === 'status') { e.status = String(d.to); e.since = d.chapter; } else e.fields[d.field] = d.to;
+  if (!d.entityId) {
+    let e = resolve(s, d.newEntity);
+    if (!e) {
+      const nid = slug(d.newEntity);
+      e = s.entities[nid] = { id: nid, name: d.newEntity, kind: 'character', aliases: [], status: 'alive', fields: {} };
+    }
+    for (const x of s.diffs) if (!x.entityId && x !== d && norm(x.newEntity) === norm(d.newEntity)) x.entityId = e.id;
+    d.entityId = e.id;
+  }
+  const e = s.entities[d.entityId];
+  if (d.field === 'status') { e.status = String(d.to); e.since = d.chapter; } else e.fields[d.field] = leads(e.fields[d.field], d);
   d.status = 'approved';
+  chain(s, d);
   return d;
 }
 
@@ -263,7 +286,9 @@ function validate(s, { chapter, text, flashback = false, skills = [], leveling =
   if (!flashback) for (const e of Object.values(s.entities)) {
     if (e.kind !== 'character' || !['dead', 'absent'].includes(e.status) || !(e.since < chapter)) continue;
     const names = [e.name, ...(e.aliases || [])].filter(n => n.length >= 3).map(esc).join('|');
-    const rx = new RegExp(`\\b(?:${names})\\b(?:['’]s)?\\s+(?:${ACT})\\b|\\b(?:${ACT})\\s+(?:${names})\\b`, 'i');
+    if (!names) continue;
+    // \b knows plain Latin letters only: Élodie and Иван were never found
+    const rx = new RegExp(`(?<![\\p{L}\\p{N}])(?:(?:${names})(?:['’]s)?\\s+(?:${ACT})|(?:${ACT})\\s+(?:${names}))(?![\\p{L}\\p{N}])`, 'iu');
     for (const sentence of t.split(/(?<=[.!?])\s+|\n+/)) {
       if (!rx.test(sentence) || MEMORY.test(sentence)) continue;
       issues.push({ kind: e.status, severity: e.status === 'dead' ? 'error' : 'warn', entityId: e.id, quote: sentence.trim(),
@@ -328,23 +353,39 @@ function afterChapter(novel, { number, text, reported = [], flashback = false })
   return { diffs, issues };
 }
 
+/** What a chapter did to one number, in the ledger's list of changes per chapter: put right, or taken out. @param {any} ledger @param {any} d @param {string[]} names @param {string} was @param {string} now */
+function amend(ledger, d, names, was, now) {
+  const row = (ledger.perChapter || []).find((/** @type {any} */ r) => Number(String(r.chapter ?? '').match(/\d+/)?.[0]) === d.chapter);
+  if (!row) return;
+  const parts = String(row.changes || '').split(/;\s*/), i = parts.findIndex(p => names.some(n => norm(p) === norm(`${n} ${d.field} ${was}`) && p.endsWith(was)));
+  if (i < 0) return;
+  if (now) parts[i] = `${(parts[i] || '').slice(0, -was.length)}${now}`; else parts.splice(i, 1);
+  row.changes = parts.join('; ');
+}
+
 /**
- * Approve or reject a diff, and keep the v1 ledger (what the writer reads) in step: an approved value is written
- * there, a rejected one puts the old value back. @param {any} novel @param {string} id @param {'approve'|'reject'} how @param {{ to?: any }} [edit]
+ * Approve or reject a diff, and keep the v1 ledger (what the writer reads) in step. The ledger took the change when the
+ * chapter was written, so only a correction or a "no" moves it, by just that much: later chapters keep what they added.
+ * @param {any} novel @param {string} id @param {'approve'|'reject'} how @param {{ to?: any }} [edit]
  */
 function decideAndSync(novel, id, how, edit = {}) {
-  const s = load(novel);
+  const s = load(novel), before = s.diffs.find((/** @type {any} */ x) => x.id === id), old = before && { ...before };
   const d = decide(s, id, how, edit);
   save(novel, s);
-  const name = s.entities[d.entityId]?.name || d.newEntity;
-  const ledger = novel.load('ledger.json', null);
-  if (ledger && name && d.field !== 'status') {
-    const cur = (ledger.current[name] = ledger.current[name] || {});
-    const v = d.status === 'approved' ? d.to : d.from;
-    if (v === null || v === undefined) delete cur[d.field]; else cur[d.field] = v;
-    novel.store('ledger.json', ledger);
-    novel.write('Progression Ledger.md', require('./pipeline.cjs').renderLedger(ledger, novel.title()), 'edit', `Continuity: ${name}'s ${d.field} ${d.status === 'approved' ? `set to ${v}` : `kept at ${v}`}`);
+  const e = s.entities[d.entityId], name = e?.name || d.newEntity, ledger = novel.load('ledger.json', null);
+  if (!ledger || !name || d.field === 'status' || old.status !== 'pending') return s;
+  const cur = (ledger.current[name] = ledger.current[name] || {}), has = cur[d.field], approved = d.status === 'approved', to = approved ? d.to : old.from;
+  const same = (/** @type {any} */ a, /** @type {any} */ b) => String(a ?? '') === String(b ?? '');
+  const mark = (/** @type {any} */ x) => (typeof x.change !== 'number' ? `→ ${x.to}` : `${x.change > 0 ? '+' : ''}${x.change}`);
+  const later = s.diffs.slice(s.diffs.indexOf(d) + 1).filter((/** @type {any} */ x) => x.status !== 'rejected' && sameLine(x, d));
+  if (!later.length || has === undefined) { if (to === null || to === undefined) delete cur[d.field]; else cur[d.field] = to; }
+  else if (!same(to, old.to) && later.every(adds)) {   // a value named later stands as it is
+    const a = old.to === null ? 0 : amount(old.to), b = to === null ? 0 : amount(to);
+    if (a !== null && b !== null) cur[d.field] = plus(has, b - a) ?? has;
   }
+  if (!same(to, old.to)) amend(ledger, { ...old }, [name, ...(e?.aliases || [])], mark(old), approved ? mark(d) : '');
+  novel.store('ledger.json', ledger);
+  novel.write('Progression Ledger.md', require('./pipeline.cjs').renderLedger(ledger, novel.title()), 'edit', `Continuity: ${name}'s ${d.field} ${approved ? `set to ${d.to}` : `without the change of chapter ${d.chapter}`}`);
   return s;
 }
 
