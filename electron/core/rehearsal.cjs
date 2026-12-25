@@ -96,7 +96,7 @@ const words = (/** @type {string} */ s) => s.toLowerCase().match(/[\p{L}\p{N}]+/
 function beatsOf(answer, played) {
   const said = ` ${played.map(p => words(p).join(' ')).join(' | ')} `;
   const copied = (/** @type {string} */ s) => { const w = words(s); return w.some((_, i) => i + COPIED <= w.length && said.includes(` ${w.slice(i, i + COPIED).join(' ')} `)); };
-  return answer.split('\n').filter(l => /^\s*(?:[-*•]|\d+[.)])\s+/.test(l)).map(l => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').replace(/\*\*/g, '').trim())
+  return answer.split('\n').map(l => l.replace(/^\s*\[(\s*[-*•].*)\]\s*$/, '$1')).filter(l => /^\s*(?:[-*•]|\d+[.)])\s+/.test(l)).map(l => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').replace(/\*\*/g, '').trim())
     .filter(l => l && l.length <= LONG && !/[“”"„«»]/.test(l) && !copied(l)).slice(0, BEATS);
 }
 
@@ -105,10 +105,15 @@ async function sum(novel, { chat }) {
   const r = need(novel), played = r.lines.filter(l => l.who !== 'author');
   if (!played.length) throw appError('REHEARSAL_EMPTY', 'Nothing has happened yet. Let them play first.');
   const names = new Map(r.cast.map(c => [c.id, c.name]));
-  const answer = await chat([{ role: 'system', content: `You turn a rehearsal into beats for a novel's outline. A beat is one plain sentence in the present tense that says who does or decides what, and what changes. Write three to ${BEATS} beats, in order, one per line, each beginning with "- ". No dialogue, no quotation marks, no description, no sentence copied from the rehearsal, nothing that did not happen in it. Nothing else than the list.` },
-    { role: 'user', content: `Place: ${r.place || 'not said'}${r.about ? `\nThe scene: ${r.about}` : ''}\n\n${r.lines.map(l => (l.who === 'author' ? (l.to ? `[Only ${names.get(l.to)} knows: ${l.text}]` : `[The author directs: ${l.text}]`) : `${names.get(l.who)}: ${l.text}`)).join('\n\n')}` }]);
-  if (EXPLICIT.test(answer)) throw explicit('The list');
-  const beats = beatsOf(answer, played.map(l => l.text));
+  const ask = () => chat([{ role: 'system', content: `You turn a rehearsal into beats for a novel's outline. A beat is one plain sentence in the present tense that says who does or decides what, and what changes. Write three to ${BEATS} beats, in order, one per line, each beginning with "- ". No dialogue, no quotation marks, no description, no sentence copied from the rehearsal, nothing that did not happen in it. Nothing else than the list.` },
+    { role: 'user', content: `Place: ${r.place || 'not said'}${r.about ? `\nThe scene: ${r.about}` : ''}\n\n${r.lines.map(l => (l.who === 'author' ? (l.to ? `[Only ${names.get(l.to)} knows: ${l.text}]` : `[The author directs: ${l.text}]`) : `${names.get(l.who)}: ${l.text}`)).join('\n\n')}\n\nThe rehearsal is over. Don't play on. Write the beats now, one per line, each beginning with "- ".` }]);
+  /** @type {string[]} */
+  let beats = [];
+  for (let i = 0; i < 2 && !beats.length; i++) {   // a model that plays well sometimes plays on instead
+    const answer = await ask();
+    if (EXPLICIT.test(answer)) throw explicit('The list');
+    beats = beatsOf(answer, played.map(l => l.text));
+  }
   if (!beats.length) throw appError('REHEARSAL_BEATS', 'The model wrote no usable beats. Try again, or write them yourself.');
   return keep(novel, { ...need(novel), beats });
 }
