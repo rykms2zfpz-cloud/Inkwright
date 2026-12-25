@@ -8,6 +8,7 @@ import { during, linksAt, mood } from '../relationships.js';
 import FactionForm from '../components/FactionForm.jsx';
 import { useAsked } from '../askPage.js';
 import { useUndone } from '../undo.js';
+import { useSpot } from '../visits.js';
 
 // Story graph (ADR 031): every chapter, character, place, item, piece of lore, event and thread, and how they connect,
 // drawn like Obsidian's graph view. The same graph can be saved as Obsidian notes in the "Story Notes" folder.
@@ -55,6 +56,7 @@ export default function Graph({ ctx }) {
     return () => ro.disconnect();
   }, [data]);
 
+  useSpot('graph', { sel }, !!data, s => { if (data.nodes.some(n => n.id === s.sel)) setSel(s.sel); });
   // Ctrl+K: a name in the graph, or how somebody stands with the others in a chapter (ADR 145)
   useAsked('graph', !!data, a => {
     const want = a.name.toLowerCase(), n = data.nodes.find(x => x.kind !== 'chapter' && [x.title, ...x.aliases].some(t => t.toLowerCase() === want));

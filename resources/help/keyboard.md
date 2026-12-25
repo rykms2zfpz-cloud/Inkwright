@@ -12,6 +12,7 @@
 | Ctrl+Shift+B | Hide or show the chapter list |
 | Ctrl+Alt+B | Hide or show the side panel |
 | Ctrl+B / Ctrl+I | Bold / italic |
+| Alt+← / Alt+→ | Back to the page before, and forward again (also the side buttons of the mouse) |
 | Ctrl+Z / Ctrl+Y | Undo / redo: in the text, and on the pages where you plan, build and revise |
 | Ctrl+= / Ctrl+- | Bigger / smaller interface (also Settings › Look › UI size) |
 

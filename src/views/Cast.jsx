@@ -16,6 +16,7 @@ import CastCompare from '../components/CastCompare.jsx';
 import { applyChanges } from '../castDescribe.js';
 import { assignRegion, baseIndex, isChimera, setChimera, sourceOf, STAT_REGIONS } from '../castRegions.js';
 import { useOwnUndo, useUndone } from '../undo.js';
+import { useSpot } from '../visits.js';
 
 /**
  * The Cast (Builders M13 item 4, ADR 055): every character as a sheet. A list on the left, the sheet in tabs on the
@@ -23,14 +24,17 @@ import { useOwnUndo, useUndone } from '../undo.js';
  * the chapter picked; each stat shows where its value comes from. Nothing is written until Save.
  * @param {{ ctx: any }} props
  */
+/** Changes that were not saved when the author went to another page; they wait here. @type {{ root: string, draft: any } | null} */
+let unsaved = null;
 const LAST = 'cast.last';   // the sheet you looked at last, until Inkwright closes
 
 export default function Cast({ ctx }) {
   const { notify, novel } = ctx;
   const [lib, setLib] = useState(null);
   const [list, setList] = useState([]);
-  const [draft, setDraft] = useState(null);     // the sheet being edited
-  const [saved, setSaved] = useState(true);
+  const [kept] = useState(() => (unsaved?.root === novel.root ? unsaved : null));   // changes you left the page with
+  const [draft, setDraft] = useState(kept?.draft || null);     // the sheet being edited
+  const [saved, setSaved] = useState(!kept);
   const [tab, setTab] = useState('identity');
   const [naming, setNaming] = useState(null);   // the name typed for a new character
   const [chapter, setChapter] = useState('');   // '' = now
@@ -82,6 +86,8 @@ export default function Cast({ ctx }) {
   const shown = useRef(false);   // a sheet was opened, by the author, by Ctrl+K or below
   const leave = () => saved || window.confirm('Leave this character without saving your changes?');
   const open = (id, at = 'identity') => { if (!leave()) return; shown.current = true; sessionStorage.setItem(LAST, id); setImporting(false); call('cast.get', id).then(s => { setDraft(s); setSaved(true); setTab(at); }).catch(e => notify(e.message, 'error')); };
+  useEffect(() => { unsaved = saved || !draft ? null : { root: novel.root, draft }; }, [draft, saved, novel.root]);
+  useSpot('cast', { id: draft?.id, tab, chapter }, true, s => { setChapter(s.chapter || ''); if (draft?.id === s.id) setTab(s.tab); else if (s.id) open(s.id, s.tab); });
   // Ctrl+K: "Kael at chapter 300". The sheet that is open stays open, with its unsaved changes
   useAsked('cast', true, a => { setChapter(a.chapter ? String(a.chapter) : ''); if (draft?.id === a.id) { setImporting(false); setTab(a.tab); } else open(a.id, a.tab); });
   // the page opens at the sheet you looked at last, or at the first one, instead of half empty

@@ -12,6 +12,7 @@ import { forgetGone } from '../forget.js';
 import { startCards } from '../roadmapStart.js';
 import LongList from '../components/LongList.jsx';
 import StoryOrder, { HappensField } from '../components/StoryOrder.jsx';
+import { useSpot } from '../visits.js';
 const StoryMemory = lazy(() => import('../components/StoryMemory.jsx'));
 const PlotLines = lazy(() => import('../components/PlotLines.jsx'));
 
@@ -64,6 +65,7 @@ export default function Roadmap({ ctx }) {
   useEffect(() => { load(); }, [load, novel.chapters.length]);
   useJobDone(job, 'map', load, { where: novel.root });
   useUndone(load);
+  useSpot('roadmap', { view, sel }, !!st, s => { setView(s.view); setSel(s.sel); });
 
   const store = useCallback(() => {
     clearTimeout(saveTimer.current); saveTimer.current = null;

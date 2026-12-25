@@ -18,6 +18,7 @@ import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { WriteNextPanel, StylePanel, NotesPanel, HistoryPanel, MusePanel, AgentPanel } from '../components/SidePanels.jsx';
 import { ScenesPanel } from '../components/OutlineScenes.jsx';
 import { CodexPanel, ContextPanel } from '../components/ContinuityPanels.jsx';
+import { spotOf, useSpot } from '../visits.js';
 
 const PRESETS = [
   ['Tighten', 'Tighten this passage: cut filler and repetition, keep every beat.'],
@@ -164,11 +165,13 @@ export default function Write({ ctx }) {
   const opening = useRef(/** @type {string | null} */ (null));   // asked for from another page and still loading
   const openAsked = useEffectEvent(() => {   // runs only when another page asks for a file, with everything else as it is then
     if (!openFile && opening.current) return;   // this run only follows from clearing openFile below
-    const target = openFile || rel || novel.chapters[novel.chapters.length - 1]?.path || null;
+    const last = spotOf('write')?.rel, there = [...novel.chapters, ...novel.references].some(c => c.path === last);   // the page you were writing on
+    const target = openFile || rel || (there ? last : novel.chapters[novel.chapters.length - 1]?.path) || null;
     if (openFile) { opening.current = openFile; setOpenFile(null); }
     if (target !== rel || openFile) open(target).finally(() => { if (opening.current === target) opening.current = null; });
   });
   useEffect(() => { openAsked(); }, [openFile]);
+  useSpot('write', { rel: rel || spotOf('write')?.rel }, true, s => { if (s.rel && s.rel !== rel) setOpenFile(s.rel); });
   useEffect(() => { const off = onFlush(flush); return () => { off(); flush(); }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // Reload when the file changed outside (AI wrote it, revision finished) and there's nothing unsaved. The answer is
   // dropped if the author opened another chapter meanwhile: it would put this chapter's text under the other's name.

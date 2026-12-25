@@ -5,11 +5,14 @@
 - **Every page looks the same way:** one size for the titles, the same small icons, space between a name and its field, and one main button that shows the next step. The scroll bar of Story outline and Help is at the edge of the window now.
 - **Settings has a search.** Type a word like *font*, *dark* or *backup*, and only what fits stays on the page. Ctrl+K finds settings too.
 - **Long forms are easier to get around:** a list at the side of Settings, a character's Psychology and the laws of a place takes you to a section. Sections fold with a click on their title, also in Skills and in Levels and loot, and Inkwright remembers which.
+- **Back and Forward:** the arrows at the top left, Alt+← and Alt+→, or the side buttons of your mouse. A page comes back as you left it, with the same chapter or sheet open and at the same place.
 - **Undo outside the editor:** Ctrl+Z now takes back what you deleted, moved or changed on the Roadmap, Story outline, Cast, Power system, Universe, Story graph, Revise and Notes desk, and also what the AI worked out. After a deletion the message has an **Undo** button, so Inkwright asks “Are you sure?” less often.
 - **Easier to read on a wide screen:** lines of text stop at about 75 characters, and Cast opens at the sheet you looked at last instead of half empty.
 - **Empty pages help you start:** they say what the page is for, with one button to begin and an example.
 - **The Roadmap opens where you are writing:** at the newest chapters, large enough to read. The fit button still shows the whole map.
 - **Images** says once why people can't have a portrait yet, instead of the same sentence for everybody.
+- **Fixed:** changes on a character sheet that you had not saved were lost when you went to another page. Now they wait for you.
+- **Fixed:** Write opened the last chapter each time, instead of the one you were working on.
 - **Fixed:** in Ctrl+K, a mouse that only lay there could pick another line just before you pressed Enter.
 - **Fixed:** the small model for the search by meaning was offered as a writer, for example in Story outline. It can't write, so it is no longer in those lists.
 - **Names sound right** (the speaker above the page › Say names right…): write an invented name the way it should sound, listen to it, and keep it. The voice then says it that way every time, in this novel. Your text stays as it is.
