@@ -311,6 +311,8 @@ module.exports = ctx => {
     'roadmap.save': map => { const n = need(); n.store('roadmap.json', roadmap.normalize(map)); n.writeData('ROADMAP.md', roadmap.markdown(map, n.chapterPaths(), n.title(), [])); return roadmapState(); },
     // when an event happens, where that is not when it is told (ADR 137)
     'roadmap.happens': (/** @type {string} */ id, /** @type {string} */ how, /** @type {string | null} */ to) => { require('../core/storyOrder.cjs').set(need(), String(id), String(how || ''), to == null ? null : String(to)); return roadmapState(); },
+    // a story moment marked while writing (ADR 166)
+    'roadmap.moment': (/** @type {{ chapter: string, words: string, quote?: string }} */ o) => require('../core/storyMoment.cjs').mark(need(), String(o?.chapter), String(o?.words || ''), String(o?.quote || '')),
     // one lane of the timeline per faction or region (ADR 164)
     'roadmap.lanes': (/** @type {string} */ by) => { const n = need(); return require('../core/storyLanes.cjs').lanes(n, roadmap.normalize(n.load('roadmap.json', null)), by === 'place' ? 'place' : 'faction'); },
     'roadmap.settle': (accept, reject) => { const n = need(); const map = roadmap.settle(roadmap.normalize(n.load('roadmap.json', null)), { accept, reject }); n.store('roadmap.json', map); return roadmapState(); },

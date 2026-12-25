@@ -103,6 +103,7 @@ const STEPS = {
   'rehearsal.toOutline': { pages: ['outline'], files: OUTLINE, about: (_at, [o]) => ({ says: `Added a scene to chapter ${o?.number}.` }) },
   'powers.save': { pages: ['powers'], files: POWERS, about: powerChange },
   'powers.start': { pages: ['powers'], files: POWERS, about: (_at, [o]) => ({ says: o?.replace ? 'Replaced your power system.' : 'Started a power system.', show: true }) },
+  'roadmap.moment': { pages: ['roadmap'], files: MAP, about: () => ({ says: 'Marked a story moment.', show: true }) },
   'world.ideaToRoadmap': { pages: ['roadmap'], files: MAP, about: () => ({ says: 'Put an idea on the roadmap.' }) },
   'path.save': { pages: ['world'], files: [own('path.json'), ...PLACES], about: at => {
     const { was, now } = at(own('path.json')), less = (was?.stops?.length || 0) - (now?.stops?.length || 0);
