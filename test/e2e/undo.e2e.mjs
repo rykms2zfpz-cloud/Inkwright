@@ -72,6 +72,7 @@ test('undo: a deleted card, a moved card, an arc and a scene come back', async (
 
     // a drag that was only just made: Ctrl+Z saves it first, then takes it back
     const box = /** @type {any} */ (await ford.boundingBox());
+    await page.keyboard.press('e');   // the cards are locked until then (ADR 153)
     await page.mouse.move(box.x + 20, box.y + 12); await page.mouse.down(); await page.mouse.move(box.x + 120, box.y + 90, { steps: 6 }); await page.mouse.up();
     await page.keyboard.press('Control+z');
     await expect(toast).toContainText('Undone: Moved “The ford”.');

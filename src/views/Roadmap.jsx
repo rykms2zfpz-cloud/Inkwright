@@ -14,6 +14,7 @@ import LongList from '../components/LongList.jsx';
 import StoryOrder, { HappensField } from '../components/StoryOrder.jsx';
 import { useSpot } from '../visits.js';
 import { ChapterDoor, Door, Named } from '../components/Door.jsx';
+import BoardLock, { useLock } from '../components/BoardLock.jsx';
 const StoryMemory = lazy(() => import('../components/StoryMemory.jsx'));
 const PlotLines = lazy(() => import('../components/PlotLines.jsx'));
 
@@ -58,6 +59,7 @@ export default function Roadmap({ ctx }) {
   const [filter, setFilter] = useState('');
   const [happening, setHappening] = useState(false);   // the timeline by story time instead of by chapter
   const [rfNodes, setRfNodes, onNodesChangeRF] = useNodesState([]);
+  const [free, setFree] = useLock(view === 'graph' && !!st);
   const saveTimer = useRef(null);
   const mapRef = useRef(null);
 
@@ -142,6 +144,7 @@ export default function Roadmap({ ctx }) {
         <div className="seg"><button className={view === 'graph' ? 'on' : ''} onClick={() => setView('graph')}>Graph</button><button className={view === 'timeline' ? 'on' : ''} data-tour="timeline-open" onClick={() => setView('timeline')}>Timeline</button><button className={view === 'plots' ? 'on' : ''} data-tour="plots-open" onClick={() => setView('plots')}>Plot lines</button></div>
         <input className="search" placeholder="Find…" value={filter} onChange={e => setFilter(e.target.value)} />
         <div className="dropdown"><button>Add ▾</button><div className="menu">{Object.keys(LABEL).map(k => <button key={k} onClick={() => addNode(k)}>{LABEL[k]}</button>)}</div></div>
+        {view === 'graph' && <BoardLock free={free} setFree={setFree} />}
         <span className="grow" />
         {st.unmapped.length > 0 && <button disabled={running} onClick={() => call('roadmap.map', st.unmapped).catch(e => notify(e.message, 'error'))} title="The AI reads each chapter and proposes its events, people and setups">Map {st.unmapped.length} chapter{st.unmapped.length === 1 ? '' : 's'} with AI</button>}
       </div>
@@ -149,12 +152,12 @@ export default function Roadmap({ ctx }) {
       <div className={`roadmap-body${panel.sized ? ' sized' : ''}`} style={panel.style}>
         {view === 'graph' ? (
           <div className="flow">
-            <ReactFlow nodes={rfNodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onConnect={onConnect}
+            <ReactFlow nodes={rfNodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onConnect={onConnect} nodesDraggable={free} nodesConnectable={free}
               onNodeClick={(_, n) => !n.id.startsWith('chapter-') && setSel({ type: 'node', id: n.id })} onEdgeClick={(_, e) => setSel({ type: 'link', id: e.id })} onPaneClick={() => setSel(null)}
               fitView fitViewOptions={{ nodes: start, minZoom: 0.6, maxZoom: 1 }} minZoom={0.1} maxZoom={2} proOptions={{ hideAttribution: true }} deleteKeyCode={null} onlyRenderVisibleElements={rfNodes.length > 200}>
               {!map.nodes.length && <Panel position="top-center"><EmptyPage start={st.unmapped.length ? `Map ${st.unmapped.length} chapter${st.unmapped.length === 1 ? '' : 's'} with AI` : 'Add an event'} disabled={running} onStart={() => (st.unmapped.length ? call('roadmap.map', st.unmapped).catch(e => notify(e.message, 'error')) : addNode('event'))} onExample={() => ctx.openHelp('roadmap')}>The Roadmap shows what happens in each chapter, and what leads to what. Nothing is added until you accept it.</EmptyPage></Panel>}
               <Background gap={24} />
-              <Controls />
+              <Controls showInteractive={false} />
               <MiniMap pannable zoomable nodeColor={n => COLORS[n.data?.node?.kind] || '#ccc'} />
             </ReactFlow>
           </div>
@@ -199,7 +202,7 @@ export default function Roadmap({ ctx }) {
               {node.comment && <p className="small muted">{node.comment}</p>}
               <h4>Wires</h4>
               {map.links.filter(l => l.from === node.id || l.to === node.id).map(l => <div key={l.id} className="small link-row" {...asButton} onClick={() => setSel({ type: 'link', id: l.id })}>{l.from === node.id ? `→ ${st.links[l.kind]} ${title(l.to)}` : `← ${title(l.from)} ${st.links[l.kind]}`}{l.proposed && ' (proposed)'}</div>)}
-              <p className="muted small">Drag from the right dot of one node to another to wire them.</p>
+              <p className="muted small">{free ? 'Drag from the right dot of one node to another to wire them.' : 'To wire two nodes, press E to unlock the cards. Then drag from the right dot of one to the other.'}</p>
               <button className="danger" onClick={() => { save({ ...map, nodes: map.nodes.filter(n => n.id !== node.id), links: map.links.filter(l => l.from !== node.id && l.to !== node.id) }, 0); setSel(null); }}>Delete node</button>
             </div>
           ) : link ? (
