@@ -257,6 +257,11 @@ module.exports = ctx => {
     'agent.decide': (/** @type {string} */ id, /** @type {'accept' | 'reject'} */ how, /** @type {string} */ text) => decideAgent((rv, n, o) => rv.decide(n, id, how === 'accept' ? 'accept' : 'reject', { ...o, text })),
     'agent.decideAll': (/** @type {'accept' | 'reject'} */ how) => decideAgent((rv, n, o) => rv.decideAll(n, how === 'accept' ? 'accept' : 'reject', o)),
     // roadmap
+    // What waits for the author, and one next step (ADR 155)
+    'today.state': () => {
+      const n = need(), chapters = n.chapters().map((/** @type {any} */ c) => { const f = n.facts(c.path); return { path: c.path, title: f.title || c.name, words: f.words }; }), setup = n.load('setup.json', null);
+      return require('../core/today.cjs').today(n, { chapters, issues: roadmapState().issues, planned: !!setup?.done || n.exists('Story Bible.md') });
+    },
     'roadmap.state': () => roadmapState(),
     // story graph and Obsidian notes (ADR 031)
     'graph.state': () => {

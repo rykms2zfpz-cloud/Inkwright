@@ -7,7 +7,10 @@ export const GROUPS = [
   { id: 'writing', title: 'Writing', pages: [{ id: 'write', label: 'Write' }, { id: 'style', label: 'Style & voice' }, { id: 'notes', label: 'Notes desk' }, { id: 'revise', label: 'Revise' }] },
   { id: 'publishing', title: 'Publishing', pages: [{ id: 'images', label: 'Images' }, { id: 'book', label: 'Book' }, { id: 'publish', label: 'Publish' }] },
 ];
-export const PAGES = GROUPS.flatMap(g => g.pages);
+/** Always first, in no group: the page a novel opens with (ADR 155). */
+export const TODAY = { id: 'today', label: 'Today' };
+const GROUPED = GROUPS.flatMap(g => g.pages);
+export const PAGES = [TODAY, ...GROUPED];
 
 /** @param {unknown} v */
 const list = v => (Array.isArray(v) ? v.map(String) : []);
@@ -20,7 +23,7 @@ const put = (all, id, on) => (on ? [...all.filter(x => x !== id), id] : all.filt
  * @param {any} settings @param {string} view
  */
 export function menuOf(settings, view) {
-  const pinned = list(settings?.menuPinned).map(id => PAGES.find(p => p.id === id)).filter(p => !!p), folded = list(settings?.menuFolded);
+  const pinned = list(settings?.menuPinned).map(id => GROUPED.find(p => p.id === id)).filter(p => !!p), folded = list(settings?.menuFolded);
   const groups = GROUPS.map(g => { const pages = g.pages.filter(p => !pinned.includes(p)), shut = folded.includes(g.id); return { ...g, pages, folded: shut, here: shut ? pages.find(p => p.id === view) : undefined }; });
   return { pinned: /** @type {Page[]} */ (pinned), groups: groups.filter(g => g.pages.length) };
 }

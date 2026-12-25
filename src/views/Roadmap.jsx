@@ -15,6 +15,7 @@ import StoryOrder, { HappensField } from '../components/StoryOrder.jsx';
 import { useSpot } from '../visits.js';
 import { ChapterDoor, Door, Named } from '../components/Door.jsx';
 import BoardLock, { useLock } from '../components/BoardLock.jsx';
+import { useAsked } from '../askPage.js';
 const StoryMemory = lazy(() => import('../components/StoryMemory.jsx'));
 const PlotLines = lazy(() => import('../components/PlotLines.jsx'));
 
@@ -68,6 +69,7 @@ export default function Roadmap({ ctx }) {
   useEffect(() => { load(); }, [load, novel.chapters.length]);
   useJobDone(job, 'map', load, { where: novel.root });
   useUndone(load);
+  useAsked('roadmap', !!st, a => { setView('graph'); if (a.node) setSel({ type: 'node', id: a.node }); });
   useSpot('roadmap', { view, sel }, !!st, s => { setView(s.view); setSel(s.sel); });
 
   const store = useCallback(() => {

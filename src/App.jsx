@@ -6,6 +6,7 @@ import { answerFlush, flushAll } from './flush.js';
 import { lazyPage, pageSwitch } from './lazyPage.js';
 import Home from './views/Home.jsx';
 const Planner = lazyPage(() => import('./views/Planner.jsx'));
+const Today = lazyPage(() => import('./views/Today.jsx'));
 const Write = lazyPage(() => import('./views/Write.jsx'));
 const Roadmap = lazyPage(() => import('./views/Roadmap.jsx'));
 const StoryOutline = lazyPage(() => import('./views/StoryOutline.jsx'));
@@ -241,8 +242,8 @@ export default function App() {
   const opened = useCallback((info, /** @type {string} */ at) => {
     forgetSpots(); road.reset('home');
     setNovel(info);
-    setView(at || (info.planning && !info.planning.done && !info.chapters.length ? 'plan' : info.chapters.length ? 'write' : 'plan'));
-  }, [setView, road]);
+    setView(at || (info.planning && !info.planning.done && !info.chapters.length ? 'plan' : info.chapters.length ? (settings?.startPage === 'write' ? 'write' : 'today') : 'plan'));
+  }, [setView, road, settings?.startPage]);
   const restoring = useRef(false);
   // After a reload (an update of the window's code, Ctrl+R) the open novel and view come back. sessionStorage lives
   // as long as the window, so a fresh start of the app still begins in the Library.
@@ -354,6 +355,7 @@ export default function App() {
         {shown === 'refs' && <References ctx={ctx} />}
         {shown === 'settings' && <Settings ctx={ctx} />}
         {shown === 'help' && <Help page={helpPage} setPage={setHelpPage} tours={TOURS} progress={settings.tour || {}} onTour={startTour} onWizard={() => saveSettings({ onboarded: false })} />}
+        {novel && shown === 'today' && <Today ctx={ctx} />}
         {novel && shown === 'plan' && <Planner key={novel.root} ctx={ctx} />}
         {novel && shown === 'write' && <Write ctx={ctx} />}
         {novel && shown === 'roadmap' && <Roadmap ctx={ctx} />}

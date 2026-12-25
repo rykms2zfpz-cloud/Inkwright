@@ -38,6 +38,7 @@ export const SETTINGS = [
     it('font', 'Font', 'typeface letters serif text georgia'),
     it('size', 'Size', 'font text letters bigger smaller larger zoom'),
     it('width', 'Line width', 'column length margins text narrow'),
+    it('start', 'A novel opens with', 'first page start today write open begin'),
     it('quotes', 'Smart quotes', 'curly quotation marks apostrophe typing dashes'),
     it('typewriter', 'Typewriter', 'scroll middle centre center line'),
     it('dim', 'Focus mode', 'dim fade paragraphs distraction concentrate'),

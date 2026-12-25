@@ -54,6 +54,7 @@ const DEFAULTS = {
   editorSize: 20,
   lineWidth: 720,
   smartQuotes: true,
+  startPage: 'today',             // the page a novel with chapters opens with: 'today' | 'write' (ADR 155)
   typewriter: false,              // the line you write stays in the middle (ADR 089)
   dimOthers: false,               // focus mode: only the paragraph you write in is at full strength
   readVoice: '',                  // the voice that reads aloud; empty: the first English one of this PC (ADR 139)
