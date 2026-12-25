@@ -1,5 +1,15 @@
 # What's new
 
+## 1.21.0
+- **Revise open chapter asks you about every change.** Your chapter stays as it is until you accept. A window shows the old words beside the new ones; leave out what you don't like with a click, or with the keys J, K, A and R. Close it whenever you want: the revision waits under **Write next** and on **Today**. Where you wrote something yourself meanwhile, your words stay.
+- **Better revisions with a model on your PC.** It gets small parts now. Before, it often left out a third of a scene, and Inkwright said that there was nothing to change. If a part can't be used, Inkwright tells you.
+- **Whisper in a rehearsal** (Story outline › Rehearse a scene): choose *Only Teo* beside the direction, and Teo alone learns the secret. The others know nothing until somebody says it aloud. **Make beats…** also succeeds more often.
+- **An explicit chapter keeps its mark** when you bring it back from Deleted or rename it outside Inkwright. So the age check no longer skips it.
+- **Star systems keep their places in a galaxy** when you add or remove others, and so do distances and travel times.
+- **Fixed:** when the AI had rewritten several paragraphs in a row, the list of changes could put the wrong ones side by side. Leaving one out could then lose text or double it. This was also so for the Claude agent and Rewrite selection.
+- **Fixed:** a chapter title with an invisible line break in it (from a copied text) made a broken heading.
+- **Fixed:** a revision by your local model was counted as Claude's in the record of who wrote what.
+
 ## 1.20.0
 - **A calmer menu:** new icons that all look alike, and groups that fold when you click their name. The star beside a page keeps it at the top, under Favourites. Ctrl+K still finds every page.
 - **Every page looks the same way:** one size for the titles, the same small icons, space between a name and its field, and one main button that shows the next step. The scroll bar of Story outline and Help is at the edge of the window now.
