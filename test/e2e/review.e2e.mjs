@@ -70,7 +70,7 @@ test('Why this example? shows what the writer saw for a scene, and hides a passa
   const sv = require('../../electron/library/service.cjs');
   const dir = stagedNovel();
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-e2e-profile-'));
-  fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify({ onboarded: true, autoUpdate: false, tourHint: false, novelsFolder: path.join(userData, 'Novels'), recent: [dir] }));
+  fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify({ onboarded: true, autoUpdate: false, tourHint: false, startPage: 'write', novelsFolder: path.join(userData, 'Novels'), recent: [dir] }));
   sv.using(userData, s => s.addBook({ sha256: 'a'.repeat(64), title: 'The Sand Bell', author: 'Test Author', words: 900, chapters: 1 },
     [{ chapter: 1, position: 'whole', words: 900, dialogue: 0, adult: false, prose: 0.9, text: Array.from({ length: 40 }, (_, i) => `She found the wound by lamplight and asked him about the knife, and bell ${i} rang over the sand.`).join('\n\n') }]));
   const [{ text: _t, ...ref }] = sv.forDraft(userData, { writerBackend: 'ollama', ollamaHost: 'http://127.0.0.1:11434', ollamaModel: 'nemo:12b', referenceTokens: 700 })
