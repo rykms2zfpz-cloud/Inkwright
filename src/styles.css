@@ -628,11 +628,14 @@ webview { display: inline-flex; }
 .codex-edit input[type=number] { width: 70px; }
 .ctx-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--panel2); margin: 6px 0; }
 .ctx-bar span { display: block; height: 100%; }
-.ctx-rules { background: #8a8178; } .ctx-card { background: #b4532a; } .ctx-codex { background: #3f7a5a; }
+.ctx-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; } .ctx-table tr.on { background: var(--panel2); font-weight: 600; }
+.writer-saw-bar { display: block; width: 100%; padding: 2px 0; border: 0; background: none; text-align: left; } .writer-saw-bar .ctx-bar { height: 5px; margin: 3px 0 6px; } .writer-saw-bar:hover .ctx-bar { height: 9px; margin: 1px 0 4px; }
+.writer-saw-more { padding: 4px 12px 8px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 8px; } .writer-saw-more h4 { margin: 8px 0 2px; }
+.ctx-references { background: #4d8c9c; } .ctx-rules { background: #8a8178; } .ctx-card { background: #b4532a; } .ctx-codex { background: #3f7a5a; }
 .ctx-summary { background: #5a6fa8; } .ctx-exemplars { background: #a8865a; } .ctx-recent { background: #7a4f8f; }
 .ctx-table th { text-align: left; padding-right: 12px; font-weight: 500; }
-ul.ctx-codex { list-style: none; padding-left: 0; }
-ul.ctx-codex li { margin: 3px 0; }
+ul.ctx-list { list-style: none; padding-left: 0; }
+ul.ctx-list li { margin: 3px 0; }
 
 /* The tour offer (wizard's last step and the Library until the tour is taken or closed). */
 .tour-offer { border-left: 4px solid var(--accent); }

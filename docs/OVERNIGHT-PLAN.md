@@ -117,12 +117,12 @@ The aim is direct work on the thing itself: see it, move it, undo it. Links betw
 From the second comparison (24 Dec). Many ideas from it are already built as S1 to S15.
 
 **Small, do these first**
-- [ ] **Undo for every drag, delete and bulk action** outside the editor (outline, roadmap, plot lines, maps, graph, cast), with
+- [x] **Undo for every drag, delete and bulk action** outside the editor (outline, roadmap, plot lines, maps, graph, cast), with
   Ctrl+Z and an "Undo" button in the message. If a page has no undo today, that comes before any new feature on it.
-- [ ] **Every name is a door.** Character, place, faction, skill and chapter names are clickable on all pages: hover shows the card, click opens it.
+- [x] **Every name is a door.** Character, place, faction, skill and chapter names are clickable on all pages: hover shows the card, click opens it.
   Add **Back and Forward** (Alt+Left/Right, mouse buttons) through visited pages, with their scroll position.
-- [ ] **Lock for boards:** in the graph, maps and plot grid, cards move only after unlocking or pressing E (Aeon Timeline does this on tablets).
-- [ ] **What the writer saw:** a small bar over a draft shows how the prompt was filled (Story Bible, codex, earlier text, style), with token
+- [x] **Lock for boards:** in the graph, maps and plot grid, cards move only after unlocking or pressing E (Aeon Timeline does this on tablets).
+- [x] **What the writer saw:** a small bar over a draft shows how the prompt was filled (Story Bible, codex, earlier text, style), with token
   counts. A click opens the Context Inspector at that part (as in NovelAI).
 
 **Medium**

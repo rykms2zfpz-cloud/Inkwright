@@ -333,7 +333,8 @@ async function draftChapter(novel, { note = '', pending = [], only = null } = {}
       show(built.shown);
       onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1} of ${sceneBeats[i].length}`);
       // Context Inspector (ADR 014): every block of this call, its tokens and why it is there
-      deps.onContext?.({ call: `Scene ${i + 1}, beat ${j + 1}`, model, tokens: built.tokens, generate, numCtx: NUM_CTX, sections: built.sections, dropped: built.dropped, codex: picked.map(({ text: _t, ...r }) => r), references: refs.map(({ text: _t, ...r }) => r) });
+      const saw = { tokens: built.tokens, generate, numCtx: NUM_CTX, sections: built.sections, dropped: built.dropped, references: refs.filter((_r, k) => built.shown.includes(k)).map(({ text: _t, ...r }) => r) };
+      deps.onContext?.({ call: `Scene ${i + 1}, beat ${j + 1}`, model, ...saw, codex: picked.map(({ text: _t, ...r }) => r) });
       const head = only?.head || '', prompt = built.prompt + (head.startsWith(built.lead) ? head.slice(built.lead.length) : head);
       if (only?.peek) return /** @type {any} */ (await deps.peek?.({ prompt, private: isPrivate || firewall.match(prompt) != null, signal, options: { num_ctx: NUM_CTX } }));
       let out = String(await write({ prompt, tokens: built.tokens, raw: true, private: isPrivate || firewall.match(prompt) != null, signal, bans: learned, names,
@@ -373,7 +374,8 @@ async function draftChapter(novel, { note = '', pending = [], only = null } = {}
       else if (!faded) out = head + trimBeat(out.slice(head.length), Math.max(b.words / 3, b.words * 1.35 - countWords(head)));
       if (level === 'sexual') guard.registerExplicit(novel, out);
       recent += out;
-      beats.push({ goal: b.goal, text: out, words: countWords(out), model, provenance: 'ai-generated' });
+      beats.push({ goal: b.goal, text: out, words: countWords(out), model, provenance: 'ai-generated',
+        saw: { ...saw, codex: picked.filter(r => r.included).map(({ text: _t, ...r }) => r) } });   // for the review: what this part was written from (ADR 154)
       Object.assign(state, { beats, recent, shown: [...shown.values()] });
       cp?.save(state);   // atomic: a crash from here on loses nothing up to this beat
       if (only) break;

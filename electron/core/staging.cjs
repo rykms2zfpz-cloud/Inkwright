@@ -20,6 +20,15 @@ function file(id) {
   return `${DIR}/${id}.json`;
 }
 
+/** What the prompt of a part was made of (ADR 154): sizes, names and reasons, never its text. @param {any} saw */
+function sawOf(saw) {
+  if (!saw?.sections) return {};
+  const n = (/** @type {any} */ x) => Number(x) || 0, s = (/** @type {any} */ x) => String(x || '').slice(0, 200);
+  return { saw: { tokens: n(saw.tokens), generate: n(saw.generate), numCtx: n(saw.numCtx), sections: Object.fromEntries(Object.entries(saw.sections).map(([k, t]) => [k, n(t)])), dropped: (saw.dropped || []).map(s),
+    codex: (saw.codex || []).map((/** @type {any} */ c) => ({ id: s(c.id), name: s(c.name), included: true, reason: s(c.reason), tokens: n(c.tokens) })),
+    references: (saw.references || []).map((/** @type {any} */ r) => ({ id: n(r.id), title: s(r.title), author: s(r.author), tokens: n(r.tokens), why: s(r.why) })) } };
+}
+
 /** Stages a draft from director.draftChapter. Returns its id. @param {any} novel @param {any} draft */
 function stage(novel, draft) {
   const id = `${new Date().toISOString().slice(0, 10)}-${crypto.randomUUID().slice(0, 8)}`;
@@ -34,7 +43,7 @@ function stage(novel, draft) {
       ...(s.references?.length ? { references: s.references.map((/** @type {any} */ r) => ({ id: Number(r.id), title: String(r.title || ''), author: String(r.author || ''), tokens: Number(r.tokens) || 0,
         why: String(r.why || ''), at: Number(r.at), length: Number(r.length), mark: String(r.mark || '') })) } : {}),
       beats: (s.beats || []).map((/** @type {any} */ b, j) => ({ id: `s${i + 1}b${j + 1}`, goal: String(b.goal || ''), text: String(b.text || ''), words: b.words || 0,
-        model: String(b.model || draft.model || ''), provenance: b.provenance || 'ai-generated', decision: 'pending' })),
+        model: String(b.model || draft.model || ''), provenance: b.provenance || 'ai-generated', ...sawOf(b.saw), decision: 'pending' })),
     })),
   });
   return id;
@@ -94,12 +103,12 @@ function room(novel, id, beatId) {
 /**
  * Adds a version of a part and shows it (ADR 132). The part's own fields always hold the picked version, so whoever
  * reads a draft needs to know nothing about versions. The author decides again: a decision is about a text.
- * @param {any} novel @param {string} id @param {string} beatId @param {{ text: string, words?: number, model?: string }} v
+ * @param {any} novel @param {string} id @param {string} beatId @param {{ text: string, words?: number, model?: string, saw?: any }} v
  */
 function addVersion(novel, id, beatId, v) {
   const { d, b } = room(novel, id, beatId);
   if (!String(v.text || '').trim()) throw appError('DRAFT_EMPTY', 'The writer returned an empty text. The version you had is still there.');
-  b.versions = [...(b.versions || [{ text: b.text, words: b.words, model: b.model }]), { text: String(v.text), words: v.words || 0, model: String(v.model || '') }];
+  b.versions = [...(b.versions || [{ text: b.text, words: b.words, model: b.model, ...(b.saw ? { saw: b.saw } : {}) }]), { text: String(v.text), words: v.words || 0, model: String(v.model || ''), ...sawOf(v.saw) }];
   return show(novel, d, b, b.versions.length - 1);
 }
 
@@ -112,8 +121,8 @@ function pick(novel, id, beatId, i) {
 
 /** @param {any} novel @param {any} d @param {any} b @param {number} i */
 function show(novel, d, b, i) {
-  const { text, words, model } = b.versions[i];
-  Object.assign(b, { text, words, model, pick: i, decision: 'pending' });
+  const { text, words, model, saw } = b.versions[i];
+  Object.assign(b, { text, words, model, saw, pick: i, decision: 'pending' });   // no `saw` on an older version: then none is shown
   novel.store(file(d.id), d);
   return d;
 }

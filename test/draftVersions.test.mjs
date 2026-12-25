@@ -109,3 +109,19 @@ test('a chapter of a night follows the open drafts before it, not the ones after
   assert.deepEqual(overnight.earlier(novel, staging.get(novel, one)), []);
   const { d } = await staged(novel); assert.deepEqual(overnight.earlier(novel, d), []);
 });
+
+test('each version says what it was written from: sizes and reasons, never the text (ADR 154)', async () => {
+  const novel = fixture(), { id, d } = await staged(novel), one = part(d, 's2b2');
+  assert.ok(one.saw.tokens > 0 && one.saw.sections.card > 0 && one.saw.sections.recent > 0, JSON.stringify(one.saw));
+  assert.ok(one.saw.codex.every(c => c.included && c.name && typeof c.tokens === 'number'));
+  assert.doesNotMatch(JSON.stringify(d.scenes.flatMap(s => s.beats).map(b => b.saw)), /ENDOFSTORM|Keep it quiet|word12/);
+  const first = JSON.stringify(one.saw);
+  const again = staging.addVersion(novel, id, 's2b2', { text: 'New.', words: 1, model: 'm', saw: { ...one.saw, tokens: 77, text: 'secret prose' } });
+  assert.equal(part(again, 's2b2').saw.tokens, 77);
+  assert.doesNotMatch(JSON.stringify(again), /secret prose/);
+  assert.equal(JSON.stringify(part(staging.pick(novel, id, 's2b2', 0), 's2b2').saw), first);
+  const old = staging.stage(novel, { title: 'T', scenes: [{ beats: [{ text: 'Old.' }] }] });   // a draft of an older version has none
+  assert.equal('saw' in staging.get(novel, old).scenes[0].beats[0], false);
+  assert.equal(part(staging.addVersion(novel, old, 's1b1', { text: 'x', saw: one.saw }), 's1b1').saw.tokens, one.saw.tokens);
+  assert.equal('saw' in part(staging.get(novel, (staging.pick(novel, old, 's1b1', 0), old)), 's1b1'), false);
+});
