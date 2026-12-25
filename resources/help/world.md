@@ -28,6 +28,8 @@ Open a planet or moon and choose **Map**. You see a globe: drag to turn it, scro
 Click a spot on a planet's map and choose **Make a map of the region here**. You see that part of the planet closer, with rivers, roads and towns.
 
 - Click a town to see how large it is. **Keep this town** makes it yours, with a name and notes you can change.
+- Too many towns? The buttons above the map hide a group: **Yours**, **Cities**, **Towns** or **Villages**. **Only where a scene plays** leaves just the towns of yours that a chapter names.
+- **Scenes here** lists the scenes that play in the town you clicked. In **About**, every place has this list, with the scenes of everything inside it. Someone only talks about the place? Correct it in *Roadmap › Who is where*.
 - **Width** shows more or less land around the same spot. **Another map** makes other hills, coasts and towns there.
 - A region you add under **About** gets a spot where people can live.
 

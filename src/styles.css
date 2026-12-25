@@ -1135,7 +1135,7 @@ p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--w
 .path-stop { display: grid; gap: 8px; } .path-stop > .row { align-items: end; } .path-stop input[type=number], .path-leg input[type=number] { width: 90px; }
 .path-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: end; border-left: 2px dashed var(--line); margin: 0 0 8px 14px; padding: 4px 0 4px 16px; } .path-leg p { flex: 1 1 260px; margin: 0 0 6px; }
 .world > .page-head { justify-content: flex-start; gap: 16px; } .world > .page-head > [role=status] { margin-left: auto; }
-.world .page-head .chip.on { border-color: var(--accent); color: var(--accent); }
+.world .map-pins .chip.on, .world .page-head .chip.on { border-color: var(--accent); color: var(--accent); }
 .path-stop label:has(> input[type=number]), .path-leg label:has(> input[type=number]) { display: grid; gap: 4px; }
 
 /* a map as a page of the book (ADR 087) */
