@@ -5,7 +5,7 @@ import { call } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
 import { useUndone } from '../undo.js';
 import OutlineChat from '../components/OutlineChat.jsx';
-import OutlineScenes, { usualAI } from '../components/OutlineScenes.jsx';
+import OutlineScenes, { SCENE, usualAI } from '../components/OutlineScenes.jsx';
 import { ChapterDoor, Named } from '../components/Door.jsx';
 import Rehearsal from '../components/Rehearsal.jsx';
 
@@ -54,12 +54,21 @@ export default function StoryOutline({ ctx }) {
     if (ask && !window.confirm(ask)) return;
     call('outline.generate', { level: 'scenes', total: Number(total) || 0, note, by, count: many.scenes, ...which }).catch(e => notify(e.message, 'error'));
   };
+  const [over, setOver] = useState(0);   // the chapter a dragged scene is held over
+  const free = (o?.chapters || []).filter(c => !c.written && c.number >= next);
+  const moveScene = (/** @type {any} */ m) => call('outline.moveScene', m).then(nx => { setSt(s => ({ ...s, outline: nx })); load(); return true; }).catch(e => { notify(e.message, 'error'); return false; });
+  const holds = (/** @type {any} */ e) => [...e.dataTransfer.types].includes(SCENE);
+  const takes = (/** @type {any} */ c) => (c.written || c.number < next ? {} : {
+    onDragOver: (/** @type {any} */ e) => { if (!holds(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (over !== c.number) setOver(c.number); },
+    onDragLeave: (/** @type {any} */ e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(0); },
+    onDrop: (/** @type {any} */ e) => { if (!holds(e)) return; e.preventDefault(); setOver(0); const m = JSON.parse(e.dataTransfer.getData(SCENE)); if (m.from !== c.number) moveScene({ ...m, to: c.number }); },
+  });
   const save = (p) => p.then(nx => { setSt(s => ({ ...s, outline: nx })); load(); }).catch(e => notify(e.message, 'error'));
   const chaptersOf = a => (o?.chapters || []).filter(c => c.number >= a.from && c.number <= a.to);
   const loose = (o?.chapters || []).filter(c => !(o?.arcs || []).some(a => c.number >= a.from && c.number <= a.to));
 
   const chapterItem = c => (
-    <li key={c.number} value={c.number} className={c.written ? 'written' : ''} data-chapter={c.number}>
+    <li key={c.number} value={c.number} className={`${c.written ? 'written' : ''}${over === c.number ? ' takes' : ''}`} data-chapter={c.number} {...takes(c)}>
       {edit?.number === c.number ? <div className="outline-edit">
         <input value={edit.title} onChange={e => setEdit({ ...edit, title: e.target.value })} aria-label="Chapter title" />
         <textarea rows={3} value={edit.summary} onChange={e => setEdit({ ...edit, summary: e.target.value })} aria-label="What happens in the chapter" placeholder="What happens, in a few sentences" />
@@ -77,7 +86,7 @@ export default function StoryOutline({ ctx }) {
         {c.happens?.length > 0 && <ul>{c.happens.map((h, i) => <li key={i}><Named>{h}</Named></li>)}</ul>}
         {c.purpose && <p className="muted small">{c.purpose}</p>}
         {(!c.written || c.scenes?.length > 0) && <details className="chapter-scenes"><summary>{c.scenes?.length ? `Scenes (${c.scenes.length})` : 'Scenes'}{staleSc.has(c.number) && <span className="tag warn" title="The chapter changed after its scenes were worked out.">may be out of date</span>}</summary>
-          <OutlineScenes number={c.number} scenes={c.scenes || []} onSave={list => call('outline.scenes', c.number, list).then(nx => { setSt(s => ({ ...s, outline: nx })); load(); }).catch(e => notify(e.message, 'error'))} />
+          <OutlineScenes number={c.number} scenes={c.scenes || []} chapters={free.filter(x => x.number !== c.number)} onMove={(index, to, scene) => moveScene({ from: c.number, index, to, scene })} onSave={list => call('outline.scenes', c.number, list).then(nx => { setSt(s => ({ ...s, outline: nx })); load(); }).catch(e => notify(e.message, 'error'))} />
           {!c.written && <button className="small" disabled={busy} onClick={() => scenes({ numbers: [c.number] }, c.scenes?.length ? `Work out the scenes of chapter ${c.number} again? The ones you have are replaced.` : '')}>{c.scenes?.length ? 'Work them out again' : 'Let the AI work them out'}</button>}
         </details>}
       </>}
@@ -169,7 +178,7 @@ export default function StoryOutline({ ctx }) {
         </div>
         {!bare && <p className="muted small">{o?.chapters?.some(c => !c.written) && o.chapters.every(c => c.written || c.scenes?.length) ? 'Every planned chapter has its scenes.' : 'Outline the chapters first: the scenes grow from what happens in them.'}</p>}
       </section>
-      {rehearse && !talk && st && <Rehearsal ctx={ctx} chapters={next - 1} open={(o?.chapters || []).filter(c => !c.written && c.number >= next).slice(0, 60)} onApplied={load} onClose={() => setRehearse(false)} />}
+      {rehearse && !talk && st && <Rehearsal ctx={ctx} chapters={next - 1} open={free.slice(0, 60)} onApplied={load} onClose={() => setRehearse(false)} />}
       {talk && <OutlineChat key={talk.target} target={talk.target} label={talk.label} by={by} job={job} notify={notify} onApplied={load} onClose={() => setTalk(null)} />}
     </div>
   );

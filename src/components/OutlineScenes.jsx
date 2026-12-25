@@ -12,13 +12,20 @@ const swap = (/** @type {any[]} */ list, /** @type {number} */ i, /** @type {num
 /** Who works things out: Claude when signed in, else the local writer. @param {any} ai @param {any} settings */
 export const usualAI = (ai, settings) => (ai?.claude?.loggedIn ? 'claude' : (settings.ollamaModel || ''));
 
-/** @param {{ number: number, scenes: any[], onSave: (scenes: any[]) => Promise<any>, ticks?: boolean }} props `ticks`: show the boxes for scenes already written */
-export default function OutlineScenes({ number, scenes, onSave, ticks = false }) {
+/** What a dragged scene is called on its way to another chapter. */
+export const SCENE = 'application/x-inkwright-scene';
+
+/**
+ * @param {{ number: number, scenes: any[], onSave: (scenes: any[]) => Promise<any>, ticks?: boolean, chapters?: { number: number, title: string }[], onMove?: (index: number, to: number, scene?: any) => Promise<any> }} props
+ * `ticks`: show the boxes for scenes already written; `chapters` and `onMove`: where a scene can go to
+ */
+export default function OutlineScenes({ number, scenes, onSave, ticks = false, chapters = [], onMove }) {
   const [edit, setEdit] = useState(/** @type {any} */ (null));   // { i, …the scene as text }
   const open = (/** @type {number} */ i) => { const s = scenes[i] || {}; setEdit({ ...s, i, cast: (s.cast || []).join(', '), steps: (s.steps || []).join('\n') }); };
   const save = () => {
-    const { i, ...s } = edit, one = { ...s, cast: s.cast.split(','), steps: s.steps.split('\n') };
-    onSave(i < scenes.length ? scenes.map((x, k) => (k === i ? one : x)) : [...scenes, one]).then(() => setEdit(null));
+    const { i, to, ...s } = edit, one = { ...s, cast: s.cast.split(','), steps: s.steps.split('\n') };
+    if (to && onMove) return onMove(i, to, one).then(ok => { if (ok) setEdit(null); });
+    return onSave(i < scenes.length ? scenes.map((x, k) => (k === i ? one : x)) : [...scenes, one]).then(() => setEdit(null));
   };
   const form = () => (
     <div className="outline-edit">
@@ -26,6 +33,7 @@ export default function OutlineScenes({ number, scenes, onSave, ticks = false })
       <textarea rows={3} value={edit.summary || ''} onChange={e => setEdit({ ...edit, summary: e.target.value })} aria-label="What happens in the scene" placeholder="What happens" />
       {LINES.map(([k, label]) => <label key={k} className="scene-field"><span>{label}</span><input value={edit[k] || ''} onChange={e => setEdit({ ...edit, [k]: e.target.value })} placeholder={k === 'cast' ? 'Names, separated by commas' : ''} /></label>)}
       <textarea rows={5} value={edit.steps} onChange={e => setEdit({ ...edit, steps: e.target.value })} aria-label="Step by step, one per line" placeholder="Step by step, one per line" />
+      {onMove && chapters.length > 0 && edit.i < scenes.length && <label className="scene-field"><span>In chapter</span><select value={edit.to || ''} onChange={e => setEdit({ ...edit, to: Number(e.target.value) || 0 })}><option value="">{number}, as now</option>{chapters.map(c => <option key={c.number} value={c.number}>{c.number}. {c.title}</option>)}</select></label>}
       <div className="row"><button className="primary small" onClick={save}>Save</button><button className="small" onClick={() => setEdit(null)}>Cancel</button></div>
     </div>
   );
@@ -36,6 +44,7 @@ export default function OutlineScenes({ number, scenes, onSave, ticks = false })
           <li key={i} className={ticks && s.done ? 'done' : ''}>
             {edit?.i === i ? form() : <>
               <div className="row">
+                {onMove && chapters.length > 0 && <span className="scene-grip" draggable title="Drag this scene to another chapter" aria-hidden="true" onDragStart={e => { e.dataTransfer.setData(SCENE, JSON.stringify({ from: number, index: i })); e.dataTransfer.effectAllowed = 'move'; const li = e.currentTarget.closest('li'); if (li) e.dataTransfer.setDragImage(li, 10, 10); }}>⠿</span>}
                 {ticks ? <label className="check grow"><input type="checkbox" checked={!!s.done} aria-label={`Scene ${i + 1} is written`} onChange={e => onSave(scenes.map((x, k) => (k === i ? { ...x, done: e.target.checked } : x)))} /> <b>{i + 1}. {s.title || 'Scene'}</b></label>
                   : <b className="grow">{i + 1}. {s.title || 'Scene'}</b>}
                 <button className="icon small" disabled={i === 0} aria-label={`Move scene ${i + 1} up`} title="Move up" onClick={() => onSave(swap(scenes, i, i - 1))}>↑</button>

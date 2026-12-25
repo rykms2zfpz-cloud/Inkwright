@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 import http from 'http';
-import { launch, tempNovel } from './app.mjs';
+import { dragTo, launch, tempNovel } from './app.mjs';
 
 test('the story outline: story, arcs and chapters shown and edited; the writers follow it once it is turned on', async () => {
   const dir = tempNovel();   // three chapters written, so the next one is chapter 4
@@ -172,4 +172,30 @@ test('scenes: worked out by the local model, changed by hand, shown next to the 
     await panel.getByRole('button', { name: 'Save' }).click();
     await expect(panel).toContainText('1. Low water');
   } finally { await app.close(); server.close(); }
+});
+
+test('a scene goes to another chapter: dragged by its dots, or picked under the pencil, and Undo brings it back', async () => {
+  const dir = tempNovel(), file = path.join(dir, '.margin', 'inkwright', 'outline.json');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify({ version: 2, follow: false, total: 5, story: null, arcs: [], chapters: [{ number: 4, title: 'Tide', scenes: [{ title: 'The question' }, { title: 'The lie' }] }, { number: 5, title: 'Ebb' }] }));
+  const { app, page } = await launch({ novel: dir, width: 1500, height: 950 });
+  try {
+    const kept = () => JSON.parse(fs.readFileSync(file, 'utf8')).chapters.map(c => (c.scenes || []).map(s => s.title));
+    await page.locator('.nav').getByRole('button', { name: 'Story outline', exact: true }).click();
+    const four = page.locator('[data-chapter="4"]'), five = page.locator('[data-chapter="5"]');
+    await four.locator('summary').click();
+    await dragTo(page, four.locator('.scene-grip').first(), five.locator('b').first());
+    await expect.poll(kept).toEqual([['The lie'], ['The question']]);
+    await expect(five).not.toHaveClass(/takes/);
+    const undo = page.locator('.toast', { has: page.locator('button.act') });
+    await expect(undo).toContainText('Moved a scene from chapter 4 to chapter 5.');
+    await undo.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(kept).toEqual([['The question', 'The lie'], []]);
+    await four.getByRole('button', { name: 'Edit scene 2' }).click();
+    await four.getByLabel('Scene title').fill('The big lie');
+    await four.getByLabel('In chapter').selectOption('5');
+    await four.getByRole('button', { name: 'Save' }).click();
+    await expect.poll(kept).toEqual([['The question'], ['The big lie']]);
+    await expect(four.getByLabel('Scene title')).toHaveCount(0);
+  } finally { await app.close(); }
 });

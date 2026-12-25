@@ -835,6 +835,7 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .outline-arc p { margin: 4px 0 0; line-height: 1.5; }
 .outline-arc .row, .outline-list .row { gap: 6px; }
 .outline-scenes > ol { list-style: none; margin: 6px 0; padding: 0; } .outline-scenes > ol > li { margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); } .outline-scenes > ol > li.done { opacity: .55; }
+.scene-grip { cursor: grab; color: var(--muted); padding: 0 4px; user-select: none; } .outline-list > li.takes { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: 8px; }
 .outline-scenes p { margin: 4px 0; } .outline-scenes dl { margin: 6px 0; display: grid; gap: 2px; } .outline-scenes dl > div { display: grid; grid-template-columns: 90px 1fr; gap: 8px; } .outline-scenes dt { color: var(--muted); } .outline-scenes dd { margin: 0; }
 .outline-scenes .scene-steps { margin: 6px 0 0; padding-left: 20px; list-style: decimal; } .outline-scenes .scene-steps li { margin: 2px 0; } .outline-scenes .check { display: flex; gap: 6px; align-items: baseline; }
 .outline-scenes .scene-field { display: grid; grid-template-columns: 90px 1fr; gap: 8px; align-items: center; } .chapter-scenes { margin-top: 6px; } .chapter-scenes > summary { cursor: pointer; } .scenes-panel h4 { margin: 12px 0 4px; }
