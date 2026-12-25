@@ -45,6 +45,8 @@ import { saveLabel, windowTitle } from './titlebar.js';
 import { focusKey } from './focus.js';
 import { add as addToast, drop as dropToast } from './toasts.js';
 import Toasts from './components/Toasts.jsx';
+import PageNet from './components/PageNet.jsx';
+import { report } from './report.js';
 import { ownStep, tellUndone, undoKey } from './undo.js';
 import { DoorNames } from './components/Door.jsx';
 import { canPair, chosen, opened as openedPair, Pane, partner } from './pane.js';
@@ -383,6 +385,7 @@ export default function App() {
           </div>
         ))}
         <DoorNames root={novel?.root || ''} stamp={`${shown} ${novel?.chapters.length} ${job?.status}`} chapters={novel?.chapters || NO_CHAPTERS} onGo={throughMain}>
+        <PageNet page={shown} report={report}>
         <Suspense fallback={<div className="view-loading" aria-busy="true" />}>
         {shown === 'home' && <Home ctx={mainCtx} onOpen={opened} onTour={() => startTour('basics')} />}
         {shown === 'refs' && <References ctx={mainCtx} />}
@@ -390,6 +393,7 @@ export default function App() {
         {shown === 'help' && <Help page={helpPage} setPage={setHelpPage} tours={TOURS} progress={settings.tour || {}} onTour={startTour} onWizard={() => saveSettings({ onboarded: false })} />}
         {novel && <NovelPage id={shown} ctx={mainCtx} />}
         </Suspense>
+        </PageNet>
         </DoorNames>
       </main>
       {two && <section className="beside" aria-label="The second page" data-region="beside" onPointerDownCapture={() => touch('beside')} onFocusCapture={() => touch('beside')}>
@@ -398,7 +402,7 @@ export default function App() {
           <button className="small" onClick={() => setView(beside)}>Change sides</button>
           <button className="icon small" title="One page again" aria-label="Close the second page" onClick={() => setBeside('')}>×</button></header>
         <div className="main"><Pane.Provider value="beside"><DoorNames root={novel.root} stamp={`${beside} ${novel.chapters.length} ${job?.status}`} chapters={novel.chapters} onGo={throughBeside}>
-          <Suspense fallback={<div className="view-loading" aria-busy="true" />}><NovelPage id={beside} ctx={besideCtx} /></Suspense>
+          <PageNet page={beside} report={report}><Suspense fallback={<div className="view-loading" aria-busy="true" />}><NovelPage id={beside} ctx={besideCtx} /></Suspense></PageNet>
         </DoorNames></Pane.Provider></div>
       </section>}
       </div>
