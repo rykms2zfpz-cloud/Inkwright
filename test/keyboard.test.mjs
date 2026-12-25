@@ -19,7 +19,7 @@ test('asButton: keys pressed on a button inside it are left to that button', () 
 });
 
 test('F6 moves between the main areas in order and wraps; Shift+F6 goes back; missing areas are skipped', () => {
-  expect(REGIONS).toEqual(['nav', 'binder', 'page', 'inspector', 'dock']);
+  expect(REGIONS).toEqual(['nav', 'binder', 'page', 'inspector', 'beside', 'dock']);
   const open = ['nav', 'binder', 'page', 'inspector'];
   expect(nextRegion(open, 'nav', false)).toBe('binder');
   expect(nextRegion(open, 'inspector', false)).toBe('nav');

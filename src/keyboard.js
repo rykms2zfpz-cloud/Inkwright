@@ -16,7 +16,7 @@ export const asButton = {
 };
 
 /** The main areas, in F6 order. Each is marked with data-region="…" in the markup. */
-export const REGIONS = ['nav', 'binder', 'page', 'inspector', 'dock'];
+export const REGIONS = ['nav', 'binder', 'page', 'inspector', 'beside', 'dock'];
 
 /**
  * The area F6 (or Shift+F6) moves to.

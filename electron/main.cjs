@@ -68,7 +68,7 @@ const undo = new Undo();
 const stepsOpen = new Map();
 /** @param {Kept} kept */
 function tellStep(kept) {
-  try { const step = kept(); if (step?.show) send('undo', step); }
+  try { const step = kept(); if (step) send('changed', { id: step.id }); if (step?.show) send('undo', step); }
   catch (e) { console.warn('[inkwright] this change can’t be undone:', /** @type {Error} */ (e).message); }
 }
 const summaries = require('./core/laterSummaries.cjs').laterSummaries({ jobs, open: () => (quitting ? null : novel), start: (n, rel) => summarizeJob(n, rel) });
