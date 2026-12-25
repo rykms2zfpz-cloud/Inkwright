@@ -15,6 +15,7 @@
 - **Revise** shows for each chapter which setups are still open for the reader at that point, and where they come back.
 - **Only point out, never rewrite** (Settings › Editor): the checks stay, but no AI changes the text of a chapter you have.
 - **Write › Style** shows repeated words and heavy sentences first; the rest is folded.
+- **Fixed:** renaming a chapter from “Wait” to “Wait.” left the old heading, and in a chapter with Obsidian properties the new heading came before them.
 - **Fixed:** style checks and numbers took the text in double and heavy system windows, and in stat blocks, for prose.
 - **Two pages side by side** on a wide 21:9 monitor (status bar › Two pages): the outline beside the text, the roadmap beside the map, a character beside a chapter. What you choose on one side opens on the other.
 - **Move a scene to another chapter** in the Story outline: drag it by its dots, or pick the chapter under the pencil.

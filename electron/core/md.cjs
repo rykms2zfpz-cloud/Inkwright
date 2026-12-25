@@ -268,4 +268,4 @@ const pictures = md => (visible(md).replace(new RegExp(FENCED.source, 'gm'), '')
 /** "# Title" of a chapter, else the file name. */
 function titleOf(/** @type {unknown} */ md, /** @type {string} */ fallback) { return plain((visible(md).match(/^#[ \t]+(.+)$/m) || [])[1] || '').trim() || fallback; }
 
-module.exports = { unboxed, toHTML, toText, visible, pictures, inline, escHTML, titleOf };
+module.exports = { FRONT, unboxed, toHTML, toText, visible, pictures, inline, escHTML, titleOf };
