@@ -42,6 +42,8 @@ module.exports = ctx => {
     }
     return rv.state(n);
   }
+  /** The rehearsal with whose turn it is, or null (ADR 161). */
+  const rehearsalState = () => { const re = require('../core/rehearsal.cjs'), r = re.get(need()); return r && { ...r, next: re.turn(r).id }; };
   /** What the story says about a text, for rewrites (ADR 130). @param {any} n */
   const factsOf = n => (/** @type {string} */ text) => require('../core/director.cjs').factsFor(n, text);
   function roadmapState() {
@@ -184,6 +186,26 @@ module.exports = ctx => {
       job.setStage('Answered.');
     }).snapshot(),
     'talk.clear': (/** @type {string} */ id, /** @type {number} */ chapter) => require('../core/characterTalk.cjs').clear(need(), id, Number(chapter) || 0),
+    // Rehearse a scene (ADR 161): the same model on this PC and the same limits as a talk
+    'rehearsal.get': () => rehearsalState(),
+    'rehearsal.start': (/** @type {any} */ o) => { require('../core/rehearsal.cjs').start(need(), o || {}); return rehearsalState(); },
+    'rehearsal.direct': (/** @type {string} */ text) => { require('../core/rehearsal.cjs').direct(need(), String(text || '')); return rehearsalState(); },
+    'rehearsal.back': (/** @type {string} */ id) => { require('../core/rehearsal.cjs').back(need(), String(id)); return rehearsalState(); },
+    'rehearsal.clear': () => { require('../core/rehearsal.cjs').clear(need()); return null; },
+    'rehearsal.toOutline': (/** @type {any} */ o) => require('../core/rehearsal.cjs').toOutline(need(), { number: Number(o?.number), title: String(o?.title || ''), beats: Array.isArray(o?.beats) ? o.beats.map(String) : [] }),
+    // who: one character's turn; turns: so many, one after the other; beats: the list for the outline
+    'rehearsal.play': (/** @type {{ who?: string, turns?: number, beats?: boolean }} */ o) => jobs.start('rehearsal', async job => {
+      const n = need(), s = settings.get(), re = require('../core/rehearsal.cjs'), model = s.ollamaModel || s.helperModel;
+      const chat = require('../core/characterTalk.cjs').localChat({ host: s.ollamaHost, model, numCtx: Number(s.numCtx) || 16384, signal: job.signal });
+      if (model) await require('../ai/residency.cjs').ensureOnly(s.ollamaHost, model, { onStage: m => job.setStage(m), signal: job.signal });
+      if (o?.beats) { job.setStage('Writing down what happened…'); await re.sum(n, { chat }); job.result = { beats: true }; job.setStage('The beats are ready.'); return; }
+      for (let i = Math.max(1, Math.min(4, Number(o?.turns) || 1)); i > 0; i--) {
+        const r = re.get(n), who = o?.who ? String(o.who) : r && re.turn(r).id;
+        job.setStage(`${r?.cast.find(c => c.id === who)?.name || 'Someone'} is thinking…`);
+        await re.play(n, { who: who || undefined }, { chat, by: model, lib: templateLibrary() });
+      }
+      job.setStage('Played.');
+    }).snapshot(),
     // how names are spoken when the chapter is read aloud (ADR 148), and the names the novel knows as suggestions
     'spoken.list': () => { const n = need(), c = require('../core/director.cjs').context(n).codex; return { list: require('../core/spokenNames.cjs').list(n), names: [...new Set(c.flatMap((/** @type {any} */ e) => [e.name, ...(e.aliases || [])]).filter(Boolean))] }; },
     'spoken.set': (/** @type {string} */ word, /** @type {string} */ as) => require('../core/spokenNames.cjs').set(need(), word, as),

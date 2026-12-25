@@ -18,6 +18,17 @@ On the **Write** page the tab **Scenes** (between **Write next** and **Style**) 
 
 Fill them in that order. Each level can be made by Claude or one of your local models (pick under **Who works it out**; a local model keeps everything on your PC). Add wishes if you like ("the twist at chapter 40").
 
+## Rehearse a scene
+What would really happen if these people met? Under **4. The scenes**, press **Rehearse a scene…** and pick two to four characters from your Cast, a place, and what it is about. A model on your PC plays them, turn by turn.
+
+- **Everyone once** gives each of them a turn. Press a name to let that one act next.
+- You steer: type a direction like *A bell rings* or *Teo lies*, and they follow it.
+- Each knows only what is on their own sheet and what they lived through up to the chapter you chose. They don't know each other's secrets.
+- **Take back from here** removes that turn and everything after it, so you can try another way.
+- **Make beats…** turns it into a short list of what happens. Change the list as you like, then **Add to the outline** puts it into a planned chapter as a scene.
+
+It is a rehearsal, not writing: you get beats, never text for the book. It stays on your PC, and explicit scenes are not played. The characters can be wrong; you decide what counts. One rehearsal is kept at a time.
+
 ## Talk it through
 Every part has a button with a speech bubble: **Talk it through** for the whole story, a small bubble next to each arc, and **Talk about these chapters** for an arc's chapters. It opens a chat window with the AI you picked under **Who works it out**. Say where you want that part to go, in your own words: "this arc is too slow", "Teo should betray her at the midpoint", "what if the twist came ten chapters earlier?". The AI answers like a story editor: it asks when your wish is unclear, offers choices, and proposes a change to that part. It sees your Story Bible, the whole story, the arcs and the conversation so far.
 

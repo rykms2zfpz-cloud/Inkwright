@@ -283,6 +283,13 @@ refs.remove
 refs.seen
 refs.state
 refs.try
+rehearsal.back
+rehearsal.clear
+rehearsal.direct
+rehearsal.get
+rehearsal.play
+rehearsal.start
+rehearsal.toOutline
 release.state
 release.stats
 release.stub

@@ -861,7 +861,7 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .outline-chat-input { gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); align-items: flex-end; }
 .outline-chat-input textarea { resize: vertical; min-height: 44px; }
 .cast-talk { display: flex; flex-direction: column; gap: 6px; max-width: 760px; } .cast-talk-log { flex: none; min-height: 180px; max-height: 52vh; border: 1px solid var(--line); border-radius: 8px; }
-@media (min-width: 1100px) { .story-outline.with-chat { padding-right: 470px; } }
+@media (min-width: 1100px) { .story-outline.with-chat { padding-right: 470px; } .page.narrow.story-outline.with-chat { max-width: 1290px; } .app.ultrawide .page.narrow.story-outline.with-chat { max-width: 1710px; } }
 
 /* Cast (Builders M13, ADR 055): characters as sheets */
 .cast { height: 100%; overflow: auto; }
@@ -1258,3 +1258,6 @@ p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--w
 .skill-trial { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 8px 0; display: grid; gap: 6px; } .skill-trial ul { margin: 0; display: grid; gap: 3px; } .skill-use { display: block; color: var(--muted); }
 .skill-node.u-fresh button, .use-key.u-fresh { background: color-mix(in srgb, #2f7d6d 22%, var(--panel)); } .skill-node.u-quiet button, .use-key.u-quiet { background: color-mix(in srgb, #c98a1b 26%, var(--panel)); } .skill-node.u-never button, .use-key.u-never { background: color-mix(in srgb, #b5443a 20%, var(--panel)); }
 .skill-node.u-fresh .skill-use, .skill-node.u-quiet .skill-use, .skill-node.u-never .skill-use { color: var(--ink); } .use-key { padding: 1px 8px; border-radius: 6px; color: var(--ink); }
+
+/* Rehearse a scene (ADR 161) */
+.rehearsal-form { display: grid; gap: 10px; padding: 10px 12px; overflow: auto; } .rehearsal-form p { margin: 0; } .rehearsal-form fieldset { margin: 0; } .rehearsal .outline-chat-msg > b { display: block; }
