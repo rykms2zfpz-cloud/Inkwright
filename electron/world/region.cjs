@@ -199,8 +199,13 @@ function settle(g, o) {
   q.towns.forEach((/** @type {any} */ t, /** @type {number} */ k) => {
     const m = onMap([0, 1, 2].map(j => p.points[t.cell * 3 + j]), at), sea = p.elevation[t.cell] < 0;
     if (!m || m[0] < 4 || m[1] < 4 || m[0] > W - 5 || m[1] > H - 5) return;
-    let best = -1, far = 16;   // the nearest fitting step: the fine coast may run elsewhere
-    for (let y = Math.max(3, Math.floor(m[1]) - 15); y < Math.min(H - 3, m[1] + 15); y++) for (let x = Math.max(3, Math.floor(m[0]) - 15); x < Math.min(W - 3, m[0] + 15); x++) { const d = Math.hypot(x - m[0], y - m[1]), i = y * W + x; if (d < far && wet(i) === sea && !g.lake[i]) { far = d; best = i; } }
+    // the nearest fitting step. The fine coast may run elsewhere, now and then so far that only the wider circle finds land
+    let best = -1;
+    for (const reach of [16, 48]) {
+      if (best >= 0) break;
+      let far = reach;
+      for (let y = Math.max(3, Math.floor(m[1]) - reach + 1); y < Math.min(H - 3, m[1] + reach - 1); y++) for (let x = Math.max(3, Math.floor(m[0]) - reach + 1); x < Math.min(W - 3, m[0] + reach - 1); x++) { const d = Math.hypot(x - m[0], y - m[1]), i = y * W + x; if (d < far && wet(i) === sea && !g.lake[i]) { far = d; best = i; } }
+    }
     if (best < 0) return;
     if (t.state && !here.includes(t.state)) here.push(t.state);
     given.push({ x: best % W, y: Math.floor(best / W), tier: t.tier, name: t.name, population: t.population, more: { key: 1000 + k, capital: t.capital, state: here.indexOf(t.state) + 1, race: q.races[t.race - 1], orgs: t.orgs } });
