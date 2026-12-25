@@ -54,7 +54,7 @@ export default function FactionForm({ faction, people, notify, onSaved, onRemove
           : <p className="muted small">Add another faction first.</p>}
         {f.relations.length > 0 && <p className="muted small">Add a second relation with a later chapter to show a change: the latest one counts.</p>}
       </fieldset>
-      <button className="link small" onClick={() => { if (!window.confirm(`Remove ${f.name} from your factions?`)) return; clearTimeout(timer.current); pending.current = null; call('factions.remove', f.id).then(onRemoved).catch(e => notify(e.message, 'error')); }}>Remove this faction</button>
+      <button className="link small" onClick={() => { clearTimeout(timer.current); pending.current = null; call('factions.remove', f.id).then(onRemoved).catch(e => notify(e.message, 'error')); }}>Remove this faction</button>
     </div>
   );
 }

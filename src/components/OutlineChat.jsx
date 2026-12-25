@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { call } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
+import { useUndone } from '../undo.js';
 
 /**
  * Talk the outline through (ADR 054): a chat window about one part of the story outline (the whole story, an arc,
@@ -17,6 +18,7 @@ export default function OutlineChat({ target, label, by, job, notify, onApplied,
   const busy = job?.status === 'running';
   const load = () => call('outlineChat.thread', target).then(setMsgs).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, [target]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useUndone(load);
   useJobDone(job, 'outline-chat', done => { if (done.status === 'error') notify(done.error, 'error'); load(); });
   useEffect(() => { end.current?.scrollIntoView?.({ block: 'end' }); }, [msgs.length, thinking]);
 
@@ -29,7 +31,7 @@ export default function OutlineChat({ target, label, by, job, notify, onApplied,
     call('outlineChat.send', { target, message: m, by }).catch(e => { notify(e.message, 'error'); load(); });
   };
   const apply = id => call('outlineChat.apply', target, id).then(() => { notify('Applied to the outline.'); load(); onApplied(); }).catch(e => notify(e.message, 'error'));
-  const clear = () => { if (window.confirm('Forget this conversation? The outline stays as it is.')) call('outlineChat.clear', target).then(setMsgs).catch(e => notify(e.message, 'error')); };
+  const clear = () => { call('outlineChat.clear', target).then(setMsgs).catch(e => notify(e.message, 'error')); };
 
   return (
     <section className="outline-chat" role="dialog" aria-label={`Talk through: ${label}`} data-tour="outline-chat">

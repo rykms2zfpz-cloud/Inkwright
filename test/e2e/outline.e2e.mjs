@@ -133,6 +133,18 @@ test('scenes: worked out by the local model, changed by hand, shown next to the 
     await expect(four.locator('summary')).toHaveText('Scenes (2)', { timeout: 15000 });
     expect(prompts.at(-1)).toContain('Must happen: Mara does 4');
     await four.locator('summary').click();
+    // what the AI did is one step, and a removed scene comes back (ADR 151)
+    const undo = page.locator('.toast', { has: page.locator('button.act') });
+    await expect(undo).toContainText('The AI worked on the outline.');
+    await four.getByRole('button', { name: 'Remove scene 1' }).click();
+    await expect(undo).toContainText('Removed the scene “The question”.');
+    await undo.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => kept().map(s => s.title)).toEqual(['The question', 'The lie']);
+    await view.locator('h1').click();
+    await page.keyboard.press('Control+z');
+    await expect.poll(() => kept()?.length || 0).toBe(0);
+    await page.keyboard.press('Control+y');
+    await expect.poll(() => kept()?.length).toBe(2);
     await four.getByRole('button', { name: 'Move scene 2 up' }).click();
     await expect.poll(() => kept().map(s => s.title)).toEqual(['The lie', 'The question']);
     await four.getByRole('button', { name: 'Edit scene 1' }).click();

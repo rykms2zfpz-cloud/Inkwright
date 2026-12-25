@@ -32,6 +32,8 @@ In a long book the AI sees the last 40 written chapters one by one, and the chap
 - The pencil edits any part by hand. What you edit is yours: working it out again doesn't count it as out of date.
 - When a level changes, the parts below it get a **may be out of date** mark. They are never overwritten by themselves: redo them, or edit them.
 
+**Undo** in the message, or Ctrl+Z, takes the last change back, also what the AI just worked out. Ctrl+Y does it again.
+
 ## Writers follow this outline
 Turn it on (top right), and every chapter is written to its outline. This works for **Write chapter**, the local writer and the overnight run. For chapter N the writer gets:
 - the whole story and the arc it is in;

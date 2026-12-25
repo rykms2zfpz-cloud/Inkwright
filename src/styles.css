@@ -110,6 +110,8 @@ summary.nav-group-title::after { content: '›'; margin-left: auto; padding-righ
 .toast.error { background: var(--bad); color: var(--panel); }   /* not white: --bad is a light red in the dark theme */
 .toast small { display: block; font-size: 13px; }
 .toast button { flex: none; min-width: 24px; min-height: 24px; margin: -1px -8px -1px 0; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.toast button.act { padding: 1px 10px; margin: -2px -8px -2px 0; border-color: currentColor; font-size: 14px; line-height: 20px; font-weight: 600; }
+.toast button.act:hover { background: var(--panel); color: var(--ink); }
 .toast button:hover { background: none; border-color: currentColor; }
 .toast button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 .warning-bar { display: flex; gap: 14px; align-items: center; padding: 10px 18px; background: color-mix(in srgb, var(--bad) 12%, var(--panel)); border-bottom: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); line-height: 1.45; font-size: 1.02em; }

@@ -43,6 +43,7 @@ import { saveLabel, windowTitle } from './titlebar.js';
 import { focusKey } from './focus.js';
 import { add as addToast, drop as dropToast } from './toasts.js';
 import Toasts from './components/Toasts.jsx';
+import { ownStep, tellUndone, undoKey } from './undo.js';
 
 /** The views of an open novel, in the order the work happens. */
 /** The page each view shows; Library and Settings are part of the start. */
@@ -91,6 +92,20 @@ export default function App() {
   const [dockPick, setDockPick] = useState(null);   // the job whose status-bar button was clicked
   const [toasts, setToasts] = useState(/** @type {import('./toasts.js').Toast[]} */ ([])), toastId = useRef(0);
   const notify = useCallback((msg, kind = 'info') => { const id = ++toastId.current; setToasts(list => addToast(list, { id, msg, kind })); }, []);
+  // undo on the pages outside the editor (ADR 151): the message after a change has a button, and Ctrl+Z goes back step by step
+  const offer = useCallback((/** @type {{ id: number, says: string }} */ s, again = false) => { const id = ++toastId.current; setToasts(list => addToast(list, { id, msg: s.says, step: { id: s.id, again } })); }, []);
+  const undo = useCallback(async (/** @type {{ page?: string, id?: number, again?: boolean }} */ o) => {
+    const here = o.id ? null : ownStep(!!o.again);
+    if (here) return notify(here);
+    await flushAll();
+    try {
+      const s = await call('undo.step', o);
+      if (!s) return notify(o.again ? 'There is nothing to do again here.' : 'There is nothing to undo here.');
+      tellUndone();
+      offer({ id: s.id, says: `${s.again ? 'Done again' : 'Undone'}: ${s.says}` }, !s.again);
+    } catch (e) { notify(/** @type {Error} */ (e).message, 'error'); }
+  }, [notify, offer]);
+  useEffect(() => on('undo', (/** @type {any} */ s) => offer(s)), [offer]);
   const [openFile, setOpenFile] = useState(null);
   const [update, setUpdate] = useState(null);
   const [dismissed, setDismissed] = useState(() => new Set());
@@ -127,6 +142,7 @@ export default function App() {
   }, [palette]);
   const [dockOpen, setDockOpen] = useState(true);
   const [focus, setFocus] = useState(false);   // focus mode: only the page (HANDOFF 8.1)
+  const viewRef = useRef(view);
   const focusRef = useRef({ focus: false, novel: false, palette: false });
   useEffect(() => { focusRef.current = { focus, novel: !!novel, palette }; }, [focus, novel, palette]);
   const setFocusMode = useCallback((/** @type {{ focus: boolean, fullscreen: boolean }} */ f) => {
@@ -141,6 +157,8 @@ export default function App() {
       const cross = e.key === 'Escape' && !e.defaultPrevented && !st.palette && /** @type {HTMLElement | null | undefined} */ ([...document.querySelectorAll('.modal')].pop()?.querySelector('header button.icon'));
       if (cross) { e.preventDefault(); cross.click(); return; }
       if (!st.novel || e.defaultPrevented || (e.key === 'Escape' && st.palette)) return;
+      const step = !st.palette && !document.querySelector('.modal') && undoKey(e, viewRef.current);
+      if (step) { e.preventDefault(); undo({ page: viewRef.current, again: step === 'again' }); return; }
       const f = focusKey(e, st.focus);
       if (f) { e.preventDefault(); setFocusMode(f); }
     };
@@ -148,10 +166,9 @@ export default function App() {
     window.addEventListener('keydown', onRegionKey);
     const off = on('focus', () => setFocusMode(focusRef.current.focus ? { focus: false, fullscreen: false } : { focus: true, fullscreen: true }));
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keydown', onRegionKey); off(); };
-  }, [setFocusMode]);
+  }, [setFocusMode, undo]);
   const [saveState, setSaveState] = useState(null);   // the Write view reports it; the title bar shows it
   // F1: help for the view you are in
-  const viewRef = useRef(view);
   useEffect(() => { viewRef.current = view; }, [view]);
   useEffect(() => {
     const onF1 = (/** @type {KeyboardEvent} */ e) => { if (e.key === 'F1') { e.preventDefault(); setHelpPage(HELP_FOR[viewRef.current] || 'index'); setView('help'); } };
@@ -341,7 +358,7 @@ export default function App() {
         onThing={t => { if (t.open) { setOpenFile(t.open); setView('write'); } else if (t.ask) { askPage(t.ask.page, t.ask); setView(t.ask.page); } }}
         onPlace={(h, pattern) => { askForPlace(h.path, pattern, h.nth); setOpenFile(h.path); setView('write'); }} />}
       {tour && !palette && <Tour id={tour.id} step={tour.step} setView={setView} onStep={i => setTour(t => t && { ...t, step: i })} onEnd={done => endTour(done)} />}
-      <Toasts list={toasts} onClose={id => setToasts(list => dropToast(list, id))} />
+      <Toasts list={toasts} onClose={id => setToasts(list => dropToast(list, id))} onStep={undo} />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { call } from '../api.js';
 import { onFlush } from '../flush.js';
 import Sections, { Section } from '../components/Sections.jsx';
 import { inside, rows, scaleName, SCALES, TYPES } from '../world.js';
+import { useUndone } from '../undo.js';
 const StudioUniverse = lazy(() => import('../components/StudioUniverse.jsx'));
 const PlaneMap = lazy(() => import('../components/PlaneMap.jsx'));
 const SpaceView = lazy(() => import('../components/SpaceView.jsx'));
@@ -45,6 +46,7 @@ export default function World({ ctx }) {
     try { await call('world.save', n); if (!pending.current) setSaved(true); setStamp(x => x + 1); } catch (e) { pending.current ||= n; notify(/** @type {Error} */ (e).message, 'error'); }
   }, [notify]);
   useEffect(() => { const off = onFlush(flush); return () => { off(); flush(); }; }, [flush]);
+  useUndone(() => call('world.state').then(s => { setSt(s); setSel((/** @type {string} */ id) => (s.nodes.some((/** @type {any} */ n) => n.id === id) ? id : s.nodes[0]?.id || '')); setStamp(x => x + 1); }).catch(e => notify(e.message, 'error')));
   const change = (/** @type {any} */ patch) => {
     const n = { ...st.nodes.find((/** @type {any} */ x) => x.id === sel), ...patch };
     show({ nodes: st.nodes.map((/** @type {any} */ x) => (x.id === sel ? n : x)) });
@@ -64,7 +66,7 @@ export default function World({ ctx }) {
   const remove = async () => {
     const held = rows(st.nodes, new Set()), i = held.findIndex(r => r.node.id === node.id), end = held.findIndex((r, k) => k > i && r.depth <= (held[i]?.depth ?? 0));
     const more = (end < 0 ? held.length : end) - i - 1;
-    if (!window.confirm(`Remove ${node.name}${more ? ` and the ${more === 1 ? 'place' : `${more} places`} inside it` : ''}? Copies go to the novel's backups.`)) return;
+    if (more && !window.confirm(`Remove ${node.name} and the ${more === 1 ? 'place' : `${more} places`} inside it? Copies go to the novel's backups.`)) return;
     clearTimeout(timer.current); pending.current = null; setSaved(true);
     call('world.remove', node.id).then(r => { show(r); setSel(r.nodes.some((/** @type {any} */ n) => n.id === node.parent) ? node.parent : r.nodes[0]?.id || ''); setTab('about'); }).catch(e => notify(e.message, 'error'));
   };

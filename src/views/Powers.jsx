@@ -5,6 +5,7 @@ import Numbers from '../components/Numbers.jsx';
 import { onFlush } from '../flush.js';
 import { addEntry, editEntry, moveEntry, PARTS, removeEntry, setOpposed } from '../powers.js';
 import { checkSystem } from '../powersCheck.js';
+import { useUndone } from '../undo.js';
 const PowerGraph = lazy(() => import('../components/PowerGraph.jsx'));
 
 const STATS = [['STR', 'Strength'], ['AGI', 'Agility'], ['VIT', 'Vitality'], ['INT', 'Intelligence'], ['WIS', 'Wisdom'], ['PER', 'Perception'], ['CHA', 'Charisma'], ['MAN', 'Mana']];
@@ -28,6 +29,7 @@ export default function Powers({ ctx }) {
   const timer = useRef(/** @type {any} */ (null));
 
   useEffect(() => { call('powers.state').then(s => { setSt(s); setSys(s.system); }).catch(e => notify(e.message, 'error')); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useUndone(() => call('powers.state').then(s => { setSt(s); setSys(s.system); setAt(-1); }).catch(e => notify(e.message, 'error')));
   const flush = useCallback(async () => {
     clearTimeout(timer.current);
     const s = pending.current;

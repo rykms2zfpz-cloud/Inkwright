@@ -15,6 +15,7 @@ import { useAsked } from '../askPage.js';
 import CastCompare from '../components/CastCompare.jsx';
 import { applyChanges } from '../castDescribe.js';
 import { assignRegion, baseIndex, isChimera, setChimera, sourceOf, STAT_REGIONS } from '../castRegions.js';
+import { useOwnUndo, useUndone } from '../undo.js';
 
 /**
  * The Cast (Builders M13 item 4, ADR 055): every character as a sheet. A list on the left, the sheet in tabs on the
@@ -60,7 +61,24 @@ export default function Cast({ ctx }) {
     else notify(`${draft.name} was changed in Studio. Your unsaved edits here are kept; Save would replace the Studio change.`, 'warn');
   }), [draft?.id, draft?.name, saved]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const edit = patch => { setDraft(d => ({ ...d, ...patch })); setSaved(false); };
+  // Ctrl+Z on a sheet: first the changes that are not saved yet, then what the page did (ADR 151)
+  const past = useRef(/** @type {{ id: string, back: any[], on: any[], what: string, at: number }} */ ({ id: '', back: [], on: [], what: '', at: 0 }));
+  const mine = () => { if (past.current.id !== draft?.id) past.current = { id: draft?.id, back: [], on: [], what: '', at: 0 }; return past.current; };
+  const edit = patch => {
+    const p = mine(), what = Object.keys(patch).join();
+    if (p.what !== what || Date.now() - p.at > 1500) { p.back.push(draft); if (p.back.length > 100) p.back.shift(); }   // typing in one field is one step
+    Object.assign(p, { what, at: Date.now(), on: [] });
+    setDraft(d => ({ ...d, ...patch })); setSaved(false);
+  };
+  useOwnUndo(again => {
+    if (!draft) return null;
+    const p = mine(), to = (again ? p.on : p.back).pop();
+    if (!to) return null;
+    (again ? p.back : p.on).push(draft); p.what = '';
+    setDraft(to); setSaved(false);
+    return again ? 'Done again in this sheet. Save to keep it.' : 'Undone in this sheet. Save to keep it.';
+  });
+  useUndone(() => loadList());
   const shown = useRef(false);   // a sheet was opened, by the author, by Ctrl+K or below
   const leave = () => saved || window.confirm('Leave this character without saving your changes?');
   const open = (id, at = 'identity') => { if (!leave()) return; shown.current = true; sessionStorage.setItem(LAST, id); setImporting(false); call('cast.get', id).then(s => { setDraft(s); setSaved(true); setTab(at); }).catch(e => notify(e.message, 'error')); };
@@ -86,8 +104,8 @@ export default function Cast({ ctx }) {
     else notify(`${r.sheet.name} saved.`);
   }).catch(e => notify(e.message, 'error'));
   const remove = () => {
-    if (!window.confirm(`Delete ${draft.name}'s sheet? Their codex entry stays; a copy goes to the novel's backups.`)) return;
-    call('cast.delete', draft.id).then(() => { setDraft(null); setSaved(true); loadList(); notify('Sheet deleted. The codex entry is kept.'); }).catch(e => notify(e.message, 'error'));
+    if (!leave()) return;
+    call('cast.delete', draft.id).then(() => { setDraft(null); setSaved(true); loadList(); }).catch(e => notify(e.message, 'error'));
   };
   const known = list.some(s => s.id === draft?.id);
 

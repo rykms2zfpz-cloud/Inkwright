@@ -7,6 +7,7 @@ import { area, fold, inside } from '../graphFold.js';
 import { during, linksAt, mood } from '../relationships.js';
 import FactionForm from '../components/FactionForm.jsx';
 import { useAsked } from '../askPage.js';
+import { useUndone } from '../undo.js';
 
 // Story graph (ADR 031): every chapter, character, place, item, piece of lore, event and thread, and how they connect,
 // drawn like Obsidian's graph view. The same graph can be saved as Obsidian notes in the "Story Notes" folder.
@@ -44,6 +45,8 @@ export default function Graph({ ctx }) {
 
   const load = () => call('graph.state').then(setData).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, [novel?.root]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [anew, setAnew] = useState(0);   // after an undo the form of a faction starts from what is saved
+  useUndone(() => load().then(() => setAnew(n => n + 1)));
   useEffect(() => {
     const el = svg.current;
     if (!el) return undefined;
@@ -191,7 +194,7 @@ export default function Graph({ ctx }) {
           </svg>}
         <aside className="graph-side" aria-label="Details">
           {data.people.problem && <p className="warn">Your factions can’t be read and were left alone. Is the file from a newer version of Inkwright?</p>}
-          {s ? <>{s.kind === 'arc' && <button onClick={() => turn(s.id, true)}>Show its chapters</button>}{openArc && <button onClick={() => { setSel(openArc); turn(openArc, false); }}>Fold this arc again</button>}<Details n={s} data={data} onPick={center} onOpen={p => { setOpenFile(p); setView('write'); }} />{faction && <FactionForm key={faction.id} faction={faction} people={data.people} notify={notify} onSaved={load} onRemoved={() => { setSel(null); load(); }} />}</>
+          {s ? <>{s.kind === 'arc' && <button onClick={() => turn(s.id, true)}>Show its chapters</button>}{openArc && <button onClick={() => { setSel(openArc); turn(openArc, false); }}>Fold this arc again</button>}<Details n={s} data={data} onPick={center} onOpen={p => { setOpenFile(p); setView('write'); }} />{faction && <FactionForm key={`${faction.id} ${anew}`} faction={faction} people={data.people} notify={notify} onSaved={load} onRemoved={() => { setSel(null); load(); }} />}</>
             : <div>
               <p className="small muted">Click a point to see it here. Drag to move, scroll to zoom. Chapters are squares, arcs are big ones; the thicker a line, the more often a chapter mentions a name.</p>
               <form className="row" onSubmit={e => { e.preventDefault(); addFaction(); }}><input className="grow" aria-label="Name of a new faction" placeholder="A realm, guild or clan…" value={fresh} onChange={e => setFresh(e.target.value)} /><button className="small" disabled={!fresh.trim()}>Add a faction</button></form>

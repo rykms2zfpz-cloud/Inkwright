@@ -45,7 +45,7 @@ export default function RegionMap({ node, nodes, stamp, change, notify, onOpen, 
         {show.path && all.last > 1 && <label className="row small">Up to chapter<input type="range" min={1} max={all.last} value={upTo ?? all.last} aria-valuetext={upTo === null ? 'the whole path' : `chapter ${upTo}`} onChange={e => { const n = Number(e.target.value); setUpTo(n >= all.last ? null : n); }} /><span className="map-upto">{upTo ?? 'all'}</span></label>}
         <span className="grow" />
         {!r.imported && <label className="row small">Width<select value={m.km} onChange={e => change({ at: { lat: 0, lon: 0, ...(m.at || {}), km: Number(e.target.value) } })}>{[...new Set([300, 600, 1200, 2000, 3500, m.km])].sort((a, b) => a - b).map(k => <option key={k} value={k}>{k.toLocaleString('en')} km</option>)}</select></label>}
-        {!r.imported && <button className="small" title="The same spot with other hills, coasts and towns" onClick={() => { if (window.confirm('Make this map anew? Hills, coasts and towns change; the towns you kept move to other spots.')) change({ seed: Math.floor(Math.random() * 0x7fffffff), ...(m.at ? { at: m.at } : {}) }); }}>Another map</button>}
+        {!r.imported && <button className="small" title="The same spot with other hills, coasts and towns" onClick={() => change({ seed: Math.floor(Math.random() * 0x7fffffff), ...(m.at ? { at: m.at } : {}) })}>Another map</button>}
       </div>
       <div className="region-map" style={{ aspectRatio: `${m.w} / ${m.h}` }}>
         <canvas ref={canvas} width={m.w * ZOOM} height={m.h * ZOOM} />
