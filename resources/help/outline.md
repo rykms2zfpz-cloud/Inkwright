@@ -25,6 +25,7 @@ What would really happen if these people met? Under **4. The scenes**, press **R
 
 - **Everyone once** gives each of them a turn. Press a name to let that one act next.
 - You steer: type a direction like *A bell rings* or *Teo stands up*, and they follow it. All of them hear it, and all know what you wrote under *What it is about*, so leave secrets out of both.
+- **Whisper:** a secret goes to one of them alone. Choose *Only Teo* instead of *Everyone hears it*, type *You took the key yourself*, and press **Whisper**. The others know nothing of it until Teo says it. After each whisper the choice goes back to everyone.
 - Each knows only what is on their own sheet and what they lived through up to the chapter you chose. They don't know each other's secrets.
 - **Take back from here** removes that turn and everything after it, so you can try another way.
 - **Make beats…** turns it into a short list of what happens. Change the list as you like, then **Add to the outline** puts it into a planned chapter as a scene.

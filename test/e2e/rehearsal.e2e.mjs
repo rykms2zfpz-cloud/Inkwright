@@ -29,6 +29,15 @@ test('two characters play a scene, the author directs, and the beats land in a p
     await box.getByRole('button', { name: 'Teo', exact: true }).click();
     await expect(box.locator('.outline-chat-msg.ai')).toHaveCount(3, { timeout: 30000 });
     expect(ollama.calls.chat.at(-1).messages.at(-1).content).toContain('[The author directs: A bell rings.]');
+    await box.getByLabel('Who hears it').selectOption({ label: 'Only Teo' });
+    await box.getByLabel('Direct the scene').fill('You took the key yourself.');
+    await box.getByRole('button', { name: 'Whisper' }).click();
+    await expect(box.locator('.outline-chat-msg.author').last()).toContainText('Only Teo hears this');
+    await expect(box.getByRole('button', { name: 'Direct', exact: true })).toBeVisible();   // back to everyone
+    await box.getByRole('button', { name: 'Everyone once' }).click();
+    await expect(box.locator('.outline-chat-msg.ai')).toHaveCount(5, { timeout: 30000 });
+    const told = who => ollama.calls.chat.filter(c => c.messages[0].content.includes(`You are ${who}`)).some(c => JSON.stringify(c.messages).includes('You took the key yourself'));
+    expect([told('Teo'), told('Mara')]).toEqual([true, false]);
     await page.screenshot({ path: 'test-results/rehearsal.png' });
     await box.getByRole('button', { name: 'Make beats…' }).click();
     await expect(box.getByLabel('What happens, one beat per line')).toHaveValue('Mara asks for the key.\nTeo admits that it is gone.', { timeout: 30000 });

@@ -205,7 +205,7 @@ module.exports = ctx => {
     // Rehearse a scene (ADR 161): the same model on this PC and the same limits as a talk
     'rehearsal.get': () => rehearsalState(),
     'rehearsal.start': (/** @type {any} */ o) => { require('../core/rehearsal.cjs').start(need(), o || {}); return rehearsalState(); },
-    'rehearsal.direct': (/** @type {string} */ text) => { require('../core/rehearsal.cjs').direct(need(), String(text || '')); return rehearsalState(); },
+    'rehearsal.direct': (/** @type {string} */ text, /** @type {string | undefined} */ to) => { require('../core/rehearsal.cjs').direct(need(), String(text || ''), to ? String(to) : undefined); return rehearsalState(); },
     'rehearsal.back': (/** @type {string} */ id) => { require('../core/rehearsal.cjs').back(need(), String(id)); return rehearsalState(); },
     'rehearsal.clear': () => { require('../core/rehearsal.cjs').clear(need()); return null; },
     'rehearsal.toOutline': (/** @type {any} */ o) => require('../core/rehearsal.cjs').toOutline(need(), { number: Number(o?.number), title: String(o?.title || ''), beats: Array.isArray(o?.beats) ? o.beats.map(String) : [] }),

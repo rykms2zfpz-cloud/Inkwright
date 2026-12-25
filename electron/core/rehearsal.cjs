@@ -1,6 +1,6 @@
 // Rehearse a scene (ADR 161): two to four characters in one place, played in turn by a model on this PC, while the author
 // steers. Each of them gets only their own background as of a chapter (characterTalk.cjs) and what has been said and done
-// aloud here, so nobody knows another's secrets. What comes out is a list of beats for the outline, never text for the book.
+// aloud here, so nobody knows another's secrets; the author can whisper to one of them (ADR 169). What comes out is a list of beats for the outline, never text for the book.
 const { appError } = require('../storage/atomic.cjs');
 const { EXPLICIT } = require('../ai/explicitWords.cjs');
 const { background } = require('./characterTalk.cjs');
@@ -13,7 +13,7 @@ const clean = (/** @type {any} */ s, n = 2000) => String(s ?? '').trim().slice(0
 const explicit = (/** @type {string} */ who) => appError('TALK_EXPLICIT', `${who} has explicit words in it, and a rehearsal doesn't do that. Nothing was kept. Write such a moment as a scene marked explicit instead.`);
 const lineOf = (/** @type {string} */ who, /** @type {string} */ text, more = {}) => ({ id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, who, text, ...more });
 
-/** @typedef {{ cast: { id: string, name: string }[], chapter: number, place: string, about: string, lines: { id: string, who: string, text: string, by?: string }[], beats: string[] }} Rehearsal `who`: a sheet's id, or 'author' */
+/** @typedef {{ cast: { id: string, name: string }[], chapter: number, place: string, about: string, lines: { id: string, who: string, text: string, by?: string, to?: string }[], beats: string[] }} Rehearsal `who`: a sheet's id, or 'author'; `to`: the only one who hears it */
 
 /** The rehearsal of this novel, or null. There is one at a time. @param {any} novel @returns {Rehearsal | null} */
 function get(novel) {
@@ -39,19 +39,27 @@ function turn(r) {
   return /** @type {{ id: string, name: string }} */ (r.cast[(i + 1) % r.cast.length]);
 }
 
+/** What was whispered to someone else is not theirs to know. */
+const hears = (/** @type {{ to?: string }} */ l, /** @type {{ id: string }} */ me) => !l.to || l.to === me.id;
 /** What one of them sees: their own turns as theirs, everything else as told to them. @param {Rehearsal} r @param {{ id: string, name: string }} me */
 function seen(r, me) {
   /** @type {{ role: string, content: string }[]} */
   const out = [];
   const put = (/** @type {string} */ role, /** @type {string} */ content) => { const was = out.at(-1); if (was?.role === role) was.content += `\n\n${content}`; else out.push({ role, content }); };
   put('user', 'The scene begins.');
-  for (const l of r.lines.slice(-SEEN)) put(l.who === me.id ? 'assistant' : 'user', l.who === me.id ? l.text : l.who === 'author' ? `[The author directs: ${l.text}]` : `${r.cast.find(c => c.id === l.who)?.name || 'Someone'}: ${l.text}`);
+  for (const l of r.lines.filter(x => hears(x, me)).slice(-SEEN)) put(l.who === me.id ? 'assistant' : 'user', l.who === me.id ? l.text : l.who === 'author' ? (l.to ? `[The author tells only you: ${l.text}]` : `[The author directs: ${l.text}]`) : `${r.cast.find(c => c.id === l.who)?.name || 'Someone'}: ${l.text}`);
   put('user', `It is your turn, ${me.name}.`);
   return out;
 }
 
+/** What was whispered to someone so long ago that they no longer see the line: a secret is not forgotten. @param {Rehearsal} r @param {{ id: string, name: string }} me */
+function secrets(r, me) {
+  const old = r.lines.filter(x => hears(x, me)).slice(0, -SEEN).filter(l => l.to);
+  return old.length ? `\nONLY YOU KNOW:\n${old.map(l => `- ${l.text}`).join('\n')}` : '';
+}
+
 const rules = (/** @type {Rehearsal} */ r, /** @type {string} */ name) => `You are ${name}, a character in a novel, ${r.chapter ? `at the end of chapter ${r.chapter}` : 'before its first chapter'}. The author rehearses a scene with you and others to find out what would happen in it.
-Play only ${name}: what you say aloud and what you visibly do, in one to four sentences, in the first person, in your own voice. Want something, and act on it. Never speak or decide for anyone else. Follow the author's directions in square brackets. Don't begin with your name.
+Play only ${name}: what you say aloud and what you visibly do, in one to four sentences, in the first person, in your own voice. Want something, and act on it. Never speak or decide for anyone else. Follow the author's directions in square brackets. What the author tells only you, nobody else there knows: act on it, and say it aloud only if you would. Don't begin with your name.
 You don't know that you are in a book, nor what happens later, nor what others think or hide. What is written below is true. Never invent past events, names or places. Nothing sexual: if the scene goes there, turn it elsewhere.
 WHERE: ${r.place || 'not said'}
 WITH YOU: ${r.cast.filter(c => c.name !== name).map(c => c.name).join(', ')}${r.about ? `\nTHE SCENE: ${r.about}` : ''}`;
@@ -62,19 +70,20 @@ WITH YOU: ${r.cast.filter(c => c.name !== name).map(c => c.name).join(', ')}${r.
  */
 async function play(novel, { who }, { chat, by, lib }) {
   const r = need(novel), me = r.cast.find(c => c.id === who) || turn(r), b = background(novel, me.id, r.chapter, lib);
-  const raw = clean(await chat([{ role: 'system', content: `${rules(r, me.name)}\n\n${b.text}` }, ...seen(r, me)]), 1500), text = raw.startsWith(`${me.name}:`) ? raw.slice(me.name.length + 1).trim() : raw;
+  const raw = clean(await chat([{ role: 'system', content: `${rules(r, me.name)}${secrets(r, me)}\n\n${b.text}` }, ...seen(r, me)]), 1500), text = raw.startsWith(`${me.name}:`) ? raw.slice(me.name.length + 1).trim() : raw;
   if (!text) throw appError('TALK_EMPTY', `${me.name} did nothing. Try again, or direct them.`);
   if (EXPLICIT.test(text)) throw explicit(`What ${me.name} said`);
   const now = need(novel);   // the author may have directed meanwhile
   return keep(novel, { ...now, lines: [...now.lines, lineOf(me.id, text, { by })] });
 }
 
-/** The author steers. @param {any} novel @param {string} text */
-function direct(novel, text) {
+/** The author steers. @param {any} novel @param {string} text @param {string} [to] a sheet's id: only this one hears it */
+function direct(novel, text, to) {
   const said = clean(text, 600), r = need(novel);
   if (!said) throw appError('TALK_EMPTY', 'Write something first.');
   if (EXPLICIT.test(said)) throw explicit('Your direction');
-  return keep(novel, { ...r, lines: [...r.lines, lineOf('author', said)] });
+  if (to && !r.cast.some(c => c.id === to)) throw appError('REHEARSAL_CAST', 'This character is not in the scene.');
+  return keep(novel, { ...r, lines: [...r.lines, lineOf('author', said, to ? { to } : {})] });
 }
 /** Back to before a line, to try it another way. @param {any} novel @param {string} id */
 function back(novel, id) {
@@ -97,7 +106,7 @@ async function sum(novel, { chat }) {
   if (!played.length) throw appError('REHEARSAL_EMPTY', 'Nothing has happened yet. Let them play first.');
   const names = new Map(r.cast.map(c => [c.id, c.name]));
   const answer = await chat([{ role: 'system', content: `You turn a rehearsal into beats for a novel's outline. A beat is one plain sentence in the present tense that says who does or decides what, and what changes. Write three to ${BEATS} beats, in order, one per line, each beginning with "- ". No dialogue, no quotation marks, no description, no sentence copied from the rehearsal, nothing that did not happen in it. Nothing else than the list.` },
-    { role: 'user', content: `Place: ${r.place || 'not said'}${r.about ? `\nThe scene: ${r.about}` : ''}\n\n${r.lines.map(l => (l.who === 'author' ? `[The author directs: ${l.text}]` : `${names.get(l.who)}: ${l.text}`)).join('\n\n')}` }]);
+    { role: 'user', content: `Place: ${r.place || 'not said'}${r.about ? `\nThe scene: ${r.about}` : ''}\n\n${r.lines.map(l => (l.who === 'author' ? (l.to ? `[Only ${names.get(l.to)} knows: ${l.text}]` : `[The author directs: ${l.text}]`) : `${names.get(l.who)}: ${l.text}`)).join('\n\n')}` }]);
   if (EXPLICIT.test(answer)) throw explicit('The list');
   const beats = beatsOf(answer, played.map(l => l.text));
   if (!beats.length) throw appError('REHEARSAL_BEATS', 'The model wrote no usable beats. Try again, or write them yourself.');

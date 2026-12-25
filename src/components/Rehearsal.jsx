@@ -15,6 +15,7 @@ export default function Rehearsal({ ctx, chapters, open, onApplied, onClose }) {
   const [places, setPlaces] = useState(/** @type {string[]} */ ([]));
   const [form, setForm] = useState({ cast: /** @type {string[]} */ ([]), place: '', about: '', chapter: chapters });
   const [text, setText] = useState('');
+  const [to1, setTo1] = useState('');   // who alone hears the next direction; '' is everyone
   const [beats, setBeats] = useState(/** @type {string | null} */ (null));   // the list being edited, one per line
   const [title, setTitle] = useState('');
   const [to, setTo] = useState(open[0]?.number || 0);
@@ -34,8 +35,9 @@ export default function Rehearsal({ ctx, chapters, open, onApplied, onClose }) {
   const pick = (/** @type {string} */ id) => setForm(f => ({ ...f, cast: f.cast.includes(id) ? f.cast.filter(x => x !== id) : [...f.cast, id] }));
   const begin = () => call('rehearsal.start', form).then(x => { setR(x); setBeats(null); }).catch(bad);
   const run = (/** @type {any} */ o) => call('rehearsal.play', o).catch(bad);
-  const direct = () => { const m = text.trim(); if (m) call('rehearsal.direct', m).then(x => { setR(x); setText(''); }).catch(bad); };
+  const direct = () => { const m = text.trim(); if (m) call('rehearsal.direct', m, only).then(x => { setR(x); setText(''); setTo1(''); }).catch(bad); };
   const put = () => call('rehearsal.toOutline', { number: to, title, beats: (beats || '').split('\n') }).then(() => { notify(`Added as a scene of chapter ${to}.`); setBeats(null); onApplied(); }).catch(bad);
+  const only = r?.cast?.some((/** @type {any} */ c) => c.id === to1) ? to1 : '';
   const nameOf = (/** @type {string} */ id) => r.cast.find((/** @type {any} */ c) => c.id === id)?.name || 'Someone';
   return (
     <section className="outline-chat rehearsal" role="dialog" aria-label="Rehearse a scene">
@@ -54,8 +56,8 @@ export default function Rehearsal({ ctx, chapters, open, onApplied, onClose }) {
         <div className="outline-chat-log" aria-live="polite">
           <p className="muted small">{[r.place, r.about, r.chapter ? `As of chapter ${r.chapter}` : 'Before the book'].filter(Boolean).join(' · ')}. They can be wrong, and nothing they say is in your book.</p>
           {r.lines.map((/** @type {any} */ l) => <div key={l.id} className={`outline-chat-msg ${l.who === 'author' ? 'author' : 'ai'}`}>
-            {l.who !== 'author' && <b className="small">{nameOf(l.who)}</b>}{l.text.split(/\n\s*\n/).map((/** @type {string} */ p, /** @type {number} */ i) => <p key={i}>{p}</p>)}
-            <button className="link small" disabled={busy} aria-label={`Take back from here: ${nameOf(l.who === 'author' ? '' : l.who) === 'Someone' ? 'your direction' : nameOf(l.who)}`} onClick={() => call('rehearsal.back', l.id).then(setR).catch(bad)}>Take back from here</button></div>)}
+            {l.who !== 'author' ? <b className="small">{nameOf(l.who)}</b> : l.to && <b className="small">Only {nameOf(l.to)} hears this</b>}{l.text.split(/\n\s*\n/).map((/** @type {string} */ p, /** @type {number} */ i) => <p key={i}>{p}</p>)}
+            <button className="link small" disabled={busy} aria-label={`Take back from here: ${nameOf(l.who === 'author' ? '' : l.who) === 'Someone' ? (l.to ? `your whisper to ${nameOf(l.to)}` : 'your direction') : nameOf(l.who)}`} onClick={() => call('rehearsal.back', l.id).then(setR).catch(bad)}>Take back from here</button></div>)}
           {mine && <p className="muted small"><span className="spinner" /> {job.stage}</p>}
           <div ref={end} />
         </div>
@@ -72,9 +74,10 @@ export default function Rehearsal({ ctx, chapters, open, onApplied, onClose }) {
               {r.cast.map((/** @type {any} */ c) => <button key={c.id} className="small" disabled={busy} title={c.id === r.next ? 'Next in turn' : undefined} onClick={() => run({ who: c.id })}>{c.name}</button>)}
               <button className="small" disabled={busy || !r.lines.some((/** @type {any} */ l) => l.who !== 'author')} onClick={() => run({ beats: true })}>Make beats…</button></>}
           </div></div>
-          <div className="outline-chat-input row"><textarea rows={2} className="grow" value={text} onChange={e => setText(e.target.value)} aria-label="Direct the scene" placeholder="Direct the scene, for everyone to hear: “A bell rings.” “Teo stands up.”"
+          <div className="outline-chat-input row"><textarea rows={2} className="grow" value={text} onChange={e => setText(e.target.value)} aria-label="Direct the scene" placeholder={only ? `Only ${nameOf(only)} hears this: “You took the key yourself.”` : 'Direct the scene, for everyone to hear: “A bell rings.” “Teo stands up.”'}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); direct(); } }} />
-            <button disabled={!text.trim()} onClick={direct}>Direct</button></div></>}
+            <div className="rehearsal-to"><select value={only} aria-label="Who hears it" onChange={e => setTo1(e.target.value)}><option value="">Everyone hears it</option>{r.cast.map((/** @type {any} */ c) => <option key={c.id} value={c.id}>Only {c.name}</option>)}</select>
+              <button disabled={!text.trim()} onClick={direct}>{only ? 'Whisper' : 'Direct'}</button></div></div></>}
       </>}
     </section>
   );
