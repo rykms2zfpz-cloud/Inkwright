@@ -239,8 +239,9 @@ export default function App() {
   useEffect(() => {
     call('settings.get').then(s => { setSettings(s); showTheme(s.theme); call('window.zoom', s.uiScale || 1).catch(() => {}); });
     refreshAI();
-    call('job.current').then(setJob);
-    call('job.background').then(setBgJob);
+    // news of a job can come before these answers, and is newer than they are
+    call('job.current').then(j => setJob(was => was || j));
+    call('job.background').then(j => setBgJob(was => was || j));
     const offJob = on('job', j => { if (j.lane === 'background') setBgJob(j); else setJob(was => withNovel(was, j, now.current.novel?.root)); });
     const offFiles = on('files-changed', () => refreshNovel());
     const offUpd = on('update', setUpdate);

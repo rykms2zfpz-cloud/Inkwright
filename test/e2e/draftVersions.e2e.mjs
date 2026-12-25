@@ -127,6 +127,13 @@ test('a finished draft opens its review once: not again after another page, anot
   try {
     await nav('Cast');
     await finished(id);                             // it ends while the author is elsewhere
+    // the list of drafts takes a moment, and the author looks at another page in that moment
+    await app.evaluate(({ ipcMain }) => {
+      const all = /** @type {any} */ (ipcMain)._invokeHandlers, handler = all.get('call');
+      all.set('call', async (/** @type {any[]} */ ...a) => { const r = await handler(...a); if (a.includes('draft.list')) await new Promise(ok => setTimeout(ok, 500)); return r; });
+    });
+    await nav('Write'); await nav('Cast');
+    await page.waitForTimeout(800);
     await nav('Write');
     await expect(dlg).toBeVisible();                // the first visit shows it
     await dlg.getByTitle('Close (the draft stays open)').click();
