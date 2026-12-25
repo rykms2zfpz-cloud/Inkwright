@@ -6,6 +6,7 @@ A book is easier to correct with one question at a time than with all of them at
 - Go from chapter to chapter. Below the chapter numbers you see what stands out for this question. For openings and endings you read the first or last page right there.
 - **Show in Write** opens the chapter at that line. When you come back to Revise, you are where you left.
 - **Leave it** means: this is how I want it. The same text is not pointed at again, and the check learns from it.
+- **Still open for the reader** lists the setups of your roadmap that were set up by this chapter and are not paid off yet, with where each comes back. The one that was quiet longest stands first.
 - **Done, next chapter** ticks the chapter off and goes on.
 - A dashed number means the chapter **changed** since you ticked it.
 - **Your own question** adds one of yours, for example “Is every chapter funny at least once?”. Inkwright finds nothing for it; you read and tick.

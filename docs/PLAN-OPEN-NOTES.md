@@ -268,7 +268,7 @@ each idea was checked against the code first. Order: value for a serial author a
 - [x] T5. Who and what is in which scene, as a table (scenes down, characters, places and groups across; ADR 156).
 - [x] T6. A place on the map lists the scenes that play there; pins can be hidden by kind (ADR 159).
 - [x] T7. Skill tree: colours by how often a skill is used in the text, and what is lost when a learned skill is taken out (ADR 160).
-- [ ] T8. Chapter by chapter: the setups that are still open at that point.
+- [x] T8. Chapter by chapter: the setups that are still open at that point (Revise).
 - [x] T9. A switch for checks only, without any AI rewriting in Revise and Style (ADR 163).
 - [x] T10. Books: a sign of your own between scenes, large first letters (ADR 158).
 - [ ] T11. Release plan: suggested times (at most two a day, varied), and the buffer in the status bar.

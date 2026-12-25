@@ -9,6 +9,19 @@ import { ChapterDoor } from '../components/Door.jsx';
 /** Where the author was, so that coming back from Write goes on there. @type {Record<string, string>} */
 const last = {};
 
+/** The setups a reader still carries at the end of the chapter (T8). @param {{ list: any[], number: number, open: boolean }} props */
+function Promises({ list, number, open }) {
+  if (!list?.length) return null;
+  const there = (/** @type {number} */ n) => <ChapterDoor number={n}>chapter {n}</ChapterDoor>;
+  return (
+    <details className="revise-promises" open={open} key={open ? 'open' : 'shut'}>
+      <summary>Still open for the reader at the end of this chapter <span className="muted">({list.length})</span></summary>
+      <ul>{list.map(p => <li key={p.id}><b>{p.title}</b>: set up {p.from === number ? 'here' : <>in {there(p.from)}</>}{p.last !== p.from && <>, last seen {p.last === number ? 'here' : <>in {there(p.last)}</>}</>}.{' '}
+        {p.pays ? <>Paid off in {there(p.pays)}.</> : p.next ? <>{p.next.kind === 'plan' ? 'Planned again for' : 'Comes back in'} {there(p.next.number)}.</> : <span className="warn">Nothing after this comes back to it.</span>}</li>)}</ul>
+    </details>
+  );
+}
+
 /** @param {{ ctx: any }} props */
 export default function Revise({ ctx }) {
   const { notify, novel, setOpenFile, setView } = ctx;
@@ -69,6 +82,7 @@ export default function Revise({ ctx }) {
             </ul> : <p className="muted">{pass.own ? 'Read the chapter with this question in mind, then tick it off.' : 'Nothing stands out here. Your own eye decides.'}</p>}
             {seen.more > 0 && <p className="muted small">And {seen.more} more. Settle some of these first.</p>}
           </>}
+          {seen && <Promises list={seen.promises} number={seen.number} open={s.pass === 'threads'} />}
           <div className="row wrap revise-bar" data-tour="revise-done">
             {at.state === 'done' ? <button onClick={() => tick(false)}>Take the tick back</button> : <button className="primary" onClick={() => tick(true)}>Done, next chapter</button>}
             <button onClick={() => show(null)}>Open in Write</button>
