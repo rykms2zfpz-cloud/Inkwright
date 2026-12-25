@@ -169,6 +169,7 @@ function hints(s, pictures = 0, chapters = []) {
     out.push({ platform: 'Royal Road', level: 'assisted', text: 'Only AI edits of your own text: Royal Road’s AI-Assisted tag fits (check the current rules on Royal Road).' });
     out.push({ platform: 'KDP', level: 'none', text: 'AI-assisted editing of your own text doesn’t need to be disclosed to KDP.' });
   }
+  out.push({ platform: 'Royal Road', level: 'detector', text: 'Royal Road is said to check chapters with an AI detector, and text an AI only polished can be flagged too. This comes from a report and is not checked. Inkwright can stop all AI changes to your own text: Settings › Editor › Only point out, never rewrite.' });
   if (s.aiShare > 0.5) out.push({ platform: 'Scribble Hub', level: 'warn', text: 'More than half of this was written by AI. Scribble Hub rejects stories created mostly by AI (check its current rules).' });
   return out;
 }

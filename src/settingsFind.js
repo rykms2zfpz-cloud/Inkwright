@@ -41,6 +41,7 @@ export const SETTINGS = [
     it('start', 'A novel opens with', 'first page start today write open begin'),
     it('quotes', 'Smart quotes', 'curly quotation marks apostrophe typing dashes'),
     it('typewriter', 'Typewriter', 'scroll middle centre center line'),
+    it('pointOut', 'Only point out, never rewrite', 'ai rewriting revise own words tag royal road detector checks only'),
     it('dim', 'Focus mode', 'dim fade paragraphs distraction concentrate'),
   ] },
   { id: 'look', title: 'Look', words: 'appearance display design', items: [

@@ -264,18 +264,18 @@ each idea was checked against the code first. Order: value for a serial author a
 - [x] T1. **How names are spoken**: read aloud says invented names the way the author wants, the same every time (ADR 148).
 - [x] T2. The single changes of an AI rewrite (a rewritten passage, the agent) can be taken or left one by one, with the keyboard (ADR 149). Drafts already work by parts (S2).
 - [x] T3. EPUB check: every export is checked, and a mistake leads to its chapter (ADR 157).
-- [ ] T4. A coloured bar above the draft: what the writer model was given, and how much of each.
+- [x] T4. A coloured bar above the draft: what the writer model was given, and how much of each (ADR 154).
 - [x] T5. Who and what is in which scene, as a table (scenes down, characters, places and groups across; ADR 156).
 - [x] T6. A place on the map lists the scenes that play there; pins can be hidden by kind (ADR 159).
 - [x] T7. Skill tree: colours by how often a skill is used in the text, and what is lost when a learned skill is taken out (ADR 160).
 - [ ] T8. Chapter by chapter: the setups that are still open at that point.
-- [ ] T9. A switch for checks only, without any AI rewriting in Revise and Style.
+- [x] T9. A switch for checks only, without any AI rewriting in Revise and Style (ADR 163).
 - [x] T10. Books: a sign of your own between scenes, large first letters (ADR 158).
 - [ ] T11. Release plan: suggested times (at most two a day, varied), and the buffer in the status bar.
-- [ ] T12. A note that Royal Road runs a detector, and that AI-edited text can be flagged.
+- [x] T12. A note that Royal Road runs a detector, and that AI-edited text can be flagged (Publish, ADR 163).
 - [x] T13. Play a scene: two to four characters talk, the author steers, and the result is a list of beats, never prose (ADR 161).
 - [x] T14. The app window refuses camera, microphone, location and the like by default (added to ADR 066).
-- [ ] T15. Cards on the boards can be locked, so that moving the board never moves a card.
+- [x] T15. Cards on the boards can be locked, so that moving the board never moves a card (ADR 153).
 
 **Not doing:** TipTap's paid change tracking, posting for the author, anything that hides AI text from detectors, badges and streaks, a second database for search (ADR 146 keeps one small file of numbers instead).
 **The report was wrong or out of date on:** React Flow (we use 13, not 12) and what the draft review and the disclosure page already do.

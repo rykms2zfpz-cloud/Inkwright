@@ -204,3 +204,18 @@ test('a changed file can be taken in part: the text the author put together is w
   assert.equal(n.read(a), '# A\n\nTobin walked to the pier.\n');
   assert.equal(review.state(n).changes[0].decision, 'accepted');
 });
+
+test('“only point out, never rewrite”: what the agent did to a chapter is left out, its other changes are kept (ADR 163)', () => {
+  const run = (/** @type {boolean} */ chaptersStay) => {
+    const { n, a, b, base } = novel();
+    const work = review.prepare(n, null, base);
+    fs.writeFileSync(inCopy(work, a), '# A\n\nPolished.\n');
+    fs.rmSync(inCopy(work, b));
+    fs.writeFileSync(inCopy(work, 'Story Bible.md'), '# Story Bible\n\nTomas: a courier.\n');
+    return review.collect(n, work, { prompt: 'p', summary: 's', chaptersStay });
+  };
+  const r = run(true);
+  assert.deepEqual(r.changes.map((/** @type {any} */ c) => c.path), ['Story Bible.md']);
+  assert.equal(r.kept, 2);
+  assert.equal(run(false).changes.length, 3);
+});
