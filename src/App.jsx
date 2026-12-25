@@ -406,6 +406,7 @@ export default function App() {
       <footer className="statusbar">
         {novel && <span title="Words written today / daily goal">Today {Math.max(0, novel.wordsToday.mine + novel.wordsToday.outside).toLocaleString('en')} / {(novel.dailyGoal || 1500).toLocaleString('en')}{novel.streak ? ` · ${novel.streak} ${novel.streak === 1 ? 'day' : 'days'} in a row` : ''}</span>}
         {novel && <span>{novel.totalWords.toLocaleString('en')} words · {novel.chapters.length} ch.</span>}
+        {novel?.buffer && <button className={`link buffer ${novel.buffer.level}`} title={`${novel.buffer.message} Click for the release plan.`} onClick={() => setView('publish')}>{novel.buffer.level === 'ok' ? '' : '⚠ '}Buffer {novel.buffer.chapters}{novel.buffer.next ? ` · next ${new Date(`${novel.buffer.next}T12:00`).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'short' })}` : ''}</button>}
         <span className="grow" />
         {version && whatsNewNote(settings, version) && <button className="link whats-new" onClick={() => { saveSettings({ seenVersion: version }); openHelp('whats-new'); }}>What’s new in {version}</button>}
         {[job, bgJob].filter(j => j?.status === 'running').map(j => <button key={j.id} className="job" title="Show the running task" onClick={() => { setDockPick(j.id); setDockOpen(true); }}><i className="spinner" /> {j.stage || j.kind}{j.progress > 0 ? ` · ${Math.round(j.progress * 100)}%` : ''}</button>)}

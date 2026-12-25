@@ -6,14 +6,14 @@ import { call, fmt } from '../api.js';
 const day = d => (d ? new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '–');
 
 /** @param {{ notify: (m: string, k?: string) => void }} p */
-export function ReleasePlan({ notify }) {
+export function ReleasePlan({ notify, onSaved }) {
   const [s, setS] = useState(null);
   const [tiers, setTiers] = useState([]);
   const [stats, setStats] = useState(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- load once on mount
   useEffect(() => { call('release.state').then(r => { setS(r); setTiers(r.tierSettings); }).catch(e => notify(e.message, 'error')); }, []);
   if (!s) return <><section className="card health" data-tour="release-health"><h2>Buffer health</h2><p className="muted">Loading…</p></section><section className="card" data-tour="release-tiers"><h2>Patreon tiers</h2></section></>;   // the tour finds the cards at once
-  const save = t => { setTiers(t); call('release.tiers', t).then(setS).catch(e => notify(e.message, 'error')); };
+  const save = t => { setTiers(t); call('release.tiers', t).then(r => { setS(r); onSaved(); }).catch(e => notify(e.message, 'error')); };
   const importCsv = async () => {
     const [f] = await call('dialog.files', 'Stats export (CSV)', ['csv', 'txt']);
     if (f) call('release.stats', f).then(setStats).catch(e => notify(e.message, 'error'));

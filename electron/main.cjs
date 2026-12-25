@@ -232,7 +232,7 @@ function info() {
     planning: setup ? { started: !!setup.started, done: !!setup.done, adopted: !!setup.adopted } : null,
     hasBible: n.exists('Story Bible.md') || !!n.readData('brief.md'),
     totalWords: chapters.reduce((a, c) => a + c.words, 0),
-    wordsToday: n.wordsToday(), streak: n.streak(), dailyGoal: n.schedule().dailyGoal,
+    wordsToday: n.wordsToday(), streak: n.streak(), dailyGoal: n.schedule().dailyGoal, buffer: (() => { try { return require('./core/publish.cjs').buffer(n); } catch { return null; } })(),   // a damaged schedule must not keep the novel from opening
     warnings: warnings(n),
     mature: (() => { try { return guard.load(n).files; } catch { return {}; } })(),
   };
