@@ -44,3 +44,24 @@ test('revise: openings ticked off, a doubled word shown in Write, left alone, an
     await expect.poll(() => store().own.length).toBe(0);
   } finally { await app.close(); }
 });
+
+test('revise: the setups that are still open at a chapter, with a way to where they were set up', async () => {
+  const dir = tempNovel(), names = fs.readdirSync(path.join(dir, 'Chapters')).filter(f => f.endsWith('.md')).sort(), at = i => `Chapters/${names[i]}`;
+  fs.mkdirSync(path.join(dir, '.margin'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.margin', 'roadmap.json'), JSON.stringify({ version: 1, nodes: [{ id: 'key', kind: 'thread', title: 'The brass key', chapter: at(0), status: 'open' }], links: [] }));
+  const { app, page } = await launch({ novel: dir, width: 1500, height: 950 });
+  try {
+    const view = page.locator('.revise'), open = view.locator('.revise-promises');
+    await page.locator('.nav').getByRole('button', { name: 'Revise', exact: true }).click();
+    await view.getByRole('button', { name: /^Chapter 2,/ }).click();
+    await expect(open).toHaveAttribute('open', '');   // the question about threads stands open
+    await expect(open).toContainText('The brass key: set up in chapter 1. Nothing after this comes back to it.');
+    await page.screenshot({ path: 'test-results/promises.png' });
+    await view.getByRole('button', { name: /^Openings/ }).click();
+    await view.getByRole('button', { name: /^Chapter 2,/ }).click();   // a new question begins at the first chapter
+    await expect(open).not.toHaveAttribute('open', '');
+    await open.locator('summary').click();
+    await open.getByRole('button', { name: 'chapter 1' }).click();
+    await expect(page.locator('.files .on')).toContainText('Arrival');
+  } finally { await app.close(); }
+});

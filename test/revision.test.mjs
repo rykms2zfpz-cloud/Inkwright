@@ -66,6 +66,19 @@ test('pace, showing, names and polish use the checks the app has, and lead to th
   assert.match(says('names', 5)[0] || '', /[Dd]id you mean “Marabel”/);
 });
 
+test('promises: what the reader still waits for at the end of a chapter, whatever the question', () => {
+  for (let i = 1; i <= 5; i++) put(i, 'Words.');
+  const node = (id, title, chapter, kind = 'event', more = {}) => ({ id, kind, title, chapter: rel(chapter), status: 'open', ...more });
+  n.store('roadmap.json', { version: 1, nodes: [node('key', 'The key', 1, 'thread'), node('debt', 'The debt', 2, 'thread'), node('old', 'Given up', 1, 'thread', { status: 'abandoned' }), node('e3', 'She tries it', 3), node('e4', 'The door opens', 4)],
+    links: [{ id: 'a', from: 'e3', to: 'key', kind: 'touches' }, { id: 'b', from: 'key', to: 'e4', kind: 'paysOff' }] });
+  n.store('inkwright/outline.json', { version: 2, total: 7, chapters: [{ number: 7, title: 'T', happens: ['Come back to “The debt”'] }] });
+  const at = i => R.look(n, 'openings', rel(i)).promises.map(p => [p.title, p.from, p.last, p.next?.number ?? null, p.pays]);
+  assert.deepEqual(at(1), [['The key', 1, 1, 3, 4]]);
+  assert.deepEqual(at(3), [['The debt', 2, 2, 7, null], ['The key', 1, 3, 4, 4]]);
+  assert.deepEqual(at(4), [['The debt', 2, 2, 7, null]], 'paid off in this chapter: no longer open');
+  assert.deepEqual(at(5), [['The debt', 2, 2, 7, null]]);
+});
+
 test('threads: what a chapter sets up and whether it ever returns', () => {
   for (let i = 1; i <= 4; i++) put(i, 'Text.');
   n.store('roadmap.json', { nodes: [{ id: 't', kind: 'thread', title: 'The key', status: 'open' }, { id: 'a', kind: 'event', title: 'Gone', chapter: rel(1) }, { id: 'b', kind: 'event', title: 'Lock', chapter: rel(3) }], links: [{ id: 'x', from: 'a', to: 't', kind: 'plants' }, { id: 'y', from: 'b', to: 't', kind: 'plants' }] });

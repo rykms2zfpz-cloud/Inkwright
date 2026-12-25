@@ -97,6 +97,21 @@ function grid(map, chapters, outline, mentions = {}) {
   return { columns, written, threads, people, arcs, outline: !!outline, follow: !!outline?.follow };
 }
 
+/**
+ * The setups a reader still carries at the end of a chapter: set up by then, not paid off yet, the longest quiet first.
+ * `last`: where it was seen last until then. `next`: its next mark after that. `pays`: the chapter that settles it.
+ * @param {any} novel @param {number} number @returns {{ id: string, title: string, from: number, last: number, next: { number: number, kind: Mark } | null, pays: number | null }[]}
+ */
+function openAt(novel, number) {
+  const { threads } = grid(roadmap.normalize(novel.load('roadmap.json', null)), novel.chapterPaths(), require('./outline.cjs').load(novel)), out = [];
+  for (const t of threads) {
+    const before = t.cells.filter(c => c.number <= number), after = t.cells.find(c => c.number > number), pay = t.cells.filter(c => c.kind === 'pay').at(-1)?.number ?? null, last = before.at(-1);
+    if (t.from == null || !last || (pay != null ? pay <= number : t.status !== 'open')) continue;
+    out.push({ id: t.id, title: t.title, from: t.from, last: last.number, next: after ? { number: after.number, kind: after.kind } : null, pays: pay });
+  }
+  return out.sort((a, b) => a.last - b.last || a.from - b.from);
+}
+
 /** The grid of a novel. @param {any} novel */
 function load(novel) {
   const map = roadmap.normalize(novel.load('roadmap.json', null)), chapters = novel.chapterPaths();
@@ -121,4 +136,4 @@ function plan(novel, id, number, on) {
   return load(novel);
 }
 
-module.exports = { grid, load, plan, longestGap, line, QUIET };
+module.exports = { openAt, grid, load, plan, longestGap, line, QUIET };

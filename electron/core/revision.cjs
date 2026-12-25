@@ -176,7 +176,7 @@ function look(novel, passId, rel, templates) {
     found = checks.canonHits(text, c).map((/** @type {any} */ h) => at(text, h.index, h.length, h.message));
   }
   if (passId === 'threads') found = threads(novel, i + 1);
-  return { path: rel, number: i + 1, words: words(text), excerpt, findings: found.slice(0, 60), more: Math.max(0, found.length - 60) };
+  return { path: rel, number: i + 1, words: words(text), excerpt, promises: require('./plotlines.cjs').openAt(novel, i + 1), findings: found.slice(0, 60), more: Math.max(0, found.length - 60) };
 }
 
 /** @param {ReturnType<typeof paragraphs>} ps @param {boolean} last */
