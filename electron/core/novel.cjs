@@ -340,6 +340,8 @@ class Novel {
       for (const d of lists) { if (!deleted) d[to] = d[from]; delete d[from]; }
       return lists.length > 0;
     });
+    // Who is where, set by hand (ADR 156)
+    edit('inkwright/whereabouts.json', w => { if (!w.chapters?.[from]) return false; w.chapters[to] = w.chapters[from]; delete w.chapters[from]; });
     // Talks with a character as of this chapter (ADR 144)
     edit('inkwright/character-talk.json', t => {
       const paths = this.chapterPaths(), at = paths.indexOf(to);

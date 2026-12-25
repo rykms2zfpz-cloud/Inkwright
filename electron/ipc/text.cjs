@@ -193,19 +193,7 @@ module.exports = ctx => {
       return require('../core/codex.cjs').cards(ctx.codex, at < 0 ? ctx.nextNumber : at + 1, require('../comfy/art.cjs').gallery(n).filter((/** @type {any} */ g) => g.reference));
     },
     // The names Ctrl+K knows (ADR 145), with what the codex says of them by a chapter (null: now), never later
-    'find.names': (/** @type {number | null} */ chapter) => {
-      const n = need(), ctx = require('../core/director.cjs').context(n), sheets = require('../builders/sheets.cjs').list(n);
-      const lower = (/** @type {any} */ x) => String(x || '').toLowerCase(), groups = new Set(factionLists(n).factions.map((/** @type {any} */ f) => lower(f.name)));
-      const nodes = require('../world/store.cjs').list(n).nodes, places = new Map(nodes.map((/** @type {any} */ p) => [lower(p.name), p.id])), faces = require('../comfy/art.cjs').gallery(n).filter((/** @type {any} */ g) => g.reference);
-      const known = require('../core/codex.cjs').cards(ctx.codex, chapter ? Number(chapter) : ctx.nextNumber, faces).map((/** @type {any} */ c) => {
-        const s = sheets.find((/** @type {any} */ x) => [x.name, ...(x.aliases || [])].some(a => c.names.some((/** @type {string} */ b) => lower(a) === lower(b))));
-        return { name: c.name, names: [...new Set([...c.names, ...(s ? [s.name, ...(s.aliases || [])] : [])])], kind: groups.has(lower(c.name)) ? 'faction' : s ? 'character' : c.kind, sheet: s?.id || '', place: s ? '' : places.get(lower(c.name)) || '', text: c.text, picture: c.picture };
-      });
-      const have = new Set(known.map((/** @type {any} */ k) => k.sheet)), named = new Set(known.map((/** @type {any} */ k) => lower(k.name)));
-      return [...known, ...sheets.filter((/** @type {any} */ s) => !have.has(s.id)).map((/** @type {any} */ s) => ({ name: s.name, names: [s.name, ...(s.aliases || [])], kind: 'character', sheet: s.id, text: s.role || '' })),
-        ...factionLists(n).factions.filter((/** @type {any} */ f) => !named.has(lower(f.name))).map((/** @type {any} */ f) => ({ name: f.name, names: [f.name], kind: 'faction', sheet: '', text: '' })),
-        ...nodes.filter((/** @type {any} */ p) => !named.has(lower(p.name))).map((/** @type {any} */ p) => ({ name: p.name, names: [p.name], kind: 'place', sheet: '', place: p.id, graph: false, text: String(p.notes || '').slice(0, 160) }))];
-    },
+    'find.names': (/** @type {number | null} */ chapter) => require('../core/storyNames.cjs').storyNames(need(), chapter),
     'codex.save': (/** @type {any} */ entry) => {
       const n = need();
       const cx = require('../core/codex.cjs');
@@ -290,6 +278,8 @@ module.exports = ctx => {
     'revision.tick': (/** @type {string} */ pass, /** @type {string} */ rel, /** @type {boolean} */ on) => require('../core/revision.cjs').tick(need(), String(pass), String(rel), on === true),
     'revision.restart': (/** @type {string} */ pass) => require('../core/revision.cjs').restart(need(), String(pass)),
     'revision.own': (/** @type {any} */ o) => require('../core/revision.cjs').own(need(), { question: o?.question, remove: o?.remove ? String(o.remove) : undefined }),
+    'whereabouts.get': () => require('../core/whereabouts.cjs').table(need()),
+    'whereabouts.set': (/** @type {string} */ id, /** @type {string} */ name, /** @type {boolean} */ on) => require('../core/whereabouts.cjs').set(need(), String(id), String(name), !!on),
     'plotlines.get': () => require('../core/plotlines.cjs').load(need()),
     'plotlines.plan': (/** @type {string} */ id, /** @type {number} */ number, /** @type {boolean} */ on) => require('../core/plotlines.cjs').plan(need(), String(id), Number(number), on === true),
     'roadmap.save': map => { const n = need(); n.store('roadmap.json', roadmap.normalize(map)); n.writeData('ROADMAP.md', roadmap.markdown(map, n.chapterPaths(), n.title(), [])); return roadmapState(); },

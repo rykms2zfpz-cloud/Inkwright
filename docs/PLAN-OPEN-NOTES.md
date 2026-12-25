@@ -263,10 +263,10 @@ each idea was checked against the code first. Order: value for a serial author a
 
 - [x] T1. **How names are spoken**: read aloud says invented names the way the author wants, the same every time (ADR 148).
 - [x] T2. The single changes of an AI rewrite (a rewritten passage, the agent) can be taken or left one by one, with the keyboard (ADR 149). Drafts already work by parts (S2).
-- [ ] T3. EPUB check: every export is checked, and a mistake leads to its chapter.
+- [x] T3. EPUB check: every export is checked, and a mistake leads to its chapter (ADR 157).
 - [ ] T4. A coloured bar above the draft: what the writer model was given, and how much of each.
-- [ ] T5. Who and what is in which scene, as a table (scenes down, characters, places and groups across).
-- [ ] T6. A place on the map lists the chapters that play there; pins can be hidden by kind.
+- [x] T5. Who and what is in which scene, as a table (scenes down, characters, places and groups across; ADR 156).
+- [x] T6. A place on the map lists the scenes that play there; pins can be hidden by kind (ADR 159).
 - [ ] T7. Skill tree: colours by how often a skill is used in the text, and what is lost when a learned skill is taken out.
 - [ ] T8. Chapter by chapter: the setups that are still open at that point.
 - [ ] T9. A switch for checks only, without any AI rewriting in Revise and Style.

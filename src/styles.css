@@ -1135,7 +1135,7 @@ p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--w
 .path-stop { display: grid; gap: 8px; } .path-stop > .row { align-items: end; } .path-stop input[type=number], .path-leg input[type=number] { width: 90px; }
 .path-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: end; border-left: 2px dashed var(--line); margin: 0 0 8px 14px; padding: 4px 0 4px 16px; } .path-leg p { flex: 1 1 260px; margin: 0 0 6px; }
 .world > .page-head { justify-content: flex-start; gap: 16px; } .world > .page-head > [role=status] { margin-left: auto; }
-.world .page-head .chip.on { border-color: var(--accent); color: var(--accent); }
+.world .map-pins .chip.on, .world .page-head .chip.on { border-color: var(--accent); color: var(--accent); }
 .path-stop label:has(> input[type=number]), .path-leg label:has(> input[type=number]) { display: grid; gap: 4px; }
 
 /* a map as a page of the book (ADR 087) */
@@ -1244,3 +1244,12 @@ p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--w
 /* The check of the e-book (ADR 157) */
 .epub-check { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; } .epub-check ul { list-style: none; margin: 8px 0 0; padding: 0; } .epub-check li { padding: 5px 0; line-height: 1.45; }
 .epub-check .tag { margin: 0 4px 0 0; } .epub-check .tag.mistake { color: var(--bad); } .epub-check .tag.hint { color: var(--warn); }
+/* Who is where (ADR 156) */
+.who-page .chip { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; background: var(--panel); font-size: 13px; } .who-page .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.who-page { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: hidden; }
+.who-scroll { overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); min-height: 0; } .who-table { border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.who-table thead th { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); vertical-align: bottom; padding: 6px 0; } .who-table .who-scene { position: sticky; left: 0; z-index: 1; width: 320px; min-width: 320px; max-width: 320px; text-align: left; font-weight: 400; background: var(--panel); border-right: 1px solid var(--line); padding: 3px 10px; } .who-table thead .who-scene { z-index: 3; }
+.who-scene > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .who-table tr.first > * { border-top: 1px solid var(--line); } .who-table tr.planned .who-scene { font-style: italic; }
+.who-col button { writing-mode: vertical-rl; transform: rotate(180deg); border: 0; background: none; padding: 4px 6px; max-height: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; } .who-col.place button { font-style: italic; } .who-col button[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
+.who-table td { padding: 0; text-align: center; } .who-table tbody tr:hover > * { background: var(--panel2); } .who-cell { width: 30px; height: 28px; padding: 0; border: 0; background: none; border-radius: 4px; display: grid; place-items: center; margin: auto; } .who-cell::before, .who-mark { content: ''; width: 12px; height: 12px; border-radius: 3px; border: 1px solid transparent; }
+.who-cell:not([class*="named"], .set, .off)::before { border-color: var(--line); } .who-mark { display: inline-block; vertical-align: -1px; margin: 0 2px 0 8px; } .who-cell.named::before, .who-mark.named { background: color-mix(in srgb, var(--accent) 45%, transparent); } .who-cell.set::before, .who-mark.set { background: var(--accent); } .who-cell.off::before, .who-mark.off { border-color: var(--accent); background: linear-gradient(135deg, transparent 45%, var(--accent) 45% 55%, transparent 55%); } .who-cell:hover:not(:disabled)::before { outline: 2px solid var(--accent); outline-offset: 1px; }
