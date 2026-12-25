@@ -104,6 +104,16 @@ In the review of a draft, the thin bar over each part shows the same for that pa
 ## Ultrawide
 On a 21:9 monitor the Write view becomes four columns: chapters, the page, the scene's context and the AI tools. Switch it with **Layout** in the status bar.
 
+### Two pages side by side
+In this layout, **Two pages** in the status bar puts a second page next to the one you have open: the outline beside the text, the roadmap beside the map, a character beside a chapter. Pick the page at its top.
+
+- What you click stays in view, and what it opens appears on the other side: click a chapter in the outline, and the text beside it opens that chapter.
+- A change on one side shows on the other.
+- **Change sides** swaps the two. The menu on the left always opens the left page. **×** or **One page** goes back to one.
+- Ctrl+Z and F1 belong to the side you used last. F6 also jumps to the second page.
+
+In a narrower window you see one page again. Inkwright remembers the second one.
+
 ## Explicit chapters
 The lock button on a chapter marks it as explicit: its text is never sent to Claude. See [Privacy](privacy.md).
 

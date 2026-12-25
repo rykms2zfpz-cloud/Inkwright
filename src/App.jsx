@@ -47,11 +47,19 @@ import { add as addToast, drop as dropToast } from './toasts.js';
 import Toasts from './components/Toasts.jsx';
 import { ownStep, tellUndone, undoKey } from './undo.js';
 import { DoorNames } from './components/Door.jsx';
+import { canPair, chosen, opened as openedPair, Pane, partner } from './pane.js';
 
 const NO_CHAPTERS = /** @type {any[]} */ ([]);
 /** The views of an open novel, in the order the work happens. */
 /** The page each view shows; Library and Settings are part of the start. */
 const PAGES = { plan: Planner, write: Write, roadmap: Roadmap, outline: StoryOutline, cast: Cast, powers: Powers, world: World, graph: Graph, style: StyleLab, notes: Notes, revise: Revise, publish: Publish, book: Book, images: Images, refs: References, help: Help };
+
+/** One page of the open novel, on either side. @param {{ id: string, ctx: any }} props */
+function NovelPage({ id, ctx }) {
+  if (id === 'today') return <Today ctx={ctx} />;
+  const Page = id === 'refs' || id === 'help' ? null : PAGES[/** @type {keyof typeof PAGES} */ (id)];
+  return Page ? <Page key={id === 'plan' ? ctx.novel.root : id} ctx={ctx} /> : null;
+}
 
 /** Shows the theme in the window and matches the title bar and menus to it. @param {string} theme */
 function showTheme(theme) {
@@ -59,12 +67,14 @@ function showTheme(theme) {
   call('window.theme', nativeSource(theme), document.documentElement.dataset.theme).catch(() => {});
 }
 
+/** The area something stands in; the second page is one area, whatever is in it. @param {HTMLElement} el */
+const areaOf = el => (el.closest('.beside') ? 'beside' : el.dataset.region || '');
 /** The innermost visible element of each main area, in F6 order. */
 function regions() {
   /** @type {Record<string, HTMLElement>} */
   const found = {};
   for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-region]')))
-    if (el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden') found[el.dataset.region] = el;   // later = deeper
+    if ((!el.closest('.beside') || el.matches('.beside')) && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden') found[areaOf(el)] = el;   // later = deeper
   return REGIONS.filter(r => found[r]).map(r => ({ id: r, el: found[r] }));
 }
 
@@ -73,7 +83,7 @@ function onRegionKey(/** @type {KeyboardEvent} */ e) {
   if (e.key !== 'F6' || e.ctrlKey || e.altKey || e.metaKey) return;
   e.preventDefault();
   const list = regions();
-  const current = /** @type {HTMLElement | null} */ (document.activeElement?.closest('[data-region]'))?.dataset.region ?? null;
+  const at = /** @type {HTMLElement | null} */ (document.activeElement?.closest('[data-region]')), current = at ? areaOf(at) : null;
   const next = list.find(r => r.id === nextRegion(list.map(x => x.id), current, e.shiftKey));
   if (!next) return;
   // The editor first, then the selected item, then the first visible control (hidden ones can't take focus).
@@ -91,17 +101,21 @@ export default function App() {
   const [shown, showView] = useState('home');   // the page on screen, a moment behind while a page loads (ADR 125)
   // the visited pages (ADR 152): every change of page goes through here, so Back and Forward know it
   const [road] = useState(() => visits('home')), [ways, setWays] = useState({ back: false, on: false }), scrolling = useRef(/** @type {(() => void) | null} */ (null)), page = useRef(/** @type {HTMLElement | null} */ (null));
+  // two pages side by side (ADR 162): the second one, '' without; and the side the author last did something on
+  const [second, setSecond] = useState(/** @type {string | null} */ (null)), side = useRef('main'), panes = useRef(/** @type {import('./pane.js').Pair} */ ({ main: 'home', beside: '' }));
+  const pair = useRef((/** @type {string} */ _to) => {});   // a page opens as the first one: the two may change places
   const [{ setView, goBack }] = useState(() => {
     const go = pageSwitch(PAGES, showView), turn = (/** @type {string} */ v) => { askView(v); go(v); setWays({ back: road.back, on: road.on }); };
     const keep = () => { scrolling.current?.(); scrolling.current = null; road.keep({ spot: spotOf(road.now.page), scroll: page.current ? scrolled(page.current) : [] }); };
     return {
       /** `anew`: a new step also on the same page, for another thing on it */
-      setView: (/** @type {string} */ v, /** @type {{ anew?: boolean } | undefined} */ o = undefined) => { keep(); road.go(v, o?.anew === true); turn(v); },
+      setView: (/** @type {string} */ v, /** @type {{ anew?: boolean } | undefined} */ o = undefined) => { keep(); pair.current(v); road.go(v, o?.anew === true); turn(v); },
       goBack: (/** @type {number} */ by) => {
         keep();
         const to = road.step(by);
         if (!to) return;
         if (to.spot) askPage(`${to.page}/spot`, to.spot);
+        pair.current(to.page);
         turn(to.page);
         if (to.scroll?.length && page.current) scrolling.current = scrollBack(page.current, to.scroll);
       },
@@ -116,7 +130,7 @@ export default function App() {
   // undo on the pages outside the editor (ADR 151): the message after a change has a button, and Ctrl+Z goes back step by step
   const offer = useCallback((/** @type {{ id: number, says: string }} */ s, again = false) => { const id = ++toastId.current; setToasts(list => addToast(list, { id, msg: s.says, step: { id: s.id, again } })); }, []);
   const undo = useCallback(async (/** @type {{ page?: string, id?: number, again?: boolean }} */ o) => {
-    const here = o.id ? null : ownStep(!!o.again);
+    const here = o.id ? null : ownStep(!!o.again, o.page);
     if (here) return notify(here);
     await flushAll();
     try {
@@ -164,7 +178,7 @@ export default function App() {
   }, [palette]);
   const [dockOpen, setDockOpen] = useState(true);
   const [focus, setFocus] = useState(false);   // focus mode: only the page (HANDOFF 8.1)
-  const viewRef = useRef(view);
+  const touched = useCallback(() => (side.current === 'beside' && panes.current.beside) || panes.current.main, []);
   const focusRef = useRef({ focus: false, novel: false, palette: false });
   useEffect(() => { focusRef.current = { focus, novel: !!novel, palette }; }, [focus, novel, palette]);
   const setFocusMode = useCallback((/** @type {{ focus: boolean, fullscreen: boolean }} */ f) => {
@@ -179,8 +193,8 @@ export default function App() {
       const cross = e.key === 'Escape' && !e.defaultPrevented && !st.palette && /** @type {HTMLElement | null | undefined} */ ([...document.querySelectorAll('.modal')].pop()?.querySelector('header button.icon'));
       if (cross) { e.preventDefault(); cross.click(); return; }
       if (!st.novel || e.defaultPrevented || (e.key === 'Escape' && st.palette)) return;
-      const step = !st.palette && !document.querySelector('.modal') && undoKey(e, viewRef.current);
-      if (step) { e.preventDefault(); undo({ page: viewRef.current, again: step === 'again' }); return; }
+      const step = !st.palette && !document.querySelector('.modal') && undoKey(e, touched());
+      if (step) { e.preventDefault(); undo({ page: touched(), again: step === 'again' }); return; }
       const f = focusKey(e, st.focus);
       if (f) { e.preventDefault(); setFocusMode(f); }
     };
@@ -195,15 +209,14 @@ export default function App() {
     window.addEventListener('keydown', onRegionKey);
     const off = on('focus', () => setFocusMode(focusRef.current.focus ? { focus: false, fullscreen: false } : { focus: true, fullscreen: true }));
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keydown', onRegionKey); window.removeEventListener('keydown', onStep); window.removeEventListener('mouseup', onStep); off(); };
-  }, [setFocusMode, undo, goBack]);
+  }, [setFocusMode, undo, goBack, touched]);
   const [saveState, setSaveState] = useState(null);   // the Write view reports it; the title bar shows it
   // F1: help for the view you are in
-  useEffect(() => { viewRef.current = view; }, [view]);
   useEffect(() => {
-    const onF1 = (/** @type {KeyboardEvent} */ e) => { if (e.key === 'F1') { e.preventDefault(); setHelpPage(HELP_FOR[viewRef.current] || 'index'); setView('help'); } };
+    const onF1 = (/** @type {KeyboardEvent} */ e) => { if (e.key === 'F1') { e.preventDefault(); setHelpPage(HELP_FOR[touched()] || 'index'); setView('help'); } };
     window.addEventListener('keydown', onF1);
     return () => window.removeEventListener('keydown', onF1);
-  }, [setView]);
+  }, [setView, touched]);
   useEffect(() => answerFlush(), []);
   useEffect(() => { call('window.info').then(i => document.documentElement.classList.toggle('mica', !!i.mica)).catch(() => {}); }, []);
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
@@ -276,13 +289,31 @@ export default function App() {
   }, [novel?.root, view]);   // eslint-disable-line react-hooks/exhaustive-deps
   const close = async () => { await flushAll(); try { await call('library.close'); } catch (e) { return notify(e.message, 'error'); } setNovel(null); setView('home'); if (focus) setFocusMode({ focus: false, fullscreen: false }); };
   const ultrawide = !!settings && isUltrawide(settings.ultrawide, size.w, size.h);
+  const beside = second ?? settings?.beside ?? '', wide = ultrawide && !!novel && !focus, two = wide && canPair(beside) && beside !== shown && shown !== 'home';
+  useEffect(() => { panes.current = { main: view, beside: two ? beside : '' }; if (!two) side.current = 'main'; }, [view, two, beside]);
+  const setBeside = useCallback((/** @type {string} */ v) => { setSecond(v); call('settings.set', { beside: v }).then(setSettings).catch(() => {}); }, []);
+  useEffect(() => { pair.current = to => { const now = panes.current; if (now.beside && to === now.beside) setBeside(openedPair(now, to).beside); }; }, [setBeside]);
+  // a page is opened by something on `from`: with two pages it appears on the other side
+  const openFrom = useCallback((/** @type {string} */ from, /** @type {string} */ to, /** @type {{ anew?: boolean } | undefined} */ o = undefined) => {
+    const now = panes.current, next = chosen(now, from, to);
+    if (next.beside !== now.beside) setBeside(next.beside);
+    else if (next.main !== now.main || to === now.main) setView(to, o);
+  }, [setView, setBeside]);
+  // what was changed on one side is read again on the other; anything still being typed there is saved first
+  const settle = useCallback((/** @type {string | undefined} */ which) => { if (panes.current.beside) flushAll().then(() => tellUndone(which)); }, []);
+  useEffect(() => on('changed', () => settle(side.current === 'beside' ? 'main' : 'beside')), [settle]);
+  useJobDone(job, job?.kind || '', () => settle(undefined));
+  const touch = (/** @type {string} */ which) => { if (side.current === which) return; side.current = which; if (panes.current.beside) flushAll(); };
   const title = windowTitle(novel);
   useEffect(() => { document.title = title; call('window.title', title).catch(() => {}); }, [title]);
   // Help (HANDOFF 16.3): F1 opens the page of the current view.
-  const openHelp = (/** @type {string} */ page = HELP_FOR[view] || 'index') => { setHelpPage(page); setView('help'); };
+  const openHelp = (/** @type {string} */ page = HELP_FOR[touched()] || 'index') => { setHelpPage(page); setView('help'); };
   // a name or a chapter was clicked anywhere (ADR 152): a step of its own, so Back returns to where it stood
-  const through = useCallback((/** @type {any} */ t) => { if (t.open) { setView('write', { anew: true }); setOpenFile(t.open); } else if (t.ask) { setView(t.ask.page, { anew: true }); askPage(t.ask.page, t.ask); } }, [setView]);
-  const ctx = { ultrawide, settings, saveSettings, ai, refreshAI, novel, refreshNovel, job, bgJob, notify, setView, openHelp, openFile, setOpenFile, setSaveState };
+  const go = useCallback((/** @type {string} */ from, /** @type {any} */ t) => { if (t.open) { openFrom(from, 'write', { anew: true }); setOpenFile(t.open); } else if (t.ask) { openFrom(from, t.ask.page, { anew: true }); askPage(t.ask.page, t.ask); } }, [openFrom]);
+  const through = useCallback((/** @type {any} */ t) => go('', t), [go]), throughMain = useCallback((/** @type {any} */ t) => go('main', t), [go]), throughBeside = useCallback((/** @type {any} */ t) => go('beside', t), [go]);
+  const ctx = { ultrawide: ultrawide && !two, settings, saveSettings, ai, refreshAI, novel, refreshNovel, job, bgJob, notify, setView: (/** @type {string} */ v) => openFrom('', v), openHelp, openFile, setOpenFile, setSaveState };
+
+  const mainCtx = { ...ctx, setView: (/** @type {string} */ v) => openFrom('main', v) }, besideCtx = { ...ctx, setView: (/** @type {string} */ v) => openFrom('beside', v) };
 
   if (!settings) return <div className="splash">Inkwright</div>;
 
@@ -306,8 +337,9 @@ export default function App() {
       { id: 'v:settings', label: 'Settings', group: 'Go to', run: () => setView('settings') },
       ...HELP_PAGES.map(p => ({ id: `h:${p.id}`, label: p.title, group: 'Help', run: () => openHelp(p.id) })),
       ...TOURS.map(t => ({ id: `t:${t.id}`, label: `Tour: ${t.title}`, group: 'Help', run: () => startTour(t.id) })),
-      ...(novel ? novel.chapters.map((c, n) => ({ id: `c:${c.path}`, label: `${n + 1} · ${c.title}`, group: 'Chapter', run: () => { setOpenFile(c.path); setView('write'); } })) : []),
-      ...(novel ? novel.references.map(r => ({ id: `r:${r.path}`, label: r.name, group: 'Note', run: () => { setOpenFile(r.path); setView('write'); } })) : []),
+      ...(novel ? novel.chapters.map((c, n) => ({ id: `c:${c.path}`, label: `${n + 1} · ${c.title}`, group: 'Chapter', run: () => { setOpenFile(c.path); openFrom('', 'write'); } })) : []),
+      ...(novel ? novel.references.map(r => ({ id: `r:${r.path}`, label: r.name, group: 'Note', run: () => { setOpenFile(r.path); openFrom('', 'write'); } })) : []),
+      ...(wide ? [{ id: 'a:two', label: two ? 'One page again' : 'Two pages side by side', group: 'Action', run: () => setBeside(two ? '' : partner(view)) }] : []),
       { id: 'a:theme', label: dark ? 'Switch to light mode' : 'Switch to dark mode', group: 'Action', run: () => saveSettings({ theme: dark ? 'light' : 'dark' }) },
       ...LAYOUTS.map(l => ({ id: `a:layout:${l.id}`, label: `Layout: ${l.label}`, group: 'Action', run: () => saveSettings({ ultrawide: l.id }) })),
       { id: 'a:bigger', label: 'Bigger interface', group: 'Action', hint: `${Math.round(zoom * 100)}%`, run: () => saveSettings({ uiScale: UI_SIZES[Math.min(UI_SIZES.length - 1, i + 1)] || 1 }) },
@@ -320,8 +352,8 @@ export default function App() {
   }
 
   return (
-    <div className={`app${ultrawide ? ' ultrawide' : ''}${focus && novel ? ' focus-mode' : ''}`}>
-      <TitleBar novel={novel} save={saveLabel(view === 'write' ? saveState : null)} onSearch={() => setPalette(true)} ways={ways} onStep={goBack} />
+    <div className={`app${ultrawide && !two ? ' ultrawide' : ''}${two ? ' two' : ''}${focus && novel ? ' focus-mode' : ''}`}>
+      <TitleBar novel={novel} save={saveLabel(view === 'write' || (two && beside === 'write') ? saveState : null)} onSearch={() => setPalette(true)} ways={ways} onStep={goBack} />
       <div className="frame">
       <aside className="nav" data-region="nav" data-tour="nav" aria-label="Main menu">
         <div className="nav-views">
@@ -341,38 +373,35 @@ export default function App() {
       </aside>
       <div className="workspace">
       <DropZone notify={notify} onResult={async r => { try { if (r.open) { if (novel) await flushAll(); opened(await call('library.open', r.open), ''); } if (r.refresh) await refreshNovel(); if (r.message) notify(r.message); } catch (e) { notify(e.message, 'error'); } }} />
-      <main className="main" data-region="page" ref={page}>
+      <div className="pages">
+      <main className="main" data-region="page" ref={page} onPointerDownCapture={() => touch('main')} onFocusCapture={() => touch('main')}>
         {novel?.warnings?.filter(w => !dismissed.has(w.key)).map(w => (
           <div key={w.key} className={`warning-bar ${w.kind}`} role="status">
             <span>{w.text}</span>
-            {w.path && <button className="link" onClick={() => { setOpenFile(w.path); setView('write'); }}>Open it</button>}
+            {w.path && <button className="link" onClick={() => { setOpenFile(w.path); openFrom('', 'write'); }}>Open it</button>}
             <button className="link" title="Hide until the novel is opened again" onClick={() => setDismissed(d => new Set(d).add(w.key))}>Hide</button>
           </div>
         ))}
-        <DoorNames root={novel?.root || ''} stamp={`${shown} ${novel?.chapters.length} ${job?.status}`} chapters={novel?.chapters || NO_CHAPTERS} onGo={through}>
+        <DoorNames root={novel?.root || ''} stamp={`${shown} ${novel?.chapters.length} ${job?.status}`} chapters={novel?.chapters || NO_CHAPTERS} onGo={throughMain}>
         <Suspense fallback={<div className="view-loading" aria-busy="true" />}>
-        {shown === 'home' && <Home ctx={ctx} onOpen={opened} onTour={() => startTour('basics')} />}
-        {shown === 'refs' && <References ctx={ctx} />}
-        {shown === 'settings' && <Settings ctx={ctx} />}
+        {shown === 'home' && <Home ctx={mainCtx} onOpen={opened} onTour={() => startTour('basics')} />}
+        {shown === 'refs' && <References ctx={mainCtx} />}
+        {shown === 'settings' && <Settings ctx={mainCtx} />}
         {shown === 'help' && <Help page={helpPage} setPage={setHelpPage} tours={TOURS} progress={settings.tour || {}} onTour={startTour} onWizard={() => saveSettings({ onboarded: false })} />}
-        {novel && shown === 'today' && <Today ctx={ctx} />}
-        {novel && shown === 'plan' && <Planner key={novel.root} ctx={ctx} />}
-        {novel && shown === 'write' && <Write ctx={ctx} />}
-        {novel && shown === 'roadmap' && <Roadmap ctx={ctx} />}
-        {novel && shown === 'outline' && <StoryOutline ctx={ctx} />}
-        {novel && shown === 'cast' && <Cast ctx={ctx} />}
-        {novel && shown === 'powers' && <Powers ctx={ctx} />}
-        {novel && shown === 'world' && <World ctx={ctx} />}
-        {novel && shown === 'graph' && <Graph ctx={ctx} />}
-        {novel && shown === 'style' && <StyleLab ctx={ctx} />}
-        {novel && shown === 'notes' && <Notes ctx={ctx} />}
-        {novel && shown === 'revise' && <Revise ctx={ctx} />}
-        {novel && shown === 'publish' && <Publish ctx={ctx} />}
-        {novel && shown === 'book' && <Book ctx={ctx} />}
-        {novel && shown === 'images' && <Images ctx={ctx} />}
+        {novel && <NovelPage id={shown} ctx={mainCtx} />}
         </Suspense>
         </DoorNames>
       </main>
+      {two && <section className="beside" aria-label="The second page" data-region="beside" onPointerDownCapture={() => touch('beside')} onFocusCapture={() => touch('beside')}>
+        <header className="row"><select aria-label="Page on this side" value={beside} onChange={e => setBeside(e.target.value)}>{MENU.map(p => <option key={p.id} value={p.id} disabled={p.id === shown}>{p.label}</option>)}</select>
+          <span className="grow" />
+          <button className="small" onClick={() => setView(beside)}>Change sides</button>
+          <button className="icon small" title="One page again" aria-label="Close the second page" onClick={() => setBeside('')}>×</button></header>
+        <div className="main"><Pane.Provider value="beside"><DoorNames root={novel.root} stamp={`${beside} ${novel.chapters.length} ${job?.status}`} chapters={novel.chapters} onGo={throughBeside}>
+          <Suspense fallback={<div className="view-loading" aria-busy="true" />}><NovelPage id={beside} ctx={besideCtx} /></Suspense>
+        </DoorNames></Pane.Provider></div>
+      </section>}
+      </div>
       <JobDock job={dockJob(job, bgJob, dockPick)} ctx={ctx} open={dockOpen} setOpen={setDockOpen} />
       <footer className="statusbar">
         {novel && <span title="Words written today / daily goal">Today {Math.max(0, novel.wordsToday.mine + novel.wordsToday.outside).toLocaleString('en')} / {(novel.dailyGoal || 1500).toLocaleString('en')}{novel.streak ? ` · ${novel.streak} ${novel.streak === 1 ? 'day' : 'days'} in a row` : ''}</span>}
@@ -380,6 +409,7 @@ export default function App() {
         <span className="grow" />
         {version && whatsNewNote(settings, version) && <button className="link whats-new" onClick={() => { saveSettings({ seenVersion: version }); openHelp('whats-new'); }}>What’s new in {version}</button>}
         {[job, bgJob].filter(j => j?.status === 'running').map(j => <button key={j.id} className="job" title="Show the running task" onClick={() => { setDockPick(j.id); setDockOpen(true); }}><i className="spinner" /> {j.stage || j.kind}{j.progress > 0 ? ` · ${Math.round(j.progress * 100)}%` : ''}</button>)}
+        {wide && <button className="link" aria-pressed={two} title="Show a second page next to this one" onClick={() => setBeside(two ? '' : partner(view))}>{two ? 'One page' : 'Two pages'}</button>}
         <label className="layout" data-tour="layout" title="Ultrawide mode uses the whole width of a 21:9 monitor. Automatic turns it on for wide windows (2560 px and wider).">Layout
           <select value={settings.ultrawide || 'auto'} onChange={e => saveSettings({ ultrawide: e.target.value })}>{LAYOUTS.map(l => <option key={l.id} value={l.id}>{l.id === 'auto' ? `Automatic (${ultrawide ? 'ultrawide' : 'normal'})` : l.label}</option>)}</select>
         </label>
@@ -391,7 +421,7 @@ export default function App() {
         meaning={novel ? q => call('find.meaning', q) : undefined} jobs={[job, bgJob]} onLearn={() => call('find.learn')} onModel={m => call('ollama.pull', m, {})}
         names={novel ? c => call('find.names', c) : undefined} chapters={novel?.chapters}
         onThing={through}
-        onPlace={(h, pattern) => { askForPlace(h.path, pattern, h.nth); setOpenFile(h.path); setView('write'); }} />}
+        onPlace={(h, pattern) => { askForPlace(h.path, pattern, h.nth); setOpenFile(h.path); openFrom('', 'write'); }} />}
       {tour && !palette && <Tour id={tour.id} step={tour.step} setView={setView} onStep={i => setTour(t => t && { ...t, step: i })} onEnd={done => endTour(done)} />}
       <Toasts list={toasts} onClose={id => setToasts(list => dropToast(list, id))} onStep={undo} />
     </div>

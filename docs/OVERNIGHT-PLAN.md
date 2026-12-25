@@ -128,7 +128,7 @@ From the second comparison (24 Dec). Many ideas from it are already built as S1 
 **Medium**
 - [x] **"Today" page** when a novel opens: carry on where you stopped, drafts waiting for review, warnings, buffer and next release, last
   night's run, and **one suggested next step**. Every line is a button. No badges or streak pressure.
-- [ ] **Two pages side by side** in ultrawide: outline and text, map and timeline, sheet and chapter. Choosing something on one side
+- [x] **Two pages side by side** in ultrawide: outline and text, map and timeline, sheet and chapter. Choosing something on one side
   shows it on the other. Drag a scene from the outline to another chapter.
 - [x] **Who is where:** a grid of scenes against characters, places and factions; click to set, filter by one column (as in Aeon's matrix).
   Fill it first from what the chapters already say.

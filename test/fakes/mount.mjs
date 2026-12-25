@@ -16,6 +16,7 @@ export const hooks = {
   },
   useRef: (/** @type {any} */ v) => slot(() => ({ current: v })),
   useEffect: effect, useLayoutEffect: effect,
+  useContext: (/** @type {any} */ c) => c._currentValue,   // the default: nothing here stands in a provider
   useMemo: memo, useCallback: (/** @type {any} */ f, /** @type {any[]} */ deps) => memo(() => f, deps),
   useEffectEvent: (/** @type {any} */ f) => { const r = slot(() => ({ call: (/** @type {any[]} */ ...a) => r.f(...a) })); r.f = f; return r.call; },
 };

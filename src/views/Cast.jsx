@@ -74,7 +74,7 @@ export default function Cast({ ctx }) {
     Object.assign(p, { what, at: Date.now(), on: [] });
     setDraft(d => ({ ...d, ...patch })); setSaved(false);
   };
-  useOwnUndo(again => {
+  useOwnUndo('cast', again => {
     if (!draft) return null;
     const p = mine(), to = (again ? p.on : p.back).pop();
     if (!to) return null;

@@ -81,3 +81,25 @@ export async function dragTo(page, what, onto) {
     await cdp.send('Input.setInterceptDrags', { enabled: false });
   } finally { await cdp.detach().catch(() => {}); }
 }
+
+/**
+ * Starts the app with a window of `width`×`height` CSS pixels. On a smaller screen (CI runners) the page is zoomed out
+ * so the app still sees that many CSS pixels: layout, font sizes and line lengths are measured in CSS pixels.
+ * @param {{ novel: string, width: number, height: number, settings?: any }} o
+ */
+export async function launchAt(o) {
+  const r = await launch(o);
+  const fits = await r.page.evaluate(({ width }) => window.innerWidth >= width - 2, o);
+  if (!fits) {
+    await r.app.evaluate(({ BrowserWindow, screen }, s) => {
+      const w = BrowserWindow.getAllWindows()[0];
+      const work = screen.getDisplayMatching(w.getBounds()).workArea;   // the monitor the test window is on
+      const z = Math.min(1, (work.width - 40) / s.width, (work.height - 80) / s.height);
+      w.setContentSize(Math.floor(s.width * z), Math.floor(s.height * z));
+      w.setPosition(work.x, work.y);
+      w.webContents.setZoomFactor(z);
+    }, o);
+    await r.page.waitForFunction(({ width }) => window.innerWidth >= width - 4, o);
+  }
+  return r;
+}
