@@ -16,3 +16,12 @@ export function stepWord(text, from, by) {
   const all = words(text), i = from ? all.findIndex(w => w.start === from.start) : -1;
   return all[i < 0 ? 0 : Math.max(0, Math.min(all.length - 1, i + by))] || null;
 }
+
+/** Where a text goes another way than `other`: the start of the first word that differs. @param {string} text @param {string} other */
+export function apart(text, other) {
+  let i = 0;
+  while (i < text.length && text[i] === other[i]) i++;
+  if (i === text.length) return i;
+  while (i > 0 && !/\s/.test(text[i - 1])) i--;
+  return i;
+}

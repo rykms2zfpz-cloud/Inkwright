@@ -125,3 +125,21 @@ test('each version says what it was written from: sizes and reasons, never the t
   assert.equal(part(staging.addVersion(novel, old, 's1b1', { text: 'x', saw: one.saw }), 's1b1').saw.tokens, one.saw.tokens);
   assert.equal('saw' in part(staging.get(novel, (staging.pick(novel, old, 's1b1', 0), old)), 's1b1'), false);
 });
+
+test('tidy: only accepted parts lose their other versions, and "bring back" puts them where they stood', async () => {
+  const novel = fixture(); const { id } = await staged(novel);
+  for (const t of ['Two', 'Three']) { staging.addVersion(novel, id, 's1b1', { text: t, words: 1, model: 'm' }); staging.addVersion(novel, id, 's1b2', { text: t, words: 1, model: 'm' }); }
+  staging.pick(novel, id, 's1b1', 1); staging.decide(novel, id, 's1b1', 'accepted');
+  let d = staging.tidy(novel, id);
+  assert.equal(part(d, 's1b1').versions, undefined); assert.equal(part(d, 's1b1').text, 'Two'); assert.equal(part(d, 's1b1').decision, 'accepted');
+  assert.equal(part(d, 's1b2').versions.length, 3, 'not decided yet: every version stays');
+  // written once more, tidied again, and everything comes back in the old order
+  staging.addVersion(novel, id, 's1b1', { text: 'Four', words: 1, model: 'm' }); staging.decide(novel, id, 's1b1', 'accepted');
+  d = staging.tidy(novel, id, { beat: 's1b1' });
+  assert.equal(part(d, 's1b1').text, 'Four');
+  staging.tidy(novel, id, { beat: 's1b1', back: true });
+  const b = part(staging.get(novel, id), 's1b1');
+  assert.deepEqual(b.versions.slice(1).map(v => v.text), ['Two', 'Four', 'Three']); assert.equal(b.versions[b.pick].text, 'Four'); assert.equal(b.decision, 'accepted'); assert.equal(b.aside, undefined);
+  staging.discard(novel, id);
+  assert.throws(() => staging.tidy(novel, id), /already discarded/);
+});

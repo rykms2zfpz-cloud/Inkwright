@@ -119,6 +119,31 @@ function pick(novel, id, beatId, i) {
   return i === b.pick ? d : show(novel, d, b, i);
 }
 
+/**
+ * Keeps only the shown version of every accepted part, or of the one named; the others are set aside, not thrown away,
+ * and `back` returns them to where they stood. A part that is not accepted keeps them all: there the choice is still open.
+ * @param {any} novel @param {string} id @param {{ beat?: string, back?: boolean }} [o]
+ */
+function tidy(novel, id, { beat, back } = {}) {
+  const d = beat ? part(novel, id, beat).d : get(novel, id);
+  open(d);
+  for (const b of d.scenes.flatMap((/** @type {any} */ s) => s.beats)) {
+    if (beat && b.id !== beat) continue;
+    const mine = b.versions || [{ text: b.text, words: b.words, model: b.model, ...(b.saw ? { saw: b.saw } : {}) }], at = b.pick || 0;
+    if (back) {
+      if (!b.aside) continue;
+      b.versions = [...b.aside.before, ...mine, ...b.aside.after]; b.pick = b.aside.before.length + at; delete b.aside;
+    } else {
+      if (mine.length < 2 || b.decision !== 'accepted') continue;
+      b.aside = { before: [...(b.aside?.before || []), ...mine.slice(0, at)], after: [...mine.slice(at + 1), ...(b.aside?.after || [])] };
+      delete b.versions; delete b.pick;
+    }
+    b.tidied = (b.tidied || 0) + 1;   // the numbers of the versions have changed: an answer about "version 2" no longer fits
+  }
+  novel.store(file(id), d);
+  return d;
+}
+
 /** @param {any} novel @param {any} d @param {any} b @param {number} i */
 function show(novel, d, b, i) {
   const { text, words, model, saw } = b.versions[i];
@@ -223,4 +248,4 @@ function land(novel, id) {
   return { file: rel, words, issues: cont.issues, accepted: beats.filter((/** @type {any} */ b) => b.decision === 'accepted').length, rejected: beats.filter((/** @type {any} */ b) => b.decision === 'rejected').length };
 }
 
-module.exports = { stage, get, list, decide, decideAll, room, addVersion, pick, discard, land, DIR, MAX_VERSIONS };
+module.exports = { stage, get, list, decide, decideAll, room, addVersion, pick, tidy, discard, land, DIR, MAX_VERSIONS };

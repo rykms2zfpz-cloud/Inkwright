@@ -111,6 +111,7 @@ draft.land
 draft.list
 draft.pick
 draft.start
+draft.tidy
 draft.words
 eval.text
 factions.add

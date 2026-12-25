@@ -129,12 +129,13 @@ module.exports = ctx => {
     // Other words the writer considered at one place in a part (ADR 143); nothing is changed
     'draft.words': (/** @type {string} */ id, /** @type {string} */ beatId, /** @type {number} */ start) => jobs.start('draft-words', async job => {
       const n = need(), d = require('../core/staging.cjs').get(n, id);
-      job.result = { words: id, beat: beatId, start, version: d.scenes.flatMap((/** @type {any} */ s) => s.beats).find((/** @type {any} */ b) => b.id === beatId)?.pick || 0 };
+      job.result = { words: id, beat: beatId, start, ...(b => ({ version: b?.pick || 0, tidied: b?.tidied || 0 }))(d.scenes.flatMap((/** @type {any} */ s) => s.beats).find((/** @type {any} */ b) => b.id === beatId)) };
       const r = await require('../core/director.cjs').wordsAt(n, d, beatId, Number(start), { ...draftWith(n, job).deps, onContext: undefined }, { pending: require('../core/overnight.cjs').earlier(n, d) });
       job.result = { ...job.result, ...r };
       job.setStage(r.list.length ? 'These are the words the writer considered.' : 'The writer considered no other word here.');
     }).snapshot(),
     'draft.pick': (/** @type {string} */ id, /** @type {string} */ beatId, /** @type {number} */ i) => require('../core/staging.cjs').pick(need(), id, beatId, i),
+    'draft.tidy': (/** @type {string} */ id, /** @type {{ beat?: string, back?: boolean }} */ o) => require('../core/staging.cjs').tidy(need(), id, { beat: o?.beat, back: o?.back === true }),
     'draft.list': () => require('../core/staging.cjs').list(need()),
     'draft.get': id => require('../core/staging.cjs').get(need(), id),
     'draft.decide': (id, beatId, decision) => require('../core/staging.cjs').decide(need(), id, beatId, decision),

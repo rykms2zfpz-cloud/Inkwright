@@ -49,6 +49,18 @@ test('another version of a part: the first one stays, the keyboard switches and 
     await bar.locator('[data-part="card"]').click();
     await expect(two.locator('.writer-saw-more')).toHaveCount(0);
 
+    // all versions in a list; the others are set aside when one is kept, and come back
+    await two.getByRole('button', { name: '2 of 2' }).click();
+    const all = two.getByRole('group', { name: 'All versions of this part' });
+    await expect(all.locator('li')).toHaveCount(2); await expect(all.locator('li').first()).toContainText('The flame was dull.');
+    await expect(all.getByRole('button', { name: 'Keep only the accepted one' })).toBeDisabled();
+    await page.screenshot({ path: 'test-results/draft-list.png' });
+    await two.getByRole('button', { name: 'Accept', exact: true }).click();
+    await dlg.getByRole('button', { name: 'Keep only the accepted versions' }).click();
+    await expect(two).toContainText('One other version is set aside.'); await expect(two).not.toContainText('2 of 2'); await expect(two).toHaveClass(/accepted/);
+    await two.getByRole('button', { name: 'Bring back' }).click();
+    await expect(two).toContainText('2 of 2'); await expect(two.locator('.draft-text')).toContainText('Fresh 1.');
+
     await page.keyboard.press('ArrowLeft');
     await expect(two).toContainText('1 of 2'); await expect(two).toContainText('The flame was dull.');
     await page.keyboard.press('ArrowRight');
