@@ -9,8 +9,7 @@ const { amount, plus } = require('../electron/core/amount.cjs');
 const ct = require('../electron/core/continuity.cjs'), roadmap = require('../electron/core/roadmap.cjs'), sheets = require('../electron/builders/sheets.cjs');
 
 /** Chapters written before anything is approved: the ledger takes each change, as pipeline.save does. */
-function story(start, changes, field = 'Strength') {
-  const n = createNovel(fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-ledger-')));
+function story(start, changes, field = 'Strength', n = createNovel(fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-ledger-')))) {
   n.store('ledger.json', { current: { Mara: start === undefined ? {} : { [field]: start } }, perChapter: [], items: [] });
   ct.save(n, ct.load(n));
   changes.forEach((c, i) => {
@@ -23,6 +22,12 @@ function story(start, changes, field = 'Strength') {
   const diffs = () => ct.load(n).diffs;
   return { n, field, diffs, now: () => n.load('ledger.json', null).current.Mara[field], row: i => n.load('ledger.json', null).perChapter[i - 1].changes,
     decide: (ch, how, to) => ct.decideAndSync(n, diffs()[ch - 1].id, how, to === undefined ? {} : { to }), approved: () => Object.values(ct.load(n).entities)[0].fields[field] };
+}
+
+/** A novel that keeps its files in memory, for the many random stories. */
+function inMemory() {
+  const files = new Map();
+  return { load: (f, none) => (files.has(f) ? JSON.parse(files.get(f)) : none), store: (f, v) => files.set(f, JSON.stringify(v)), write: () => {}, title: () => 'T', chapters: () => [], exists: f => files.has(f) };
 }
 
 test('approving two chapters keeps both changes, in either order', () => {
@@ -54,13 +59,13 @@ test('a value named by a later chapter stands, whatever is decided about the one
 
 test('any mix of changes and answers ends at the start plus what was approved', () => {
   let seed = 7; const next = k => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % k; };
-  for (let round = 0; round < 60; round++) {
-    const start = next(50), changes = Array.from({ length: 1 + next(5) }, () => next(9) - 4 || 1), s = story(start, changes), kept = new Set();
+  for (let round = 0; round < 300; round++) {
+    const start = next(50), changes = Array.from({ length: 1 + next(5) }, () => next(9) - 4 || 1), s = story(start, changes, 'Strength', inMemory()), kept = new Set();
     for (const ch of changes.map((_, i) => i + 1).sort(() => next(3) - 1)) { const yes = next(2) === 0; s.decide(ch, yes ? 'approve' : 'reject'); if (yes) kept.add(ch); }
     const want = start + changes.reduce((a, c, i) => a + (kept.has(i + 1) ? c : 0), 0);
     assert.equal(s.now(), want); assert.equal(s.approved(), want);
   }
-}, 30000);
+});
 
 test('someone new in two chapters becomes one person', () => {
   const s = story(1, []);
