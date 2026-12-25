@@ -1241,6 +1241,9 @@ p.notice.warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--w
 .today { max-width: 860px; } .today-next { display: grid; gap: 4px; width: 100%; text-align: left; white-space: normal; padding: 18px 20px; border-left: 4px solid var(--accent); } .today-next b { font-size: 20px; }
 .today-lines { list-style: none; padding: 0; margin: 16px 0; } .today-lines button { display: grid; gap: 2px; width: 100%; text-align: left; white-space: normal; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 12px 8px; } .today-lines button:hover { background: var(--panel2); } .today-lines .warn-line b { color: var(--warn); }
 
+/* The check of the e-book (ADR 157) */
+.epub-check { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; } .epub-check ul { list-style: none; margin: 8px 0 0; padding: 0; } .epub-check li { padding: 5px 0; line-height: 1.45; }
+.epub-check .tag { margin: 0 4px 0 0; } .epub-check .tag.mistake { color: var(--bad); } .epub-check .tag.hint { color: var(--warn); }
 /* Who is where (ADR 156) */
 .who-page .chip { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; background: var(--panel); font-size: 13px; } .who-page .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .who-page { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: hidden; }

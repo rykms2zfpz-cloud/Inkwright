@@ -69,6 +69,7 @@
 - **Fixed:** the top lines of writing samples with Windows line endings no longer count as your prose.
 - **Fixed:** closing the window during an overnight run pauses it. It used to end it.
 - **Safer:** Inkwright's window can no longer use the microphone, camera or your location. Inkwright never did, but nothing stopped it.
+- **A check after every e-book:** Inkwright opens the saved EPUB and looks for missing pictures, links that lead nowhere, empty chapters and damaged pages. The Book page shows what it found. Click a chapter's name to open it.
 
 ## 1.19.0
 - **Find by meaning** (Ctrl+K): you remember what happened, but not the words? Type “somebody breaks a promise”, choose “Find passages about …”, and a small model on your PC lists the nearest passages. It asks before it downloads anything, and nothing leaves your PC.

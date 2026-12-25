@@ -15,6 +15,10 @@ Maps from the Universe page stand in front of the first chapter; see [Universe](
 
 **Cover image…** takes any picture as the e-book's cover. **Use the Cover studio** takes the cover you made below, as it is on the day you export.
 
+**Check of the e-book.** After every EPUB export, Inkwright opens the saved file and looks for mistakes: missing pictures, links that lead nowhere, chapters without text, damaged pages, and a missing title or language. The result stands under the export buttons: *No mistakes found*, or a list. Click a chapter's name in the list to open it in Write; Alt+← brings you back to the list. The check only reports. It never stops the export and never changes the file.
+
+This is our own basic check. The official one is [EPUBCheck](https://www.w3.org/publishing/epubcheck/), a free program that needs Java. Shops may use it, so run it too if a shop refuses your file. Inkwright does not install it.
+
 ## Cover studio
 
 Make the Kindle cover and the paperback cover for KDP.
