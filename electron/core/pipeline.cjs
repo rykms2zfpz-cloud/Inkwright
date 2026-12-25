@@ -709,29 +709,68 @@ async function rewritePassage(novel, passage, instruction, /** @type {{ signal?:
   return restore(cleanScene(out.value), boxes);
 }
 
+const PART = 120;
 /**
- * Revises a whole saved chapter (lint-driven, scene by scene). The chapter does not change: the revision waits until the author
- * took or left out its changes (ADR 168).
+ * A scene in parts of whole paragraphs, for a model on this PC: given a whole scene, it leaves a third of it out. A system window is
+ * never sent. Joined again, the parts are the scene. @param {string} scene @returns {{ text: string, send: boolean }[]}
+ */
+function partsOf(scene) {
+  /** @type {{ text: string, send: boolean }[]} */
+  const out = [];
+  const add = (/** @type {string} */ text) => {
+    let part = '';
+    const t = text.split(/(\n[^\S\n]*\n\s*)/);   // every second one is the space between two paragraphs
+    for (let i = 0; i < t.length; i += 2) {
+      const gap = i ? t[i - 1] ?? '' : '', own = t[i] ?? '';
+      if (part.trim() && countWords(part) + countWords(own) > PART) { out.push({ text: part, send: true }, { text: gap, send: false }); part = own; } else part += gap + own;
+    }
+    out.push({ text: part, send: true });
+  };
+  let at = 0;
+  for (const m of scene.matchAll(BOX_RE)) { add(scene.slice(at, m.index)); out.push({ text: m[0], send: false }); at = m.index + m[0].length; }
+  add(scene.slice(at));
+  return out;
+}
+/** What stands between the marks; a small model likes to talk about the task around them. @param {string} answer */
+function marked(answer) {
+  const m = /<revised>([\s\S]*?)(?:<\/revised>|$)/i.exec(answer);
+  return (m ? cleanScene(m[1] ?? '') : answer).replace(/[ \t]*<br\s*\/?>[ \t]*(?=\n|$)/gi, '');   // a tag at the end of a line is no text
+}
+/** An answer that left much out, or that is full of something else. @param {string} answer @param {number} words */
+const offLength = (answer, words) => { const n = countWords(answer); return !n || n < words * 0.7 && words - n > 3 || n > words * 2 && n - words > 40; };
+
+/**
+ * Revises a whole saved chapter (lint-driven, scene by scene; a model on this PC gets small parts). The chapter does not change: the
+ * revision waits until the author took or left out its changes (ADR 168).
  * @param {Novel} novel @param {string} rel @param {Data} job @param {string} [note] @param {(text: string) => string} [facts] @param {string} [model] who writes, for the record
  */
 async function reviseChapter(novel, rel, job, note = '', facts = undefined, model = 'claude') {
   const src = novel.read(rel);
   const head = (src.match(/^#[^\S\n].*\n+/) || [''])[0];
   const body = src.slice(head.length);
-  // every second part is the line between two scenes: it stays as the author typed it
-  const parts = body.split(/(\n\s*\*\s*\*\s*\*\s*\n)/), scenes = Math.ceil(parts.length / 2);
-  const out = [];
-  for (let i = 0; i < parts.length; i++) {
-    const sc = parts[i] ?? '', own = sc.trim(), wc = countWords(sc);
-    if (i % 2 || !wc) { out.push(sc); continue; }
-    job.setStage(`Revising part ${i / 2 + 1} of ${scenes}`);
-    const r = await rewritePassage(novel, own, `${note ? note + ' ' : ''}Revise this scene: fix the style problems, keep every event, fact and number, keep it about ${wc} words.`, { signal: job.signal, onToken: (/** @type {string} */ t) => job.token(t), rel, facts });
-    out.push(countWords(r) < wc * 0.7 ? sc : sc.replace(own, () => r.trim()));
+  const local = llm.backend() !== 'claude';
+  // every second one is the line between two scenes: it stays as the author typed it
+  const parts = body.split(/(\n\s*\*\s*\*\s*\*\s*\n)/).flatMap((t, i) => (i % 2 ? [{ text: t, send: false, scene: true }] : local ? partsOf(t) : [{ text: t, send: true }]));
+  const all = parts.filter(p => p.send && countWords(p.text)).length, out = [];
+  let done = 0, left = 0, before = '';
+  for (const p of parts) {
+    const own = p.text.trim(), wc = countWords(own);
+    if ('scene' in p) before = '';
+    if (!p.send || !wc) { out.push(p.text); continue; }
+    job.setStage(`Revising part ${done + 1} of ${all}`);
+    const ask = async () => marked(await rewritePassage(novel, own, `${note ? note + ' ' : ''}Revise this ${local ? 'part of a ' : ''}scene: fix the style problems, ${local ? 'leave good sentences as they are, ' : ''}keep every event, fact and number, keep it about ${wc} words.${local ? ' Write only the revised part, between <revised> and </revised>.' : ''}`,
+      { signal: job.signal, onToken: (/** @type {string} */ t) => job.token(t), rel, facts, context: before }));
+    let r = await ask();
+    if (local && offLength(r, wc)) r = await ask();
+    if (offLength(r, wc)) { left++; out.push(p.text); } else out.push(p.text.replace(own, () => r.trim()));
+    if (local) before = own.slice(-500);
+    job.progress = ++done / all;
   }
   const next = head + out.join(''), changed = next !== src;
   if (changed) require('./chapterRevision.cjs').hold(novel, rel, { before: src, after: next, model, by: `Revised by ${llm.backend() === 'claude' ? 'Claude' : 'Ollama'}${note ? ': ' + note.slice(0, 60) : ''}` });
-  job.setStage(changed ? 'The revision is ready. Your chapter changes when you accept it.' : 'The revision is ready: there is nothing to change.');
-  return { file: rel, before: countWords(body), after: countWords(next), changed };
+  const kept = !left ? '' : left === all ? 'The model gave back too little or too much text, so nothing is suggested. Try again, or choose another model.' : `${left} of ${all} parts ${left === 1 ? 'stays as it is' : 'stay as they are'}: the model gave back too little or too much text there.`;
+  job.setStage(changed ? `The revision is ready. Your chapter changes when you accept it.${kept && ` ${kept}`}` : kept || 'The revision is ready: there is nothing to change.');
+  return { file: rel, before: countWords(body), after: countWords(next), changed, kept };
 }
 
-module.exports = { chapterBrief, packReference, referenceBlocks, mapChapter, rewritePassage, reviseChapter, chapterLog, writeChapter, writeLoop, nextInfo, trimBrief, arcFor, renderLedger, ledgerText, protect, restore, cleanScene, ENDINGS, compressLog, toAdditions };
+module.exports = { chapterBrief, packReference, referenceBlocks, mapChapter, rewritePassage, reviseChapter, partsOf, chapterLog, writeChapter, writeLoop, nextInfo, trimBrief, arcFor, renderLedger, ledgerText, protect, restore, cleanScene, ENDINGS, compressLog, toAdditions };

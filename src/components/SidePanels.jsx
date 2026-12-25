@@ -86,7 +86,9 @@ export function WriteNextPanel({ ctx, rel }) {
   useJobDone(job, 'revise', done => {
     loadRevisions();
     if (done.status !== 'done') return;
-    if (!done.result?.changed) notify(`Nothing to change in “${titleOf(done.result?.file || '')}”.`, 'ok');
+    const kept = done.result?.kept;
+    if (kept) notify(`“${titleOf(done.result.file)}”: ${kept}`, 'warn');
+    if (!done.result?.changed) { if (!kept) notify(`Nothing to change in “${titleOf(done.result?.file || '')}”.`, 'ok'); }
     else if (done.result.file === rel && !document.querySelector('.modal') && !document.activeElement?.closest('input, textarea, select, [contenteditable="true"]')) setRevising(rel);
     else notify(`The revision of “${titleOf(done.result.file)}” is ready. It waits in Write next.`, 'ok');
   }, { where: novel.root });

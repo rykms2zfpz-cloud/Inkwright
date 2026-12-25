@@ -91,6 +91,67 @@ export function diffBlocks(before, after) {
 /** Sentences with the spaces after them, and line breaks by themselves; joined they are the text again. @param {string} s */
 const sentences = s => s.match(/(?:\r?\n)+|[^\r\n]+?(?:[.!?…]["'”’)\]*_]*[ \t]+|(?=\r?\n|$))|[\s\S]/g) || [];
 
+/** Paragraphs, each with the blank lines after it. @param {string} s @returns {{ t: string, gap: string }[]} */
+const paragraphs = s => { const p = s.split(/((?:\r?\n)+)/), out = []; for (let i = 0; i < p.length; i += 2) if (p[i] || p[i + 1]) out.push({ t: p[i] ?? '', gap: p[i + 1] ?? '' }); return out; };
+/** How often each longer word is in a text. @param {string} s */
+const bag = s => { /** @type {Map<string, number>} */ const m = new Map(); for (const w of s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []) m.set(w, (m.get(w) || 0) + 1); return m; };
+const MOST = 4, NEAR = 40;
+
+/**
+ * Which rewritten paragraph belongs to which old one: those that share the most words, in the same order; a word that is in many paragraphs says little. One can have become
+ * several, and several one. Without any shared words they go in order. @param {{ t: string }[]} a @param {{ t: string }[]} b
+ * @returns {[number, number][]} how many of each go together, from the start
+ */
+function matchParagraphs(a, b) {
+  const n = a.length, m = b.length, A = a.map(p => bag(p.t)), B = b.map(p => bag(p.t)), w = m + 1;
+  const often = new Map();
+  for (const x of [...A, ...B]) for (const t of x.keys()) often.set(t, (often.get(t) || 0) + 1);
+  const common = A.map(x => B.map(y => { let k = 0; for (const [t, c] of x) if (y.has(t)) k += 2 * Math.min(c, y.get(t) || 0) / often.get(t); return k; }));
+  const best = new Float64Array((n + 1) * w).fill(-Infinity), step = new Map();
+  best[n * w + m] = 0;
+  for (let i = n; i >= 0; i--) for (let j = m; j >= 0; j--) {
+    if (i === n && j === m || Math.abs(i * m - j * n) > NEAR * Math.max(n, m)) continue;   // far from the same place in the text: not looked at, so a long chapter stays quick
+    const go = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ worth) => { const v = worth + (best[(i + x) * w + j + y] ?? -Infinity); if (v > best[i * w + j]) { best[i * w + j] = v; step.set(i * w + j, [x, y]); } };
+    if (i < n && j < m) go(1, 1, common[i][j] + 0.3);
+    let sum = i < n && j < m ? common[i][j] : 0;
+    for (let k = 1; k < MOST && i + k < n && j < m; k++) go(k + 1, 1, (sum += common[i + k][j]) - k);
+    sum = i < n && j < m ? common[i][j] : 0;
+    for (let k = 1; k < MOST && j + k < m && i < n; k++) go(1, k + 1, (sum += common[i][j + k]) - k);
+    if (i < n) go(1, 0, -0.2);
+    if (j < m) go(0, 1, -0.2);
+  }
+  /** @type {[number, number][]} */
+  const out = [];
+  for (let i = 0, j = 0; i < n || j < m;) { const s = step.get(i * w + j) || [Math.min(1, n - i), Math.min(1, m - j)]; out.push(s); i += s[0]; j += s[1]; }
+  return out;
+}
+
+/** Puts a piece at the end of the list, together with the one before it if both changed or both stayed. @param {Segment[]} out @param {boolean} change @param {string} before @param {string} after */
+function put(out, change, before, after) {
+  if (!before && !after) return;
+  let last = out.at(-1);
+  if (!last || last.change !== change) out.push(last = { change, before: '', after: '' });
+  last.before += before; last.after += after;
+}
+
+/**
+ * Paragraphs that were rewritten one after the other, each next to its own new version. Blank lines are the same everywhere, so
+ * comparing by them alone puts the wrong ones side by side, and leaving one change out would lose text. @param {Segment[]} out @param {string} before @param {string} after
+ */
+function rewritten(out, before, after) {
+  const a = paragraphs(before), b = paragraphs(after);
+  let i = 0, j = 0;
+  for (const [x, y] of matchParagraphs(a, b)) {
+    const old = a.slice(i, i += x), now = b.slice(j, j += y), all = (/** @type {{ t: string, gap: string }[]} */ l) => l.map(p => p.t + p.gap).join('');
+    const p = old.at(-1), q = now.at(-1);
+    if (!p || !q) { put(out, true, all(old), all(now)); continue; }
+    const end = p.gap === q.gap, cut = (/** @type {string} */ s) => (end && p.gap ? s.slice(0, -p.gap.length) : s);
+    if (x === 1 && y === 1 && end) for (const { op, t } of align(sentences(p.t), sentences(q.t))) put(out, op !== '=', op === '+' ? '' : t, op === '-' ? '' : t);
+    else put(out, true, cut(all(old)), cut(all(now)));
+    if (end) put(out, false, p.gap, p.gap);
+  }
+}
+
 /**
  * What the AI changed, one change at a time (ADR 149): what stays, and in between each change with its old and its new words.
  * @typedef {{ change: boolean, before: string, after: string }} Segment
@@ -98,13 +159,15 @@ const sentences = s => s.match(/(?:\r?\n)+|[^\r\n]+?(?:[.!?…]["'”’)\]*_]*[
  */
 export function changesOf(before, after) {
   /** @type {Segment[]} */
-  const out = [];
-  for (const { op, t } of align(sentences(String(before || '')), sentences(String(after || '')))) {
-    const change = op !== '=';
-    let last = out.at(-1);
-    if (!last || last.change !== change) out.push(last = { change, before: '', after: '' });
-    if (op !== '+') last.before += t;
-    if (op !== '-') last.after += t;
+  const list = [], /** @type {Segment[]} */ out = [];
+  for (const { op, t } of align(sentences(String(before || '')), sentences(String(after || '')))) put(list, op !== '=', op === '+' ? '' : t, op === '-' ? '' : t);
+  for (let i = 0; i < list.length; i++) {
+    let end = i;   // the last change that only blank lines part from this one
+    if (list[i].change) while (list[end + 2] && !list[end + 1].before.trim()) end += 2;
+    if (end === i) { put(out, list[i].change, list[i].before, list[i].after); continue; }
+    const run = list.slice(i, end + 1);
+    rewritten(out, run.map(s => s.before).join(''), run.map(s => s.after).join(''));
+    i = end;
   }
   return out;
 }
