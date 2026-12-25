@@ -395,6 +395,8 @@ voiceLab.sceneTypes
 voiceLab.scenes
 voiceLab.setupCheck
 voiceLab.train
+whereabouts.get
+whereabouts.set
 window.flushed
 window.fullscreen
 window.info

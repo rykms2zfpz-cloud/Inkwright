@@ -265,7 +265,7 @@ each idea was checked against the code first. Order: value for a serial author a
 - [x] T2. The single changes of an AI rewrite (a rewritten passage, the agent) can be taken or left one by one, with the keyboard (ADR 149). Drafts already work by parts (S2).
 - [ ] T3. EPUB check: every export is checked, and a mistake leads to its chapter.
 - [ ] T4. A coloured bar above the draft: what the writer model was given, and how much of each.
-- [ ] T5. Who and what is in which scene, as a table (scenes down, characters, places and groups across).
+- [x] T5. Who and what is in which scene, as a table (scenes down, characters, places and groups across; ADR 156).
 - [ ] T6. A place on the map lists the chapters that play there; pins can be hidden by kind.
 - [ ] T7. Skill tree: colours by how often a skill is used in the text, and what is lost when a learned skill is taken out.
 - [ ] T8. Chapter by chapter: the setups that are still open at that point.
