@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { call, fmt } from '../api.js';
 import WriterExamples from './WriterExamples.jsx';
 import DraftText from './DraftText.jsx';
+import DraftVersions from './DraftVersions.jsx';
 import { stepWord } from '../draftWords.js';
 import { WriterSaw } from './ContextCall.jsx';
 
@@ -13,6 +14,7 @@ export default function DraftReview({ id, ctx, onClose }) {
   const [busy, setBusy] = useState(false);
   const [at, setAt] = useState(0);   // the part the keyboard works on
   const [word, setWord] = useState(/** @type {any} */ (null));   // the picked word { beat, text, start, end, sent? } (ADR 143)
+  const [listed, setListed] = useState('');   // the part whose versions stand in a list
   const list = useRef(/** @type {HTMLDivElement | null} */ (null));
   const { job } = ctx;
   const running = job?.status === 'running';
@@ -36,6 +38,7 @@ export default function DraftReview({ id, ctx, onClose }) {
   const decide = (beatId, decision) => call('draft.decide', id, beatId, decision).then(setD).catch(e => ctx.notify(e.message, 'error'));
   const again = b => call('draft.again', id, b.id).catch(e => ctx.notify(e.message, 'error'));
   const pick = (b, i) => { if (b.versions?.[i]) call('draft.pick', id, b.id, i).then(setD).catch(e => ctx.notify(e.message, 'error')); };
+  const tidy = o => call('draft.tidy', id, o).then(r => { setD(r); setListed(''); }).catch(e => ctx.notify(e.message, 'error'));
   const go = i => {
     const n = Math.max(0, Math.min(beats.length - 1, i));
     setAt(n);
@@ -43,14 +46,16 @@ export default function DraftReview({ id, ctx, onClose }) {
   };
   const here = beats[Math.min(at, beats.length - 1)];
   const decideHere = decision => { decide(here.id, decision); go(at + 1); };
+  const aside = b => b.aside.before.length + b.aside.after.length;
   const full = b => (b.versions?.length || 1) >= 12;
-  const wordIn = word && beats.find(b => b.id === word.beat), same = !!asked && !!wordIn && asked.result.beat === word.beat && asked.result.start === word.start && asked.result.version === (wordIn.pick || 0);
+  const ofThis = b => asked.result.version === (b.pick || 0) && (asked.result.tidied || 0) === (b.tidied || 0);
+  const wordIn = word && beats.find(b => b.id === word.beat), same = !!asked && !!wordIn && asked.result.beat === word.beat && asked.result.start === word.start && ofThis(wordIn);
   // another version: the word is gone. The answer is the job's, so it can't belong to another text
   const picked = wordIn?.text === word?.text && word ? { ...word, asked: word.sent && !(same && !running), list: same && asked.status === 'done' ? asked.result.list : null } : null;
   const ask = (b, w) => {
     if (!w) return;
     // asked before, and the answer is still here: it shows at once. Asking again would take it away under the author's fingers
-    const known = asked?.status === 'done' && asked.result.beat === b.id && asked.result.start === w.start && asked.result.version === (b.pick || 0);
+    const known = asked?.status === 'done' && asked.result.beat === b.id && asked.result.start === w.start && ofThis(b);
     setWord({ beat: b.id, text: b.text, start: w.start, end: w.end, sent: !running });
     if (!running && !known) call('draft.words', id, b.id, w.start).catch(e => { setWord(null); ctx.notify(e.message, 'error'); });
   };
@@ -112,13 +117,15 @@ export default function DraftReview({ id, ctx, onClose }) {
                     <span className="muted small grow">{b.goal} · {fmt(b.words)} words</span>
                     {b.versions && <span className="draft-versions" role="group" aria-label="Versions">
                       <button className="icon" title="The version before (←)" disabled={!b.pick} onClick={() => pick(b, b.pick - 1)}>‹</button>
-                      <span className="small">{b.pick + 1} of {b.versions.length}</span>
+                      <button className="link small" title="Show all versions in a list" aria-expanded={listed === b.id} onClick={() => setListed(listed === b.id ? '' : b.id)}>{b.pick + 1} of {b.versions.length}</button>
                       <button className="icon" title="The next version (→)" disabled={b.pick >= b.versions.length - 1} onClick={() => pick(b, b.pick + 1)}>›</button></span>}
                     {running && mine?.result?.beat === b.id ? <><span className="muted small" role="status">Writing another version…</span><button onClick={() => call('job.cancel', job.id)}>Stop</button></>
                       : <button disabled={running || !d.plan || full(b)} title={!d.plan ? 'This draft was made with an older version of Inkwright, without its scene plan' : running ? 'Another task is running' : full(b) ? 'This part has 12 versions; pick one' : 'Write this part again; the version you have stays (N)'} onClick={() => again(b)}>Another version</button>}
                     <button aria-pressed={b.decision === 'accepted'} className={b.decision === 'accepted' ? 'primary' : ''} onClick={() => decide(b.id, b.decision === 'accepted' ? 'pending' : 'accepted')}>Accept</button>
                     <button aria-pressed={b.decision === 'rejected'} className={b.decision === 'rejected' ? 'danger on' : 'danger'} onClick={() => decide(b.id, b.decision === 'rejected' ? 'pending' : 'rejected')}>Reject</button>
                   </div>
+                  {b.versions && listed === b.id && <DraftVersions part={b} onPick={i => pick(b, i)} onKeep={() => tidy({ beat: b.id })} />}
+                  {b.aside && <p className="muted small">{aside(b) === 1 ? 'One other version is' : `${aside(b)} other versions are`} set aside. <button className="link" onClick={() => tidy({ beat: b.id, back: true })}>Bring back</button></p>}
                   <WriterSaw key={`${b.id} ${b.pick || 0}`} saw={b.saw} />
                   {picked?.beat === b.id && <div className="draft-words row wrap" role="group" aria-label="Other words">
                     <span className="small" role="status">{picked.asked ? 'Asking the writer…' : !picked.list ? <>“{b.text.slice(picked.start, picked.end)}”: <kbd>Enter</kbd> asks for other words</> : picked.list.some(o => o.word !== b.text.slice(picked.start, picked.end)) ? <>Instead of “{b.text.slice(picked.start, picked.end)}”. The rest of the part is written anew from there; this version stays.</> : 'The writer considered no other word here.'}</span>
@@ -133,6 +140,7 @@ export default function DraftReview({ id, ctx, onClose }) {
         <div className="row draft-actions">
           <button onClick={() => all('accepted')}>Accept all</button>
           <button onClick={() => all('rejected')}>Reject all</button>
+          {beats.some(b => b.decision === 'accepted' && b.versions?.length > 1) && <button title="Every accepted part keeps the version you see. The others are set aside; you can bring them back." onClick={() => tidy({})}>Keep only the accepted versions</button>}
           <span className="grow" />
           <button className="danger" onClick={discard}>Discard draft</button>
           <button className="primary" disabled={busy || pending > 0 || accepted === 0} title={pending ? 'Decide every part first' : accepted ? '' : 'Accept at least one part'} onClick={land}>Put into a new chapter</button>

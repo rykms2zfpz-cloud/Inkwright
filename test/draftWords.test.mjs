@@ -2,7 +2,7 @@
 import { test } from 'vitest';
 import { createRequire } from 'node:module';
 import http from 'node:http';
-import { paragraphs, stepWord, wordAt } from '../src/draftWords.js';
+import { apart, paragraphs, stepWord, wordAt } from '../src/draftWords.js';
 const require = createRequire(import.meta.url);
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -36,6 +36,12 @@ test('words and where they stand', () => {
   const first = stepWord(t, null, 1); assert.equal(t.slice(first.start, first.end), 'Mara’s');
   const at = by => { const w = stepWord(t, wordAt(t, 9), by); return t.slice(w.start, w.end); };
   assert.deepEqual([at(1), at(-1), at(10), at(-10)], ['Go', 'Mara’s', 'Night', 'Mara’s']);
+});
+
+test('where two versions part ways: at the start of a word', () => {
+  assert.equal('The flame was cold.'.slice(apart('The flame was cold.', 'The flame was coal.')), 'cold.');
+  assert.equal(apart('Mara ran.', 'Tom ran.'), 0);
+  assert.equal(apart('The flame', 'The flame was dull.'), 9);
 });
 
 test('the model is asked with the prompt of the part and the text up to the word', async () => {

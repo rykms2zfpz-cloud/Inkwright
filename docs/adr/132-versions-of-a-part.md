@@ -22,3 +22,8 @@ NovelAI and SillyTavern let writers generate again without losing the first text
 - No tree of whole-chapter branches: versions per part answer the need, and a tree is hard to read.
 - A chapter of an overnight run follows the open drafts before it, as when it was written.
 - Switching versions in an explicit scene can make a combination that no check read as a whole; the check before export still reads the chapter.
+
+## Added 2026-12-25: a list, and tidying up
+- "2 of 3" opens a list of all versions. Each is shown from the first word that differs from the one on screen, because versions made with "other words" begin the same.
+- "Keep only the accepted one" sets the other versions of an accepted part aside (`aside`: what stood before and after it). "Bring back" puts them where they stood. Nothing is deleted, so no question is asked.
+- `tidied` counts these changes, so that a list of other words asked for "version 2" is never shown over another text that is now version 2.
