@@ -83,6 +83,7 @@ const xhtml = (title, body, lang) => `<?xml version="1.0" encoding="utf-8"?>\n<!
 // XHTML wants self-closed void tags.
 const xml = h => h.replace(/<(hr|br)\s*>/g, '<$1 />').replace(/&nbsp;/g, '&#160;');
 
+const chapterFile = i => `ch${String(i + 1).padStart(3, '0')}.xhtml`;
 const ebookChapter = (c, figures) => `<h1>${md.escHTML(c.title)}</h1>\n${figures}${c.html}`;
 
 /** @param {any} novel @param {string} outFile @param {{ cover?: Buffer, photo?: (abs: string) => { data: Buffer, type: string } }} [o] cover: the JPEG of the Cover studio, used when the book asks for it */
@@ -115,7 +116,7 @@ async function epub(novel, outFile, { cover, photo = asItIs } = {}) {
   add('copyright.xhtml', 'Copyright', `<p class="center" style="margin-top:40%">Copyright © ${md.escHTML(b.year)} ${md.escHTML(b.author || '')}</p><p class="center">All rights reserved.</p>${b.publisher ? `<p class="center">${md.escHTML(b.publisher)}</p>` : ''}`);
   if (b.dedication) add('dedication.xhtml', 'Dedication', `<p class="center" style="margin-top:30%;font-style:italic">${md.inline(b.dedication)}</p>`);
   maps(novel, b).forEach((m, i) => { zip.file(`OEBPS/map${i + 1}.png`, m.png); pictures.push(`<item id="map-image${i + 1}" href="map${i + 1}.png" media-type="image/png"/>`); add(`map${i + 1}.xhtml`, m.title, `<div style="text-align:center"><img src="map${i + 1}.png" alt="Map: ${md.escHTML(m.title)}" style="max-width:100%;max-height:100%"/></div>`); });
-  chapters.forEach((c, i) => add(`ch${String(i + 1).padStart(3, '0')}.xhtml`, c.title, ebookChapter(c, (art.get(c.path) || []).map((p, k) => { const name = `pic${i + 1}-${k + 1}.${p.type === 'png' ? 'png' : 'jpg'}`; zip.file(`OEBPS/${name}`, p.data); pictures.push(`<item id="pic${i + 1}-${k + 1}" href="${name}" media-type="image/${p.type}"/>`); return figure(name, p, c.title); }).join(''))));
+  chapters.forEach((c, i) => add(chapterFile(i), c.title, ebookChapter(c, (art.get(c.path) || []).map((p, k) => { const name = `pic${i + 1}-${k + 1}.${p.type === 'png' ? 'png' : 'jpg'}`; zip.file(`OEBPS/${name}`, p.data); pictures.push(`<item id="pic${i + 1}-${k + 1}" href="${name}" media-type="image/${p.type}"/>`); return figure(name, p, c.title); }).join(''))));
   if (b.afterword) add('afterword.xhtml', 'Afterword', `<h1>Afterword</h1>\n${md.toHTML(b.afterword)}`);
   const nav = `<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>${files.filter(f => f.name !== 'cover.xhtml').map(f => `<li><a href="${f.name}">${md.escHTML(f.title)}</a></li>`).join('')}</ol></nav>`;
   zip.file('OEBPS/nav.xhtml', xhtml('Contents', nav, lang));
@@ -142,7 +143,7 @@ ${spine}
 </package>`);
   const buf = await zip.generateAsync({ type: 'nodebuffer', mimeType: 'application/epub+zip', compression: 'DEFLATE' });
   fs.writeFileSync(outFile, buf);
-  return { file: outFile, chapters: chapters.length, words: chapters.reduce((a, c) => a + c.words, 0), pictures: leftOut(chapters) };
+  return { file: outFile, chapters: chapters.length, words: chapters.reduce((a, c) => a + c.words, 0), pictures: leftOut(chapters), pages: Object.fromEntries(chapters.map((c, i) => [`OEBPS/${chapterFile(i)}`, c.path])) };
 }
 
 const MARGIN = { top: 0.75, outer: 0.6, bottom: 0.8, inner: 0.75 };   // inches; the inner one is at the spine

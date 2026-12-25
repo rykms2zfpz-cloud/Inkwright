@@ -3,6 +3,8 @@ import { call, fmt } from '../api.js';
 import CoverStudio from './CoverStudio.jsx';
 import BookPictures from '../components/BookPictures.jsx';
 import AplusContent from './AplusContent.jsx';
+import EpubCheck from '../components/EpubCheck.jsx';
+import { useSpot } from '../visits.js';
 
 export default function Book({ ctx }) {
   const { novel, notify } = ctx;
@@ -11,10 +13,12 @@ export default function Book({ ctx }) {
   const [busy, setBusy] = useState('');
   const [preview, setPreview] = useState(null);
   const [voiceUsed, setVoiceUsed] = useState(null);
+  const [check, setCheck] = useState(null);   // what our own check found in the last e-book (ADR 157)
+  useSpot('book', { check }, true, s => setCheck(s.check));   // Back from a chapter returns to the list
   useEffect(() => { call('book.settings').then(setB); call('book.trims').then(setTrims); call('novelVoice.used').then(setVoiceUsed).catch(() => {}); }, []);
   if (!b) return <div className="page">Loading…</div>;
   const set = patch => { setB({ ...b, ...patch }); call('book.settings', patch); };
-  const run = async (what, fn) => { setBusy(what); try { const r = await fn(); if (r) notify(`Saved ${r.file}${r.chapters ? ` (${r.chapters} chapters, ${fmt(r.words)} words)` : ''}.${r.pictures ? ` ${r.pictures} picture${r.pictures === 1 ? '' : 's'} in the text ${r.pictures === 1 ? 'was' : 'were'} left out: put pictures into the book with “Pictures in the chapters”.` : ''}`); } catch (e) { notify(e.message, 'error'); } setBusy(''); };
+  const run = async (what, fn) => { setBusy(what); try { const r = await fn(); if (r?.check) setCheck({ file: r.file, found: r.check }); if (r) notify(`Saved ${r.file}${r.chapters ? ` (${r.chapters} chapters, ${fmt(r.words)} words)` : ''}.${r.pictures ? ` ${r.pictures} picture${r.pictures === 1 ? '' : 's'} in the text ${r.pictures === 1 ? 'was' : 'were'} left out: put pictures into the book with “Pictures in the chapters”.` : ''}`); } catch (e) { notify(e.message, 'error'); } setBusy(''); };
   const all = !Array.isArray(b.chapters) || !b.chapters.length;
   const selected = p => all || b.chapters.includes(p);
   const toggle = p => { const cur = all ? novel.chapters.map(c => c.path) : b.chapters; set({ chapters: cur.includes(p) ? cur.filter(x => x !== p) : [...cur, p] }); };
@@ -52,6 +56,7 @@ export default function Book({ ctx }) {
             <button disabled={!!busy} onClick={() => run('txt', () => call('book.manuscript', 'txt'))}>Plain text</button>
             <button disabled={!!busy} title="Plain text for an audiobook narrator: stat blocks become sentences to read aloud" onClick={() => run('narration', () => call('book.manuscript', 'narration'))}>Narration script</button>
           </div>
+          {check && <EpubCheck check={check} />}
           <p className="muted small">The PDF is laid out for the trim size (mirrored margins, chapters on new pages), ready for KDP / IngramSpark interiors. The EPUB works with Kindle (Send to Kindle), Apple Books, Kobo and Google Play.</p>
         </section>
         <section className="card">
