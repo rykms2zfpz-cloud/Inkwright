@@ -120,7 +120,7 @@ test('suggested times: inside the hours, another one each day, two on one day ap
   assert.deepEqual(days.map(d => release.timeFor(d, 0, 2, hours)), pairs.map(p => p[0]));
   assert.equal(release.timeFor('2027-01-01', 0, 1, { from: '', to: '21:00' }), '');
   assert.equal(release.timeFor('2027-01-01', 0, 1, { from: '18:00', to: '18:00' }), '18:00');
-  assert.equal(release.timeFor('2027-01-01', 0, 1, { from: '20:00', to: '08:00' }), '08:00', 'turned round by mistake: no crash');
+  assert.equal(release.timeFor('2027-01-01', 0, 1, { from: '20:00', to: '08:00' }), '', 'the latest before the earliest: no time, and the page says why');
 });
 
 test('the plan has a time per chapter; the status bar has a buffer once something is posted', () => {

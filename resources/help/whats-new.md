@@ -19,6 +19,8 @@
 - **Fixed:** Story outline: what you changed while the AI outlined an arc was lost, an open form could save over another scene or arc, and a scene without a title was thrown away.
 - **Fixed:** the Notes desk could change the text of a chapter. It now changes planning files only; for a chapter it leaves a note on the passage.
 - **Fixed:** two pages side by side: keys typed in the chapter no longer vote in a comparison on the other page, and the Roadmap and Revise follow what changes beside them.
+- **Fixed:** with the keyboard alone, tick boxes and sliders did not show that they were chosen.
+- **Fixed:** “Colour by use” now finds skills of two words or more in small letters too, and release times no longer go past midnight.
 - **Fixed:** renaming a chapter from “Wait” to “Wait.” left the old heading, and in a chapter with Obsidian properties the new heading came before them.
 - **Fixed:** style checks and numbers took the text in system windows and stat blocks for prose, also for repeated words, dashes and class names.
 - **Two pages side by side** on a wide 21:9 monitor (status bar › Two pages): the outline beside the text, the roadmap beside the map, a character beside a chapter. What you choose on one side opens on the other.

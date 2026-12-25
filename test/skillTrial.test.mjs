@@ -42,8 +42,8 @@ test('as changes: learned is planned for the next chapter, taken out is lost wit
 test('skills named in the chapters: whole names, not a common word that only begins a sentence', () => {
   const n = require('../electron/core/novel.cjs').createNovel(fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-use-')));
   n.write('Chapters/01 One.md', '# Dash\n\nDash across! He used Dash. “Dash,” she said.\n\n[Dash] flared. Lamplight Step held; Lamplight Stepping did not.\n');
-  n.write('Chapters/02 Two.md', '# Two\n\nThe dash was short.\n');
+  n.write('Chapters/02 Two.md', '# Two\n\nThe dash was short. Her lamplight step failed, and no sword intentions helped.\n');
   const use = require('../electron/core/skillUse.cjs').skillUse(n, [{ id: 'dash', name: 'Dash' }, { id: 'own-step', name: 'lamplight step' }, { id: 'gone', name: 'Sword Intent' }]);
-  expect(use).toEqual({ dash: { times: 2, last: 1, chapters: 1 }, 'own-step': { times: 1, last: 1, chapters: 1 } });
+  expect(use).toEqual({ dash: { times: 2, last: 1, chapters: 1 }, 'own-step': { times: 2, last: 2, chapters: 2 } });
   expect([inText(use.gone, 2), inText({ last: 3 }, 13), inText({ last: 4 }, 13)]).toEqual([{ kind: 'never', text: 'never named' }, { kind: 'quiet', text: 'last in chapter 3' }, { kind: 'fresh', text: 'chapter 4' }]);
 });

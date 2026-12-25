@@ -83,3 +83,17 @@ test('reduced motion: no transitions or animations when Windows says so', async 
     expect(parseFloat(d.a)).toBeLessThan(0.01);
   } finally { await app.close(); }
 });
+
+test('Settings: a checkbox and a field each show that they have the focus', async () => {
+  const { app, page } = await launch({ width: 1500, height: 950 });
+  try {
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await expect(page.locator('.main input[type="checkbox"]:visible').first()).toBeVisible();
+    const look = (/** @type {string} */ kind) => page.evaluate(k => {
+      const e = [...document.querySelectorAll('.main input')].find(x => k.split(',').includes(x.type) && x.checkVisibility()), s = getComputedStyle(e), of = () => `${s.outlineStyle} ${s.outlineWidth} ${e.type === 'checkbox' ? '' : s.borderColor}`, was = of();
+      e.focus({ focusVisible: true }); const now = of(); e.blur(); return { was, now };
+    }, kind);
+    await page.keyboard.press('Tab');
+    for (const kind of ['checkbox', 'number,text,search']) { const { was, now } = await look(kind); expect(now, kind).not.toBe(was); }
+  } finally { await app.close(); }
+});

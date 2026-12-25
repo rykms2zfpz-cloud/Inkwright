@@ -99,6 +99,7 @@ export default function Publish({ ctx }) {
           </div>
           <div className="row wrap" style={{ marginTop: 10 }}><span>Suggested times between</span>{['from', 'to'].map(k => <input key={k} type="time" aria-label={k === 'from' ? 'Earliest time' : 'Latest time'} value={s.times[k] || ''} onChange={e => call('publish.schedule', { times: { ...s.times, [k]: e.target.value } }).then(took)} style={{ width: 140 }} />)}
             <span className="muted small">Another time each day, so that different readers see you among the new chapters. Leave one empty for no times. Inkwright posts nothing by itself.</span></div>
+          {s.times.from && s.times.to && s.times.to < s.times.from && <p className="notice warn small" role="status">The latest time is before the earliest, so no times are suggested. They can’t go past midnight.</p>}
           {p.pace && <p className="notice warn small" role="status">{p.pace}</p>}
         </section>
         <section className="card">

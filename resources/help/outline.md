@@ -24,7 +24,7 @@ Fill them in that order. Each level can be made by Claude or one of your local m
 What would really happen if these people met? Under **4. The scenes**, press **Rehearse a scene…** and pick two to four characters from your Cast, a place, and what it is about. A model on your PC plays them, turn by turn.
 
 - **Everyone once** gives each of them a turn. Press a name to let that one act next.
-- You steer: type a direction like *A bell rings* or *Teo lies*, and they follow it.
+- You steer: type a direction like *A bell rings* or *Teo stands up*, and they follow it. All of them hear it, and all know what you wrote under *What it is about*, so leave secrets out of both.
 - Each knows only what is on their own sheet and what they lived through up to the chapter you chose. They don't know each other's secrets.
 - **Take back from here** removes that turn and everything after it, so you can try another way.
 - **Make beats…** turns it into a short list of what happens. Change the list as you like, then **Add to the outline** puts it into a planned chapter as a scene.
