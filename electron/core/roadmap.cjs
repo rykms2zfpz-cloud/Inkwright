@@ -198,6 +198,7 @@ function check(map, chapters, textOf, mentions = {}, settings = {}, story = null
   return out.filter(i => !skip.has(i.id)).sort((a, b) => b.severity - a.severity);
 }
 
+const LETTER = /[\p{L}\p{N}]/u, NO_SPACES = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;   // languages that write words without spaces
 /**
  * Chapter → how often each entity is named, for "hasn't appeared for N chapters". `once` keeps the counts of a chapter until it changes (Novel.once).
  * @param {RMap} map @param {string[]} chapters @param {TextOf} textOf @param {(c: string, key: string, make: (text: string) => [string, number][]) => [string, number][]} [once]
@@ -209,7 +210,14 @@ function mentions(map, chapters, textOf, once = (c, _key, make) => make(textOf(c
   const key = ents.map(n => [n.id, n.title, ...(n.aliases || [])].join('|')).join('\n');
   const count = (/** @type {string} */ text) => {
     const t = text.toLowerCase();
-    return ents.map(n => /** @type {[string, number]} */ ([n.id, [n.title, ...(n.aliases || [])].reduce((acc, a) => acc + (a && a.length > 2 ? t.split(a.toLowerCase()).length - 1 : 0), 0)])).filter(([, k]) => k);
+    // whole words only: "Ash" is not in "washed". A name of two letters counts as it is written, so that "Ed" is not every "ed"
+    const often = (/** @type {string} */ a) => {
+      const name = String(a || '').trim(), exact = name.length < 3, where = exact ? text : t, w = exact ? name : name.toLowerCase(), joined = NO_SPACES.test(name);
+      let k = 0;
+      if (name.length > 1) for (let i = where.indexOf(w); i >= 0; i = where.indexOf(w, i + w.length)) if (joined || (!LETTER.test(where[i - 1] || ' ') && !LETTER.test(where[i + w.length] || ' '))) k++;
+      return k;
+    };
+    return ents.map(n => /** @type {[string, number]} */ ([n.id, [n.title, ...(n.aliases || [])].reduce((acc, a) => acc + often(a), 0)])).filter(([, k]) => k);
   };
   chapters.forEach((c, i) => { for (const [id, k] of once(c, key, count)) (out[id] = out[id] || {})[i] = k; });
   return out;
