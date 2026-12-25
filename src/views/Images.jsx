@@ -6,6 +6,7 @@ import ArtImage from '../components/ArtImage.jsx';
 import { call } from '../api.js';
 import LongList from '../components/LongList.jsx';
 import { useJobDone } from '../useJobDone.js';
+import { useUndone } from '../undo.js';
 import { ChapterDoor, Door, DoorList } from '../components/Door.jsx';
 
 const STYLE_NAMES = { painterly: 'Painterly fantasy', anime: 'Anime / light novel', realistic: 'Realistic' };
@@ -45,6 +46,7 @@ export default function Images({ ctx }) {
   const loadStatus = () => { call('images.status').then(setStatus).catch(e => notify(e.message, 'error')); call('images.models', style).then(setModels).catch(() => {}); };
   const loadArt = () => { call('images.cast').then(setCast).catch(() => {}); call('images.gallery').then(setItems).catch(() => {}); call('images.moments').then(setMoments).catch(() => {}); };
   useEffect(() => { loadStatus(); loadArt(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useUndone(loadArt);   // a story moment was taken back, or marked on the page beside this one
   useJobDone(job, ['image', 'comfy'], done => { if (done.status === 'error') notify(done.error, 'error'); loadStatus(); loadArt(); });
   // an image model download runs in the background lane (ADR 032)
   useJobDone(bgJob, 'download', done => { if (done.status === 'error') notify(done.error, 'error'); loadStatus(); });
@@ -122,7 +124,7 @@ License: ${m.license}. Each file is checked (SHA-256) before it is used.`)) retu
       <section className="panel" data-tour="images-moments">
         <h3>Story moments</h3>
         <p className="small muted">Events from your Roadmap. People are described by their age and look, never named; chapters marked explicit are left out.</p>
-        {!moments.length && <p className="muted">No events in the Roadmap yet. Map a chapter in Roadmap to get suggestions.</p>}
+        {!moments.length && <p className="muted">No events in the Roadmap yet. Map a chapter in Roadmap to get suggestions, or mark a moment while you write (Write › Notes).</p>}
         <LongList items={moments} first={40}>{m => (
           <div key={m.id} className="cast-row">
             <div className="grow"><b>{m.title}</b> <span className="small muted">· <ChapterDoor path={m.chapter}>{m.chapter.split('/').pop().replace(/[.]md$/i, '')}</ChapterDoor>{m.cast.length > 0 && <> · <DoorList names={m.cast} /></>}</span>

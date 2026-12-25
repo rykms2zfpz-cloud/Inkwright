@@ -44,7 +44,7 @@ If a character can't be painted, the reason is shown next to their name.
 
 ## Story moments
 Events from your Roadmap can become pictures. People are described by their age and look, never named, and chapters
-marked explicit are left out.
+marked explicit are left out. You can mark such a moment while you write: **Write › Notes › Story moment**.
 
 **Reference pictures.** In the Gallery, **Use as reference** makes a portrait the face of that character. When a
 moment has characters with a reference picture and **FLUX.2 [klein] 4B** is installed (about 8 GB, Apache-2.0, in

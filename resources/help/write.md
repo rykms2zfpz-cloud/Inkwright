@@ -20,7 +20,7 @@ The editor, with your chapters on the left and tools on the right.
 ## The side panel
 - **Write next:** the AI writes the next chapter from your plan.
 - **Style:** checks like "show, don't tell", repetition and typos, highlighted in the text.
-- **Notes:** notes on a passage.
+- **Notes:** notes on a passage. **Story moment** puts what you wrote on the Roadmap as an event of this chapter, and Images can paint it. Write one sentence and name who is in it and where: “Mara rings the bell at Saltmere.” No AI reads it.
 - **History:** every saved step; restore any of them. Click a step, then **Compare with the version before** or **Compare with the text now** to see the two versions side by side: removed words are struck out on the left, added words are marked on the right, and unchanged paragraphs fold away.
 - **Changed outside Inkwright while you typed** (Margin, sync, the agent): if you and the other change touched different paragraphs, Inkwright merges both and tells you. If the same paragraph was changed on both sides, the editor shows the other version and History says **Merge waiting**: press **Merge…**, pick *Yours*, *Changed outside* or *Keep both* for each such paragraph, and save. Every version stays in History.
 - **Muse:** brainstorm with the AI.

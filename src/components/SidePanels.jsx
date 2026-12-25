@@ -251,6 +251,7 @@ export function NotesPanel({ ctx, rel, onPick, getSelection }) {
   const [list, setList] = useState([]);
   const [text, setText] = useState('');
   const [showResolved, setShowResolved] = useState(false);
+  const [marked, setMarked] = useState(null);   // the story moment just made: { rel, title, people, place }
   const load = () => call('novel.annotations', rel).then(setList);
   useEffect(() => {
     if (!rel) return undefined;
@@ -264,12 +265,17 @@ export function NotesPanel({ ctx, rel, onPick, getSelection }) {
     setList(await call('novel.annotate', rel, q || '', text.trim()));
     setText('');
   };
+  const mark = async () => {
+    try { setMarked({ rel, ...await call('roadmap.moment', { chapter: rel, words: text, quote: getSelection() || '' }) }); setText(''); } catch (e) { ctx.notify(e.message, 'error'); }
+  };
   const shown = list.filter(a => showResolved || !a.resolved);
   return (
     <div className="panel">
       <h3>Notes</h3>
       <textarea rows={3} value={text} onChange={e => setText(e.target.value)} placeholder="Select a passage, then write a note about it (or a general note for this chapter)." />
-      <button onClick={add} disabled={!text.trim() || !rel}>Add note</button>
+      <div className="row"><button onClick={add} disabled={!text.trim() || !rel}>Add note</button>
+        <button onClick={mark} disabled={!text.trim() || !rel} title="Puts what you wrote on the Roadmap as an event of this chapter. Images can paint it. Name who is in it and where.">Story moment</button></div>
+      {marked && marked.rel === rel && <p className="muted small" role="status">“{marked.title}”{marked.people.length ? ` with ${marked.people.join(', ')}` : ''}{marked.place ? ` at ${marked.place}` : ''} is on the Roadmap now{ctx.novel?.mature?.[rel] === 'sexual' ? '. Images makes no picture of it, because this chapter is marked explicit.' : ', and Images can paint it.'}</p>}
       <label className="check small"><input type="checkbox" checked={showResolved} onChange={e => setShowResolved(e.target.checked)} /> Show resolved</label>
       {shown.map(a => (
         <div key={a.id} className={`note-item ${a.resolved ? 'resolved' : ''}`} {...asButton} onClick={() => a.anchor?.quote && onPick(a.anchor.quote)}>
