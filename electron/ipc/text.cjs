@@ -96,7 +96,20 @@ module.exports = ctx => {
     'write.next': kind => pipeline.nextInfo(need(), kind || 'auto'),
     'write.chapter': ({ kind, extra }) => jobs.start('write', job => pipeline.writeChapter(need(), job, { kind, extra })).snapshot(),
     'write.loop': ({ kind, extra, chapters }) => jobs.start('loop', job => pipeline.writeLoop(need(), job, { kind, extra, chapters: Math.max(0, Math.min(20, Math.round(Number(chapters) || 0))), keepAwake })).snapshot(),
-    'write.revise': (rel, note) => mayRewrite() && jobs.start('revise', async job => { job.result = await pipeline.reviseChapter(need(), rel, job, note, factsOf(need())); }).snapshot(),
+    // The revision waits for the author, change by change (ADR 168)
+    'write.revise': (rel, note) => {
+      mayRewrite();
+      const n = need(), s = settings.get();
+      if (require('../core/chapterRevision.cjs').state(n, rel)) throw new Error('A revision of this chapter is waiting for you. Decide about it first.');
+      return jobs.start('revise', async job => { job.result = await pipeline.reviseChapter(n, rel, job, note, factsOf(n), llm.backend() === 'claude' ? 'claude' : s.ollamaModel); }).snapshot();
+    },
+    'revise.waiting': () => require('../core/chapterRevision.cjs').waiting(need()),
+    'revise.get': (/** @type {string} */ rel) => require('../core/chapterRevision.cjs').state(need(), rel),
+    'revise.decide': async (/** @type {string} */ rel, /** @type {{ id: string, take: boolean, base?: string, text?: string }} */ d) => {
+      const n = need(), wrote = await require('../core/chapterRevision.cjs').decide(n, rel, d, { helper: minorHelper(), stays: settings.get().pointOut === true });
+      if (wrote) { ownWrites.set(rel, Date.now()); send('files-changed', [rel]); }
+      return wrote;
+    },
     'write.rewrite': (id, passage, instruction, context, rel) => mayRewrite() && stream(id, (signal, onToken) => pipeline.rewritePassage(need(), passage, instruction, { signal, onToken, context, rel, facts: factsOf(need()) })),
     // Claude directs, local writes (M4): the draft is staged, the author accepts or rejects each beat, then it lands.
     'draft.start': (/** @type {{ note?: string }} */ o = {}) => jobs.start('draft', async job => {

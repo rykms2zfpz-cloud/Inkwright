@@ -35,7 +35,7 @@ New pictures of the pages: `E:\Test Programs\Inkwright-Pictures\2026-12-25 after
 
 ## 4. Questions
 1. *Answered on 25 December: yes, and done (ADR 167).* Shall a chapter keep its explicit mark when it comes back from "Deleted" or was renamed outside?
-2. Shall **Revise open chapter** show its changes one by one, like the agent does? Suggested: yes.
+2. *Answered on 25 December: yes, and done (ADR 168).* Shall **Revise open chapter** show its changes one by one, like the agent does?
 3. In a rehearsal, shall you be able to whisper something to one person only? Suggested: yes, it is small.
 4. Install Java and EPUBCheck for the official e-book check? Suggested: later; our own check runs after every export.
 5. Shall star systems keep their places in a galaxy? Inkwright would have to store each place in your novel's files, so I did not change it. Suggested: yes.

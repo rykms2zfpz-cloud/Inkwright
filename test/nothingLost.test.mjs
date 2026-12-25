@@ -11,6 +11,7 @@ const pipeline = require('../electron/core/pipeline.cjs');
 const planner = require('../electron/core/planner.cjs');
 const llm = require('../electron/ai/llm.cjs');
 
+const revision = require('../electron/core/chapterRevision.cjs');
 const novel = () => createNovel(fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-lost-')), 'L');
 const outside = (n, rel, text) => fs.writeFileSync(n.abs(rel), text);
 const steps = (n, rel) => n.versions().filter(v => v.path === rel).map(v => ({ kind: v.kind, text: n.versionText(v) }));
@@ -83,18 +84,21 @@ test('L3: what the author types while a chapter is revised stays, together with 
   n.write(rel, '# A\n\nMara walked home in the rain.\n\n* * *\n\nShe slept.\n');
   let once = true;
   model(t => t.replace('walked', 'ran'), () => { if (once) { once = false; n.write(rel, '# A\n\nMara walked home in the rain.\n\n* * *\n\nShe slept.\n\nTyped meanwhile.\n'); } });
-  const r = await pipeline.reviseChapter(n, rel, job());
+  await pipeline.reviseChapter(n, rel, job());
+  assert.match(n.read(rel), /Mara walked home/);   // it waits for the author (ADR 168)
+  const w = revision.state(n, rel);
+  await revision.decide(n, rel, { id: w.id, take: true, base: w.base, text: w.after });
   assert.match(n.read(rel), /Mara ran home/); assert.match(n.read(rel), /Typed meanwhile\./);
-  assert.equal(r.merged, true);
 });
 
-test('L3: when both changed the same words, the chapter stays as the author left it and the revision is in History', async () => {
-  const n = novel(), rel = n.nextChapterPath('A'), mine = '# A\n\nMara crawled home in the rain.\n';
-  n.write(rel, '# A\n\nMara walked home in the rain.\n');
-  model(t => t.replace('walked', 'ran'), () => n.write(rel, mine));
-  await assert.rejects(pipeline.reviseChapter(n, rel, job()), /You changed this chapter/);
+test('L3: when both changed the same words, the author’s stay and only the other changes are offered', async () => {
+  const n = novel(), rel = n.nextChapterPath('A'), mine = '# A\n\nMara crawled home in the rain.\n\nShe slept.\n';
+  n.write(rel, '# A\n\nMara walked home in the rain.\n\nShe slept.\n');
+  model(t => t.replace('walked', 'ran').replace('slept', 'dozed'), () => n.write(rel, mine));
+  await pipeline.reviseChapter(n, rel, job());
   assert.equal(n.read(rel), mine);
-  assert.ok(steps(n, rel).some(s => /Mara ran home/.test(s.text)));
+  const w = revision.state(n, rel);
+  assert.deepEqual([w.after, w.yours], [mine.replace('slept', 'dozed'), 1]);
 });
 
 test('L5: what the author changes in the plan while the AI thinks wins over its answer', async () => {

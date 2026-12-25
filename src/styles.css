@@ -768,6 +768,10 @@ blockquote.notice { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var
 
 /* Claude agent review (ADR 033) */
 .agent-review { display: grid; gap: 8px; }
+/* A revised chapter (ADR 168): a page to read, as wide as one. */
+.modal-body.chapter-revision { width: min(980px, 94vw); }
+.chapter-revision .revision-text { flex: 1; min-height: 0; max-height: none; margin: 0 0 12px; padding: 10px 14px; line-height: 1.65; } .chapter-revision .change-list { max-width: 75ch; margin: 0 auto; }
+.one-change del + ins { margin-left: .3em; } .revisions { display: grid; gap: 6px; }
 .agent-summary { white-space: pre-wrap; max-height: 9em; overflow: auto; }
 .agent-change { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
 .agent-change.settled { opacity: .7; }

@@ -20,6 +20,7 @@ const STORES = {
   'inkwright/mature.json': { put: (p, k) => v => ({ version: 1, files: { ...v?.files, [p]: k % 2 ? 'sexual' : 'suggestive' } }), all: v => Object.entries(v?.files || {}).map(([p, x]) => [p, x]), of: k => (k % 2 ? 'sexual' : 'suggestive'), deleted: true },
   'inkwright/revision.json': { put: (p, k) => v => ({ ...v, version: 1, done: { threads: { ...v?.done?.threads, [p]: `sha${k}` } } }), all: v => Object.entries(v?.done?.threads || {}), of: k => `sha${k}` },
   'inkwright/whereabouts.json': { put: (p, k) => v => ({ version: 1, chapters: { ...v?.chapters, [p]: [{ at: k }] } }), all: v => Object.entries(v?.chapters || {}).map(([p, x]) => [p, x[0].at]), of: k => k, deleted: true },
+  'inkwright/chapter-revisions.json': { put: (p, k) => v => ({ version: 1, chapters: { ...v?.chapters, [p]: { id: `r${k}`, before: 'a', after: 'b' } } }), all: v => Object.entries(v?.chapters || {}).map(([p, x]) => [p, x.id]), of: k => `r${k}`, deleted: true },
   'author-notes.json': { put: (p, k) => v => ({ ...v, chapters: { ...v?.chapters, [p]: { before: `n${k}` } } }), all: v => Object.entries(v?.chapters || {}).map(([p, x]) => [p, x.before]), of: k => `n${k}`, deleted: true },
   'schedule.json': { put: (p, k) => v => ({ ...v, posted: { ...v?.posted, [p]: `2026-01-0${k + 1}` } }), all: v => Object.entries(v?.posted || {}), of: k => `2026-01-0${k + 1}` },
   'annotations.json': { put: (p, k) => v => [...(v || []), { path: p, id: k }], all: v => (v || []).map(a => [a.path, a.id]), of: k => k, deleted: true },

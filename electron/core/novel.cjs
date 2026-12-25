@@ -353,6 +353,7 @@ class Novel {
     });
     // A merge that waits for the author, the agent's review, and the notes desk's proposals
     edit('inkwright/merges.json', m => { if (!m?.[from]) return false; m[to] = m[from]; delete m[from]; });
+    edit('inkwright/chapter-revisions.json', r => { if (!r.chapters?.[from]) return false; r.chapters[to] = r.chapters[from]; delete r.chapters[from]; });
     edit('inkwright/agent-review.json', r => { const mine = (r.changes || []).filter((/** @type {any} */ c) => c.path === from); for (const c of mine) c.path = to; return mine.length > 0; });
     edit('notes-desk.json', d => { const mine = (d.proposals || []).filter((/** @type {any} */ p) => p.file === from); for (const p of mine) p.file = to; return mine.length > 0; });
     this.moveInPictures(from, to);

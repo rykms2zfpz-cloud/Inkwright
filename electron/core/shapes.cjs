@@ -12,7 +12,7 @@ const SHAPES = {
   'ledger.json': '+perChapter +items', 'style-learning.json': ':checks +custom *off :ignoredText', 'notes-desk.json': '+proposals', 'muse.json': '',
   'inkwright/outline.json': '+chapters +arcs', 'inkwright/provenance.json': ':chapters', 'inkwright/mature.json': ':files', 'inkwright/codex.json': '[]',
   'inkwright/continuity.json': ':entities :snapshots :days :issues +diffs', 'inkwright/memory.json': ':arcs', 'inkwright/revision.json': ':done +own', 'inkwright/whereabouts.json': ':chapters',
-  'inkwright/overnight.json': '*done', 'inkwright/character-talk.json': ':talks', 'inkwright/rehearsal.json': '', 'inkwright/outline-chat.json': '', 'inkwright/agent-review.json': '+changes',
+  'inkwright/overnight.json': '*done', 'inkwright/character-talk.json': ':talks', 'inkwright/rehearsal.json': '', 'inkwright/outline-chat.json': '', 'inkwright/agent-review.json': '+changes', 'inkwright/chapter-revisions.json': ':chapters',
   'inkwright/context-log.json': '[]', 'inkwright/story-order.json': ':events', 'inkwright/blueprint.json': '',
 };
 

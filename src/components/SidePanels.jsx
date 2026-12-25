@@ -4,6 +4,8 @@ import { call, streamCall, fmt, ago } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
 import { forgetGone } from '../forget.js';
 import DraftReview from './DraftReview.jsx';
+import ChapterRevision from './ChapterRevision.jsx';
+import { flushAll } from '../flush.js';
 import LongList from './LongList.jsx';
 import StatHistory from './StatHistory.jsx';
 import { ContinuityBox } from './ContinuityPanels.jsx';
@@ -74,7 +76,20 @@ export function WriteNextPanel({ ctx, rel }) {
     return (mode === 'local' ? call('night.start', { chapters: many, note: extra, tempLimit: settings.nightTempLimit || 83, clips: false }) : call('write.loop', { kind, extra, chapters: many })).then(() => setExtra('')).catch(e => notify(e.message, 'error')); };
   const [drafts, setDrafts] = useState([]);
   const [review, setReview] = useState(null);
-  useAsked('write/draft', true, a => setReview(a.draft));
+  const [revisions, setRevisions] = useState(/** @type {string[]} */ ([]));   // chapters whose revision waits (ADR 168)
+  const [revising, setRevising] = useState('');
+  useAsked('write/draft', true, a => { if (a.draft) setReview(a.draft); else setRevising(a.revision); });
+  const loadRevisions = () => call('revise.waiting').then(setRevisions).catch(() => setRevisions([]));
+  useEffect(() => { loadRevisions(); }, [novel]);
+  const titleOf = p => novel.chapters.find(c => c.path === p)?.title || p.split('/').pop().replace(/\.md$/i, '');
+  // It opens by itself only while the author looks at that chapter and is not typing: the keys would answer yes or no.
+  useJobDone(job, 'revise', done => {
+    loadRevisions();
+    if (done.status !== 'done') return;
+    if (!done.result?.changed) notify(`Nothing to change in “${titleOf(done.result?.file || '')}”.`, 'ok');
+    else if (done.result.file === rel && !document.querySelector('.modal') && !document.activeElement?.closest('input, textarea, select, [contenteditable="true"]')) setRevising(rel);
+    else notify(`The revision of “${titleOf(done.result.file)}” is ready. It waits in Write next.`, 'ok');
+  }, { where: novel.root });
   const loadDrafts = () => call('draft.list').then(setDrafts).catch(() => setDrafts([]));
   useEffect(() => { if (!running) loadDrafts(); }, [running, novel.chapters.length]);
   const draft = () => call('draft.start', { note: extra }).then(() => setExtra('')).catch(e => notify(e.message, 'error'));
@@ -116,8 +131,13 @@ export function WriteNextPanel({ ctx, rel }) {
         <span className="write-many"><button disabled={running || !novel.hasBible} onClick={several} title={mode === 'local' ? 'The local writer drafts them one after the other; each waits for your review. The note goes to every chapter.' : 'Claude writes and saves them one after the other. The note is for the first one.'}>Write {many} chapters</button>
           <input type="number" min={2} max={20} value={many} aria-label="How many chapters to write" title="How many chapters" onChange={e => setMany(Math.max(2, Math.min(20, Number(e.target.value) || 2)))} /></span>
         {mode === 'claude' && <button disabled={running || !novel.hasBible} onClick={() => start(true)} title="Keeps writing chapters until you stop it. Keeps the PC awake.">Auto-write…</button>}
-        {rel && !settings.pointOut && <button disabled={running} onClick={() => call('write.revise', rel, extra).catch(e => notify(e.message, 'error'))} title="Revises the open chapter scene by scene against the style rules, as a new version">Revise open chapter</button>}
+        {rel && !settings.pointOut && <button disabled={running || revisions.includes(rel)} onClick={() => flushAll().then(() => call('write.revise', rel, extra)).catch(e => notify(e.message, 'error'))} title={revisions.includes(rel) ? 'A revision of this chapter is waiting for you. Decide about it first.' : 'Revises the open chapter scene by scene against the style rules. You say yes or no to each change.'}>Revise open chapter</button>}
       </div>
+      {revisions.length > 0 && <div className="revisions">
+        <h4>Revisions waiting for you</h4>
+        {revisions.map(p => <div key={p} className="row small"><span className="grow"><b>{titleOf(p)}</b></span><button aria-label={`Look at the changes in ${titleOf(p)}`} onClick={() => setRevising(p)}>Look at the changes</button></div>)}
+      </div>}
+      {revising && <ChapterRevision key={revising} ctx={ctx} rel={revising} title={titleOf(revising)} onClose={() => { setRevising(''); loadRevisions(); }} />}
       <div className="local-draft" data-tour="local-draft">
         {mode === 'local' ? <h4>Drafts waiting for you</h4> : <>
           <h4>Or let your local model write</h4>

@@ -57,6 +57,7 @@ function today(novel, { chapters, issues, planned, now = new Date() }) {
   const t = {
     carry: carry(novel, chapters),
     drafts: require('./staging.cjs').list(novel).map((/** @type {any} */ d) => ({ id: d.id, title: d.title, words: d.words, pending: d.pending })),
+    revisions: require('./chapterRevision.cjs').waiting(novel).map(p => ({ path: p, title: chapters.find(c => c.path === p)?.title || p })),
     checks: { numbers: (require('./continuity.cjs').load(novel).diffs || []).filter((/** @type {any} */ d) => d.status === 'pending').length, conflicts: bad.map(i => ({ text: i.text, node: i.nodes?.[0] || '' })), open: issues.filter(i => i.severity === 1).length },
     release: release(novel),
     night: night(novel, now.getTime()),

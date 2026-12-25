@@ -709,32 +709,29 @@ async function rewritePassage(novel, passage, instruction, /** @type {{ signal?:
   return restore(cleanScene(out.value), boxes);
 }
 
-/** Revises a whole saved chapter (lint-driven, scene by scene) and saves it as a new version. */
-/** @param {Novel} novel @param {string} rel @param {Data} job */
-async function reviseChapter(novel, rel, job, note = '', /** @type {((text: string) => string) | undefined} */ facts = undefined) {
+/**
+ * Revises a whole saved chapter (lint-driven, scene by scene). The chapter does not change: the revision waits until the author
+ * took or left out its changes (ADR 168).
+ * @param {Novel} novel @param {string} rel @param {Data} job @param {string} [note] @param {(text: string) => string} [facts] @param {string} [model] who writes, for the record
+ */
+async function reviseChapter(novel, rel, job, note = '', facts = undefined, model = 'claude') {
   const src = novel.read(rel);
   const head = (src.match(/^#[^\S\n].*\n+/) || [''])[0];
   const body = src.slice(head.length);
-  const scenes = body.split(/\n\s*\*\s*\*\s*\*\s*\n/);
+  // every second part is the line between two scenes: it stays as the author typed it
+  const parts = body.split(/(\n\s*\*\s*\*\s*\*\s*\n)/), scenes = Math.ceil(parts.length / 2);
   const out = [];
-  for (let i = 0; i < scenes.length; i++) {
-    job.setStage(`Revising part ${i + 1} of ${scenes.length}`);
-    const sc = scenes[i] ?? '';
-    const wc = countWords(sc);
-    const r = await rewritePassage(novel, sc.trim(), `${note ? note + ' ' : ''}Revise this scene: fix the style problems, keep every event, fact and number, keep it about ${wc} words.`, { signal: job.signal, onToken: (/** @type {string} */ t) => job.token(t), rel, facts });
-    out.push(countWords(r) < wc * 0.7 ? sc.trim() : r);
+  for (let i = 0; i < parts.length; i++) {
+    const sc = parts[i] ?? '', own = sc.trim(), wc = countWords(sc);
+    if (i % 2 || !wc) { out.push(sc); continue; }
+    job.setStage(`Revising part ${i / 2 + 1} of ${scenes}`);
+    const r = await rewritePassage(novel, own, `${note ? note + ' ' : ''}Revise this scene: fix the style problems, keep every event, fact and number, keep it about ${wc} words.`, { signal: job.signal, onToken: (/** @type {string} */ t) => job.token(t), rel, facts });
+    out.push(countWords(r) < wc * 0.7 ? sc : sc.replace(own, () => r.trim()));
   }
-  const next = head + out.join('\n\n* * *\n\n') + '\n';
-  const by = `Revised by ${llm.backend() === 'claude' ? 'Claude' : 'Ollama'}${note ? ': ' + note.slice(0, 60) : ''}`;
-  // The author may have gone on writing. Their text wins; the revision joins it where they changed other paragraphs.
-  const now = novel.read(rel), merged = now === src ? null : require('./merge3.cjs').merge3(src, now, next);
-  if (merged && merged.text === null) {
-    novel.adoptExternal(rel);
-    novel.record(rel, next, 'claude', `${by}. Kept aside, because you changed the chapter meanwhile`, [0, 0], true);
-    throw new Error('You changed this chapter while it was being revised, so it stays as you left it. The revised text is in History, marked “Kept aside”.');
-  }
-  novel.write(rel, merged?.text ?? next, 'claude', by);
-  return { file: rel, before: countWords(body), after: countWords(next), ...(merged ? { merged: true } : {}) };
+  const next = head + out.join(''), changed = next !== src;
+  if (changed) require('./chapterRevision.cjs').hold(novel, rel, { before: src, after: next, model, by: `Revised by ${llm.backend() === 'claude' ? 'Claude' : 'Ollama'}${note ? ': ' + note.slice(0, 60) : ''}` });
+  job.setStage(changed ? 'The revision is ready. Your chapter changes when you accept it.' : 'The revision is ready: there is nothing to change.');
+  return { file: rel, before: countWords(body), after: countWords(next), changed };
 }
 
 module.exports = { chapterBrief, packReference, referenceBlocks, mapChapter, rewritePassage, reviseChapter, chapterLog, writeChapter, writeLoop, nextInfo, trimBrief, arcFor, renderLedger, ledgerText, protect, restore, cleanScene, ENDINGS, compressLog, toAdditions };
