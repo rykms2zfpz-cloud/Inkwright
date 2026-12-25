@@ -7,7 +7,7 @@
 Talking to one character (ADR 144) shows who they are. It does not show what happens when two of them want different things in the same room.
 
 ## Decision
-1. **Two to four characters with a sheet, a place, and what it is about**, as of one chapter. They take turns; the author can choose who is next, and steers with directions.
+1. **Two to four characters with a sheet, a place, and what it is about**, as of one chapter. They take turns; the author can choose who is next, and steers with directions (to one of them alone: ADR 169).
 2. **Each turn is a call of its own.** It holds only that character's background (`characterTalk.cjs`) and what was said and done aloud here. So nobody can use another's secret.
 3. **The same limits as Cast › Talk:** only a model on this PC, nothing explicit in either direction, nothing kept that was refused.
 4. **The result is a list of beats, never prose.** The model is asked for plain sentences. Then the code leaves out lines with speech, lines over 240 characters, and lines that repeat seven words in a row from the rehearsal. If nothing is left, it says so.

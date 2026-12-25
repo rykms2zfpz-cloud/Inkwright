@@ -68,3 +68,20 @@ test('the beats become one more scene of a planned chapter; the chapters of the 
   assert.throws(() => R.toOutline(n, { number: 4, title: '', beats: ['x'] }), /already has 8/);
   assert.deepEqual(n.chapterPaths().map(p => n.read(p)), before);
 });
+
+test('a whisper reaches one of them, and is not forgotten when the scene gets long', async () => {
+  const n = fixture(), d = deps('I wait.'); R.start(n, { cast: ['kael', 'mara', 'teo'], chapter: 2 });
+  assert.throws(() => R.direct(n, 'x', 'una'), /not in the scene/);
+  assert.throws(() => R.direct(n, 'Then the orgasm.', 'mara'), /explicit/);
+  R.direct(n, 'You swallowed the RINGKEY.', 'mara'); R.direct(n, 'A bell rings.');
+  assert.equal(R.turn(R.get(n)).id, 'kael', 'a whisper is nobody’s turn');
+  for (const who of ['kael', 'mara', 'teo']) await R.play(n, { who }, d);
+  const [kael, mara, teo] = d.seen.map(m => m.map(x => x.content).join('\n'));
+  assert.ok(mara.includes('[The author tells only you: You swallowed the RINGKEY.]') && !/RINGKEY/.test(kael + teo));
+  assert.ok([kael, mara, teo].every(m => m.includes('[The author directs: A bell rings.]')));
+  for (let i = 0; i < 30; i++) await R.play(n, { who: i % 2 ? 'kael' : 'teo' }, d);
+  d.seen.length = 0; for (const who of ['mara', 'kael']) await R.play(n, { who }, d);
+  assert.ok(d.seen[0][0].content.includes('ONLY YOU KNOW:\n- You swallowed the RINGKEY.') && !JSON.stringify(d.seen[1]).includes('RINGKEY'));
+  const s = deps('- Mara hides the key.'); await R.sum(n, s);
+  assert.ok(s.seen[0][1].content.includes('[Only Mara knows: You swallowed the RINGKEY.]'));
+});
