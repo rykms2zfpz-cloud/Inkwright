@@ -8,9 +8,12 @@ const { parseAge } = require('../ai/minorGate.cjs');
 const key = (/** @type {any} */ t) => String(t ?? '').normalize('NFKC').trim().toLowerCase();
 const one = (/** @type {any} */ t) => String(t ?? '').replace(/\s+/g, ' ').trim();
 
+const PART = /^(?:(?:physical|early|personal|character)\s+)?(?:appearance|looks?|description|backstory|background|history|biography|life|personality|character|goals?|motivations?|wants?|needs?|fears?|skills?|abilities|powers?|magic|stats|role|notes?|voice|speech|psychology|relationships?|relations|arc|traits?|strengths?|weaknesses|flaws|equipment|gear|quotes?|secrets?|timeline|trivia|aussehen|hintergrund|geschichte|persönlichkeit|fähigkeiten|beziehungen|notizen)\b/i;
+
 /**
  * Characters written by hand in a Story Bible: under a heading about characters or the cast, one per "- **Name** (19): …"
- * line, or one per sub-heading. @param {string} md @returns {{ name: string, age: string, text: string }[]}
+ * line, or one per sub-heading. Headings below a character ("Appearance") belong to them; a heading that only groups others
+ * ("Main characters") is nobody. @param {string} md @returns {{ name: string, age: string, text: string }[]}
  */
 function fromMarkdown(md) {
   /** @type {{ name: string, age: string, text: string }[]} */
@@ -18,11 +21,16 @@ function fromMarkdown(md) {
   let level = 0;                       // of the characters heading we are under
   /** @type {{ name: string, age: string, text: string } | null} */
   let open = null;                     // the sub-heading's character
+  let at = 0, parts = false, reads = true;   // the depth of its heading, whether it has headings of its own, whether this one is read
   for (const line of md.split(/\r?\n/)) {
     const h = line.match(/^(#{1,6})\s+(.*?)\s*#*$/);
     if (h) {
       const depth = (h[1] || '').length, title = (h[2] || '').replace(/[*_]/g, '').trim();
-      open = null;
+      if (open && depth > at) {
+        if (open.text.trim() || parts || PART.test(title)) { parts = true; reads = !/\brelation/i.test(title); if (reads) open.text += `${title}:\n`; continue; }
+        out.pop();                     // nothing but other headings under it: a group
+      }
+      open = null; parts = false; reads = true; at = depth;
       if (level && depth > level) {
         const m = title.match(/^(.+?)(?:\s*\((\d{1,4})\))?$/);
         if (m && title.length <= 60 && !/\b(characters?|cast|relationships?)\b/i.test(title)) { open = { name: one(m[1]), age: m[2] || '', text: '' }; out.push(open); }
@@ -32,9 +40,9 @@ function fromMarkdown(md) {
     if (!level) continue;
     const b = line.match(/^\s*[-*+]\s+\*\*(.+?)\*\*\s*(?:\((\d{1,4})\))?\s*[:–—-]?\s*(.*)$/);
     if (open) {
-      const age = !open.age && line.match(/\bage\W{1,6}(\d{1,4})\b/i);
+      const age = !open.age && line.match(parts ? /^\W*age\W{1,6}(\d{1,4})\b/i : /\bage\W{1,6}(\d{1,4})\b/i);   // not "at age 12" in a backstory
       if (age) open.age = age[1] || '';
-      open.text += `${line}\n`;
+      if (reads) open.text += `${line}\n`;
     } else if (b) out.push({ name: one(b[1]).replace(/:$/, ''), age: b[2] || '', text: one(b[3]) });
   }
   return out;
