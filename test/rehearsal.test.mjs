@@ -85,3 +85,10 @@ test('a whisper reaches one of them, and is not forgotten when the scene gets lo
   const s = deps('- Mara hides the key.'); await R.sum(n, s);
   assert.ok(s.seen[0][1].content.includes('[Only Mara knows: You swallowed the RINGKEY.]'));
 });
+
+test('beats: a second try when the model plays on, and beats in square brackets count (both seen with a real model)', async () => {
+  const n = fixture(); R.start(n, { cast: ['kael', 'mara'], chapter: 2 }); await R.play(n, {}, deps('I bar the gate.'));
+  const d = deps('Mara: I step closer.', '[- Kael bars the gate.]\n[- Mara steps closer.]');
+  assert.deepEqual((await R.sum(n, d)).beats, ['Kael bars the gate.', 'Mara steps closer.']);
+  assert.equal(d.seen.length, 2); assert.match(d.seen[0][1].content, /Write the beats now/);
+});

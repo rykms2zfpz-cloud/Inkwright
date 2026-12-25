@@ -45,7 +45,7 @@ New pictures of the pages: `E:\Test Programs\Inkwright-Pictures\2026-12-25 after
 - **Write** still loads 665 kB at first.
 - **`npm audit`:** `tar` can only be repaired when the installer builder supports version 8. It is used for building only.
 - **Hardcover covers:** there is only KDP's calculator, no formula we could check against.
-- **Not tried with the real thing:** rehearsal with a real model, the e-book on a real reader, a real Azgaar map, and Margin with the new book settings.
+- **Not tried with the real thing:** the e-book on a real reader, a real Azgaar map, and Margin with the new book settings.
 
 ## 6. A release?
 You allowed a release if it is right. 1.20.0 goes out only when every check on `main` and the whole test in the app are green. The installer is still not signed, so Windows shows its warning. If 1.20.0 is not on the Releases page, something was not green, and "Now" in `NEXT-SESSION.md` is the place to start.

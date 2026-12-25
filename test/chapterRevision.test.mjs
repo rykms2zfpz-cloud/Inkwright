@@ -8,8 +8,8 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const { createNovel, Novel } = require('../electron/core/novel.cjs');
 const pipeline = require('../electron/core/pipeline.cjs'), revision = require('../electron/core/chapterRevision.cjs'), llm = require('../electron/ai/llm.cjs'), guard = require('../electron/ai/guard.cjs'), prov = require('../electron/core/provenance.cjs');
 
-const real = llm.complete;
-afterEach(() => { llm.complete = real; });
+const real = llm.complete, backend = llm.backend;
+afterEach(() => { llm.complete = real; llm.backend = backend; });
 const job = () => ({ signal: new AbortController().signal, stages: [], setStage(s) { this.stages.push(s); }, token() {}, say() {} });
 /** The model gives every scene back with `change`. */
 const model = change => { const seen = []; llm.complete = async o => { const p = /"""\n([\s\S]*?)\n"""\s*$/.exec(o.prompt)?.[1] ?? ''; seen.push(p); return { value: change(p), usage: null }; }; return seen; };
@@ -90,4 +90,35 @@ test('it follows a renamed chapter, and a file with nonsense in it is no revisio
   assert.deepEqual(revision.waiting(n), [to]);
   n.store(revision.STORE, { version: 1, chapters: { [to]: 'x' } });
   assert.deepEqual([revision.waiting(n), revision.state(n, to)], [[], null]);
+});
+
+// What a real 12B model on a PC does (tried on the sample novel): it shortens a whole scene by a third, and talks about the task.
+const para = (w, n) => Array.from({ length: n }, (_, i) => `${w}${i}`).join(' ') + '.';
+const BOX = '> **Level 2**\n>\n> HP 10';
+
+test('a model on this PC gets small parts, never a system window, and only what stands between the marks counts', async () => {
+  const text = `# A\n\n${para('one', 70)}\n\n${para('two', 70)}\n \n${para('three', 40)}\n\n${BOX}\n\n${para('four', 20)}\n\n* * *\n\n${para('five', 30)}\n`;
+  const { n, rel } = book(text), prompts = []; llm.backend = () => 'ollama';
+  llm.complete = async o => { prompts.push(o.prompt); const p = /PASSAGE:\n"""\n([\s\S]*?)\n"""\s*$/.exec(o.prompt)[1]; return { value: `Here is the scene.\n\n<revised>\n${p.replace(/0\b/, '0x')}<br>\n</revised>\n\nI kept all facts.`, usage: null }; };
+  await pipeline.reviseChapter(n, rel, job());
+  assert.equal(prompts.length, 4);
+  assert.ok(prompts.every(p => !p.includes('HP 10')));
+  assert.ok(prompts[1].includes('Context') && !prompts[3].includes('Context'), 'the words before go along, but not over a scene break');
+  assert.equal(revision.state(n, rel).after, text.replace(/(one|two|four|five)0 /g, '$10x '));
+  for (const t of [text, TEXT, '', '\n\n', BOX, `${BOX}\n`]) assert.equal(pipeline.partsOf(t).map(p => p.text).join(''), t);
+});
+
+test('a part that comes back much too short is asked for once more; then it stays, and the author is told', async () => {
+  const text = `# A\n\n${para('one', 100)}\n\n${para('two', 100)}\n`, { n, rel } = book(text), j = job(); llm.backend = () => 'ollama';
+  let asked = 0, answer = p => (p.startsWith('one') ? (++asked === 1 ? 'Short.' : p.replace('one1 ', 'uno ')) : 'Short.');
+  llm.complete = async o => ({ value: answer(/PASSAGE:\n"""\n([\s\S]*?)\n"""\s*$/.exec(o.prompt)[1]), usage: null });
+  const r = await pipeline.reviseChapter(n, rel, j);
+  assert.deepEqual([asked, r.changed, revision.state(n, rel).after], [2, true, text.replace('one1 ', 'uno ')]);
+  assert.match(r.kept, /^1 of 2 parts stays as it is/); assert.ok(j.stages.at(-1).endsWith(r.kept)); assert.equal(j.progress, 1);
+  await revision.decide(n, rel, { id: revision.state(n, rel).id, take: false });
+  answer = () => 'Short.';
+  const none = await pipeline.reviseChapter(n, rel, j);
+  assert.equal(none.changed, false); assert.match(j.stages.at(-1), /nothing is suggested/); assert.doesNotMatch(j.stages.at(-1), /nothing to change/);
+  answer = p => `${p} ${para('talk', 160)}`;
+  assert.equal((await pipeline.reviseChapter(n, rel, j)).changed, false, 'much too long is not the scene either');
 });

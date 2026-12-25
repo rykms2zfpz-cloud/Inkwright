@@ -42,5 +42,6 @@ test('the dock offers "Open the chapter" only for a chapter, not for a picture o
   expect(chapterResult(job({ kind: 'image', status: 'done', result: { file: 'Art/Characters/Mara/x.png', sidecar: {} } }))).toBe(false);
   expect(chapterResult(job({ kind: 'summary', status: 'done', result: { summary: 'x', source: 'local' } }))).toBe(false);
   expect(chapterResult(job({ result: { file: 'Chapters/03.md' } }))).toBe(false);   // still running
+  expect(chapterResult(job({ kind: 'revise', status: 'done', result: { file: 'Chapters/03.md', before: 316, after: 319 } }))).toBe(false);
   for (const k of ['image', 'comfy', 'summary']) expect(KIND[k]).toBeTruthy();
 });
