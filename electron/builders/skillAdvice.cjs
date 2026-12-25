@@ -48,9 +48,10 @@ const Card = z.object({ skill: z.string(), why: line(400).pipe(z.string().min(1)
 function prompt(sheet, offered, system, arcs, chapter, lib, library, lean) {
   const names = (/** @type {string[]} */ ids, /** @type {Map<string, any>} */ m) => ids.map(i => m.get(i)?.name || i).join(', ');
   const byId = new Map(library.skills.map((/** @type {any} */ k) => [k.id, k]));
+  const rank = sheet.rank && (library.ranks.find((/** @type {any} */ r) => r.id === sheet.rank)?.name || (library.ranks.length ? '' : sheet.rank));
   const rows = [
     `THE CHARACTER: ${sheet.name}${sheet.sex === 'female' ? ' (she)' : sheet.sex === 'male' ? ' (he)' : ' (sex not given: write "they")'}`, !lean && sheet.role && `Role: ${sheet.role}`, `Race: ${names(sheet.ancestry.map((/** @type {any} */ a) => a.race), lib.races)}`,
-    sheet.rank && `Rank: ${library.ranks.find((/** @type {any} */ r) => r.id === sheet.rank)?.name || sheet.rank}`,
+    rank && `Rank: ${rank}`,
     sheet.traits?.length && `Traits: ${names(sheet.traits, lib.traits)}`, sheet.handicaps?.length && `Handicaps: ${names(sheet.handicaps, lib.traits)}`,
     sheet.skills?.length && `Skills so far: ${sheet.skills.map((/** @type {any} */ s) => `${byId.get(s.skill)?.name || s.skill} (${s.status})`).join(', ')}`,
     !lean && system && `\nTHE POWER SYSTEM: ${system.name}\n${system.rules.filter((/** @type {any} */ r) => r.kind === 'hard').map((/** @type {any} */ r) => `- ${r.text}`).join('\n')}${system.costs.length ? `\nCosts: ${system.costs.join('; ')}` : ''}`,

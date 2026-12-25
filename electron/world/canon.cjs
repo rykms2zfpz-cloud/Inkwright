@@ -28,13 +28,14 @@ function page(node, nodes, lib, { path, factions }) {
     ...(node.hooks?.length ? ['', '## Ideas', ...node.hooks.map((/** @type {any} */ h) => `- **${one(h.title)}:** ${one(h.text)}`)] : []), '', END, ''].filter(l => !isSexual(l)).join('\n');
 }
 
-/** The codex entry of a place. A text the author changed there stays theirs. @param {any[]} entries @param {any} node */
-function entry(entries, node) {
+/** The codex entry of a place. A text the author changed there stays theirs. @param {any[]} entries @param {any} node @param {Set<string>} places every place there is */
+function entry(entries, node, places) {
   const name = one(node.name), low = (/** @type {any} */ t) => one(t).toLowerCase(), text = node.notes.trim();
   let e = entries.find(x => x.worldId === node.id);
   if (!e) {
-    e = entries.find(x => low(x.name) === low(name));
-    if (e && !['place', 'lore'].includes(e.kind)) return;   // somebody or something else of that name
+    const same = entries.filter(x => low(x.name) === low(name));
+    if (same.some(x => !['place', 'lore'].includes(x.kind))) return;   // somebody or something else of that name
+    e = same.find(x => !x.sheetId && (!x.worldId || !places.has(x.worldId)));   // two harbours may both be Newport: each has its own entry
     if (e) { e.worldId = node.id; if (!one(e.text)) { e.text = text; e.fromWorld = { name: e.name, text }; } return; }
     let id = name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'place';
     while (entries.some(x => x.id === id)) id += '-2';
@@ -51,7 +52,8 @@ function sync(novel, lib) {
   const { nodes } = W.list(novel), canon = nodes.filter(n => n.canon), before = novel.load(MANIFEST, null)?.files || {};
   if (!canon.length && !Object.keys(before).length) return;
   const entries = novel.load(CODEX, []) || [], old = JSON.stringify(entries);
-  for (const n of canon) entry(entries, n);
+  const places = new Set(nodes.map(n => n.id));
+  for (const n of canon) entry(entries, n, places);
   if (JSON.stringify(entries) !== old) novel.store(CODEX, entries);
   const story = { path: require('./path.cjs').read(novel), factions: require('./factions.cjs').list(novel) };
   /** @type {Record<string, { hash: string, id: string }>} */

@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import EmptyPage from '../components/EmptyPage.jsx';
+import { CommaField } from '../components/CommaField.jsx';
 import { call, on } from '../api.js';
 import CastPsych from '../components/CastPsych.jsx';
 import Figure from '../components/Figure.jsx';
@@ -232,7 +233,7 @@ function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters, ct
   if (tab === 'identity') return (
     <div className="cast-form">
       <label>Name<input value={d.name} onChange={e => edit({ name: e.target.value })} /></label>
-      <label>Aliases<input value={(d.aliases || []).join(', ')} onChange={e => edit({ aliases: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} placeholder="Other names, separated by commas" /></label>
+      <label>Aliases<CommaField value={d.aliases || []} onChange={aliases => edit({ aliases })} placeholder="Other names, separated by commas" /></label>
       <label>Age<input type="number" min={0} value={d.age ?? ''} onChange={e => edit({ age: num(e.target.value) })} style={{ width: 90 }} /></label>
       {d.age != null && d.age < 18 && <p className="warn small">Under 18: Inkwright makes no pictures, posed renders or turntables of this character (the same rule as portraits).</p>}
       <label>Sex<select value={d.sex || 'other'} onChange={e => edit({ sex: e.target.value })}><option value="female">Female</option><option value="male">Male</option><option value="other">Other / not set</option></select></label>
@@ -368,7 +369,7 @@ function Panel({ tab, d, edit, lib, res, list, chapter, setChapter, chapters, ct
       <div className="cast-form">
         {!others.length && <p className="muted small">Save another character first; relations link two sheets.</p>}
         {rel.map((r, i) => <div key={i} className="row">
-          <select value={r.to} onChange={e => set(i, { to: e.target.value })} aria-label={`Relation ${i + 1}: who`}>{others.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
+          <select value={r.to} onChange={e => set(i, { to: e.target.value })} aria-label={`Relation ${i + 1}: who`}>{!others.some(o => o.id === r.to) && <option value={r.to}>{r.to} (no longer in the cast)</option>}{others.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
           <select value={r.type} onChange={e => set(i, { type: e.target.value })} aria-label={`Relation ${i + 1}: kind`}>{lib.relations.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
           <input type="number" min={-5} max={5} value={r.strength ?? 0} onChange={e => set(i, { strength: Number(e.target.value) })} aria-label={`Relation ${i + 1}: strength from −5 to 5`} style={{ width: 70 }} />
           <button className="icon small" aria-label={`Remove relation ${i + 1}`} onClick={() => edit({ relations: rel.filter((_, j) => j !== i) })}>×</button>

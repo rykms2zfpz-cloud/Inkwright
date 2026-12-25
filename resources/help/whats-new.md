@@ -26,6 +26,8 @@
 - **Fixed:** the review of a finished draft opened again each time you came back to Write.
 - **Fixed: numbers of the story.** Approving changes from several chapters no longer takes back what the later ones added. Starting values such as “1,000” or “40%” are no longer lost at the first change.
 - **Fixed:** the check for dead characters who act finds names such as Élodie or Zoë, and Plot lines no longer counts “Ash” inside “washed”.
+- **Fixed: people and places of one name.** Two characters called John, or a valley and a man called Vale, no longer share one codex entry. A renamed character keeps the old name as an alias, and the codex entry follows.
+- **Fixed:** aliases can be typed with spaces and commas. On the Roadmap, Accept, Ignore and Snooze no longer lose what was typed or dragged just before. Ties to a deleted character no longer show another person.
 - **Fixed:** renaming a chapter from “Wait” to “Wait.” left the old heading, and in a chapter with Obsidian properties the new heading came before them.
 - **Fixed:** style checks and numbers took the text in system windows and stat blocks for prose, also for repeated words, dashes and class names.
 - **Two pages side by side** on a wide 21:9 monitor (status bar › Two pages): the outline beside the text, the roadmap beside the map, a character beside a chapter. What you choose on one side opens on the other.

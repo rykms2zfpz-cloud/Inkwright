@@ -38,7 +38,7 @@ export default function FactionForm({ faction, people, notify, onSaved, onRemove
       {people.places.length > 0 && <label>Where<select value={f.place || ''} onChange={e => edit({ place: e.target.value || undefined })}><option value="">Not set</option>{people.places.map((/** @type {any} */ p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
       <label>Notes<textarea rows={3} value={f.notes} onChange={e => edit({ notes: e.target.value })} /></label>
       <fieldset><legend>Members</legend>
-        {f.members.map((/** @type {any} */ m, /** @type {number} */ i) => { const name = people.cast.find((/** @type {any} */ c) => c.id === m.who)?.name || m.who; return (
+        {f.members.map((/** @type {any} */ m, /** @type {number} */ i) => { const name = people.cast.find((/** @type {any} */ c) => c.id === m.who)?.name || `${m.who} (no longer in the cast)`; return (
           <div key={m.who} className="faction-row"><b className="small"><Door name={name} /></b><button className="icon small" aria-label={`Take out ${name}`} onClick={() => drop('members', i)}>×</button>
             <input aria-label={`${name}: role`} placeholder="role" value={m.role} onChange={e => at('members', i, { role: e.target.value })} />
             <Chapter label={`${name}: from chapter`} value={m.fromChapter} onChange={n => at('members', i, { fromChapter: n })} />
