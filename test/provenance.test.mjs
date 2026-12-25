@@ -172,7 +172,8 @@ test('hints: a small AI share names the chapters that need a note on Royal Road,
   const chapters = [{ path: 'Chapters/01 A.md', aiShare: 0, uncertain: false }, { path: 'Chapters/02 B.md', aiShare: 0.04, uncertain: false }];
   const h = prov.hints({ aiShare: 0.02, assisted: 0 }, 0, chapters);
   const rr = h.filter(x => x.platform === 'Royal Road');
-  assert.deepEqual(rr.map(x => x.level), ['generated', 'small']);
+  assert.deepEqual(rr.map(x => x.level), ['generated', 'small', 'detector']);
+  assert.match(rr[2].text, /not checked/);   // said as what it is: a report (ADR 163)
   assert.deepEqual(rr[1].chapters, ['Chapters/02 B.md']);
   assert.match(rr[1].note, /AI/);
   assert.match(rr[1].text, /no number/);

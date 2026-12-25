@@ -300,7 +300,7 @@ export default function Write({ ctx }) {
               </div>
             </div>
           </>}
-          {mode !== 'read' && <div className="dropdown">
+          {mode !== 'read' && !settings.pointOut && <div className="dropdown">
             <button disabled={!rel}>Rewrite selection ▾</button>
             <div className="menu">
               {PRESETS.map(([l, ins]) => <button key={l} onClick={() => startRewrite(ins)}>{l}</button>)}

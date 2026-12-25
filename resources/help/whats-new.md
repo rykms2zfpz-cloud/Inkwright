@@ -9,6 +9,9 @@
 - **Who is where** (Roadmap): a table of every scene against your people, places and groups, filled in from your chapters. Click a square to correct it, or a name to see only its scenes.
 - **Universe:** hide groups of towns on a region map, or show only those where a scene plays. Every place now lists its scenes.
 - **What if…** (Cast › Skills › Tree): try skills in a copy and see what opens, what breaks and what it costs. Nothing is saved until you take it over. **Colour by use** shows the skills your chapters have forgotten.
+- **Only point out, never rewrite** (Settings › Editor): the checks stay, but no AI changes the text of a chapter you have.
+- **Write › Style** shows repeated words and heavy sentences first; the rest is folded.
+- **Fixed:** style checks and numbers took the text in double and heavy system windows, and in stat blocks, for prose.
 - **Two pages side by side** on a wide 21:9 monitor (status bar › Two pages): the outline beside the text, the roadmap beside the map, a character beside a chapter. What you choose on one side opens on the other.
 - **Move a scene to another chapter** in the Story outline: drag it by its dots, or pick the chapter under the pencil.
 - **Rehearse a scene** (Story outline › The scenes): two to four of your characters play it on your PC, turn by turn, and you steer. You get a list of beats for a planned chapter, never text for the book.

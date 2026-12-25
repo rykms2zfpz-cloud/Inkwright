@@ -112,6 +112,8 @@ function EditorPart({ s, set }) {
       <label className="check" {...at('quotes')}><input type="checkbox" checked={s.smartQuotes} onChange={e => set({ smartQuotes: e.target.checked })} /> Smart quotes while typing</label>
       <label className="check" {...at('typewriter')}><input type="checkbox" checked={!!s.typewriter} onChange={e => set({ typewriter: e.target.checked })} /> Typewriter: the line you write stays in the middle</label>
       <label className="check" {...at('dim')}><input type="checkbox" checked={!!s.dimOthers} onChange={e => set({ dimOthers: e.target.checked })} /> Focus mode: dim the other paragraphs</label>
+      <label className="check" {...at('pointOut')}><input type="checkbox" checked={!!s.pointOut} onChange={e => set({ pointOut: e.target.checked })} /> Only point out, never rewrite: no AI changes the text of a chapter you have</label>
+      <p className="muted small">Checks and hints stay. “Rewrite selection” and “Revise open chapter” are gone, and the Claude agent leaves your chapters alone. A chapter an AI edited can need a tag on Royal Road; new chapters an AI writes for you are not affected by this switch.</p>
     </Section>
   );
 }

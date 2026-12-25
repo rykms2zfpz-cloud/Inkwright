@@ -44,6 +44,8 @@ module.exports = ctx => {
   }
   /** The rehearsal with whose turn it is, or null (ADR 161). */
   const rehearsalState = () => { const re = require('../core/rehearsal.cjs'), r = re.get(need()); return r && { ...r, next: re.turn(r).id }; };
+  /** The author can switch every AI change of their own text off (ADR 163). */
+  const mayRewrite = () => { if (settings.get().pointOut) throw Object.assign(new Error('“Only point out, never rewrite” is on (Settings › Editor), so no AI changes your text.'), { code: 'ONLY_POINT_OUT' }); return true; };
   /** What the story says about a text, for rewrites (ADR 130). @param {any} n */
   const factsOf = n => (/** @type {string} */ text) => require('../core/director.cjs').factsFor(n, text);
   function roadmapState() {
@@ -94,8 +96,8 @@ module.exports = ctx => {
     'write.next': kind => pipeline.nextInfo(need(), kind || 'auto'),
     'write.chapter': ({ kind, extra }) => jobs.start('write', job => pipeline.writeChapter(need(), job, { kind, extra })).snapshot(),
     'write.loop': ({ kind, extra, chapters }) => jobs.start('loop', job => pipeline.writeLoop(need(), job, { kind, extra, chapters: Math.max(0, Math.min(20, Math.round(Number(chapters) || 0))), keepAwake })).snapshot(),
-    'write.revise': (rel, note) => jobs.start('revise', async job => { job.result = await pipeline.reviseChapter(need(), rel, job, note, factsOf(need())); }).snapshot(),
-    'write.rewrite': (id, passage, instruction, context, rel) => stream(id, (signal, onToken) => pipeline.rewritePassage(need(), passage, instruction, { signal, onToken, context, rel, facts: factsOf(need()) })),
+    'write.revise': (rel, note) => mayRewrite() && jobs.start('revise', async job => { job.result = await pipeline.reviseChapter(need(), rel, job, note, factsOf(need())); }).snapshot(),
+    'write.rewrite': (id, passage, instruction, context, rel) => mayRewrite() && stream(id, (signal, onToken) => pipeline.rewritePassage(need(), passage, instruction, { signal, onToken, context, rel, facts: factsOf(need()) })),
     // Claude directs, local writes (M4): the draft is staged, the author accepts or rejects each beat, then it lands.
     'draft.start': (/** @type {{ note?: string }} */ o = {}) => jobs.start('draft', async job => {
       const n = need();
@@ -258,9 +260,10 @@ module.exports = ctx => {
         r = await claude.agent({ guard: { purpose: 'agent' }, prompt, cwd: work.dir, signal: job.signal, onLine: l => job.say(l.text, l.kind === 'tool' ? 'tool' : 'info'),
           system: `You are working in a copy of the Markdown files of the novel "${n.title()}" for its author. Chapters are Markdown files in "${n.chapterFolder()}"; the Story Bible, Style Guide and Series Planning are in the root. Do exactly what the author asks, change only what is needed, keep canon, and say briefly what you changed. Apply the anti-AI style rules to anything you write:\n${require('../core/knowledge.cjs').antiAISheet()}` });
       } catch (e) { review.discard(work); throw e; }
-      const rv = review.collect(n, work, { prompt, summary: r.text });
+      const rv = review.collect(n, work, { prompt, summary: r.text, chaptersStay: settings.get().pointOut === true });
       job.result = { ...r, review: rv.changes.length };
       job.say(r.text, 'headline');
+      if (rv.kept) job.say(`${rv.kept === 1 ? 'A change to a chapter was' : `Changes to ${rv.kept} chapters were`} left out: “Only point out, never rewrite” is on (Settings › Editor).`, 'info');
       job.say(rv.changes.length ? `${rv.changes.length} file${rv.changes.length === 1 ? '' : 's'} changed. Nothing is saved until you accept the changes in the Claude agent panel.` : 'Claude changed no files.', 'info');
     }).snapshot(),
     'agent.review': () => require('../core/agentReview.cjs').state(need()),

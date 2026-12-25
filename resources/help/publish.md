@@ -36,6 +36,8 @@ The **AI disclosure & rules** tab shows, per chapter and for the whole book, how
 
 Text you changed with another AI tool, such as Grammarly's AI, is not in the numbers. Royal Road wants a tag for that too.
 
+Royal Road is also said to check chapters with an AI detector, and text that an AI only polished can be flagged. This comes from a report and is not checked. To be safe, turn on **Settings › Editor › Only point out, never rewrite**.
+
 Under the numbers are short hints for Royal Road, KDP and Scribble Hub. If only a very small part came from AI, the page lists those chapters and has a **note for your readers** to copy: Royal Road then also allows the AI-Assisted tag. It gives no exact number, so when in doubt use AI-Generated. KDP also asks about **pictures** and **translations** made with AI, so the page tells you when your novel has pictures made with ComfyUI. A cover counts, also after you have worked on it.
 
 ## Platform rules

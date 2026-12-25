@@ -11,6 +11,7 @@ import ChangeList, { taken } from './ChangeList.jsx';
 import { changesOf, diffBlocks, diffCount, foldRows, sideBySide, withChanges } from '../diff.js';
 import { ChapterDoor, Door } from './Door.jsx';
 import { useAsked } from '../askPage.js';
+import { styleGroups } from '../styleOrder.js';
 
 // ---------- Write next chapter (pipeline) ----------
 /**
@@ -111,7 +112,7 @@ export function WriteNextPanel({ ctx, rel }) {
         <span className="write-many"><button disabled={running || !novel.hasBible} onClick={several} title={mode === 'local' ? 'The local writer drafts them one after the other; each waits for your review. The note goes to every chapter.' : 'Claude writes and saves them one after the other. The note is for the first one.'}>Write {many} chapters</button>
           <input type="number" min={2} max={20} value={many} aria-label="How many chapters to write" title="How many chapters" onChange={e => setMany(Math.max(2, Math.min(20, Number(e.target.value) || 2)))} /></span>
         {mode === 'claude' && <button disabled={running || !novel.hasBible} onClick={() => start(true)} title="Keeps writing chapters until you stop it. Keeps the PC awake.">Auto-write…</button>}
-        {rel && <button disabled={running} onClick={() => call('write.revise', rel, extra).catch(e => notify(e.message, 'error'))} title="Revises the open chapter scene by scene against the style rules, as a new version">Revise open chapter</button>}
+        {rel && !settings.pointOut && <button disabled={running} onClick={() => call('write.revise', rel, extra).catch(e => notify(e.message, 'error'))} title="Revises the open chapter scene by scene against the style rules, as a new version">Revise open chapter</button>}
       </div>
       <div className="local-draft" data-tour="local-draft">
         {mode === 'local' ? <h4>Drafts waiting for you</h4> : <>
@@ -198,8 +199,6 @@ function LedgerBox({ ctx }) {
 
 // ---------- Style flags for the open chapter ----------
 export function StylePanel({ flags, lintIssues, stats, prose, onPick, onFix, onIgnore, enabled, setEnabled }) {
-  const groups = {};
-  for (const f of flags) (groups[f.category] = groups[f.category] || []).push(f);
   return (
     <div className="panel">
       <div className="row"><h3>Style</h3><span className="grow" /><label className="check"><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} /> Highlight</label></div>
@@ -209,8 +208,8 @@ export function StylePanel({ flags, lintIssues, stats, prose, onPick, onFix, onI
       </div>}
       <ProseCheck p={prose} />
       {!flags.length && <p className="muted">No style flags. Nice.</p>}
-      {Object.entries(groups).map(([cat, fs]) => (
-        <details key={cat} open={fs.length < 8}>
+      {styleGroups(flags).map(({ title: cat, flags: fs, first }) => (
+        <details key={cat} open={first}>
           <summary>{cat} <span className="muted">({fs.length})</span></summary>
           {fs.map(f => (
             <div key={f.id} className={`flag-item ${f.cls || ''}`} {...asButton} onClick={() => onPick(f)}>

@@ -85,10 +85,10 @@ function prepare(novel, fw, base = os.tmpdir()) {
 /**
  * Compares the copy with what was copied in, stores the review and removes the copy.
  * @param {any} novel @param {{ dir: string, files: Record<string, string>, left?: string[] }} work
- * @param {{ prompt: string, summary: string }} info
- * @returns {Review}
+ * @param {{ prompt: string, summary: string, chaptersStay?: boolean }} info `chaptersStay`: changes to chapters that exist are left out (ADR 163)
+ * @returns {Review & { kept: number }} `kept`: how many chapters were left as they are
  */
-function collect(novel, work, { prompt, summary }) {
+function collect(novel, work, { prompt, summary, chaptersStay = false }) {
   /** @type {Change[]} */
   const changes = [];
   const id = () => crypto.randomUUID();
@@ -105,11 +105,13 @@ function collect(novel, work, { prompt, summary }) {
       if (!after.has(rel)) changes.push({ id: id(), path: rel, status: 'removed', before: work.files[rel], after: null, decision: 'pending' });
     }
   } finally { discard(work); }
+  const mine = new Set(chaptersStay ? novel.chapterPaths() : []), kept = changes.filter(c => mine.has(c.path)).length;   // ADR 163
+  if (kept) changes.splice(0, changes.length, ...changes.filter(c => !mine.has(c.path)));
   changes.sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
   /** @type {Review} */
   const review = { id: id(), date: new Date().toISOString(), prompt: String(prompt || '').slice(0, 2000), summary: String(summary || '').slice(0, 4000), changes };
   if (changes.length) novel.store(STORE, review);
-  return review;
+  return { ...review, kept };
 }
 
 /** @param {{ dir: string }} work */
