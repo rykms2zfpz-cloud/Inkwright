@@ -6,6 +6,8 @@
 - **Settings has a search.** Type a word like *font*, *dark* or *backup*, and only what fits stays on the page. Ctrl+K finds settings too.
 - **Long forms are easier to get around:** a list at the side of Settings, a character's Psychology and the laws of a place takes you to a section. Sections fold with a click on their title, also in Skills and in Levels and loot, and Inkwright remembers which.
 - **Today:** your novel now opens with one page that says where you stopped and what is waiting: drafts, contradictions, last night's run, the next release, and one suggested next step. Every line is a button. Do you want the chapter at once? Choose Settings › Editor › A novel opens with › Write.
+- **Who is where** (Roadmap): a table of every scene against your people, places and groups, filled in from your chapters. Click a square to correct it, or a name to see only its scenes.
+- **Universe:** hide groups of towns on a region map, or show only those where a scene plays. Every place now lists its scenes.
 - **Back and Forward:** the arrows at the top left, Alt+← and Alt+→, or the side buttons of your mouse. A page comes back as you left it, with the same chapter or sheet open and at the same place.
 - **Every name is a door:** the names of characters, places, factions and chapters can be clicked on most pages, also inside longer texts such as the outline. Rest the mouse on a name to see its card. Click it to open its page, and press Alt+← to come back.
 - **Locked cards:** in the Roadmap and the Story graph a drag now moves the picture, never a card by accident. Press E, or click the lock, when you want to move cards or connect them.
@@ -17,6 +19,7 @@
 - **Images** says once why people can't have a portrait yet, instead of the same sentence for everybody.
 - **Fixed:** changes on a character sheet that you had not saved were lost when you went to another page. Now they wait for you.
 - **Fixed:** Write opened the last chapter each time, instead of the one you were working on.
+- **Fixed:** on a few planets the capital was missing from the map of its own region.
 - **Fixed:** in Ctrl+K, a mouse that only lay there could pick another line just before you pressed Enter.
 - **Fixed:** the small model for the search by meaning was offered as a writer, for example in Story outline. It can't write, so it is no longer in those lists.
 - **Names sound right** (the speaker above the page › Say names right…): write an invented name the way it should sound, listen to it, and keep it. The voice then says it that way every time, in this novel. Your text stays as it is.

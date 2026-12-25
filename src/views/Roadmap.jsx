@@ -18,6 +18,7 @@ import BoardLock, { useLock } from '../components/BoardLock.jsx';
 import { useAsked } from '../askPage.js';
 const StoryMemory = lazy(() => import('../components/StoryMemory.jsx'));
 const PlotLines = lazy(() => import('../components/PlotLines.jsx'));
+const WhoIsWhere = lazy(() => import('../components/WhoIsWhere.jsx'));
 
 const COLORS = { event: '#c0603a', thread: '#7a5bb5', character: '#2f7d6d', place: '#5a7d2f', item: '#b08a2a', lore: '#4a6fa5' };
 const LABEL = { event: 'Event', thread: 'Setup / mystery', character: 'Character', place: 'Place', item: 'Item', lore: 'Lore' };
@@ -143,7 +144,7 @@ export default function Roadmap({ ctx }) {
     <div className="roadmap">
       <div className="toolbar">
         <h1>Roadmap</h1>
-        <div className="seg"><button className={view === 'graph' ? 'on' : ''} onClick={() => setView('graph')}>Graph</button><button className={view === 'timeline' ? 'on' : ''} data-tour="timeline-open" onClick={() => setView('timeline')}>Timeline</button><button className={view === 'plots' ? 'on' : ''} data-tour="plots-open" onClick={() => setView('plots')}>Plot lines</button></div>
+        <div className="seg"><button className={view === 'graph' ? 'on' : ''} onClick={() => setView('graph')}>Graph</button><button className={view === 'timeline' ? 'on' : ''} data-tour="timeline-open" onClick={() => setView('timeline')}>Timeline</button><button className={view === 'plots' ? 'on' : ''} data-tour="plots-open" onClick={() => setView('plots')}>Plot lines</button><button className={view === 'who' ? 'on' : ''} data-tour="who-open" onClick={() => setView('who')}>Who is where</button></div>
         <input className="search" placeholder="Find…" value={filter} onChange={e => setFilter(e.target.value)} />
         <div className="dropdown"><button>Add ▾</button><div className="menu">{Object.keys(LABEL).map(k => <button key={k} onClick={() => addNode(k)}>{LABEL[k]}</button>)}</div></div>
         {view === 'graph' && <BoardLock free={free} setFree={setFree} />}
@@ -163,6 +164,8 @@ export default function Roadmap({ ctx }) {
               <MiniMap pannable zoomable nodeColor={n => COLORS[n.data?.node?.kind] || '#ccc'} />
             </ReactFlow>
           </div>
+        ) : view === 'who' ? (
+          <Suspense fallback={<div className="who-page" />}><WhoIsWhere ctx={ctx} tick={st} filter={filter} /></Suspense>
         ) : view === 'plots' ? (
           <Suspense fallback={<div className="plot-lines" />}><PlotLines ctx={ctx} tick={st.issues} filter={filter} selected={sel?.type === 'node' ? sel.id : undefined} onSelect={id => setSel({ type: 'node', id })} /></Suspense>
         ) : (

@@ -6,6 +6,7 @@ import { inside, rows, scaleName, SCALES, TYPES } from '../world.js';
 import { useUndone } from '../undo.js';
 import { useSpot } from '../visits.js';
 import { useAsked } from '../askPage.js';
+import PlaceScenes, { useScenes } from '../components/PlaceScenes.jsx';
 const StudioUniverse = lazy(() => import('../components/StudioUniverse.jsx'));
 const PlaneMap = lazy(() => import('../components/PlaneMap.jsx'));
 const SpaceView = lazy(() => import('../components/SpaceView.jsx'));
@@ -114,7 +115,7 @@ export default function World({ ctx }) {
                 : tab === 'peoples' ? <Suspense fallback={<p className="muted">Loading…</p>}><Peoples key={node.id} node={node} stamp={stamp} change={change} notify={notify} onMap={() => setTab(picture?.[0] || 'about')} /></Suspense>
                 : tab === 'ideas' ? <Suspense fallback={<p className="muted">Loading…</p>}><Ideas key={node.id} node={node} ctx={ctx} change={change} save={flush} /></Suspense>
                 : tab === 'region' ? <Suspense fallback={<p className="muted">Loading…</p>}><RegionMap key={node.id} node={node} nodes={st.nodes} stamp={stamp} change={change} notify={notify} onOpen={open} onKeep={yours} /></Suspense>
-                : <About key={node.id} st={st} node={node} change={change} onAdd={add} onOpen={open} onRemove={remove} onImport={importMap} />}
+                : <About key={node.id} st={st} node={node} stamp={stamp} change={change} onAdd={add} onOpen={open} onRemove={remove} onImport={importMap} />}
             </div>
           </section>}
         </div>}
@@ -145,14 +146,14 @@ function Start({ st, onStart }) {
   );
 }
 
-/** @param {{ st: any, node: any, change: (p: any) => void, onAdd: (o: any) => Promise<any>, onOpen: (id: string) => void, onRemove: () => void, onImport: () => void }} props */
-function About({ st, node, change, onAdd, onOpen, onRemove, onImport }) {
+/** @param {{ st: any, node: any, stamp: number, change: (p: any) => void, onAdd: (o: any) => Promise<any>, onOpen: (id: string) => void, onRemove: () => void, onImport: () => void }} props */
+function About({ st, node, stamp, change, onAdd, onOpen, onRemove, onImport }) {
   const kids = st.nodes.filter((/** @type {any} */ n) => n.parent === node.id), can = inside(node.scale);
   const [scale, setScale] = useState(/** @type {string} */ (SCALES.find(s => s.id === node.scale)?.next || ''));
   const [name, setName] = useState('');
   const [type, setType] = useState('');
   const types = (/** @type {string} */ s) => st.celestial.filter((/** @type {any} */ c) => TYPES[s]?.includes(c.kind));
-  const own = types(node.scale), fresh = types(scale);
+  const own = types(node.scale), fresh = types(scale), table = useScenes(stamp);
   const add = () => { if (name.trim()) onAdd({ scale, name, template: type || fresh[0]?.id }).then(r => { if (r) { setName(''); } }); };
   return (
     <div className="cast-form">
@@ -175,6 +176,7 @@ function About({ st, node, change, onAdd, onOpen, onRemove, onImport }) {
         </div>
         {['plane', 'body'].includes(node.scale) && <p className="small"><button className="link small" onClick={onImport}>Import a map from Azgaar’s Fantasy Map Generator…</button> <span className="muted">There: Export, JSON, Full.</span></p>}
       </fieldset>}
+      <PlaceScenes table={table} nodes={st.nodes} node={node} />
       <div><button className="danger small" onClick={onRemove}>Remove {node.name}…</button></div>
     </div>
   );

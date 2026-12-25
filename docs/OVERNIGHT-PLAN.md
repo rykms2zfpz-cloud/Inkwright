@@ -130,9 +130,9 @@ From the second comparison (24 Dec). Many ideas from it are already built as S1 
   night's run, and **one suggested next step**. Every line is a button. No badges or streak pressure.
 - [ ] **Two pages side by side** in ultrawide: outline and text, map and timeline, sheet and chapter. Choosing something on one side
   shows it on the other. Drag a scene from the outline to another chapter.
-- [ ] **Who is where:** a grid of scenes against characters, places and factions; click to set, filter by one column (as in Aeon's matrix).
+- [x] **Who is where:** a grid of scenes against characters, places and factions; click to set, filter by one column (as in Aeon's matrix).
   Fill it first from what the chapters already say.
-- [ ] **Map folders:** show or hide groups of pins; click a place to see every scene there.
+- [x] **Map folders:** show or hide groups of pins; click a place to see every scene there.
 - [ ] **Skill tree what-if:** try skills in a copy that is never saved, see each change in the numbers at once, then "Suggest as change"
   through the normal review. Colour the tree by use, so forgotten skills stand out (as in Path of Building).
 - [ ] **Scene rehearsal:** pick 2 to 4 characters and a place; the local model plays them turn by turn, the author steers.

@@ -6,6 +6,7 @@ Your story as a map: chapters, events and how they connect.
 - **Timeline** shows the same events in order: as told, or as they happen. See below.
 - **Map chapters with AI** reads chapters and proposes events; nothing is added until you accept it.
 - **Plot lines** shows every setup as a row, with the chapters across. See below.
+- **Who is where** shows every scene as a row, with people, places and groups across. See below.
 - **Continuity** on the right lists contradictions found in the accepted roadmap.
 - **Undo:** deleted or moved something by mistake? Press **Undo** in the message, or Ctrl+Z, to go back step by step. Ctrl+Y does it again. It works until you close Inkwright.
 
@@ -20,6 +21,17 @@ Where does each thread run, and where did you forget it?
 - **Coming chapters** are shaded. They are there once you have a story outline. Click one in a row to come back to that setup there: Inkwright adds a line to what must happen in that chapter. Click the mark again to take it out. Your own words in the outline are never changed. A dashed ring also shows where your outline already names it.
 - **People and things** shows in which chapters each person, place and item is named, and who has been away for long.
 - Click a name to edit it on the right.
+
+## Who is where
+Who is in which scene, and where does it play?
+
+- Every scene of your chapters is a row. A new scene begins at a line like `* * *`. The people, places and groups across come from your Cast, the codex, the Universe and the Story graph.
+- A **pale square** means the name stands in the text of that scene. Being named is not always being there: click it if someone is only talked about, and it gets a line through it.
+- A **dark square** is one you set yourself, for example for someone who is there but not named. Your chapters are never changed.
+- Click a **name at the top** to see only its scenes. Click it again to see all of them.
+- Click the **number of a scene** to open its chapter.
+- Rows in italics are scenes you planned in the Story outline. A click there changes the scene in the outline, so the writer follows it.
+- If you rewrite how a scene begins and also add or remove scenes in that chapter, your own marks for it are not shown any more. Set them again.
 
 ## As told and as it happens
 A flashback in chapter 40 is told late but happened early. **Timeline › As it happens** shows the events in the order of your story's time.
