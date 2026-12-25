@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { call } from '../api.js';
+import { useUndone } from '../undo.js';
 
 /** The note a pinned answer becomes: it says where it is from, so nobody takes it for the author's own. @param {number} chapter @param {string} text */
 const noteOf = (chapter, text) => `From a talk, as of ${chapter ? `chapter ${chapter}` : 'before the book'} (AI, not canon until you make it so): “${text}”`;
@@ -27,6 +28,7 @@ export default function CastTalk({ d, edit, ctx, chapters, chapter: at, setChapt
     return () => { gone = true; clearTimeout(t); };
   }, [d.id, chapter, known, mine?.id, mine?.status]);   // eslint-disable-line react-hooks/exhaustive-deps
   const messages = shown?.messages || [];
+  useUndone(() => { if (known) call('talk.about', d.id, chapter).then(r => setNow({ id: d.id, chapter, ...r })).catch(() => {}); });
   // the question stays on screen until its answer is there; if none comes, with the reason
   const answered = mine && asked && mine.id !== asked.after ? mine : null, failed = !!answered && !['running', 'done'].includes(answered.status);
   const said = asked?.chapter === chapter && !(answered?.status === 'done' && messages.at(-2)?.text === asked.text) ? asked.text : '';
@@ -39,7 +41,7 @@ export default function CastTalk({ d, edit, ctx, chapters, chapter: at, setChapt
     call('talk.send', { id: d.id, chapter, message: m }).then(() => setText(''), e => { notify(e.message, 'error'); setAsked(null); });
   };
   const pin = m => { edit({ notes: [d.notes?.trim(), noteOf(chapter, m.text)].filter(Boolean).join('\n\n') }); notify('Added to the notes of the sheet. Save to keep it.'); };
-  const clear = () => { if (window.confirm(`Forget this talk with ${d.name}?`)) call('talk.clear', d.id, chapter).then(messages => setNow(n => ({ ...n, messages }))).catch(e => notify(e.message, 'error')); };
+  const clear = () => { call('talk.clear', d.id, chapter).then(messages => setNow(n => ({ ...n, messages }))).catch(e => notify(e.message, 'error')); };
   const k = shown?.knows;
 
   return (

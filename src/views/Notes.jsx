@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import EmptyPage from '../components/EmptyPage.jsx';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { call, streamCall } from '../api.js';
+import { useUndone } from '../undo.js';
 
 function Proposal({ p, onApply, onSkip }) {
   const [edit, setEdit] = useState(false);
@@ -37,6 +38,7 @@ export default function Notes({ ctx }) {
   const [busy, setBusy] = useState(null);
   const box = useRef(null);
   useEffect(() => { call('notes.desk').then(setD); }, []);
+  useUndone(() => { if (!busy) call('notes.desk').then(setD); });
   useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [d, busy]);
   if (!d) return <div className="page">Loading…</div>;
 
@@ -54,7 +56,7 @@ export default function Notes({ ctx }) {
   return (
     <div className={`notes-desk${panel.sized ? ' sized' : ''}`} style={panel.style}>
       <section className="conversation">
-        <header className="row"><h1>Notes desk</h1><span className="grow" /><button className="link" onClick={() => confirm('Clear the desk (conversation and cards)?') && call('notes.clear').then(setD)}>Clear</button></header>
+        <header className="row"><h1>Notes desk</h1><span className="grow" /><button className="link" onClick={() => call('notes.clear').then(setD)}>Clear</button></header>
         <p className="muted">Notes that aren’t about one passage: “the middle of arc 2 drags”, “humans should level from the essence of what they kill”. {settings.backend === 'ollama' ? 'The model' : 'Claude'} answers like a chat and proposes concrete changes to your documents, lessons or chapters, as cards you apply or skip.</p>
         <div className="msgs" ref={box}>
           {!d.turns.length && !busy && <EmptyPage onExample={() => ctx.openHelp('notes')}>Write below what bothers you about the book as a whole. You get an answer, and changes you can apply or skip.</EmptyPage>}

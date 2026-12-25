@@ -64,7 +64,7 @@ export default function PlanetMap({ node, stamp, change, notify, regions, onOpen
         {!disc && <label className="row small">As<select value={round ? 'globe' : 'flat'} onChange={e => setRound(e.target.value === 'globe')}><option value="globe">Globe</option><option value="flat">Flat map</option></select></label>}
         <label className="check small"><input type="checkbox" checked={showRivers} onChange={e => setShowRivers(e.target.checked)} /> Rivers</label>
         <span className="grow" />
-        <button className="small" title="The same settings with another seed" onClick={() => { if (window.confirm('Make a different planet here? The one you see now is replaced.')) change({ seed: Math.floor(Math.random() * 0x7fffffff) }); }}>Another planet</button>
+        <button className="small" title="The same settings with another seed" onClick={() => change({ seed: Math.floor(Math.random() * 0x7fffffff) })}>Another planet</button>
       </div>
       {globe ? <><Globe planet={p} colour={/** @type {any} */ (colour)} spot={spot} onPick={setSpot} label={`Globe of ${node.name}: ${Math.round(r.summary.water * 100)}% water`} /><p className="muted small globe-hint">Drag to turn, scroll to come closer. Arrow keys, + and − work too.</p></>
         : <canvas ref={canvas} width={W} height={H} className={r.disc ? 'disc' : ''} onClick={pick} role="img" aria-label={`Map of ${node.name}: ${Math.round(r.summary.water * 100)}% water; mostly ${r.summary.biomes.slice(0, 4).map((/** @type {any} */ b) => b.name).join(', ')}`} />}

@@ -2,7 +2,7 @@
 import { useEffect, useEffectEvent } from 'react';
 
 /** The pages where Ctrl+Z takes back the last change. The editor and the story cards have an undo of their own. */
-export const UNDO_PAGES = new Set(['roadmap', 'outline']);
+export const UNDO_PAGES = new Set(['roadmap', 'outline', 'cast', 'powers', 'world', 'graph', 'revise', 'notes']);
 
 /** Does a key belong to the text being typed? @param {any} el */
 const typing = el => !!el && (/^(TEXTAREA|SELECT)$/.test(el.tagName) || (el.tagName === 'INPUT' && !/^(checkbox|radio|button|range|color)$/.test(el.type)) || !!el.isContentEditable);
@@ -17,6 +17,17 @@ export function undoKey(e, page) {
   if (k === 'z') return e.shiftKey ? 'again' : 'undo';
   return k === 'y' && !e.shiftKey ? 'again' : null;
 }
+
+/** @type {((again: boolean) => string | null) | null} */
+let own = null;
+
+/** A page with changes that are not saved yet takes those back first. @param {(again: boolean) => string | null} step says what it did, or null when it has nothing */
+export function useOwnUndo(step) {
+  const go = useEffectEvent((/** @type {boolean} */ again) => step(again));
+  useEffect(() => { const f = (/** @type {boolean} */ again) => go(again); own = f; return () => { if (own === f) own = null; }; }, []);
+}
+/** @param {boolean} again */
+export const ownStep = again => own?.(again) || null;
 
 const SIGNAL = 'inkwright:undone';
 export const tellUndone = () => window.dispatchEvent(new Event(SIGNAL));

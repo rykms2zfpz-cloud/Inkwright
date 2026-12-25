@@ -2,6 +2,50 @@
 import { test, expect } from '@playwright/test';
 import { launch, tempNovel } from './app.mjs';
 
+test('undo: a sheet, a field of a sheet that is not saved, a faction and a place come back', async () => {
+  const { app, page } = await launch({ novel: tempNovel(), width: 1500, height: 950 });
+  try {
+    const ask = (/** @type {string} */ name, /** @type {any[]} */ ...args) => page.evaluate(([n, a]) => window.inkwright.invoke(n, a), [name, args]).then(r => r.value);
+    const go = (/** @type {string} */ n) => page.locator('.nav').getByRole('button', { name: n, exact: true }).click(), toast = page.locator('.toast', { has: page.locator('button.act') });
+    const back = async () => { await page.locator('.main h1').first().click(); await page.keyboard.press('Control+z'); };
+    for (const [id, name] of [['ann', 'Ann'], ['bo', 'Bo']]) await ask('cast.save', { schemaVersion: 1, id, name, aliases: [], sex: 'other', role: '', ancestry: [{ race: 'human', share: 1 }], look: {}, traits: [], handicaps: [], relations: [], notes: '' });
+    await go('Cast');
+    await expect(page.locator('.cast-head h3')).toHaveText('Ann');
+    await page.getByLabel('Role in the story').fill('Ferrywoman');
+    await back();
+    await expect(page.getByLabel('Role in the story')).toHaveValue('');
+    await expect(page.locator('.toast').last()).toContainText('Undone in this sheet.');
+    await page.keyboard.press('Control+y');
+    await expect(page.getByLabel('Role in the story')).toHaveValue('Ferrywoman');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByRole('button', { name: 'Delete…' }).click();
+    await expect(toast).toContainText('Deleted the sheet of “Ann”');
+    await toast.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.locator('.cast-list').getByRole('button', { name: /Ann/ })).toBeVisible();
+
+    await ask('factions.add', 'Salt Guild');
+    await go('Story graph');
+    await page.locator('.graph-list').getByRole('button', { name: /Salt Guild/ }).click();
+    await page.getByRole('button', { name: 'Remove this faction' }).click();
+    await expect(toast).toContainText('Removed “Salt Guild”.');
+    await expect(page.locator('.graph-list').getByRole('button', { name: /Salt Guild/ })).toHaveCount(0);
+    await back();
+    await expect(page.locator('.graph-list').getByRole('button', { name: /Salt Guild/ })).toBeVisible();
+
+    await ask('world.start', { cosmology: 'single-world', preset: 'classic-high-fantasy', world: 'Dry Isle' });
+    await go('Universe');
+    const before = (await ask('world.state')).nodes.length;
+    expect(before).toBeGreaterThan(1);
+    page.once('dialog', d => d.accept());
+    await page.locator('.cast-list, .world-tree').getByRole('button', { name: /Dry Isle/ }).first().click();
+    await page.getByRole('button', { name: /^Remove/ }).last().click();
+    await expect(toast).toContainText('Removed “Dry Isle”');
+    expect((await ask('world.state')).nodes.length).toBeLessThan(before);
+    await back();
+    await expect.poll(async () => (await ask('world.state')).nodes.length).toBe(before);
+  } finally { await app.close(); }
+});
+
 test('undo: a deleted card, a moved card, an arc and a scene come back', async () => {
   const { app, page } = await launch({ novel: tempNovel(), width: 1500, height: 950 });
   try {

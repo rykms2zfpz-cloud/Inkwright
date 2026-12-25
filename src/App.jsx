@@ -43,7 +43,7 @@ import { saveLabel, windowTitle } from './titlebar.js';
 import { focusKey } from './focus.js';
 import { add as addToast, drop as dropToast } from './toasts.js';
 import Toasts from './components/Toasts.jsx';
-import { tellUndone, undoKey } from './undo.js';
+import { ownStep, tellUndone, undoKey } from './undo.js';
 
 /** The views of an open novel, in the order the work happens. */
 /** The page each view shows; Library and Settings are part of the start. */
@@ -95,6 +95,8 @@ export default function App() {
   // undo on the pages outside the editor (ADR 151): the message after a change has a button, and Ctrl+Z goes back step by step
   const offer = useCallback((/** @type {{ id: number, says: string }} */ s, again = false) => { const id = ++toastId.current; setToasts(list => addToast(list, { id, msg: s.says, step: { id: s.id, again } })); }, []);
   const undo = useCallback(async (/** @type {{ page?: string, id?: number, again?: boolean }} */ o) => {
+    const here = o.id ? null : ownStep(!!o.again);
+    if (here) return notify(here);
     await flushAll();
     try {
       const s = await call('undo.step', o);

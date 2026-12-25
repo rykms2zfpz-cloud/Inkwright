@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import EmptyPage from '../components/EmptyPage.jsx';
 import { call } from '../api.js';
 import { askFor } from '../jump.js';
+import { useUndone } from '../undo.js';
 
 /** Where the author was, so that coming back from Write goes on there. @type {Record<string, string>} */
 const last = {};
@@ -16,6 +17,7 @@ export default function Revise({ ctx }) {
   const [mine, setMine] = useState('');
   const bad = (/** @type {any} */ e) => notify(e.message, 'error');
   useEffect(() => { let on = true; call('revision.state').then(r => { if (on) setS(r); }).catch(bad); return () => { on = false; }; }, [novel.chapters.length]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useUndone(() => call('revision.state').then(r => setS(r)).catch(bad));
   const chapters = s?.chapters || [], at = chapters.find((/** @type {any} */ c) => c.path === rel) || chapters.find((/** @type {any} */ c) => c.state !== 'done') || chapters[0], path = at?.path || '';
   const here = `${s?.pass} ${path}`, seen = look?.at === here ? look.r : null;
   useEffect(() => {
@@ -70,8 +72,8 @@ export default function Revise({ ctx }) {
             {at.state === 'done' ? <button onClick={() => tick(false)}>Take the tick back</button> : <button className="primary" onClick={() => tick(true)}>Done, next chapter</button>}
             <button onClick={() => show(null)}>Open in Write</button>
             <span className="grow" />
-            {pass.done > 0 && <button className="link" onClick={() => confirm(`Start “${pass.question}” again? Its ${pass.done} ticks are removed.`) && call('revision.restart', s.pass).then(r => { setS(r); setRel(''); }).catch(bad)}>Start this one again</button>}
-            {pass.own && <button className="link" onClick={() => confirm(`Remove your question “${pass.question}” and its ticks?`) && call('revision.own', { remove: pass.id }).then(r => { setS(r); setRel(''); }).catch(bad)}>Remove this question</button>}
+            {pass.done > 0 && <button className="link" onClick={() => call('revision.restart', s.pass).then(r => { setS(r); setRel(''); }).catch(bad)}>Start this one again</button>}
+            {pass.own && <button className="link" onClick={() => call('revision.own', { remove: pass.id }).then(r => { setS(r); setRel(''); }).catch(bad)}>Remove this question</button>}
           </div>
         </>}
       </section>

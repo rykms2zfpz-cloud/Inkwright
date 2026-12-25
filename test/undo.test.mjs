@@ -103,6 +103,29 @@ test('every call that can be undone exists, and its words read well', () => {
   }
 });
 
+test('a deleted sheet, place, faction or skill is named, and its files come back', () => {
+  const n = novel(), u = new Undo(), at = (/** @type {string} */ f) => fs.existsSync(n.abs(`.margin/inkwright/${f}`));
+  n.store('inkwright/cast/kael.json', { id: 'kael', name: 'Kael' }); n.store('inkwright/codex.json', [{ name: 'Kael', sheetId: 'kael' }]);
+  const rm = f => fs.rmSync(n.abs(`.margin/inkwright/${f}`));
+  const a = change(u, n, 'cast.delete', ['kael'], () => { rm('cast/kael.json'); n.store('inkwright/codex.json', [{ name: 'Kael' }]); });
+  assert.deepEqual([a.says, a.show], ['Deleted the sheet of “Kael”. The codex entry stays.', true]);
+  u.go(n, { page: 'cast' });
+  assert.ok(at('cast/kael.json')); assert.equal(n.load('inkwright/codex.json', [])[0].sheetId, 'kael');
+  n.store('inkwright/world/isle.json', { id: 'isle', name: 'The Isle', seed: 1, edits: [], links: [], laws: [] }); n.store('inkwright/world/maps/isle.json', { big: 1 });
+  assert.equal(change(u, n, 'world.save', [{ id: 'isle' }], () => n.store('inkwright/world/isle.json', { id: 'isle', name: 'The Isle', seed: 2, edits: [], links: [], laws: [] })).says, 'Made “The Isle” anew.');
+  assert.equal(change(u, n, 'world.remove', ['isle'], () => { rm('world/isle.json'); rm('world/maps/isle.json'); }).says, 'Removed “The Isle”.');
+  u.go(n, { page: 'world' }); assert.ok(at('world/maps/isle.json')); u.go(n, { page: 'world' });
+  assert.equal(n.load('inkwright/world/isle.json', null).seed, 1);
+  const f = (/** @type {any[]} */ ...factions) => n.store('inkwright/factions.json', { schemaVersion: 1, factions });
+  f({ id: 'g', name: 'Guild', members: [{ who: 'kael' }], relations: [] });
+  assert.equal(change(u, n, 'factions.save', [{ id: 'g' }], () => f({ id: 'g', name: 'Guild', members: [], relations: [] })).says, 'Took a member out of “Guild”.');
+  assert.equal(change(u, n, 'factions.remove', ['g'], () => f()).says, 'Removed “Guild”.');
+  const p = (/** @type {any} */ x) => n.store('inkwright/powers/system.json', x);
+  p({ tiers: [{ name: 'One' }, { name: 'Two' }] });
+  assert.equal(change(u, n, 'powers.save', [], () => p({ tiers: [{ name: 'One' }] })).show, true);
+  assert.equal(change(u, n, 'powers.save', [], () => p({ tiers: [{ name: 'Oned' }] })).show, false);
+});
+
 test('Ctrl+Z is for the page, not while typing, and only where the page has an undo', () => {
   const key = (o, target = { tagName: 'BUTTON' }) => undoKey({ key: 'z', ctrlKey: true, shiftKey: false, altKey: false, metaKey: false, target, ...o }, o.page || 'roadmap');
   assert.equal(key({}), 'undo'); assert.equal(key({ key: 'Z', shiftKey: true }), 'again'); assert.equal(key({ key: 'y' }), 'again');

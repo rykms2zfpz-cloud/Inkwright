@@ -4,6 +4,7 @@ import { clashes } from '../skillRules.js';
 import Sections, { Section } from './Sections.jsx';
 import SkillAdvice from './SkillAdvice.jsx';
 import SkillTimeline from './SkillTimeline.jsx';
+import { useUndone } from '../undo.js';
 const SkillTree = lazy(() => import('./SkillTree.jsx'));
 
 export const STATUS = [['known', 'Known'], ['learning', 'Learning'], ['planned', 'Planned'], ['locked', 'Locked'], ['lost', 'Lost']];
@@ -23,6 +24,7 @@ export default function CastSkills({ d, edit, ctx, chapters, traits = [] }) {
   const [advice, setAdvice] = useState(false);
   const load = () => call('skills.library').then(setLib).catch(e => notify(e.message, 'error'));
   useEffect(() => { load(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useUndone(load);
   const byId = useMemo(() => new Map((lib?.skills || []).map((/** @type {any} */ k) => [k.id, k])), [lib]);
   const wrongs = useMemo(() => (lib ? clashes(d, lib) : []), [d, lib]);
   if (!lib) return <p className="muted">Loading…</p>;
@@ -35,7 +37,6 @@ export default function CastSkills({ d, edit, ctx, chapters, traits = [] }) {
     if (isNew) edit({ skills: [...mine, { skill: k.id, status: 'known' }] });
   }).catch(e => notify(e.message, 'error'));
   const removeOwn = (/** @type {any} */ k) => {
-    if (!window.confirm(k.changed ? `Undo your changes to ${k.name}?` : `Delete ${k.name} from your skills, for the whole novel?`)) return;
     call('skills.remove', k.id).then(() => { setForm(null); load(); }).catch(e => notify(e.message, 'error'));
   };
 

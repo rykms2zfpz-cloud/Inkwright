@@ -10,7 +10,7 @@ const TOGETHER = 4000;   // typing in one field is saved many times: saves of th
 
 const own = (/** @type {string} */ f) => `.margin/inkwright/${f}`;
 const MAP = ['.margin/roadmap.json', '.margin/ROADMAP.md'], OUTLINE = [own('outline.json')], CODEX = own('codex.json');
-const PLACES = [own('world/'), own('world/maps/'), own('world-pages.json'), CODEX, 'Reference Material/World/'];
+const PLACES = [own('world/'), own('world-pages.json'), CODEX, 'Reference Material/World/'], MAPS = own('world/maps/'), FACTIONS = [own('factions.json')], POWERS = [own('powers/system.json')], SKILLS = [own('powers/skills.json')];
 const quoted = (/** @type {unknown} */ s) => `“${String(s || '').trim().slice(0, 60) || 'untitled'}”`;
 const many = (/** @type {number} */ n, /** @type {string} */ one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const json = (/** @type {Buffer | null | undefined} */ b) => { try { return b ? JSON.parse(b.toString('utf8')) : null; } catch { return null; } };
@@ -34,6 +34,31 @@ function mapChange(at) {
 
 /** The one thing in a list that is no longer there. @param {any[]} was @param {any[]} now @param {(x: any) => string} id */
 const lost = (was, now, id) => { const has = new Set((now || []).map(id)); return (was || []).filter(x => !has.has(id(x))); };
+
+/** What a save of a place did. @param {(f: string) => { was: any, now: any }} at @param {any[]} args */
+function placeChange(at, [node]) {
+  const { was, now } = at(own(`world/${node?.id}.json`)), name = quoted(now?.name || node?.name), less = (/** @type {string} */ k) => (was?.[k]?.length || 0) - (now?.[k]?.length || 0);
+  if (was && now && was.seed !== now.seed) return { says: `Made ${name} anew.`, show: true };
+  if (less('edits') > 1) return { says: `Took back your changes on the map of ${name}.`, show: true };
+  if (less('links') > 0) return { says: `Removed a way from ${name}.`, show: true };
+  if (less('laws') > 0) return { says: `Took a law out of ${name}.` };
+  return { says: `Changed ${name}.`, join: String(node?.id || '') };
+}
+
+/** What a save of a faction did. @param {(f: string) => { was: any, now: any }} at @param {any[]} args */
+function factionChange(at, [f]) {
+  const { was, now } = at(/** @type {string} */ (FACTIONS[0])), of = (/** @type {any} */ x) => x?.factions?.find((/** @type {any} */ y) => y.id === f?.id), a = of(was), b = of(now);
+  const less = (/** @type {string} */ k) => (a?.[k]?.length || 0) > (b?.[k]?.length || 0);
+  if (less('members')) return { says: `Took a member out of ${quoted(b?.name)}.`, show: true };
+  if (less('relations')) return { says: `Removed a relation of ${quoted(b?.name)}.`, show: true };
+  return { says: `Changed ${quoted(b?.name || f?.name)}.`, join: String(f?.id || '') };
+}
+
+/** What a save of the power system did: it is saved whole. @param {(f: string) => { was: any, now: any }} at */
+function powerChange(at) {
+  const { was, now } = at(/** @type {string} */ (POWERS[0])), size = (/** @type {any} */ v) => /** @type {number} */ (Array.isArray(v) ? v.length + v.reduce((/** @type {number} */ n, /** @type {any} */ x) => n + size(x), 0) : v && typeof v === 'object' ? Object.values(v).reduce((n, x) => n + size(x), 0) : 0);
+  return size(now) < size(was) ? { says: 'Removed something from your power system.', show: true } : { says: 'Changed your power system.', join: size(now) === size(was) ? 'text' : undefined };
+}
 
 /**
  * The calls that can be undone. `pages`: where the change is seen, and where Ctrl+Z takes it back. `files`: what the call
@@ -61,6 +86,30 @@ const STEPS = {
     return { says: gone === 1 && s?.title ? `Removed the scene ${quoted(s.title)}.` : `Removed ${many(gone, 'scene')}.`, show: true };
   } },
   'outline.restore': { pages: ['outline'], files: [...OUTLINE, ...MAP], about: () => ({ says: 'The old chapter cards are back.' }) },
+  'outlineChat.clear': { pages: ['outline'], files: [own('outline-chat.json')], about: () => ({ says: 'Forgot the conversation. The outline stays.', show: true }) },
+  'cast.delete': { pages: ['cast'], files: [own('cast/'), CODEX], about: (at, [id]) => ({ says: `Deleted the sheet of ${quoted(at(own(`cast/${id}.json`)).was?.name || id)}. The codex entry stays.`, show: true }) },
+  'cast.import': { pages: ['cast'], files: [own('cast/'), CODEX], about: (_at, [picks]) => ({ says: `Made ${many(picks?.length || 0, 'sheet')}.`, show: true }) },
+  'skills.remove': { pages: ['cast'], files: SKILLS, about: at => { const { was, now } = at(/** @type {string} */ (SKILLS[0])), [k] = lost(was?.skills, now?.skills, x => x.id); return { says: `Removed your version of ${quoted(k?.name)}.`, show: true }; } },
+  'skills.save': { pages: ['cast'], files: SKILLS, about: (_at, [k]) => ({ says: `Saved the skill ${quoted(k?.name)}.` }) },
+  'talk.clear': { pages: ['cast'], files: [own('character-talk.json')], about: () => ({ says: 'Forgot the talk.', show: true }) },
+  'powers.save': { pages: ['powers'], files: POWERS, about: powerChange },
+  'powers.start': { pages: ['powers'], files: POWERS, about: (_at, [o]) => ({ says: o?.replace ? 'Replaced your power system.' : 'Started a power system.', show: true }) },
+  'world.start': { pages: ['world'], files: PLACES, about: () => ({ says: 'Started your universe.', show: true }) },
+  'world.add': { pages: ['world'], files: PLACES, about: (_at, [o]) => ({ says: `Added ${quoted(o?.name)}.` }) },
+  'world.save': { pages: ['world'], files: PLACES, about: placeChange },
+  'world.remove': { pages: ['world'], files: [...PLACES, MAPS], about: (at, [id]) => ({ says: `Removed ${quoted(at(own(`world/${id}.json`)).was?.name || id)}.`, show: true }) },
+  'world.keep': { pages: ['world'], files: PLACES, about: () => ({ says: 'Kept a planet.' }) },
+  'world.keepTown': { pages: ['world'], files: PLACES, about: () => ({ says: 'Kept a town.' }) },
+  'world.import': { pages: ['world'], files: [...PLACES, MAPS], about: () => ({ says: 'Added your map.', show: true }) },
+  'factions.add': { pages: ['graph'], files: FACTIONS, about: (_at, [name]) => ({ says: `Added ${quoted(name)}.` }) },
+  'factions.adopt': { pages: ['world', 'graph'], files: FACTIONS, about: () => ({ says: 'Brought a state into your story.' }) },
+  'factions.save': { pages: ['graph'], files: FACTIONS, about: factionChange },
+  'factions.remove': { pages: ['graph'], files: FACTIONS, about: at => { const { was, now } = at(/** @type {string} */ (FACTIONS[0])), [f] = lost(was?.factions, now?.factions, x => x.id); return { says: `Removed ${quoted(f?.name)}.`, show: true }; } },
+  'revision.tick': { pages: ['revise'], files: [own('revision.json')], about: (_at, [, , on]) => ({ says: on ? 'Ticked a chapter.' : 'Took a tick back.' }) },
+  'revision.restart': { pages: ['revise'], files: [own('revision.json')], about: () => ({ says: 'Removed the ticks of this question.', show: true }) },
+  'revision.own': { pages: ['revise'], files: [own('revision.json')], about: (_at, [o]) => ({ says: o?.remove ? 'Removed your question and its ticks.' : 'Added your question.', show: !!o?.remove }) },
+  'notes.clear': { pages: ['notes'], files: ['.margin/notes-desk.json'], about: () => ({ says: 'Cleared the desk.', show: true }) },
+  'notes.skip': { pages: ['notes'], files: ['.margin/notes-desk.json'], about: () => ({ says: 'Skipped a card.', show: true }) },
   'outlineChat.apply': { pages: ['outline'], files: OUTLINE, about: () => ({ says: 'Applied to the outline.', show: true }) },
 };
 
@@ -152,4 +201,4 @@ function put(novel, rel, data) {
   if (data) atomicWrite(p, data); else fs.rmSync(p, { force: true });
 }
 
-module.exports = { Undo, STEPS, PLACES, CODEX, own, lost, quoted, many };
+module.exports = { Undo, STEPS };
