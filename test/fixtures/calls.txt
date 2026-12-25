@@ -303,6 +303,7 @@ revision.state
 revision.tick
 roadmap.happens
 roadmap.ignore
+roadmap.lanes
 roadmap.map
 roadmap.save
 roadmap.settle
