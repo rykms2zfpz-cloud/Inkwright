@@ -445,7 +445,7 @@ webview { display: inline-flex; }
 .beside { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line); } .beside > header { gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--panel2); } .beside > header select { width: auto; } .beside > .main { flex: 1; min-height: 0; }
 .app.two .main { font-size: 16px; } .app.two .pages > .main .outline-chat { right: calc((100vw - 208px) / 2 + 18px); }
 .statusbar { display: flex; gap: 18px; align-items: center; padding: 3px 14px; border-top: 1px solid var(--line); background: var(--panel2); color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; }
-.statusbar .grow { flex: 1; }
+.statusbar .grow { flex: 1; } .statusbar .buffer { font-size: 14px; padding: 0; color: inherit; } .statusbar .buffer.low, .statusbar .buffer.broken { color: var(--warn); }
 .statusbar .job { color: var(--ink); display: flex; gap: 6px; align-items: center; overflow: hidden; text-overflow: ellipsis; }
 .statusbar label.layout { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 14px; }
 .statusbar select { width: auto; padding: 1px 6px; font-size: 14px; background: transparent; border-color: transparent; }

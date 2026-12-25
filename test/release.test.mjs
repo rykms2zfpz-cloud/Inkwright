@@ -111,3 +111,25 @@ test('"posted today" and the release days go by the date on the author’s calen
   assert.deepEqual(elsewhere('America/New_York', code('2026-12-22T01:30:00Z')), { planned: ['2026-12-22', '2026-12-23'], stats: 100, plain: 100 });
   assert.deepEqual(elsewhere('Europe/Berlin', code('2026-12-21T23:30:00Z')), { planned: ['2026-12-23', '2026-12-24'], stats: 7, plain: 100 });
 });
+
+test('suggested times: inside the hours, another one each day, two on one day apart, and the same when asked again', () => {
+  const days = Array.from({ length: 30 }, (_, i) => `2027-01-${String(i + 1).padStart(2, '0')}`), hours = { from: '10:00', to: '21:00' };
+  const pairs = days.map(d => [release.timeFor(d, 0, 2, hours), release.timeFor(d, 1, 2, hours)]);
+  for (const [a, b] of pairs) { assert.ok(a >= '10:00' && a <= '15:30' && b >= '15:30' && b <= '21:00', `${a} ${b}`); assert.match(a, /^\d\d:\d[05]$/); }
+  assert.ok(new Set(pairs.map(p => p[0])).size > 15, 'varied');
+  assert.deepEqual(days.map(d => release.timeFor(d, 0, 2, hours)), pairs.map(p => p[0]));
+  assert.equal(release.timeFor('2027-01-01', 0, 1, { from: '', to: '21:00' }), '');
+  assert.equal(release.timeFor('2027-01-01', 0, 1, { from: '18:00', to: '18:00' }), '18:00');
+  assert.equal(release.timeFor('2027-01-01', 0, 1, { from: '20:00', to: '08:00' }), '08:00', 'turned round by mistake: no crash');
+});
+
+test('the plan has a time per chapter; the status bar has a buffer once something is posted', () => {
+  const pub = require('../electron/core/publish.cjs');
+  let s = { days: [1, 2, 3, 4, 5, 6, 7], perDay: 1, posted: {} };
+  const novel = { schedule: () => s, saveSchedule: x => { s = x; }, chapters: () => ['a', 'b', 'c'].map(path => ({ path, name: path })), facts: () => ({ allWords: 1 }), wordsToday: () => 0, streak: () => 0 };
+  assert.equal(pub.buffer(novel), null, 'who does not publish sees nothing');
+  const p = pub.markPosted(novel, 'a');
+  assert.deepEqual(p.planned.map(c => c.time), p.planned.map(c => release.timeFor(c.date, 0, 1)));
+  assert.deepEqual([pub.buffer(novel).chapters, pub.buffer(novel).level, pub.buffer(novel).next], [2, 'low', p.planned[0].date]);
+  assert.ok(pub.setSchedule(novel, { times: { from: '', to: '' } }).planned.every(c => c.time === ''));
+});

@@ -2,7 +2,7 @@
 // keep a release schedule with a buffer, mark chapters posted, author's notes, daily word goal and streak.
 const md = require('./md.cjs');
 const { words } = require('./novel.cjs');
-const { localDay, pace } = require('./release.cjs');
+const { localDay, pace, timeFor, health, TIMES } = require('./release.cjs');
 
 const PLATFORMS = {
   royalroad: { name: 'Royal Road', url: 'https://www.royalroad.com/account/login', sceneBreak: '<p style="text-align:center">* * *</p>', box: 'table',
@@ -69,25 +69,36 @@ function plan(novel) {
   // Slots from today on (today counts if nothing was posted today yet).
   const today = new Date(); today.setHours(12, 0, 0, 0);
   const postedToday = Object.values(posted).filter(d => d && localDay(d) === localDay(today)).length;
-  const slots = [];
+  const slots = [], times = { ...TIMES, ...s.times };
   for (let i = 0; slots.length < unposted.length && i < 3660; i++) {
     const d = new Date(today.getTime() + i * DAY);
     if (!days.includes(d.getDay() + 1)) continue;
     const free = i === 0 ? Math.max(0, per - postedToday) : per;
-    for (let k = 0; k < free && slots.length < unposted.length; k++) slots.push(localDay(d));
+    for (let k = 0; k < free && slots.length < unposted.length; k++) slots.push({ date: localDay(d), time: timeFor(localDay(d), per - free + k, per, times) });
   }
-  const planned = unposted.map((c, i) => ({ path: c.path, name: c.name, date: slots[i], words: novel.facts(c.path).allWords }));
+  const planned = unposted.map((c, i) => ({ path: c.path, name: c.name, date: slots[i]?.date, time: slots[i]?.time || '', words: novel.facts(c.path).allWords }));
   const lastDate = planned.length ? planned[planned.length - 1].date : null;
   const bufferDays = lastDate ? Math.round((new Date(lastDate + 'T12:00').getTime() - today.getTime()) / DAY) : 0;
   const perWeek = days.length * per;
   return {
-    schedule: { ...s, days, perDay: per },
+    schedule: { ...s, days, perDay: per, times },
     planned,
     posted: chapters.filter(c => posted[c.path]).map(c => ({ path: c.path, name: c.name, date: posted[c.path] })),
     buffer: unposted.length, bufferDays, lastDate, bufferWeeks: perWeek ? +(unposted.length / perWeek).toFixed(1) : 0, perWeek,
     nextRelease: planned[0] || null, pace: pace(per),
     wordsToday: novel.wordsToday(), dailyGoal: s.dailyGoal || 1500, streak: novel.streak(),
   };
+}
+
+/**
+ * The buffer for the status bar: nothing until the author publishes (a chapter is marked as posted, or a tier is promised).
+ * @param {any} novel
+ */
+function buffer(novel) {
+  const s = novel.schedule();
+  if (!Object.keys(s.posted || {}).length && !(s.tiers || []).some((/** @type {any} */ t) => t?.ahead > 0)) return null;
+  const p = plan(novel), h = health(p, s.tiers || []);
+  return { chapters: p.buffer, level: h.level, message: h.message, next: p.nextRelease?.date || null };
 }
 
 function markPosted(novel, rel, on = true) {
@@ -100,4 +111,4 @@ function markPosted(novel, rel, on = true) {
 
 function setSchedule(novel, patch) { novel.saveSchedule({ ...novel.schedule(), ...patch }); return plan(novel); }
 
-module.exports = { PLATFORMS, format, withNotes, plan, markPosted, setSchedule, authorNotes, saveAuthorNotes, boxAs };
+module.exports = { PLATFORMS, format, withNotes, plan, buffer, markPosted, setSchedule, authorNotes, saveAuthorNotes, boxAs };

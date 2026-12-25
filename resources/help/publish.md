@@ -3,6 +3,7 @@
 Plan releases for web serials (Royal Road, Patreon and others).
 
 - **Release schedule:** which days you publish and how many chapters. Above it you see how long the chapters you have written will last. Above two chapters a day you get a hint.
+- **Suggested times:** say between which hours, and every coming chapter gets a time next to its date. It is another one each day, and two chapters on one day are kept apart. It is only a suggestion: you set the time on the platform yourself. Leave one of the two hours empty for no times.
 - **Chapters:** copy a chapter ready to paste into the platform, then mark it posted. System windows and stat blocks become a table on Royal Road and Scribble Hub, bold lines on Patreon and Wattpad, and a fixed-width block on AO3. Tables you typed are treated the same way. Comments (`<!-- … -->`) are never copied. Pictures written into the text are left out, and you are told how many.
 - **Author's notes** are added before or after every chapter you copy.
 
@@ -16,6 +17,7 @@ The **Patreon & buffer** tab plans early access for patrons.
   - **Healthy:** 2 weeks or more to spare.
   - **Running low:** less than 2 weeks.
   - **Promise broken:** a tier can't get as many chapters ahead as you promised, or nothing is left to post.
+- Once you have marked a chapter as posted or added a tier, the **status bar** at the bottom shows your buffer and the next release day. Click it to come here. A ⚠ means running low.
 - **Import stats (CSV)** reads a stats export (one row per day, from Royal Road, Patreon or any site) and compares the days you posted with the other days. The file stays on this PC.
 
 ## Kindle exclusivity (Stub Planner)

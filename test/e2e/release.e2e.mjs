@@ -18,6 +18,14 @@ test('publishing v2: a Patreon tier breaks the buffer, the Stub Planner plans th
     await perDay.fill('3'); await expect(hint).toBeVisible();
     await perDay.fill('1'); await expect(hint).toHaveCount(0);
 
+    // a suggested time beside each date, until one of the hours is empty (T11)
+    const times = page.locator('.chapters-table td:nth-child(3)'), buffer = page.locator('.statusbar .buffer');
+    await expect(times.first()).toHaveText(/\d\d:\d\d( [AP]M)?$/);
+    await page.screenshot({ path: 'test-results/release-times.png' });
+    await page.getByLabel('Latest time').fill(''); await expect(times.first()).not.toHaveText(/:/);
+    await page.getByLabel('Latest time').fill('21:00'); await expect(times.first()).toHaveText(/\d\d:\d\d( [AP]M)?$/);
+    await expect(buffer).toHaveCount(0);
+
     // 3 chapters written, none posted: a tier 5 ahead can't be kept
     await page.getByRole('button', { name: 'Patreon & buffer' }).click();
     const health = page.locator('[data-tour="release-health"]');
@@ -25,6 +33,7 @@ test('publishing v2: a Patreon tier breaks the buffer, the Stub Planner plans th
     await page.getByRole('button', { name: 'Add a tier' }).click();
     await expect(health).toContainText('Promise broken');
     await expect(health).toContainText('Tier 1 is promised 5 chapters ahead, but only 3 are written');
+    await expect(buffer).toHaveText(/^⚠ Buffer 3 · next /);
     await page.getByLabel('Tier 1 chapters ahead').fill('2');
     await expect(health).toContainText('Running low');
     await expect(page.locator('[data-tour="release-tiers"]')).toContainText('Should be on Patreon now: 01 Arrival, 02 The Ledger');

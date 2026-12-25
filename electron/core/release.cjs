@@ -60,6 +60,24 @@ function notices({ planned, title }, list) {
   };
 }
 
+const TIMES = { from: '10:00', to: '21:00' };
+const minutes = (/** @type {unknown} */ t) => { const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(t || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+
+/**
+ * A suggested time for one of the day's chapters (T11): the hours the author wants are cut into one part per chapter, and
+ * the time lies somewhere in its part. It depends on the date only, so it is another one every day but never changes when
+ * looked at again. Empty when the author wants no times.
+ * @param {string} date @param {number} slot which chapter of that day, from 0 @param {number} per chapters a day @param {{ from?: string, to?: string }} [hours]
+ */
+function timeFor(date, slot, per, hours = TIMES) {
+  const from = minutes(hours.from), to = minutes(hours.to);
+  if (from == null || to == null) return '';
+  const long = Math.max(0, to - from) / Math.max(1, per), n = require('crypto').createHash('sha256').update(`${date} ${slot}`).digest().readUInt32BE(0) / 2 ** 32;
+  // the last tenth of a part stays free, so that two chapters never come out together; to five minutes, as people do it
+  const at = Math.min(to, Math.max(from, Math.round((from + long * (slot + n * 0.9)) / 5) * 5));
+  return `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`;
+}
+
 /** A hint above two chapters a day. The advice comes from a report; Royal Road's pages can't be read automatically. @param {number} perDay */
 const pace = perDay => (perDay > 2 ? `${perDay} chapters a day use up your buffer fast. Royal Road is also said to advise at most two a day, at varying hours. That comes from a report and is not checked: look it up in Royal Road’s FAQ.` : '');
 
@@ -157,4 +175,4 @@ function compliance({ chapters, explicit, aiShare }) {
   return { explicitChapters: ex.length, explicitWords: exWords, explicitWordShare: share, notes };
 }
 
-module.exports = { localDay, tiers, health, notices, pace, stubPlan, importStats, rules, compliance };
+module.exports = { TIMES, timeFor, localDay, tiers, health, notices, pace, stubPlan, importStats, rules, compliance };

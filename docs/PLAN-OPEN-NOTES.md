@@ -271,7 +271,7 @@ each idea was checked against the code first. Order: value for a serial author a
 - [x] T8. Chapter by chapter: the setups that are still open at that point (Revise).
 - [x] T9. A switch for checks only, without any AI rewriting in Revise and Style (ADR 163).
 - [x] T10. Books: a sign of your own between scenes, large first letters (ADR 158).
-- [ ] T11. Release plan: suggested times (at most two a day, varied), and the buffer in the status bar.
+- [x] T11. Release plan: suggested times (at most two a day, varied), and the buffer in the status bar.
 - [x] T12. A note that Royal Road runs a detector, and that AI-edited text can be flagged (Publish, ADR 163).
 - [x] T13. Play a scene: two to four characters talk, the author steers, and the result is a list of beats, never prose (ADR 161).
 - [x] T14. The app window refuses camera, microphone, location and the like by default (added to ADR 066).

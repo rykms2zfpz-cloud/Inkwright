@@ -154,7 +154,7 @@ Only gaps not covered above. Check first; skip what exists.
 | Universe | LegendKeeper | One timeline lane per faction or region |
 | Editor | NovelAI | A clear list of all versions of a part, and "keep only the accepted one" to tidy up |
 
-Done so far: Book (both rows, ADR 157 and 158) · Status boxes (the button and the same look existed since ADR 042; the checks now know every kind of box) · Style (ADR 163) · Revise · Editor (list of versions, tidy up) · Universe (lanes, ADR 164).
+Done so far: Book (both rows, ADR 157 and 158) · Status boxes (the button and the same look existed since ADR 042; the checks now know every kind of box) · Style (ADR 163) · Revise · Editor (list of versions, tidy up) · Universe (lanes, ADR 164) · T11 (suggested times, buffer in the status bar).
 
 **Do not copy:** paid TipTap change tracking, posting for the author, hiding AI text from detectors, badges and points, a second database.
 

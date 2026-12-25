@@ -64,6 +64,7 @@ export default function Publish({ ctx }) {
   const [noteFor, setNoteFor] = useState(null);
   const [tab, setTab] = useState('schedule');
   const load = () => call('publish.plan').then(setP);
+  const took = (/** @type {any} */ plan) => { setP(plan); ctx.refreshNovel(); };   // the status bar shows the buffer too
   // the tour opens the AI disclosure tab while it talks about it
   useEffect(() => {
     const onReveal = (/** @type {Event} */ e) => { const t = { 'ai-disclosure': 'ai', compliance: 'ai', 'release-health': 'release', 'release-tiers': 'release', 'stub-planner': 'kindle' }[/** @type {CustomEvent} */ (e).detail]; if (t) setTab(t); };
@@ -74,7 +75,7 @@ export default function Publish({ ctx }) {
   if (!p) return <div className="page">Loading…</div>;
   const s = p.schedule;
   const copy = async rel => { try { const r = await call('publish.copy', rel, platform); notify(`Copied “${r.title}” (${fmt(r.words)} words) for ${platforms[platform]?.name}. ${r.tip}`); } catch (e) { notify(e.message, 'error'); } };
-  const setDays = d => call('publish.schedule', { days: s.days.includes(d) ? s.days.filter(x => x !== d) : [...s.days, d].sort() }).then(setP);
+  const setDays = d => call('publish.schedule', { days: s.days.includes(d) ? s.days.filter(x => x !== d) : [...s.days, d].sort() }).then(took);
   const saveNotes = n => { setNotes(n); call('publish.notes', n); };
 
   return (
@@ -82,7 +83,7 @@ export default function Publish({ ctx }) {
       <header className="page-head"><h1>Publish</h1>
         <div className="seg">{[['schedule', 'Schedule & copy'], ['release', 'Patreon & buffer'], ['kindle', 'Kindle exclusivity'], ['ai', 'AI disclosure & rules'], ['feedback', 'Reader feedback']].map(([t, l]) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>)}</div>
       </header>
-      {tab === 'feedback' ? <Feedback /> : tab === 'ai' ? <><AiDisclosure notify={notify} /><Compliance /></> : tab === 'release' ? <ReleasePlan notify={notify} /> : tab === 'kindle' ? <StubPlanner notify={notify} /> : <>
+      {tab === 'feedback' ? <Feedback /> : tab === 'ai' ? <><AiDisclosure notify={notify} /><Compliance /></> : tab === 'release' ? <ReleasePlan notify={notify} onSaved={ctx.refreshNovel} /> : tab === 'kindle' ? <StubPlanner notify={notify} /> : <>
         <div className="stat-row">
           <div className="stat"><b>{p.buffer}</b><span>chapters in the buffer</span></div>
           <div className="stat"><b>{p.bufferWeeks}</b><span>weeks of buffer at {p.perWeek}/week{p.lastDate ? <><br />Lasts until {new Date(p.lastDate + 'T12:00').toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}</> : ''}</span></div>
@@ -93,17 +94,19 @@ export default function Publish({ ctx }) {
         <section className="card">
           <h2>Release schedule</h2>
           <div className="row wrap">{DAYS.map((d, i) => <label key={d} className={`day ${s.days.includes(i + 1) ? 'on' : ''}`}><input type="checkbox" checked={s.days.includes(i + 1)} onChange={() => setDays(i + 1)} />{d}</label>)}
-            <label className="row">Chapters per release day<input type="number" min={1} max={5} value={s.perDay} onChange={e => call('publish.schedule', { perDay: Number(e.target.value) || 1 }).then(setP)} style={{ width: 60 }} /></label>
-            <label className="row">Daily word goal<input type="number" min={0} step={100} value={p.dailyGoal} onChange={e => call('publish.schedule', { dailyGoal: Number(e.target.value) || 0 }).then(setP)} style={{ width: 90 }} /></label>
+            <label className="row">Chapters per release day<input type="number" min={1} max={5} value={s.perDay} onChange={e => call('publish.schedule', { perDay: Number(e.target.value) || 1 }).then(took)} style={{ width: 60 }} /></label>
+            <label className="row">Daily word goal<input type="number" min={0} step={100} value={p.dailyGoal} onChange={e => call('publish.schedule', { dailyGoal: Number(e.target.value) || 0 }).then(took)} style={{ width: 90 }} /></label>
           </div>
+          <div className="row wrap" style={{ marginTop: 10 }}><span>Suggested times between</span>{['from', 'to'].map(k => <input key={k} type="time" aria-label={k === 'from' ? 'Earliest time' : 'Latest time'} value={s.times[k] || ''} onChange={e => call('publish.schedule', { times: { ...s.times, [k]: e.target.value } }).then(took)} style={{ width: 140 }} />)}
+            <span className="muted small">Another time each day, so that different readers see you among the new chapters. Leave one empty for no times. Inkwright posts nothing by itself.</span></div>
           {p.pace && <p className="notice warn small" role="status">{p.pace}</p>}
         </section>
         <section className="card">
           <div className="row"><h2>Chapters</h2><span className="grow" /><label className="row">Copy for<select value={platform} onChange={e => { setPlatform(e.target.value); localStorage.setItem('platform', e.target.value); }}>{Object.entries(platforms).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}</select></label>{platforms[platform] && <button onClick={() => call('shell.open', platforms[platform].url)}>Open {platforms[platform].name}</button>}</div>
           <table className="chapters-table"><thead><tr><th>Chapter</th><th>Words</th><th>Release</th><th /></tr></thead><tbody>
-            {p.planned.map((c, i) => <tr key={c.path}><td><ChapterDoor path={c.path}>{c.name}</ChapterDoor></td><td>{fmt(c.words)}</td><td>{c.date ? new Date(c.date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : ''}</td>
-              <td className="row"><button className={i ? '' : 'primary'} onClick={() => copy(c.path)}>Copy</button><button onClick={() => call('publish.posted', c.path, true).then(setP)}>Mark posted</button><button className="link" onClick={() => setNoteFor(c.path)}>Author’s note</button></td></tr>)}
-            {p.posted.slice().reverse().map(c => <tr key={c.path} className="posted"><td><ChapterDoor path={c.path}>{c.name}</ChapterDoor></td><td /><td className="muted">posted {new Date(c.date).toLocaleDateString()}</td><td className="row"><button onClick={() => copy(c.path)}>Copy</button><button className="link" onClick={() => call('publish.posted', c.path, false).then(setP)}>Unmark</button></td></tr>)}
+            {p.planned.map((c, i) => <tr key={c.path}><td><ChapterDoor path={c.path}>{c.name}</ChapterDoor></td><td>{fmt(c.words)}</td><td>{c.date ? new Date(c.date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : ''}{c.time && <span className="muted" title="A suggestion. Pick any time you like."> {new Date(`2000-01-01T${c.time}`).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>}</td>
+              <td className="row"><button className={i ? '' : 'primary'} onClick={() => copy(c.path)}>Copy</button><button onClick={() => call('publish.posted', c.path, true).then(took)}>Mark posted</button><button className="link" onClick={() => setNoteFor(c.path)}>Author’s note</button></td></tr>)}
+            {p.posted.slice().reverse().map(c => <tr key={c.path} className="posted"><td><ChapterDoor path={c.path}>{c.name}</ChapterDoor></td><td /><td className="muted">posted {new Date(c.date).toLocaleDateString()}</td><td className="row"><button onClick={() => copy(c.path)}>Copy</button><button className="link" onClick={() => call('publish.posted', c.path, false).then(took)}>Unmark</button></td></tr>)}
           </tbody></table>
           {!p.planned.length && !p.posted.length && <p className="muted">No chapters yet.</p>}
         </section>
