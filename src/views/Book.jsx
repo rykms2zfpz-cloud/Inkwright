@@ -3,6 +3,9 @@ import { call, fmt } from '../api.js';
 import CoverStudio from './CoverStudio.jsx';
 import BookPictures from '../components/BookPictures.jsx';
 import AplusContent from './AplusContent.jsx';
+import BookLooks from '../components/BookLooks.jsx';
+import EpubCheck from '../components/EpubCheck.jsx';
+import { useSpot } from '../visits.js';
 
 export default function Book({ ctx }) {
   const { novel, notify } = ctx;
@@ -11,10 +14,12 @@ export default function Book({ ctx }) {
   const [busy, setBusy] = useState('');
   const [preview, setPreview] = useState(null);
   const [voiceUsed, setVoiceUsed] = useState(null);
+  const [check, setCheck] = useState(null);   // what our own check found in the last e-book (ADR 157)
+  useSpot('book', { check }, true, s => setCheck(s.check));   // Back from a chapter returns to the list
   useEffect(() => { call('book.settings').then(setB); call('book.trims').then(setTrims); call('novelVoice.used').then(setVoiceUsed).catch(() => {}); }, []);
   if (!b) return <div className="page">Loading…</div>;
   const set = patch => { setB({ ...b, ...patch }); call('book.settings', patch); };
-  const run = async (what, fn) => { setBusy(what); try { const r = await fn(); if (r) notify(`Saved ${r.file}${r.chapters ? ` (${r.chapters} chapters, ${fmt(r.words)} words)` : ''}.${r.pictures ? ` ${r.pictures} picture${r.pictures === 1 ? '' : 's'} in the text ${r.pictures === 1 ? 'was' : 'were'} left out: put pictures into the book with “Pictures in the chapters”.` : ''}`); } catch (e) { notify(e.message, 'error'); } setBusy(''); };
+  const run = async (what, fn) => { setBusy(what); try { const r = await fn(); if (r?.check) setCheck({ file: r.file, found: r.check }); if (r) notify(`Saved ${r.file}${r.chapters ? ` (${r.chapters} chapters, ${fmt(r.words)} words)` : ''}.${r.pictures ? ` ${r.pictures} picture${r.pictures === 1 ? '' : 's'} in the text ${r.pictures === 1 ? 'was' : 'were'} left out: put pictures into the book with “Pictures in the chapters”.` : ''}`); } catch (e) { notify(e.message, 'error'); } setBusy(''); };
   const all = !Array.isArray(b.chapters) || !b.chapters.length;
   const selected = p => all || b.chapters.includes(p);
   const toggle = p => { const cur = all ? novel.chapters.map(c => c.path) : b.chapters; set({ chapters: cur.includes(p) ? cur.filter(x => x !== p) : [...cur, p] }); };
@@ -37,11 +42,11 @@ export default function Book({ ctx }) {
           <div><b className="small">Maps</b>{b.maps.length ? <ul className="plain">{b.maps.map(m => <li key={m.file} className="row"><span className="grow">{m.title}</span><button className="link" aria-label={`Take ${m.title} out of the book`} onClick={() => set({ maps: b.maps.filter(x => x.file !== m.file) })}>remove</button></li>)}</ul> : <p className="small muted">None. Make one on a map of the Universe page, under “Map for the book”.</p>}</div>
         </section>
         <section className="card">
-          <h2>Print layout</h2>
+          <h2>Layout</h2>
           <label>Trim size<select value={b.trim} onChange={e => set({ trim: e.target.value })}>{Object.entries(trims).map(([k, [w, h]]) => <option key={k} value={k}>{k === 'a5' ? 'A5' : `${w}″ × ${h}″`}</option>)}</select></label>
           <div className="grid2"><label>Font<select value={b.font} onChange={e => set({ font: e.target.value })}>{['Georgia', 'Garamond', 'Palatino Linotype', 'Book Antiqua', 'Cambria', 'Times New Roman', 'Constantia'].map(f => <option key={f}>{f}</option>)}</select></label>
             <label>Size (pt)<input type="number" min={8} max={14} step={0.5} value={b.fontSize} onChange={e => set({ fontSize: Number(e.target.value) })} /></label></div>
-          <label>Scene break<input value={b.sceneBreak} onChange={e => set({ sceneBreak: e.target.value })} /></label>
+          <BookLooks b={b} set={set} />
           <label className="check"><input type="checkbox" checked={b.toc} onChange={e => set({ toc: e.target.checked })} /> Table of contents</label>
           <h2>Export</h2>
           <div className="row wrap">
@@ -52,6 +57,7 @@ export default function Book({ ctx }) {
             <button disabled={!!busy} onClick={() => run('txt', () => call('book.manuscript', 'txt'))}>Plain text</button>
             <button disabled={!!busy} title="Plain text for an audiobook narrator: stat blocks become sentences to read aloud" onClick={() => run('narration', () => call('book.manuscript', 'narration'))}>Narration script</button>
           </div>
+          {check && <EpubCheck check={check} />}
           <p className="muted small">The PDF is laid out for the trim size (mirrored margins, chapters on new pages), ready for KDP / IngramSpark interiors. The EPUB works with Kindle (Send to Kindle), Apple Books, Kobo and Google Play.</p>
         </section>
         <section className="card">

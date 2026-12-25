@@ -11,7 +11,7 @@ const TRIMS = { '5x8': [5, 8], '5.25x8': [5.25, 8], '5.5x8.5': [5.5, 8.5], '6x9'
 function bookSettings(novel) {
   const s = novel.load('book.json', {});
   return { title: novel.title(), subtitle: '', author: '', publisher: '', year: String(new Date().getFullYear()), language: 'en',
-    dedication: '', afterword: '', cover: '', trim: '6x9', font: 'Georgia', fontSize: 11, toc: true, chapters: null, sceneBreak: '* * *', maps: [], pictures: [], ...s };
+    dedication: '', afterword: '', cover: '', trim: '6x9', font: 'Georgia', fontSize: 11, toc: true, chapters: null, sceneBreak: '* * *', dropCaps: false, pageEnds: 'lines', maps: [], pictures: [], ...s };
 }
 function saveBookSettings(novel, patch) { novel.store('book.json', { ...novel.load('book.json', {}), ...patch }); return bookSettings(novel); }
 
@@ -62,11 +62,22 @@ function selected(novel, b = bookSettings(novel)) {
   return Array.isArray(b.chapters) && b.chapters.length ? all.filter(c => b.chapters.includes(c.path)) : all;
 }
 
+const sceneBreak = b => `<p class="scene-break">${md.escHTML(b.sceneBreak)}</p>`;
+/**
+ * A large first letter (ADR 158), when the chapter begins with one: not before a box, a number or a scene break. A quotation mark in
+ * front of it goes along, smaller. Spans, because Kindle doesn't know ::first-letter or ::before. @param {string} html
+ */
+const dropCap = html => html.replace(/^<p>((?:<(?:em|strong|del|a)\b[^>]*>)*)([“‘’„‚«»‹›¿¡]*)(\p{L}\p{M}*)/u, (_, tags, quote, letter) => `<p class="first-cap">${tags}<span class="cap">${quote && `<span class="cap-q">${quote}</span>`}${letter}</span>`);
+/** Its style: three lines of text high at the line height of the page; boxes and scene breaks wait until it ends. @param {number} line */
+const capCSS = line => `
+.cap{float:left;font-size:${(line * 3.6).toFixed(2)}em;line-height:.76;margin:.04em .08em 0 0;font-variant:normal;font-style:normal;font-weight:normal}.cap-q{font-size:.5em;line-height:0;vertical-align:.7em}
+.scene-break,blockquote,pre,aside,table,h2,h3{clear:both}`;
+
 /** @param {any} novel @param {any} b @param {any[]} [of] */
 function chapterList(novel, b, of = selected(novel, b)) {
   return of.map((c, i) => {
-    const src = novel.read(c.path);
-    return { path: c.path, title: md.titleOf(src, c.name), html: md.toHTML(src, { dropFirstHeading: true, sceneBreak: `<p class="scene-break">${md.escHTML(b.sceneBreak)}</p>` }), words: words(md.toText(src)), pictures: md.pictures(src), n: i + 1 };
+    const src = novel.read(c.path), html = md.toHTML(src, { dropFirstHeading: true, sceneBreak: sceneBreak(b) });
+    return { path: c.path, title: md.titleOf(src, c.name), html: b.dropCaps ? dropCap(html) : html, words: words(md.toText(src)), pictures: md.pictures(src), n: i + 1 };
   });
 }
 
@@ -79,10 +90,13 @@ const EBOOK_CSS = `body{font-family:serif;line-height:1.5;margin:0 5%}h1{text-al
 figure.pic{margin:0 0 1.5em;text-align:center;page-break-inside:avoid}figure.pic img{max-width:100%;max-height:80vh}figure.pic figcaption{font-size:.85em;font-style:italic;margin-top:.4em}figure.pic+p{text-indent:0}
 table.grid{border-collapse:collapse;margin:1em auto}table.grid th,table.grid td{border:1px solid #999;padding:.2em .6em;text-align:left}`;
 
+const ebookCSS = b => EBOOK_CSS + (b.dropCaps ? capCSS(1.5) : '');
+
 const xhtml = (title, body, lang) => `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}">\n<head><meta charset="utf-8"/><title>${md.escHTML(title)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body>\n${body}\n</body>\n</html>`;
 // XHTML wants self-closed void tags.
 const xml = h => h.replace(/<(hr|br)\s*>/g, '<$1 />').replace(/&nbsp;/g, '&#160;');
 
+const chapterFile = i => `ch${String(i + 1).padStart(3, '0')}.xhtml`;
 const ebookChapter = (c, figures) => `<h1>${md.escHTML(c.title)}</h1>\n${figures}${c.html}`;
 
 /** @param {any} novel @param {string} outFile @param {{ cover?: Buffer, photo?: (abs: string) => { data: Buffer, type: string } }} [o] cover: the JPEG of the Cover studio, used when the book asks for it */
@@ -115,11 +129,11 @@ async function epub(novel, outFile, { cover, photo = asItIs } = {}) {
   add('copyright.xhtml', 'Copyright', `<p class="center" style="margin-top:40%">Copyright © ${md.escHTML(b.year)} ${md.escHTML(b.author || '')}</p><p class="center">All rights reserved.</p>${b.publisher ? `<p class="center">${md.escHTML(b.publisher)}</p>` : ''}`);
   if (b.dedication) add('dedication.xhtml', 'Dedication', `<p class="center" style="margin-top:30%;font-style:italic">${md.inline(b.dedication)}</p>`);
   maps(novel, b).forEach((m, i) => { zip.file(`OEBPS/map${i + 1}.png`, m.png); pictures.push(`<item id="map-image${i + 1}" href="map${i + 1}.png" media-type="image/png"/>`); add(`map${i + 1}.xhtml`, m.title, `<div style="text-align:center"><img src="map${i + 1}.png" alt="Map: ${md.escHTML(m.title)}" style="max-width:100%;max-height:100%"/></div>`); });
-  chapters.forEach((c, i) => add(`ch${String(i + 1).padStart(3, '0')}.xhtml`, c.title, ebookChapter(c, (art.get(c.path) || []).map((p, k) => { const name = `pic${i + 1}-${k + 1}.${p.type === 'png' ? 'png' : 'jpg'}`; zip.file(`OEBPS/${name}`, p.data); pictures.push(`<item id="pic${i + 1}-${k + 1}" href="${name}" media-type="image/${p.type}"/>`); return figure(name, p, c.title); }).join(''))));
-  if (b.afterword) add('afterword.xhtml', 'Afterword', `<h1>Afterword</h1>\n${md.toHTML(b.afterword)}`);
+  chapters.forEach((c, i) => add(chapterFile(i), c.title, ebookChapter(c, (art.get(c.path) || []).map((p, k) => { const name = `pic${i + 1}-${k + 1}.${p.type === 'png' ? 'png' : 'jpg'}`; zip.file(`OEBPS/${name}`, p.data); pictures.push(`<item id="pic${i + 1}-${k + 1}" href="${name}" media-type="image/${p.type}"/>`); return figure(name, p, c.title); }).join(''))));
+  if (b.afterword) add('afterword.xhtml', 'Afterword', `<h1>Afterword</h1>\n${md.toHTML(b.afterword, { sceneBreak: sceneBreak(b) })}`);
   const nav = `<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>${files.filter(f => f.name !== 'cover.xhtml').map(f => `<li><a href="${f.name}">${md.escHTML(f.title)}</a></li>`).join('')}</ol></nav>`;
   zip.file('OEBPS/nav.xhtml', xhtml('Contents', nav, lang));
-  zip.file('OEBPS/style.css', EBOOK_CSS);
+  zip.file('OEBPS/style.css', ebookCSS(b));
   const manifest = files.map((f, i) => `<item id="f${i}" href="${f.name}" media-type="application/xhtml+xml"/>`).join('\n');
   const spine = files.map((f, i) => `<itemref idref="f${i}"/>`).join('\n');
   const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
@@ -142,19 +156,20 @@ ${spine}
 </package>`);
   const buf = await zip.generateAsync({ type: 'nodebuffer', mimeType: 'application/epub+zip', compression: 'DEFLATE' });
   fs.writeFileSync(outFile, buf);
-  return { file: outFile, chapters: chapters.length, words: chapters.reduce((a, c) => a + c.words, 0), pictures: leftOut(chapters) };
+  return { file: outFile, chapters: chapters.length, words: chapters.reduce((a, c) => a + c.words, 0), pictures: leftOut(chapters), pages: Object.fromEntries(chapters.map((c, i) => [`OEBPS/${chapterFile(i)}`, c.path])) };
 }
 
 const MARGIN = { top: 0.75, outer: 0.6, bottom: 0.8, inner: 0.75 };   // inches; the inner one is at the spine
 const trimOf = b => TRIMS[b.trim] || TRIMS['6x9'];
 function printCSS(b) {
   const [w, h] = trimOf(b);
+  const alone = b.pageEnds === 'even' ? 1 : 2;   // how many lines of a paragraph may stand alone at the end or the top of a page
   const font = String(b.font || 'Georgia').replace(/[;"{}]/g, '');
   return `@page{size:${w}in ${h}in;margin:${MARGIN.top}in ${MARGIN.outer}in ${MARGIN.bottom}in ${MARGIN.inner}in}
 @page :left{margin-left:${MARGIN.outer}in;margin-right:${MARGIN.inner}in}
 html{font-family:"${font}",Georgia,serif;font-size:${Number(b.fontSize) || 11}pt;line-height:1.38;color:#000;-webkit-print-color-adjust:exact}
 body{margin:0;hyphens:auto;text-align:justify}
-p{margin:0;text-indent:1.5em;orphans:2;widows:2}h1+p,.scene-break+p,pre+p,.first{text-indent:0}
+p{margin:0;text-indent:1.5em;orphans:${alone};widows:${alone}}h1+p,.scene-break+p,pre+p,.first{text-indent:0}
 .page{break-after:page}.chapter{break-before:page;padding-top:1.4in}
 .chapter h1{font-weight:normal;font-size:1.6em;text-align:center;margin:0 0 .3em}.chapter .num{text-align:center;text-transform:uppercase;letter-spacing:.2em;font-size:.8em;margin-bottom:.4em;text-indent:0}
 .chapter h1 + p::first-line{font-variant:small-caps}
@@ -167,7 +182,7 @@ pre.system{font-family:Consolas,monospace;font-size:.8em;white-space:pre-wrap;bo
 figure.pic{margin:0 0 1em;text-align:center;break-inside:avoid}figure.pic img{max-width:100%;max-height:${(h - 1.6) * 0.55}in}figure.pic figcaption{font-size:.85em;font-style:italic;margin-top:.3em}figure.pic+p{text-indent:0}
 .toc{padding-top:1in}.toc h2{text-align:center;font-weight:normal}.toc p{display:flex;gap:.5em;margin:.2em 0}.toc span{flex:1;border-bottom:1px dotted #999}
 blockquote{margin:1em 2em;font-style:italic}
-table.grid{border-collapse:collapse;margin:.8em auto;break-inside:avoid}table.grid th,table.grid td{border:1px solid #888;padding:.2em .6em;text-align:left}table.grid+p{text-indent:0}`;
+table.grid{border-collapse:collapse;margin:.8em auto;break-inside:avoid}table.grid th,table.grid td{border:1px solid #888;padding:.2em .6em;text-align:left}table.grid+p{text-indent:0}${b.dropCaps ? capCSS(1.38) : ''}`;
 }
 const inPage = (c, art) => (art.get(c.path) || []).map(p => figure(`data:image/${p.type};base64,${p.data.toString('base64')}`, p, c.title)).join('');
 const printChapter = (c, art) => `<section class="chapter"><p class="num">Chapter ${c.n}</p><h1>${md.escHTML(c.title)}</h1>${inPage(c, art)}${c.html}</section>`;
@@ -184,7 +199,7 @@ function printHTML(novel, { photo = asItIs } = {}) {
   if (b.toc) parts.push(`<section class="toc page"><h2>Contents</h2>${chapters.map(c => `<p>${md.escHTML(c.title)}</p>`).join('')}</section>`);
   for (const m of maps(novel, b)) parts.push(`<section class="map page"><img src="data:image/png;base64,${m.png.toString('base64')}" alt="${md.escHTML(m.title)}"></section>`);
   for (const c of chapters) parts.push(printChapter(c, art));
-  if (b.afterword) parts.push(`<section class="chapter"><h1>Afterword</h1>${md.toHTML(b.afterword)}</section>`);
+  if (b.afterword) parts.push(`<section class="chapter"><h1>Afterword</h1>${md.toHTML(b.afterword, { sceneBreak: sceneBreak(b) })}</section>`);
   return { html: doc(b, b.title, printCSS(b), parts.join('\n')),
     width: w, height: h, chapters: chapters.length, words: chapters.reduce((a, c) => a + c.words, 0), pictures: leftOut(chapters) };
 }
@@ -199,7 +214,7 @@ function page(novel, rel, kind, { photo = asItIs } = {}) {
   if (!one.length) throw new Error('Only a chapter can be shown as a page.');
   const at = selected(novel, b).findIndex(c => c.path === rel), all = novel.chapters().findIndex(c => c.path === rel);
   const c = { ...chapterList(novel, b, one)[0], n: (at < 0 ? all : at) + 1 }, art = picturesOf(novel, { ...b, chapters: [rel] }, photo);
-  if (kind === 'reader') return { html: doc(b, c.title, EBOOK_CSS, `\n${ebookChapter(c, inPage(c, art))}\n`), width: 3.57, height: 4.83, points: 10, margin: { top: 0.25, outer: 0.25, bottom: 0.25, inner: 0.25 } };   // a 6-inch e-reader
+  if (kind === 'reader') return { html: doc(b, c.title, ebookCSS(b), `\n${ebookChapter(c, inPage(c, art))}\n`), width: 3.57, height: 4.83, points: 10, margin: { top: 0.25, outer: 0.25, bottom: 0.25, inner: 0.25 } };   // a 6-inch e-reader
   const [width, height] = trimOf(b);
   return { html: doc(b, c.title, printCSS(b), printChapter(c, art)), width, height, margin: MARGIN };
 }
