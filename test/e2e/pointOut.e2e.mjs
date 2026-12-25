@@ -14,7 +14,8 @@ test('the switch removes the rewrites, refuses them in the main process, and kee
     await expect(rewrite).toBeVisible();
     await expect(page.getByRole('button', { name: 'Revise open chapter' })).toBeVisible();
     await nav.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('checkbox', { name: /Only point out, never rewrite/ }).check();
+    const on = page.getByRole('checkbox', { name: /Only point out, never rewrite/ });
+    await on.click(); await expect(on).toBeChecked();   // the tick shows once the setting is saved
     await nav.getByRole('button', { name: 'Write', exact: true }).click();
     await expect(page.locator('.editor-content .prose')).toContainText('basket');
     await expect(rewrite).toHaveCount(0);
