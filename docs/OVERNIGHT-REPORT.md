@@ -15,13 +15,14 @@ New pictures of the pages: `E:\Test Programs\Inkwright-Pictures\2026-12-25 after
 
 ## 2. Bugs
 - **Fixed:** everything the reviews found, with a test for each. The list is in What's new under 1.20.0.
-- **Fixed today:** the review of a finished draft opened again each time you came back to Write (#322). Then two fresh reviews found about 20 more. The most important:
+- **Fixed today:** the review of a finished draft opened again each time you came back to Write (#322), and could get lost if you changed the page at that moment (#328). Then two fresh reviews found about 20 more. The most important:
   - Approving story numbers from two chapters gave a wrong total, and "1,000" was lost at the first change (#323).
   - Two people or places with the same name overwrote each other (#324).
   - A hidden comment could put a secret place on the map for readers (#325). If you have shared such a map, look at it again.
   - Long titles ran off the spine of the cover (#325).
 - **Open:** a chapter marked explicit loses its mark when it is moved out of "Deleted" or renamed outside Inkwright. See question 1.
 - **Open:** in a galaxy, adding or removing a star system moves the others. See question 5.
+- **Open, seen once:** in the last big test the app wrote all its files, but then did not end by itself. In 49 more runs it did not happen again, so I don't know the cause. If Inkwright ever does not start again after closing, end it in the Task Manager and tell me.
 - **Open, rare:** two titles that differ only in a sign such as ":" share one note in the Obsidian folder.
 - **Not a bug:** the search reads the whole novel each time, but a million words take a third of a second.
 
