@@ -41,6 +41,24 @@ function set(novel, number, scenes, by = 'you') {
   return ol.save(novel, o);
 }
 
+/**
+ * A scene goes to another planned chapter, as its last one. `scene`: its text when the author changed it at the same time.
+ * What each chapter's scenes were made from stays as it was, so a warning that they are out of date stays too.
+ * @param {any} novel @param {{ from: number, index: number, to: number, scene?: any }} o
+ */
+function move(novel, { from: at, index, to, scene }) {
+  const o = ol.load(novel), find = (/** @type {number} */ n) => o?.chapters.find((/** @type {any} */ x) => x.number === n), a = find(at), b = find(to), s = a?.scenes?.[index];
+  if (!o || !s) throw err('That scene is not in the outline any more.', 'OUTLINE_NONE');
+  if (a === b) throw err('The scene is already in that chapter.');
+  if (!b || b.written || to <= novel.chapters().length) throw err('Pick a chapter of the outline that is still to be written.', 'OUTLINE_NONE');
+  if ((b.scenes || []).length >= MOST) throw err(`Chapter ${to} already has ${MOST} scenes. Move or remove one first.`, 'OUTLINE_FULL');
+  const { done: _d, ...moved } = clean(scene || s);   // written there does not mean written here
+  if (!filled(moved)) throw err('Give the scene a title, or say what happens in it.');
+  const { scenes: _s, scenesFrom: _f, scenesBy: _b, ...bare } = a, left = a.scenes.filter((/** @type {any} */ _x, /** @type {number} */ i) => i !== index);
+  o.chapters = o.chapters.map((/** @type {any} */ x) => (x === a ? (left.length ? { ...a, scenes: left } : bare) : x === b ? { ...b, scenes: [...(b.scenes || []), moved], ...(b.scenes?.length ? {} : { scenesFrom: from(b), scenesBy: 'you' }) } : x));
+  return ol.save(novel, o);
+}
+
 /** One scene in words, for a prompt. @param {any} s @param {number} i */
 const text = (s, i) => [`Scene ${i + 1}: ${[s.title, s.summary].filter(Boolean).join('. ')}`, s.pov && `POV: ${s.pov}`, s.place && `Place: ${s.place}`, s.cast && `Who: ${s.cast.join(', ')}`,
   s.goal && `Goal: ${s.goal}`, s.conflict && `In the way: ${s.conflict}`, s.turn && `Turn: ${s.turn}`, s.end && `Ends: ${s.end}`, s.steps && `Step by step: ${s.steps.join(' → ')}`].filter(Boolean).join('\n');
@@ -91,4 +109,4 @@ async function make(novel, input, deps) {
   return { chapters: done };
 }
 
-module.exports = { MOST, SCHEMA, clean, set, stale, forWriter, pick, make };
+module.exports = { MOST, SCHEMA, clean, set, move, stale, forWriter, pick, make };

@@ -330,6 +330,7 @@ module.exports = ctx => {
     'outlineChat.clear': (/** @type {string} */ target) => require('../core/outlineChat.cjs').clear(need(), target),
     'outline.edit': (/** @type {number} */ number, /** @type {any} */ patch) => require('../core/outline.cjs').edit(need(), number, patch),
     'outline.scenes': (/** @type {number} */ number, /** @type {any[]} */ scenes) => require('../core/outlineScenes.cjs').set(need(), Number(number), scenes),
+    'outline.moveScene': (/** @type {any} */ o) => require('../core/outlineScenes.cjs').move(need(), { from: Number(o?.from), index: Number(o?.index), to: Number(o?.to), scene: o?.scene }),
     'outline.story': (/** @type {string} */ text) => require('../core/outline.cjs').setStory(need(), text),
     'outline.arc': (/** @type {number} */ i, /** @type {any} */ patch) => require('../core/outline.cjs').editArc(need(), i, patch),
     'outline.removeArc': (/** @type {number} */ i) => require('../core/outline.cjs').removeArc(need(), i),

@@ -86,6 +86,7 @@ const STEPS = {
     const [s] = lost(before, scenes, x => `${x.title}|${x.goal}|${x.happens}`);
     return { says: gone === 1 && s?.title ? `Removed the scene ${quoted(s.title)}.` : `Removed ${many(gone, 'scene')}.`, show: true };
   } },
+  'outline.moveScene': { pages: ['outline'], files: OUTLINE, about: (_at, [o]) => ({ says: `Moved a scene from chapter ${o?.from} to chapter ${o?.to}.`, show: true }) },
   'outline.restore': { pages: ['outline'], files: [...OUTLINE, ...MAP], about: () => ({ says: 'The old chapter cards are back.' }) },
   'outlineChat.clear': { pages: ['outline'], files: [own('outline-chat.json')], about: () => ({ says: 'Forgot the conversation. The outline stays.', show: true }) },
   'cast.delete': { pages: ['cast'], files: [own('cast/'), CODEX], about: (at, [id]) => ({ says: `Deleted the sheet of ${quoted(at(own(`cast/${id}.json`)).was?.name || id)}. The codex entry stays.`, show: true }) },

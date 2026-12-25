@@ -11,6 +11,8 @@ The whole story: a lighthouse keeper hides a smuggler and loses her post over it
 3. **The chapters**: for each chapter, a title, a few sentences on what happens, the things that **must happen** in it, and why it matters. They are made one arc at a time, from that arc's summary and the whole story. **Outline this arc** redoes only that arc's chapters. Chapters you already wrote are filled in from the chapter log.
 4. **The scenes**: the most detail. For each chapter its scenes in order: what happens, whose point of view, where, who is there, what they want, what is in the way, what turns, how it ends, and every step. Pick how many chapters to work out at once and how many scenes each has, or open **Scenes** under one chapter. Each chapter knows the scenes of the one before it. Change, move, add or remove them as you like, or write them all yourself.
 
+A scene belongs in another chapter? Drag it by its dots (⠿) onto that chapter, or press its pencil and choose **In chapter**. It becomes the last scene there. Only chapters that are still to be written can take one.
+
 ## Scenes next to the editor
 On the **Write** page the tab **Scenes** (between **Write next** and **Style**) shows the plan of the chapter you have open, or of any other: what must happen, and its scenes. If you write the chapter yourself, tick the scenes off as you go. It is the same list as here, so a change in one place is a change in both.
 

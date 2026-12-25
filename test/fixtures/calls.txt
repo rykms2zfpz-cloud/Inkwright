@@ -227,6 +227,7 @@ outline.arc
 outline.edit
 outline.follow
 outline.generate
+outline.moveScene
 outline.removeArc
 outline.restore
 outline.scenes

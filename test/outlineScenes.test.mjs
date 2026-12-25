@@ -21,6 +21,33 @@ function make(follow = false) {
 const of = (novel, n) => ol.load(novel).chapters.find(c => c.number === n);
 
 describe('scenes in the story outline', () => {
+  it('moves a scene to another planned chapter: last there, not ticked, and each chapter keeps its own warning', () => {
+    const novel = make();
+    sc.set(novel, 2, [S('A'), S('B', { done: true })]); sc.set(novel, 3, [S('C')]);
+    ol.edit(novel, 3, { summary: 'Changed.' });
+    expect(sc.stale(ol.load(novel))).toEqual([3]);
+    sc.move(novel, { from: 2, index: 1, to: 3 });
+    expect([of(novel, 2), of(novel, 3)].map(c => c.scenes.map(s => [s.title, !!s.done]))).toEqual([[['A', false]], [['C', false], ['B', false]]]);
+    expect(sc.stale(ol.load(novel))).toEqual([3]);
+    sc.move(novel, { from: 2, index: 0, to: 4, scene: { ...S('A'), title: 'A2' } });
+    expect(of(novel, 2)).not.toHaveProperty('scenes');
+    expect(of(novel, 2)).not.toHaveProperty('scenesFrom');
+    expect(of(novel, 4).scenes[0].title).toBe('A2');
+    expect(sc.stale(ol.load(novel))).toEqual([3]);
+  });
+
+  it('refuses a move that would lose a scene, and changes nothing', () => {
+    const novel = make();
+    sc.set(novel, 2, [S('A')]); sc.set(novel, 3, Array.from({ length: 8 }, (_, i) => S(`C${i}`)));
+    const before = JSON.stringify(ol.load(novel).chapters);
+    expect(() => sc.move(novel, { from: 2, index: 0, to: 3 })).toThrow(/already has 8/);
+    expect(() => sc.move(novel, { from: 2, index: 0, to: 1 })).toThrow(/still to be written/);
+    expect(() => sc.move(novel, { from: 2, index: 0, to: 9 })).toThrow(/still to be written/);
+    expect(() => sc.move(novel, { from: 2, index: 0, to: 2 })).toThrow(/already in that chapter/);
+    expect(() => sc.move(novel, { from: 2, index: 5, to: 4 })).toThrow(/not in the outline any more/);
+    expect(JSON.stringify(ol.load(novel).chapters)).toBe(before);
+  });
+
   it('works out the next chapters one by one, each knowing the scenes of the one before, and leaves the rest alone', async () => {
     const novel = make(), prompts = [];
     const numbers = sc.pick(ol.load(novel), { from: 2, most: 2 });

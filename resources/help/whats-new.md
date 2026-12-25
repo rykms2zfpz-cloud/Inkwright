@@ -9,6 +9,7 @@
 - **Who is where** (Roadmap): a table of every scene against your people, places and groups, filled in from your chapters. Click a square to correct it, or a name to see only its scenes.
 - **Universe:** hide groups of towns on a region map, or show only those where a scene plays. Every place now lists its scenes.
 - **What if…** (Cast › Skills › Tree): try skills in a copy and see what opens, what breaks and what it costs. Nothing is saved until you take it over. **Colour by use** shows the skills your chapters have forgotten.
+- **Move a scene to another chapter** in the Story outline: drag it by its dots, or pick the chapter under the pencil.
 - **Rehearse a scene** (Story outline › The scenes): two to four of your characters play it on your PC, turn by turn, and you steer. You get a list of beats for a planned chapter, never text for the book.
 - **Back and Forward:** the arrows at the top left, Alt+← and Alt+→, or the side buttons of your mouse. A page comes back as you left it, with the same chapter or sheet open and at the same place.
 - **Every name is a door:** the names of characters, places, factions and chapters can be clicked on most pages, also inside longer texts such as the outline. Rest the mouse on a name to see its card. Click it to open its page, and press Alt+← to come back.

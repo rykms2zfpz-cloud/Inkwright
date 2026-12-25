@@ -58,3 +58,26 @@ export async function fakeJob(app) {
   });
   return { finish: (/** @type {string} */ how = 'done') => app.evaluate((_e, h) => /** @type {any} */ (globalThis).inkwrightTest.finish(h), how) };
 }
+
+/**
+ * Drags one thing onto another. Windows starts no drag in a hidden window, so Chromium hands over what the page put into
+ * the drag, and the same data is then held over the target and dropped there.
+ * @param {import('@playwright/test').Page} page @param {import('@playwright/test').Locator} what @param {import('@playwright/test').Locator} onto
+ */
+export async function dragTo(page, what, onto) {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const taken = new Promise(r => cdp.once('Input.dragIntercepted', e => r(e.data)));
+    await cdp.send('Input.setInterceptDrags', { enabled: true });
+    await onto.scrollIntoViewIfNeeded(); await what.scrollIntoViewIfNeeded();
+    const at = async l => { const b = await l.boundingBox(); return { x: b.x + Math.min(b.width / 2, 20), y: b.y + b.height / 2 }; };
+    const a = await at(what), b = await at(onto);
+    const mouse = (type, p, by = 0) => cdp.send('Input.dispatchMouseEvent', { type, x: p.x + by, y: p.y + by, button: 'left', buttons: 1, clickCount: 1 });
+    await mouse('mousePressed', a);
+    for (let i = 1; i < 8; i++) mouse('mouseMoved', a, i * 3).catch(() => {});   // these don't answer once the drag has begun
+    const data = await Promise.race([taken, new Promise((_r, no) => setTimeout(() => no(new Error('The page started no drag.')), 5000))]);
+    for (const type of ['dragEnter', 'dragOver', 'drop']) await cdp.send('Input.dispatchDragEvent', { type, ...b, data });
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...b, button: 'left', buttons: 0, clickCount: 1 }).catch(() => {});
+    await cdp.send('Input.setInterceptDrags', { enabled: false });
+  } finally { await cdp.detach().catch(() => {}); }
+}
