@@ -104,6 +104,32 @@ ${p.css}
 </body></html>`;
 }
 
+const BANNER = Object.freeze({ width: 2500, height: 625, maxBytes: 3 * 1024 * 1024 });   // ADR 165
+
+/**
+ * A wide banner from the same picture, for a Patreon page or a website. Phones cut off the sides, so words stay in the
+ * middle. @param {CoverSpec} s @param {{ part?: number, words?: boolean }} pick  part: 0 (top of the picture) to 100
+ * @param {{ fontDir: string }} o
+ */
+function banner(s, { part = 50, words = true }, o) {
+  const at = Math.max(0, Math.min(100, Number.isFinite(Number(part)) ? Number(part) : 50));
+  const ink = color(s.titleColor, '#f6efe4'), accent = color(s.accent, '#c8692a'), title = String(s.title || '').trim();
+  const longest = Math.max(1, ...title.split(/\s+/).map(w => w.length));
+  const px = Math.round(Math.max(48, Math.min(180, 1600 / (longest * 0.82), 3000 / (Math.max(1, title.length) * 0.82))));   // two lines at most
+  const solid = s.title3dUrl ? artUrl(s.title3dUrl) : '';
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+${fontFaces(o)}
+html, body { margin: 0; width: ${BANNER.width}px; height: ${BANNER.height}px; overflow: hidden; background: #1b1714; }
+.art { position: absolute; inset: 0; background: ${s.artUrl ? `url('${artUrl(s.artUrl)}')` : accent} 50% ${num(at)}% / cover no-repeat; }
+.shade { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,.62), rgba(0,0,0,.18) 75%); }
+.words { position: absolute; inset: 40px 420px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: ${ink}; }
+.title { font: 700 ${px}px / 1.05 'Cinzel', serif; text-shadow: 0 6px 24px rgba(0,0,0,.85), 0 0 4px rgba(0,0,0,.9); overflow-wrap: anywhere; }
+.title3d { max-width: 1500px; max-height: 400px; filter: drop-shadow(0 8px 18px rgba(0,0,0,.8)); }
+.author { margin-top: 26px; font: 600 54px 'Cinzel', serif; letter-spacing: .14em; text-shadow: 0 4px 16px rgba(0,0,0,.9); }
+</style></head><body><div class="art"></div>${words ? `<div class="shade"></div>
+<div class="words">${solid ? `<img class="title3d" src="${solid}" alt="${esc(title)}">` : `<div class="title">${esc(title)}</div>`}${s.author ? `<div class="author">${esc(s.author)}</div>` : ''}</div>` : ''}</body></html>`;
+}
+
 /** WCAG contrast ratio between the ink (a hex colour or an [r, g, b] average) and an [r, g, b] average. @param {string | number[]} hex @param {number[]} rgb */
 function contrast(hex, rgb) {
   const lum = (/** @type {number[]} */ c) => { const [r, g, b] = c.map(v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -148,4 +174,4 @@ const MEASURE = `(async () => {
   return { rgb: [R / n, G / n, B / n], ink, titlePx: parseFloat(getComputedStyle(t).fontSize) };
 })()`;
 
-module.exports = { SOLID_MAX, front, wrap, contrast, thumbnailCheck, MEASURE, esc, fontFaces, artUrl };
+module.exports = { SOLID_MAX, BANNER, front, wrap, banner, contrast, thumbnailCheck, MEASURE, esc, fontFaces, artUrl };

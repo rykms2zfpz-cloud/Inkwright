@@ -103,6 +103,20 @@ test('the paperback wrap puts back, spine and front at the calculated inches, sp
   assert.ok(!thin.includes('class="spine-text"'));
 });
 
+test('the wide banner: 2500 × 625, words in the middle or none, long titles get smaller letters, nothing from outside', () => {
+  const size = (/** @type {string} */ html) => Number(/font: 700 (\d+)px/.exec(html)?.[1]);
+  const html = layout.banner(SPEC, { part: 20 }, { fontDir: FONTS });
+  assert.match(html, /width: 2500px; height: 625px/);
+  assert.match(html, /50% 20% \/ cover/);
+  assert.ok(html.includes('The Keeper’s Light') && html.includes('T. L. Writer'));
+  assert.ok(!layout.banner(SPEC, { words: false }, { fontDir: FONTS }).includes('T. L. Writer'));
+  assert.ok(size(layout.banner({ ...SPEC, title: 'Ash' }, {}, { fontDir: FONTS })) > size(layout.banner({ ...SPEC, title: 'The Very Long Road to the Last of the Drowned Bells' }, {}, { fontDir: FONTS })));
+  assert.ok(size(layout.banner({ ...SPEC, title: 'Unterwasserglockenturmwaechter' }, {}, { fontDir: FONTS })) < 80);
+  for (const part of [-5, 500, NaN, '0;}</style>']) assert.match(layout.banner(SPEC, /** @type {any} */ ({ part }), { fontDir: FONTS }), /50% (0|50|100)% \/ cover/);
+  assert.ok(!layout.banner({ ...SPEC, title: '<b>x' }, {}, { fontDir: FONTS }).includes('<b>x'));
+  assert.throws(() => layout.banner({ ...SPEC, artUrl: 'https://x.test/a.png' }, {}, { fontDir: FONTS }), /picture on this PC/);
+});
+
 test('thumbnail check: a title too small or too faint at Amazon thumbnail size gets a warning', () => {
   assert.deepEqual(layout.thumbnailCheck({ titlePx: 200, contrast: 7 }), []);
   assert.match(layout.thumbnailCheck({ titlePx: 110, contrast: 7 })[0], /thumbnail/i);

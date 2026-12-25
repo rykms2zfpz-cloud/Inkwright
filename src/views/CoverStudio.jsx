@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
+import CoverBanner from '../components/CoverBanner.jsx';
 import ArtBrief from '../components/ArtBrief.jsx';
 import SeriesLook from '../components/SeriesLook.jsx';
 
@@ -108,6 +109,7 @@ export default function CoverStudio({ ctx }) {
             <button className="primary" disabled={!!busy || !!st.sizeError || !!st.artError} onClick={() => run('export', async () => { const r = await call('cover.export'); notify(`Saved ${r.files.join(' and ')}.`); })}>{busy === 'export' ? 'Exporting…' : 'Export for KDP'}</button>
             <p className="muted small">Makes the Kindle eBook cover (1600 × 2560 JPEG) and the paperback full wrap (PDF) in Upload/Covers, and measures both. Leave the white box on the back free: KDP prints the barcode there.</p>
           </div>
+          <CoverBanner s={s} artError={st.artError} busy={busy} run={run} notify={notify} />
           <ArtBrief s={s} set={set} busy={busy} run={run} notify={notify} />
         </div>
       </div>
