@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
 import { stepOf } from '../chapterNumbers.js';
+import { Door } from './Door.jsx';
 
 const show = (/** @type {any} */ v) => v ?? '–';
 const signed = (/** @type {number} */ n) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`);
@@ -41,7 +42,7 @@ export default function ChapterNumbers({ people, ctx }) {
         {!found.length ? <p className="muted">No number changes in this chapter.</p> : <table className="chapters-table">
           <thead><tr><th>Who</th><th>Number</th>{chapter > 0 && <th>Before</th>}<th>{chapter ? 'After' : 'Value'}</th>{chapter > 0 && <th>Change</th>}{alt && <th>What if</th>}</tr></thead>
           <tbody>{found.flatMap(p => p.rows.map((r, k) => <tr key={`${p.name} ${r.stat}`}>
-            <th>{k ? <span className="sr-only">{p.name}</span> : p.name}</th><td>{r.stat}</td>{chapter > 0 && <td className="muted">{show(r.before)}</td>}<td className={r.changed ? 'stat-new' : ''}>{show(r.after)}</td>
+            <th>{k ? <span className="sr-only">{p.name}</span> : <Door name={p.name} />}</th><td>{r.stat}</td>{chapter > 0 && <td className="muted">{show(r.before)}</td>}<td className={r.changed ? 'stat-new' : ''}>{show(r.after)}</td>
             {chapter > 0 && <td>{r.diff ? signed(r.diff) : ''}</td>}{alt && <td className={'what' in r ? 'stat-what' : 'muted'}>{'what' in r ? show(r.what) : 'same'}</td>}
           </tr>))}</tbody>
         </table>}

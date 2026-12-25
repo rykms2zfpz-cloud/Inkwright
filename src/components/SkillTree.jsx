@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, Fragment, useContext, useEffect, useMemo, useState } from 'react';
 import { ReactFlow, Background, Controls, Handle, Position } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { call } from '../api.js';
@@ -21,9 +21,12 @@ function SkillNode({ id, data: { name } }) {
 }
 const nodeTypes = { skill: SkillNode };
 
+/** Several things in one line. @param {any[]} list */
+const row = (list, between = ', ') => list.map((x, i) => <Fragment key={i}>{i > 0 && between}{x}</Fragment>);
+
 /**
  * What a skill would mean for this character (ADR 135): in time or too early, what it costs and what it opens.
- * @param {{ k: any, see: NonNullable<ReturnType<typeof outlook>>, held: string, name: (id: string) => string, sheet: any }} props
+ * @param {{ k: any, see: NonNullable<ReturnType<typeof outlook>>, held: string, name: (id: string) => any, sheet: any }} props
  */
 function Outlook({ k, see, held, name, sheet }) {
   return <>
@@ -31,8 +34,8 @@ function Outlook({ k, see, held, name, sheet }) {
       : <span className="small"><b className="ok">{sheet.name} could learn it now.</b></span>)}
     {!held && see.unsure.length > 0 && <span className="small muted">Not checked: {see.unsure.join(' ')}</span>}
     {(k.cost?.amount || k.cost?.resource) && <span className="small">Costs: {[k.cost.amount, k.cost.resource].filter(Boolean).join(' ')}</span>}
-    {see.opens.length > 0 && <span className="small">Opens the way to: {see.opens.map(name).join(', ')}</span>}
-    {see.towards.length > 0 && <span className="small">Also a step towards: {see.towards.map(t => `${name(t.id)} (still needs ${t.needs.map(name).join(' and ')})`).join(', ')}</span>}
+    {see.opens.length > 0 && <span className="small">Opens the way to: {row(see.opens.map(name))}</span>}
+    {see.towards.length > 0 && <span className="small">Also a step towards: {row(see.towards.map(t => <>{name(t.id)} (still needs {row(t.needs.map(name), ' and ')})</>))}</span>}
   </>;
 }
 
@@ -58,7 +61,8 @@ export default function SkillTree({ sheet, chapters, traits, lib, mine, labels, 
   const ctx = useMemo(() => ({ status, sel, setSel, setOver, leads, labels }), [status, sel, leads, labels]);
   const k = byId.get(sel), h = byId.get(over);
   const name = (/** @type {string} */ id) => byId.get(id)?.name || id;
-  const names = (/** @type {string[]} */ ids) => ids.map(name).join(', ');
+  // a skill named on the open card is a door to its own card (ADR 152); one that is not in the picture stays text
+  const drawn = new Set(nodes.map(n => n.id)), door = (/** @type {string} */ id) => (drawn.has(id) ? <button type="button" className="door" title={`Show ${name(id)} in the tree`} onClick={() => setSel(id)}>{name(id)}</button> : name(id));
   return (
     <div className="powers-graph">
       <p className="muted small">From the weakest rank on the left to the strongest. <span className="key" /> can turn into <span className="key needs" /> is needed first. Rest the mouse on a skill to see what it would change, click it to keep it open.</p>
@@ -81,9 +85,9 @@ export default function SkillTree({ sheet, chapters, traits, lib, mine, labels, 
             : <><button className="small" onClick={() => onAdd(k.id, 'planned')}>Plan it</button><button className="small" onClick={() => onAdd(k.id, 'known')}>Knows it</button></>}</div>
         {k.effect && <span className="small">{k.effect}</span>}
         {k.limits.length > 0 && <span className="small">Limits: {k.limits.join('; ')}</span>}
-        {(() => { const s = look(k.id); return s && <Outlook k={k} see={s} held={status.get(k.id) || ''} name={name} sheet={sheet} />; })()}
-        {k.prerequisites.skills.length > 0 && <span className="small">Needs first: {names(k.prerequisites.skills)}</span>}
-        {k.evolvesInto.length > 0 && <span className="small">Can turn into: {names(k.evolvesInto)}</span>}
+        {(() => { const s = look(k.id); return s && <Outlook k={k} see={s} held={status.get(k.id) || ''} name={door} sheet={sheet} />; })()}
+        {k.prerequisites.skills.length > 0 && <span className="small">Needs first: {row(k.prerequisites.skills.map(door))}</span>}
+        {k.evolvesInto.length > 0 && <span className="small">Can turn into: {row(k.evolvesInto.map(door))}</span>}
       </section>}
     </div>
   );

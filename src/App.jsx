@@ -45,7 +45,9 @@ import { focusKey } from './focus.js';
 import { add as addToast, drop as dropToast } from './toasts.js';
 import Toasts from './components/Toasts.jsx';
 import { ownStep, tellUndone, undoKey } from './undo.js';
+import { DoorNames } from './components/Door.jsx';
 
+const NO_CHAPTERS = /** @type {any[]} */ ([]);
 /** The views of an open novel, in the order the work happens. */
 /** The page each view shows; Library and Settings are part of the start. */
 const PAGES = { plan: Planner, write: Write, roadmap: Roadmap, outline: StoryOutline, cast: Cast, powers: Powers, world: World, graph: Graph, style: StyleLab, notes: Notes, revise: Revise, publish: Publish, book: Book, images: Images, refs: References, help: Help };
@@ -277,6 +279,8 @@ export default function App() {
   useEffect(() => { document.title = title; call('window.title', title).catch(() => {}); }, [title]);
   // Help (HANDOFF 16.3): F1 opens the page of the current view.
   const openHelp = (/** @type {string} */ page = HELP_FOR[view] || 'index') => { setHelpPage(page); setView('help'); };
+  // a name or a chapter was clicked anywhere (ADR 152): a step of its own, so Back returns to where it stood
+  const through = useCallback((/** @type {any} */ t) => { if (t.open) { setView('write', { anew: true }); setOpenFile(t.open); } else if (t.ask) { setView(t.ask.page, { anew: true }); askPage(t.ask.page, t.ask); } }, [setView]);
   const ctx = { ultrawide, settings, saveSettings, ai, refreshAI, novel, refreshNovel, job, bgJob, notify, setView, openHelp, openFile, setOpenFile, setSaveState };
 
   if (!settings) return <div className="splash">Inkwright</div>;
@@ -344,6 +348,7 @@ export default function App() {
             <button className="link" title="Hide until the novel is opened again" onClick={() => setDismissed(d => new Set(d).add(w.key))}>Hide</button>
           </div>
         ))}
+        <DoorNames root={novel?.root || ''} stamp={`${shown} ${novel?.chapters.length} ${job?.status}`} chapters={novel?.chapters || NO_CHAPTERS} onGo={through}>
         <Suspense fallback={<div className="view-loading" aria-busy="true" />}>
         {shown === 'home' && <Home ctx={ctx} onOpen={opened} onTour={() => startTour('basics')} />}
         {shown === 'refs' && <References ctx={ctx} />}
@@ -364,6 +369,7 @@ export default function App() {
         {novel && shown === 'book' && <Book ctx={ctx} />}
         {novel && shown === 'images' && <Images ctx={ctx} />}
         </Suspense>
+        </DoorNames>
       </main>
       <JobDock job={dockJob(job, bgJob, dockPick)} ctx={ctx} open={dockOpen} setOpen={setDockOpen} />
       <footer className="statusbar">
@@ -382,7 +388,7 @@ export default function App() {
       {palette && <Palette onClose={() => setPalette(false)} items={paletteItems()} find={novel ? q => call('find.text', q) : undefined}
         meaning={novel ? q => call('find.meaning', q) : undefined} jobs={[job, bgJob]} onLearn={() => call('find.learn')} onModel={m => call('ollama.pull', m, {})}
         names={novel ? c => call('find.names', c) : undefined} chapters={novel?.chapters}
-        onThing={t => { if (t.open) { setOpenFile(t.open); setView('write'); } else if (t.ask) { askPage(t.ask.page, t.ask); setView(t.ask.page); } }}
+        onThing={through}
         onPlace={(h, pattern) => { askForPlace(h.path, pattern, h.nth); setOpenFile(h.path); setView('write'); }} />}
       {tour && !palette && <Tour id={tour.id} step={tour.step} setView={setView} onStep={i => setTour(t => t && { ...t, step: i })} onEnd={done => endTour(done)} />}
       <Toasts list={toasts} onClose={id => setToasts(list => dropToast(list, id))} onStep={undo} />

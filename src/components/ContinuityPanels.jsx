@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
+import { ChapterDoor, Door, Named } from './Door.jsx';
 
 const KIND_LABEL = { arithmetic: 'Numbers', rule: 'Rule', window: 'Status window', name: 'Spelling', timeline: 'Timeline', dead: 'Dead character', absent: 'Absent character', evidence: 'Quote', skill: 'Skill' };
 const show = v => v === null || v === undefined || v === '' ? '—' : String(v);
@@ -32,7 +33,7 @@ export function ContinuityBox({ ctx, rel }) {
         <p className="small">The continuity pass found these changes. Nothing is final until you approve it.</p>
         {s.pending.map(d => (
           <div key={d.id} className="cont-diff">
-            <div><b>{name(d)}</b> · {d.field}: {show(d.from)} → <b>{show(d.to)}</b> <span className="muted small">ch {d.chapter}</span></div>
+            <div><b><Door name={name(d)} /></b> · {d.field}: {show(d.from)} → <b>{show(d.to)}</b> <span className="muted small"><ChapterDoor number={d.chapter}>ch {d.chapter}</ChapterDoor></span></div>
             {d.evidenceQuote && <div className={`small ${d.evidenceFound ? 'muted' : 'warn'}`}>“{d.evidenceQuote}”{!d.evidenceFound && ' (not found in the chapter)'}</div>}
             <div className="row small">
               <input aria-label={`Correct value for ${name(d)} ${d.field}`} placeholder="correct value" value={fix[d.id] ?? ''} onChange={e => setFix({ ...fix, [d.id]: e.target.value })} size={8} />
@@ -46,13 +47,13 @@ export function ContinuityBox({ ctx, rel }) {
         <button className="small" onClick={() => call('continuity.check', rel, flashback).then(r => { setCheck(r); load(); }).catch(e => notify(e.message, 'error'))}>Check the open chapter</button>
         <label className="check small" title="A flashback may go back in time and show characters who are dead or away now"><input type="checkbox" checked={flashback} onChange={e => setFlashback(e.target.checked)} /> Flashback</label>
       </div>}
-      {check && (check.issues.length ? <ul className="cont-issues">{check.issues.map((i, k) => <li key={k} className={i.severity === 'error' ? 'bad' : 'warn'}><b>{KIND_LABEL[i.kind] || i.kind}:</b> {i.message}{i.quote && <div className="muted small">“{i.quote}”</div>}</li>)}</ul>
+      {check && (check.issues.length ? <ul className="cont-issues">{check.issues.map((i, k) => <li key={k} className={i.severity === 'error' ? 'bad' : 'warn'}><b>{KIND_LABEL[i.kind] || i.kind}:</b> <Named>{i.message}</Named>{i.quote && <div className="muted small">“{i.quote}”</div>}</li>)}</ul>
         : <p className="ok small">✓ No continuity problems found in chapter {check.number}.</p>)}
       {ents.length > 0 && <details className="small">
         <summary>Characters and things ({ents.length})</summary>
         <table className="ledger"><tbody>{ents.map(e => (
           <tr key={e.id}>
-            <th>{e.name}{s.main === e.id && <span className="tag">main</span>}</th>
+            <th><Door name={e.name} />{s.main === e.id && <span className="tag">main</span>}</th>
             <td>{e.kind === 'character' ? <select aria-label={`Status of ${e.name}`} value={e.status} onChange={ev => run(call('continuity.entity', e.id, { status: ev.target.value, since: novel.chapters.length }))}>
               <option value="alive">alive</option><option value="absent">away</option><option value="dead">dead</option>
             </select> : e.kind}{e.since && e.status !== 'alive' ? <span className="muted"> since ch {e.since}</span> : ''}</td>

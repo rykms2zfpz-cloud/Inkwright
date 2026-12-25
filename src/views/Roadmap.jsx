@@ -13,6 +13,7 @@ import { startCards } from '../roadmapStart.js';
 import LongList from '../components/LongList.jsx';
 import StoryOrder, { HappensField } from '../components/StoryOrder.jsx';
 import { useSpot } from '../visits.js';
+import { ChapterDoor, Door, Named } from '../components/Door.jsx';
 const StoryMemory = lazy(() => import('../components/StoryMemory.jsx'));
 const PlotLines = lazy(() => import('../components/PlotLines.jsx'));
 
@@ -186,6 +187,7 @@ export default function Roadmap({ ctx }) {
             <div className="panel">
               <div className="row"><h3 style={{ color: COLORS[node.kind] }}>{LABEL[node.kind]}</h3><span className="grow" /><button className="icon" onClick={() => setSel(null)}>×</button></div>
               {node.proposed && <div className="row"><button className="primary" onClick={() => settle([node.id], [])}>Accept</button><button onClick={() => { settle([], [node.id]); setSel(null); }}>Reject</button></div>}
+              {(['character', 'place', 'item'].includes(node.kind) || node.chapter) && <p className="small">{!['event', 'thread'].includes(node.kind) && <Door name={node.title}>Open {node.title}</Door>} <ChapterDoor path={node.chapter}>Open its chapter</ChapterDoor></p>}
               <label>Title<input value={node.title} onChange={e => updateNode({ title: e.target.value })} /></label>
               <label>Summary<textarea rows={4} value={node.summary || ''} onChange={e => updateNode({ summary: e.target.value })} /></label>
               <label>Kind<select value={node.kind} onChange={e => updateNode({ kind: e.target.value })}>{Object.keys(LABEL).map(k => <option key={k} value={k}>{LABEL[k]}</option>)}</select></label>
@@ -203,7 +205,7 @@ export default function Roadmap({ ctx }) {
           ) : link ? (
             <div className="panel">
               <div className="row"><h3>Wire</h3><span className="grow" /><button className="icon" onClick={() => setSel(null)}>×</button></div>
-              <p>{title(link.from)} <b>{st.links[link.kind]}</b> {title(link.to)}</p>
+              <p><Door name={title(link.from)} /> <b>{st.links[link.kind]}</b> <Door name={title(link.to)} /></p>
               {link.proposed && <div className="row"><button className="primary" onClick={() => settle([link.id], [])}>Accept</button><button onClick={() => { settle([], [link.id]); setSel(null); }}>Reject</button></div>}
               <label>Kind<select value={link.kind} onChange={e => updateLink({ kind: e.target.value })}>{Object.entries(st.links).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
               <label>Note<input value={link.note || ''} onChange={e => updateLink({ note: e.target.value })} /></label>
@@ -223,9 +225,9 @@ export default function Roadmap({ ctx }) {
               <h3>Continuity ({st.issues.length})</h3>
               {!st.issues.length && <p className="muted small">No continuity problems found in the accepted roadmap.</p>}
               <LongList items={st.issues} first={30}>{i => (
-                <div key={i.id} className={`issue sev${i.severity}`} {...asButton} onClick={() => i.nodes?.[0] && setSel({ type: 'node', id: i.nodes[0] })}>
-                  {i.text}
-                  <div className="row small"><button className="link" onClick={e => { e.stopPropagation(); call('roadmap.ignore', i.id).then(setSt); }}>Ignore</button><button className="link" onClick={e => { e.stopPropagation(); call('roadmap.ignore', i.id, st.chapters.length + 5).then(setSt); }}>Snooze 5 chapters</button></div>
+                <div key={i.id} className={`issue sev${i.severity}`}>
+                  <Named>{i.text}</Named>
+                  <div className="row small">{i.nodes?.[0] && <button className="link" onClick={() => setSel({ type: 'node', id: i.nodes[0] })}>Show</button>}<button className="link" onClick={e => { e.stopPropagation(); call('roadmap.ignore', i.id).then(setSt); }}>Ignore</button><button className="link" onClick={e => { e.stopPropagation(); call('roadmap.ignore', i.id, st.chapters.length + 5).then(setSt); }}>Snooze 5 chapters</button></div>
                 </div>
               )}</LongList>
               <h3>Chapter plan</h3>

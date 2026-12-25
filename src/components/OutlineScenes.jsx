@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import { call } from '../api.js';
 import { useUndone } from '../undo.js';
+import { DoorList, Named } from './Door.jsx';
 
 const LINES = /** @type {[string, string][]} */ ([['pov', 'Point of view'], ['place', 'Where'], ['cast', 'Who'], ['goal', 'Goal'], ['conflict', 'In the way'], ['turn', 'Turn'], ['end', 'Ends']]);
 const MOST = 8;
@@ -42,9 +43,9 @@ export default function OutlineScenes({ number, scenes, onSave, ticks = false })
                 <button className="icon small" aria-label={`Edit scene ${i + 1}`} title="Edit" onClick={() => open(i)}><Icon name="edit" /></button>
                 <button className="icon small" aria-label={`Remove scene ${i + 1}`} title="Remove" onClick={() => onSave(scenes.filter((_x, k) => k !== i))}>×</button>
               </div>
-              {s.summary && <p>{s.summary}</p>}
-              <dl>{LINES.filter(([k]) => s[k]?.length).map(([k, label]) => <div key={k}><dt>{label}</dt><dd>{Array.isArray(s[k]) ? s[k].join(', ') : s[k]}</dd></div>)}</dl>
-              {s.steps?.length > 0 && <ol className="scene-steps">{s.steps.map((/** @type {string} */ t, /** @type {number} */ k) => <li key={k}>{t}</li>)}</ol>}
+              {s.summary && <p><Named>{s.summary}</Named></p>}
+              <dl>{LINES.filter(([k]) => s[k]?.length).map(([k, label]) => <div key={k}><dt>{label}</dt><dd>{Array.isArray(s[k]) ? <DoorList names={s[k]} /> : <Named>{s[k]}</Named>}</dd></div>)}</dl>
+              {s.steps?.length > 0 && <ol className="scene-steps">{s.steps.map((/** @type {string} */ t, /** @type {number} */ k) => <li key={k}><Named>{t}</Named></li>)}</ol>}
             </>}
           </li>
         ))}
@@ -86,8 +87,8 @@ export function ScenesPanel({ ctx, open }) {
         <button className="icon small" disabled={i < 0 || i >= list.length - 1} aria-label="Chapter after" onClick={() => setN(list[i + 1].number)}>›</button>
       </div>
       {!c ? <p className="muted">Chapter {at} is not in the Story outline yet.</p> : <>
-        {c.summary && <p>{c.summary}</p>}
-        {c.happens?.length > 0 && <><h4>Must happen</h4><ul>{c.happens.map((/** @type {string} */ h, /** @type {number} */ k) => <li key={k}>{h}</li>)}</ul></>}
+        {c.summary && <p><Named>{c.summary}</Named></p>}
+        {c.happens?.length > 0 && <><h4>Must happen</h4><ul>{c.happens.map((/** @type {string} */ h, /** @type {number} */ k) => <li key={k}><Named>{h}</Named></li>)}</ul></>}
         <h4>Scenes</h4>
         {st.stale?.scenes?.includes(at) && <p className="warn small">The chapter’s plan changed after these scenes were made.</p>}
         {!c.scenes?.length && <p className="muted small">No scenes yet.{c.written ? '' : ' The AI can propose them from the chapter’s plan. They stay in the Story outline, and every writer follows them.'}</p>}

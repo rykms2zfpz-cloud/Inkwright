@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { call, fmt } from '../api.js';
 import { ReleasePlan, StubPlanner, Compliance } from './Release.jsx';
+import { ChapterDoor } from '../components/Door.jsx';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const FEEDBACK = [
@@ -46,7 +47,7 @@ function AiDisclosure({ notify }) {
       {s.hints.map((h, i) => <div key={i}><p className={h.level === 'warn' ? 'warn' : ''}><b>{h.platform}:</b> {h.text}</p>
         {h.note && <p className="small">Chapters with AI text: {h.chapters.map(chapterName).join(', ')}. <button className="small" onClick={() => navigator.clipboard.writeText(h.note).then(() => notify('Note copied. Paste it into the author’s note of each chapter.'))}>Copy the note</button></p>}</div>)}
       <table className="chapters-table"><thead><tr><th>Chapter</th><th>From AI</th><th>AI-edited</th><th>Models</th></tr></thead><tbody>
-        {s.chapters.map(c => <tr key={c.path}><td>{chapterName(c.path)}{c.uncertain && <span className="muted small" title="Changed outside Inkwright or written before Inkwright tracked it; the share is an estimate from History."> · estimate</span>}</td>
+        {s.chapters.map(c => <tr key={c.path}><td><ChapterDoor path={c.path}>{chapterName(c.path)}</ChapterDoor>{c.uncertain && <span className="muted small" title="Changed outside Inkwright or written before Inkwright tracked it; the share is an estimate from History."> · estimate</span>}</td>
           <td>{pct(c.aiShare)}</td><td>{pct(c.assisted)}</td><td className="small">{c.models.join(', ')}</td></tr>)}
       </tbody></table>
       <p className="muted small">Counted per character: text the AI wrote (even after you edited it) counts as “from AI”, as KDP defines AI-generated; AI edits of your own words count as AI-edited (AI-assisted). Text you changed with another AI tool, such as Grammarly’s AI, is not in these numbers. This is information, not a ruling. Inkwright never posts anything for you.</p>
@@ -100,9 +101,9 @@ export default function Publish({ ctx }) {
         <section className="card">
           <div className="row"><h2>Chapters</h2><span className="grow" /><label className="row">Copy for<select value={platform} onChange={e => { setPlatform(e.target.value); localStorage.setItem('platform', e.target.value); }}>{Object.entries(platforms).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}</select></label>{platforms[platform] && <button onClick={() => call('shell.open', platforms[platform].url)}>Open {platforms[platform].name}</button>}</div>
           <table className="chapters-table"><thead><tr><th>Chapter</th><th>Words</th><th>Release</th><th /></tr></thead><tbody>
-            {p.planned.map((c, i) => <tr key={c.path}><td>{c.name}</td><td>{fmt(c.words)}</td><td>{c.date ? new Date(c.date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : ''}</td>
+            {p.planned.map((c, i) => <tr key={c.path}><td><ChapterDoor path={c.path}>{c.name}</ChapterDoor></td><td>{fmt(c.words)}</td><td>{c.date ? new Date(c.date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : ''}</td>
               <td className="row"><button className={i ? '' : 'primary'} onClick={() => copy(c.path)}>Copy</button><button onClick={() => call('publish.posted', c.path, true).then(setP)}>Mark posted</button><button className="link" onClick={() => setNoteFor(c.path)}>Author’s note</button></td></tr>)}
-            {p.posted.slice().reverse().map(c => <tr key={c.path} className="posted"><td>{c.name}</td><td /><td className="muted">posted {new Date(c.date).toLocaleDateString()}</td><td className="row"><button onClick={() => copy(c.path)}>Copy</button><button className="link" onClick={() => call('publish.posted', c.path, false).then(setP)}>Unmark</button></td></tr>)}
+            {p.posted.slice().reverse().map(c => <tr key={c.path} className="posted"><td><ChapterDoor path={c.path}>{c.name}</ChapterDoor></td><td /><td className="muted">posted {new Date(c.date).toLocaleDateString()}</td><td className="row"><button onClick={() => copy(c.path)}>Copy</button><button className="link" onClick={() => call('publish.posted', c.path, false).then(setP)}>Unmark</button></td></tr>)}
           </tbody></table>
           {!p.planned.length && !p.posted.length && <p className="muted">No chapters yet.</p>}
         </section>

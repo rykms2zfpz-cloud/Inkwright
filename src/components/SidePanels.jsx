@@ -9,6 +9,7 @@ import StatHistory from './StatHistory.jsx';
 import { ContinuityBox } from './ContinuityPanels.jsx';
 import ChangeList, { taken } from './ChangeList.jsx';
 import { changesOf, diffBlocks, diffCount, foldRows, sideBySide, withChanges } from '../diff.js';
+import { ChapterDoor, Door } from './Door.jsx';
 
 // ---------- Write next chapter (pipeline) ----------
 /**
@@ -123,7 +124,7 @@ export function WriteNextPanel({ ctx, rel }) {
       </div>
       {review && <DraftReview id={review} ctx={ctx} onClose={() => { setReview(null); loadDrafts(); }} />}
       <p className="muted small">{mode === 'claude' ? 'Plan → write scene by scene → anti-AI style revision → length fix → continuity pass (chapter log, ledger, roadmap proposals, flags). Every step is saved in History.' : 'Scene cards (following the next card of your chapter plan) → the local writer writes each scene in short beats → you accept or reject each part → it becomes a chapter.'}</p>
-      {log.length > 0 && <details><summary>Chapter log ({log.length})</summary><LongList items={log.slice().reverse()} first={20}>{e => <div key={e.path + e.number} className="log-entry"><b>Ch {e.number} – {e.title}</b> <span className="muted small">{fmt(e.words)} w · {e.ending}</span><p className="small">{e.summary}</p>{e.openThreads && <p className="small muted">Open: {e.openThreads}</p>}</div>}</LongList></details>}
+      {log.length > 0 && <details><summary>Chapter log ({log.length})</summary><LongList items={log.slice().reverse()} first={20}>{e => <div key={e.path + e.number} className="log-entry"><b><ChapterDoor path={e.path}>Ch {e.number} – {e.title}</ChapterDoor></b> <span className="muted small">{fmt(e.words)} w · {e.ending}</span><p className="small">{e.summary}</p>{e.openThreads && <p className="small muted">Open: {e.openThreads}</p>}</div>}</LongList></details>}
       <ContinuityBox ctx={ctx} rel={rel} />
       <LedgerBox ctx={ctx} />
     </div>
@@ -184,8 +185,8 @@ function LedgerBox({ ctx }) {
         <textarea className="mono" rows={12} value={edit} onChange={e => setEdit(e.target.value)} />
         <div className="row"><button className="primary" onClick={() => { try { call('write.ledger', JSON.parse(edit)).then(x => { setL(x); setEdit(null); }); } catch (e) { ctx.notify('That isn’t valid JSON: ' + e.message, 'error'); } }}>Save</button><button onClick={() => setEdit(null)}>Cancel</button></div>
       </> : <>
-        <table className="ledger"><tbody>{Object.entries(l.current).map(([who, s]) => <tr key={who}><th>{who}</th><td>{Object.entries(s).map(([k, v]) => `${k} ${v}`).join(' · ')}</td></tr>)}</tbody></table>
-        {l.items?.length > 0 && <p className="small">{l.items.slice(-8).map(i => `${i.who}: ${i.item}`).join('; ')}</p>}
+        <table className="ledger"><tbody>{Object.entries(l.current).map(([who, s]) => <tr key={who}><th><Door name={who} /></th><td>{Object.entries(s).map(([k, v]) => `${k} ${v}`).join(' · ')}</td></tr>)}</tbody></table>
+        {l.items?.length > 0 && <p className="small">{l.items.slice(-8).map((i, k) => <span key={k}>{k > 0 && '; '}<Door name={i.who} />: {i.item}</span>)}</p>}
         <p><button onClick={() => setPast(true)}>Stat history…</button> <button className="link" onClick={() => setEdit(JSON.stringify(l, null, 2))}>Fix a number</button></p>
         {past && <StatHistory ctx={ctx} onClose={() => setPast(false)} />}
       </>}

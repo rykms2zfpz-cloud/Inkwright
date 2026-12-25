@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { call } from '../api.js';
 import { onFlush } from '../flush.js';
+import { Door } from './Door.jsx';
 
 /** @param {{ label: string, value: number | undefined, onChange: (n: number | undefined) => void }} props */
 function Chapter({ label, value, onChange }) {
@@ -38,7 +39,7 @@ export default function FactionForm({ faction, people, notify, onSaved, onRemove
       <label>Notes<textarea rows={3} value={f.notes} onChange={e => edit({ notes: e.target.value })} /></label>
       <fieldset><legend>Members</legend>
         {f.members.map((/** @type {any} */ m, /** @type {number} */ i) => { const name = people.cast.find((/** @type {any} */ c) => c.id === m.who)?.name || m.who; return (
-          <div key={m.who} className="faction-row"><b className="small">{name}</b><button className="icon small" aria-label={`Take out ${name}`} onClick={() => drop('members', i)}>×</button>
+          <div key={m.who} className="faction-row"><b className="small"><Door name={name} /></b><button className="icon small" aria-label={`Take out ${name}`} onClick={() => drop('members', i)}>×</button>
             <input aria-label={`${name}: role`} placeholder="role" value={m.role} onChange={e => at('members', i, { role: e.target.value })} />
             <Chapter label={`${name}: from chapter`} value={m.fromChapter} onChange={n => at('members', i, { fromChapter: n })} />
             <Chapter label={`${name}: until chapter`} value={m.untilChapter} onChange={n => at('members', i, { untilChapter: n })} /></div>); })}
@@ -47,7 +48,7 @@ export default function FactionForm({ faction, people, notify, onSaved, onRemove
       </fieldset>
       <fieldset><legend>To other factions, it is</legend>
         {f.relations.map((/** @type {any} */ r, /** @type {number} */ i) => { const name = others.find((/** @type {any} */ x) => x.id === r.to)?.name || r.to; return (
-          <div key={i} className="faction-row"><b className="small">{name}</b><button className="icon small" aria-label={`Remove the relation to ${name}`} onClick={() => drop('relations', i)}>×</button>
+          <div key={i} className="faction-row"><b className="small"><Door name={name} /></b><button className="icon small" aria-label={`Remove the relation to ${name}`} onClick={() => drop('relations', i)}>×</button>
             <select aria-label={`Relation to ${name}`} value={r.type} onChange={e => at('relations', i, { type: e.target.value })}>{people.relations.map((/** @type {any} */ k) => <option key={k.id} value={k.id}>{k.name}</option>)}</select>
             <Chapter label={`${name}: from chapter`} value={r.fromChapter} onChange={n => at('relations', i, { fromChapter: n })} /></div>); })}
         {others.length > 0 ? <select aria-label="Add a relation" value="" onChange={e => { if (e.target.value) edit({ relations: [...f.relations, { to: e.target.value, type: 'neutral', strength: 0 }] }); }}><option value="">Add a relation…</option>{others.map((/** @type {any} */ x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
