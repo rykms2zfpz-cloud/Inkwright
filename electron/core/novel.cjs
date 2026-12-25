@@ -295,10 +295,11 @@ class Novel {
     const dir = path.posix.dirname(rel);
     const base = path.posix.basename(rel).replace(MD, '');
     const next = `${dir}/${this.numberOf(rel, base)}${safeName(newTitle)}.md`;
-    if (next === rel) return rel;
     if (this.exists(next) && next.toLowerCase() !== rel.toLowerCase()) throw new Error('A chapter with that name already exists.');
-    let text = this.read(rel);
-    text = /^#(?:\s|$)/.test(text.split('\n')[0] || '') ? text.replace(/^#.*/, () => `# ${newTitle}`) : `# ${newTitle}\n\n${text}`;
+    const was = this.read(rel), front = was.match(require('./md.cjs').FRONT)?.[0] || '', rest = was.slice(front.length);   // the properties of Obsidian stay on top
+    const text = front + (/^\s*#(?:\s|$)/.test(rest) ? rest.replace(/^(\s*)#.*/, (_, space) => `${space}# ${newTitle}`) : `# ${newTitle}\n\n${rest}`);
+    // "Wait" → "Wait…" can be the same file name; the heading still changes
+    if (next === rel) { if (text !== was) this.write(rel, text, 'rename', `Renamed from “${base}”`); return rel; }
     renameWithRetry(this.abs(rel), this.abs(next));
     this.movePathEverywhere(rel, next);
     this.write(next, text, 'rename', `Renamed from “${base}”`);

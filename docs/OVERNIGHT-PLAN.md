@@ -170,6 +170,8 @@ Repeat until the usage is gone, one area per round:
 4. Read the help page of an area and do exactly what it says. Fix the app or the text where they differ.
 5. Then the open Phase 7 wishes that need no download or yes: banners, hardcover covers, tagging moments.
 
+**Round 1, random tests (`test/randomRounds.test.mjs`):** chapters renamed and deleted with all that belongs to them, undo and redo, draft review, story order, moved scenes, import. Two bugs found and fixed, both in renaming a chapter. Faults planted on purpose were found.
+
 Do not invent work to fill time. A round that finds nothing is a good result: write it down and take the next area.
 
 ---
