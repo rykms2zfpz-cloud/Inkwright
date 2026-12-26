@@ -1,0 +1,38 @@
+{
+  "kind": "bible-module",
+  "id": "bible.villainess",
+  "version": 1,
+  "order": 30,
+  "title": "Villainess and otome game",
+  "summary": "Routes and love interests of the game, its heroine, the scenes in which the villainess is meant to fall, and her reputation.",
+  "activateIf": {"any": [{"fact": "arrival.kind", "op": "in", "value": ["villainess"]}, {"fact": "tropes.want", "op": "containsAny", "value": ["trope.engagement-annulment"]}]},
+  "suggests": ["bible.known-world"],
+  "conflictsWith": [],
+  "uses": [],
+  "person": [
+    { "id": "vill.affection", "label": "Stands to the villainess", "ask": "how do they feel about her now?", "level": "core", "type": "select", "options": ["hates her", "cold", "curious", "friendly", "devoted"], "start": "cold", "tracked": true, "who": "others", "stateOnly": true, "writer": "mentioned" },
+    { "id": "vill.route", "label": "Route in the game", "ask": "whose route are they part of, and what do they do in it?", "level": "recommended", "who": "others", "secret": true, "writer": "never" }
+  ],
+  "sections": [
+    { "id": "vill.routes", "section": 8, "title": "Routes of the game", "level": "core", "fields": [],
+      "item": { "id": "vill.route-end", "label": "Route", "ask": "who is won over in it, and how does it end for the villainess?", "level": "core", "secret": true, "writer": "never" } },
+    { "id": "vill.heroine", "section": 17, "title": "The heroine of the game", "level": "core", "fields": [
+      { "id": "vill.heroine-is", "label": "What she is like here", "ask": "is she kind, scheming, or someone who knows the game too?", "level": "core", "writer": "mentioned" },
+      { "id": "vill.heroine-wants", "label": "What she wants", "ask": "what does she want that brings her against the villainess?", "level": "recommended", "writer": "mentioned" }
+    ] },
+    { "id": "vill.scenes", "section": 8, "title": "Scenes the game has planned", "level": "core", "fields": [],
+      "item": { "id": "vill.scene", "label": "Scene of the game", "ask": "what is meant to happen, where, and what is the villainess blamed for?", "level": "core", "type": "select", "options": ["still to come", "happened as planned", "went differently", "prevented"], "start": "still to come", "tracked": true, "secret": true, "writer": "never" } },
+    { "id": "vill.court", "section": 7, "title": "Reputation at court", "level": "recommended", "fields": [
+      { "id": "vill.reputation", "label": "Her reputation", "ask": "what do people say about her behind her back?", "level": "recommended", "tracked": true, "writer": "always" },
+      { "id": "vill.house", "label": "Her house", "ask": "what does her family gain or lose by her engagement?", "level": "recommended", "writer": "mentioned" }
+    ] },
+    { "id": "vill.calendar", "section": 17, "title": "Court and school calendar", "level": "optional", "fields": [
+      { "id": "vill.season", "label": "Balls, exams and holidays", "ask": "which fixed dates bring everybody into one room?", "level": "optional", "writer": "mentioned" }
+    ] }
+  ],
+  "checks": [
+    { "id": "vill.check-scene", "text": "A planned scene of the game happens as written although it was prevented before, and nobody wonders why." },
+    { "id": "vill.check-jump", "text": "Someone treats the villainess much more warmly or coldly than before, and nothing on the page explains it." },
+    { "id": "vill.check-heroine", "text": "The heroine acts against what is said about her, without a reason." }
+  ]
+}

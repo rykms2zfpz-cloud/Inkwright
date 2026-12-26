@@ -92,7 +92,7 @@ const ids = b => bm.suggested(bm.load(), rules.facts(b, setup)).map(m => m.id);
 
 test('the setup suggests what fits: both for a cultivator reborn into a novel, none for a cosy shop', () => {
   assert.deepEqual(ids(bp({ genres: [genre('genre.cultivation')], picks: [arrival('story-world', 'canon')] })), ['bible.known-world', 'bible.cultivation']);
-  assert.deepEqual(ids(bp({ genres: [genre('genre.cultivation')], picks: [arrival('reincarnated', 'modern')] })), ['bible.cultivation']);
+  assert.deepEqual(ids(bp({ genres: [genre('genre.cultivation')], picks: [arrival('reincarnated', 'modern')] })), ['bible.cultivation', 'bible.isekai'], 'reborn, but not into a story they know');
   assert.ok(ids(bp({ genres: [genre('genre.second-life')], tropes: [{ fromTemplate: { id: 'trope.doom-flags', version: 1 }, stance: 'want' }] })).includes('bible.known-world'));
   assert.ok(!ids(bp({ genres: [genre('genre.cozy')] })).some(x => /known-world|cultivation/.test(x)));
   assert.deepEqual(ids({}), []);

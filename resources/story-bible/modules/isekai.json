@@ -1,0 +1,36 @@
+{
+  "kind": "bible-module",
+  "id": "bible.isekai",
+  "version": 1,
+  "order": 70,
+  "title": "Another world",
+  "summary": "What the hero brings from home, how they came over, language and customs, and whether there is a way back.",
+  "activateIf": {"any": [{"fact": "genre.all", "op": "containsAny", "value": ["genre.isekai"]}, {"fact": "arrival.kind", "op": "in", "value": ["transported", "reincarnated", "summoned", "reverse"]}, {"fact": "tropes.want", "op": "containsAny", "value": ["trope.truck-kun", "trope.goddess-audience", "trope.fellow-reincarnator"]}]},
+  "suggests": [],
+  "conflictsWith": [],
+  "uses": [],
+  "person": [
+    { "id": "isek.home", "label": "Life at home", "ask": "who were they, what did they do, and whom do they miss?", "level": "core", "who": "hero", "writer": "mentioned" },
+    { "id": "isek.knows", "label": "Knows where the hero comes from", "ask": "do they know that the hero is from another world?", "level": "core", "type": "select", "options": ["no", "suspects", "yes"], "start": "no", "tracked": true, "who": "others", "stateOnly": true, "writer": "always" }
+  ],
+  "sections": [
+    { "id": "isek.arrival", "section": 2, "title": "Rules of coming over", "level": "core", "fields": [
+      { "id": "isek.how", "label": "How people come over", "ask": "who or what brings them, and what can come along?", "level": "core", "writer": "mentioned" },
+      { "id": "isek.others", "label": "Others from home", "ask": "has anybody come before, and what became of them?", "level": "recommended", "secret": true, "writer": "never" }
+    ] },
+    { "id": "isek.gap", "section": 17, "title": "Language and customs", "level": "core", "fields": [
+      { "id": "isek.language", "label": "Language", "ask": "does the hero understand and read it from the start?", "level": "core", "writer": "always" },
+      { "id": "isek.customs", "label": "What the hero gets wrong", "ask": "which habit from home causes trouble here?", "level": "recommended", "writer": "mentioned" }
+    ] },
+    { "id": "isek.knowledge", "section": 17, "title": "Knowledge from home", "level": "recommended", "fields": [],
+      "item": { "id": "isek.used", "label": "Brought from home", "ask": "what does the hero introduce here, and who profits from it?", "level": "recommended", "writer": "mentioned" } },
+    { "id": "isek.back", "section": 17, "title": "The way back", "level": "optional", "fields": [
+      { "id": "isek.return", "label": "Is there a way back", "ask": "what would it take, and what would it cost?", "level": "optional", "secret": true, "writer": "never" }
+    ] }
+  ],
+  "checks": [
+    { "id": "isek.check-language", "text": "The hero understands, speaks or reads something they cannot know yet." },
+    { "id": "isek.check-knows", "text": "Someone speaks of the hero's old world although nobody has told them." },
+    { "id": "isek.check-knowledge", "text": "Something from home works here at once although a material, a tool or knowledge for it is missing." }
+  ]
+}

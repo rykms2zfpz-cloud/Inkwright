@@ -1,0 +1,42 @@
+{
+  "kind": "bible-module",
+  "id": "bible.system",
+  "version": 1,
+  "order": 40,
+  "title": "System and levels",
+  "summary": "How the System speaks and pays out, what a level is worth, loot, and the stages of an apocalypse. Numbers stay in the ledger.",
+  "activateIf": {"any": [{"fact": "genre.all", "op": "containsAny", "value": ["genre.litrpg", "genre.gamelit", "genre.system-apocalypse", "genre.vrmmo", "genre.crafting-litrpg", "genre.dark-litrpg", "genre.tower", "genre.webnovel-system", "genre.cozy-litrpg"]}, {"fact": "tropes.want", "op": "containsAny", "value": ["trope.status-screen"]}]},
+  "suggests": [],
+  "conflictsWith": [],
+  "uses": ["power-system", "skills", "universe"],
+  "person": [
+    { "id": "sys.class", "label": "Class", "ask": "which class do they have, and what is it known for?", "level": "core", "tracked": true, "uses": "power-system", "writer": "mentioned" },
+    { "id": "sys.build", "label": "Build and weak spot", "ask": "what is their way of fighting good at, and what does it leave open?", "level": "recommended", "writer": "mentioned" }
+  ],
+  "sections": [
+    { "id": "sys.voice", "section": 2, "title": "How the System speaks", "level": "core", "fields": [
+      { "id": "sys.tone", "label": "Its voice", "ask": "dry, cheerful, cruel or helpful, and does it ever answer?", "level": "core", "writer": "always" },
+      { "id": "sys.shows", "label": "What a window shows", "ask": "which lines does a status window have, and when does one appear?", "level": "core", "writer": "mentioned" },
+      { "id": "sys.private", "label": "Who sees it", "ask": "can others see your window, and what can they read about you?", "level": "core", "writer": "mentioned" }
+    ] },
+    { "id": "sys.growth", "section": 2, "title": "Levels, quests and rewards", "level": "core", "fields": [
+      { "id": "sys.level", "label": "What a level gives", "ask": "what do you get for a level, and where does experience come from?", "level": "core", "writer": "mentioned" },
+      { "id": "sys.limits", "label": "What it never does", "ask": "which wish does the System never grant?", "level": "recommended", "writer": "mentioned" }
+    ] },
+    { "id": "sys.loot", "section": 2, "title": "Loot and rarity", "level": "recommended", "fields": [
+      { "id": "sys.rarity", "label": "Grades of loot", "ask": "which grades are there, and how rare is the best one?", "level": "recommended", "writer": "mentioned" },
+      { "id": "sys.price", "label": "What loot is worth", "ask": "what does a common, a rare and a very rare find sell for?", "level": "recommended", "writer": "mentioned" }
+    ] },
+    { "id": "sys.stages", "section": 8, "title": "Stages of the apocalypse", "level": "optional", "fields": [],
+      "item": { "id": "sys.stage", "label": "Stage", "ask": "what changes in the world, and what sets it off?", "level": "optional", "type": "select", "options": ["still to come", "running", "over"], "start": "still to come", "tracked": true, "secret": true, "writer": "never" } },
+    { "id": "sys.behind", "section": 2, "title": "Who made the System", "level": "optional", "fields": [
+      { "id": "sys.maker", "label": "The truth behind it", "ask": "who made it, and what do they want?", "level": "optional", "secret": true, "writer": "never" }
+    ] }
+  ],
+  "checks": [
+    { "id": "sys.check-window", "text": "A status window shows a line or a rule that does not fit how windows work here." },
+    { "id": "sys.check-reward", "text": "Someone gets a level, class or reward without having done anything for it." },
+    { "id": "sys.check-see", "text": "Someone knows what stands in another person's window although they cannot see it." },
+    { "id": "sys.check-price", "text": "Loot of one grade is worth much more or less than before, and there is no reason." }
+  ]
+}
