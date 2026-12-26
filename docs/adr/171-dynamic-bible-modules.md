@@ -1,7 +1,7 @@
 # ADR 171: Story Bible sections that follow the genre
 
 - Date: 2026-12-26
-- Status: **accepted** (the author, 26 Dec 2026: all five proposals as written, and all steps one after another). Done: steps 1 to 5.
+- Status: **accepted** (the author, 26 Dec 2026: all five proposals as written, and all steps one after another). Done: steps 1 to 6.
 - Source: the author's design "A Dynamic, Genre-Aware Story Bible" (Dec 2026). It was written without access to the code; this record checks it against `main` at 8e6ee94 (1.21.0).
 
 ## Context
@@ -62,6 +62,7 @@ Strict zod schema `BibleModule`, loaded like the setup library. As in the design
 
 ### 5. State over the chapters: the continuity file, extended
 `stateAt(chapter)` works out a value from the approved changes in chapter order. Module fields that change (realm, a death flag, who knows the secret) are ordinary continuity fields with optional `knownBy`. Unlike the numbers today, they count only once approved. No new file.
+- **Built (step 6):** `core/moduleState.cjs`. A module's change is a line in `diffs` with a `fieldId`, and `about` for an entry of a list (its name: the words before the colon). It never goes into an entity, the v1 ledger or `Progression Ledger.md`, because the writer reads those and a line can be a secret. Forgetting a chapter and moving numbers up work as for every other line, so `forget.cjs` and `renumber.cjs` did not change. `knownBy` was not needed: who knows a secret is a followed line of its own.
 
 ### 6. What the writer gets
 Module facts join the codex block, at most 450 of its 2,200 tokens, dropped from optional to core. State is taken as of the chapter before the scene. The Context Inspector shows them like every other fact.
