@@ -1,0 +1,37 @@
+{
+  "kind": "bible-module",
+  "id": "bible.dungeon",
+  "version": 1,
+  "order": 90,
+  "title": "Dungeon core",
+  "summary": "What the core can and cannot do, its points, floors and monsters, and the people who come in.",
+  "activateIf": {"any": [{"fact": "genre.all", "op": "containsAny", "value": ["genre.dungeon-core"]}, {"fact": "system.id", "op": "eq", "value": "system.dungeon-core"}]},
+  "suggests": [],
+  "conflictsWith": [],
+  "uses": ["power-system", "factions"],
+  "person": [
+    { "id": "dung.knows", "label": "Knows that the core can think", "ask": "do they know it?", "level": "core", "type": "select", "options": ["no", "suspects", "yes"], "start": "no", "tracked": true, "who": "others", "stateOnly": true, "writer": "always" }
+  ],
+  "sections": [
+    { "id": "dung.core", "section": 2, "title": "Rules of the core", "level": "core", "fields": [
+      { "id": "dung.can", "label": "What the core can do", "ask": "what can it make, see and hear, and how far does it reach?", "level": "core", "writer": "always" },
+      { "id": "dung.cannot", "label": "What it can never do", "ask": "which limit holds even for the strongest core?", "level": "core", "writer": "mentioned" },
+      { "id": "dung.end", "label": "If the core breaks", "ask": "what happens to the monsters, the floors and the core?", "level": "recommended", "writer": "mentioned" }
+    ] },
+    { "id": "dung.points", "section": 2, "title": "Points and prices", "level": "core", "fields": [
+      { "id": "dung.now", "label": "Points now", "ask": "how many does the core have?", "level": "core", "tracked": true, "writer": "always" },
+      { "id": "dung.earn", "label": "How points are earned", "ask": "what brings points, and how many?", "level": "core", "writer": "mentioned" },
+      { "id": "dung.cost", "label": "Prices", "ask": "what do a monster, a trap and a new floor cost?", "level": "core", "writer": "mentioned" }
+    ] },
+    { "id": "dung.floors", "section": 17, "title": "Floors and monsters", "level": "core", "fields": [],
+      "item": { "id": "dung.floor", "label": "Floor", "ask": "what does it look like, who guards it, and what can be found there?", "level": "core", "writer": "mentioned" } },
+    { "id": "dung.visitors", "section": 7, "title": "People who come in", "level": "recommended", "fields": [
+      { "id": "dung.guild", "label": "Who sends them", "ask": "who wants the dungeon alive, and who wants the core?", "level": "recommended", "writer": "mentioned" }
+    ] }
+  ],
+  "checks": [
+    { "id": "dung.check-points", "text": "The core spends more points than it has, or a price differs from before without a reason." },
+    { "id": "dung.check-reach", "text": "The core sees, hears or does something outside its reach." },
+    { "id": "dung.check-floor", "text": "A floor, a guardian or a trap is different from before, and nobody changed it." }
+  ]
+}

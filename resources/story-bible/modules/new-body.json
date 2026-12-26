@@ -1,0 +1,36 @@
+{
+  "kind": "bible-module",
+  "id": "bible.new-body",
+  "version": 1,
+  "order": 110,
+  "title": "New body and monster hero",
+  "summary": "The body the hero has now, what it can and cannot do, how others see it, and what it can still become.",
+  "activateIf": {"any": [{"fact": "genre.all", "op": "containsAny", "value": ["genre.monster-evolution"]}, {"fact": "tropes.want", "op": "containsAny", "value": ["trope.reincarnated-as-a-monster"]}, {"fact": "tags", "op": "contains", "value": "nonhuman-lead"}]},
+  "suggests": [],
+  "conflictsWith": [],
+  "uses": ["power-system"],
+  "person": [
+    { "id": "body.form", "label": "Body now", "ask": "what do they look like, how big are they, and how do they move?", "level": "core", "who": "hero", "tracked": true, "writer": "always" },
+    { "id": "body.before", "label": "Body before", "ask": "what were they before, and what do they miss about it?", "level": "recommended", "who": "hero", "writer": "mentioned" },
+    { "id": "body.senses", "label": "Senses", "ask": "what do they see, hear or smell that others don't, and what is missing?", "level": "core", "who": "hero", "writer": "always" },
+    { "id": "body.address", "label": "How they are spoken of", "ask": "which name and pronoun do they use, and which do others use?", "level": "core", "who": "hero", "writer": "always" }
+  ],
+  "sections": [
+    { "id": "body.rules", "section": 2, "title": "How the body changes", "level": "core", "fields": [
+      { "id": "body.trigger", "label": "What sets it off", "ask": "what does a change need, how long does it take, and does it hurt?", "level": "core", "writer": "mentioned" },
+      { "id": "body.kept", "label": "What always stays", "ask": "which part of the old self never changes?", "level": "recommended", "writer": "mentioned" }
+    ] },
+    { "id": "body.forms", "section": 17, "title": "Forms still to come", "level": "recommended", "fields": [],
+      "item": { "id": "body.next", "label": "Form", "ask": "what does it look like, what can it do, and what does it cost?", "level": "recommended", "type": "select", "options": ["not reached", "reached", "given up"], "start": "not reached", "tracked": true, "secret": true, "writer": "never" } },
+    { "id": "body.seen", "section": 17, "title": "How others see the hero", "level": "core", "fields": [
+      { "id": "body.first", "label": "First reaction", "ask": "what do strangers do when they see the hero?", "level": "core", "writer": "mentioned" },
+      { "id": "body.hide", "label": "Hiding it", "ask": "can the hero pass for somebody else, and what gives them away?", "level": "recommended", "writer": "mentioned" }
+    ] }
+  ],
+  "checks": [
+    { "id": "body.check-body", "text": "The body has a size, limb, voice or sense that does not fit what was said about it." },
+    { "id": "body.check-can", "text": "The hero does something this body cannot do, such as speaking or holding a tool." },
+    { "id": "body.check-address", "text": "The hero is spoken of in another way than agreed, without a reason." },
+    { "id": "body.check-seen", "text": "Strangers do not react to the hero's body although they should." }
+  ]
+}

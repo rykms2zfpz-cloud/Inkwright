@@ -1,0 +1,40 @@
+{
+  "kind": "bible-module",
+  "id": "bible.epic",
+  "version": 1,
+  "order": 120,
+  "title": "Epic fantasy",
+  "summary": "Nations and their quarrels, old ages that still matter, faiths, the price of magic, and who tells the story where.",
+  "activateIf": {"any": [{"fact": "genre.all", "op": "containsAny", "value": ["genre.epic", "genre.grimdark"]}, {"fact": "tropes.want", "op": "containsAny", "value": ["trope.prophecy", "trope.epic-siege", "trope.lost-heir", "trope.succession-crisis"]}]},
+  "suggests": [],
+  "conflictsWith": [],
+  "uses": ["factions", "universe", "power-system"],
+  "person": [
+    { "id": "epic.place", "label": "Where they are", "ask": "in which place, and with whom?", "level": "core", "tracked": true, "writer": "mentioned" },
+    { "id": "epic.loyalty", "label": "Loyal to", "ask": "whom do they serve, and what would make them change sides?", "level": "recommended", "tracked": true, "writer": "mentioned" }
+  ],
+  "sections": [
+    { "id": "epic.nations", "section": 7, "title": "Nations and wars", "level": "core", "fields": [
+      { "id": "epic.quarrel", "label": "The great quarrel", "ask": "who stands against whom, and what is it really about?", "level": "core", "writer": "always" },
+      { "id": "epic.war", "label": "State of the war", "ask": "who is winning, and where is the front?", "level": "core", "tracked": true, "writer": "mentioned" }
+    ] },
+    { "id": "epic.past", "section": 8, "title": "Ages that still matter", "level": "core", "fields": [],
+      "item": { "id": "epic.age", "label": "Age", "ask": "what happened then, and what is left of it today?", "level": "core", "writer": "mentioned" } },
+    { "id": "epic.faith", "section": 2, "title": "Faiths", "level": "recommended", "fields": [
+      { "id": "epic.gods", "label": "What people believe", "ask": "which faiths are there, and are the gods real?", "level": "recommended", "writer": "mentioned" },
+      { "id": "epic.oath", "label": "Oaths and curses", "ask": "what do people swear by?", "level": "optional", "writer": "always" }
+    ] },
+    { "id": "epic.price", "section": 2, "title": "What magic costs", "level": "recommended", "fields": [
+      { "id": "epic.cost", "label": "Price of magic", "ask": "what does it take from the one who uses it?", "level": "recommended", "writer": "mentioned" }
+    ] },
+    { "id": "epic.prophecy", "section": 17, "title": "Prophecy", "level": "optional", "fields": [
+      { "id": "epic.words", "label": "Its words", "ask": "what does it say, word for word?", "level": "optional", "writer": "mentioned" },
+      { "id": "epic.truth", "label": "What it really means", "ask": "who reads it wrongly, and how does it come true?", "level": "optional", "secret": true, "writer": "never" }
+    ] }
+  ],
+  "checks": [
+    { "id": "epic.check-travel", "text": "Someone is in a place they could not have reached in the time that has passed." },
+    { "id": "epic.check-magic", "text": "Magic is used and its price is not paid, and nobody wonders about it." },
+    { "id": "epic.check-side", "text": "A person or nation acts for another side than before without a reason." }
+  ]
+}
