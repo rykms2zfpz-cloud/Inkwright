@@ -83,6 +83,14 @@ function characterLines(s, lib, known, names) {
   ];
 }
 
+const sheetsOf = (/** @type {any} */ novel) => sheets.list(novel).filter(s => Array.isArray(s.skills) && Array.isArray(s.ancestry) && Array.isArray(s.relations) && Array.isArray(s.overlays));
+/** Everyone the Story Bible or the cast knows, and who of them is the hero. @param {any} novel @param {string} text the Story Bible @param {any[]} [all] the sheets */
+function peopleOf(novel, text, all = sheetsOf(novel)) {
+  /** @type {import('./bibleSections.cjs').Person[]} */
+  const people = [...all.filter(s => !s.draft).map(s => ({ id: s.id, name: one(s.name), role: one(s.role) })), ...unlisted(text, all.map(s => one(s.name)))];
+  return { people, hero: sections.heroOf(novel, people) };
+}
+
 /**
  * What the builders know now, as blocks. Lines with sexual wording are left out and counted, because the Story Bible is
  * read by Claude. Drafts (imported, not yet checked by the author) are not exported.
@@ -91,7 +99,7 @@ function characterLines(s, lib, known, names) {
  */
 function render(novel, lib, text = '') {
   const { system, problem } = powers.get(novel), known = skills.library(novel, lib);
-  const all = sheets.list(novel).filter(s => Array.isArray(s.skills) && Array.isArray(s.ancestry) && Array.isArray(s.relations) && Array.isArray(s.overlays));
+  const all = sheetsOf(novel);
   const cast = all.filter(s => !s.draft), names = new Map(cast.map(s => [s.id, one(s.name)]));
   const used = (/** @type {(s: any) => string[]} */ f) => [...new Set(cast.flatMap(f))];
   /** @type {Block[]} */
@@ -104,10 +112,7 @@ function render(novel, lib, text = '') {
     ...used(s => s.overlays).map(id => lib.overlays.get(id)).filter(Boolean).flatMap(o => item(o.name, say(o.description)))]);
   add('skills', 2, 'Skills and techniques', used(s => s.skills.map((/** @type {any} */ k) => k.skill)).map(id => known.skills.find((/** @type {any} */ k) => k.id === id)).filter(Boolean)
     .flatMap(k => item(k.name, say(k.effect, k.limits?.length && `Limits: ${k.limits.map(one).join('; ')}`, `Used by: ${list(cast.filter(s => s.skills.some((/** @type {any} */ x) => x.skill === k.id)).map(s => s.name))}`))));
-  const extra = sections.on(novel);
-  /** @type {import('./bibleSections.cjs').Person[]} */
-  const people = [...cast.map(s => ({ id: s.id, name: one(s.name), role: one(s.role) })), ...(extra.length ? unlisted(text, all.map(s => one(s.name))) : [])];
-  const hero = extra.length ? sections.heroOf(novel, people) : null;
+  const extra = sections.on(novel), { people, hero } = extra.length ? peopleOf(novel, text, all) : { people: [], hero: null };
   const asked = (/** @type {{ id?: string, name: string } | undefined} */ p) => sections.personLines(extra, hero && p === hero);
   for (const s of cast) add(`character:${s.id}`, 3, s.name, [...characterLines(s, lib, known, names), ...asked(people.find(p => p.id === s.id))]);
   for (const p of people) if (!p.id) add(`person:${plain(p.name)}`, 3, p.name, asked(p));
@@ -256,6 +261,9 @@ function hunks(a, b) {
   // lines replaced one for one are separate choices
   return out.flatMap(h => (h.del.length > 1 && h.del.length === h.add.length ? h.del.map((d, n) => ({ at: h.at + n, del: [d], add: [h.add[n] ?? ''] })) : [h]));
 }
+
+/** What a line says under this label, or ''. @param {string} line @param {{ secret: boolean, label: string }} f */
+const valueOf = (line, f) => (label(line) === label(answer(f, '…')) ? line.replace(f.secret ? /^\s*[-*+]\s+\*\*.+?\*\*:?\s*[^:]{1,60}:\s*/ : /^\s*[-*+]\s+\*\*.+?\*\*:?\s*/, '').trim() : '');
 
 /** A gap is not asked for when the block already has a line with its label. @param {string[]} next @param {string[]} mine */
 const open = (next, mine) => next.filter(l => { const q = question(l); return !q || !mine.some(x => label(x) === label(answer(q, '…'))); });
@@ -409,6 +417,6 @@ const exportedKeys = novel => new Set(Object.keys(loadBase(novel)));
 function forget(novel) { if (Object.keys(loadBase(novel)).length) novel.store(BASE, { schemaVersion: 1, blocks: {} }); }
 
 /** How the file is read, for bibleRest.cjs. */
-const parts = { headings, sectionOf, blockOf, mainOf, label, answer, question, plain };
+const parts = { headings, sectionOf, blockOf, mainOf, label, answer, question, valueOf, plain };
 
-module.exports = { FILE, BASE, KIND, parts, render, preview, apply, gaps, gapCard, fill, facts, exported, exportedKeys, forget };
+module.exports = { FILE, BASE, KIND, parts, peopleOf, render, preview, apply, gaps, gapCard, fill, facts, exported, exportedKeys, forget };

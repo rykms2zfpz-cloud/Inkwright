@@ -56,8 +56,9 @@ function resolve(s, who) {
     || all.find(e => names(e).some(n => norm(n).length >= 5 && distance(norm(n), norm(w)) <= 1)) || null;
 }
 
+/** Changes with a `fieldId` belong to a section of the Story Bible (moduleState.cjs): they stand only in the list, never in an entity or the ledger. */
 /** Do two reported changes speak of the same number? People the ledger does not know yet are the same by name. @param {any} a @param {any} b */
-const sameLine = (a, b) => a.field === b.field && (a.entityId || b.entityId ? a.entityId === b.entityId : norm(a.newEntity) === norm(b.newEntity));
+const sameLine = (a, b) => a.field === b.field && !a.fieldId && !b.fieldId && (a.entityId || b.entityId ? a.entityId === b.entityId : norm(a.newEntity) === norm(b.newEntity));
 const approvedValue = (/** @type {any} */ s, /** @type {any} */ d) => { const e = d.entityId ? s.entities[d.entityId] : null; return (e ? (d.field === 'status' ? e.status : e.fields[d.field]) : null) ?? null; };
 /** Where a change leads from a value; a value that is not a number stays, for the author to correct. @param {any} from @param {any} d */
 const leads = (from, d) => (adds(d) ? plus(from, d.change) ?? from : d.to);
@@ -99,6 +100,7 @@ function decide(s, id, how, edit = {}) {
   const d = s.diffs.find((/** @type {any} */ x) => x.id === id);
   if (!d) throw new Error('Unknown diff.');
   if (d.status !== 'pending') return d;
+  if (d.fieldId) { if (how === 'approve' && edit.to !== undefined) d.to = String(edit.to).trim() || d.to; d.status = how === 'approve' ? 'approved' : 'rejected'; return d; }
   if (how === 'reject') { d.status = 'rejected'; chain(s, d); return d; }
   if (edit.to !== undefined) {
     const old = { ...d }, from = d.from === null ? 0 : amount(d.from), to = amount(edit.to);
@@ -214,7 +216,7 @@ function validate(s, { chapter, text, flashback = false, skills = [], leveling =
   // 1. arithmetic of this chapter's diffs, and the rule bounds
   /** @type {Record<string, Record<string, number>>} */
   const expected = {};
-  for (const d of s.diffs.filter((/** @type {any} */ x) => x.chapter === chapter && x.status !== 'rejected')) {
+  for (const d of s.diffs.filter((/** @type {any} */ x) => x.chapter === chapter && x.status !== 'rejected' && !x.fieldId)) {
     const from = num(d.from), to = num(d.to), change = num(d.change);
     const name = s.entities[d.entityId]?.name || d.newEntity || '?';
     if (from !== null && change !== null && to !== null && from + change !== to)
@@ -373,7 +375,7 @@ function decideAndSync(novel, id, how, edit = {}) {
   const d = decide(s, id, how, edit);
   save(novel, s);
   const e = s.entities[d.entityId], name = e?.name || d.newEntity, ledger = novel.load('ledger.json', null);
-  if (!ledger || !name || d.field === 'status' || old.status !== 'pending') return s;
+  if (d.fieldId || !ledger || !name || d.field === 'status' || old.status !== 'pending') return s;
   const cur = (ledger.current[name] = ledger.current[name] || {}), has = cur[d.field], approved = d.status === 'approved', to = approved ? d.to : old.from;
   const same = (/** @type {any} */ a, /** @type {any} */ b) => String(a ?? '') === String(b ?? '');
   const mark = (/** @type {any} */ x) => (typeof x.change !== 'number' ? `→ ${x.to}` : `${x.change > 0 ? '+' : ''}${x.change}`);
