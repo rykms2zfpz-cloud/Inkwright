@@ -99,6 +99,7 @@ function apply(novel, { own = false } = {}) {
     cont.entities = K === 0 ? {} : cont.snapshots?.[String(K)] || cont.entities;
     cont.snapshots = Object.fromEntries(Object.entries(cont.snapshots || {}).filter(([k]) => keepKey(k)));
     cont.days = Object.fromEntries(Object.entries(cont.days || {}).filter(([k]) => keepKey(k)));
+    for (const k of ['sections', 'read']) if (cont[k]) cont[k] = Object.fromEntries(Object.entries(cont[k]).filter(([n]) => keepKey(n)));
     cont.diffs = (cont.diffs || []).filter((/** @type {any} */ d) => Number(d.chapter) <= K);
     novel.store('inkwright/continuity.json', middle.length ? renumber.continuity(cont, middle) : cont);
   }

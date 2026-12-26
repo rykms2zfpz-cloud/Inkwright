@@ -37,7 +37,7 @@ function continuity(c, gone) {
   const people = (/** @type {Record<string, any>} */ all) => Object.fromEntries(Object.entries(all || {}).map(([id, e]) => [id, e && Number.isInteger(e.since) ? { ...e, since: s.from(e.since) } : e]));
   return { ...c, entities: people(c.entities), days: keys(c.days, s.at),
     snapshots: Object.fromEntries(Object.entries(keys(c.snapshots, s.at)).map(([k, v]) => [k, people(v)])),
-    ...(c.issues ? { issues: keys(c.issues, s.at) } : {}),
+    ...Object.fromEntries(['issues', 'sections', 'read'].filter(k => c[k]).map(k => [k, keys(c[k], s.at)])),
     diffs: (c.diffs || []).flatMap((/** @type {Data} */ d) => { const n = s.at(Number(d.chapter)); return n ? [{ ...d, chapter: n }] : []; }) };
 }
 

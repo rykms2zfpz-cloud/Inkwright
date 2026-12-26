@@ -516,6 +516,11 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
   job.setStage('Saving');
   /** @type {Data} */
   const result = save(novel, info, title, ending, body, wc, book, readLedger(), readMap());
+  // the sections for the genre (ADR 171): a failure here costs the check, never the chapter
+  try {
+    const found = await require('./moduleCheck.cjs').read(novel, result.file, { signal: job.signal, onStage: t => job.setStage(t), onLimit: e => job.waitLimit(e) });
+    if (found) { result.sections = { changes: found.diffs.length, problems: found.problems.length }; for (const p of found.problems) result.warnings.push(`Your genre sections: ${p.message}`); }
+  } catch (e) { result.warnings.push(`The chapter is saved, but it was not checked against your genre sections (${/** @type {any} */ (e)?.message || e}).`); }
   result.styleLeft = remaining.length;
   result.styleIssues = remaining.slice(0, 40);
   result.droppedContext = ref.dropped;
