@@ -3,7 +3,7 @@
 export const KIND = {
   draft: 'Drafting with the local writer', 'draft-again': 'Writing another version', 'draft-words': 'Asking for other words', 'character-talk': 'Talking to a character', rehearsal: 'Rehearsing a scene', meaning: 'Reading for search by meaning', write: 'Writing a chapter', loop: 'Auto-write', plan: 'Planning', brainstorm: 'Brainstorming',
   bakeoff: 'Voice bake-off', compare: 'Blind comparison', reconcile: 'Checking your rules', map: 'Mapping chapters', revise: 'Revising', agent: 'Claude agent', download: 'Download',
-  image: 'Painting a picture', title3d: 'Making the 3D title', comfy: 'Starting ComfyUI', summary: 'Chapter summary', overnight: 'Overnight run', clip: 'Making a clip',
+  image: 'Painting a picture', title3d: 'Making the 3D title', comfy: 'Starting ComfyUI', summary: 'Chapter summary', sections: 'Checking your genre sections', overnight: 'Overnight run', clip: 'Making a clip',
   imagebake: 'Image bake-off', setup: 'Installing a program', refs: 'Adding reference books', 'refs-notes': 'Studying scenes', 'refs-ratings': 'Looking up ratings', outline: 'Story outline', cast: 'Reading a description', skills: 'Choosing skills', 'outline-chat': 'Talking the outline through',
 };
 

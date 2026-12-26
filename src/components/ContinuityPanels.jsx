@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { call } from '../api.js';
 import { ChapterDoor, Door, Named } from './Door.jsx';
 import ContextCall from './ContextCall.jsx';
+import SectionState, { SectionProblems } from './SectionState.jsx';
+import { useJobDone } from '../useJobDone.js';
 
 const KIND_LABEL = { arithmetic: 'Numbers', rule: 'Rule', window: 'Status window', name: 'Spelling', timeline: 'Timeline', dead: 'Dead character', absent: 'Absent character', evidence: 'Quote', skill: 'Skill' };
 const show = v => v === null || v === undefined || v === '' ? '—' : String(v);
@@ -12,44 +14,53 @@ const show = v => v === null || v === undefined || v === '' ? '—' : String(v);
  * @param {{ ctx: any, rel: string | null }} props
  */
 export function ContinuityBox({ ctx, rel }) {
-  const { notify, novel } = ctx;
+  const { notify, novel, job } = ctx;
+  const [sec, setSec] = useState(/** @type {import('./SectionState.jsx').View | null} */ (null)), [at, setAt] = useState(/** @type {number | null} */ (null));   // the sections for the genre (ADR 171)
   const [s, setS] = useState(null);
   const [fix, setFix] = useState({});
   const [check, setCheck] = useState(null);
   const [flashback, setFlashback] = useState(false);
   const load = () => call('continuity.state').then(setS).catch(() => setS(null));
   useEffect(() => { load(); }, [novel.chapters.length, rel]);
+  const loadSec = useCallback(() => call('sections.state', at ?? undefined).then(setSec).catch(() => setSec(null)), [at]);
+  useEffect(() => { loadSec(); }, [novel.chapters.length, rel, loadSec]);
+  useJobDone(job, ['summary', 'sections', 'write', 'loop', 'overnight'], done => { load(); loadSec(); if (done.kind === 'sections' && done.status === 'done') notify(done.stage); }, { where: novel.root });
   // the check was about the chapter as it was: another one, or one more, and it goes
   const about = `${novel.chapters.length} ${rel}`, [checked, setChecked] = useState(about);
   if (checked !== about) { setChecked(about); setCheck(null); }
-  const run = p => p.then(load).catch(e => notify(e.message, 'error'));
+  const run = p => p.then(() => Promise.all([load(), loadSec()])).catch(e => notify(e.message, 'error'));
   if (!s) return null;
   const ents = Object.values(s.entities || {});
+  const inSec = d => sec?.pending.find(p => p.id === d.id), problems = sec?.problems || [], open = s.pending.length + problems.length;
   const name = d => s.entities[d.entityId]?.name || `${d.newEntity} (new)`;
   const decide = (d, how) => run(call('continuity.decide', d.id, how, fix[d.id] !== undefined && fix[d.id] !== '' ? (Number.isFinite(Number(fix[d.id])) ? Number(fix[d.id]) : fix[d.id]) : undefined));
   return (
-    <details className="continuity" data-tour="continuity" open={s.pending.length > 0}>
-      <summary>Continuity {s.pending.length > 0 && <span className="tag">{s.pending.length} to check</span>}</summary>
+    <details className="continuity" data-tour="continuity" open={open > 0}>
+      <summary>Continuity {open > 0 && <span className="tag">{open} to check</span>}</summary>
       {s.pending.length > 0 && <div className="cont-diffs">
         <p className="small">The continuity pass found these changes. Nothing is final until you approve it.</p>
         {s.pending.map(d => (
           <div key={d.id} className="cont-diff">
-            <div><b><Door name={name(d)} /></b> · {d.field}: {show(d.from)} → <b>{show(d.to)}</b> <span className="muted small"><ChapterDoor number={d.chapter}>ch {d.chapter}</ChapterDoor></span></div>
+            <div>{d.fieldId ? <><Named>{inSec(d)?.label || d.field}</Named>{d.secret && <span className="tag">secret</span>}</> : <><b><Door name={name(d)} /></b> · {d.field}</>}: {show(d.from)} → <b>{show(d.to)}</b> <span className="muted small"><ChapterDoor number={d.chapter}>ch {d.chapter}</ChapterDoor></span></div>
             {d.evidenceQuote && <div className={`small ${d.evidenceFound ? 'muted' : 'warn'}`}>“{d.evidenceQuote}”{!d.evidenceFound && ' (not found in the chapter)'}</div>}
             <div className="row small">
-              <input aria-label={`Correct value for ${name(d)} ${d.field}`} placeholder="correct value" value={fix[d.id] ?? ''} onChange={e => setFix({ ...fix, [d.id]: e.target.value })} size={8} />
+              {inSec(d)?.options ? <select aria-label={`Correct value for ${inSec(d).label}`} value={fix[d.id] ?? d.to} onChange={e => setFix({ ...fix, [d.id]: e.target.value })}>{inSec(d).options.map(o => <option key={o}>{o}</option>)}</select>
+                : <input aria-label={`Correct value for ${d.fieldId ? inSec(d)?.label || d.field : `${name(d)} ${d.field}`}`} placeholder="correct value" value={fix[d.id] ?? ''} onChange={e => setFix({ ...fix, [d.id]: e.target.value })} size={8} />}
               <button className="primary small" onClick={() => decide(d, 'approve')}>Approve</button>
               <button className="small" onClick={() => decide(d, 'reject')}>Reject</button>
             </div>
           </div>
         ))}
       </div>}
-      {rel && <div className="row small">
+      <SectionProblems problems={problems} run={run} />
+      {rel && <div className="row small wrap">
         <button className="small" onClick={() => call('continuity.check', rel, flashback).then(r => { setCheck(r); load(); }).catch(e => notify(e.message, 'error'))}>Check the open chapter</button>
         <label className="check small" title="A flashback may go back in time and show characters who are dead or away now"><input type="checkbox" checked={flashback} onChange={e => setFlashback(e.target.checked)} /> Flashback</label>
+        {sec?.on && <button className="small" disabled={job?.status === 'running'} title="The AI reads this chapter against your genre sections" onClick={() => call('sections.read', rel).catch(e => notify(e.message, 'error'))}>Check it against your genre sections</button>}
       </div>}
       {check && (check.issues.length ? <ul className="cont-issues">{check.issues.map((i, k) => <li key={k} className={i.severity === 'error' ? 'bad' : 'warn'}><b>{KIND_LABEL[i.kind] || i.kind}:</b> <Named>{i.message}</Named>{i.quote && <div className="muted small">“{i.quote}”</div>}</li>)}</ul>
         : <p className="ok small">✓ No continuity problems found in chapter {check.number}.</p>)}
+      {sec && <SectionState view={sec} chapters={novel.chapters.length} at={at} setAt={setAt} run={run} />}
       {ents.length > 0 && <details className="small">
         <summary>Characters and things ({ents.length})</summary>
         <table className="ledger"><tbody>{ents.map(e => (

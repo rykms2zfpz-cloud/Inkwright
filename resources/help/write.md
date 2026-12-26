@@ -70,6 +70,8 @@ a name that is almost right ("Firebolt" instead of "Fire Bolt"), days out of ord
 
 - Changes to the ledger (someone gains a level, loses gold, dies) wait in the box until you **Approve** or **Reject**
   them. Each shows the sentence from the chapter that proves it.
+- **Sections for your genre** (see [Plan](plan.md)): after a chapter the AI also looks at what your sections follow, such as a death flag, a realm, or who knows the secret. What it thinks has changed waits here with its sentence, like every other change. It also looks for typical mistakes, such as a pill that costs much more than before; **Fine as it is** puts such a note away for good. After **Draft with the local writer** your local model does this, and a chapter marked explicit is only ever read on this PC. **Check it against your genre sections** does it again for the open chapter.
+- **Your genre sections** in the box shows how all of it stands now, or after an earlier chapter. **Change** sets a line yourself: the new value and the chapter it starts in.
 - **Stat blocks** are read row by row. `Gold: 120 + 30 = 160`, `Strength: 12 → 15 (+2)` and `Agility: 15 (12 + 2)` are flagged
   because the sum is wrong. The numbers are compared with the ledger of the character in the block's `Name:` row, or of your main
   character when there is none. A row written in another way is left alone.

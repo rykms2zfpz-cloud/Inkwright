@@ -629,6 +629,7 @@ webview { display: inline-flex; }
 
 /* continuity, codex, Context Inspector (M7) */
 .cont-diff { border-top: 1px solid var(--line); padding: 6px 0; }
+.section-state input[type=number] { width: 70px; } .section-state caption { text-align: left; font-weight: 600; padding-top: 6px; } .section-state td, .section-state th { overflow-wrap: anywhere; }
 .cont-issues { padding-left: 18px; }
 .cont-issues li { margin: 4px 0; }
 .codex-row { padding: 6px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
