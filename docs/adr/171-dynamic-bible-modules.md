@@ -1,7 +1,7 @@
 # ADR 171: Story Bible sections that follow the genre
 
 - Date: 2026-12-26
-- Status: **accepted** (the author, 26 Dec 2026: all five proposals as written, and all steps one after another). Done: steps 1 to 3.
+- Status: **accepted** (the author, 26 Dec 2026: all five proposals as written, and all steps one after another). Done: steps 1 to 4.
 - Source: the author's design "A Dynamic, Genre-Aware Story Bible" (Dec 2026). It was written without access to the code; this record checks it against `main` at 8e6ee94 (1.21.0).
 
 ## Context

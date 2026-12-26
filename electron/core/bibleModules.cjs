@@ -50,6 +50,11 @@ function load(dir = DEFAULT_DIR, setup = require('./storySetup.cjs').load()) {
   return { modules, byId: new Map(modules.map(m => [m.id, m])), hash: crypto.createHash('sha256').update(canonical(modules)).digest('hex') };
 }
 
+/** @type {ReturnType<typeof load> | null} */
+let own = null;
+/** The modules that come with Inkwright, read once. @param {any} [setup] the setup library, when it is loaded already */
+const shipped = setup => (own ||= load(undefined, setup));
+
 /** @param {{ file: string, m: Module }[]} read @param {Record<string, Set<string>>} values @returns {string[]} */
 function crossCheck(read, values) {
   /** @type {string[]} */
@@ -111,11 +116,11 @@ const HEADINGS = /** @type {Record<number, string>} */ ({ 2: 'World rules', 3: '
 /** The list for the author: what fits the story, what is on, and what each one adds. @param {any} novel @param {{ modules: Module[], byId: Map<string, Module> }} lib @param {import('./setupRules.cjs').Facts} facts */
 function list(novel, lib, facts) {
   const now = used(novel), fits = new Set(suggested(lib, facts).map(m => m.id)), on = active(novel, lib);
-  const later = new Set(on.flatMap(x => x.module.suggests));
+  const later = new Set(on.flatMap(x => x.module.suggests)), put = on.length && novel.exists('Story Bible.md') ? require('../builders/storyBible.cjs').exportedKeys(novel) : null;
   return lib.modules.map(m => {
     const u = now.find(x => x.id === m.id), full = u?.full === true;
     const shown = (/** @type {{ level: string }} */ x) => full || x.level === 'core';
-    return { id: m.id, title: m.title, summary: m.summary, fits: fits.has(m.id), goesWith: later.has(m.id), on: u?.status === 'active', full, since: u?.since || 0,
+    return { id: m.id, title: m.title, summary: m.summary, fits: fits.has(m.id), goesWith: later.has(m.id), on: u?.status === 'active', waiting: u?.status === 'active' && !!put && m.sections.some(shown) && !m.sections.some(s => put.has(`module:${s.id}`)), full, since: u?.since || 0,
       adds: [...m.sections.filter(shown).map(s => `${s.title} (${HEADINGS[s.section]})`), ...m.person.filter(f => shown(f) && !f.stateOnly).map(f => `${f.label} (${f.who === 'hero' ? 'your hero' : 'each character'})`)],
       follows: m.person.concat(m.sections.flatMap(s => (s.item ? [s.item] : []))).filter(f => f.tracked && shown(f)).map(f => f.label),
       more: m.sections.some(s => s.level !== 'core' || s.fields.some(f => f.level !== 'core')) || m.person.some(f => f.level !== 'core'),
@@ -123,4 +128,4 @@ function list(novel, lib, facts) {
   });
 }
 
-module.exports = { DEFAULT_DIR, STORE, load, crossCheck, fieldsOf, suggested, used, active, set, list };
+module.exports = { DEFAULT_DIR, STORE, load, shipped, crossCheck, fieldsOf, suggested, used, active, set, list };

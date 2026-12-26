@@ -11,6 +11,7 @@ const powers = require('./powers.cjs');
 const skills = require('./skills.cjs');
 const { bibleSeeds } = require('./psych.cjs');
 const { GAP, RESTING, marksOf, facts: factsOf } = require('../core/canon.cjs');
+const sections = require('./bibleSections.cjs');
 
 const FILE = 'Story Bible.md';
 const BASE = 'inkwright/builder-base/story-bible.json';
@@ -20,6 +21,7 @@ const SECTIONS = /** @type {Record<number, { heading: string, like: RegExp }>} *
   3: { heading: '## 3. Characters — main cast', like: /^(main )?(characters?|cast)$|^characters?\b.*\bmain\b/i },
   7: { heading: '## 7. Factions & organisations', like: /^factions?\b/i },
   8: { heading: '## 8. Timeline', like: /^timeline$/i },
+  17: { heading: '## 17. Genre and trope notes', like: /^genre\b.*\bnotes$/i },   // not in the template: only a module adds it (ADR 171)
 });
 
 /** The kind of its steps in History: not 'edit', which counts as words written today. */
@@ -84,9 +86,10 @@ function characterLines(s, lib, known, names) {
 /**
  * What the builders know now, as blocks. Lines with sexual wording are left out and counted, because the Story Bible is
  * read by Claude. Drafts (imported, not yet checked by the author) are not exported.
- * @param {any} novel @param {any} lib @returns {{ blocks: Block[], left: string[], drafts: string[], problem: string | null }}
+ * `text`: the Story Bible as it is, for people who have no sheet. `noHero`: a module asks about the hero, and nobody says who that is.
+ * @param {any} novel @param {any} lib @param {string} [text] @returns {{ blocks: Block[], left: string[], drafts: string[], problem: string | null, noHero: boolean }}
  */
-function render(novel, lib) {
+function render(novel, lib, text = '') {
   const { system, problem } = powers.get(novel), known = skills.library(novel, lib);
   const all = sheets.list(novel).filter(s => Array.isArray(s.skills) && Array.isArray(s.ancestry) && Array.isArray(s.relations) && Array.isArray(s.overlays));
   const cast = all.filter(s => !s.draft), names = new Map(cast.map(s => [s.id, one(s.name)]));
@@ -101,7 +104,13 @@ function render(novel, lib) {
     ...used(s => s.overlays).map(id => lib.overlays.get(id)).filter(Boolean).flatMap(o => item(o.name, say(o.description)))]);
   add('skills', 2, 'Skills and techniques', used(s => s.skills.map((/** @type {any} */ k) => k.skill)).map(id => known.skills.find((/** @type {any} */ k) => k.id === id)).filter(Boolean)
     .flatMap(k => item(k.name, say(k.effect, k.limits?.length && `Limits: ${k.limits.map(one).join('; ')}`, `Used by: ${list(cast.filter(s => s.skills.some((/** @type {any} */ x) => x.skill === k.id)).map(s => s.name))}`))));
-  for (const s of cast) add(`character:${s.id}`, 3, s.name, characterLines(s, lib, known, names));
+  const extra = sections.on(novel);
+  /** @type {import('./bibleSections.cjs').Person[]} */
+  const people = [...cast.map(s => ({ id: s.id, name: one(s.name), role: one(s.role) })), ...(extra.length ? unlisted(text, all.map(s => one(s.name))) : [])];
+  const hero = extra.length ? sections.heroOf(novel, people) : null;
+  const asked = (/** @type {{ id?: string, name: string } | undefined} */ p) => sections.personLines(extra, hero && p === hero);
+  for (const s of cast) add(`character:${s.id}`, 3, s.name, [...characterLines(s, lib, known, names), ...asked(people.find(p => p.id === s.id))]);
+  for (const p of people) if (!p.id) add(`person:${plain(p.name)}`, 3, p.name, asked(p));
   const { factions } = require('../world/factions.cjs').read(novel), called = new Map(factions.map(f => [f.id, one(f.name)]));
   for (const f of factions) {
     add(`faction:${f.id}`, 7, f.name, [
@@ -113,6 +122,7 @@ function render(novel, lib) {
   const path = require('../world/path.cjs').read(novel), places = new Map(require('../world/store.cjs').list(novel).nodes.map(n => [n.id, one(n.name)]));
   add('path', 8, `Path of ${names.get(path.who) || 'the main character'}`, path.stops.filter((/** @type {any} */ s) => places.has(s.place)).flatMap((/** @type {any} */ s, /** @type {number} */ i) =>
     item(s.from ? (s.to && s.to > s.from ? `Chapters ${s.from} to ${s.to}` : `Chapter ${s.from}`) : `Stop ${i + 1}`, say(places.get(s.place), s.goal))));
+  blocks.push(...sections.blocks(extra));
   /** @type {string[]} */
   const left = [];
   const clean = blocks.filter(b => !isSexual(b.title)).map(b => {
@@ -120,7 +130,7 @@ function render(novel, lib) {
     if (lines.length < b.lines.length) left.push(b.title);
     return { ...b, lines };
   }).filter(b => b.lines.length);
-  return { blocks: clean, left, drafts: all.filter(s => s.draft).map(s => one(s.name)), problem: problem || known.problem };
+  return { blocks: clean, left, drafts: all.filter(s => s.draft).map(s => one(s.name)), problem: problem || known.problem, noHero: !hero && people.length > 0 && sections.needsHero(extra) };
 }
 
 const textOf = (/** @type {Block} */ b) => [`### ${b.title}`, ...b.lines].join('\n');
@@ -157,8 +167,34 @@ function blockOf(lines, n, titles) {
   return null;
 }
 
-/** "- **Age / birthday:** 34" → "age"; a heading is "#". @param {string} line */
-const label = line => (/^#+\s/.test(line) ? '#' : (line.match(/^\s*[-*+]\s+\*\*(.+?)\*\*/)?.[1] || '').replace(/:$/, '').split(/[/(&]/)[0]?.trim().toLowerCase() || '');
+/** The people of section 3 who have no character sheet (the plan or the author wrote them); what rests is left out. @param {string} text @param {string[]} sheetNames */
+function unlisted(text, sheetNames) {
+  const lines = text.split('\n'), s = sectionOf(lines, 3), marks = marksOf(lines), known = new Set(sheetNames.map(plain));
+  return headings(lines).filter(h => h.depth === 3 && s && h.at > s.from && h.at < s.to && marks[h.at] !== 'resting' && !/[<>]/.test(h.text) && !known.has(plain(h.text))).map(h => {
+    const end = headings(lines).find(x => x.at > h.at && x.depth <= 3)?.at ?? lines.length;
+    return { name: plainTitle(h.text), role: lines.slice(h.at + 1, end).map(l => l.match(/^\s*[-*+]\s+\*\*role[^*]*\*\*:?\s*(.*)$/i)?.[1]).find(Boolean) || '' };
+  });
+}
+
+/**
+ * "- **Age / birthday:** 34" → "age"; a heading is "#"; a secret takes its own label along: "- **Secret:** Bad end: …" → "secret bad end".
+ * @param {string} line
+ */
+const label = line => {
+  if (/^#+\s/.test(line)) return '#';
+  const [, bold = '', rest = ''] = line.match(/^\s*[-*+]\s+\*\*(.+?)\*\*(.*)$/) || [], k = bold.replace(/:$/, '').split(/[/(&]/)[0]?.trim().toLowerCase() || '';
+  return k === 'secret' ? `secret ${rest.match(/^:?\s*([^:]{1,60}):\s/)?.[1]?.trim().toLowerCase() || ''}`.trim() : k;
+};
+
+/** A marked gap, taken apart: "To fill: Secret: Bad end: how …?" @param {string} raw @returns {{ secret: boolean, label: string, text: string } | null} */
+function question(raw) {
+  const all = raw.match(GAP)?.[1];
+  if (all === undefined) return null;
+  const secret = /^secret:\s+/i.test(all), body = all.replace(/^secret:\s+/i, ''), [, name = '', rest = ''] = body.match(/^([^:]{1,60}):\s+(.*)$/) || [];
+  return { secret, label: name, text: rest || body };
+}
+/** The line an answer becomes. @param {{ secret: boolean, label: string }} q @param {string} v */
+const answer = (q, v) => (q.secret ? `- **Secret:** ${q.label ? `${q.label}: ` : ''}${v}` : q.label ? `- **${q.label}:** ${v}` : `- ${v}`);
 
 /**
  * A block with this heading is there, but never came from an export (the plan or the author wrote it): lines under a label
@@ -215,7 +251,7 @@ function hunks(a, b) {
 }
 
 /** A gap is not asked for when the block already has a line with its label. @param {string[]} next @param {string[]} mine */
-const open = (next, mine) => next.filter(l => { const g = l.match(GAP); return !g || !mine.some(x => label(x) === label(`- **${(g[1] || '').split(': ')[0]}**`)); });
+const open = (next, mine) => next.filter(l => { const q = question(l); return !q || !mine.some(x => label(x) === label(answer(q, '…'))); });
 
 /** @param {any} novel @returns {Record<string, { section: number, text: string }>} the blocks as they were last exported */
 function loadBase(novel) { const b = novel.load(BASE, null)?.blocks; return b && typeof b === 'object' ? b : {}; }
@@ -234,7 +270,7 @@ function current(novel, blank) {
  * @param {any} novel @param {any} lib @param {Blank} blank
  */
 function preview(novel, lib, blank) {
-  const { text, exists } = current(novel, blank), base = loadBase(novel), lines = text.split('\n'), now = render(novel, lib);
+  const { text, exists } = current(novel, blank), base = loadBase(novel), lines = text.split('\n'), now = render(novel, lib, text);
   const blocks = now.blocks.map(b => {
     const all = textOf(b).split('\n'), last = base[b.key];
     const at = blockOf(lines, b.section, [...(last ? [last.text.split('\n')[0] || ''] : []), b.title]);
@@ -253,10 +289,10 @@ function preview(novel, lib, blank) {
   });
   const keys = new Set(now.blocks.map(b => b.key));
   for (const [key, b] of Object.entries(base)) {
-    const at = keys.has(key) ? null : blockOf(lines, b.section, [b.text.split('\n')[0] || '']);
+    const at = keys.has(key) || /^(module|person):/.test(key) ? null : blockOf(lines, b.section, [b.text.split('\n')[0] || '']);
     if (at) blocks.push({ key, title: plainTitle(b.text), section: b.section, state: 'gone', changes: [{ at: 0, del: lines.slice(at.from, at.to), add: [], clash: true }] });
   }
-  return { exists, blocks, left: now.left, drafts: now.drafts, problem: now.problem, stamp: sha(JSON.stringify([text, now.blocks, base])) };
+  return { exists, blocks, left: now.left, drafts: now.drafts, problem: now.problem, noHero: now.noHero, stamp: sha(JSON.stringify([text, now.blocks, base])) };
 }
 const plainTitle = (/** @type {string} */ t) => (t.split('\n')[0] || '').replace(/^#+\s*/, '');
 
@@ -283,7 +319,7 @@ function apply(novel, lib, { stamp, take }, blank) {
   const p = preview(novel, lib, blank);
   if (p.stamp !== stamp) throw err('The Story Bible or your sheets changed since this list was made. Here is the new list: check it and export again.', 'BIBLE_STALE');
   const { text, exists } = current(novel, blank), base = loadBase(novel);
-  const next = new Map(render(novel, lib).blocks.map(b => [b.key, { section: b.section, text: textOf(b) }]));
+  const next = new Map(render(novel, lib, text).blocks.map(b => [b.key, { section: b.section, text: textOf(b) }]));
   const build = (/** @type {(key: string, n: number) => boolean} */ on) => {
     const lines = text.split('\n');
     for (const b of p.blocks) {
@@ -313,7 +349,7 @@ function apply(novel, lib, { stamp, take }, blank) {
   return { written, blocks: touched.length, gaps: gaps(novel).length };
 }
 
-/** @typedef {{ line: number, raw: string, section: string, title: string, label: string, text: string }} Gap */
+/** @typedef {{ line: number, raw: string, section: string, title: string, label: string, text: string, secret?: boolean, more?: boolean }} Gap `more`: there can be several, such as one line per bad end */
 /**
  * What the Story Bible still lacks: the marked gaps, and, while there is no plan (the planning session asks for them
  * itself), the template's empty lines of sections 1 and 2. @param {any} novel @returns {Gap[]}
@@ -322,13 +358,13 @@ function gaps(novel) {
   if (!novel.exists(FILE)) return [];
   const lines = String(novel.read(FILE)).replace(/\r\n/g, '\n').split('\n'), hs = headings(lines), planned = !!novel.load('setup.json', null);
   const power = !!blockOf(lines, 2, ['Power system']);
-  const marks = marksOf(lines);
+  const marks = marksOf(lines), several = sections.repeated(novel);
   return lines.flatMap((raw, line) => {
     if (marks[line] === 'resting') return [];   // not part of the story now (ADR 171)
     const above = hs.filter(h => h.at < line), h2 = above.findLast(h => h.depth <= 2), h3 = above.findLast(h => h.depth === 3 && h.at > (h2?.at ?? -1));
     const section = (h2?.text || '').replace(/^#+\s*(\d+\.\s*)?/, ''), title = h3 ? plainTitle(h3.text) : section;
-    const g = raw.match(GAP);
-    if (g) { const [, name = '', rest = ''] = (g[1] || '').match(/^([^:]{1,60}):\s+(.*)$/) || []; return [{ line, raw, section, title, label: name, text: rest || g[1] || '' }]; }
+    const q = question(raw);
+    if (q) return [{ line, raw, section, title, label: q.label, text: q.text, ...(q.secret ? { secret: true } : {}), ...(several.has(`${title}|${q.label}`.toLowerCase()) ? { more: true } : {}) }];
     const e = planned ? null : raw.match(/^- \*\*([^*]+)\*\*\s*(?:\((.*)\))?:\s*$/);
     if (!e || !/^## [12]\. /.test(h2?.text || '') || (power && /^(power|progression)/i.test(e[1] || ''))) return [];
     return [{ line, raw, section, title, label: e[1] || '', text: e[2] || '' }];
@@ -343,13 +379,13 @@ function gapCard(novel, gap) {
   return { topic: `gap-${gap.title}-${gap.label}`.slice(0, 120), question: `${gap.title}: ${[gap.label, gap.text].filter(Boolean).join(': ')}`, problem: about.slice(0, 1200) };
 }
 
-/** Puts the author's answer where the gap was. @param {any} novel @param {Gap} gap @param {string} value */
-function fill(novel, gap, value) {
+/** Puts the author's answer where the gap was; `again` leaves the question under it, for the next one. @param {any} novel @param {Gap} gap @param {string} value @param {boolean} [again] */
+function fill(novel, gap, value, again) {
   const v = one(value);
   if (!v) throw err('Write an answer first.');
   const text = String(novel.read(FILE)).replace(/\r\n/g, '\n'), lines = text.split('\n');
   if (lines[gap.line] !== gap.raw) throw err('The Story Bible changed since this list was made. The list is new now: please try again.', 'BIBLE_STALE');
-  lines[gap.line] = gap.label ? `- **${gap.label}:** ${v}` : `- ${v}`;
+  lines.splice(gap.line, 1, answer(question(gap.raw) || { secret: false, label: gap.label }, v), ...(again && GAP.test(gap.raw) ? [gap.raw] : []));
   novel.write(FILE, lines.join('\n'), 'edit', `Filled in: ${gap.title}, ${gap.label || 'a gap'}`.slice(0, 120), { baseHash: sha(novel.read(FILE)) });
   return gaps(novel);
 }
@@ -359,7 +395,9 @@ const facts = novel => factsOf(novel.exists(FILE) ? novel.read(FILE) : '', { sec
 
 /** The lines of the last export, for canon.cjs. @param {any} novel */
 const exported = novel => Object.values(loadBase(novel)).map(b => b.text).join('\n');
+/** Which blocks were ever exported. @param {any} novel */
+const exportedKeys = novel => new Set(Object.keys(loadBase(novel)));
 /** The plan has just replaced the whole file: every block counts as new again. @param {any} novel */
 function forget(novel) { if (Object.keys(loadBase(novel)).length) novel.store(BASE, { schemaVersion: 1, blocks: {} }); }
 
-module.exports = { FILE, BASE, render, preview, apply, gaps, gapCard, fill, facts, exported, forget };
+module.exports = { FILE, BASE, render, preview, apply, gaps, gapCard, fill, facts, exported, exportedKeys, forget };

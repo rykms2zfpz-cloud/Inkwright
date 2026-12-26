@@ -99,9 +99,8 @@ function templateLibrary() { return (templateLib ??= require('./builders/templat
 /** The Story Setup Wizard library (ADR 057), read once on first use, like the builder templates. */
 let storySetupLib = /** @type {any} */ (null);
 function storySetupLibrary() { return (storySetupLib ??= require('./core/storySetup.cjs').load()); }
-/** The Story Bible modules (ADR 171), read once. @type {ReturnType<typeof import('./core/bibleModules.cjs').load> | null} */
-let modules = null;
-function moduleLib() { return (modules ||= require('./core/bibleModules.cjs').load(undefined, storySetupLibrary())); }
+/** The Story Bible modules (ADR 171). */
+const moduleLib = () => require('./core/bibleModules.cjs').shipped(storySetupLibrary());
 /** The shipped library plus the author's own templates (shared by all novels, ADR 058). */
 function setupLib() {
   const S = require('./core/storySetup.cjs');

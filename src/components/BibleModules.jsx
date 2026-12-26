@@ -4,7 +4,7 @@ import { call } from '../api.js';
 /**
  * Extra sections of the Story Bible for the genre and the tropes (ADR 171). Inkwright marks what fits the story; only a
  * tick switches something on, and nothing is written into the Story Bible here.
- * @param {{ bp?: any, onChange?: () => void }} props `bp`: the story setup as it stands on the page; without it the saved one counts
+ * @param {{ bp?: any, onChange?: () => void }} props `bp`: the story setup as it stands on the page; without it (in the export) the saved one counts
  */
 export default function BibleModules({ bp, onChange }) {
   const [list, setList] = useState(/** @type {any[]} */ ([]));
@@ -14,13 +14,26 @@ export default function BibleModules({ bp, onChange }) {
   const set = (/** @type {string} */ id, /** @type {any} */ o) => call('bible.module', id, o).then(load).then(() => onChange?.(), e => setErr(e.message));
   const near = list.filter(m => m.fits || m.on || m.goesWith), others = list.filter(m => !near.includes(m));
   const row = (/** @type {any} */ m) => <Module key={m.id} m={m} set={set} />;
+  const rows = <>
+    {err && <p className="warn small" role="alert">{err}</p>}
+    {near.map(row)}
+    {others.length > 0 && <details><summary>Sections for other kinds of stories ({others.length})</summary>{others.map(row)}</details>}
+  </>;
+  if (!bp) {
+    const on = list.filter(m => m.on).map(m => m.title), fits = near.filter(m => !m.on && m.fits).length;
+    return (
+      <details className="bible-modules">
+        <summary><b>Sections for your genre</b>{on.length > 0 && `: ${on.join(', ')}`}{fits > 0 && <span className="tag">{fits} more fit your story</span>}</summary>
+        <p className="small">What you tick is added to the list below as questions. Nothing is written before you press Export.</p>
+        {rows}
+      </details>
+    );
+  }
   return (
-    <fieldset className="bible-modules" data-tour="bible-modules">
+    <fieldset className="bible-modules">
       <legend>Your Story Bible will contain</legend>
-      <p className="small">The 16 usual sections, and what you tick here. {near.length ? 'What fits your story is marked.' : 'Nothing extra is needed for your genre.'} You can change this later under “Export to Story Bible”.</p>
-      {err && <p className="warn small" role="alert">{err}</p>}
-      {near.map(row)}
-      {others.length > 0 && <details><summary>Sections for other kinds of stories ({others.length})</summary>{others.map(row)}</details>}
+      <p className="small">The 16 usual sections, and what you tick here. {near.length ? 'What fits your story is marked.' : 'Nothing extra is needed for your genre.'} When the plan is ready, “Export to Story Bible” adds them. You can change this there too.</p>
+      {rows}
     </fieldset>
   );
 }
@@ -40,4 +53,12 @@ function Module({ m, set }) {
       </div>}
     </div>
   );
+}
+
+/** Sections the author ticked in the setup, and which are not in the Story Bible yet. @param {{ onExport: () => void }} props */
+export function ModulesWaiting({ onExport }) {
+  const [names, setNames] = useState(/** @type {string[]} */ ([]));
+  useEffect(() => { call('bible.modules').then(l => setNames(l.filter((/** @type {any} */ m) => m.waiting).map((/** @type {any} */ m) => m.title)), () => {}); }, []);
+  if (!names.length) return null;
+  return <div className="card inset row wrap"><span className="grow">You chose extra sections for your Story Bible: <b>{names.join(', ')}</b>. They are not in it yet.</span><button onClick={onExport}>Add them…</button></div>;
 }
