@@ -102,14 +102,24 @@ function used(novel) { return (novel.load(STORE, null)?.modules || []).filter((/
 const active = (novel, lib) => used(novel).filter(x => x.status === 'active').flatMap(x => { const module = lib.byId.get(x.id); return module ? [{ module, full: x.full === true, since: Number(x.since) || 0 }] : []; })
   .sort((a, b) => a.module.order - b.module.order);
 
-/** Switches a module on or off, or asks for more of it. Only the author does this. @param {any} novel @param {{ byId: Map<string, Module> }} lib @param {string} id @param {{ on?: boolean, full?: boolean }} o @returns {Used[]} */
+/**
+ * Notes the author's switch; what it does to the Story Bible is in bibleRest.cjs. `rests`: its text is still there, asleep.
+ * @param {any} novel @param {{ byId: Map<string, Module> }} lib @param {string} id @param {{ on?: boolean, full?: boolean, rests?: boolean }} o @returns {Used[]}
+ */
 function set(novel, lib, id, o) {
   const m = lib.byId.get(id), all = used(novel), old = all.find(x => x.id === id);
   if (!m && !old) throw new Error('These sections are not in this version of Inkwright.');
-  const on = o.on ?? old?.status === 'active', next = on ? [{ id, version: m?.version ?? old?.version ?? 1, status: /** @type {const} */ ('active'), since: old?.status === 'active' ? old.since : novel.chapters().length,
-    ...(o.full ?? old?.full ? { full: true } : {}) }] : [];
-  novel.store(STORE, { schemaVersion: 1, modules: [...all.filter(x => x.id !== id), ...next] });
+  const status = o.on === undefined ? old?.status : o.on ? 'active' : o.rests || old?.status === 'resting' ? 'resting' : undefined;
+  const { full: before, ...rest } = old || {}, full = o.full ?? before;
+  const next = status ? [{ ...rest, id, version: old?.version ?? m?.version ?? 1, status, since: old?.status === status ? old.since : novel.chapters().length, ...(full ? { full } : {}) }] : [];
+  novel.store(STORE, { ...novel.load(STORE, null), schemaVersion: 1, modules: [...all.filter(x => x.id !== id), ...next] });
   return used(novel);
+}
+
+/** After an export: the questions of this version have been offered. @param {any} novel */
+function seen(novel) {
+  const all = used(novel), version = (/** @type {Used} */ x) => (x.status === 'active' && shipped().byId.get(x.id)?.version) || x.version;
+  if (all.some(x => version(x) > x.version)) novel.store(STORE, { ...novel.load(STORE, null), modules: all.map(x => ({ ...x, version: Math.max(x.version, version(x)) })) });
 }
 
 const HEADINGS = /** @type {Record<number, string>} */ ({ 2: 'World rules', 3: 'Characters', 7: 'Factions', 8: 'Timeline', 17: 'Genre and trope notes' });
@@ -120,7 +130,7 @@ function list(novel, lib, facts) {
   return lib.modules.map(m => {
     const u = now.find(x => x.id === m.id), full = u?.full === true;
     const shown = (/** @type {{ level: string }} */ x) => full || x.level === 'core';
-    return { id: m.id, title: m.title, summary: m.summary, fits: fits.has(m.id), goesWith: later.has(m.id), on: u?.status === 'active', waiting: u?.status === 'active' && !!put && m.sections.some(shown) && !m.sections.some(s => put.has(`module:${s.id}`)), full, since: u?.since || 0,
+    return { id: m.id, title: m.title, summary: m.summary, fits: fits.has(m.id), goesWith: later.has(m.id), on: u?.status === 'active', waiting: u?.status === 'active' && !!put && m.sections.some(shown) && !m.sections.some(s => put.has(`module:${s.id}`)), full, since: u?.since || 0, rests: u?.status === 'resting', newer: u?.status === 'active' && m.version > u.version,
       adds: [...m.sections.filter(shown).map(s => `${s.title} (${HEADINGS[s.section]})`), ...m.person.filter(f => shown(f) && !f.stateOnly).map(f => `${f.label} (${f.who === 'hero' ? 'your hero' : 'each character'})`)],
       follows: m.person.concat(m.sections.flatMap(s => (s.item ? [s.item] : []))).filter(f => f.tracked && shown(f)).map(f => f.label),
       more: m.sections.some(s => s.level !== 'core' || s.fields.some(f => f.level !== 'core')) || m.person.some(f => f.level !== 'core'),
@@ -128,4 +138,4 @@ function list(novel, lib, facts) {
   });
 }
 
-module.exports = { DEFAULT_DIR, STORE, load, shipped, crossCheck, fieldsOf, suggested, used, active, set, list };
+module.exports = { DEFAULT_DIR, STORE, load, shipped, crossCheck, fieldsOf, suggested, used, active, set, seen, list };

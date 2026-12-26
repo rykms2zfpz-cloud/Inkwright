@@ -80,6 +80,20 @@ test('export: the ticked sections come as questions, are answered on the Plan pa
     await list.getByRole('button', { name: 'Put it in the Story Bible' }).click();
     await expect(flag).toHaveCount(0);
     expect(read()).toContain('- **Secret:** Bad end: The ball: she is accused.\n- **Secret:** Bad end: The ferry sinks.');
+
+    // off: it rests, nothing is lost; on: it is awake again (ADR 171, step 5)
+    await page.locator('.nav').getByRole('button', { name: 'Cast', exact: true }).click();
+    await page.locator('.cast').getByRole('button', { name: 'Export to Story Bible…' }).click();
+    await box.getByText('Sections for your genre').click();
+    const known = box.getByRole('checkbox', { name: /^Inside a story the hero knows/ }), before = read();
+    await known.click();
+    await expect(box).toContainText('What you wrote is still in your Story Bible, but no AI reads it.');
+    expect(read()).toMatch(/### Death flags and bad ends \(resting\)\n- \*\*Secret:\*\* Bad end: The ball/);
+    await axe(page, '.bible-export');
+    await page.screenshot({ path: 'test-results/bible-modules-rest.png' });
+    await known.click();
+    await expect(known).toBeChecked();
+    expect(read()).toBe(before);
   } finally { await app.close(); }
 });
 
