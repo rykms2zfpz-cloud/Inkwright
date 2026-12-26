@@ -8,6 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const bible = require('../electron/builders/storyBible.cjs');
+const rest = require('../electron/builders/bibleRest.cjs');
 const { heroOf } = require('../electron/builders/bibleSections.cjs');
 const bm = require('../electron/core/bibleModules.cjs');
 const sheets = require('../electron/builders/sheets.cjs');
@@ -97,16 +98,56 @@ test('nobody knows who the hero is: questions that depend on it wait, and the ex
   assert.equal(look(n).noHero, false, 'the plan’s first person');
 });
 
-test('switching off loses nothing: answers and the author’s own lines stay', () => {
-  const n = temp('known-world');
-  person(n, 'wren', { role: 'protagonist' });
+test('off and on again gives back every line, and nothing that rests reaches an AI or is asked for', () => {
+  const n = temp('known-world', 'cultivation'), off = (id, on = false) => rest.change(n, bm.shipped(), `bible.${id}`, { on });
+  rest.change(n, bm.shipped(), 'bible.cultivation', { full: true });
+  person(n, 'wren', { role: 'protagonist' }); person(n, 'tamsin');
   run(n);
-  bible.fill(n, gap(n, 'Wren', 'The body\'s former owner'), 'A clerk.');
-  bible.fill(n, gap(n, 'Death flags and bad ends', 'Bad end'), 'The ball.');
-  bm.set(n, bm.shipped(), 'bible.known-world', { on: false });
-  assert.ok(look(n).blocks.every(b => b.state !== 'gone'));
-  if (look(n).blocks.some(b => b.state === 'changed')) run(n);
-  assert.match(n.read(FILE), /former owner:\*\* A clerk\.[\s\S]*Bad end: The ball\./);
+  bible.fill(n, gap(n, 'Wren', 'The body\'s former owner'), 'A clerk: ASLEEP1');
+  bible.fill(n, gap(n, 'Tamsin', 'Fate in the original'), 'Drowns: ASLEEP2');
+  bible.fill(n, gap(n, 'Death flags and bad ends', 'Bad end'), 'The ball: ASLEEP3');
+  n.write(FILE, n.read(FILE).replace('ASLEEP2', 'ASLEEP2\n  - ASLEEP4 below it').replace('### Tamsin', '### Tamsin\n- SEEN1 my own line'));
+  const before = n.read(FILE);
+  off('known-world');
+  const t = n.read(FILE);
+  assert.match(t, /### Death flags and bad ends \(resting\)\n/); assert.match(t, /\n\n#### Inside a story the hero knows \(resting\)\n- \*\*Secret:\*\* Fate in the original: Drowns: ASLEEP2\n {2}- ASLEEP4 below it\n/);
+  assert.ok(!/ASLEEP/.test(canon.known(t, { secrets: true })) && canon.known(t).includes('SEEN1'));
+  assert.ok(!bible.gaps(n).some(g => /original/i.test(g.title + g.label)));
+  assert.ok(bible.gaps(n).some(g => g.label === 'Bottleneck'), 'the other module stays awake');
+  assert.deepEqual(bm.used(n).map(x => [x.id, x.status]).sort(), [['bible.cultivation', 'active'], ['bible.known-world', 'resting']]);
+  assert.ok(look(n).blocks.every(b => b.state === 'same'), 'an export has nothing to do');
+  person(n, 'tamsin', { age: 40 }); run(n);
+  assert.match(n.read(FILE).split('### Tamsin')[1].split('####')[0], /birthday:\*\* 40/, 'what an export adds later does not fall asleep');
+  off('cultivation'); off('known-world', true); off('cultivation', true);
+  const sorted = x => x.split('\n').filter(l => l && !/birthday/.test(l)).sort();
+  assert.deepEqual(sorted(n.read(FILE)), sorted(before));
+  assert.ok(!/resting/.test(n.read(FILE)));
+});
+
+test('off and on without anything between gives back the file byte for byte, also with chapters', () => {
+  const n = temp('known-world', 'cultivation');
+  for (const i of [1, 2, 3]) n.write(`Chapters/${i} - C${i}.md`, `# C${i}\n\nText.`);
+  person(n, 'wren', { role: 'protagonist' }); person(n, 'tamsin'); run(n);
+  bible.fill(n, gap(n, 'Tamsin', 'Fate in the original'), 'Drowns.');
+  const before = n.read(FILE), change = (id, on) => rest.change(n, bm.shipped(), `bible.${id}`, { on });
+  change('cultivation', false);
+  assert.match(n.read(FILE), /\(resting since chapter 3\)/);
+  assert.equal(bm.list(n, bm.shipped(), {}).find(m => m.id === 'bible.cultivation').since, 3);
+  change('cultivation', true);
+  assert.equal(n.read(FILE), before);
+  assert.ok(n.versions().some(v => /Put to rest: Cultivation/.test(v.summary || JSON.stringify(v))), 'both steps are in History');
+});
+
+test('a module that never reached the Story Bible is simply gone; a newer one says that it asks more', () => {
+  const n = temp('known-world');
+  rest.change(n, bm.shipped(), 'bible.known-world', { on: false });
+  assert.deepEqual(bm.used(n), []);
+  rest.change(n, bm.shipped(), 'bible.known-world', { on: true });
+  const newer = () => bm.list(n, bm.shipped(), {}).find(m => m.id === 'bible.known-world').newer;
+  n.store(bm.STORE, { schemaVersion: 1, modules: [{ id: 'bible.known-world', version: 0, status: 'active', since: 0 }] });
+  assert.equal(newer(), true);
+  run(n);
+  assert.equal(newer(), false);
 });
 
 test('the planning session keeps the sections when it writes the Story Bible again', () => {

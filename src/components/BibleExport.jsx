@@ -45,7 +45,7 @@ export default function BibleExport({ ctx, unsaved, onClose }) {
             {p.problem && <p className="warn small">{p.problem}</p>}
             {p.drafts.length > 0 && <p className="small">Not included, because they are still drafts: {p.drafts.join(', ')}.</p>}
             {p.left.length > 0 && <p className="small">Lines with sexual wording are left out, because Claude reads the Story Bible: {p.left.join(', ')}.</p>}
-            <BibleModules onChange={() => load().catch(e => notify(e.message, 'error'))} />
+            <BibleModules onChange={() => load().then(refreshNovel).catch(e => notify(e.message, 'error'))} />
             {p.noHero && <p className="warn small">Inkwright doesn’t know who your hero is, so some questions about people are missing. Write “protagonist” as their role in the Cast or in the Story Bible.</p>}
             {!blocks.length && <p>{p.blocks.length ? 'Your Story Bible already has everything.' : 'There is nothing to export yet. Save a character, start a power system or tick a section above.'}</p>}
             {blocks.map((/** @type {any} */ b) => (

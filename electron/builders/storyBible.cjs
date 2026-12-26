@@ -153,18 +153,25 @@ function sectionOf(lines, n) {
   return h ? { from: h.at, to: hs.find(x => x.at > h.at)?.at ?? lines.length } : null;
 }
 
-/** The lines of a block (without the blank ones at its end), or null. @param {string[]} lines @param {number} n @param {string[]} titles the first that is found counts */
-function blockOf(lines, n, titles) {
+/** The lines of a block (without the blank ones at its end), or null. @param {string[]} lines @param {number} n @param {string[]} titles the first that is found counts @param {number} [line] only the heading in this line */
+function blockOf(lines, n, titles, line) {
   const hs = headings(lines), s = sectionOf(lines, n);
   if (!s) return null;
   for (const t of titles) {
-    const h = hs.find(x => x.depth === 3 && x.at > s.from && x.at < s.to && plain(x.text) === plain(t));
+    const h = hs.find(x => x.depth === 3 && x.at > s.from && x.at < s.to && plain(x.text) === plain(t) && (line === undefined || x.at === line));
     if (!h) continue;
     let to = Math.min(s.to, hs.find(x => x.at > h.at && x.depth <= 3)?.at ?? lines.length);
     while (to > h.at + 1 && (!(lines[to - 1] || '').trim() || /^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(lines[to - 1] || ''))) to--;
     return { from: h.at, to };
   }
   return null;
+}
+
+/** A person's block without what rests at its end (bibleRest.cjs), so that new lines are not put to sleep. @param {string[]} lines @param {{ from: number, to: number }} at */
+function mainOf(lines, at) {
+  let to = headings(lines).find(h => h.depth > 3 && h.at > at.from && h.at < at.to && RESTING.test(h.text))?.at ?? at.to;
+  while (to > at.from + 1 && !(lines[to - 1] || '').trim()) to--;
+  return { from: at.from, to };
 }
 
 /** The people of section 3 who have no character sheet (the plan or the author wrote them); what rests is left out. @param {string} text @param {string[]} sheetNames */
@@ -273,7 +280,7 @@ function preview(novel, lib, blank) {
   const { text, exists } = current(novel, blank), base = loadBase(novel), lines = text.split('\n'), now = render(novel, lib, text);
   const blocks = now.blocks.map(b => {
     const all = textOf(b).split('\n'), last = base[b.key];
-    const at = blockOf(lines, b.section, [...(last ? [last.text.split('\n')[0] || ''] : []), b.title]);
+    const found = blockOf(lines, b.section, [...(last ? [last.text.split('\n')[0] || ''] : []), b.title]), at = found && mainOf(lines, found);
     const head = { key: b.key, title: b.title, section: b.section };
     if (!at) return { ...head, state: last ? 'deleted' : 'new', changes: [{ at: 0, del: /** @type {string[]} */ ([]), add: all, clash: false }] };
     const mine = lines.slice(at.from, at.to), next = open(all, mine);
@@ -340,6 +347,7 @@ function apply(novel, lib, { stamp, take }, blank) {
   const refused = touched.some(b => b.changes.some((c, n) => c.del.length && !ticked(b.key).includes(n)));
   if (!exists) novel.writeData(`planning-base/${FILE}`, text);   // a plan started later merges into this file instead of replacing it
   if (refused) novel.record(FILE, build(key => touched.some(b => b.key === key)), KIND, 'The builders’ version (you kept some of your own lines)', [0, 0]);
+  require('../core/bibleModules.cjs').seen(novel);
   const written = novel.write(FILE, out, KIND, 'Exported from Cast and Power system', exists ? { baseHash: sha(novel.read(FILE)) } : {});
   for (const b of p.blocks) {
     const n = next.get(b.key);
@@ -400,4 +408,7 @@ const exportedKeys = novel => new Set(Object.keys(loadBase(novel)));
 /** The plan has just replaced the whole file: every block counts as new again. @param {any} novel */
 function forget(novel) { if (Object.keys(loadBase(novel)).length) novel.store(BASE, { schemaVersion: 1, blocks: {} }); }
 
-module.exports = { FILE, BASE, render, preview, apply, gaps, gapCard, fill, facts, exported, exportedKeys, forget };
+/** How the file is read, for bibleRest.cjs. */
+const parts = { headings, sectionOf, blockOf, mainOf, label, answer, question, plain };
+
+module.exports = { FILE, BASE, KIND, parts, render, preview, apply, gaps, gapCard, fill, facts, exported, exportedKeys, forget };

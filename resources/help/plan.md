@@ -80,6 +80,8 @@ A hero who wakes up in a novel they know needs death flags and the original plot
 
 When your plan is ready, **Export to Story Bible…** shows the sections as questions; you see every line first. The same window has **Sections for your genre**, where you change your choice later. Most sections stand among the usual ones, the rest under a new heading 17. Your answers live in the Story Bible like everything else, and Inkwright never overwrites them.
 
+**Untick** a kind of section that is already in your Story Bible, and it **rests**: the text stays, its heading says “(resting since chapter N)”, and no AI reads it. What it says about a person moves to the end of that person's part. Tick it again and everything is awake.
+
 Inkwright asks other things about your hero than about the others. So write “protagonist” as your hero's role.
 
 - **Power ladder:** choose what the steps are named after, what they are about, how high they go and how many there are. **Details** on a step says what it can do, what others notice, what it costs and how many get that far.
