@@ -19,7 +19,9 @@ bible.gapCard
 bible.gaps
 bible.module
 bible.modules
+bible.ownSection
 bible.preview
+bible.removeSection
 blueprint.check
 blueprint.deleteTemplate
 blueprint.editApply

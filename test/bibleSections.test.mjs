@@ -160,3 +160,45 @@ test('the planning session keeps the sections when it writes the Story Bible aga
   const t = n.read(FILE);
   assert.ok(t.includes('A clerk wakes up in a game.') && /## 17\. Genre and trope notes[\s\S]*Bad end: The ball\./.test(t));
 });
+
+test('own sections: made, asked for, changed, put to rest and deleted, and the author’s text stays', () => {
+  const n = temp(), lib2 = bm.shipped();
+  const id = bm.saveOwn(n, lib2, { title: 'Moods: of the *city*', lines: [{ label: 'Mood', ask: 'how does it feel', about: 'section' }, { label: 'Who owns it', about: 'section', secret: true }, { label: 'Favourite street', about: 'others', tracked: true }] });
+  assert.equal(id, 'mine.moods-of-the-city');
+  const row = () => bm.list(n, lib2, {}).find(m => m.id === id);
+  assert.deepEqual([row().title, row().on, row().mine.lines.map(l => [l.label, l.about, l.secret])], ['Moods of the city', false, [['Mood', 'section', false], ['Who owns it', 'section', true], ['Favourite street', 'others', false]]]);
+  rest.change(n, lib2, id, { on: true });
+  person(n, 'wren', { role: 'protagonist' }); person(n, 'tamsin');
+  run(n);
+  const t = n.read(FILE);
+  assert.match(t, /### Moods of the city\n- \*\*To fill:\*\* Mood: how does it feel\?\n- \*\*To fill:\*\* Secret: Who owns it: what should [^\n]*\?\n/);
+  assert.equal(t.match(/Favourite street/g).length, 1);
+  bible.fill(n, gap(n, 'Moods of the city', 'Mood'), 'Tired.');
+  const mine = row().mine;
+  assert.equal(bm.saveOwn(n, lib2, { id, title: mine.title, lines: [...mine.lines, { label: 'Smell', ask: 'what does it smell of?', about: 'section' }] }), id);
+  assert.equal(row().newer, true);
+  run(n);
+  assert.match(n.read(FILE), /Mood:\*\* Tired\.[\s\S]*Smell: what does it smell of\?/); assert.equal(row().newer, false);
+  assert.throws(() => bm.removeOwn(n, id), /Untick/);
+  rest.change(n, lib2, id, { on: false });
+  assert.match(n.read(FILE), /### Moods of the city \(resting\)\n- \*\*Mood:\*\* Tired\./);
+  bm.removeOwn(n, id);
+  assert.equal(row(), undefined); assert.ok(n.read(FILE).includes('Tired.') && look(n).blocks.every(b => b.state === 'same'));
+});
+
+test('own sections: what can’t work is refused in plain words, and other novels are not touched', () => {
+  const n = temp(), save = (title, ...lines) => bm.saveOwn(n, bm.shipped(), { title, lines: lines.map(l => ({ about: 'section', ...l })) });
+  assert.throws(() => save('', { label: 'A line' }), /name/);
+  assert.throws(() => save('Moods'), /at least one line/);
+  assert.throws(() => save('Moods', { label: 'Mood' }, { label: 'mood' }), /Two lines/);
+  assert.throws(() => save('Death flags and bad ends', { label: 'Mood' }), /already/);
+  assert.throws(() => save('Moods', { label: 'Need', about: 'all' }), /already/);
+  assert.throws(() => save('Moods', { label: 'Fate in the original', about: 'hero' }), /already/);
+  save('Moods', { label: 'Mood' });
+  assert.throws(() => save('moods', { label: 'Mood' }), /already/);
+  assert.equal(save('Moods!', { label: 'Mood' }), 'mine.moods-2');
+  assert.ok(!bm.list(temp(), bm.shipped(), {}).some(m => m.mine));
+  n.store(bm.STORE, { ...n.load(bm.STORE, null), own: [{ id: 'mine.from-later', what: 1 }, ...n.load(bm.STORE, null).own] });
+  save('Weather', { label: 'Rain' });
+  assert.ok(n.load(bm.STORE, null).own.some(m => m.id === 'mine.from-later'));
+});

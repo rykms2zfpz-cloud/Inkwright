@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { call } from '../api.js';
+import OwnSection from './OwnSection.jsx';
 
 /**
  * Extra sections of the Story Bible for the genre and the tropes (ADR 171). Inkwright marks what fits the story; only a
@@ -9,15 +10,18 @@ import { call } from '../api.js';
 export default function BibleModules({ bp, onChange }) {
   const [list, setList] = useState(/** @type {any[]} */ ([]));
   const [err, setErr] = useState('');
+  const [form, setForm] = useState(/** @type {any} */ (null));   // the author's own section, while they write it
   const load = () => call('bible.modules', bp).then(l => { setList(l); setErr(''); }, e => setErr(e.message));
   useEffect(() => { load(); }, [bp]);   // eslint-disable-line react-hooks/exhaustive-deps
   const set = (/** @type {string} */ id, /** @type {any} */ o) => call('bible.module', id, o).then(load).then(() => onChange?.(), e => setErr(e.message));
-  const near = list.filter(m => m.fits || m.on || m.rests || m.goesWith), others = list.filter(m => !near.includes(m));
-  const row = (/** @type {any} */ m) => <Module key={m.id} m={m} set={set} />;
+  const near = list.filter(m => m.fits || m.on || m.rests || m.goesWith || m.mine), others = list.filter(m => !near.includes(m));
+  const row = (/** @type {any} */ m) => <Module key={m.id} m={m} set={set} onEdit={m.mine && (() => setForm({ id: m.id, ...m.mine }))} />;
   const rows = <>
     {err && <p className="warn small" role="alert">{err}</p>}
     {near.map(row)}
     {others.length > 0 && <details><summary>Sections for other kinds of stories ({others.length})</summary>{others.map(row)}</details>}
+    {form ? <OwnSection key={form.id || 'new'} start={form} on={!!list.find(m => m.id === form.id)?.on} onDone={changed => { setForm(null); if (changed) load().then(() => onChange?.()); }} />
+      : <button type="button" className="link small" onClick={() => setForm({ title: '', lines: [] })}>Make your own section…</button>}
   </>;
   if (!bp) {
     const on = list.filter(m => m.on).map(m => m.title), fits = near.filter(m => !m.on && m.fits).length;
@@ -38,14 +42,15 @@ export default function BibleModules({ bp, onChange }) {
   );
 }
 
-/** One module: its switch, what it adds, and more of it. @param {{ m: any, set: (id: string, o: any) => void }} props */
-function Module({ m, set }) {
+/** One module: its switch, what it adds, and more of it. @param {{ m: any, set: (id: string, o: any) => void, onEdit?: () => void }} props `onEdit`: only for the author's own */
+function Module({ m, set, onEdit }) {
   return (
     <div className="bible-module">
       <label className="setup-change">
         <input type="checkbox" checked={m.on} onChange={e => set(m.id, { on: e.target.checked })} />
         <span className="grow"><b>{m.title}</b>{m.fits && <span className="tag">fits your story</span>}{!m.fits && m.goesWith && <span className="tag">goes well with it</span>}<span className="muted">{m.summary}</span>{m.rests && <span className="small">Rests{m.since > 0 && ` since chapter ${m.since}`}. What you wrote is still in your Story Bible, but no AI reads it. Tick it to wake it up.</span>}</span>
       </label>
+      {onEdit && <button type="button" className="link small own-edit" aria-label={`Change your section ${m.title}`} onClick={onEdit}>Change…</button>}
       {m.on && <div className="small bible-adds">
         <p>Adds: {m.adds.join('; ')}.{m.follows.length > 0 && ` Followed from chapter to chapter: ${m.follows.join(', ')}.`}</p>
         {m.newer && <p>This version of Inkwright has more questions here. You find them in the list below.</p>}

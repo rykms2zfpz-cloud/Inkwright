@@ -82,6 +82,8 @@ When your plan is ready, **Export to Story Bible…** shows the sections as ques
 
 **Untick** a kind of section that is already in your Story Bible, and it **rests**: the text stays, its heading says “(resting since chapter N)”, and no AI reads it. What it says about a person moves to the end of that person's part. Tick it again and everything is awake.
 
+**Make your own section…** adds one that Inkwright doesn't have. Give it a name and write the lines it should ask for: about the story, your hero, the others or everyone. A line can be a secret. Your section belongs to this novel. You can change it later, or untick and delete it; what you wrote stays in your Story Bible.
+
 Inkwright asks other things about your hero than about the others. So write “protagonist” as your hero's role.
 
 - **Power ladder:** choose what the steps are named after, what they are about, how high they go and how many there are. **Details** on a step says what it can do, what others notice, what it costs and how many get that far.
