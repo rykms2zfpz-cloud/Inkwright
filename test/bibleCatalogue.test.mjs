@@ -38,6 +38,12 @@ test.each([
   ['a time loop', { genre: ['time-loop'] }, ['regression']],
   ['summoned to another world', { genre: ['isekai'], arrival: 'summoned' }, ['isekai']],
   ['a villainess is not wanted', { genre: ['historical'], avoid: ['engagement-annulment'] }, []],
+  ['a kingdom', { genre: ['kingdom'] }, ['realm-building']],
+  ['a dungeon core', { genre: ['dungeon-core'] }, ['dungeon']],
+  ['a dungeon as the System', { genre: ['historical'], system: 'dungeon-core' }, ['dungeon']],
+  ['a love story', { genre: ['romantasy'], want: ['slow-burn'] }, ['romance']],
+  ['reborn as a monster', { genre: ['monster-evolution'], want: ['reincarnated-as-a-monster'] }, ['new-body']],
+  ['an epic', { genre: ['epic'] }, ['epic']],
 ])('%s', (_, story, expected) => { const got = calls(story); assert.deepEqual(expected.filter(x => !got.includes(x)), [], got.join()); if (!expected.length) assert.deepEqual(got, []); });
 
 test('every module: few basics, questions an author can answer, checks, and words that no filter stops', () => {

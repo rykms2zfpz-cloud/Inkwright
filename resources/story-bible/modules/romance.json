@@ -1,0 +1,34 @@
+{
+  "kind": "bible-module",
+  "id": "bible.romance",
+  "version": 1,
+  "order": 100,
+  "title": "Romance",
+  "summary": "Who loves whom and why it is not simple, the steps between them, and what each of them is afraid of.",
+  "activateIf": {"any": [{"fact": "genre.all", "op": "containsAny", "value": ["genre.romantasy", "genre.pnr"]}, {"fact": "tropes.want", "op": "containsAny", "value": ["trope.slow-burn", "trope.enemies-to-lovers", "trope.rivals-to-lovers", "trope.fated-mates", "trope.love-triangle", "trope.harem", "trope.fake-relationship", "trope.second-chance-romance", "trope.forbidden-love", "trope.marriage-of-convenience", "trope.bodyguard-romance", "trope.grumpy-sunshine", "trope.monster-romance"]}]},
+  "suggests": [],
+  "conflictsWith": [],
+  "uses": [],
+  "person": [
+    { "id": "rom.stage", "label": "Stands to the hero", "ask": "how close are they now?", "level": "core", "type": "select", "options": ["no romance", "strangers", "drawn to each other", "close", "a couple", "apart"], "start": "no romance", "tracked": true, "who": "others", "stateOnly": true, "writer": "always" },
+    { "id": "rom.wants", "label": "Needs from a partner", "ask": "what do they long for, and what would they never say aloud?", "level": "recommended", "writer": "mentioned" },
+    { "id": "rom.fear", "label": "Afraid of in love", "ask": "which old hurt makes them step back?", "level": "recommended", "writer": "mentioned" }
+  ],
+  "sections": [
+    { "id": "rom.heart", "section": 17, "title": "The love story", "level": "core", "fields": [
+      { "id": "rom.draw", "label": "What draws them together", "ask": "what does each see in the other that nobody else sees?", "level": "core", "writer": "mentioned" },
+      { "id": "rom.apart", "label": "What keeps them apart", "ask": "what stands between them, inside and outside?", "level": "core", "writer": "always" },
+      { "id": "rom.promise", "label": "What the reader is promised", "ask": "a happy end, an open one or a sad one?", "level": "core", "secret": true, "writer": "never" }
+    ] },
+    { "id": "rom.steps", "section": 8, "title": "Steps of the love story", "level": "recommended", "fields": [],
+      "item": { "id": "rom.step", "label": "Step", "ask": "what happens between them, and what changes after it?", "level": "recommended", "type": "select", "options": ["still to come", "happened", "skipped"], "start": "still to come", "tracked": true, "secret": true, "writer": "never" } },
+    { "id": "rom.others", "section": 17, "title": "Rivals and jealousy", "level": "optional", "fields": [
+      { "id": "rom.rivals", "label": "Who is jealous", "ask": "of whom, and what do they do about it?", "level": "optional", "writer": "mentioned" }
+    ] }
+  ],
+  "checks": [
+    { "id": "rom.check-jump", "text": "Two people are suddenly much closer or more distant than before, and nothing on the page explains it." },
+    { "id": "rom.check-knows", "text": "Someone knows about feelings that nobody has told or shown them." },
+    { "id": "rom.check-forgotten", "text": "Someone acts as if an important moment between them had never happened." }
+  ]
+}

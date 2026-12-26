@@ -1,0 +1,37 @@
+{
+  "kind": "bible-module",
+  "id": "bible.realm-building",
+  "version": 1,
+  "order": 80,
+  "title": "Kingdom and base building",
+  "summary": "Land and people, stores and what is made, buildings under way, laws, and what the neighbours want.",
+  "activateIf": {"any": [{"fact": "genre.all", "op": "containsAny", "value": ["genre.kingdom"]}, {"fact": "tropes.want", "op": "containsAny", "value": ["trope.frontier-fief", "trope.resource-tallies"]}, {"fact": "system.id", "op": "eq", "value": "system.territory"}]},
+  "suggests": [],
+  "conflictsWith": [],
+  "uses": ["factions"],
+  "person": [
+    { "id": "base.job", "label": "Task in the settlement", "ask": "what are they in charge of?", "level": "core", "tracked": true, "who": "others", "writer": "mentioned" }
+  ],
+  "sections": [
+    { "id": "base.land", "section": 2, "title": "Land and people", "level": "core", "fields": [
+      { "id": "base.place", "label": "The place", "ask": "where is it, what grows there, and what is missing?", "level": "core", "writer": "mentioned" },
+      { "id": "base.people", "label": "People", "ask": "how many live there, and who are they?", "level": "core", "tracked": true, "writer": "always" },
+      { "id": "base.stores", "label": "Stores", "ask": "how much food, wood, stone and money is there?", "level": "core", "tracked": true, "writer": "mentioned" }
+    ] },
+    { "id": "base.buildings", "section": 17, "title": "Buildings", "level": "core", "fields": [],
+      "item": { "id": "base.building", "label": "Building", "ask": "what is it for, what does it need, and how long does it take?", "level": "core", "type": "select", "options": ["planned", "being built", "finished", "damaged", "destroyed"], "start": "planned", "tracked": true, "writer": "mentioned" } },
+    { "id": "base.work", "section": 2, "title": "What is made and what it takes", "level": "recommended", "fields": [
+      { "id": "base.output", "label": "What is made", "ask": "what does the place produce in a season, and who does the work?", "level": "recommended", "writer": "mentioned" },
+      { "id": "base.next", "label": "Next step", "ask": "which knowledge or tool would change everything?", "level": "recommended", "writer": "mentioned" }
+    ] },
+    { "id": "base.laws", "section": 7, "title": "Laws and neighbours", "level": "recommended", "fields": [
+      { "id": "base.law", "label": "Laws", "ask": "what has the ruler decided, and who is angry about it?", "level": "recommended", "tracked": true, "writer": "mentioned" },
+      { "id": "base.neighbours", "label": "Neighbours", "ask": "who wants the land, and who would trade?", "level": "recommended", "writer": "mentioned" }
+    ] }
+  ],
+  "checks": [
+    { "id": "base.check-stores", "text": "Food, material or money is used that was not there, or it has grown without a reason." },
+    { "id": "base.check-time", "text": "A building is finished much faster than said, or used before it is finished." },
+    { "id": "base.check-people", "text": "The number of people or soldiers does not fit what was said before." }
+  ]
+}
