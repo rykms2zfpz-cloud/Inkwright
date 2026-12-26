@@ -10,7 +10,8 @@
 const FACTS = ['genre.primary', 'genre.all', 'tags', 'selected', 'system.id', 'system.crunch', 'system.modules', 'ladder.id',
   'ladder.cap', 'ladder.tiers', 'arcs.count', 'arcs.words', 'arcs.ids', 'arcs.misplaced', 'arcs.expansions', 'arcs.wordsOff',
   'universe.id', 'universe.scope', 'universe.worlds', 'universe.regions', 'universe.floors', 'length.words', 'length.tier',
-  'pov.count', 'cast.recurring', 'cast.ages', 'romance.heat', 'romance.promise', 'ending.tone', 'tropes.want', 'tropes.avoid'];
+  'pov.count', 'cast.recurring', 'cast.ages', 'romance.heat', 'romance.promise', 'ending.tone', 'tropes.want', 'tropes.avoid',
+  'arrival.kind', 'arrival.knows'];   // how the hero gets here and what they know (ADR 171)
 /** Facts the cast psychology checks use (ADR 059, B3): `psych.dims.<dimension id>` is open-ended. */
 const PSYCH_FACTS = ['psych.ids', 'psych.cues', 'age', 'cause'];
 const KNOWN = new Set([...FACTS, ...PSYCH_FACTS]);
@@ -29,6 +30,7 @@ const value = (/** @type {any} */ pick, /** @type {string} */ key) => pick?.valu
 function facts(bp, lib) {
   const item = (/** @type {any} */ ref) => (ref?.id ? lib.byId.get(ref.id) : undefined);
   const pickOf = (/** @type {string} */ step) => arr(bp?.picks).find((/** @type {any} */ p) => p?.step === step)?.items?.find((/** @type {any} */ i) => i?.mode !== 'brainstorm');
+  const answer = (/** @type {string} */ step, /** @type {string} */ key) => value(arr(bp?.picks).find((/** @type {any} */ p) => p?.step === step)?.items?.[0], key) || undefined;
   const genres = arr(bp?.genres).filter((/** @type {any} */ g) => g?.fromTemplate?.id);
   const arcs = arr(bp?.arcs).filter(Boolean);
   const systemPick = pickOf('step.system');
@@ -78,6 +80,7 @@ function facts(bp, lib) {
     'universe.worlds': u?.worlds, 'universe.regions': u?.regions, 'universe.floors': u ? (u.floors ?? 0) : undefined,
     'length.words': words, 'length.tier': tier?.id,
     'pov.count': bp?.pov, 'cast.recurring': bp?.cast?.recurring, 'cast.ages': bp?.cast?.ages,
+    'arrival.kind': answer('step.crossover', 'crossover'), 'arrival.knows': answer('step.crossover', 'knowledge'),
     'romance.heat': bp?.romance?.heat, 'romance.promise': bp?.romance?.promise, 'ending.tone': bp?.endingTone,
     'tropes.want': arr(bp?.tropes).filter((/** @type {any} */ t) => t?.stance === 'want').map((/** @type {any} */ t) => t.fromTemplate?.id).filter(Boolean),
     'tropes.avoid': arr(bp?.tropes).filter((/** @type {any} */ t) => t?.stance === 'avoid').map((/** @type {any} */ t) => t.fromTemplate?.id).filter(Boolean),

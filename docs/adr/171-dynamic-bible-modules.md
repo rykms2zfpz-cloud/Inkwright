@@ -1,7 +1,7 @@
 # ADR 171: Story Bible sections that follow the genre
 
 - Date: 2026-12-26
-- Status: **accepted** (the author, 26 Dec 2026: all five proposals as written, and all steps one after another). Done: step 1.
+- Status: **accepted** (the author, 26 Dec 2026: all five proposals as written, and all steps one after another). Done: steps 1 and 2.
 - Source: the author's design "A Dynamic, Genre-Aware Story Bible" (Dec 2026). It was written without access to the code; this record checks it against `main` at 8e6ee94 (1.21.0).
 
 ## Context
@@ -49,6 +49,8 @@ The `M_*` ids (`M_crossover`, `M_tier_ladder` …) are 16 blocks of questions fo
 
 ### 2. A module is a file in `resources/story-bible/modules/`
 Strict zod schema `BibleModule`, loaded like the setup library. As in the design (`activateIf`, `suggests`, `conflictsWith` as a warning only, `sections`, `fields`, `questions`, `checks`, levels core / recommended / optional), with the real operators, facts and id rule. Two new facts come from answers the setup already has: `arrival.kind` and `arrival.knows`.
+- **Built (step 2):** a module has lines about a person (`person`) and `sections` with `fields`, or with one repeated line (`item`: one death flag after the other). Each line brings its own question (`ask`), which becomes the "To fill" text, so the separate `questions` of the design are not needed. `secret` writes the mark of point 1 and forces `writer: never`. `tracked` lines change over the chapters; `stateOnly` ones live only in the continuity file and never in the bible.
+- The loader refuses unknown facts, values a fact can never have, unknown modules, and two blocks or lines of one name. `node scripts/validate-templates.mjs` lists the modules.
 - `uses` points to a builder (power system, skills, factions, universe). A module never has its own copy; it links there and shows the gap when the builder is empty.
 
 ### 3. Which modules a novel uses: `.margin/inkwright/bible-modules.json`

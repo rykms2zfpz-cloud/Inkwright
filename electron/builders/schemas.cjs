@@ -800,6 +800,30 @@ const StoryStepsFile = z.strictObject({ kind: z.literal('step'), libraryVersion:
 const StoryRulesFile = z.strictObject({ kind: z.literal('rule'), libraryVersion: z.number().int().min(1), items: z.array(StoryRule) });
 
 // The author's Blueprint (.margin/inkwright/blueprint.json): loose, so keys a newer Inkwright wrote survive.
+/** A line of the Story Bible that a module asks for (ADR 171). `ask` completes the label: "Fate in the original: what happens to them …?" */
+const BibleField = z.strictObject({
+  id: SetupId, label: z.string().min(2).max(60).regex(/^[^:*_]+$/, 'a label has no colon and no * or _'), ask: z.string().min(5).max(160).regex(/\?$/, 'ask must be a question'),
+  level: z.enum(['core', 'recommended', 'optional']),
+  who: z.enum(['all', 'hero', 'others']).default('all'),      // lines about a person: whom they are for
+  type: z.enum(['text', 'select']).default('text'), options: z.array(Text).optional(), start: z.string().optional(),
+  secret: z.boolean().default(false),                          // written as "**Secret:**": no call that writes prose gets it
+  tracked: z.boolean().default(false),                         // changes over the chapters (continuity.cjs)
+  stateOnly: z.boolean().default(false),                       // lives only there, not in the bible
+  writer: z.enum(['always', 'mentioned', 'never']),            // when the local writer gets it
+  uses: z.enum(['power-system', 'skills', 'factions', 'universe']).optional(),   // the builder that already knows it
+});
+/** Extra sections for a genre or a trope (ADR 171): resources/story-bible/modules/. */
+const BibleModule = z.strictObject({
+  kind: z.literal('bible-module'), id: SetupId.regex(/^(?:bible|mine)\./, 'a module id starts with "bible."'), version: z.number().int().min(1), order: z.number().int(),
+  title: Text, summary: z.string().min(1).max(200), activateIf: Cond,
+  suggests: z.array(SetupId).default([]), conflictsWith: z.array(SetupId).default([]),
+  uses: z.array(z.enum(['power-system', 'skills', 'factions', 'universe'])).default([]),
+  person: z.array(BibleField).default([]),
+  sections: z.array(z.strictObject({ id: SetupId, section: z.union([z.literal(2), z.literal(7), z.literal(8), z.literal(17)]), title: z.string().min(2).max(60).regex(/^[^*_()#]+$/, 'a title has no brackets, #, * or _'),
+    level: z.enum(['core', 'recommended', 'optional']), uses: z.enum(['power-system', 'skills', 'factions', 'universe']).optional(),
+    fields: z.array(BibleField).default([]), item: BibleField.optional() })).default([]),
+  checks: z.array(z.strictObject({ id: SetupId, text: z.string().min(10).max(200) })).default([]),
+});
 const Ref = z.strictObject({ id: SetupId, version: z.number().int() });
 const Pick = z.looseObject({ fromTemplate: Ref.nullable(), values: z.array(KV).default([]), mode: z.enum(['chosen', 'brainstorm']).default('chosen') });
 /** One idea the author keeps. `auto`: the wizard suggested it and the author has not touched it yet. */
@@ -903,7 +927,7 @@ const TEMPLATE_KINDS = {
 module.exports = {
   BodyPreset, NovelPowerSystem, NovelSkill, NovelSkillsFile,
   METAHUMAN_BODY,
-  SetupId, StoryItem, StoryStep, StoryRule, Cond, StoryItemsFile, StoryStepsFile, StoryRulesFile, Blueprint,
+  SetupId, StoryItem, StoryStep, StoryRule, Cond, StoryItemsFile, StoryStepsFile, StoryRulesFile, Blueprint, BibleModule,
   STORY_ITEM_KINDS, STORY_FILE_KINDS,
   SCHEMA_VERSION, STAT_IDS, PART_SLOTS, Id, StatId, StatMap, Effect,
   StatsFile, TraitsFile, PartsFile, AnatomyFile, RacesFile, PowerSystemsFile, SkillsFile, LawsFile,

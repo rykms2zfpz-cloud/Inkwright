@@ -1,0 +1,42 @@
+{
+  "kind": "bible-module",
+  "id": "bible.cultivation",
+  "version": 1,
+  "order": 20,
+  "title": "Cultivation",
+  "summary": "Breakthroughs and tribulations, pills and spirit stones, dao, karma and face. Realms, techniques and sects stay where they are.",
+  "activateIf": { "fact": "tags", "op": "contains", "value": "cultivation" },
+  "suggests": [],
+  "conflictsWith": [],
+  "uses": ["power-system", "skills", "factions", "universe"],
+  "person": [
+    { "id": "cult.realm", "label": "Realm", "ask": "which realm and stage are they in?", "level": "core", "tracked": true, "stateOnly": true, "uses": "power-system", "writer": "always" },
+    { "id": "cult.bottleneck", "label": "Bottleneck", "ask": "what keeps them from the next realm?", "level": "recommended", "tracked": true, "writer": "mentioned" },
+    { "id": "cult.injury", "label": "Hidden injury or heart demon", "ask": "what do they hide that can break them in a breakthrough?", "level": "optional", "tracked": true, "secret": true, "writer": "never" }
+  ],
+  "sections": [
+    { "id": "cult.breakthrough", "section": 2, "title": "Breakthroughs and tribulations", "level": "core", "fields": [
+      { "id": "cult.how", "label": "How a breakthrough works", "ask": "what does it need, how long does it take, who may be near?", "level": "core", "writer": "mentioned" },
+      { "id": "cult.failure", "label": "When it fails", "ask": "what does a failed breakthrough do to the body, the realm and the lifespan?", "level": "core", "writer": "mentioned" },
+      { "id": "cult.tribulation", "label": "Tribulation", "ask": "from which realm on does heaven strike back, and how?", "level": "recommended", "writer": "mentioned" }
+    ] },
+    { "id": "cult.economy", "section": 2, "title": "Pills, treasures and money", "level": "core", "fields": [
+      { "id": "cult.currency", "label": "Money", "ask": "what do people pay with, and what does a simple pill cost?", "level": "core", "writer": "mentioned" },
+      { "id": "cult.grades", "label": "Grades", "ask": "how are pills and treasures graded, and who can make which?", "level": "recommended", "writer": "mentioned" }
+    ] },
+    { "id": "cult.dao", "section": 2, "title": "Dao, karma and face", "level": "recommended", "fields": [
+      { "id": "cult.face", "label": "Face, debts and grudges", "ask": "what costs somebody face, and what must they do about it?", "level": "recommended", "writer": "mentioned" },
+      { "id": "cult.insight", "label": "Dao", "ask": "how does somebody come to understand a dao, and what does it give them?", "level": "optional", "writer": "mentioned" },
+      { "id": "cult.karma", "label": "Karma", "ask": "does it exist, who can see it, and what does it do?", "level": "optional", "writer": "mentioned" }
+    ] },
+    { "id": "cult.worlds", "section": 2, "title": "What each world can hold", "level": "optional", "uses": "universe", "fields": [
+      { "id": "cult.caps", "label": "Strongest realm of each world", "ask": "how strong can somebody get before this world throws them out?", "level": "optional", "writer": "mentioned" }
+    ] }
+  ],
+  "checks": [
+    { "id": "cult.check-technique", "text": "Someone uses a technique above their realm, and nobody pays for it or wonders about it." },
+    { "id": "cult.check-skip", "text": "Someone is in a higher realm than before without a breakthrough on the page." },
+    { "id": "cult.check-lifespan", "text": "An age or lifespan does not fit the person's realm." },
+    { "id": "cult.check-price", "text": "The same thing costs much more or less than before, and there is no reason." }
+  ]
+}
