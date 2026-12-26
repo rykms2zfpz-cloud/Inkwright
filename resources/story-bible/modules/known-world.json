@@ -1,0 +1,43 @@
+{
+  "kind": "bible-module",
+  "id": "bible.known-world",
+  "version": 1,
+  "order": 10,
+  "title": "Inside a story the hero knows",
+  "summary": "The hero wakes up in a novel or game they know. Keeps the original plot, what the hero knows, and how far things have drifted.",
+  "activateIf": { "any": [
+    { "fact": "arrival.kind", "op": "in", "value": ["villainess", "story-world"] },
+    { "fact": "arrival.knows", "op": "eq", "value": "canon" },
+    { "fact": "tropes.want", "op": "containsAny", "value": ["trope.doom-flags", "trope.canon-divergence"] }
+  ] },
+  "suggests": [],
+  "conflictsWith": [],
+  "person": [
+    { "id": "known.fate", "label": "Fate in the original", "ask": "what happens to them if the hero changes nothing?", "level": "core", "who": "others", "secret": true, "writer": "never" },
+    { "id": "known.role", "label": "Role in the original", "ask": "lead, love interest, villain, side character, or not in it at all?", "level": "recommended", "who": "others", "secret": true, "writer": "never" },
+    { "id": "known.secret-shared", "label": "Knows who the hero really is", "ask": "do they know that the hero is not the original person?", "level": "core", "who": "others", "type": "select", "options": ["no", "suspects", "yes"], "start": "no", "tracked": true, "stateOnly": true, "writer": "always" },
+    { "id": "known.body", "label": "The body's former owner", "ask": "who lived in this body before, and what were they known for?", "level": "core", "who": "hero", "writer": "mentioned" },
+    { "id": "known.habits", "label": "Habits others expect", "ask": "what did the former owner always do, so that people notice when it stops?", "level": "recommended", "who": "hero", "writer": "mentioned" }
+  ],
+  "sections": [
+    { "id": "known.source", "section": 17, "title": "The original story", "level": "core", "fields": [
+      { "id": "known.kind", "label": "What it was", "ask": "a novel, a web novel, a game, an otome game? What was it called?", "level": "core", "writer": "mentioned" },
+      { "id": "known.about", "label": "What it is about", "ask": "who was the lead, what happened, how did it end?", "level": "core", "writer": "never" },
+      { "id": "known.read", "label": "How much the hero knows", "ask": "how far did the hero read or play, and what did they skip or forget?", "level": "core", "writer": "always" }
+    ] },
+    { "id": "known.plot", "section": 8, "title": "Plot of the original", "level": "core", "fields": [],
+      "item": { "id": "known.event", "label": "Event in the original", "ask": "what would happen, and when?", "level": "core", "type": "select", "options": ["still to come", "happened as written", "changed", "prevented"], "start": "still to come", "tracked": true, "secret": true, "writer": "never" } },
+    { "id": "known.flags", "section": 17, "title": "Death flags and bad ends", "level": "core", "fields": [],
+      "item": { "id": "known.flag", "label": "Bad end", "ask": "how could it end badly for the hero, and what sets it off?", "level": "core", "type": "select", "options": ["still possible", "put off", "avoided", "happened"], "start": "still possible", "tracked": true, "secret": true, "writer": "never" } },
+    { "id": "known.changes", "section": 17, "title": "What the hero has changed", "level": "recommended", "fields": [],
+      "item": { "id": "known.change", "label": "Changed", "ask": "what did the hero change, in which chapter, and what follows from it?", "level": "recommended", "writer": "mentioned" } },
+    { "id": "known.rules", "section": 17, "title": "Rules of the game that still hold", "level": "optional", "fields": [
+      { "id": "known.differs", "label": "Where reality differs from the game", "ask": "which rules of the game work here, and which don't?", "level": "optional", "writer": "mentioned" }
+    ] }
+  ],
+  "checks": [
+    { "id": "known.check-secret", "text": "Someone acts on the hero's secret although they don't know it yet." },
+    { "id": "known.check-knows", "text": "The hero remembers something of the original that lies past what they read or played." },
+    { "id": "known.check-prevented", "text": "An event of the original that was prevented happens anyway, and nobody wonders why." }
+  ]
+}
