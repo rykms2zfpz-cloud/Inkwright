@@ -84,6 +84,8 @@ When your plan is ready, **Export to Story Bible…** shows the sections as ques
 
 **Make your own section…** adds one that Inkwright doesn't have. Give it a name and write the lines it should ask for: about the story, your hero, the others or everyone. A line can be a secret. Your section belongs to this novel. You can change it later, or untick and delete it; what you wrote stays in your Story Bible.
 
+**What the AI does with them:** the AI that plans a chapter reads all of it. The writer gets only the few lines that matter to a scene: about the people in it, and about what it speaks of. Under **Context** in Write you see which, and why. Secrets never reach the writer.
+
 Inkwright asks other things about your hero than about the others. So write “protagonist” as your hero's role.
 
 - **Power ladder:** choose what the steps are named after, what they are about, how high they go and how many there are. **Details** on a step says what it can do, what others notice, what it costs and how many get that far.

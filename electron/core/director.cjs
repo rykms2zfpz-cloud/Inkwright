@@ -49,7 +49,7 @@ function context(novel, pending = []) {
   const canon = require('./canon.cjs'), planned = novel.readData('brief.md');
   // Without a brief, the Story Bible itself. The director reads the author's secrets, the writer never does (ADR 171).
   const read = (/** @type {boolean} */ secrets) => planned || require('./md.cjs').toText(novel.exists('Story Bible.md') ? canon.known(novel.read('Story Bible.md'), { secrets }) : '');
-  const brief = read(true), forWriter = canon.changes(novel);
+  const brief = read(true), facts = require('./moduleFacts.cjs'), forWriter = canon.changes(novel, { skip: facts.isOurs(novel) });   // the lines of the sections for the genre come scene by scene (ADR 171)
   const changes = canon.changes(novel, { secrets: true });   // the author's own Story Bible edits since the brief (ADR 045)
   const voice = require('./voice.cjs').active(novel);
   // Explicit chapters appear only through their local, non-explicit summary (HANDOFF Part 4 P0 item 1).
@@ -119,7 +119,8 @@ function context(novel, pending = []) {
   if (laws) rules.push(`Rules of this world (never break them):\n${recall.fit(laws, { room: 1200, focus, names: false }).text}`);
   const digest = setup.lists ? require('./planner.cjs').digest(setup) : '';
   const longLog = [require('./memory.cjs').logText(novel, log), ...drafted].join('\n');
-  return { focus, digest, longLog, card, later, changes, guide: guideText, planned: guide?.chapter.scenes || [], title: setup.title || novel.title(), brief, rules: rules.join('\n\n'), codex: codexEntries, exemplars, summary, logText, prevText, nextNumber };
+  const sections = facts.entries(novel, nextNumber - 1), standing = facts.changed(novel, nextNumber - 1, { secrets: true });
+  return { focus, digest, longLog, card, later, changes, sections, standing, guide: guideText, planned: guide?.chapter.scenes || [], title: setup.title || novel.title(), brief, rules: rules.join('\n\n'), codex: codexEntries, exemplars, summary, logText, prevText, nextNumber };
 }
 
 /**
@@ -215,6 +216,7 @@ async function draftChapter(novel, { note = '', pending = [], only = null } = {}
   const notes = deps.craft?.({ text: [ctx.guide, ctx.card && `${ctx.card.title}\n${ctx.card.synopsis || ''}`, note].filter(Boolean).join('\n'), names }) || '';
   const craft = notes && `HOW STRONG SCENES LIKE THESE WORK (craft notes from published web novels). Use what fits in the goals, turns and beats; everything above wins:\n${notes}`;
   const rest = [    ctx.changes && `THE AUTHOR'S OWN CHANGES TO THE STORY BIBLE (newer than the brief; where they disagree, these win):\n${ctx.changes}`,
+    ctx.standing && `HOW THINGS STAND BEFORE THIS CHAPTER (newer than the Story Bible; what is secret there is secret here):\n${ctx.standing}`,
     ctx.guide && `THE AUTHOR'S STORY OUTLINE (the guideline, so the book doesn't drift). Every scene card together must make everything THIS CHAPTER AS PLANNED says must happen, happen in this chapter, in a way and order that feel natural from where the story really is (what has happened so far wins over the plan). ${ctx.planned.length ? 'Its scenes are already worked out: return exactly one scene card for each of them, in their order, keep what happens, who is there, where, the turn and the steps, and spread the steps over the beats. Only details, small obstacles and texture are yours.' : 'The scenes, obstacles and details are yours.'} Leave the next chapter's events for the next chapter, but make them possible:\n${ctx.guide}`,
     !ctx.guide && ctx.card && `THIS CHAPTER'S PLAN CARD (follow it: the scenes must make these things happen, in this chapter): “${ctx.card.title}” — ${ctx.card.synopsis || ''}`,
     ctx.later && `PLANNED FOR LATER CHAPTERS (don't make these happen in this chapter, and don't make them impossible):\n${ctx.later}`,
@@ -299,8 +301,9 @@ async function draftChapter(novel, { note = '', pending = [], only = null } = {}
     const card = cardText(s, i, plan.scenes.length);
     plainVoice = !!deps.voice && (optOut(note) || optOut([card, ...(s.beats || []).map((/** @type {any} */ b) => b?.goal || '')].join('\n')));
     if (plainVoice) onStage?.(`Scene ${i + 1}: written without the preset voice, as asked`);
-    const picked = require('./codex.cjs').select(ctx.codex, { text: [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal), pb.tail(recent, 2500)].join('\n'), chapter: ctx.nextNumber, budget: pb.LIMITS.codex });
-    const codex = picked.filter(r => r.included).map(r => ({ name: r.name, text: r.text.replace(/^### .*\n/, '') }));
+    const about = [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal), pb.tail(recent, 2500)].join('\n'), own = require('./moduleFacts.cjs').select(ctx.sections, { text: about, names: ctx.codex });
+    const picked = [...require('./codex.cjs').select(ctx.codex, { text: about, chapter: ctx.nextNumber, budget: pb.LIMITS.codex - own.tokens }), ...own.rows.map(r => ({ ...r, text: '' }))];
+    const codex = [...picked.filter(r => r.included && r.text).map(r => ({ name: r.name, text: r.text.replace(/^### .*\n/, '') })), ...own.codex];
     const isPrivate = level !== 'none' && level !== 'violence';
     const fade = !!deps.fade && isPrivate;
     const told = fade ? `${FADE_WRITE}\n\n${card}` : card;   // the gates keep reading the card itself
@@ -602,7 +605,8 @@ function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStag
 function factsFor(novel, text) {
   const c = context(novel), entries = c.codex.map((/** @type {any} */ e, /** @type {number} */ i) => ({ id: String(i), activation: 'mention', ...e }));
   const known = require('./codex.cjs').select(entries, { text, chapter: 0, budget: 1000 }).filter((/** @type {any} */ e) => e.included).map((/** @type {any} */ e) => e.text);
-  return [...known, c.rules.match(/Rules of this world[\s\S]*$/)?.[0] || ''].filter(Boolean).join('\n\n');
+  const M = require('./moduleFacts.cjs'), ours = M.select(M.entries(novel), { text, names: c.codex }).codex.map(e => `### ${e.name}\n${e.text}`);   // which chapter it is isn't known here, so nothing that changes over the story
+  return [...known, ...ours, c.rules.match(/Rules of this world[\s\S]*$/)?.[0] || ''].filter(Boolean).join('\n\n');
 }
 
 module.exports = { factsFor, lengthOf, draftChapter, redoBeat, wordsAt, localWriter, localPeek, koboldPeek, koboldWriter, realDeps, directorOf, localDirectorSettings, chatPrompt, context, CARD_SCHEMA, SAMPLER };

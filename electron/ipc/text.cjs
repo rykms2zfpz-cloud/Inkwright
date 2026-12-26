@@ -246,7 +246,7 @@ module.exports = ctx => {
       n.store(cx.STORE, next);
       return next;
     },
-    'codex.preview': (/** @type {string} */ text, /** @type {string[]} */ manual) => { const ctx = require('../core/director.cjs').context(need()); return { chapter: ctx.nextNumber, rows: require('../core/codex.cjs').select(ctx.codex, { text: String(text || ''), chapter: ctx.nextNumber, budget: 1500, manual: manual || [] }).map((/** @type {any} */ r) => ({ ...r, text: undefined })) }; },
+    'codex.preview': (/** @type {string} */ text, /** @type {string[]} */ manual) => { const ctx = require('../core/director.cjs').context(need()); return { chapter: ctx.nextNumber, rows: [...require('../core/codex.cjs').select(ctx.codex, { text: String(text || ''), chapter: ctx.nextNumber, budget: 1500, manual: manual || [] }).map((/** @type {any} */ r) => ({ ...r, text: undefined })), ...require('../core/moduleFacts.cjs').select(ctx.sections, { text: String(text || ''), names: ctx.codex }).rows] }; },
     'context.log': () => need().load('inkwright/context-log.json', []),
     'write.log': () => pipeline.chapterLog(need()),
     'write.ledger': value => { const n = need(); if (value) { n.store('ledger.json', value); n.write('Progression Ledger.md', pipeline.renderLedger(value, n.title()), 'edit', 'Ledger edited in Inkwright'); } return n.load('ledger.json', { current: {}, perChapter: [], items: [] }); },

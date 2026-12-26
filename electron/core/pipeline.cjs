@@ -196,6 +196,8 @@ function referenceBlocks(novel, info, focus, o = {}) {
     blocks.push({ priority: 0, label: 'Story Bible', recall: 'notes', text: read('Story Bible.md') });
     blocks.push({ priority: 3, label: 'Series Planning', text: read('Series Planning.md') });
   }
+  const standing = require('./moduleFacts.cjs').changed(novel, info.number - 1, o);   // ADR 171
+  if (standing) blocks.push({ priority: 0, label: 'How things stand before this chapter (newer than the Story Bible)', text: standing });
   // Story memory (ADR 039): closed arcs come as one summary each, so long serials still fit.
   blocks.push({ priority: 0, label: 'Chapter log (what has happened so far)', recall: 'log', text: require('./memory.cjs').logText(novel, toldLog(novel)) });
   const ledger = novel.load('ledger.json', null);

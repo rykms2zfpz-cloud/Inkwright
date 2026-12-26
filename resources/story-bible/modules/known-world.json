@@ -22,7 +22,7 @@
   "sections": [
     { "id": "known.source", "section": 17, "title": "The original story", "level": "core", "fields": [
       { "id": "known.kind", "label": "What it was", "ask": "a novel, a web novel, a game, an otome game? What was it called?", "level": "core", "writer": "mentioned" },
-      { "id": "known.about", "label": "What it is about", "ask": "who was the lead, what happened, how did it end?", "level": "core", "writer": "never" },
+      { "id": "known.about", "label": "What it is about", "ask": "who was the lead, what happened, how did it end?", "level": "core", "secret": true, "writer": "never" },
       { "id": "known.read", "label": "How much the hero knows", "ask": "how far did the hero read or play, and what did they skip or forget?", "level": "core", "writer": "always" }
     ] },
     { "id": "known.plot", "section": 8, "title": "Plot of the original", "level": "core", "fields": [],

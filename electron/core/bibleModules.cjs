@@ -74,7 +74,7 @@ function crossCheck(read, values) {
       if (new Set(s.fields.map(f => f.label.toLowerCase())).size < s.fields.length) say(`section "${s.id}" has two lines with one label`);
     }
     for (const f of fieldsOf(m)) {
-      if (f.secret && f.writer !== 'never') say(`"${f.id}" is a secret, so "writer" must be "never"`);
+      if (f.secret !== (f.writer === 'never')) say(`"${f.id}": a secret has "writer": "never", and only a secret, because every call that writes prose keeps to that mark`);
       if (f.stateOnly && !f.tracked) say(`"${f.id}" is only a state, so it must be tracked`);
       if (f.type === 'select' && !f.options?.length) say(`"${f.id}" needs options`);
       if (f.start !== undefined && f.options && !f.options.includes(f.start)) say(`"${f.id}" starts with "${f.start}", which is not one of its options`);
