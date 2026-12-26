@@ -1018,6 +1018,8 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .setup-warning { border-top: 1px solid var(--line); padding: 8px 0; font-size: 14px; }
 .setup-warning p { margin: 4px 0; }
 .setup-review dl { display: grid; gap: 6px; margin: 0; } .setup-review dl > div { display: grid; grid-template-columns: 130px 1fr; gap: 10px; }
+.bible-modules { border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 14px 10px; margin: 12px 0; min-width: 0; } .bible-modules legend { font-weight: 600; padding: 0 6px; }
+.bible-modules .setup-change .tag { display: inline-block; font-size: 13px; } .bible-modules details > summary { padding: 8px 0; } .bible-adds { padding: 0 0 8px 26px; overflow-wrap: anywhere; } .bible-adds p { margin: 0 0 6px; }
 .setup-review dt { color: var(--muted); } .setup-review dd { margin: 0; }
 @media (max-width: 1100px) { .setup-sheet { grid-template-columns: 180px minmax(0, 1fr); } .setup-side { grid-column: 1 / -1; border-left: none; padding-left: 0; max-height: 30vh; } }
 .setup-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; }

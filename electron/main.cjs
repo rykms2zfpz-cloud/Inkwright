@@ -99,6 +99,9 @@ function templateLibrary() { return (templateLib ??= require('./builders/templat
 /** The Story Setup Wizard library (ADR 057), read once on first use, like the builder templates. */
 let storySetupLib = /** @type {any} */ (null);
 function storySetupLibrary() { return (storySetupLib ??= require('./core/storySetup.cjs').load()); }
+/** The Story Bible modules (ADR 171), read once. @type {ReturnType<typeof import('./core/bibleModules.cjs').load> | null} */
+let modules = null;
+function moduleLib() { return (modules ||= require('./core/bibleModules.cjs').load(undefined, storySetupLibrary())); }
 /** The shipped library plus the author's own templates (shared by all novels, ADR 058). */
 function setupLib() {
   const S = require('./core/storySetup.cjs');
@@ -726,7 +729,7 @@ const ctx = {
   picked,
   keepAwake, meaningDir, minorHelper, ownWrites, streams, summaries, summarizeJob,
   afterReferences, afterVoiceDraft, sceneNotes, voiceFor, withKoboldExe,
-  plannerState, saveDialog, setupLib, storySetupLibrary,
+  moduleLib, plannerState, saveDialog, setupLib, storySetupLibrary,
   koboldExe, stream,
   send, templateLibrary,
   FONT_DIR, NO_SOLID, blenderExe, comfyBase, comfyHost, comfyInstalls, comfyLog, coverState, coverWindow, gpuDeps, jobs, need, photo, pictureData, printPDF, renderEbookCover, solidTitle,

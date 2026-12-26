@@ -59,6 +59,31 @@ test('a wrong file is refused, with the file and the mistake', () => {
   ]) assert.throws(() => loadWith(...files), says);
 });
 
+const temp = () => { const dir = path.join(tmp, `n${n++}`); fs.mkdirSync(dir); return require('../electron/core/novel.cjs').createNovel(dir, 'Lamps'); };
+
+test('nothing is on before the author ticks it; what they tick is kept per novel, and a damaged file is moved aside', () => {
+  const lib = bm.load(), novel = temp(), facts = { tags: ['cultivation'] };
+  const row = id => bm.list(novel, lib, facts).find(m => m.id === id);
+  assert.deepEqual([row('bible.cultivation').fits, row('bible.cultivation').on, row('bible.known-world').fits], [true, false, false]);
+  assert.deepEqual(bm.active(novel, lib), []);
+  bm.set(novel, lib, 'bible.known-world', { on: true });
+  bm.set(novel, lib, 'bible.cultivation', { on: true });
+  assert.deepEqual(bm.active(novel, lib).map(x => x.module.id), ['bible.known-world', 'bible.cultivation']);
+  const lean = row('bible.cultivation');
+  assert.ok(lean.on && lean.more && !lean.full && lean.adds.some(a => /^Pills, treasures and money \(World rules\)$/.test(a)) && !lean.adds.some(a => /Dao/.test(a)) && lean.follows.includes('Realm'));
+  bm.set(novel, lib, 'bible.cultivation', { full: true });
+  assert.ok(row('bible.cultivation').adds.some(a => /Dao/.test(a)));
+  bm.set(novel, lib, 'bible.known-world', { on: false });
+  assert.deepEqual(bm.active(novel, lib).map(x => [x.module.id, x.full]), [['bible.cultivation', true]]);
+  assert.throws(() => bm.set(novel, lib, 'bible.nope', { on: true }), /not in this version/);
+  const file = novel.abs(`.margin/${bm.STORE}`);
+  novel.store(bm.STORE, { schemaVersion: 1, modules: [...bm.used(novel), { id: 'bible.from-later', version: 3, status: 'active', since: 4 }] });
+  bm.set(novel, lib, 'bible.cultivation', { full: false });
+  assert.ok(bm.used(novel).some(x => x.id === 'bible.from-later'), 'a module of a newer Inkwright stays in the file');
+  fs.writeFileSync(file, '{"modules": "x"}');
+  assert.ok(Array.isArray(bm.used(novel)));
+});
+
 const bp = o => ({ genres: [], ...o });
 const genre = id => ({ fromTemplate: { id, version: 1 }, role: 'primary' });
 const arrival = (kind, knows) => ({ step: 'step.crossover', items: [{ values: [{ key: 'crossover', value: kind }, { key: 'knowledge', value: knows }] }] });

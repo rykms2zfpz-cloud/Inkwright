@@ -69,6 +69,13 @@ Every page opens with **suggestions** that fit what you chose so far. They have 
 
 The suggestions come from a library inside Inkwright and need no AI and no internet.
 
+## Sections for your genre
+A hero who wakes up in a novel they know needs death flags and the original plot. A cultivator needs breakthroughs and the price of a pill. The last page of the setup (**Review**) lists such extra sections under **Your Story Bible will contain**. What fits your genres and tropes is marked, but nothing is on until you tick it.
+
+- You start with the basics only. **Ask for everything** adds the rest.
+- **Sections for other kinds of stories** shows the ones Inkwright did not suggest. Take any of them.
+- Two that don't go well together get a note. You can still keep both.
+
 - **Power ladder:** choose what the steps are named after, what they are about, how high they go and how many there are. **Details** on a step says what it can do, what others notice, what it costs and how many get that far.
 - **Arcs:** press **What happens…** on an arc to see where it happens, what happens step by step, who presses, how it comes to a head and what leads into the next one. **Fit the arcs** makes them add up to your target length.
 - **The cast:** people who fit, each with a role, a name, a habit, a wish, a secret and a tie to your hero. **Names sound** sets the style of the names. Tick **Important** for a full sheet in the Story Bible.

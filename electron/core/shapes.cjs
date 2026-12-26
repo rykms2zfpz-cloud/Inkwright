@@ -13,7 +13,7 @@ const SHAPES = {
   'inkwright/outline.json': '+chapters +arcs', 'inkwright/provenance.json': ':chapters', 'inkwright/mature.json': ':files', 'inkwright/codex.json': '[]',
   'inkwright/continuity.json': ':entities :snapshots :days :issues +diffs', 'inkwright/memory.json': ':arcs', 'inkwright/revision.json': ':done +own', 'inkwright/whereabouts.json': ':chapters',
   'inkwright/overnight.json': '*done', 'inkwright/character-talk.json': ':talks', 'inkwright/rehearsal.json': '', 'inkwright/outline-chat.json': '', 'inkwright/agent-review.json': '+changes', 'inkwright/chapter-revisions.json': ':chapters',
-  'inkwright/context-log.json': '[]', 'inkwright/story-order.json': ':events', 'inkwright/blueprint.json': '',
+  'inkwright/context-log.json': '[]', 'inkwright/story-order.json': ':events', 'inkwright/blueprint.json': '', 'inkwright/bible-modules.json': '+modules',
 };
 
 /** Does a file have the shape the pages expect? A part that is missing is fine (every reader has its own beginning), and so is a file that says `null`: it was cleared on purpose, and an older copy would bring back what the author removed. @param {string} name @param {unknown} value */

@@ -86,4 +86,41 @@ function crossCheck(read, values) {
 /** The modules a story setup calls for. They are only suggested: the author switches them on. @param {{ modules: Module[] }} lib @param {import('./setupRules.cjs').Facts} facts */
 const suggested = (lib, facts) => lib.modules.filter(m => rules.evaluate(m.activateIf, facts));
 
-module.exports = { DEFAULT_DIR, load, crossCheck, fieldsOf, suggested };
+// ---------- which modules a novel uses ----------
+const STORE = 'inkwright/bible-modules.json';
+/** @typedef {{ id: string, version: number, status: 'active' | 'resting', since: number, full?: boolean }} Used `since`: the chapter from which it is on or rests; `full`: ask for everything, not only the basics */
+
+/** What the author switched on (or put to rest). Entries this version does not know stay in the file. @param {any} novel @returns {Used[]} */
+function used(novel) { return (novel.load(STORE, null)?.modules || []).filter((/** @type {any} */ x) => typeof x.id === 'string'); }
+
+/** @param {any} novel @param {{ byId: Map<string, Module> }} lib @returns {{ module: Module, full: boolean, since: number }[]} the modules that are on, in their order */
+const active = (novel, lib) => used(novel).filter(x => x.status === 'active').flatMap(x => { const module = lib.byId.get(x.id); return module ? [{ module, full: x.full === true, since: Number(x.since) || 0 }] : []; })
+  .sort((a, b) => a.module.order - b.module.order);
+
+/** Switches a module on or off, or asks for more of it. Only the author does this. @param {any} novel @param {{ byId: Map<string, Module> }} lib @param {string} id @param {{ on?: boolean, full?: boolean }} o @returns {Used[]} */
+function set(novel, lib, id, o) {
+  const m = lib.byId.get(id), all = used(novel), old = all.find(x => x.id === id);
+  if (!m && !old) throw new Error('These sections are not in this version of Inkwright.');
+  const on = o.on ?? old?.status === 'active', next = on ? [{ id, version: m?.version ?? old?.version ?? 1, status: /** @type {const} */ ('active'), since: old?.status === 'active' ? old.since : novel.chapters().length,
+    ...(o.full ?? old?.full ? { full: true } : {}) }] : [];
+  novel.store(STORE, { schemaVersion: 1, modules: [...all.filter(x => x.id !== id), ...next] });
+  return used(novel);
+}
+
+const HEADINGS = /** @type {Record<number, string>} */ ({ 2: 'World rules', 3: 'Characters', 7: 'Factions', 8: 'Timeline', 17: 'Genre and trope notes' });
+/** The list for the author: what fits the story, what is on, and what each one adds. @param {any} novel @param {{ modules: Module[], byId: Map<string, Module> }} lib @param {import('./setupRules.cjs').Facts} facts */
+function list(novel, lib, facts) {
+  const now = used(novel), fits = new Set(suggested(lib, facts).map(m => m.id)), on = active(novel, lib);
+  const later = new Set(on.flatMap(x => x.module.suggests));
+  return lib.modules.map(m => {
+    const u = now.find(x => x.id === m.id), full = u?.full === true;
+    const shown = (/** @type {{ level: string }} */ x) => full || x.level === 'core';
+    return { id: m.id, title: m.title, summary: m.summary, fits: fits.has(m.id), goesWith: later.has(m.id), on: u?.status === 'active', full, since: u?.since || 0,
+      adds: [...m.sections.filter(shown).map(s => `${s.title} (${HEADINGS[s.section]})`), ...m.person.filter(f => shown(f) && !f.stateOnly).map(f => `${f.label} (${f.who === 'hero' ? 'your hero' : 'each character'})`)],
+      follows: m.person.concat(m.sections.flatMap(s => (s.item ? [s.item] : []))).filter(f => f.tracked && shown(f)).map(f => f.label),
+      more: m.sections.some(s => s.level !== 'core' || s.fields.some(f => f.level !== 'core')) || m.person.some(f => f.level !== 'core'),
+      clash: on.filter(x => x.module.id !== m.id && (x.module.conflictsWith.includes(m.id) || m.conflictsWith.includes(x.module.id))).map(x => x.module.title) };
+  });
+}
+
+module.exports = { DEFAULT_DIR, STORE, load, crossCheck, fieldsOf, suggested, used, active, set, list };

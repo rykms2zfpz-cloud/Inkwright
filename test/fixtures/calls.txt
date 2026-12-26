@@ -17,6 +17,8 @@ bible.export
 bible.fill
 bible.gapCard
 bible.gaps
+bible.module
+bible.modules
 bible.preview
 blueprint.check
 blueprint.deleteTemplate

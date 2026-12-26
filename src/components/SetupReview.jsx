@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { call } from '../api.js';
+import BibleModules from './BibleModules.jsx';
 import { ENDINGS, endingOf, setEnding, summary } from '../storySetup.js';
 
 const SEVERITY = { conflict: 'Must fix', warn: 'Worth a look', info: 'Tip' };
@@ -55,6 +56,7 @@ export default function SetupReview({ bp, byId, onSpark, onChange, onStart, onRe
         </select>
       </label>
       {!changes && <label>Your idea (optional)<textarea rows={5} value={bp.spark} onChange={e => onSpark(e.target.value)} /></label>}
+      <BibleModules bp={bp} />
       <AiSees bp={bp} />
       {changes || <button className="primary" disabled={busy} onClick={onStart}>Start planning</button>}
     </div>

@@ -19,7 +19,7 @@ const notes = require('../core/notes.cjs');
 
 /** @param {any} ctx */
 module.exports = ctx => {
-  const { afterReferences, afterVoiceDraft, jobs, keepAwake, meaningDir, minorHelper, need, ownWrites, sceneNotes, send, stream, streams, summaries, summarizeJob, templateLibrary, voiceFor, withKoboldExe } = ctx;
+  const { afterReferences, afterVoiceDraft, jobs, keepAwake, meaningDir, minorHelper, moduleLib, need, ownWrites, sceneNotes, send, setupLib, stream, streams, summaries, summarizeJob, templateLibrary, voiceFor, withKoboldExe } = ctx;
 
   /** What the forms of the factions offer (ADR 083). @param {any} n */
   function factionLists(n) {
@@ -184,6 +184,9 @@ module.exports = ctx => {
       return require('../builders/storyBible.cjs').apply(need(), templateLibrary(), { stamp: String(o?.stamp), take: o?.take || {} }, planner.blank);
     },
     // What the Story Bible still lacks (ADR 077): the list, the brainstorm question of one gap, and the author's answer
+    // Extra sections for the genre (ADR 171): what fits the story setup, and the author's switches. `bp`: the setup as it stands on the page
+    'bible.modules': (/** @type {any} */ bp) => { const n = need(), m = require('../core/bibleModules.cjs'), lib = setupLib(); return m.list(n, moduleLib(), require('../core/setupRules.cjs').facts(bp || require('../core/blueprint.cjs').load(n).blueprint || {}, lib)); },
+    'bible.module': (/** @type {string} */ id, /** @type {{ on?: boolean, full?: boolean }} */ o) => { require('../core/bibleModules.cjs').set(need(), moduleLib(), String(id), { ...(typeof o?.on === 'boolean' ? { on: o.on } : {}), ...(typeof o?.full === 'boolean' ? { full: o.full } : {}) }); return true; },
     'bible.gaps': () => require('../builders/storyBible.cjs').gaps(need()),
     'bible.gapCard': (/** @type {any} */ gap) => require('../builders/storyBible.cjs').gapCard(need(), gap),
     'bible.fill': (/** @type {any} */ gap, /** @type {string} */ value) => { ownWrites.set('Story Bible.md', Date.now()); return require('../builders/storyBible.cjs').fill(need(), gap, String(value ?? '')); },
