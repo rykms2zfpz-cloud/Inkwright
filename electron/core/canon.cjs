@@ -94,9 +94,9 @@ function restingIn(text) {
  * The author's edits since the brief was made: added or changed lines, and lines they removed (no longer true).
  * Empty when there is no brief (the AI then reads the Story Bible itself) or nothing was edited.
  * What the author made a secret or put to rest is not "no longer true": the director hears that it is one now, the writer nothing.
- * @param {any} novel @param {{ secrets?: boolean }} [o] see known() @returns {string}
+ * @param {any} novel @param {{ secrets?: boolean, skip?: (f: { where: string, line: string }) => boolean }} [o] see known(); `skip`: facts the call gets in another way @returns {string}
  */
-function changes(novel, { secrets = false } = {}) {
+function changes(novel, { secrets = false, skip } = {}) {
   if (!novel.readData('brief.md')) return '';
   /** @type {string[]} */
   const out = [];
@@ -114,7 +114,7 @@ function changes(novel, { secrets = false } = {}) {
     const had = new Set(b.map(f => f.key)), has = new Set(all.map(f => open(f.key)));
     const asleep = restingIn(now), hides = new Set(secrets ? [] : all.filter(f => SECRET.test(f.key)).map(f => f.where));
     const doc = rel.replace(/\.md$/, '');
-    for (const f of n) if (!had.has(f.key)) (builders.has(f.key) ? exported : out).push(`- ${doc}${f.where ? ` › ${f.where}` : ''}: ${f.line}`);
+    for (const f of n) if (!had.has(f.key) && !skip?.(f)) (builders.has(f.key) ? exported : out).push(`- ${doc}${f.where ? ` › ${f.where}` : ''}: ${f.line}`);
     const gone = b.filter(f => !has.has(open(f.key)) && !asleep.lines.has(open(f.key)));
     const rests = (/** @type {string} */ where) => asleep.titles.find(t => where.toLowerCase().split(' › ').includes(t.toLowerCase()));
     for (const t of new Set(gone.concat(b.filter(f => asleep.lines.has(open(f.key)))).map(f => rests(f.where)))) if (t) out.push(`- RESTING, not part of the story for now (${doc}): ${t}`);

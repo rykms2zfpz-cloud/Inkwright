@@ -29,11 +29,11 @@ function tail(t, tokens) {
   const out = [];
   let used = 0;
   for (let i = paras.length - 1; i >= 0; i--) {
-    const n = estTokens(paras[i]) + 1;
-    if (used + n <= tokens) { out.unshift(paras[i]); used += n; continue; }
+    const p = paras[i] || '', n = estTokens(p) + 1;
+    if (used + n <= tokens) { out.unshift(p); used += n; continue; }
     if (!out.length || (out.length === 1 && out[0] === '')) {
       const keep = Math.floor((tokens - used) * CHARS);
-      out.unshift(paras[i].slice(paras[i].length - keep).replace(/^\S*\s+/, ''));
+      out.unshift(p.slice(p.length - keep).replace(/^\S*\s+/, ''));
     }
     break;
   }
@@ -62,8 +62,7 @@ function build(o) {
   const numCtx = o.numCtx || 16384;
   const generate = o.generate || 2048;
   let left = numCtx - generate - OVERHEAD;
-  /** @type {Record<string, string>} */
-  const parts = {};
+  const parts = /** @type {Record<keyof typeof LIMITS, string>} */ ({});   // every one is set below
   /** @type {string[]} */
   const dropped = [];
   /** @type {number[]} */
@@ -137,7 +136,8 @@ function beats(scene) {
   const given = (scene.beats || []).filter(b => b && (b.goal || b.words));
   if (given.length >= 2) {
     const out = given.slice(0, 4).map(b => ({ goal: String(b.goal || ''), words: clamp(Number(b.words) || 550, 400, 700) }));
-    for (const extra of given.slice(4)) out[3].goal = `${out[3].goal} ${extra.goal || ''}`.trim();
+    const last = out[3];
+    if (last) for (const extra of given.slice(4)) last.goal = `${last.goal} ${extra.goal || ''}`.trim();
     return out;
   }
   const total = Number(scene.words) || 1200;

@@ -1,7 +1,7 @@
 # ADR 171: Story Bible sections that follow the genre
 
 - Date: 2026-12-26
-- Status: **accepted** (the author, 26 Dec 2026: all five proposals as written, and all steps one after another). Done: steps 1 to 6.
+- Status: **accepted** (the author, 26 Dec 2026: all five proposals as written, and all steps one after another). Done: steps 1 to 7.
 - Source: the author's design "A Dynamic, Genre-Aware Story Bible" (Dec 2026). It was written without access to the code; this record checks it against `main` at 8e6ee94 (1.21.0).
 
 ## Context
@@ -66,6 +66,8 @@ Strict zod schema `BibleModule`, loaded like the setup library. As in the design
 
 ### 6. What the writer gets
 Module facts join the codex block, at most 450 of its 2,200 tokens, dropped from optional to core. State is taken as of the chapter before the scene. The Context Inspector shows them like every other fact.
+- **Built (step 7):** `core/moduleFacts.cjs`. A line about a person goes in when that person is in the scene, a line of a section when the scene speaks of its words; `writer: always` goes in every time. A person's line that is still as it started comes last. The lines leave the "latest changes" of the writer's rules, so nothing is told twice. The director, and Claude when it writes, get a list "How things stand before this chapter"; only the director's has secrets. A rewrite doesn't know its chapter, so it gets only what never changes.
+- `writer: never` and `secret` are one thing now, checked by the loader: only the mark in the text is respected by every call.
 
 ## The first two modules
 | Module | Switched on by | New | Linked, not copied |
