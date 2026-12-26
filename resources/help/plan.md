@@ -36,6 +36,14 @@ After an **Export to Story Bible** (see [Cast](cast.md)), the Plan page lists wh
 
 In the file these lines start with **To fill:**. Delete the ones you don't need, or write your own (“**To fill:** Who built the wall?”) and they join the list. When Inkwright plans or writes a chapter, these lines are left out, so the AI doesn't take them for facts.
 
+## Secrets, and parts that rest
+Two marks in your Story Bible tell the AI what it may read. You type them yourself, in Write.
+
+- **A secret:** start a line with **Secret:**, for example “- **Secret:** Teo is the lost prince”. The AI that plans your chapters knows it, so it can lay hints. The AI that writes the text never sees it, so it can't blurt it out. The line “**Secrets** (who knows what):” works the same way.
+- **A part that rests:** put “(resting since chapter 212)” at the end of a heading, for example “### Romance (resting since chapter 212)”. Your text stays, but no AI uses it until you take those words away again. Everything under the heading rests, down to the next heading of the same size.
+
+The planner knows your secrets and is told to keep them out of its scene cards, but it can still drop a hint. Have a look at the scenes when a secret is important. The Claude agent, the Notes desk and the Muse can open your files themselves. They are told to respect both marks.
+
 ## Your rules come last
 The ideas are made without your rules, so a rule never stops a good idea. Afterwards, **Check against my rules** compares the new entries with your rules. For each conflict you get two fixes: change the new idea a little, or change the old rule (with what else that touches). Or **keep it as an exception**, with a note. Nothing changes until you pick. **Check the whole bible** does the same for every entry. Write next reminds you when new entries are not checked yet.
 

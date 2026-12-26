@@ -24,6 +24,8 @@ The numbered headings of `resources/templates/Story Bible — Template.md` stay 
   front matter (TipTap and Margin would show or drop them).
 - Gap marker (ADR 077): a line that starts with `**To fill:**`, with or without a bullet, and says what is missing, e.g.
   `- **To fill:** Need: what do they really have to learn or get?` The Planner finds gaps by this prefix; no AI prompt gets them as facts.
+- Secret and resting marks (ADR 171): a line that starts with `**Secret:**` never reaches a call that writes prose; a heading that
+  ends in `(resting since chapter 212)` switches its block off for every AI. `core/canon.cjs` is the only reader for prompts.
 - Each export writes only builder-owned sections. Author-only sections (Premise, Themes, Tone) are created once,
   with their To fill line, and never touched again.
 

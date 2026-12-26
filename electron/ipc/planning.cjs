@@ -19,7 +19,7 @@ module.exports = ctx => {
 
   /** Settings with the KoboldCpp exe filled in, for the writing pipelines. @param {any} s */
   /** The plan the outline grows from: the Planner digest, else the brief, else the Story Bible. @param {any} n @param {any} setup */
-  function outlinePlan(n, setup) { return setup ? planner.digest(setup) : (n.readData('brief.md') || (n.exists('Story Bible.md') ? require('../core/canon.cjs').known(n.read('Story Bible.md')) : '')); }
+  function outlinePlan(n, setup) { return setup ? planner.digest(setup) : (n.readData('brief.md') || (n.exists('Story Bible.md') ? require('../core/canon.cjs').known(n.read('Story Bible.md'), { secrets: true }) : '')); }
   /**
    * What the outline treats as canon besides the plan: the Story Bible and Series Planning as the author last saved them
    * (the plan digest alone missed their edits), and how many characters a prompt may use so a local model's context
@@ -27,7 +27,7 @@ module.exports = ctx => {
    * @param {any} n @param {string} plan @param {'claude' | 'local'} via
    */
   function outlineCanon(n, plan, via) {
-    const docs = ['Story Bible.md', 'Series Planning.md'].filter(f => n.exists(f)).map(f => require('../core/canon.cjs').known(n.read(f))).filter(t => t.trim() && !plan.includes(t.trim().slice(0, 400)));
+    const docs = ['Story Bible.md', 'Series Planning.md'].filter(f => n.exists(f)).map(f => require('../core/canon.cjs').known(n.read(f), { secrets: true })).filter(t => t.trim() && !plan.includes(t.trim().slice(0, 400)));
     const ctx = Number(settings.get().numCtx) || 16384;
     return { bible: docs.join('\n\n'), budget: via === 'claude' ? 400000 : Math.max(12000, (ctx - 6000 - 400) * 3) };
   }

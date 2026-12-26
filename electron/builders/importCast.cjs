@@ -107,10 +107,13 @@ function known(novel, lib) {
   const setup = novel.load('setup.json', null) || {};
   for (const list of ['characters', 'cast', 'antagonists'])
     for (const e of setup.lists?.[list] || []) add('Plan', { name: e?.name, age: e?.fields?.age, look: e?.fields?.look, role: e?.fields?.role, text: [e?.fields?.personality, e?.fields?.power].filter(Boolean).join('\n') }, list !== 'antagonists');
-  if (novel.exists('Story Bible.md')) for (const c of fromMarkdown(novel.read('Story Bible.md'))) add('Story Bible', { name: c.name, age: c.age, text: c.text });
+  // Sheets end up in prompts: no secrets, nobody who rests (ADR 171). An age counts wherever it stands, for the age check.
+  const whole = novel.exists('Story Bible.md') ? novel.read('Story Bible.md') : '', people = fromMarkdown(require('../core/canon.cjs').known(whole));
+  const ages = new Map(fromMarkdown(whole).map(c => [key(c.name), c.age]));
+  for (const c of people) add('Story Bible', { name: c.name, age: c.age || ages.get(key(c.name)), text: c.text });
   /** @type {Map<string, string>} what the Story Bible file says, for the notes */
   const written = new Map();
-  if (novel.exists('Story Bible.md')) for (const c of fromMarkdown(novel.read('Story Bible.md'))) written.set(key(c.name), c.text.trim());
+  for (const c of people) written.set(key(c.name), c.text.trim());
   for (const n of (novel.load('roadmap.json', null) || {}).nodes || []) if (n?.kind === 'character' && !n.proposed) add('Roadmap', { name: n.title, aliases: n.aliases, age: n.age, look: n.appearance || n.look, text: n.summary });
 
   const taken = new Set(), linked = new Set();

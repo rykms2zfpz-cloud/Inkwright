@@ -272,7 +272,7 @@ module.exports = ctx => {
       try {
         job.setStage('Claude is working on a copy of your novel');
         r = await claude.agent({ guard: { purpose: 'agent' }, prompt, cwd: work.dir, signal: job.signal, onLine: l => job.say(l.text, l.kind === 'tool' ? 'tool' : 'info'),
-          system: `You are working in a copy of the Markdown files of the novel "${n.title()}" for its author. Chapters are Markdown files in "${n.chapterFolder()}"; the Story Bible, Style Guide and Series Planning are in the root. Do exactly what the author asks, change only what is needed, keep canon, and say briefly what you changed. Apply the anti-AI style rules to anything you write:\n${require('../core/knowledge.cjs').antiAISheet()}` });
+          system: `You are working in a copy of the Markdown files of the novel "${n.title()}" for its author. Chapters are Markdown files in "${n.chapterFolder()}"; the Story Bible, Style Guide and Series Planning are in the root. Do exactly what the author asks, change only what is needed, keep canon, and say briefly what you changed. ${require('../core/canon.cjs').MARKS} Apply the anti-AI style rules to anything you write:\n${require('../core/knowledge.cjs').antiAISheet()}` });
       } catch (e) { review.discard(work); throw e; }
       const rv = review.collect(n, work, { prompt, summary: r.text, chaptersStay: settings.get().pointOut === true });
       job.result = { ...r, review: rv.changes.length };

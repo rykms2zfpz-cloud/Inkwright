@@ -12,7 +12,8 @@ const guard = require('../ai/guard.cjs');
 
 const DIRECTOR_SYSTEM = `You are the director of a web novel. You plan the next chapter scene by scene for a local writer model that writes the prose. You never write prose yourself. Every scene card is concrete: what happens, who is there, what each wants, what turns.
 Canon is binding: the writing brief, the author's changes to the Story Bible (they win over the brief), what has happened so far, this chapter's plan card and what is planned for later. Never contradict it: names, ages, looks, relationships, powers and their rules and costs, places, numbers, who knows what, what already happened. Never make a later plan point happen early, and never make it impossible.
-Inside canon, be bold: invent the concrete obstacles, minor characters, places, objects, details and surprises that canon leaves open, and prefer the surprising choice that still follows from the characters over the obvious one. List what you invented that later chapters must remember (a new named character, place, rule or object) in "inventions". Return JSON only.`;
+Inside canon, be bold: invent the concrete obstacles, minor characters, places, objects, details and surprises that canon leaves open, and prefer the surprising choice that still follows from the characters over the obvious one. List what you invented that later chapters must remember (a new named character, place, rule or object) in "inventions".
+A line marked "Secret:" in the canon is for you alone, because the writer sees only your cards. Plan with it, but write into a card only what can be seen, heard or felt in that scene: never the secret itself, unless the author's plan reveals it in this chapter. Return JSON only.`;
 
 // The canon check (ADR 045): a second, short call that reports only contradictions, never new ideas.
 const CHECK_SYSTEM = `You check a web novel's scene cards against its canon before the prose is written. Report only real contradictions: a card that goes against something the canon states (a fact, a rule or cost of a power, a relationship, who knows what, an event, the order of the plan). If a story outline gives THIS CHAPTER AS PLANNED, a point it says must happen that no card makes happen is a conflict too, and so is a card that changes or leaves out what a worked-out scene of this chapter says, and a card that makes the next chapter's events happen now. Something new that the canon does not rule out is not a problem: inventions are wanted, never report them. Return JSON only.`;
@@ -45,8 +46,11 @@ const cancelled = () => Object.assign(new Error('Cancelled'), { cancelled: true 
 function context(novel, pending = []) {
   const setup = novel.load('setup.json', null) || {};
   const map = novel.load('roadmap.json', null) || {};
-  const brief = novel.readData('brief.md') || require('./md.cjs').toText(novel.exists('Story Bible.md') ? require('./canon.cjs').known(novel.read('Story Bible.md')) : '');
-  const changes = require('./canon.cjs').changes(novel);   // the author's own Story Bible edits since the brief (ADR 045)
+  const canon = require('./canon.cjs'), planned = novel.readData('brief.md');
+  // Without a brief, the Story Bible itself. The director reads the author's secrets, the writer never does (ADR 171).
+  const read = (/** @type {boolean} */ secrets) => planned || require('./md.cjs').toText(novel.exists('Story Bible.md') ? canon.known(novel.read('Story Bible.md'), { secrets }) : '');
+  const brief = read(true), forWriter = canon.changes(novel);
+  const changes = canon.changes(novel, { secrets: true });   // the author's own Story Bible edits since the brief (ADR 045)
   const voice = require('./voice.cjs').active(novel);
   // Explicit chapters appear only through their local, non-explicit summary (HANDOFF Part 4 P0 item 1).
   const log = require('./summary.cjs').forClaude(novel, novel.load('chapter-log.json', []) || []);
@@ -56,7 +60,7 @@ function context(novel, pending = []) {
   const prevText = lastPending ? String(lastPending.text || '').trim() : last ? novel.read(last.path).replace(/^#.*\n+/, '').trim() : '';
 
   // Style rules: POV/tense/spelling lines of the brief and the voice description; never the ban list.
-  const povLines = brief.split('\n').filter((/** @type {string} */ l) => /\b(POV|point of view|tense|spelling|person)\b/i.test(l)).slice(0, 6).join('\n');
+  const povLines = read(false).split('\n').filter((/** @type {string} */ l) => /\b(POV|point of view|tense|spelling|person)\b/i.test(l)).slice(0, 6).join('\n');
   const rules = [`You are the writer of the novel "${setup.title || novel.title()}". You write vivid, concrete prose in the author's voice.`,
     povLines, 'Show, with sensory detail and subtext. Keep every fact consistent with the canon given; anything the canon leaves open is yours to invent. Never add headings, notes or commentary.',
     voice?.description ? `The author's voice: ${pb.head(voice.description, 330)}` : ''].filter(Boolean);
@@ -70,7 +74,7 @@ function context(novel, pending = []) {
     const f = fields.get(String(n.title).toLowerCase()) || {};
     codex.push({ name: n.title, aliases: n.aliases || [], text: [n.summary, ...Object.entries(f).filter(([k]) => ['look', 'voice', 'role', 'age', 'personality'].includes(k)).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join('\n') });
   }
-  for (const [name, f] of fields) if (!codex.some(c => c.name.toLowerCase() === name)) codex.push({ name: [...(setup.lists?.characters || []), ...(setup.lists?.cast || [])].find((/** @type {any} */ e) => e.name.toLowerCase() === name).name, aliases: [], text: Object.entries(f).map(([k, v]) => `${k}: ${v}`).join('\n') });
+  for (const [name, f] of fields) if (!codex.some(c => c.name.toLowerCase() === name)) codex.push({ name: [...(setup.lists?.characters || []), ...(setup.lists?.cast || [])].find((/** @type {any} */ e) => e.name.toLowerCase() === name).name, aliases: [], text: Object.entries(f).filter(([k]) => k !== 'secrets').map(([k, v]) => `${k}: ${v}`).join('\n') });
 
   // Places, groups and terms of the plan too (ADR 130): the writer used to know only the people, and made up the rest. What the plan calls secret stays with the director.
   for (const [list, kind] of [['places', 'place'], ['factions', 'lore'], ['terms', 'lore']]) for (const e of setup.lists?.[list] || []) {
@@ -111,7 +115,7 @@ function context(novel, pending = []) {
   // what this chapter is about, to look up what belongs to it (ADR 130)
   const guideText = ol.guideText(guide), focus = [guideText, card && `${card.title}\n${card.synopsis || ''}`, summary].filter(Boolean).join('\n');
   const laws = (setup.lists?.rules || []).map((/** @type {any} */ r) => `- ${r.name}: ${r.fields?.rule || ''}${r.fields?.cost ? ` (cost: ${r.fields.cost})` : ''}`).join('\n');
-  if (changes) rules.push(`The author's latest changes to the Story Bible (these are true now, whatever else says otherwise):\n${recall.fit(changes, { room: 1200, focus, names: false }).text}`);
+  if (forWriter) rules.push(`The author's latest changes to the Story Bible (these are true now, whatever else says otherwise):\n${recall.fit(forWriter, { room: 1200, focus, names: false }).text}`);
   if (laws) rules.push(`Rules of this world (never break them):\n${recall.fit(laws, { room: 1200, focus, names: false }).text}`);
   const digest = setup.lists ? require('./planner.cjs').digest(setup) : '';
   const longLog = [require('./memory.cjs').logText(novel, log), ...drafted].join('\n');

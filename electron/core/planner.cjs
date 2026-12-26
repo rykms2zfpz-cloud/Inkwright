@@ -686,11 +686,11 @@ function finish(novel) {
  */
 function adoptMessage(novel, { room = 200000 } = {}) {
   const known = require('./canon.cjs').known;
-  const refs = novel.references().filter(r => !/^(Proofreading|Upload|Reference Material\/Deleted)/.test(r.path)).map(r => ({ path: r.path, text: known(novel.read(r.path)) })).filter(r => r.text.trim());
+  const refs = novel.references().filter(r => !/^(Proofreading|Upload|Reference Material\/Deleted)/.test(r.path)).map(r => ({ path: r.path, text: known(novel.read(r.path), { secrets: true }) })).filter(r => r.text.trim());
   const ch = novel.chapters(), sample = [...ch.slice(0, 3), ...ch.slice(-3)].filter((x, i, a) => a.indexOf(x) === i);
   const main = (/** @type {string} */ p) => /(Story Bible|Series Planning|Style Guide)\.md$/.test(p);
   const m = require('./outline.cjs').fitPrompt([
-    { text: '[ADOPT] The author\'s documents and chapters (read them; fill what they settle; flag guesses and contradictions):' },
+    { text: '[ADOPT] The author\'s documents and chapters (read them; fill what they settle; flag guesses and contradictions). What is marked "Secret:" goes only into the fields for secrets, mysteries and fates:' },
     ...refs.map(r => ({ label: `===== ${r.path} =====`, text: r.text, keep: main(r.path) ? 5 : 2, cut: /** @type {const} */ ('notes'), floor: (main(r.path) ? 0.5 : 0.2) / Math.max(1, refs.filter(x => main(x.path) === main(r.path)).length) })),
     ...sample.map(c => ({ label: `===== Chapter ${c.path} (excerpt) =====`, text: novel.read(c.path).slice(0, 6000), keep: 1, cut: /** @type {const} */ ('end'), floor: 0.25 / sample.length })),
   ], room) + '\n\n';
