@@ -1,0 +1,36 @@
+{
+  "kind": "bible-module",
+  "id": "bible.regression",
+  "version": 1,
+  "order": 60,
+  "title": "Regression and time loop",
+  "summary": "What a reset takes and what it leaves, what happened the last time, and what the hero remembers of it.",
+  "activateIf": {"any": [{"fact": "genre.all", "op": "containsAny", "value": ["genre.time-loop"]}, {"fact": "arrival.kind", "op": "in", "value": ["regression"]}, {"fact": "tropes.want", "op": "containsAny", "value": ["trope.time-loop"]}, {"fact": "arrival.knows", "op": "eq", "value": "future"}]},
+  "suggests": [],
+  "conflictsWith": [],
+  "uses": [],
+  "person": [
+    { "id": "loop.before", "label": "The last time", "ask": "what became of them in the life or loop before this one?", "level": "core", "who": "others", "secret": true, "writer": "never" },
+    { "id": "loop.knows", "label": "Knows about the hero's return", "ask": "do they know that the hero has lived this before?", "level": "core", "type": "select", "options": ["no", "suspects", "yes"], "start": "no", "tracked": true, "who": "others", "stateOnly": true, "writer": "always" }
+  ],
+  "sections": [
+    { "id": "loop.rules", "section": 2, "title": "Rules of the return", "level": "core", "fields": [
+      { "id": "loop.trigger", "label": "What sets it off", "ask": "death, a date or a choice, and where does the hero wake up?", "level": "core", "writer": "mentioned" },
+      { "id": "loop.keeps", "label": "What the hero keeps", "ask": "memories, skills, scars, things?", "level": "core", "writer": "always" },
+      { "id": "loop.limit", "label": "Limit", "ask": "how often can it happen, and what does it cost?", "level": "recommended", "secret": true, "writer": "never" }
+    ] },
+    { "id": "loop.count", "section": 17, "title": "Where the hero is now", "level": "recommended", "fields": [
+      { "id": "loop.number", "label": "Loop or life", "ask": "which one is it now?", "level": "recommended", "tracked": true, "start": "1", "writer": "always" }
+    ] },
+    { "id": "loop.log", "section": 8, "title": "What happened the last time", "level": "core", "fields": [],
+      "item": { "id": "loop.event", "label": "Last time", "ask": "what happened, when, and who was there?", "level": "core", "type": "select", "options": ["still to come", "happened again", "changed", "prevented"], "start": "still to come", "tracked": true, "secret": true, "writer": "never" } },
+    { "id": "loop.wrong", "section": 17, "title": "Where the hero's memory is wrong", "level": "optional", "fields": [],
+      "item": { "id": "loop.mistake", "label": "Remembers wrongly", "ask": "what does the hero believe that was never true?", "level": "optional", "secret": true, "writer": "never" } }
+  ],
+  "checks": [
+    { "id": "loop.check-kept", "text": "The hero still has something that the return takes away." },
+    { "id": "loop.check-knows", "text": "Someone who does not know about the return speaks or acts as if they did." },
+    { "id": "loop.check-again", "text": "Something from the last time happens again although it was prevented, and nobody wonders why." },
+    { "id": "loop.check-memory", "text": "The hero is surprised by something they lived through the last time, without a reason." }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "kind": "bible-module",
+  "id": "bible.academy",
+  "version": 1,
+  "order": 50,
+  "title": "Magic academy",
+  "summary": "Classes, ranks and teachers, the school year with its exams, rivals, and what the school keeps quiet about.",
+  "activateIf": {"any": [{"fact": "genre.all", "op": "containsAny", "value": ["genre.academy"]}, {"fact": "tropes.want", "op": "containsAny", "value": ["trope.war-college", "trope.exam-that-goes-wrong"]}]},
+  "suggests": [],
+  "conflictsWith": [],
+  "uses": ["factions", "power-system"],
+  "person": [
+    { "id": "acad.rank", "label": "Rank at school", "ask": "which year, class or place in the ranking?", "level": "core", "tracked": true, "writer": "mentioned" },
+    { "id": "acad.rivalry", "label": "Rivalry with the hero", "ask": "how far has it gone?", "level": "recommended", "type": "select", "options": ["none", "friendly", "bitter", "dangerous", "settled"], "start": "none", "tracked": true, "who": "others", "stateOnly": true, "writer": "mentioned" }
+  ],
+  "sections": [
+    { "id": "acad.order", "section": 7, "title": "Classes, ranks and houses", "level": "core", "fields": [
+      { "id": "acad.sorting", "label": "How students are sorted", "ask": "by talent, birth or money, and can you move up?", "level": "core", "writer": "mentioned" },
+      { "id": "acad.teachers", "label": "Teachers", "ask": "who teaches what, and whom do the students fear?", "level": "core", "writer": "mentioned" }
+    ] },
+    { "id": "acad.year", "section": 8, "title": "The school year", "level": "core", "fields": [
+      { "id": "acad.terms", "label": "Terms and holidays", "ask": "when does the year begin, and when do they go home?", "level": "core", "writer": "mentioned" },
+      { "id": "acad.exams", "label": "Exams", "ask": "what is tested, when, and what happens to those who fail?", "level": "core", "writer": "mentioned" }
+    ] },
+    { "id": "acad.rules", "section": 2, "title": "School rules", "level": "recommended", "fields": [
+      { "id": "acad.forbidden", "label": "Forbidden", "ask": "what gets a student thrown out?", "level": "recommended", "writer": "mentioned" },
+      { "id": "acad.duels", "label": "Duels", "ask": "are they allowed, and who watches over them?", "level": "optional", "writer": "mentioned" }
+    ] },
+    { "id": "acad.hidden", "section": 17, "title": "What the school keeps quiet about", "level": "optional", "fields": [
+      { "id": "acad.secret", "label": "Secret of the school", "ask": "what lies under it, or who really pays for it?", "level": "optional", "secret": true, "writer": "never" }
+    ] }
+  ],
+  "checks": [
+    { "id": "acad.check-calendar", "text": "An exam, term or holiday comes at a time that does not fit the school year." },
+    { "id": "acad.check-rank", "text": "A student has another year, class or rank than before without a test or a decision." },
+    { "id": "acad.check-power", "text": "A student can do something that is taught much later, and nobody is surprised." }
+  ]
+}
