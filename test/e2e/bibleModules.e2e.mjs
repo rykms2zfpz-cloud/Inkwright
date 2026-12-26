@@ -139,3 +139,44 @@ test('a section of the author’s own, made and exported', async () => {
     expect(fs.readFileSync(path.join(dir, 'Story Bible.md'), 'utf8')).toMatch(/## 17\. Genre and trope notes\n\n### The city’s moods\n- \*\*To fill:\*\* Mood: how does the city feel\?/);
   } finally { await app.close(); }
 });
+
+test('after a chapter: what changed waits, a mistake is shown, and the author’s own word counts from its chapter on', async () => {
+  const { app, page, dir, ask } = await setUp();
+  const file = path.join(dir, '.margin/inkwright/continuity.json'), diffs = () => JSON.parse(fs.readFileSync(file, 'utf8')).diffs;
+  try {
+    for (const i of [1, 2, 3]) fs.writeFileSync(path.join(dir, 'Chapters', `00${i} - C${i}.md`), `# C${i}\n\nTamsin put down her cup. The pill cost four hundred stones.\n`);
+    fs.writeFileSync(path.join(dir, 'Story Bible.md'), '# Bible\n\n## 3. Characters\n\n### Wren\n- **Role:** protagonist\n\n### Tamsin\n- **Role:** knight\n\n## 17. Genre and trope notes\n\n### Death flags and bad ends\n- **Secret:** Bad end: The ball: she is accused\n');
+    for (const id of ['bible.known-world', 'bible.cultivation']) expect((await ask('bible.module', id, { on: true })).ok).toBe(true);
+    // what the AI's answer leaves behind (test/moduleCheck.test.mjs covers the call itself)
+    const base = { field: 'x', entityId: null, chapter: 3, change: null, evidenceQuote: 'Tamsin put down her cup.', evidenceFound: true, status: 'pending' };
+    const rows = (await ask('sections.state')).value.rows, id = (/** @type {string} */ label) => rows.find((/** @type {any} */ r) => r.label.startsWith(label)).key.split('|')[0];
+    fs.writeFileSync(file, JSON.stringify({ version: 2, main: null, entities: {}, rules: { stats: {} }, days: {}, snapshots: {},
+      diffs: [{ ...base, id: 'a', fieldId: id('Tamsin: Knows'), newEntity: 'Tamsin', from: 'no', to: 'suspects' }, { ...base, id: 'b', fieldId: id('Bad end'), about: 'The ball', secret: true, from: 'still possible', to: 'avoided' }],
+      sections: { 3: [{ id: 'p', check: 'cult.check-price', message: 'A pill cost thirty before.', quote: 'The pill cost four hundred stones.' }] } }));
+    await page.reload();
+    await page.locator('.nav').getByRole('button', { name: 'Write', exact: true }).click();
+    await page.getByRole('button', { name: 'Write next' }).click();
+    const box = page.locator('[data-tour="continuity"]');
+    await expect(box).toContainText('3 to check');
+    await expect(box).toContainText('A pill cost thirty before.');
+    await box.getByLabel('Correct value for Tamsin: Knows who the hero really is').selectOption('yes');
+    await box.getByText(/^Your genre sections/).click();
+    await axe(page, '[data-tour="continuity"]');
+    await page.screenshot({ path: 'test-results/bible-modules-continuity.png' });
+    await box.locator('.cont-diff', { hasText: 'Tamsin: Knows' }).getByRole('button', { name: 'Approve' }).click();
+    await expect(box).toContainText('2 to check');
+    await box.getByRole('button', { name: /^Fine as it is/ }).click();
+    await expect(box).toContainText('1 to check');
+    const state = box.locator('.section-state'), knows = state.getByRole('row', { name: /Tamsin: Knows/ });
+    await expect(knows).toContainText('yes since ch 3');
+    await state.getByLabel('How things stand after chapter').fill('2');
+    await expect(knows).toContainText('no');
+    await expect(knows).not.toContainText('since');
+    await knows.getByRole('button', { name: /^Change/ }).click();
+    await state.getByLabel('Now').selectOption('suspects');
+    await axe(page, '.section-state');
+    await state.getByRole('button', { name: 'Save' }).click();
+    await expect(knows).toContainText('suspects since ch 2');
+    expect(diffs().map((/** @type {any} */ d) => [d.chapter, d.to, d.status])).toEqual([[3, 'yes', 'approved'], [3, 'avoided', 'pending'], [2, 'suspects', 'approved']]);
+  } finally { await app.close(); }
+});
