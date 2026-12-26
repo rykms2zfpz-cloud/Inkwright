@@ -1,5 +1,14 @@
 # What's new
 
+## 1.22.0
+- **A Story Bible that fits your genre.** A villainess needs the routes of her game, a cultivator the price of a pill, a mystery its clues. The last page of the story setup shows such extra sections for 17 kinds of stories and marks what fits yours. You tick what you want; **Export to Story Bible…** adds them as questions, and the Plan page lists what is still open. For a novel you already have, open **Cast › Export to Story Bible… › Sections for your genre**.
+- **Your own sections:** give one a name, write the lines it should ask for, and say whether they are secret or change during the story.
+- **Secrets stay secret.** A line that begins with **Secret:** is for planning only. The AI that writes your text never gets it.
+- **Untick a kind of section and it rests:** the text stays in your Story Bible, but no AI reads it. Tick it again and everything is back.
+- **The writer knows how things stand.** For each scene it gets the few lines that matter, as they were before that chapter. **Context** in Write shows which, and why.
+- **After each chapter** the AI looks at what your sections follow, such as a death flag, a realm, or who knows the secret. What has changed waits in **Write next › Continuity** for your yes. It also points out typical mistakes. Claude does this best; small local models miss things.
+- **How things stood after chapter 12?** The same box shows it, and **Change** lets you set a line yourself.
+
 ## 1.21.0
 - **Revise open chapter asks you about every change.** Your chapter stays as it is until you accept. A window shows the old words beside the new ones; leave out what you don't like with a click, or with the keys J, K, A and R. Close it whenever you want: the revision waits under **Write next** and on **Today**. Where you wrote something yourself meanwhile, your words stay.
 - **Better revisions with a model on your PC.** It gets small parts now. Before, it often left out a third of a scene, and Inkwright said that there was nothing to change. If a part can't be used, Inkwright tells you.
