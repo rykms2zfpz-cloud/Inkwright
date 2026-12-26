@@ -167,6 +167,11 @@ module.exports = ctx => {
     'memory.refresh': () => memoryJob(need()).snapshot(),
     // Continuity v2 (M7, ADR 013): typed ledger, diffs to approve, deterministic checks
     'continuity.state': () => { const s = require('../core/continuity.cjs').load(need()); return { ...s, snapshots: undefined, pending: s.diffs.filter((/** @type {any} */ d) => d.status === 'pending') }; },
+    // the sections for the genre (ADR 171): how they stand, the author's own word, reading one chapter again, and "this is fine"
+    'sections.state': (/** @type {number | undefined} */ chapter) => require('../core/moduleCheck.cjs').view(need(), chapter ? Number(chapter) : undefined),
+    'sections.set': (/** @type {{ key: string, to: string, chapter: number }} */ o) => require('../core/moduleState.cjs').setByHand(need(), { key: String(o?.key), to: String(o?.to ?? ''), chapter: Number(o?.chapter) }),
+    'sections.fine': (/** @type {number} */ number, /** @type {string} */ id) => require('../core/moduleCheck.cjs').fine(need(), Number(number), String(id)),
+    'sections.read': (/** @type {string} */ rel) => { const n = need(); return jobs.start('sections', async job => { job.result = await require('../core/moduleCheck.cjs').read(n, String(rel), { again: true, signal: job.signal, onStage: (/** @type {string} */ t) => job.setStage(t) }); job.setStage(job.result ? `${job.result.diffs.length + job.result.problems.length} to look at.` : 'Nothing to look for in this chapter.'); }).snapshot(); },
     'continuity.decide': (/** @type {string} */ id, /** @type {'approve'|'reject'} */ how, /** @type {any} */ to) => require('../core/continuity.cjs').decideAndSync(need(), id, how, to === undefined ? {} : { to }),
     'continuity.entity': (/** @type {string} */ id, /** @type {any} */ patch) => require('../core/continuity.cjs').updateEntity(need(), id, patch),
     'continuity.main': (/** @type {string} */ id) => require('../core/continuity.cjs').setMain(need(), id),

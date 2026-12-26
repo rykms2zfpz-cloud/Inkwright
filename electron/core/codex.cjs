@@ -31,7 +31,7 @@ function select(entries, { text, chapter, budget = 1500, manual = [] }) {
     const wanted = e.activation === 'always' || manual.includes(e.id) || (e.activation === 'mention' && !!h);
     // the Cast sheet's portrayal card (ADR 059, B5) comes on top of the entry's own budget; it is ≤ 250 tokens itself
     const body = head(`### ${e.name}\n${textFor(e, chapter)}`, e.tokenBudget || 300) + (e.portrayal ? `\n${head(e.portrayal, 250)}` : '');
-    return { id: e.id, name: e.name, kind: e.kind, text: body, tokens: estTokens(body), reason, wanted, rank: [e.activation === 'always' ? 0 : manual.includes(e.id) ? 2 : 1, -(e.priority || 0), -(h?.count || 0)] };
+    return { id: e.id, name: e.name, kind: e.kind, text: body, tokens: estTokens(body), reason, wanted, rank: /** @type {[number, number, number]} */ ([e.activation === 'always' ? 0 : manual.includes(e.id) ? 2 : 1, -(e.priority || 0), -(h?.count || 0)]) };
   }).sort((a, b) => a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2]);
   let left = budget;
   return rows.map(({ rank, wanted, ...r }) => {

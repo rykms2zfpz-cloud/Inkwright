@@ -508,6 +508,9 @@ function summarizeJob(n, rel) {
       const r = await mem.refresh(n, { summarize: mem.localSummarizer({ host: s.ollamaHost, model, signal: job.signal }), signal: job.signal, onStage: m => job.setStage(m) });
       if (r.written) job.setStage(`Chapter summary saved; story memory updated (${r.written} summar${r.written === 1 ? 'y' : 'ies'}).`);
     } catch (e) { console.warn('[inkwright] story memory not updated:', /** @type {any} */ (e)?.message || e); }
+    // The sections for the genre (ADR 171): what this chapter changes in them, as proposals. Also here, on this PC.
+    try { await require('./core/moduleCheck.cjs').read(n, rel, { local: model, signal: job.signal, onStage: (/** @type {string} */ m) => job.setStage(m) }); }
+    catch (e) { console.warn('[inkwright] the genre sections were not checked:', /** @type {any} */ (e)?.code || 'error'); }
   });
 }
 

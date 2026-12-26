@@ -22,14 +22,14 @@ function reader(novel) {
   return { parts, ...peopleOf(novel, text), block: (/** @type {number} */ n, /** @type {string} */ title) => { const at = parts.blockOf(lines, n, [title]); return at && !RESTING.test(lines[at.from] || '') ? lines.slice(at.from + 1, parts.mainOf(lines, at).to) : []; } };
 }
 
-/** All lines that are not secret. @param {any} novel @param {number} [chapter] as they stand at its end; without it only what never changes @returns {Entry[]} */
-function entries(novel, chapter) {
+/** All lines that are not secret. @param {any} novel @param {number} [chapter] as they stand at its end; without it only what never changes @param {{ secrets?: boolean }} [o] never for a call that writes prose @returns {Entry[]} */
+function entries(novel, chapter, { secrets = false } = {}) {
   const on = require('../builders/bibleSections.cjs').on(novel);
   if (!on.length) return [];
   const { parts, people, hero, block } = reader(novel), bare = (/** @type {string} */ n) => n.replace(/\s*\(\d{1,4}\)\s*$/, '');
   const states = chapter === undefined ? [] : require('./moduleState.cjs').stateAt(novel, chapter);
   /** @param {{ field: import('./bibleModules.cjs').Field, subject: string, label: string, value: string, who?: string, asStarted?: boolean }} o @returns {Entry[]} */
-  const entry = ({ field: f, subject, label, value, who, asStarted = false }) => (value && !f.secret && f.writer !== 'never' ? [{ id: `${f.id}|${who || label}`, asStarted, subject, label, text: head(`${label}: ${value}`, ONE), ...(who ? { who } : {}), hero: !!who && who === bare(hero?.name || ''),
+  const entry = ({ field: f, subject, label, value, who, asStarted = false }) => (value && (secrets || (!f.secret && f.writer !== 'never')) ? [{ id: `${f.id}|${who || label}`, asStarted, subject, label, text: head(`${label}: ${value}`, ONE), ...(who ? { who } : {}), hero: !!who && who === bare(hero?.name || ''),
     level: f.level, always: f.writer === 'always', strong: new Set([...words(`${subject} ${label}`, 4), ...words((value.match(/(?<=[^.!?:]\s)\p{Lu}[\p{L}\p{N}'’-]+/gu) || []).join(' '), 4)].filter(w => !DULL.has(w))), weak: new Set(words(value, 5).filter(w => !DULL.has(w))) }] : []);
   return on.flatMap(({ module, full }) => {
     const want = (/** @type {{ level: string }} */ x) => full || x.level === 'core';
@@ -43,15 +43,19 @@ function entries(novel, chapter) {
   });
 }
 
+/** Who of these people a text names, by any of their names, and how often. @param {string[]} people @param {string} text @param {{ name: string, aliases?: string[] }[]} [names] the codex */
+function present(people, text, names = []) {
+  const known = (/** @type {string} */ who) => { const e = names.find(n => String(n.name).toLowerCase() === who.toLowerCase()); return [who, ...(e?.aliases || []), ...(who.includes(' ') ? [who.split(' ')[0] || ''] : [])].filter(t => t.length > 1); };
+  return scan(automaton(people.flatMap(p => known(p).map(t => /** @type {[string, string]} */ ([t, p])))), text);
+}
+
 /**
  * Which lines go into one call, and why. Basics come before the rest; what does not fit is left out, never cut off in the middle.
  * @param {Entry[]} all @param {{ text: string, names?: { name: string, aliases?: string[] }[], budget?: number }} o `names`: the codex, for people's other names
  */
 function select(all, { text, names = [], budget = LIMIT }) {
   if (!all.length) return { rows: [], codex: [], tokens: 0 };
-  const people = [...new Set(all.flatMap(e => e.who || []))];
-  const known = (/** @type {string} */ who) => { const e = names.find(n => n.name.toLowerCase() === who.toLowerCase()); return [who, ...(e?.aliases || []), ...(who.includes(' ') ? [who.split(' ')[0] || ''] : [])].filter(t => t.length > 1); };
-  const hits = scan(automaton(people.flatMap(p => known(p).map(t => /** @type {[string, string]} */ ([t, p])))), text), has = new Set(words(text, 3));
+  const hits = present([...new Set(all.flatMap(e => e.who || []))], text, names), has = new Set(words(text, 3));
   const rows = all.map(e => {
     const strong = [...e.strong].filter(w => has.has(w)), weak = [...e.weak].filter(w => has.has(w)), here = !!e.who && hits.has(e.who);
     const reason = e.who ? (here ? `${e.who} is in this scene` : e.hero && e.always ? 'about your hero' : `${e.who} is not in this scene`)
@@ -85,4 +89,4 @@ function changed(novel, chapter, { secrets = false } = {}) {
   return require('./moduleState.cjs').stateAt(novel, chapter).filter(x => x.since && (secrets || (!x.secret && x.field.writer !== 'never'))).map(x => `- ${x.label}: ${x.value} (since chapter ${x.since})`).join('\n');
 }
 
-module.exports = { LIMIT, entries, select, isOurs, changed };
+module.exports = { LIMIT, entries, present, select, isOurs, changed };

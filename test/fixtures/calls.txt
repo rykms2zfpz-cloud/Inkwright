@@ -317,6 +317,10 @@ roadmap.moment
 roadmap.save
 roadmap.settle
 roadmap.state
+sections.fine
+sections.read
+sections.set
+sections.state
 series.adopt
 series.apply
 series.forget
