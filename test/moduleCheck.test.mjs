@@ -89,6 +89,16 @@ test('what the model makes up is dropped: a quote that is not there, an unknown 
   for (const odd of [null, {}, [], 'x']) assert.deepEqual(await mc.read(n, rel(n), { ...model(() => odd), again: true }), { diffs: [], problems: [] });
 });
 
+test('what small models really answer: other quotation marks, "no change" for every line, a made-up value, one sentence for two people', async () => {
+  const text = 'Oswin baked. For six days Tamsin sat in the cave. “Foundation Establishment,” old Hu said. Wren swept the shop.\n\n“It’s over,” she thought.', n = novel(undefined, text);
+  const realm = who => `${who}: Realm`, line = (no, label, quote, to, chapter = 'shows it clearly') => ({ id: no('L', label), quote, chapter, to });
+  const r = await mc.read(n, rel(n), model(no => ({ problems: [], changes: [
+    line(no, BALL, "'It's over,' she thought.", 'avoided'), line(no, KNOWS, 'Tamsin sat in the cave', 'suspects', 'no change'), line(no, realm('Wren'), 'Wren swept the shop', 'low, mundane'),
+    line(no, realm('Oswin'), 'Foundation Establishment', 'Foundation Establishment'), line(no, realm('Tamsin'), 'Foundation Establishment', 'Foundation Establishment')] })));
+  assert.deepEqual(r.diffs.map(d => [d.about || d.newEntity, d.to]), [['The ball', 'avoided'], ['Tamsin', 'Foundation Establishment']]);
+  assert.equal(continuity.load(n).diffs.length, 2);
+});
+
 test('one text is read once; read again, open proposals are replaced and decisions stay', async () => {
   const n = novel(), m = model(good), r = await mc.read(n, rel(n), m);
   assert.equal(await mc.read(n, rel(n), m), null);

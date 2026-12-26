@@ -9,13 +9,23 @@ const guard = require('../ai/guard.cjs');
 const { estTokens, head } = require('../ai/promptBuilder.cjs');
 
 const MOST = 60, FACTS = 2500;   // followed lines, and tokens of the author's facts, in one call
-const flat = (/** @type {any} */ t) => String(t ?? '').replace(/[“”„«»]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
+/** Models change the quotation marks of a quote, so none of them count. @param {any} t */
+const flat = t => String(t ?? '').replace(/[“”„«»‘’‚‹›"'`]/g, '').replace(/\s+/g, ' ').trim();
 const SYSTEM = `You check one finished chapter of a novel against a short list that its author keeps. You never judge the writing and never suggest anything. Report only what the chapter itself shows: no guesses, no plans, no dreams or lies of a character. Most chapters change little, so an empty list is a good answer. Every quote is copied exactly from the chapter. Return JSON only.`;
 const LINE = { type: 'object', properties: { id: { type: 'string' }, quote: { type: 'string' } } };
+/** How sure a change is, asked before the new value: small models report every line, and this is where they say that it was nothing (tried with two real ones). */
+const SURE = ['says it outright', 'shows it clearly', 'only a guess', 'no change'];
 const SCHEMA = { type: 'object', properties: {
-  changes: { type: 'array', items: { ...LINE, properties: { ...LINE.properties, to: { type: 'string' } }, required: ['id', 'to', 'quote'] } },
   problems: { type: 'array', items: { ...LINE, properties: { ...LINE.properties, note: { type: 'string' } }, required: ['id', 'quote', 'note'] } },
-}, required: ['changes', 'problems'] };
+  changes: { type: 'array', items: { ...LINE, properties: { ...LINE.properties, chapter: { type: 'string', enum: SURE }, to: { type: 'string' } }, required: ['id', 'quote', 'chapter', 'to'] } },
+}, required: ['problems', 'changes'] };
+
+const wordsOf = (/** @type {string} */ t) => /** @type {string[]} */ (flat(t).toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || []);
+/** Is a free answer made of the quote's own words? A model that knows nothing writes "low" or tells the scene again. @param {string} to @param {string} quote @param {string} known words that say nothing: the name and the question */
+function fromText(to, quote, known) {
+  const own = wordsOf(to).filter(w => !wordsOf(known).includes(w)), has = new Set(wordsOf(quote));
+  return own.length > 0 && own.length <= 10 && own.filter(w => has.has(w)).length * 2 > own.length;
+}
 
 /** @typedef {{ lines: import('./moduleState.cjs').State[], checks: { id: string, text: string }[], prompt: string }} Asked */
 /** What to ask about a chapter; null when nothing that is on follows or checks anything. @param {any} novel @param {number} number @param {string} text @returns {Asked | null} */
@@ -28,14 +38,14 @@ function ask(novel, number, text) {
   if (!lines.length && !checks.length) return null;
   let left = FACTS;
   const known = all.filter(e => !e.who || here.has(e.who)).flatMap(e => { const l = `- ${e.who ? `${e.who}: ` : ''}${e.text}`, t = estTokens(l) + 1; if (t > left) return []; left -= t; return [l]; });
-  const can = (/** @type {import('./moduleState.cjs').State} */ x) => (x.field.type === 'select' ? `; it can be: ${(x.field.options || []).join(' | ')}` : '; say in a few words how it stands now');
+  const can = (/** @type {import('./moduleState.cjs').State} */ x) => (x.field.type === 'select' ? `; it can be: ${(x.field.options || []).join(' | ')}` : `; the question: ${x.field.ask} (answer in at most eight words, taken from the chapter)`);
   const prompt = [known.length ? `WHAT THE AUTHOR DECIDED (true in this story):\n${known.join('\n')}` : '',
     lines.length ? `LINES TO FOLLOW, as they stood before this chapter:\n${lines.map((x, i) => `L${i + 1}. ${x.label}: ${head(x.value, 60) || '(open)'}${x.about && x.written !== x.value ? ` (the author's note: ${head(x.written, 60)})` : ''}${can(x)}`).join('\n')}` : '',
     checks.length ? `MISTAKES TO LOOK FOR:\n${checks.map((c, i) => `C${i + 1}. ${c.text}`).join('\n')}` : '',
     `CHAPTER ${number}:\n"""\n${text}\n"""`,
     `Return JSON with:
-- "changes": the lines (L…) that stand differently at the end of this chapter, each {"id", "to": how it stands now, "quote": the exact words that show it}. Leave out a line that did not change.
-- "problems": the mistakes (C…) that this chapter really makes, each {"id", "quote": the exact words, "note": in one sentence what is wrong}. Leave out a mistake that is not there, or that the chapter explains.`].filter(Boolean).join('\n\n');
+- "problems": compare the chapter with what the author decided, and list the mistakes (C…) that it really makes, each {"id", "quote": the exact words, "note": in one sentence what is wrong}. Leave out a mistake that is not there, or that the chapter explains.
+- "changes": the lines (L…) that stand differently at the end of this chapter, each {"id", "quote": the exact words that show it, "chapter": one of ${SURE.map(s => `"${s}"`).join(', ')}, "to": how it stands now}. The quote must be about that very line: another person, another event or a mere mention changes nothing, and an open line gets a value only when the chapter answers its question. Leave out a line that did not change.`].filter(Boolean).join('\n\n');
   return { lines, checks, prompt };
 }
 
@@ -46,7 +56,7 @@ function ask(novel, number, text) {
  */
 function file(novel, number, text, asked, answer) {
   const s = continuity.load(novel), body = flat(text), firewall = guard.Firewall.forNovel(novel), key = String(number);
-  const said = (/** @type {any} */ q) => { const t = flat(q).replace(/^["'…. ]+|["'… ]+$/g, ''); return t.length > 3 && body.includes(t); };
+  const said = (/** @type {any} */ q) => { const t = flat(q).replace(/^[….\s]+|[…\s]+$/g, ''); return t.length > 3 && body.includes(t); };
   /** @type {<T>(list: T[], id: any, letter: string) => T | undefined} */
   const pick = (list, id, letter) => { const m = String(id ?? '').trim().match(/^([A-Z])?\s*(\d+)/i); return m && (!m[1] || m[1].toUpperCase() === letter) ? list[Number(m[2]) - 1] : undefined; };
   const mine = (/** @type {any} */ d) => d.fieldId && Number(d.chapter) === number;
@@ -54,15 +64,22 @@ function file(novel, number, text, asked, answer) {
   const decided = new Set(s.diffs.filter(mine).map((/** @type {any} */ d) => state.keyOf(s, d)));
   /** @type {any[]} */
   const diffs = [];
+  /** @type {Map<string, string>} */
+  const names = new Map();
   for (const c of answer?.changes || []) {
     const x = pick(asked.lines, c?.id, 'L'), quote = String(c?.quote || '').trim();
     let to = String(c?.to ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
     if (x?.field.type === 'select') to = x.field.options?.find(o => o.toLowerCase() === to.toLowerCase()) || '';
+    if (x && x.field.type !== 'select' && !fromText(to, quote, `${x.label} ${x.field.ask}`)) continue;
     // the words of an explicit chapter must not travel on in a value: later calls read it
-    if (!x || !to || flat(to).toLowerCase() === flat(x.value).toLowerCase() || !said(quote) || decided.has(x.key) || firewall.match(to) != null) continue;
+    if (!x || !to || flat(to).toLowerCase() === flat(x.value).toLowerCase() || !said(quote) || SURE.indexOf(c.chapter) > 1 || decided.has(x.key) || firewall.match(to) != null) continue;
     decided.add(x.key);
-    diffs.push({ ...state.change(s, x, number), from: x.value || null, to, evidenceQuote: quote, evidenceFound: true, status: 'pending' });
+    const d = { ...state.change(s, x, number), from: x.value || null, to, evidenceQuote: quote, evidenceFound: true, status: 'pending' };
+    diffs.push(d); names.set(d.id, x.field.type === 'select' ? '' : x.who || '');
   }
+  // one sentence, one answer, two people: it is about the one it names, or who was named last before it
+  const twin = (/** @type {any} */ d) => `${d.fieldId}|${flat(d.evidenceQuote)}|${flat(d.to)}`, whose = (/** @type {any} */ d) => { const n = flat(names.get(d.id)).split(' ')[0] || '', q = flat(d.evidenceQuote), at = body.indexOf(q); return n ? body.slice(0, q.includes(n) ? at + q.indexOf(n) + n.length : at).lastIndexOf(n) + (q.includes(n) ? body.length : 0) : 0; };
+  const kept = diffs.filter(d => !names.get(d.id) || !diffs.some(o => o !== d && twin(o) === twin(d) && whose(o) > whose(d)));
   const fine = (s.sections?.[key] || []).filter((/** @type {any} */ i) => i.fine), seen = new Set(fine.map((/** @type {any} */ i) => `${i.check}|${flat(i.quote)}`));
   /** @type {any[]} */
   const problems = [];
@@ -72,11 +89,11 @@ function file(novel, number, text, asked, answer) {
     seen.add(id);
     problems.push({ id: crypto.randomUUID(), check: c.id, message: String(p.note || '').replace(/\s+/g, ' ').trim().slice(0, 300) || c.text, quote });
   }
-  s.diffs.push(...diffs);
+  s.diffs.push(...kept);
   s.sections = { ...s.sections, [key]: [...fine, ...problems] };
   s.read = { ...s.read, [key]: hash(text) };
   continuity.save(novel, s);
-  return { diffs, problems };
+  return { diffs: kept, problems };
 }
 
 const hash = (/** @type {string} */ t) => crypto.createHash('sha1').update(t).digest('hex').slice(0, 12);
@@ -95,7 +112,8 @@ async function read(novel, rel, { complete = require('../ai/llm.cjs').complete, 
   if (!asked) return null;
   onStage?.('Looking for changes in your genre sections');
   const own = local !== undefined || guard.explicitPaths(novel).has(rel);
-  const r = await complete({ guard: { purpose: 'sections.check', sceneIds: [rel] }, system: SYSTEM, prompt: asked.prompt, schema: SCHEMA, kind: 'write', temperature: 0.1, maxTokens: 2000,
+  const r = await complete({ guard: { purpose: 'sections.check', sceneIds: [rel] }, system: SYSTEM, prompt: asked.prompt, schema: SCHEMA, kind: 'write', temperature: 0.1, maxTokens: 6000,   // room to think first: with it, a 14B model stopped inventing changes
+   
     ...(own ? { via: 'local' } : {}), ...(local ? { model: local } : {}), ...(signal ? { signal } : {}), ...(onStage ? { onStage } : {}), ...(onLimit ? { onLimit } : {}) });
   return file(novel, novel.chapterPaths().indexOf(rel) + 1 || number, text, asked, r.value);
 }
