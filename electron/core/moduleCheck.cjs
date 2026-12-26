@@ -23,6 +23,8 @@ const SCHEMA = { type: 'object', properties: {
 const wordsOf = (/** @type {string} */ t) => /** @type {string[]} */ (flat(t).toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || []);
 /** Is a free answer made of the quote's own words? A model that knows nothing writes "low" or tells the scene again. @param {string} to @param {string} quote @param {string} known words that say nothing: the name and the question */
 function fromText(to, quote, known) {
+  const plain = (/** @type {string} */ t) => ` ${flat(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+  if (plain(to).length < 40 && plain(quote).includes(plain(to))) return plain(to).trim() !== '' && !plain(known).includes(plain(to));   // "120", "B", "Foundation Establishment"
   const own = wordsOf(to).filter(w => !wordsOf(known).includes(w)), has = new Set(wordsOf(quote));
   return own.length > 0 && own.length <= 10 && own.filter(w => has.has(w)).length * 2 > own.length;
 }
@@ -113,7 +115,6 @@ async function read(novel, rel, { complete = require('../ai/llm.cjs').complete, 
   onStage?.('Looking for changes in your genre sections');
   const own = local !== undefined || guard.explicitPaths(novel).has(rel);
   const r = await complete({ guard: { purpose: 'sections.check', sceneIds: [rel] }, system: SYSTEM, prompt: asked.prompt, schema: SCHEMA, kind: 'write', temperature: 0.1, maxTokens: 6000,   // room to think first: with it, a 14B model stopped inventing changes
-   
     ...(own ? { via: 'local' } : {}), ...(local ? { model: local } : {}), ...(signal ? { signal } : {}), ...(onStage ? { onStage } : {}), ...(onLimit ? { onLimit } : {}) });
   return file(novel, novel.chapterPaths().indexOf(rel) + 1 || number, text, asked, r.value);
 }

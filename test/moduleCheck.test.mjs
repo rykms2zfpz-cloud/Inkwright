@@ -99,6 +99,13 @@ test('what small models really answer: other quotation marks, "no change" for ev
   assert.equal(continuity.load(n).diffs.length, 2);
 });
 
+test('short answers count too: a number, a letter', async () => {
+  const text = 'The core counted: 120 points, no more. The list on the door said it plainly: Tamsin, rank B.', n = novel(['dungeon', 'academy'], text);
+  const r = await mc.read(n, rel(n), model(no => ({ problems: [], changes: [{ id: no('L', 'Points now'), quote: '120 points, no more', chapter: 'says it outright', to: '120' }, { id: no('L', 'Tamsin: Rank at school'), quote: 'Tamsin, rank B', chapter: 'says it outright', to: 'B' },
+    { id: no('L', 'Wren: Rank at school'), quote: 'Tamsin, rank B', chapter: 'says it outright', to: 'E' }] })));
+  assert.deepEqual(r.diffs.map(d => d.to), ['120', 'B']);
+});
+
 test('one text is read once; read again, open proposals are replaced and decisions stay', async () => {
   const n = novel(), m = model(good), r = await mc.read(n, rel(n), m);
   assert.equal(await mc.read(n, rel(n), m), null);
