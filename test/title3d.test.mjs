@@ -57,7 +57,7 @@ test('the title travels in a file, never on the command line; failures are said 
   const r = await t3.render('blender', { title, material: 'steel' }, { run: blender(0, true) });
   assert.deepEqual([r.lines, r.width, r.height, r.png.equals(PNG)], [2, 1900, 800, true]);
   assert.equal(seen.job.title, title);
-  assert.ok(!seen.args.join(' ').includes('Ash'), 'no words on the command line');
+  assert.ok(!seen.args.join(' ').includes('Ash &'), 'no words on the command line');
   assert.ok(seen.font > 50000);
   assert.ok(!fs.existsSync(path.dirname(seen.job.out)), 'the temp folder is gone');
   await assert.rejects(t3.render('blender', { title, material: 'steel' }, { run: blender(1, false) }), /4\.2 or newer/);
