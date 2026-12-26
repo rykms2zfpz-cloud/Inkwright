@@ -182,18 +182,19 @@ function packReference(blocks, budget, focus = '') {
   return { text: chosen.map(b => `===== ${b.label} =====\n${b.text.trim()}`).join('\n\n'), included: chosen.map(b => b.label), dropped, shortened: chosenParts };
 }
 
-/** @param {Novel} novel @param {Data} info @param {string} focus */
-function referenceBlocks(novel, info, focus) {
+/** @param {Novel} novel @param {Data} info @param {string} focus @param {{ secrets?: boolean }} [o] secrets: for a call that only plans; one that writes prose never gets the author's secrets (ADR 171) */
+function referenceBlocks(novel, info, focus, o = {}) {
+  const { known, changes: edits } = require('./canon.cjs'), read = (/** @type {string} */ rel) => cleanMd(known(novel.read(rel), o));
   const setup = novel.load('setup.json', null);
   const brief = novel.readData('brief.md');
   /** @type {Block[]} */
   const blocks = [];
   if (brief) blocks.push({ priority: 0, label: 'Writing brief (canon)', recall: 'notes', text: trimBrief(brief, info.arc) });
-  const changes = brief ? require('./canon.cjs').changes(novel) : '';   // ADR 045: the author's edits after the brief
+  const changes = brief ? edits(novel, o) : '';   // ADR 045: the author's edits after the brief
   if (changes) blocks.push({ priority: 0, label: "The author's own changes to the Story Bible (newer than the brief; these win)", text: changes });
   else {
-    blocks.push({ priority: 0, label: 'Story Bible', recall: 'notes', text: cleanMd(require('./canon.cjs').known(novel.read('Story Bible.md'))) });
-    blocks.push({ priority: 3, label: 'Series Planning', text: cleanMd(novel.read('Series Planning.md')) });
+    blocks.push({ priority: 0, label: 'Story Bible', recall: 'notes', text: read('Story Bible.md') });
+    blocks.push({ priority: 3, label: 'Series Planning', text: read('Series Planning.md') });
   }
   // Story memory (ADR 039): closed arcs come as one summary each, so long serials still fit.
   blocks.push({ priority: 0, label: 'Chapter log (what has happened so far)', recall: 'log', text: require('./memory.cjs').logText(novel, toldLog(novel)) });
@@ -206,10 +207,10 @@ function referenceBlocks(novel, info, focus) {
   for (const r of novel.references()) {
     if (/^(Story Bible|Style Guide|Series Planning|Negative Prompt Sheet|Progression Ledger)\.md$/i.test(r.path) || /^(Proofreading|Upload|Reference Material\/(Deleted|Before))/i.test(r.path)) continue;
     const hits = f ? f.split(r.name.toLowerCase()).length - 1 : 0;
-    if (hits) blocks.push({ priority: hits >= 3 ? 4 : 6, label: r.path, text: cleanMd(novel.read(r.path)).slice(0, 20000) });
+    if (hits) blocks.push({ priority: hits >= 3 ? 4 : 6, label: r.path, text: read(r.path).slice(0, 20000) });
   }
   if (setup) {
-    for (const c of setup.lists?.characters || []) if (f.includes(String(c.name.split(' ')[0]).toLowerCase())) blocks.push({ priority: 2, label: `Character › ${c.name}`, text: Object.entries(c.fields).map(([k, v]) => `${k}: ${v}`).join('\n') });
+    for (const c of setup.lists?.characters || []) if (f.includes(String(c.name.split(' ')[0]).toLowerCase())) blocks.push({ priority: 2, label: `Character › ${c.name}`, text: Object.entries(c.fields).filter(([k]) => o.secrets || k !== 'secrets').map(([k, v]) => `${k}: ${v}`).join('\n') });
   }
   return blocks;
 }
@@ -267,7 +268,8 @@ Return JSON only:
 - "scenes": 2 to 5 scenes, each {"summary": what happens, concretely, "words": target words, "break_before": true if it starts after a time/place jump (scene break), false if it continues directly}
 - "system_windows": 0 to 2 planned windows, each a short description including exact numbers consistent with the ledger (empty if the novel has none)
 - "canon_risks": anything you'd need to invent that the reference doesn't cover (may be empty)
-Scene word targets must add up to about ${target} words.`;
+Scene word targets must add up to about ${target} words.
+The reference may hold secrets of the author ("Secret:"). Plan with them, but in "title", "scenes" and "system_windows" write only what can be seen, heard or felt on the page: never the secret itself, unless the plan reveals it in this chapter.`;
 
 const PLAN_SCHEMA = { type: 'object', properties: {
   title: { type: 'string' }, ending_type: { type: 'string' },
@@ -410,15 +412,16 @@ async function writeChapter(novel, job, { kind = 'auto', extra = '' } = {}) {
   const numCtx = backend === 'claude' ? 180000 : Number(s.numCtx) || 16384;
   const budget = numCtx - estTokens(rules) - estTokens(brief) - Math.round(target * 1.45) - 3000;
   const focus = [compressLog(toldLog(novel), 3), extra, info.prev?.openThreads || '', info.card?.synopsis || ''].join(' ');
-  const ref = packReference(referenceBlocks(novel, info, focus), Math.max(budget, 2000), `${brief}\n${focus}`);
-  const system = `${rules}\n\n# REFERENCE MATERIAL (the only true facts)\n\n${ref.text}`;
+  const pack = (/** @type {boolean} */ secrets) => packReference(referenceBlocks(novel, info, focus, { secrets }), Math.max(budget, 2000), `${brief}\n${focus}`);
+  const ref = pack(false), systemOf = (/** @type {string} */ text) => `${rules}\n\n# REFERENCE MATERIAL (the only true facts)\n\n${text}`;
+  const system = systemOf(ref.text), planSystem = systemOf(pack(true).text);   // only the private plan knows the author's secrets
   job.say(`Context: ~${(estTokens(system) + estTokens(brief)).toLocaleString('en')} tokens. Read: ${ref.included.join(', ')}.`);
   if (ref.shortened.length) job.say(`Too long for the model to read at once, so it got what matters for this chapter and the names of the rest: ${ref.shortened.join(', ')}.`);
   if (ref.dropped.length) job.say(`Didn't fit in the context window (raise Context size in Settings to include): ${ref.dropped.join(', ')}`, 'warn');
 
   // 2. plan
   job.setStage('Planning the chapter (a private plan, not an outline)');
-  const plan = await call(system, `${brief}\n\n${PLAN_TASK(target)}`, { schema: PLAN_SCHEMA, temperature: 0.9, maxTokens: 1500 });
+  const plan = await call(planSystem, `${brief}\n\n${PLAN_TASK(target)}`, { schema: PLAN_SCHEMA, temperature: 0.9, maxTokens: 1500 });
   let ending = String(plan.ending_type || '').trim().toLowerCase();
   if (!info.allowed.includes(ending)) { ending = String(info.allowed[0] ?? 'question'); job.say(`The plan picked a disallowed ending; using “${ending}” instead.`, 'warn'); }
   /** @type {{ summary: string, words: number, break_before?: boolean }[]} */

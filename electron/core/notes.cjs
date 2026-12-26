@@ -25,7 +25,8 @@ The author sends general notes about the novel. Reply like a chat:
   kind "chapterNote": a revision note on a passage; "file" = the chapter path, "find" = an exact quote from it, "text" = the note.
 Rules:
 - Keep canon: use only names that exist in the files. If a note contradicts canon or you are unsure, say so in the answer and put the question in that proposal's "question". Never guess silently.
-- A note that is only a question gets an answer and no proposals. At most 6 proposals per turn.`;
+- A note that is only a question gets an answer and no proposals. At most 6 proposals per turn.
+- ${require('./canon.cjs').MARKS}`;
 
 function desk(novel) { return { notes: [], turns: [], proposals: [], sessionID: null, ...novel.load('notes-desk.json', {}) }; }
 function saveDesk(novel, d) { novel.store('notes-desk.json', d); }
@@ -34,11 +35,11 @@ function context(novel, { chapters = 2, focus = '', room = 400000 } = {}) {
   const brief = novel.readData('brief.md'), lessons = novel.readData('lessons.md'), ch = novel.chapters();
   // Chapters marked explicit never go into a Claude prompt (claudeGuard); the local model may see them.
   const hidden = llm.backend() === 'claude' ? guard.load(novel).files : {};
-  const { known } = require('./canon.cjs');
+  const { known } = require('./canon.cjs');   // advice for the author, no prose: secrets may be read
   // Too long for the model: what the author's message is about, with the names of the rest, and the end of the last chapters (ADR 130)
   return require('./outline.cjs').fitPrompt([
     { label: '===== .margin/brief.md =====', text: brief, keep: 3, cut: 'notes', floor: 0.3 },
-    ...['Story Bible.md', 'Style Guide.md', 'Series Planning.md'].map((f, i) => ({ label: `===== ${f} =====`, text: known(novel.read(f)), keep: i === 1 ? 1 : 2, cut: /** @type {const} */ ('notes'), floor: brief ? 0.08 : 0.2 })),
+    ...['Story Bible.md', 'Style Guide.md', 'Series Planning.md'].map((f, i) => ({ label: `===== ${f} =====`, text: known(novel.read(f), { secrets: true }), keep: i === 1 ? 1 : 2, cut: /** @type {const} */ ('notes'), floor: brief ? 0.08 : 0.2 })),
     { label: '===== .margin/lessons.md =====', text: lessons, keep: 5, cut: 'end', floor: 0.05 },
     { text: 'Chapters: ' + ch.map(c => c.path).join(', '), keep: 0, cut: 'start', floor: 0.03 },
     ...ch.filter(x => hidden[x.path] !== 'sexual').slice(-chapters).map((c, i, all) => ({ label: `===== ${c.path} =====`, text: novel.read(c.path), keep: i === all.length - 1 ? 4 : 1.5, cut: /** @type {const} */ ('start'), floor: i === all.length - 1 ? 0.2 : 0.05 })),
@@ -135,7 +136,7 @@ function skipProposal(novel, id) { const d = desk(novel); const p = d.proposals.
 function clearDesk(novel) { const d = { notes: [], turns: [], proposals: [], sessionID: null }; saveDesk(novel, d); return d; }
 
 // ---------- Muse: free chat about the novel (brainstorm, "what if", names, scenes) ----------
-const MUSE = `You are the author's muse and sounding board for their novel. You know the plan and the latest chapters (below, or by reading the novel's files). Brainstorm freely but stay inside canon unless asked to break it; say when an idea would contradict canon. Be concrete and brief. Offer 2–4 options when asked for ideas, each one line plus why it would work. Never write whole chapters here. Avoid the AI-default names and words listed in the style sheet.`;
+const MUSE = `You are the author's muse and sounding board for their novel. You know the plan and the latest chapters (below, or by reading the novel's files). Brainstorm freely but stay inside canon unless asked to break it; say when an idea would contradict canon. Be concrete and brief. Offer 2–4 options when asked for ideas, each one line plus why it would work. Never write whole chapters here. Avoid the AI-default names and words listed in the style sheet. ${require('./canon.cjs').MARKS}`;
 
 function muse(novel) { return { turns: [], sessionID: null, ...novel.load('muse.json', {}) }; }
 

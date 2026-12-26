@@ -10,7 +10,7 @@ const sheets = require('./sheets.cjs');
 const powers = require('./powers.cjs');
 const skills = require('./skills.cjs');
 const { bibleSeeds } = require('./psych.cjs');
-const { GAP, facts: factsOf } = require('../core/canon.cjs');
+const { GAP, RESTING, marksOf, facts: factsOf } = require('../core/canon.cjs');
 
 const FILE = 'Story Bible.md';
 const BASE = 'inkwright/builder-base/story-bible.json';
@@ -124,7 +124,7 @@ function render(novel, lib) {
 }
 
 const textOf = (/** @type {Block} */ b) => [`### ${b.title}`, ...b.lines].join('\n');
-const plain = (/** @type {string} */ h) => h.replace(/^#+\s*/, '').replace(/[*_]/g, '').replace(/\s*\(\d{1,4}\)\s*$/, '').trim().toLowerCase();
+const plain = (/** @type {string} */ h) => h.replace(RESTING, '').replace(/^#+\s*/, '').replace(/[*_]/g, '').replace(/\s*\(\d{1,4}\)\s*$/, '').trim().toLowerCase();
 
 /** The headings of the file, with their line; text inside code fences has none. @param {string[]} lines */
 function headings(lines) {
@@ -322,7 +322,9 @@ function gaps(novel) {
   if (!novel.exists(FILE)) return [];
   const lines = String(novel.read(FILE)).replace(/\r\n/g, '\n').split('\n'), hs = headings(lines), planned = !!novel.load('setup.json', null);
   const power = !!blockOf(lines, 2, ['Power system']);
+  const marks = marksOf(lines);
   return lines.flatMap((raw, line) => {
+    if (marks[line] === 'resting') return [];   // not part of the story now (ADR 171)
     const above = hs.filter(h => h.at < line), h2 = above.findLast(h => h.depth <= 2), h3 = above.findLast(h => h.depth === 3 && h.at > (h2?.at ?? -1));
     const section = (h2?.text || '').replace(/^#+\s*(\d+\.\s*)?/, ''), title = h3 ? plainTitle(h3.text) : section;
     const g = raw.match(GAP);
@@ -353,7 +355,7 @@ function fill(novel, gap, value) {
 }
 
 /** The Story Bible as facts for a brainstorm in a novel without a plan; lines with sexual wording stay out. @param {any} novel */
-const facts = novel => factsOf(novel.exists(FILE) ? novel.read(FILE) : '').filter(f => !isSexual(f.line) && !/:$/.test(f.line)).map(f => (f.where ? `${f.where}: ${f.line}` : f.line)).join('\n');
+const facts = novel => factsOf(novel.exists(FILE) ? novel.read(FILE) : '', { secrets: true }).filter(f => !isSexual(f.line) && !/:$/.test(f.line)).map(f => (f.where ? `${f.where}: ${f.line}` : f.line)).join('\n');
 
 /** The lines of the last export, for canon.cjs. @param {any} novel */
 const exported = novel => Object.values(loadBase(novel)).map(b => b.text).join('\n');
