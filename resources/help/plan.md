@@ -34,6 +34,8 @@ After an **Export to Story Bible** (see [Cast](cast.md)), the Plan page lists wh
 - **Brainstorm** gives you 8 ideas that fit that character. Pick, merge, change the text, then **Use this** writes it into the Story Bible.
 - **Show** opens the Story Bible at that line.
 
+A question marked **secret** becomes a **Secret:** line (see below). Where there can be several answers, such as one line for each bad end, **Put it in and write another** asks again.
+
 In the file these lines start with **To fill:**. Delete the ones you don't need, or write your own (“**To fill:** Who built the wall?”) and they join the list. When Inkwright plans or writes a chapter, these lines are left out, so the AI doesn't take them for facts.
 
 ## Secrets, and parts that rest
@@ -75,6 +77,10 @@ A hero who wakes up in a novel they know needs death flags and the original plot
 - You start with the basics only. **Ask for everything** adds the rest.
 - **Sections for other kinds of stories** shows the ones Inkwright did not suggest. Take any of them.
 - Two that don't go well together get a note. You can still keep both.
+
+When your plan is ready, **Export to Story Bible…** shows the sections as questions; you see every line first. The same window has **Sections for your genre**, where you change your choice later. Most sections stand among the usual ones, the rest under a new heading 17. Your answers live in the Story Bible like everything else, and Inkwright never overwrites them.
+
+Inkwright asks other things about your hero than about the others. So write “protagonist” as your hero's role.
 
 - **Power ladder:** choose what the steps are named after, what they are about, how high they go and how many there are. **Details** on a step says what it can do, what others notice, what it costs and how many get that far.
 - **Arcs:** press **What happens…** on an arc to see where it happens, what happens step by step, who presses, how it comes to a head and what leads into the next one. **Fit the arcs** makes them add up to your target length.

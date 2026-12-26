@@ -189,7 +189,7 @@ module.exports = ctx => {
     'bible.module': (/** @type {string} */ id, /** @type {{ on?: boolean, full?: boolean }} */ o) => { require('../core/bibleModules.cjs').set(need(), moduleLib(), String(id), { ...(typeof o?.on === 'boolean' ? { on: o.on } : {}), ...(typeof o?.full === 'boolean' ? { full: o.full } : {}) }); return true; },
     'bible.gaps': () => require('../builders/storyBible.cjs').gaps(need()),
     'bible.gapCard': (/** @type {any} */ gap) => require('../builders/storyBible.cjs').gapCard(need(), gap),
-    'bible.fill': (/** @type {any} */ gap, /** @type {string} */ value) => { ownWrites.set('Story Bible.md', Date.now()); return require('../builders/storyBible.cjs').fill(need(), gap, String(value ?? '')); },
+    'bible.fill': (/** @type {any} */ gap, /** @type {string} */ value, /** @type {boolean} */ again) => { ownWrites.set('Story Bible.md', Date.now()); return require('../builders/storyBible.cjs').fill(need(), gap, String(value ?? ''), again === true); },
     // Talk to a character as they are in a chapter (ADR 144): a model on this PC, and nothing changes the novel
     'talk.about': (/** @type {string} */ id, /** @type {number} */ chapter) => { const n = need(), t = require('../core/characterTalk.cjs'); return { knows: t.background(n, id, Number(chapter) || 0, templateLibrary()).knows, messages: t.thread(n, id, Number(chapter) || 0) }; },
     'talk.send': (/** @type {{ id: string, chapter: number, message: string }} */ o) => jobs.start('character-talk', async job => {

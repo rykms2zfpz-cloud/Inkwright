@@ -5,6 +5,7 @@ import { call } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
 import Brainstorm from '../components/Brainstorm.jsx';
 import BibleGaps from '../components/BibleGaps.jsx';
+import { ModulesWaiting } from '../components/BibleModules.jsx';
 import BibleExport from '../components/BibleExport.jsx';
 import Reconcile from '../components/Reconcile.jsx';
 import PlanWaiting from '../components/PlanWaiting.jsx';
@@ -153,6 +154,7 @@ export default function Planner({ ctx }) {
       </aside>
 
       <section className="conversation">
+        {!exporting && <ModulesWaiting key={novel.root} onExport={() => setExporting(true)} />}
         <BibleGaps ctx={ctx} onCards={setGapCards} />
         {s.done ? (
           <div className="card done">

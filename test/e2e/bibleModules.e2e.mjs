@@ -50,3 +50,54 @@ test('the setup says what the Story Bible will contain; nothing is on before the
     expect(fs.existsSync(path.join(dir, 'Story Bible.md'))).toBe(false);
   } finally { await app.close(); }
 });
+
+test('export: the ticked sections come as questions, are answered on the Plan page, and secrets are marked', async () => {
+  const { app, page, dir, ask } = await setUp();
+  const read = () => fs.readFileSync(path.join(dir, 'Story Bible.md'), 'utf8');
+  try {
+    for (const [id, role] of [['wren', 'protagonist'], ['tamsin', 'rival']]) expect((await ask('cast.save', { id, name: id === 'wren' ? 'Wren' : 'Tamsin', role, ancestry: [{ race: 'human', share: 1 }] })).ok).toBe(true);
+    await page.locator('.nav').getByRole('button', { name: 'Cast', exact: true }).click();
+    await page.locator('.cast').getByRole('button', { name: 'Export to Story Bible…' }).click();
+    const box = page.getByRole('dialog', { name: 'Export to Story Bible' });
+    await box.getByText('2 more fit your story').click();
+    await box.getByRole('checkbox', { name: /^Inside a story the hero knows/ }).click();
+    await expect(box.getByRole('group', { name: /^Death flags and bad ends/ })).toContainText('Secret: Bad end');
+    await expect(box.getByRole('group', { name: /^Tamsin/ })).toContainText('Fate in the original');
+    await expect(box.getByRole('group', { name: /^Wren/ })).not.toContainText('Fate in the original');
+    await axe(page, '.bible-export');
+    await page.screenshot({ path: 'test-results/bible-modules-export.png' });
+    expect(fs.existsSync(path.join(dir, 'Story Bible.md'))).toBe(false);
+    await box.getByRole('button', { name: /^Export \d+ parts/ }).click();
+    await box.getByRole('button', { name: 'Show the list' }).click();
+    const list = page.locator('.bible-gaps'), flag = list.getByRole('button', { name: 'Write it: Death flags and bad ends: Bad end' }), field = list.getByLabel('Your answer: Death flags and bad ends: Bad end');
+    await flag.click();
+    await field.fill('The ball: she is accused.');
+    await list.getByRole('button', { name: 'Put it in and write another' }).click();
+    await expect(field).toHaveValue('');
+    await field.fill('The ferry sinks.');
+    await axe(page, '.bible-gaps');
+    await page.screenshot({ path: 'test-results/bible-modules-gaps.png' });
+    await list.getByRole('button', { name: 'Put it in the Story Bible' }).click();
+    await expect(flag).toHaveCount(0);
+    expect(read()).toContain('- **Secret:** Bad end: The ball: she is accused.\n- **Secret:** Bad end: The ferry sinks.');
+  } finally { await app.close(); }
+});
+
+test('the Plan page reminds of sections that are chosen but not in the Story Bible yet', async () => {
+  const { app, page, ask } = await setUp();
+  try {
+    await ask('bible.module', 'bible.cultivation', { on: true });
+    expect((await ask('plan.start', { spark: 'A lamplighter climbs to heaven.', blueprint: true })).ok).toBe(true);
+    await page.reload();
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    const note = page.locator('.planner .card', { hasText: 'You chose extra sections' });
+    await expect(note).toContainText('Cultivation');
+    await axe(page, '.planner .conversation');
+    await note.getByRole('button', { name: 'Add them…' }).click();
+    const box = page.getByRole('dialog', { name: 'Export to Story Bible' });
+    await expect(box.getByRole('group', { name: /^Breakthroughs and tribulations/ })).toBeVisible();
+    await box.getByRole('button', { name: /^Export/ }).last().click();
+    await box.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await expect(note).toHaveCount(0);
+  } finally { await app.close(); }
+});
