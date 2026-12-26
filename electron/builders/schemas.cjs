@@ -815,7 +815,7 @@ const BibleField = z.strictObject({
 /** Extra sections for a genre or a trope (ADR 171): resources/story-bible/modules/. */
 const BibleModule = z.strictObject({
   kind: z.literal('bible-module'), id: SetupId.regex(/^(?:bible|mine)\./, 'a module id starts with "bible."'), version: z.number().int().min(1), order: z.number().int(),
-  title: Text, summary: z.string().min(1).max(200), activateIf: Cond,
+  title: Text, summary: z.string().min(1).max(200), activateIf: Cond.optional(),   // the author's own ("mine.") have none
   suggests: z.array(SetupId).default([]), conflictsWith: z.array(SetupId).default([]),
   uses: z.array(z.enum(['power-system', 'skills', 'factions', 'universe'])).default([]),
   person: z.array(BibleField).default([]),

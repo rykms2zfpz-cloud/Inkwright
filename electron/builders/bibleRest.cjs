@@ -60,10 +60,10 @@ function wake(text, m) {
 
 /**
  * The author's switch: on, off, or everything instead of the basics. What is in the Story Bible already rests or wakes up.
- * @param {any} novel @param {{ byId: Map<string, Module> }} lib @param {string} id @param {{ on?: boolean, full?: boolean }} o
+ * @param {any} novel @param {import('../core/bibleModules.cjs').Lib} lib @param {string} id @param {{ on?: boolean, full?: boolean }} o
  */
 function change(novel, lib, id, o) {
-  const m = lib.byId.get(id), was = modules.used(novel).find(x => x.id === id)?.status, chapter = novel.chapters().length;
+  const m = modules.withOwn(novel, lib).byId.get(id), was = modules.used(novel).find(x => x.id === id)?.status, chapter = novel.chapters().length;
   let rests = false;
   if (m && novel.exists(FILE) && ((o.on === false && was === 'active') || (o.on === true && was === 'resting'))) {
     const raw = novel.read(FILE), text = String(raw).replace(/\r\n/g, '\n'), next = o.on ? wake(text, m) : rest(text, m, chapter);

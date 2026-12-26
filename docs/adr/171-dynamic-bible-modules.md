@@ -1,7 +1,7 @@
 # ADR 171: Story Bible sections that follow the genre
 
 - Date: 2026-12-26
-- Status: **accepted** (the author, 26 Dec 2026: all five proposals as written, and all steps one after another). Done: steps 1 to 4.
+- Status: **accepted** (the author, 26 Dec 2026: all five proposals as written, and all steps one after another). Done: steps 1 to 5.
 - Source: the author's design "A Dynamic, Genre-Aware Story Bible" (Dec 2026). It was written without access to the code; this record checks it against `main` at 8e6ee94 (1.21.0).
 
 ## Context
@@ -54,7 +54,7 @@ Strict zod schema `BibleModule`, loaded like the setup library. As in the design
 - `uses` points to a builder (power system, skills, factions, universe). A module never has its own copy; it links there and shows the gap when the builder is empty.
 
 ### 3. Which modules a novel uses: `.margin/inkwright/bible-modules.json`
-`{ schemaVersion, modules: [{ id, version, status: "active" | "resting", since, reason }] }`. `full: true` on an entry means that the author asked for everything, not only the core lines. Entries this version does not know stay in the file. Off means resting once the text is in the bible: the headings get the mark, and lines about a person move under a `####` heading with the mark at the end of that person's block (`builders/bibleRest.cjs`). An export writes above that heading. `version` is the one whose questions were offered last. Not in the Blueprint: novels made without the setup have none, and starting the setup again replaces it. Margin never sees it.
+`{ schemaVersion, modules: [{ id, version, status: "active" | "resting", since, reason }] }`. `full: true` on an entry means that the author asked for everything, not only the core lines. Entries this version does not know stay in the file. Off means resting once the text is in the bible: the headings get the mark, and lines about a person move under a `####` heading with the mark at the end of that person's block (`builders/bibleRest.cjs`). An export writes above that heading. `version` is the one whose questions were offered last. The author's own modules (`mine.…`) are in `own` of the same file, so they belong to the novel and move with it. Not in the Blueprint: novels made without the setup have none, and starting the setup again replaces it. Margin never sees it.
 
 ### 4. The text lives only in `Story Bible.md`
 - Module blocks are more blocks of today's export: same review, same line merge, same History. Nothing changes in an existing novel until the author presses "Add genre sections" and ticks lines.

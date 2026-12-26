@@ -115,3 +115,27 @@ test('the Plan page reminds of sections that are chosen but not in the Story Bib
     await expect(note).toHaveCount(0);
   } finally { await app.close(); }
 });
+
+test('a section of the author’s own, made and exported', async () => {
+  const { app, page, dir } = await setUp();
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Cast', exact: true }).click();
+    await page.locator('.cast').getByRole('button', { name: 'Export to Story Bible…' }).click();
+    const box = page.getByRole('dialog', { name: 'Export to Story Bible' });
+    await box.getByText('2 more fit your story').click();
+    await box.getByRole('button', { name: 'Make your own section…' }).click();
+    const form = box.getByRole('group', { name: 'Your own section' });
+    await form.getByRole('button', { name: 'Save the section' }).click();
+    await expect(form.getByRole('alert')).toContainText('Give your section a name.');
+    await form.getByLabel('Name of the section').fill('The city’s moods');
+    await form.getByLabel('What is it called?').fill('Mood');
+    await form.getByLabel('What should it say?').fill('how does the city feel?');
+    await axe(page, '.bible-export');
+    await page.screenshot({ path: 'test-results/bible-modules-own.png' });
+    await form.getByRole('button', { name: 'Save the section' }).click();
+    await box.getByRole('checkbox', { name: /^The city’s moods/ }).click();
+    await box.getByRole('button', { name: 'Export one part' }).click();
+    await expect(box).toContainText('up to date');
+    expect(fs.readFileSync(path.join(dir, 'Story Bible.md'), 'utf8')).toMatch(/## 17\. Genre and trope notes\n\n### The city’s moods\n- \*\*To fill:\*\* Mood: how does the city feel\?/);
+  } finally { await app.close(); }
+});
