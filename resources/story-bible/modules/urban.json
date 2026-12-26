@@ -1,0 +1,35 @@
+{
+  "kind": "bible-module",
+  "id": "bible.urban",
+  "version": 1,
+  "order": 160,
+  "title": "Hidden world in a modern city",
+  "summary": "What ordinary people may not see, who watches over it, the powers of the city, and who knows.",
+  "activateIf": {"any": [{"fact": "genre.all", "op": "containsAny", "value": ["genre.urban-fantasy", "genre.pnr"]}, {"fact": "tropes.want", "op": "containsAny", "value": ["trope.masquerade", "trope.supernatural-council", "trope.neutral-ground-bar"]}]},
+  "suggests": [],
+  "conflictsWith": [],
+  "uses": ["factions", "universe"],
+  "person": [
+    { "id": "urb.knows", "label": "Knows about the hidden world", "ask": "do they know that it exists?", "level": "core", "type": "select", "options": ["no", "suspects", "yes"], "start": "no", "tracked": true, "stateOnly": true, "writer": "always" },
+    { "id": "urb.cover", "label": "Life by day", "ask": "what do ordinary people think they do?", "level": "recommended", "writer": "mentioned" }
+  ],
+  "sections": [
+    { "id": "urb.veil", "section": 2, "title": "Keeping it hidden", "level": "core", "fields": [
+      { "id": "urb.why", "label": "Why nobody notices", "ask": "what do ordinary people see instead?", "level": "core", "writer": "always" },
+      { "id": "urb.penalty", "label": "When somebody talks", "ask": "who comes, and what do they do?", "level": "core", "writer": "mentioned" }
+    ] },
+    { "id": "urb.powers", "section": 7, "title": "Powers of the city", "level": "core", "fields": [
+      { "id": "urb.council", "label": "Who rules", "ask": "which groups share the city, and where are the borders?", "level": "core", "writer": "mentioned" },
+      { "id": "urb.neutral", "label": "Neutral ground", "ask": "where may enemies meet, and what holds them back?", "level": "recommended", "writer": "mentioned" }
+    ] },
+    { "id": "urb.city", "section": 17, "title": "Places in the city", "level": "recommended", "fields": [],
+      "item": { "id": "urb.place", "label": "Place", "ask": "what is it by day, and what is it by night?", "level": "recommended", "writer": "mentioned" } },
+    { "id": "urb.crack", "section": 8, "title": "When the secret slipped", "level": "optional", "fields": [],
+      "item": { "id": "urb.slip", "label": "Slip", "ask": "who saw something, in which chapter, and what became of it?", "level": "optional", "writer": "mentioned" } }
+  ],
+  "checks": [
+    { "id": "urb.check-open", "text": "Magic or a creature is seen in public, and nothing follows from it." },
+    { "id": "urb.check-knows", "text": "Someone who does not know the hidden world speaks of it as if it were normal." },
+    { "id": "urb.check-border", "text": "Someone crosses a border or breaks neutral ground, and nobody cares." }
+  ]
+}

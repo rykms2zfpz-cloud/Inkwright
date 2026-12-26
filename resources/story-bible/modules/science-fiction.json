@@ -1,0 +1,42 @@
+{
+  "kind": "bible-module",
+  "id": "bible.science-fiction",
+  "version": 1,
+  "order": 130,
+  "title": "Science fiction",
+  "summary": "What technology can and cannot do, how ships travel and talk, powers and companies, and the state of the ship.",
+  "activateIf": {"any": [{"fact": "genre.all", "op": "containsAny", "value": ["genre.space-opera", "genre.military-sf", "genre.cyberpunk", "genre.exploration-sf"]}, {"fact": "tropes.want", "op": "containsAny", "value": ["trope.sentient-ship", "trope.first-contact", "trope.megacorp", "trope.augmentation-cost"]}]},
+  "suggests": [],
+  "conflictsWith": [],
+  "uses": ["universe", "factions"],
+  "person": [
+    { "id": "sci.augments", "label": "Implants and changes", "ask": "what is built into them, and what does it cost them?", "level": "recommended", "tracked": true, "writer": "mentioned" },
+    { "id": "sci.post", "label": "Post or trade", "ask": "what is their job on board or in the city?", "level": "core", "writer": "mentioned" }
+  ],
+  "sections": [
+    { "id": "sci.tech", "section": 2, "title": "What technology can do", "level": "core", "fields": [
+      { "id": "sci.can", "label": "Everyday technology", "ask": "what does everybody have that we don't?", "level": "core", "writer": "mentioned" },
+      { "id": "sci.cannot", "label": "What is impossible", "ask": "what can nobody do, however rich they are?", "level": "core", "writer": "always" },
+      { "id": "sci.minds", "label": "Thinking machines", "ask": "are there any, and what are they allowed to do?", "level": "recommended", "writer": "mentioned" }
+    ] },
+    { "id": "sci.travel", "section": 2, "title": "Travel and messages", "level": "core", "fields": [
+      { "id": "sci.speed", "label": "How long a journey takes", "ask": "from one world to the next, and what does it need?", "level": "core", "writer": "mentioned" },
+      { "id": "sci.message", "label": "How long a message takes", "ask": "can people talk across worlds without waiting?", "level": "core", "writer": "mentioned" }
+    ] },
+    { "id": "sci.ship", "section": 17, "title": "The ship or home base", "level": "recommended", "fields": [
+      { "id": "sci.ship-is", "label": "What it is like", "ask": "size, crew, weapons, and what always breaks?", "level": "recommended", "writer": "mentioned" },
+      { "id": "sci.ship-now", "label": "Its state now", "ask": "where is it, and what is damaged?", "level": "recommended", "tracked": true, "writer": "always" }
+    ] },
+    { "id": "sci.powers", "section": 7, "title": "Powers and companies", "level": "recommended", "fields": [
+      { "id": "sci.rules", "label": "Who has the say", "ask": "which state, fleet or company decides, and who pays for it?", "level": "recommended", "writer": "mentioned" }
+    ] },
+    { "id": "sci.unknown", "section": 17, "title": "The unknown", "level": "optional", "fields": [
+      { "id": "sci.truth", "label": "What is really out there", "ask": "what does the crew find out at the end?", "level": "optional", "secret": true, "writer": "never" }
+    ] }
+  ],
+  "checks": [
+    { "id": "sci.check-impossible", "text": "Someone does something that is impossible with the technology of this story." },
+    { "id": "sci.check-time", "text": "A journey or a message is much faster than it can be." },
+    { "id": "sci.check-ship", "text": "The ship uses something that was damaged, lost or never on board." }
+  ]
+}

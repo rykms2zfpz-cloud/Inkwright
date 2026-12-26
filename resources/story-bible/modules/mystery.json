@@ -1,0 +1,35 @@
+{
+  "kind": "bible-module",
+  "id": "bible.mystery",
+  "version": 1,
+  "order": 140,
+  "title": "Mystery",
+  "summary": "What really happened, clues and false trails, who was where, and what the reader may know when.",
+  "activateIf": {"any": [{"fact": "genre.all", "op": "containsAny", "value": ["genre.mystery-horror"]}, {"fact": "tropes.want", "op": "containsAny", "value": ["trope.locked-room", "trope.noir-narration", "trope.secret-society", "trope.heist"]}]},
+  "suggests": [],
+  "conflictsWith": [],
+  "uses": [],
+  "person": [
+    { "id": "myst.suspect", "label": "Under suspicion", "ask": "how does the investigator see them now?", "level": "core", "type": "select", "options": ["not yet", "suspected", "cleared", "found guilty"], "start": "not yet", "tracked": true, "who": "others", "stateOnly": true, "writer": "mentioned" },
+    { "id": "myst.alibi", "label": "Says they were", "ask": "where were they at the time, as they tell it?", "level": "recommended", "who": "others", "writer": "mentioned" },
+    { "id": "myst.lie", "label": "What they hide", "ask": "what do they lie about, and is it the crime or something else?", "level": "recommended", "who": "others", "secret": true, "writer": "never" }
+  ],
+  "sections": [
+    { "id": "myst.truth", "section": 17, "title": "What really happened", "level": "core", "fields": [
+      { "id": "myst.crime", "label": "The crime", "ask": "what was done, when, where and how?", "level": "core", "secret": true, "writer": "never" },
+      { "id": "myst.culprit", "label": "Who did it", "ask": "who, and why?", "level": "core", "secret": true, "writer": "never" }
+    ] },
+    { "id": "myst.known", "section": 17, "title": "What everybody knows", "level": "core", "fields": [
+      { "id": "myst.public", "label": "The official story", "ask": "what do people believe has happened?", "level": "core", "writer": "always" }
+    ] },
+    { "id": "myst.clues", "section": 17, "title": "Clues", "level": "core", "fields": [],
+      "item": { "id": "myst.clue", "label": "Clue", "ask": "what is it, where is it, and what does it prove?", "level": "core", "type": "select", "options": ["not found", "found", "understood"], "start": "not found", "tracked": true, "secret": true, "writer": "never" } },
+    { "id": "myst.trails", "section": 17, "title": "False trails", "level": "recommended", "fields": [],
+      "item": { "id": "myst.trail", "label": "False trail", "ask": "whom does it point to, and what is the real reason?", "level": "recommended", "secret": true, "writer": "never" } }
+  ],
+  "checks": [
+    { "id": "myst.check-early", "text": "Someone uses or mentions a clue that has not been found yet." },
+    { "id": "myst.check-leak", "text": "The text gives away who did it or how, before it is found out." },
+    { "id": "myst.check-alibi", "text": "What someone says about where they were differs from what they said before, and nobody notices." }
+  ]
+}

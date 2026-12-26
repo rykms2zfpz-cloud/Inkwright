@@ -1,0 +1,34 @@
+{
+  "kind": "bible-module",
+  "id": "bible.horror",
+  "version": 1,
+  "order": 150,
+  "title": "Horror",
+  "summary": "What the threat is and which rules it keeps, how it grows, where it is safe, and what has been seen of it.",
+  "activateIf": {"any": [{"fact": "genre.all", "op": "containsAny", "value": ["genre.mystery-horror"]}, {"fact": "tropes.want", "op": "containsAny", "value": ["trope.rules-horror", "trope.forbidden-knowledge", "trope.safe-zone-that-isn-t", "trope.village-that-says-nothing", "trope.ghost-with-unfinished-business"]}]},
+  "suggests": [],
+  "conflictsWith": [],
+  "uses": [],
+  "person": [
+    { "id": "horr.touched", "label": "Touched by it", "ask": "how far has it got to them?", "level": "core", "type": "select", "options": ["no", "has seen it", "marked", "lost"], "start": "no", "tracked": true, "stateOnly": true, "writer": "mentioned" },
+    { "id": "horr.fear", "label": "Greatest fear", "ask": "what frightens them more than death?", "level": "recommended", "writer": "mentioned" }
+  ],
+  "sections": [
+    { "id": "horr.threat", "section": 17, "title": "The threat", "level": "core", "fields": [
+      { "id": "horr.is", "label": "What it really is", "ask": "what is it, and what does it want?", "level": "core", "secret": true, "writer": "never" },
+      { "id": "horr.signs", "label": "How it shows itself", "ask": "what do people hear, smell or find before it comes?", "level": "core", "writer": "mentioned" }
+    ] },
+    { "id": "horr.rules", "section": 2, "title": "Rules the threat keeps", "level": "core", "fields": [],
+      "item": { "id": "horr.rule", "label": "Rule", "ask": "what can it never do, or what must it always do?", "level": "core", "type": "select", "options": ["nobody knows", "guessed", "known", "proved wrong"], "start": "nobody knows", "tracked": true, "secret": true, "writer": "never" } },
+    { "id": "horr.growth", "section": 8, "title": "How it gets worse", "level": "recommended", "fields": [],
+      "item": { "id": "horr.step", "label": "Step", "ask": "what happens now that could not happen before?", "level": "recommended", "type": "select", "options": ["still to come", "happened"], "start": "still to come", "tracked": true, "secret": true, "writer": "never" } },
+    { "id": "horr.safe", "section": 17, "title": "Safe places", "level": "recommended", "fields": [
+      { "id": "horr.where", "label": "Where it is safe", "ask": "where, why, and for how long?", "level": "recommended", "tracked": true, "writer": "mentioned" }
+    ] }
+  ],
+  "checks": [
+    { "id": "horr.check-rule", "text": "The threat breaks one of its own rules, and nobody wonders why." },
+    { "id": "horr.check-knows", "text": "Someone knows a rule of the threat that nobody has found out yet." },
+    { "id": "horr.check-calm", "text": "People behave as if nothing had happened right after something terrible." }
+  ]
+}
