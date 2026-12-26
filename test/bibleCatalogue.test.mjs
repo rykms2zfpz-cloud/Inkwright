@@ -44,6 +44,12 @@ test.each([
   ['a love story', { genre: ['romantasy'], want: ['slow-burn'] }, ['romance']],
   ['reborn as a monster', { genre: ['monster-evolution'], want: ['reincarnated-as-a-monster'] }, ['new-body']],
   ['an epic', { genre: ['epic'] }, ['epic']],
+  ['a space opera', { genre: ['space-opera'] }, ['science-fiction']],
+  ['a locked room', { genre: ['historical'], want: ['locked-room'] }, ['mystery']],
+  ['a haunted village', { genre: ['historical'], want: ['village-that-says-nothing'] }, ['horror']],
+  ['magic in a city', { genre: ['urban-fantasy'] }, ['urban']],
+  ['a cosy shop', { genre: ['cozy'] }, ['slice-of-life']],
+  ['a sea story', { genre: ['sea'] }, []],
 ])('%s', (_, story, expected) => { const got = calls(story); assert.deepEqual(expected.filter(x => !got.includes(x)), [], got.join()); if (!expected.length) assert.deepEqual(got, []); });
 
 test('every module: few basics, questions an author can answer, checks, and words that no filter stops', () => {

@@ -1,7 +1,7 @@
 # ADR 171: Story Bible sections that follow the genre
 
 - Date: 2026-12-26
-- Status: **accepted** (the author, 26 Dec 2026: all five proposals as written, and all steps one after another). Done: steps 1 to 8.
+- Status: **accepted** (the author, 26 Dec 2026: all five proposals as written, and all steps one after another). Done: all steps.
 - Source: the author's design "A Dynamic, Genre-Aware Story Bible" (Dec 2026). It was written without access to the code; this record checks it against `main` at 8e6ee94 (1.21.0).
 
 ## Context
@@ -76,6 +76,9 @@ Module facts join the codex block, at most 450 of its 2,200 tokens, dropped from
 |---|---|---|---|
 | `bible.known-world` | arrival "villainess" or "story-world"; the hero knows "the plot"; tropes doom flags or canon divergence | the original work and how much the hero read; original plot with status; what the hero changed; death flags; the body's former owner; per person: fate and role in the original, knows the secret | timeline, cast, power system (if it was a game) |
 | `bible.cultivation` | tag `cultivation` | tribulations; injuries and bottlenecks per person; pills, grades and currency; dao, karma and face | realms, techniques, sects, world tiers |
+
+## The other fifteen (step 9)
+Villainess and otome game, system and levels, magic academy, regression and time loop, another world, kingdom and base building, dungeon core, romance, new body and monster hero, epic fantasy, science fiction, mystery, horror, hidden world in a modern city, slice of life. They follow the author's catalogue, without what Inkwright keeps elsewhere: levels, stats and items stay in the ledger, travel times and faster-than-light rules in the Universe, setups in the Roadmap. `test/bibleCatalogue.test.mjs` says which story calls for which one, and puts all of them into one novel.
 
 ## Steps (one small PR each)
 | # | Step | Main files | Done when |

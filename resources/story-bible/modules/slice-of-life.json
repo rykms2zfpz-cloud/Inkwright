@@ -1,0 +1,35 @@
+{
+  "kind": "bible-module",
+  "id": "bible.slice-of-life",
+  "version": 1,
+  "order": 170,
+  "title": "Slice of life",
+  "summary": "Daily routines, favourite places, seasons and feasts, and small changes between people.",
+  "activateIf": {"any": [{"fact": "genre.all", "op": "containsAny", "value": ["genre.cozy", "genre.cozy-litrpg"]}, {"fact": "tropes.want", "op": "containsAny", "value": ["trope.shop-or-caf", "trope.slow-life-retirement", "trope.food-and-cooking", "trope.hobby-mastery", "trope.festival-chapter"]}]},
+  "suggests": [],
+  "conflictsWith": [],
+  "uses": ["universe"],
+  "person": [
+    { "id": "life.routine", "label": "Every day", "ask": "what do they do every morning or evening, whatever happens?", "level": "core", "writer": "mentioned" },
+    { "id": "life.joy", "label": "Small joy", "ask": "which dish, place or habit makes them happy?", "level": "recommended", "writer": "mentioned" }
+  ],
+  "sections": [
+    { "id": "life.places", "section": 17, "title": "Places everybody goes to", "level": "core", "fields": [],
+      "item": { "id": "life.place", "label": "Place", "ask": "what does it smell and sound like, and who is always there?", "level": "core", "writer": "mentioned" } },
+    { "id": "life.year", "section": 8, "title": "Seasons and feasts", "level": "core", "fields": [
+      { "id": "life.season", "label": "Season now", "ask": "which season is it, and what is being harvested, cooked or repaired?", "level": "core", "tracked": true, "writer": "always" },
+      { "id": "life.feasts", "label": "Feasts", "ask": "which days does everybody look forward to?", "level": "core", "writer": "mentioned" }
+    ] },
+    { "id": "life.shop", "section": 17, "title": "Shop, farm or workshop", "level": "recommended", "fields": [
+      { "id": "life.goods", "label": "What it offers", "ask": "what is sold or made, and who are the regulars?", "level": "recommended", "writer": "mentioned" },
+      { "id": "life.money", "label": "How it is going", "ask": "is there enough money, and what must be repaired?", "level": "recommended", "tracked": true, "writer": "mentioned" }
+    ] },
+    { "id": "life.threads", "section": 8, "title": "Small stories of the neighbours", "level": "optional", "fields": [],
+      "item": { "id": "life.thread", "label": "Neighbour", "ask": "what small worry or hope do they have?", "level": "optional", "type": "select", "options": ["open", "moving", "settled"], "start": "open", "tracked": true, "writer": "mentioned" } }
+  ],
+  "checks": [
+    { "id": "life.check-season", "text": "Weather, plants, food or clothes do not fit the season." },
+    { "id": "life.check-age", "text": "An age, a birthday or the time since an event does not fit what was said before." },
+    { "id": "life.check-place", "text": "A place looks different from before, and nobody changed it." }
+  ]
+}

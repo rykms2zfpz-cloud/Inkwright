@@ -74,6 +74,7 @@ The suggestions come from a library inside Inkwright and need no AI and no inter
 ## Sections for your genre
 A hero who wakes up in a novel they know needs death flags and the original plot. A cultivator needs breakthroughs and the price of a pill. The last page of the setup (**Review**) lists such extra sections under **Your Story Bible will contain**. What fits your genres and tropes is marked, but nothing is on until you tick it.
 
+- There are sections for: a story the hero knows, cultivation, villainess and otome games, systems and levels, magic academies, regression and time loops, other worlds, kingdom and base building, dungeon cores, romance, new bodies and monster heroes, epic fantasy, science fiction, mystery, horror, hidden worlds in a modern city, and slice of life. You can combine them.
 - You start with the basics only. **Ask for everything** adds the rest.
 - **Sections for other kinds of stories** shows the ones Inkwright did not suggest. Take any of them.
 - Two that don't go well together get a note. You can still keep both.
