@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import { call } from '../api.js';
+import { CLAUDE_ONLY, local } from '../edition.js';
 import { loadedText, modelLine } from '../ollamaInfo.js';
 import { useSettingsPart } from '../settingsShown.js';
 import ModelAdvisor from './ModelAdvisor.jsx';
@@ -41,7 +42,7 @@ export default function AISetup({ ctx, compact }) {
 
   return (
     <div className={`ai-setup ${compact ? 'compact' : ''}`}>
-      <div className="choice" {...at('choice')}>
+      {!CLAUDE_ONLY && <div className="choice" {...at('choice')}>
         <label className={backend === 'claude' ? 'on' : ''}>
           <input type="radio" checked={backend === 'claude'} onChange={() => saveSettings({ backend: 'claude' }).then(refreshAI)} />
           <div><b>Claude</b> (recommended)<small>Uses your own Claude subscription through the Claude app on this PC. No API key, no extra cost. Best writing quality.</small></div>
@@ -50,13 +51,13 @@ export default function AISetup({ ctx, compact }) {
           <input type="radio" checked={backend === 'ollama'} onChange={() => saveSettings({ backend: 'ollama' }).then(refreshAI)} />
           <div><b>Ollama</b> (free, local)<small>Runs an open model on your own graphics card. Private and free, but slower and weaker prose.</small></div>
         </label>
-      </div>
+      </div>}
 
       {backend === 'claude' && (
         <div className="status-box" {...at('account')}>
           {!ai ? <p>Checking…</p> : !ai.claude?.installed ? (
             <>
-              <p className="bad">Claude Code wasn’t found on this PC.</p>
+              <p className="bad">{local('Claude Code wasn’t found on this PC.')}</p>
               <ol>
                 <li>Install the <a href="#" onClick={e => { e.preventDefault(); call('shell.open', 'https://claude.ai/download'); }}>Claude desktop app</a> and open it once, <i>or</i> install Claude Code (<a href="#" onClick={e => { e.preventDefault(); call('shell.open', 'https://docs.claude.com/en/docs/claude-code/setup'); }}>instructions</a>).</li>
                 <li>Then press “Check again”. If it’s installed somewhere unusual, set its path in Settings.</li>
@@ -76,7 +77,7 @@ export default function AISetup({ ctx, compact }) {
       )}
 
       {backend === 'ollama' && <LocalModels ctx={ctx} />}
-      {backend === 'claude' && !compact && <section className="local-writer" {...off(...LOCAL)}>
+      {backend === 'claude' && !compact && !CLAUDE_ONLY && <section className="local-writer" {...off(...LOCAL)}>
         <h3>Local writer (optional)</h3>
         <p className="small muted">For “Draft with the local writer”: Claude plans the scenes, a model on this PC writes the prose. Explicit scenes only ever go to this local model.</p>
         <LocalModels ctx={ctx} />

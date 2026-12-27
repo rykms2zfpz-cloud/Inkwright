@@ -1,5 +1,6 @@
 // Back and Forward through the pages (ADR 152), like in a browser: which page, what was open on it and how far it was scrolled.
 import { useEffect } from 'react';
+import { MAC, command } from './edition.js';
 import { useAsked } from './askPage.js';
 
 const MOST = 60;
@@ -79,8 +80,9 @@ export function scrollBack(root, scroll) {
   return stop;
 }
 
-/** Alt+Left and Alt+Right, or the side buttons of the mouse. @param {any} e a keydown or mouseup @returns {-1 | 0 | 1} */
-export function stepOf(e) {
+/** Alt+Left and Alt+Right (on a Mac ⌘[ and ⌘]: there Alt+arrow moves by a word), or the side buttons of the mouse. @param {any} e a keydown or mouseup @param {boolean} [mac] @returns {-1 | 0 | 1} */
+export function stepOf(e, mac = MAC) {
+  if (e.type === 'keydown' && mac) return command(e, mac) && !e.shiftKey && !e.altKey ? (e.key === '[' ? -1 : e.key === ']' ? 1 : 0) : 0;
   if (e.type === 'keydown') return e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey ? (e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0) : 0;
   return e.button === 3 ? -1 : e.button === 4 ? 1 : 0;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { call, on } from '../api.js';
+import { MAC } from '../edition.js';
 import { localVoices, nextAt, pickVoice, pieces, spokenAs } from '../readAloud.js';
 import { KOKORO, prepare, speak } from '../speakers.js';
 import SpokenNames from './SpokenNames.jsx';
@@ -80,7 +81,7 @@ export default function ReadAloud({ editor, settings, saveSettings, notify, onCl
   return (
     <div className="read-aloud row wrap" role="group" aria-label="Read aloud">
       {voices === null ? <span className="muted small" role="status">Looking for the voices of this PC…</span>
-        : !voices.length ? <span className="small" role="status">This PC has no voice yet. Windows adds one under Settings › Time &amp; language › Speech › Manage voices.</span> : <>
+        : !voices.length ? <span className="small" role="status">{MAC ? 'This Mac has no voice yet. Add one in System Settings › Accessibility › Read & Speak › System Voice.' : 'This PC has no voice yet. Windows adds one under Settings › Time & language › Speech › Manage voices.'}</span> : <>
           <button className="icon" title="The sentence before" aria-label="The sentence before" onClick={() => step(-1)}>⏮</button>
           <button className="primary small" onClick={() => (playing ? stop() : say(here()))}>{playing ? 'Pause' : 'Read on'}</button>
           <button className="icon" title="The next sentence" aria-label="The next sentence" onClick={() => step(1)}>⏭</button>

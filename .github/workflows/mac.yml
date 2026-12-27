@@ -1,0 +1,38 @@
+# Builds the Mac app (ADR 172) and tries it on a Mac. The app is an artifact of the run; nothing is released.
+name: Mac build
+on:
+  pull_request:
+    paths: ['electron/**', 'src/**', 'resources/**', 'test/e2e/mac.e2e.mjs', 'package*.json', 'electron-builder.mac.cjs', 'vite.config.mjs', '.github/workflows/mac.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node node_modules/electron/install.js
+      - run: npm test
+      - run: npm run dist:mac
+      - run: npx playwright test --trace off test/e2e/mac.e2e.mjs
+      - run: node scripts/mac-smoke.mjs
+      - run: |
+          cd release-mac
+          shasum -a 256 *.dmg *.zip | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Inkwright-Mac
+          path: |
+            release-mac/*.dmg
+            release-mac/*.zip
+            release-mac/SHA256SUMS.txt
+          retention-days: 30

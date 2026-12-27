@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import EmptyPage from '../components/EmptyPage.jsx';
 import { CommaField } from '../components/CommaField.jsx';
 import { call, on } from '../api.js';
+import { CLAUDE_ONLY } from '../edition.js';
 import CastPsych from '../components/CastPsych.jsx';
 import Figure from '../components/Figure.jsx';
 import CastStudio from '../components/CastStudio.jsx';
@@ -121,8 +122,8 @@ export default function Cast({ ctx }) {
       <header className="page-head"><h1>Cast</h1>
         <div className="row studio-bar">
           <button className="small" data-tour="bible-export" onClick={() => setExporting(true)}>Export to Story Bible…</button>
-          <CastStudio id={draft && saved && known ? draft.id : null} cast={list} notify={notify} />
-          <button className="small" disabled={!lib} onClick={() => setModels(true)} title="Add your own models for Inkwright Studio">3D models…</button>
+          {!CLAUDE_ONLY && <CastStudio id={draft && saved && known ? draft.id : null} cast={list} notify={notify} />}
+          {!CLAUDE_ONLY && <button className="small" disabled={!lib} onClick={() => setModels(true)} title="Add your own models for Inkwright Studio">3D models…</button>}
         </div></header>
       {exporting && <BibleExport ctx={ctx} unsaved={draft && !saved ? draft.name : ''} onClose={() => setExporting(false)} />}
       {poster && draft && <CastPoster id={draft.id} name={draft.name} chapters={chapters} notify={notify} onClose={() => setPoster(false)} />}
@@ -170,7 +171,7 @@ export default function Cast({ ctx }) {
 }
 
 const WITH_FIGURE = new Set(['identity', 'ancestry', 'body', 'look']);   // the tabs whose fields change the figure
-const TABS = [['identity', 'Identity'], ['ancestry', 'Ancestry'], ['body', 'Body'], ['look', 'Look'], ['anatomy', 'Anatomy'], ['stats', 'Stats'], ['traits', 'Traits & handicaps'], ['skills', 'Skills'], ['relations', 'Relations'], ['psychology', 'Psychology'], ['talk', 'Talk'], ['notes', 'Notes']];
+const TABS = [['identity', 'Identity'], ['ancestry', 'Ancestry'], ['body', 'Body'], ['look', 'Look'], ['anatomy', 'Anatomy'], ['stats', 'Stats'], ['traits', 'Traits & handicaps'], ['skills', 'Skills'], ['relations', 'Relations'], ['psychology', 'Psychology'], ['talk', 'Talk'], ['notes', 'Notes']].filter(([id]) => !CLAUDE_ONLY || id !== 'talk');   // a character is only played by a model on this PC
 const STAT_NAMES = { STR: 'Strength', AGI: 'Agility', VIT: 'Vitality', INT: 'Intelligence', WIS: 'Wisdom', PER: 'Perception', CHA: 'Charisma', MAN: 'Mana' };
 const BUILDS = ['frail', 'slender', 'lean', 'average', 'athletic', 'stocky', 'heavy', 'massive'];
 const SWATCH = ['#b5651d', '#3f7cac', '#5a9a4a', '#9b59b6', '#c0392b', '#d4a017'];

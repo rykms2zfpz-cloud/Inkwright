@@ -1,3 +1,5 @@
+import { CLAUDE_ONLY, MAC } from './edition.js';
+
 // The parts of the Settings page and the words an author may type for them. The page draws its sections in this order;
 // its search field and Ctrl+K look here. Pure.
 
@@ -9,7 +11,7 @@
 const it = (id, label, words) => ({ id, label, words });
 
 /** @type {Part[]} */
-export const SETTINGS = [
+const ALL = [
   { id: 'programs', title: 'Programs', words: 'install installed missing setup requirements download ollama claude code comfyui graphics card gpu vram pc check', items: [] },
   { id: 'ai', title: 'AI', words: 'artificial intelligence', items: [
     it('choice', 'Claude or Ollama', 'backend provider model subscription free local private privacy offline api key'),
@@ -59,6 +61,11 @@ export const SETTINGS = [
   ] },
   { id: 'crash', title: 'Crash reports', words: 'errors bugs problems privacy private delete send telemetry logs', items: [] },
 ];
+const LOCAL_PARTS = ['programs', 'ollama', 'images', 'updates'];
+/** What the page has: the Claude edition leaves out what needs a program on this computer (ADR 172), a Mac has no taskbar menu. @param {boolean} claudeOnly @param {boolean} mac */
+export const settingsOf = (claudeOnly, mac) => ALL.filter(p => !claudeOnly || !LOCAL_PARTS.includes(p.id))
+  .map(p => ({ ...p, items: p.items.filter(i => !(claudeOnly && p.id === 'ai' && i.id !== 'account') && !(mac && i.id === 'jump')) }));
+export const SETTINGS = settingsOf(CLAUDE_ONLY, MAC);
 
 /** The sections the page has with this AI. @param {string} [backend] */
 export const settingsParts = backend => SETTINGS.filter(p => !p.only || p.only === (backend === 'ollama' ? 'ollama' : 'claude'));

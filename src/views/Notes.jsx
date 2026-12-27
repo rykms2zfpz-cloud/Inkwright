@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import EmptyPage from '../components/EmptyPage.jsx';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { call, streamCall } from '../api.js';
+import { command } from '../edition.js';
 import { useUndone } from '../undo.js';
 
 function Proposal({ p, onApply, onSkip }) {
@@ -63,7 +64,7 @@ export default function Notes({ ctx }) {
           {d.turns.map((t, i) => <div key={i} className={`msg ${t.fromAuthor ? 'me' : 'ai'}`}>{t.text}</div>)}
           {busy && <div className="msg ai"><span className="spinner" /> Reading your novel…</div>}
         </div>
-        <textarea rows={4} value={text} onChange={e => setText(e.target.value)} aria-label="Your notes" placeholder={'For example:\n1. The middle of the second arc drags.\n2. Teo should be angrier after the storm.'} onKeyDown={e => { if (e.key === 'Enter' && e.ctrlKey) send(); }} />
+        <textarea rows={4} value={text} onChange={e => setText(e.target.value)} aria-label="Your notes" placeholder={'For example:\n1. The middle of the second arc drags.\n2. Teo should be angrier after the storm.'} onKeyDown={e => { if (e.key === 'Enter' && command(e)) send(); }} />
         <div className="row">{busy ? <button onClick={busy}>Stop</button> : <button className="primary" disabled={!text.trim()} onClick={send}>Send notes (Ctrl+Enter)</button>}</div>
       </section>
       <aside className="cards" data-region="inspector">

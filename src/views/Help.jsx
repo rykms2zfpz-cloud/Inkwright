@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { marked } from 'marked';
 import { call } from '../api.js';
+import { CLAUDE_ONLY, local } from '../edition.js';
 import { HELP_PAGES } from '../help.js';
 
 /**
@@ -14,7 +15,7 @@ export default function Help({ page, setPage, tours, progress, onTour, onWizard 
 
   useEffect(() => {
     let live = true;
-    call('help.page', page).then(md => { if (live) { setHtml(/** @type {string} */ (marked.parse(md, { async: false }))); setError(''); } })
+    call('help.page', page).then(md => { if (live) { setHtml(/** @type {string} */ (marked.parse(page === 'mac' ? md : local(md), { async: false }))); setError(''); } })
       .catch(e => { if (live) { setHtml(''); setError(e.message); } });
     return () => { live = false; };
   }, [page]);
@@ -25,7 +26,7 @@ export default function Help({ page, setPage, tours, progress, onTour, onWizard 
     const href = a.getAttribute('href') || '';
     e.preventDefault();
     const m = href.match(/^([a-z][a-z-]*)\.md(?:#.*)?$/);
-    if (m) setPage(m[1]);
+    if (m) setPage(HELP_PAGES.some(p => p.id === m[1]) ? m[1] : CLAUDE_ONLY ? 'mac' : 'index');
     else if (/^https?:/.test(href)) call('shell.open', href);
   };
 
@@ -35,6 +36,7 @@ export default function Help({ page, setPage, tours, progress, onTour, onWizard 
         {HELP_PAGES.map(p => <button key={p.id} className={p.id === page ? 'on' : ''} onClick={() => setPage(p.id)}>{p.title.replace(/^Help: /, '')}</button>)}
       </nav>
       <article className="help-page page">
+        {CLAUDE_ONLY && page !== 'mac' && <p className="muted small">Parts about local models, painted pictures, Studio and reference books belong to Inkwright on Windows. <button className="link" onClick={() => setPage('mac')}>What is different here</button></p>}
         {error ? <p className="bad">{error}</p> : <div className="help-md" onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />}
         {page === 'index' && <section className="card">
           <h2>Tours</h2>

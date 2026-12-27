@@ -4,6 +4,7 @@ import Icon from '../components/Icon.jsx';
 import { asButton } from '../keyboard.js';
 import { marked } from 'marked';
 import { call, streamCall, fmt } from '../api.js';
+import { CLAUDE_ONLY, command } from '../edition.js';
 import { onFlush } from '../flush.js';
 import { forgetJump, jumpTo } from '../jump.js';
 import Recovered from '../components/Recovered.jsx';
@@ -33,7 +34,7 @@ const countWords = t => (String(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || 
 
 // Side panel tabs. On the ultrawide Writer's desk they split into two columns: this scene's context, and AI tools.
 const CONTEXT_TABS = [['next', 'Write next'], ['scenes', 'Scenes'], ['style', 'Style'], ['notes', 'Notes'], ['codex', 'Codex']];
-const TOOL_TABS = [['history', 'History'], ['muse', 'Muse'], ['agent', 'Agent'], ['context', 'Context']];
+const TOOL_TABS = [['history', 'History'], ['muse', 'Muse'], ['agent', 'Agent'], ...(CLAUDE_ONLY ? [] : [['context', 'Context']])];
 
 export default function Write({ ctx }) {
   const { novel, settings, notify, openFile, setOpenFile, refreshNovel, job } = ctx;
@@ -68,7 +69,7 @@ export default function Write({ ctx }) {
   useEffect(() => { localStorage.setItem('write.inspectorClosed', inspectorClosed ? '1' : '0'); }, [inspectorClosed]);
   useEffect(() => {
     const onKey = (/** @type {KeyboardEvent} */ e) => {
-      if (!e.ctrlKey || e.key.toLowerCase() !== 'b') return;
+      if (!command(e) || e.key.toLowerCase() !== 'b') return;
       if (e.shiftKey && !e.altKey) { e.preventDefault(); setBinderClosed(v => !v); setBinderOpen(v => !v); }
       else if (e.altKey && !e.shiftKey) { e.preventDefault(); setInspectorClosed(v => !v); }
     };

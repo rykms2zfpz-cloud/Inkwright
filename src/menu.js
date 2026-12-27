@@ -1,12 +1,15 @@
+import { hasPage } from './edition.js';
+
 // The main menu: its pages in groups, which groups are folded and which pages the author keeps at the top (ADR 150).
 
 /** @typedef {{ id: string, label: string }} Page `id` is also the name of its icon */
 /** @type {{ id: string, title: string, pages: Page[] }[]} */
-export const GROUPS = [
+const ALL = [
   { id: 'planning', title: 'Planning', pages: [{ id: 'plan', label: 'Plan' }, { id: 'outline', label: 'Story outline' }, { id: 'cast', label: 'Cast' }, { id: 'powers', label: 'Power system' }, { id: 'world', label: 'Universe' }, { id: 'roadmap', label: 'Roadmap' }, { id: 'graph', label: 'Story graph' }] },
   { id: 'writing', title: 'Writing', pages: [{ id: 'write', label: 'Write' }, { id: 'style', label: 'Style & voice' }, { id: 'notes', label: 'Notes desk' }, { id: 'revise', label: 'Revise' }] },
   { id: 'publishing', title: 'Publishing', pages: [{ id: 'images', label: 'Images' }, { id: 'book', label: 'Book' }, { id: 'publish', label: 'Publish' }] },
 ];
+export const GROUPS = ALL.map(g => ({ ...g, pages: g.pages.filter(p => hasPage(p.id)) }));
 /** Always first, in no group: the page a novel opens with (ADR 155). */
 export const TODAY = { id: 'today', label: 'Today' };
 const GROUPED = GROUPS.flatMap(g => g.pages);

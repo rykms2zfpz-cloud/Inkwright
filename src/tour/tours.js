@@ -1,3 +1,5 @@
+import { CLAUDE_ONLY } from '../edition.js';
+
 // Tours are data (HANDOFF Part 16.2). Each step points at a `data-tour="…"` attribute in the UI. `view` switches to
 // that view first. `waitFor` names an event the author has to do (the tour teaches by doing); otherwise "Next".
 // Texts live here, never in components, so they can be translated later (Part 14 #11).
@@ -6,7 +8,7 @@
 /** @typedef {{ id: string, title: string, steps: Step[] }} Chapter */
 
 /** @type {Chapter[]} */
-export const TOURS = [
+const ALL = [
   {
     id: 'basics',
     title: 'Find your way around',
@@ -137,6 +139,16 @@ export const TOURS = [
     ],
   },
 ];
+
+const LOCAL_TOURS = ['local-writer', 'images'];
+const LOCAL_STEPS = ['universe-studio', 'studio-pictures', 'programs', 'recommend', 'bakeoff', 'compare', 'kobold', 'memory', 'inspector', 'title3d'];
+const DISCLOSURE = ALL.flatMap(t => t.steps).filter(s => s.id === 'disclosure');   // it stands in the local writer's tour, and is about every AI
+/** The tours without what the Claude edition leaves out (ADR 172). @param {boolean} claudeOnly @returns {Chapter[]} */
+export const toursOf = claudeOnly => (!claudeOnly ? ALL : ALL.filter(t => !LOCAL_TOURS.includes(t.id)).map(t => ({
+  ...t, title: t.id === 'models' ? 'Checks for your prose' : t.title,
+  steps: [...t.steps.filter(s => !LOCAL_STEPS.includes(s.id)), ...(t.id === 'releases' ? DISCLOSURE : [])],
+})));
+export const TOURS = toursOf(CLAUDE_ONLY);
 
 /**
  * Checks every step's target. A missing target is an error, never a silent skip (Part 16.2).

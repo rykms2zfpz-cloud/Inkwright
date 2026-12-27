@@ -21,14 +21,14 @@ export const FRESH_PC = {
 };
 
 /**
- * @param {{ width?: number, height?: number, settings?: object, novel?: string, scale?: number, userData?: string, setupFacts?: object }} [o]
+ * @param {{ width?: number, height?: number, settings?: object, novel?: string, scale?: number, userData?: string, setupFacts?: object, env?: Record<string, string> }} [o]
  */
 export async function launch(o = {}) {
   // `userData`: start again with the profile of an earlier launch (a restart), keeping its settings as the app left them
   const userData = o.userData || fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-e2e-profile-'));
   const settings = { onboarded: true, autoUpdate: false, tourHint: false, startPage: 'write' /* most tests begin on the chapter; the default is Today, see today.e2e.mjs */, novelsFolder: path.join(userData, 'Novels'), recent: o.novel ? [o.novel] : [], ...(o.settings || {}) };
   if (!o.userData) fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify(settings));
-  const app = await electron.launch({ args: ['.', ...(o.scale ? [`--force-device-scale-factor=${o.scale}`] : [])], env: { ...process.env, INKWRIGHT_USER_DATA: userData, INKWRIGHT_DEV: '', INKWRIGHT_E2E: '1', INKWRIGHT_SETUP_FACTS: JSON.stringify(o.setupFacts || FRESH_PC) } });
+  const app = await electron.launch({ args: ['.', ...(o.scale ? [`--force-device-scale-factor=${o.scale}`] : [])], env: { ...process.env, INKWRIGHT_USER_DATA: userData, INKWRIGHT_DEV: '', INKWRIGHT_E2E: '1', INKWRIGHT_SETUP_FACTS: JSON.stringify(o.setupFacts || FRESH_PC), ...(o.env || {}) } });
   const page = await app.firstWindow();
   await page.waitForSelector('.app');
   // The top-left corner of the monitor the app opened on (the second monitor on the author's PC, see windowState.testDisplay).

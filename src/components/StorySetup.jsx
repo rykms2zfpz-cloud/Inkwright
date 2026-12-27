@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '../api.js';
+import { command } from '../edition.js';
 import SetupCards, { CardPreview } from './SetupCards.jsx';
 import SetupReview, { Warnings } from './SetupReview.jsx';
 import SetupSlots from './SetupSlots.jsx';
@@ -106,7 +107,7 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
   useEffect(() => {
     const onKey = (/** @type {KeyboardEvent} */ e) => {
       if (e.key === 'Escape') { e.preventDefault(); save.flush(); onClose(); }
-      else if (e.key === 'z' && e.ctrlKey && !typing(e.target)) { e.preventDefault(); back(); }
+      else if (e.key === 'z' && command(e) && !typing(e.target)) { e.preventDefault(); back(); }
       else if (e.key === 'Enter' && /** @type {HTMLElement} */ (e.target)?.dataset?.card !== undefined && where.next) { e.preventDefault(); go(where.next); }
     };
     window.addEventListener('keydown', onKey);

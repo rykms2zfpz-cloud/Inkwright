@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { call, streamCall, fmt } from '../api.js';
+import { CLAUDE_ONLY } from '../edition.js';
 
 const VoiceLab = lazy(() => import('../components/VoiceLab.jsx'));
 
@@ -147,5 +148,5 @@ function Targets({ ctx }) {
 }
 
 export default function StyleLab({ ctx }) {
-  return <div className="page"><h1>Style & voice</h1><Voice ctx={ctx} /><Suspense fallback={null}><VoiceLab ctx={ctx} /></Suspense><Lessons ctx={ctx} /><Targets ctx={ctx} /><Checks ctx={ctx} /></div>;
+  return <div className="page"><h1>Style & voice</h1><Voice ctx={ctx} />{!CLAUDE_ONLY && <Suspense fallback={null}><VoiceLab ctx={ctx} /></Suspense>}<Lessons ctx={ctx} /><Targets ctx={ctx} /><Checks ctx={ctx} /></div>;
 }

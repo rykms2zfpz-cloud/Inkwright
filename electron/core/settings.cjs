@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const edition = require('../edition.cjs');
 
 const DEFAULTS = {
   backend: 'claude',              // 'claude' (your Claude sign-in) or 'ollama' (free, local)
@@ -91,7 +92,7 @@ function get() {
   /** @type {Record<string, unknown>} */
   let saved = {};
   try { if (file && fs.existsSync(file)) saved = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { saved = {}; }
-  cache = { ...DEFAULTS, ...saved };
+  cache = { ...DEFAULTS, ...saved, ...(edition.claudeOnly() ? edition.FIXED : {}) };
   return cache;
 }
 
@@ -99,7 +100,7 @@ function get() {
 function set(patch) {
   /** @type {Settings} */
   const next = { ...get() };
-  for (const [k, v] of Object.entries(patch || {})) if (k in DEFAULTS) next[k] = v;
+  for (const [k, v] of Object.entries(patch || {})) if (k in DEFAULTS && !(edition.claudeOnly() && k in edition.FIXED)) next[k] = v;
   cache = next;
   if (file) {
     fs.mkdirSync(path.dirname(file), { recursive: true });

@@ -6,16 +6,16 @@ import os from 'node:os';
 import path from 'node:path';
 import crash from '../electron/core/crash.cjs';
 
-const ctx = { home: 'C:\\Users\\timlu', user: 'timlu', novels: ['E:\\Writing\\The Salt Mage'] };
+const ctx = { home: 'C:\\Users\\oddname', user: 'oddname', novels: ['E:\\Writing\\The Salt Mage'] };
 
 test('paths, the user name and novel folders are replaced', () => {
-  const r = crash.redact('ENOENT: open C:\\Users\\timlu\\AppData\\Roaming\\Inkwright\\x.json at E:\\Writing\\The Salt Mage\\Chapters\\01 Arrival.md (timlu)', ctx);
-  expect(r).not.toMatch(/timlu|Salt Mage|Arrival/);
+  const r = crash.redact('ENOENT: open C:\\Users\\oddname\\AppData\\Roaming\\Inkwright\\x.json at E:\\Writing\\The Salt Mage\\Chapters\\01 Arrival.md (oddname)', ctx);
+  expect(r).not.toMatch(/oddname|Salt Mage|Arrival/);
   expect(r).toContain('<home>\\AppData\\Roaming\\Inkwright\\x.json');
   expect(r).toContain('<novel>\\Chapters\\<file>.md');
-  expect(crash.redact('at /home/timlu/inkwright/main.cjs:12', { home: '/home/timlu', user: 'timlu' })).toBe('at <home>/inkwright/main.cjs:12');
-  expect(crash.redact('C:/Users/timlu/x', ctx)).toBe('<home>/x');   // forward slashes too
-  expect(crash.redact('c:\\users\\TIMLU\\x', ctx)).toBe('<home>\\x');   // any case
+  expect(crash.redact('at /home/oddname/inkwright/main.cjs:12', { home: '/home/oddname', user: 'oddname' })).toBe('at <home>/inkwright/main.cjs:12');
+  expect(crash.redact('C:/Users/oddname/x', ctx)).toBe('<home>/x');   // forward slashes too
+  expect(crash.redact('c:\\users\\ODDNAME\\x', ctx)).toBe('<home>\\x');   // any case
 });
 
 test('keys, tokens and e-mail addresses are removed', () => {
@@ -32,17 +32,17 @@ test('manuscript text is removed: quoted text and long runs of prose', () => {
   const prose = 'Error: could not parse The lantern swung over the quiet harbour while Mara counted boats and the gulls cried above the grey water';
   expect(crash.redact(prose, ctx)).not.toContain('gulls');
   // code-like stack lines stay readable
-  expect(crash.redact('    at Novel.load (C:\\Users\\timlu\\app\\electron\\core\\novel.cjs:114:7)', ctx)).toBe('    at Novel.load (<home>\\app\\electron\\core\\novel.cjs:114:7)');
+  expect(crash.redact('    at Novel.load (C:\\Users\\oddname\\app\\electron\\core\\novel.cjs:114:7)', ctx)).toBe('    at Novel.load (<home>\\app\\electron\\core\\novel.cjs:114:7)');
   expect(crash.redact("TypeError: Cannot read properties of undefined (reading 'title')", ctx)).toBe("TypeError: Cannot read properties of undefined (reading 'title')");
 });
 
 test('a report has only what it needs, everything redacted and shortened', () => {
-  const err = new Error('boom at C:\\Users\\timlu\\x');
+  const err = new Error('boom at C:\\Users\\oddname\\x');
   const r = crash.build({ kind: 'main', error: err, version: '0.11.0', electron: '41.0.0', platform: 'win32', osRelease: '10.0.26300', ctx, now: new Date('2026-12-06T20:00:00Z') });
   expect(Object.keys(r).sort()).toEqual(['at', 'electron', 'id', 'kind', 'message', 'os', 'stack', 'version']);
   expect(r.message).toBe('boom at <home>\\x');
   expect(r.stack.split('\n').length).toBeLessThanOrEqual(25);
-  expect(JSON.stringify(r)).not.toContain('timlu');
+  expect(JSON.stringify(r)).not.toContain('oddname');
   expect(r.at).toBe('2026-12-06T20:00:00.000Z');
   const long = crash.build({ kind: 'renderer', error: { message: 'x'.repeat(5000) }, version: '1', ctx });
   expect(long.message.length).toBeLessThanOrEqual(500);

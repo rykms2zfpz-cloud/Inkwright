@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { call } from '../api.js';
+import { CLAUDE_ONLY } from '../edition.js';
 import { useJobDone } from '../useJobDone.js';
 import CoverBanner from '../components/CoverBanner.jsx';
 import ArtBrief from '../components/ArtBrief.jsx';
@@ -43,8 +44,8 @@ export default function CoverStudio({ ctx }) {
             </select></label>
             {st.art && <p className="muted small">{st.art.model ? `${st.art.model} · ${st.art.license}` : 'Your own picture'}{st.art.pixels ? ` · ${st.art.pixels.width} × ${st.art.pixels.height} px` : ''}</p>}
             {st.artError && <p className="bad small" role="alert">{st.artError}</p>}
-            <label>Paint new cover art (describe the picture, no text)<textarea rows={2} value={idea} onChange={e => setIdea(e.target.value)} placeholder="A lighthouse on a black cliff in a storm, one lit window" aria-label="Cover art idea" /></label>
-            <button disabled={!idea.trim() || job?.status === 'running'} onClick={() => run('paint', () => call('cover.paint', idea))}>Paint cover art</button>
+            {CLAUDE_ONLY ? <p className="muted small">Covers and story moments painted in Inkwright on Windows show up here with the novel. For a finished cover of your own, use “Cover image…” under Details.</p> : <><label>Paint new cover art (describe the picture, no text)<textarea rows={2} value={idea} onChange={e => setIdea(e.target.value)} placeholder="A lighthouse on a black cliff in a storm, one lit window" aria-label="Cover art idea" /></label>
+            <button disabled={!idea.trim() || job?.status === 'running'} onClick={() => run('paint', () => call('cover.paint', idea))}>Paint cover art</button></>}
           </div>
           <h3>Series look</h3>
           <SeriesLook st={st} setSt={next => { setSt(next); setPreview(null); }} notify={notify} />
@@ -54,7 +55,7 @@ export default function CoverStudio({ ctx }) {
             <label>Book number<input value={s.number} onChange={e => set({ number: e.target.value })} style={{ width: 70 }} /></label>
           </div>
           <label>Tagline<input value={s.tagline} onChange={e => set({ tagline: e.target.value })} /></label>
-          <div data-tour="cover-title3d">
+          {!CLAUDE_ONLY && <div data-tour="cover-title3d">
             <label>Lettering<select value={s.titleLook} onChange={e => set({ titleLook: e.target.value })}>
               <option value="">Flat lettering</option>
               {st.title3d.looks.map(l => <option key={l.id} value={l.id}>3D: {l.label}</option>)}
@@ -65,7 +66,7 @@ export default function CoverStudio({ ctx }) {
               : <div className="small"><p className="warn">3D lettering needs Blender 4.2 or newer. It is free, also for books you sell.</p>
                 <button onClick={() => call('shell.open', 'https://www.blender.org/download/')}>Get Blender</button>{' '}
                 <button onClick={() => run('blender', async () => { const p = await call('dialog.file', 'Pick blender.exe', ['exe']); if (p) { await call('settings.set', { blenderPath: p }); load(); } })}>Pick blender.exe…</button></div>)}
-          </div>
+          </div>}
           <div className="grid2">
             <label>Title colour<input type="color" value={s.titleColor} disabled={!!s.titleLook} onChange={e => set({ titleColor: e.target.value })} /></label>
             <label>Accent colour<input type="color" value={s.accent} onChange={e => set({ accent: e.target.value })} /></label>
