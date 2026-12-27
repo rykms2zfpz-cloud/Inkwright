@@ -15,6 +15,6 @@ export const command = (e, mac = MAC) => (mac ? e.metaKey && !e.ctrlKey : e.ctrl
 
 /** @type {[RegExp, string][]} */
 const WORDS = [[/\bCtrl\+Shift\+/g, '⇧⌘'], [/\bCtrl\+Alt\+/g, '⌥⌘'], [/\bCtrl ?\+ ?/g, '⌘'], [/\bCtrl (?=−)/g, '⌘'], [/\bHold Ctrl\b/g, 'Hold ⌘'], [/\bAlt\+←/g, '⌘['], [/\bAlt\+→/g, '⌘]'], [/⌘Y\b/g, '⇧⌘Z'],
-  [/\b(this|This|your|Your) PC\b/g, '$1 Mac'], [/\bRecycle Bin\b/g, 'Trash'], [/\bthe Explorer\b/g, 'Finder'], [/\bWindows Explorer\b/g, 'Finder']];
+  [/\b(this|This|your|Your) PC\b/g, '$1 Mac'], [/\bRecycle Bin\b/g, 'Trash'], [/\bthe Explorer\b/g, 'Finder'], [/\bWindows Explorer\b/g, 'Finder'], [/\bfollows Windows\b/g, 'follows macOS']];
 /** Text with the keys and names of this computer. @param {string} text @param {boolean} [mac] */
 export const local = (text, mac = MAC) => (mac && typeof text === 'string' ? WORDS.reduce((t, [from, to]) => t.replace(from, to), text) : text);

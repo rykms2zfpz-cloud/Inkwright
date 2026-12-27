@@ -63,7 +63,7 @@ pre { white-space: pre-wrap; font-family: inherit; margin: 0; }
 /* Custom title bar (HANDOFF 8.1/8.2): the whole strip drags the window; Windows draws its buttons in the right part,
    outside env(titlebar-area-*). */
 .titlebar { --tb-h: env(titlebar-area-height, 36px); flex: none; height: var(--tb-h); display: flex; gap: 12px; align-items: center;
-  padding: 0 12px 0 calc(env(titlebar-area-x, 0px) + 14px); width: env(titlebar-area-width, 100%); app-region: drag; -webkit-app-region: drag;
+  padding: 0 12px 0 calc(env(titlebar-area-x, 0px) + 14px); width: calc(env(titlebar-area-x, 0px) + env(titlebar-area-width, 100%)); app-region: drag; -webkit-app-region: drag;
   background: var(--panel2); font-size: 14px; color: var(--muted); user-select: none; white-space: nowrap; overflow: hidden; }
 .titlebar button { app-region: no-drag; -webkit-app-region: no-drag; }
 .titlebar .tb-steps { display: flex; gap: 2px; } .titlebar .tb-steps button { width: 26px; height: 24px; padding: 0 0 3px; border: 0; background: none; font-size: 20px; line-height: 1; } .titlebar .tb-steps button:hover:not(:disabled) { background: var(--panel); }

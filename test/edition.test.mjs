@@ -92,6 +92,7 @@ test('⌘ takes the place of Ctrl on a Mac', () => {
 test('texts name this computer and its keys', () => {
   expect(local('Press Ctrl+Shift+B or Ctrl+K on this PC; Alt+← goes back.', true)).toBe('Press ⇧⌘B or ⌘K on this Mac; ⌘[ goes back.');
   expect(local('It moves to the Recycle Bin.', true)).toBe('It moves to the Trash.');
+  expect(local('System (follows Windows)', true)).toBe('System (follows macOS)');
   expect(local('Ctrl+K on this PC', false)).toBe('Ctrl+K on this PC');
 });
 
