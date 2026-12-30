@@ -22,6 +22,11 @@ bible.modules
 bible.ownSection
 bible.preview
 bible.removeSection
+bibles.import
+bibles.list
+bibles.read
+bibles.remove
+bibles.search
 blueprint.check
 blueprint.deleteTemplate
 blueprint.editApply

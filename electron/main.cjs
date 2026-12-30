@@ -702,6 +702,18 @@ const api = {
   'refs.notes': (/** @type {number} */ count) => refsNotesJob(Math.max(1, Math.min(1000, Math.round(Number(count)) || 100))).snapshot(),
   'refs.ratings': (/** @type {number} */ count) => refsRatingsJob(Math.max(1, Math.min(1000, Math.round(Number(count)) || 20))).snapshot(),
   'refs.block': (/** @type {number} */ id, on = true) => { require('./library/service.cjs').using(app.getPath('userData'), st => st.block(Number(id), on !== false)); return true; },
+  // Story bibles of the author's own books (ADR 172): only shown, never part of a prompt
+  'bibles.list': () => require('./library/bibles.cjs').list(app.getPath('userData')),
+  'bibles.import': async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Choose the folder with your story bibles', properties: ['openDirectory'] });
+    if (r.canceled || !r.filePaths.length) return null;
+    const b = require('./library/bibles.cjs'), root = /** @type {string} */ (r.filePaths[0]);
+    if (!b.scan(root).length) throw new Error(`No story bibles were found in that folder. Each one is a file called ${b.FILE}, in a folder of its own.`);
+    return b.importFolder(app.getPath('userData'), root);
+  },
+  'bibles.read': (/** @type {string} */ id) => require('./library/bibles.cjs').read(app.getPath('userData'), id),
+  'bibles.search': (/** @type {string} */ text) => require('./library/bibles.cjs').search(app.getPath('userData'), text),
+  'bibles.remove': (/** @type {string} */ id) => require('./library/bibles.cjs').remove(app.getPath('userData'), id),
   'refs.browse': (/** @type {any} */ o) => require('./library/service.cjs').using(app.getPath('userData'), st => require('./library/browse.cjs').browse(st, o || {})),
   'refs.seen': (/** @type {any[]} */ refs) => require('./library/service.cjs').seen(app.getPath('userData'), refs),
   'refs.passage': (/** @type {number} */ id) => require('./library/service.cjs').using(app.getPath('userData'), st => st.text(Number(id))),
