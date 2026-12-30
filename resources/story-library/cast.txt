@@ -209,6 +209,11 @@ Knocks on wood, metal and people | | cozy
 Practises the same sword stroke while waiting for tea | | cultivation
 Checks the sky before every sentence that matters | | epic
 Eats standing up | | military survival
+Counts coins twice, then gives them away | |
+Explains away every feat with a silly excuse | | comedy
+Talks to tools as if they could be offended | | crafting
+Cooks for people instead of apologising | | cozy
+Is polite to monsters first | |
 # wants
 To be chosen first, for once | |
 To buy back the house | | cozy kingdom
@@ -255,6 +260,12 @@ To be the one who stays, this time | |
 A small garden and a large wall | | cozy survival
 To see the sea | | cozy epic
 To know whether they are the original | | sf cyberpunk
+To be nobody again, for one summer | | cozy epic
+To give a mother her good name back | | kingdom
+To open the road for those born without a gift | | cultivation progression
+To make one thing that is truly alive | | crafting sf
+To see the world above theirs, just once | | cultivation
+To get an easy post with a pension | | comedy
 # secrets
 They have been paid to be here | |
 They can read, and pretend not to | |
@@ -300,6 +311,12 @@ They hear the hero's System when it is quiet | | system litrpg
 Their name is on the monument to the dead | | military mystery
 They are paid by three sides | | noir kingdom
 They are afraid of the thing they are famous for | |
+They have lived this year before | | regression time-loop
+Their weak gift is the strongest there is, and they know it | | progression cultivation
+The body is not the one they were born in | | isekai
+Somebody old lives in their head and gives advice | | cultivation
+They write reports about the hero, and leave things out | | politics noir
+Their famous modesty is ignorance | | comedy
 # skills
 Opens anything with a hinge | | noir fantasy
 Remembers every face | |
@@ -412,6 +429,11 @@ They believe a story about the hero that is not true | |
 They taught the hero the one move that matters | | cultivation progression
 They were both left behind at the same station | | isekai
 They dream the same dream on the same nights | | occult romantasy
+They were enemies in another life, and one of them remembers | | regression
+A contract joins them, and both have read only half of it | | politics paranormal
+One teaches the other, and it is not the older one | |
+They share a parent and found out late | |
+One of them raised the other from an egg | | fantasy nonhuman-lead
 # paths
 From follower to leader | |
 From rival to family | |
@@ -443,6 +465,11 @@ Dies of something small, in peace, much later | | epic
 Marries the enemy's bookkeeper | | cozy economy
 Goes home, and home fits again | |
 Is right in the end, and does not enjoy it | |
+From punching bag to teacher | | cultivation progression
+From strongest to happiest | | cozy
+From hunter to guardian of the hunted | | urban paranormal
+From tool to person | | sf crafting
+From liar to the only one who is believed | | noir comedy
 # ages
 child | about 10
 teen | about 16
