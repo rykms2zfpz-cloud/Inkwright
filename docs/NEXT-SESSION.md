@@ -8,6 +8,8 @@ The night plan ([OVERNIGHT-PLAN.md](OVERNIGHT-PLAN.md)) is done; [OVERNIGHT-REPO
 
 **Done, out with 1.22.0:** [ADR 171](adr/171-dynamic-bible-modules.md), Story Bible sections that follow the genre: all steps, 17 modules. Open, for later: sharing one's own modules as files; the author's look at the questions of the 15 new modules; a real chapter checked with Claude (tried so far with local models on invented chapters).
 
+**Done, out with 1.23.0:** [ADR 172](adr/172-story-bible-shelf.md), a private shelf for story bibles, and about 500 generic ideas in the story setup. The author stopped the making of further bibles on 30 December; what is left is in their own note outside the repo (`E:\Test Programs\Story Bibles\WHAT-IS-LEFT.md`). Go on with it only when they ask. Later: generic ideas from the bibles still to come; an entry from the shelf into a novel's Story Bible with one click.
+
 ## Prompt for the next chat
 > Continue Inkwright (`E:\Test Programs\Inkwright`). Read `AGENTS.md`, `docs/HANDOFF.md` Part 0, `docs/NEXT-SESSION.md`
 > and `docs/PLAN-OPEN-NOTES.md`. Do the first step in the plan that is not ticked, one PR per step, and tick it when its
