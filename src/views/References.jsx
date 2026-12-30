@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { call, fmt } from '../api.js';
 import SceneBrowser from '../components/SceneBrowser.jsx';
+import BibleShelf from '../components/BibleShelf.jsx';
 
 const SHOWN = 100;
 
@@ -83,6 +84,8 @@ export default function References({ ctx }) {
       </section>
 
       {books.length > 0 && <SceneBrowser books={books} onError={err} />}
+
+      <BibleShelf notify={notify} />
 
       {books.length > 0 && <section className="card" aria-label="Scene notes">
         <h2>Scene notes</h2>

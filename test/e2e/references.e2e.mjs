@@ -6,6 +6,41 @@ import path from 'path';
 import JSZip from 'jszip';
 import { launch, tempNovel } from './app.mjs';
 
+test('Story bibles: add a folder, search, read, copy, remove', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-bibles-'));
+  const entry = (section, subject, fact) => ({ section, subject, fact, book: 1, chapter: 3, quote: 'the bell rang twice' });
+  fs.mkdirSync(path.join(dir, 'The Sand Bell')); fs.mkdirSync(path.join(dir, 'Broken'));
+  fs.writeFileSync(path.join(dir, 'Broken', 'story-bible.json'), '{');
+  fs.writeFileSync(path.join(dir, 'The Sand Bell', 'story-bible.json'), JSON.stringify({ title: 'The Sand Bell', author: 'Test Author', series: 'sand-bell', by: 'me', note: ['Made up.'],
+    entries: [entry('2. World rules', 'Bell law', 'Nobody may speak while it rings.'), entry('3. Main cast', 'Keeper', 'Rings the bell at dusk.')] }));
+  const { app, page } = await launch({ novel: tempNovel(), width: 1400, height: 1000 });
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Reference books', exact: true }).click();
+    const shelf = page.getByRole('region', { name: 'Story bibles' });
+    await expect(shelf).toContainText('No story bibles yet.');
+    await app.evaluate(({ dialog }, d) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [d] }); }, dir);
+    await shelf.getByRole('button', { name: 'Add a folder of story bibles…' }).click();
+    await expect(shelf).toContainText('1 story bible, 2 entries');
+    await expect(shelf.getByRole('alert')).toContainText('Broken: the file is not readable JSON');
+    await shelf.getByLabel('Search all story bibles').fill('bell dusk');
+    await shelf.getByRole('button', { name: 'Search all' }).click();
+    const found = shelf.getByRole('list', { name: 'Entries found' });
+    await expect(found.getByRole('listitem')).toHaveCount(1);
+    await expect(found).toContainText('The Sand Bell · 3. Main cast · chapter 3');
+    await found.getByRole('button', { name: 'Copy: Keeper' }).click();
+    await expect(page.getByText('Copied.')).toBeVisible();
+    await shelf.getByLabel('Open a story bible').selectOption({ label: 'The Sand Bell' });
+    const book = shelf.getByRole('article', { name: 'Story bible of The Sand Bell' });
+    await book.getByText('2. World rules').click();
+    await expect(book).toContainText('Nobody may speak while it rings.');
+    if (process.env.SHOT_DIR) await shelf.screenshot({ path: path.join(process.env.SHOT_DIR, 'bible-shelf.png') });
+    page.once('dialog', d => d.accept());
+    await book.getByRole('button', { name: 'Remove' }).click();
+    await expect(shelf).toContainText('No story bibles yet.');
+    expect(fs.existsSync(path.join(dir, 'The Sand Bell', 'story-bible.json'))).toBe(true);
+  } finally { await app.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('Reference books: add a folder, try a scene, rate and remove', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-refs-'));
   const zip = new JSZip();
