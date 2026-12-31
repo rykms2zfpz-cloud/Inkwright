@@ -31,7 +31,8 @@
     "Sleep | It gathers in dreams and is spent by day. | occult",
     "Loss | Each thing given up opens something. | grimdark cultivation",
     "Food | Cooked right, a meal is a month of training. | cozy crafting",
-    "Starlight | It only falls on certain nights, and everyone climbs onto the roof. | space fantasy cozy"
+    "Starlight | It only falls on certain nights, and everyone climbs onto the roof. | space fantasy cozy",
+"The trust of your own people | The more of them stand behind you, the more you can carry. | base-building kingdom epic"
    ]
   },
   {
@@ -55,7 +56,8 @@
     "A bond | It grows only as far as they trust one another. | romantasy paranormal",
     "Stolen lessons | They learn through walls, from books that belong to others. | antihero academy sect",
     "Runs on a clock | A gate opens every seven days, and they are always first. | dungeon tower litrpg",
-    "Going without | Hunger, cold and silence, each for a reason. | cultivation occult"
+    "Going without | Hunger, cold and silence, each for a reason. | cultivation occult",
+"In trials that change their shape | Never the same floor twice. | tower dungeon litrpg"
    ]
   },
   {
@@ -155,7 +157,9 @@
     "Mind | Wins before the first word. | sf occult",
     "Death | Quiet, patient, and unpopular at parties. | grimdark occult horror",
     "Growing things | A forest is an army that nobody counts. | cozy base-building",
-    "None of them | The one path everyone says is empty. | progression cultivation"
+    "None of them | The one path everyone says is empty. | progression cultivation",
+"Those who make | Smiths, brewers, healers: the strong stand in line for them. | crafting cultivation litrpg",
+"Those who call up helpers | The army fits into a pocket. | litrpg dark system"
    ]
   },
   {
@@ -177,7 +181,10 @@
     "They can put a skill into a thing | | crafting litrpg",
     "They are not on the list, so the rules do not see them | | system tower dungeon",
     "They never forget a movement | | progression military",
-    "Nothing: they just do not stop | | progression grimdark"
+    "Nothing: they just do not stop | | progression grimdark",
+"Something in them multiplies what they learn | One lesson does the work of ten. | litrpg system cultivation",
+"They see where a thing is weak | Every technique has a gap, and they can read it. | progression cultivation mystery",
+"They carry a small world inside | Room for a garden, a workshop, and people. | cultivation base-building progression"
    ]
   },
   {
@@ -201,7 +208,9 @@
 "A committee | They meet every hundred years and argue about the minutes. | cozy cultivation",
 "Somebody who wants to resign | | cultivation cozy",
 "An empty step, still warm | | mystery tower",
-"The first who ever climbed | They never came down, and nobody asked why. | tower progression"
+"The first who ever climbed | They never came down, and nobody asked why. | tower progression",
+"A world of their own | At the top you no longer fight in a world; you carry one. | cultivation progression epic",
+"A friend who got there first | And is glad to have company at last. | progression cozy cultivation"
 ]
   }
  ]

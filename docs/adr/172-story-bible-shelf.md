@@ -10,7 +10,7 @@ The author has story bibles made from the books they own, each fact with its cha
 1. **Two ways in, kept apart.** The full bibles, with names, are the author's own files on their own PC. Everyone gets only ideas behind them: no names, no plot of a book, no wording (the rule of ADR 049).
 2. **The shelf** is on *Reference books*. It reads `story-bible.json` files (strict schema) from a folder picked in main's own dialog and copies them to `<userData>/library/bibles`, one file per series. Adding the folder again updates them. Folders that start with `_` or `.` are left out, as with books.
 3. **Only shown.** Nothing in it reaches a prompt, a novel or an export; a test checks that only `main.cjs` uses the module. The author can copy single entries.
-4. **The generic ideas** go into the idea library of the story setup (ADR 122) as further lines, without a source.
+4. **The generic ideas** go into the idea library of the story setup (ADR 122) as further lines, and into the question cards (ADR 112), without a source. Only what several series share becomes an idea.
 
 ## Consequences
 - The bibles, the tools that made them and the names of the books stay out of the repository.
