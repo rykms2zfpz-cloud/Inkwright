@@ -54,7 +54,16 @@
 "The prophecy has a typing error | It says baker. | comedy cozy fantasy",
 "They are born, and remember everything | Also the lorry. | isekai kingdom fantasy",
 "The letter with the king's seal | It takes nine weeks to arrive, and much has happened since. | historical kingdom",
-"The hero of the story knocks on their door | They are the one he has come to defeat. | antihero dark comedy"
+"The hero of the story knocks on their door | They are the one he has come to defeat. | antihero dark comedy",
+"Career day | On one day of the year everybody learns what they can become. Theirs is a surprise. | academy progression system",
+"Declared worthless | A test says they have no gift at all, in front of everyone. | cultivation progression academy",
+"Someone else's body, someone else's mess | They wake up as another person, who left debts, enemies and a family. | isekai portal historical",
+"They are the villain of the story | They know the tale they have woken up in, and how badly it ends for them. | isekai antihero comedy",
+"The first day at a strange school | New rules, new roommates, and one person who dislikes them at sight. | academy progression",
+"An old hero goes home | The war is over, the sword hangs on the wall, and somebody knocks. | cozy fantasy progression",
+"The invitation | Someone powerful offers a place in something big, and wants an answer now. | urban-fantasy academy epic",
+"A small animal in a bad place | They save a creature nobody wants, and it decides to stay for good. | fantasy cultivation cozy",
+"Young again, in a poorer time | They wake up decades earlier, with ration cards in the drawer and a family that can still be saved. | historical time-loop slice-of-life"
 ] },
 { "id": "question", "question": "Which question keeps readers turning pages to the very end?", "to": "core.question", "max": 1, "cards": [
 "Who did this to the world? | Who made the world the way it is, and are they still watching? | system apocalypse epic",
@@ -92,7 +101,15 @@
 "Fear of change | The old world was unfair, and people miss it. | fantasy postapoc urban",
 "Love as a risk | It gives the enemy something to aim at. | romance romantasy paranormal",
 "Inheritance | What parents leave behind, and whether one may refuse it. | kingdom academy epic",
-"Being seen | For who one is, and not for what one can do. | academy romance litrpg"
+"Being seen | For who one is, and not for what one can do. | academy romance litrpg",
+"Strength is for protecting | Power is only worth something if somebody is safe because of it. | progression cultivation fantasy",
+"Never bowing again | Someone who was made to kneel decides that it was the last time. | cultivation progression dark",
+"Peoples who learn to live together | The others are not monsters, and that has to be proved again every day. | fantasy epic space kingdom",
+"Doing it together | Whatever one person cannot do, a group that trusts each other can. | epic litrpg space-opera",
+"There is always a higher step | Every summit turns out to be the foot of the next mountain. | cultivation progression litrpg",
+"Making things | A person is what they build, repair and pass on. | crafting base-building steampunk cozy",
+"Your own path | The ready-made road is good; the one you find yourself is yours. | cultivation progression academy",
+"What is real | A game, a dream or a story that turns out to matter as much as life. | vr gamelit isekai time-loop"
 ] },
 { "id": "reader", "question": "Who will love this story?", "to": "core.reader", "max": 2, "cards": [
 "People who read one chapter over breakfast | Web serial readers who follow a story for years. | progression litrpg cultivation",

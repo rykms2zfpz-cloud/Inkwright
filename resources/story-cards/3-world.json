@@ -51,7 +51,10 @@
 "One day, some people woke up with it | Nobody knows how they were chosen, and everybody has a theory. | superhero urban",
 "Steam, brass and stubbornness | | steampunk",
 "Exact words | A promise is a tool, and a trap. | fairy-tale occult",
-"Doing the same day better | | time-loop progression"
+"Doing the same day better | | time-loop progression",
+"A path you choose once | Everyone picks a road early and stays on it; roads differ, none is wrong. | litrpg progression occult",
+"Living the part | Power settles in those who live what it stands for. | occult mystery progression",
+"Seeing how things work | Whoever truly understands fire can ask it for things. | cultivation progression high-fantasy"
 ] },
 { "id": "world-cost", "question": "What does using it cost, and what can it never do?", "to": "rules", "max": 3, "cards": [
 "It shortens life | Every use takes days from the end, and nobody can see how many are left.",
@@ -95,7 +98,11 @@
 "Companies replaced countries | You are born an employee. | cyberpunk sf space",
 "Villages rule themselves | The capital is far away, and that is how people like it. | cozy slice-of-life fantasy",
 "There are two peoples | One has power, one does not, and both are sure who is to blame. | grimdark academy romantasy",
-"Nobody is safe, so everyone is kind | A stranger is fed first and questioned later. | survival cozy postapoc"
+"Nobody is safe, so everyone is kind | A stranger is fed first and questioned later. | survival cozy postapoc",
+"The great families hold the keys | Schools, mines and marriages: it all goes through a few houses. | cultivation kingdom academy",
+"Talent is found by lottery | One day a year, any child may turn out to be somebody. | academy progression system",
+"Makers are worth more than fighters | Nobody dares to offend the person who heals and forges. | crafting cultivation economy",
+"Strange peoples share one street | It works, mostly because of the baker. | cozy urban-fantasy slice-of-life"
 ] },
 { "id": "world-daily", "question": "What is everyday life like?", "to": "world.everyday", "max": 3, "cards": [
 "Candles and mud | Roads are bad, news is old, and winter is a real enemy. | fantasy epic grimdark",
@@ -113,7 +120,9 @@
 "Letters take a month | So people say things on paper they would never say aloud. | romance romantasy epic",
 "Monsters are livestock | There is a man who shears them. | gamelit cozy dungeon",
 "Everyone has a second job | One for the money, one that is not talked about. | urban noir mystery",
-"Bathhouses and gossip | If you want to know, go and get warm. | fantasy slice-of-life kingdom"
+"Bathhouses and gossip | If you want to know, go and get warm. | fantasy slice-of-life kingdom",
+"The dark king comes back every ten years | People plan weddings and harvests around it. | epic litrpg kingdom",
+"The school sorts its pupils by strength | It decides about beds, food and friends. | academy progression system"
 ] },
 { "id": "world-gods", "question": "Who or what is above it all?", "to": "world.cosmology", "max": 2, "cards": [
 "Gods who walk about | They drink in the same inns and cheat at cards. | fantasy cozy gamelit",
@@ -150,7 +159,10 @@
 "The failed rescue | A hero came once before, and made it worse.",
 "The merging | Two worlds became one, and the seams still show.",
 "The silence of the machines | On one day everything stopped, and nobody was told why.",
-"The betrayal at the wedding | Two families became enemies for ever, over a cup of wine."
+"The betrayal at the wedding | Two families became enemies for ever, over a cup of wine.",
+"The age when people could climb higher | The way up was broken, and only the ruins say by whom.",
+"The founders | A handful of friends made the first safe place. Today they are statues, and one of them would hate that.",
+"The door that was closed from this side | On the other side they still wait."
 ] },
 { "id": "world-factions", "question": "Who pulls the strings?", "to": "factions", "max": 4, "cards": [
 "The Quiet Ministry | An office that keeps the peace by keeping secrets. | kingdom mystery occult",
@@ -177,7 +189,14 @@
 "The Company, with its own flag and navy | | sea historical economy",
 "The union of henchmen | They have a dental plan. | comedy antihero superhero",
 "The thirteen godmothers | One is never invited. | fairy-tale kingdom",
-"The academy of sciences and its enemies | | steampunk academy"
+"The academy of sciences and its enemies | | steampunk academy",
+"The school that takes the leftovers | Small, poor, and very stubborn. | academy cultivation comedy",
+"The makers' guild | It ranks everybody who makes things, and it sells to all sides. | crafting economy cultivation",
+"The house that keeps the rankings | Being left out of the list is worse than being last. | cultivation sports progression",
+"The hunters' union | It pays by the head and asks few questions. | litrpg urban dungeon",
+"The newcomers | A young group that everybody still laughs at. | kingdom litrpg space-opera",
+"Those who came from outside | Nobody knows how many they are. | sf epic apocalypse",
+"The office for strange cases | It has three rooms, one kettle and no official name. | urban-fantasy occult mystery"
 ] },
 { "id": "world-names", "question": "What do names sound like here?", "to": "world.naming", "max": 2, "cards": [
 "Short and hard | One or two syllables, closed at the end: Brannoc, Tove, Kesk.",

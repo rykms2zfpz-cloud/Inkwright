@@ -1,9 +1,11 @@
-# Next session (updated 2026-12-25)
+# Next session (updated 2026-12-31)
 
 **One "Now" only.** Replace the text below in each PR; do not add a second "Now". Finished work goes to
 `docs/archive/SESSIONS-2026-12.md` (history, not instructions) and to the ADRs.
 
 ## Now
+**Under way:** the flexible story setup, steps F1 to F7 in [PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#the-flexible-story-setup-the-authors-list-of-31-december-2026), in the order F7A, F1 to F6, F7B. Ask the author about F6 before merging it, and before any release.
+
 The night plan ([OVERNIGHT-PLAN.md](OVERNIGHT-PLAN.md)) is done; [OVERNIGHT-REPORT.md](OVERNIGHT-REPORT.md) says what is better and what is open. Its questions 1, 2, 3 and 5 are answered and done (ADR 167 to 170), and the revision and the rehearsal were tried with two real 12B models. All of it goes out with 1.21.0. Question 4 (Java and EPUBCheck) is for later.
 
 **Done, out with 1.22.0:** [ADR 171](adr/171-dynamic-bible-modules.md), Story Bible sections that follow the genre: all steps, 17 modules. Open, for later: sharing one's own modules as files; the author's look at the questions of the 15 new modules; a real chapter checked with Claude (tried so far with local models on invented chapters).

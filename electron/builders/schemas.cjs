@@ -835,6 +835,8 @@ const Blueprint = z.looseObject({
   status: z.enum(['draft', 'applied']), step: z.string(), updatedAt: z.string(),
   genres: z.array(z.looseObject({ fromTemplate: Ref, role: z.enum(['primary', 'secondary']) })).default([]),
   picks: z.array(z.looseObject({ step: z.string(), items: z.array(Pick) })).default([]),
+  // start anywhere (ADR 174); missing in a setup from before, and then the library order holds
+  begin: z.string().optional(), order: z.array(z.string()).optional(), answered: z.array(z.string()).optional(),
   suggested: z.array(z.string()).default([]),    // steps the wizard has filled with suggestions once; it never fills them again by itself (ADR 122)
   ladder: z.looseObject({ fromTemplate: Ref.nullable(), tiers: z.array(Tier), cap: z.string(), costs: z.string().default('') }).nullable().default(null),
   structure: Ref.nullable().default(null),

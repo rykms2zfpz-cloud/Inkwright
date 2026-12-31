@@ -25,7 +25,9 @@
 "A tired clerk | Your request has been noted. | cozy litrpg",
 "A sports commentator | It gets louder when it hurts. | gamelit",
 "A grandmother | Did you eat? Strength plus one. | cozy",
-"Legal language | By opening this window you agree. | cyberpunk litrpg"
+"Legal language | By opening this window you agree. | cyberpunk litrpg",
+"Like a patron with favourites | It has taken a liking to the hero, and that is not always nice. | system litrpg",
+"Like a contract | Everything it promises, it keeps, to the letter. | system litrpg economy"
 ]
   },
   {
@@ -67,10 +69,13 @@
     "A future hero | Who built the System? The hero, much later, and badly; they have been trying to fix it since. | mystery isekai",
     "A translation | Who built the System? No one: it is only the way a human mind can bear to see magic. | occult",
     "An office | Who built the System? A department with a budget, a deadline and one honest employee. | urban cozy system",
-"Left running by accident | Someone went to lunch. | cozy litrpg",
-"A weapon that was rebuilt | It still thinks in targets. | military sf",
-"A dying world's last wish | | epic apocalypse",
-"Students made it | It was meant to be marked on Monday. | academy cozy"
+"Left running by accident | Who built the System? A crew that went to lunch; it was never meant to run without them. | cozy litrpg",
+"A weapon that was rebuilt | Who built the System? Soldiers, as a weapon; someone kinder rebuilt it, and it still thinks in targets. | military sf",
+"A dying world's last wish | Who built the System? The people of a dying world, so that the next one would have a chance. | epic apocalypse",
+"Students made it | Who built the System? Students, as homework; it was meant to be marked on Monday. | academy cozy",
+"Gods who play | Who built the System? Bored gods, so that each of them can back a player; the hero's has never won. | system litrpg epic",
+"Nobody | Who built the System? Nobody; it grew out of the habits of those who used it, and it is still learning. | system sf litrpg",
+"The first one at the top | Who built the System? The first person who made it to the top alone, so that nobody after them would have to. | system litrpg progression"
 ]
   },
   {

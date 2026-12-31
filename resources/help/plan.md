@@ -50,7 +50,7 @@ The planner knows your secrets and is told to keep them out of its scene cards, 
 The ideas are made without your rules, so a rule never stops a good idea. Afterwards, **Check against my rules** compares the new entries with your rules. For each conflict you get two fixes: change the new idea a little, or change the old rule (with what else that touches). Or **keep it as an exception**, with a note. Nothing changes until you pick. **Check the whole bible** does the same for every entry. Write next reminds you when new entries are not checked yet.
 
 ## Story cards
-The quickest way from no idea to a story. Press **Set up my story**, then **Genre and story cards** (the guided setup asks most of them too). You get 54 questions in six parts: the promise, your hero, the world, friends and enemies, the road, and how it sounds. Each question deals six cards that fit your genres.
+The quickest way from no idea to a story. Press **Set up my story**, then **Genre and story cards** (the long way asks most of them too). You get 54 questions in six parts: the promise, your hero, the world, friends and enemies, the road, and how it sounds. Each question deals six cards that fit your genres.
 
 - **Keep** a card with a click or its number. **Deal new cards** (D) shows six others, **Show all** shows every card of the question, **Surprise me** picks one.
 - **Write my own…** adds a card of yours. **New ideas from the AI** writes six more that fit what you have kept; you can give a direction, such as *darker*.
@@ -60,14 +60,21 @@ The quickest way from no idea to a story. Press **Set up my story**, then **Genr
 When you press **Start planning**, your cards become the Story Bible: premise, characters, world, places, factions, secrets, turning points, voice. Only the details are left to fill in. The cards need no AI, except for the new ideas. **Story cards…** on the left brings them back later, and lists what would change. In the plan on the right, **Pick from cards…** gives you cards for one field or list only.
 
 ## Story setup
-A new novel can start with **Set up my story**. The **guided setup** goes through your whole Story Bible page by page: the promise, power, the world, the people, the plot and how it sounds. Pages your genres don't need are left out. The planning session then treats everything you kept as decided.
+A new novel can start with **Set up my story**. The first page asks **What do you already have?**: a character, a feel, a world, a genre, a scene or an ending, or nothing yet. Your answer opens the page that fits, and the others follow: the promise, power, the world, the people, the plot and how it sounds. The planning session then treats everything you kept as decided.
+
+You can go in **any order**. The list on the left shows every page:
+
+- **✓** is answered. **•** has suggestions you have not looked at. A number is still empty.
+- Click any page to open it. **Continue** goes to the next page that is still open, and at the end to the ones you left out.
+- **Change the order** puts arrows next to the pages, so you can move them. The order is saved with the setup.
+- **The genre can wait**, like everything else. Come back later: the genres that fit what you have kept are on top, with the reason. Pages that only some genres need (a System, realms, romance) appear when you choose such a genre.
 
 Every page opens with **suggestions** that fit what you chose so far. They have a dashed border until you touch them:
 
 - **✓** keeps an idea, the **round arrow** swaps it for another, the **pencil** changes its words, **×** takes it out.
 - **+ Add** (or **Choose**) opens all ideas for that question, the best fitting ones first. Search them, write your own, or press **Ask the AI** for more.
 - **Suggest again** replaces only what is still dashed. **Keep all** makes the page yours, **Clear this page** empties it.
-- **Suggest the whole story** (on the page *Genre and size*) fills every page at once. You can still change everything.
+- **Suggest the whole story** (on the page *Genre and size*, once you have a genre) fills every page at once. You can still change everything.
 
 The suggestions come from a library inside Inkwright and need no AI and no internet.
 
