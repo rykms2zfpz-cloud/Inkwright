@@ -1,6 +1,8 @@
 // A page of the guided setup made of questions (ADR 122). The suggestions are there when it opens; the bar above says so and
 // can deal new ones, take them all, or clear the page.
+import { Fragment } from 'react';
 import IdeaSlot from './IdeaSlot.jsx';
+import FeelBars from './FeelBars.jsx';
 import { clearStep, hasAuto, keepAll, setIdeas } from '../suggest.js';
 import { keptOf } from '../storyCards.js';
 
@@ -17,12 +19,12 @@ export function SuggestBar({ bp, step, onAgain, onChange }) {
   );
 }
 
-/** @param {{ ctx: any, bp: any, decks: any[], tags: string[], onChange: (bp: any) => void }} props */
-export default function IdeaBoard({ ctx, bp, decks, tags, onChange }) {
+/** @param {{ ctx: any, bp: any, decks: any[], tags: string[], feel: any, onChange: (bp: any) => void }} props */
+export default function IdeaBoard({ ctx, bp, decks, tags, feel, onChange }) {
   return (
     <div className="idea-board">
-      {decks.map(d => <IdeaSlot key={d.id} ctx={ctx} bp={bp} id={d.id} deck={d.id} label={d.question} items={keptOf(bp, d.id)} pool={d.cards} tags={tags} one={d.max === 1} own={d.own}
-        onChange={items => onChange(setIdeas(bp, d.id, items))} />)}
+      {decks.map(d => <Fragment key={d.id}><IdeaSlot ctx={ctx} bp={bp} id={d.id} deck={d.id} label={d.question} items={keptOf(bp, d.id)} pool={d.cards} tags={tags} one={d.max === 1} own={d.own}
+        onChange={items => onChange(setIdeas(bp, d.id, items))} />{d.id === 'feel' && <FeelBars bp={bp} cards={d.cards} feel={feel} onChange={onChange} />}</Fragment>)}
     </div>
   );
 }

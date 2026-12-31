@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const catalog = require('./catalog.cjs');
+const feel = require('./feel.cjs');
 
 const DIR = path.join(__dirname, '..', '..', 'resources', 'story-cards');
 /** Lists whose entries come from cards, and the field a card's text goes into. */
@@ -13,7 +14,7 @@ const ROLE = /** @type {Record<string, string>} */ ({ hero: 'Protagonist.', foe:
 const PEOPLE = /** @type {Record<string, string>} */ ({ hero: 'The hero', foe: 'The opponent' });
 
 /** @typedef {{ id: string, title: string, text: string, tags: string[], lean?: string[] }} Card  `lean`: "~dark" in a file: the card fits any story, but best one with this mood, and not the opposite (F4, ADR 174) */
-/** @typedef {{ id: string, act: string, question: string, to: string[], max: number, own: string, cards: Card[] }} Deck */
+/** @typedef {{ id: string, act: string, question: string, to: string[], max: number, own: string, old?: boolean, cards: Card[] }} Deck  `old`: no longer asked; what a novel answered there stays */
 /** @typedef {{ id: string, title: string, intro: string, more?: boolean, decks: Deck[] }} Act  `more`: only on the pages of the guided setup (ADR 122) */
 
 const slug = (/** @type {string} */ t) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -41,15 +42,17 @@ function load(dir = DIR) {
       for (const t of to) if (!knows(t)) bad.push(`${f}: ${d.id}: the plan has no "${t}"`);
       const ids = new Set();
       const cards = d.cards.map((/** @type {string} */ line) => {
-        const [title = '', text = '', tags = ''] = line.split('|').map(x => x.trim());
+        const [title = '', text = '', tags = '', mood = ''] = line.split('|').map(x => x.trim()), odd = /** @type {string[]} */ ([]);
         const id = `${d.id}.${slug(title)}`;
         if (!title) bad.push(`${f}: ${d.id}: "${line}" needs a title`);
         if (ids.has(id)) bad.push(`${f}: ${d.id}: "${title}" is there twice`);
         ids.add(id);
         const all = tags.split(/\s+/).filter(Boolean), lean = all.filter(t => t.startsWith('~')).map(t => t.slice(1));
-        return { id, title, text, tags: all.filter(t => !t.startsWith('~')), ...(lean.length ? { lean } : {}) };
+        const felt = mood ? feel.read(mood, odd) : null;
+        if (odd.length) bad.push(`${f}: ${d.id}: "${title}": no bar can do "${odd.join(', ')}"`);
+        return { id, title, text, tags: all.filter(t => !t.startsWith('~')), ...(lean.length ? { lean } : {}), ...(felt ? { mood: felt } : {}) };
       });
-      return { id: d.id, act: a.id, question: d.question, to, max: d.max || 1, own: d.own || '', cards };
+      return { id: d.id, act: a.id, question: d.question, to, max: d.max || 1, own: d.own || '', ...(d.old ? { old: true } : {}), cards };
     }) };
   });
   if (bad.length) throw new Error(`The story cards have ${bad.length} problem(s):\n- ${bad.join('\n- ')}`);
@@ -57,6 +60,8 @@ function load(dir = DIR) {
   return acts;
 }
 
+/** The cards of the feel question. @param {Act[]} [acts] */
+const feelCards = (acts = load()) => allDecks(acts).find(d => d.id === 'feel')?.cards || [];
 const allDecks = (/** @type {Act[]} */ acts) => acts.flatMap(a => a.decks);
 /** "Title. Text" as Story Bible text. @param {{ title: string, text?: string }} c */
 const line = c => (c.text ? `${c.title}${/[.?!…"]$/.test(c.title) ? '' : '.'} ${c.text}` : c.title);
@@ -88,7 +93,7 @@ function seeds(bp, acts = load()) {
   /** @type {Record<string, { name: string, fields: Record<string, string> }[]>} */ const lists = {};
   /** @type {Record<string, { name: string, fields: Record<string, string> }>} */ const people = {};
   const person = (/** @type {string} */ who) => (people[who] ||= { name: PEOPLE[who] || who, fields: {} });
-  const more = (/** @type {Record<string, string>} */ o, /** @type {string} */ k, /** @type {string} */ v) => { o[k] = o[k] ? `${o[k]} ${v}` : v; };
+  const more = (/** @type {Record<string, string>} */ o, /** @type {string} */ k, /** @type {string} */ v) => { if (v) o[k] = o[k] ? `${o[k]} ${v}` : v; };
   for (const d of allDecks(acts)) {
     const items = picked.get(d.id) || [];
     if (!items.length) continue;
@@ -97,9 +102,12 @@ function seeds(bp, acts = load()) {
       if (to.startsWith('name:')) person(to.slice(5)).name = items[0].title;
       else if (who) more(person(String(who[1])).fields, String(who[2]), items.map(line).join(' '));
       else if (LIST_FIELD[to]) for (const c of items) { const e = entry(to, c, d.id); if (!(lists[to] ||= []).some(x => x.name === e.name)) lists[to].push(e); }
+      else if (d.id === 'feel' && to === 'core.tone') more(values, to, items.filter((/** @type {any} */ c) => !c.id?.startsWith('feel.') || d.cards.some(x => x.id === c.id)).map((/** @type {any} */ c) => `${c.title}.`).join(' '));   // a feel from before F6 never spoke of the tone
       else more(values, to, items.map(line).join(' '));
     }
   }
+  const mood = feel.sentence(bp, feelCards(acts));
+  if (mood) more(values, 'core.tone', mood);
   const one = (/** @type {string} */ id) => picked.get(id)?.[0];
   const start = one('hero-start'), opening = one('opening'), want = one('hero-want'), foe = one('foe-who');
   if (start && (opening || want)) values['core.premise'] = [`${people.hero?.name || PEOPLE.hero}: ${lower(start.title)}.`, opening?.text, want?.text, foe && `${people.foe?.name || PEOPLE.foe}: ${lower(foe.title)}.`].filter(Boolean).join(' ');
@@ -173,4 +181,4 @@ async function ideas(bp, deckId, { direction = '', seen = [], context = '' }, as
   return out;
 }
 
-module.exports = { DIR, load, seeds, lines, ideas, entry, keys, use, SCHEMA };
+module.exports = { feelCards, DIR, load, seeds, lines, ideas, entry, keys, use, SCHEMA };

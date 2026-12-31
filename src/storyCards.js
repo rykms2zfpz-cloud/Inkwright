@@ -60,7 +60,7 @@ const some = (/** @type {number} */ max) => (max >= 4 ? 3 : max >= 3 ? 2 : 1);
 /** Answers every open question by chance, close to the genres. What is kept stays. @param {any} bp @param {any[]} acts @param {string[]} tags @param {() => number} [rnd] */
 export function dealStory(bp, acts, tags, rnd = Math.random) {
   let next = bp;
-  for (const d of acts.flatMap(a => a.decks)) if (!keptOf(next, d.id).length) next = setKept(next, d.id, shuffled(d, tags, rnd).filter(c => fits(c, tags)).slice(0, some(d.max)));
+  for (const d of acts.flatMap(a => a.decks)) if (!d.old && !keptOf(next, d.id).length) next = setKept(next, d.id, shuffled(d, tags, rnd).filter(c => fits(c, tags)).slice(0, some(d.max)));
   return next;
 }
 

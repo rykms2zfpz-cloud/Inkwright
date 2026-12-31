@@ -4,6 +4,7 @@
 // one changed. What the wizard suggested carries `auto`, until the author keeps, changes or replaces it.
 import { pick, shortList, tierFor } from './storySetup.js';
 import { fits, keptOf } from './storyCards.js';
+import { together } from './feel.js';
 import { endSaid, placeTurn, setChange, tellTurns, turnArc, turnOf } from './change.js';
 
 /** @typedef {{ id?: string, title: string, text?: string, tags?: string[], lean?: string[], auto?: boolean, phase?: number }} Idea */
@@ -68,8 +69,9 @@ export function setIdeas(bp, deck, items) {
   return { ...bp, cards: items.length ? [...rest, { deck, items }] : rest };
 }
 
-/** Is this question worth asking? Not when it is answered elsewhere: how the hero ends, or that power costs nothing. @param {any} bp @param {string} deck */
-const wanted = (bp, deck) => !(deck === 'hero-arc' && endSaid(bp)) && !(deck === 'world-cost' && !['sometimes', 'always'].includes(bp.powerCost));
+/** Is this question worth asking? Not when it is answered elsewhere: how the hero ends, that power costs nothing,
+ * or the tone, which the feel says since F6 (`tone` shows only where an older novel has cards there). @param {any} bp @param {string} deck */
+const wanted = (bp, deck) => deck !== 'tone' && !(deck === 'hero-arc' && endSaid(bp)) && !(deck === 'world-cost' && !['sometimes', 'always'].includes(bp.powerCost));
 
 /** … or is something kept there already? @param {any} bp @param {string} deck */
 export const asks = (bp, deck) => wanted(bp, deck) || keptOf(bp, deck).length > 0;
@@ -100,7 +102,10 @@ export function suggestDecks(bp, decks, tags, rnd, again = false) {
     if (now.length && !again) continue;
     const n = usual(d.max) - mine.length;
     if (n <= 0) { if (mine.length !== now.length) next = setIdeas(next, d.id, mine); continue; }
-    next = setIdeas(next, d.id, [...mine, ...autos(choose(d.cards, { tags, n, rnd, not: now.map((/** @type {any} */ c) => c.title) }))]);
+    const not = now.map((/** @type {any} */ c) => c.title);
+    // two feels have to go together: nothing is slow and breathless at once
+    const feels = (/** @type {any[]} */ got) => { while (got.length < n) { const c = choose(d.cards.filter((/** @type {any} */ x) => got.every(y => y !== x && together(x, y)) && mine.every((/** @type {any} */ y) => together(x, d.cards.find((/** @type {any} */ z) => z.id === y.id) || {}))), { tags, n: 1, rnd, not })[0]; if (!c) break; got.push(c); } return got; };
+    next = setIdeas(next, d.id, [...mine, ...autos(d.id === 'feel' ? feels([]) : choose(d.cards, { tags, n, rnd, not }))]);
   }
   return next;
 }
