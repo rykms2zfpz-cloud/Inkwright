@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const catalog = require('./catalog.cjs');
 const checks = require('./checks.cjs');
 const K = require('./knowledge.cjs');
+const price = require('./cost.cjs');
 const roadmap = require('./roadmap.cjs');
 const llm = require('../ai/llm.cjs');
 const accepted = require('./accepted.cjs');
@@ -84,10 +85,10 @@ Coherence is the point of this session: the plan must become a system with firm 
 - On [FINE-TUNE]: in this reply, propose a fix for every finding marked minor or that has an obvious answer from what is decided (set/add the fix, resolve its id, list them in react; the author accepts or rejects each). Then ask about the most important remaining finding with fix options (first the smallest change that keeps what the author wanted, then bolder ones).
 
 ${s.deep ? completeMode + '\n\n' : ''}Genre modules (add the fields of every module that applies to this story's genre into the fitting fields and lists):
-${K.genreModules()}
+${price.say(K.genreModules(), price.marks(s))}
 
 Topics in order, with field keys and lists:
-${catalog.compact(!!s.deep)}${extra ? `
+${catalog.compact(!!s.deep, price.pays(s.powerCost))}${extra ? `
 
 STORY BLUEPRINT (the author chose this in the setup wizard; treat it as decided unless the author changes it):
 ${extra}` : ''}`;
@@ -111,7 +112,7 @@ function openIn(s, t) {
     const es = entries(s, id);
     if (es.length < minimum(s, l)) out.push(`${id}: ${es.length}/${minimum(s, l)}`);
     for (const e of es) {
-      const missing = l.required.filter(k => !String(e.fields?.[k] || '').trim());
+      const missing = catalog.required(l, price.pays(s.powerCost)).filter(k => !String(e.fields?.[k] || '').trim());
       if (missing.length) out.push(`${id} “${e.name}” missing ${missing.join(', ')}`);
     }
   }
@@ -127,7 +128,8 @@ function progress(s, t) {
     const need = Math.max(minimum(s, l), es.length);
     if (!need) continue;
     total += need;
-    for (const e of es.slice(0, need)) have += l.required.length ? l.required.filter(k => e.fields?.[k]).length / l.required.length : 1;
+    const must = catalog.required(l, price.pays(s.powerCost));
+    for (const e of es.slice(0, need)) have += must.length ? must.filter(k => e.fields?.[k]).length / must.length : 1;
   }
   return total ? have / total : 1;
 }
@@ -372,13 +374,13 @@ const checkSchema = {
   },
   required: ['works', 'findings'],
 };
-const checkSystem = `You audit the plan of a web novel against a craft reference, so the author can fix it before drafting. Report only real problems that would hurt the book or block writing it: gaps, contradictions, rules readers can't follow, power without cost, unpaid promises, flat antagonists, implausible systems. Respect the author's intent: an unusual choice that works is not a problem. Every finding is concrete and tied to THIS plan (quote or name what you mean), with a concrete fix that keeps what the author wanted. At most 5 findings, the most important first; leave out nitpicks. Write in the plan's language. path = the field key or "list:Name" the fix belongs in, or "" when it spans several.`;
+const checkSystem = `You audit the plan of a web novel against a craft reference, so the author can fix it before drafting. Report only real problems that would hurt the book or block writing it: gaps, contradictions, rules readers can't follow, [[cost:power without cost, ]]unpaid promises, flat antagonists, implausible systems. Respect the author's intent: an unusual choice that works is not a problem. Every finding is concrete and tied to THIS plan (quote or name what you mean), with a concrete fix that keeps what the author wanted. At most 5 findings, the most important first; leave out nitpicks. Write in the plan's language. path = the field key or "list:Name" the fix belongs in, or "" when it spans several.`;
 
 async function referenceCheck(novel, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, onProgress?: (p: any) => void }} */ { signal } = {}) {
   const s = novel.load('setup.json');
   const plan = digest(s);
-  const results = await Promise.allSettled(K.areas().map(a => llm.complete({
-    guard: { purpose: 'plan.referenceCheck' }, system: checkSystem, schema: checkSchema, kind: 'plan', signal, temperature: 0.3,
+  const results = await Promise.allSettled(K.areas(price.marks(s)).map(a => llm.complete({
+    guard: { purpose: 'plan.referenceCheck' }, system: price.say(checkSystem, price.marks(s)), schema: checkSchema, kind: 'plan', signal, temperature: 0.3,
     prompt: `AREA TO CHECK: ${a.title}. ${a.focus}\nOnly report findings for this area. "works" = one sentence on what is strongest in this area.\n\nTHE PLAN\n${plan}\n\nTHE REFERENCE (The Fantasy Writer's Reference, the relevant parts)\n${a.reference}`,
   }).then(r => ({ a, r: r.value }))));
   const s2 = novel.load('setup.json');
@@ -453,7 +455,7 @@ function render(doc, s) {
     t = t.replace('Last updated: <date> · Covers up to: <chapter>', `Last updated: ${today} · Covers up to: planning (no chapters yet)`);
     const open = checks.planIssues(s);
     if (open.length) t = t.replace('\n---\n', `\n> ⚠ **Open questions (${open.length})** — settle these in the planning session:\n${open.map(i => `> - ${i.severity === 'error' ? '⛔' : '⚠'} ${i.text}`).join('\n')}\n\n---\n`);
-    t = inject(t, 2, entries(s, 'rules').map(e => `- **${e.name}** — ${e.fields.rule || ''} · **cost/limit:** ${e.fields.cost || '—'} · **first shown:** — · **exceptions:** ${e.fields.exceptions || 'none'}`));
+    t = inject(t, 2, entries(s, 'rules').map(e => `- **${e.name}** — ${e.fields.rule || ''}${e.fields.cost ? ` · **cost/limit:** ${e.fields.cost}` : ''} · **first shown:** — · **exceptions:** ${e.fields.exceptions || 'none'}`));
     for (const [k, label] of [['core.payout', 'Core reader payout'], ['core.edge', "Protagonist's edge"], ['core.question', 'Central question']]) if (value(s, k)) t = inject(t, 1, [`- **${label}**: ${value(s, k)}`]);
     for (const [k, label] of [['world.society', 'Power and society'], ['world.naming', 'Naming rules']]) if (value(s, k)) t = inject(t, 2, [`- **${label}**: ${value(s, k)}`]);
     t = inject(t, 3, entries(s, 'characters').flatMap(e => block(e.name, e, L('characters'))), { placeholder: '### <Name>' });
@@ -515,7 +517,7 @@ function brief(s) {
   const banned = entries(s, 'banned');
   if (banned.length) md += '- Avoid: ' + banned.map(b => `${b.name}${b.fields.rule ? ` (${b.fields.rule})` : ''}`).join('; ') + '\n';
   md += '\n## World\n' + join([line('Power', 'world.power'), line('Progression', 'world.progression'), line('System text', 'world.system'), line('Society', 'world.society'), line('Cosmology', 'world.cosmology'), line('Everyday', 'world.everyday'), line('Naming', 'world.naming')]) + '\n';
-  for (const r of entries(s, 'rules')) md += `- Rule — ${r.name}: ${r.fields.rule || ''} (cost: ${r.fields.cost || '—'})\n`;
+  for (const r of entries(s, 'rules')) md += `- Rule — ${r.name}: ${r.fields.rule || ''}${r.fields.cost ? ` (cost: ${r.fields.cost})` : ''}\n`;
   const tracked = entries(s, 'tracked');
   if (tracked.length) md += '- Tracked numbers (the ledger holds current values): ' + tracked.map(t => `${t.name} (${t.fields.who || '—'})`).join('; ') + '\n';
   md += '\n## Cast\n';

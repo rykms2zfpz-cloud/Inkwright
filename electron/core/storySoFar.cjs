@@ -2,6 +2,7 @@
 // decision each tag comes from. What the wizard suggested by itself (`auto`) does not count, or it would only hear itself.
 const storyCards = require('./storyCards.cjs');
 const storyLibrary = require('./storyLibrary.cjs');
+const { marks } = require('./cost.cjs');
 
 const arr = (/** @type {unknown} */ v) => /** @type {any[]} */ (Array.isArray(v) ? v : []);
 const mine = (/** @type {any} */ x) => !!x && !x.auto;
@@ -15,7 +16,7 @@ const ENOUGH = { withGenre: 3, without: 2 };
 const CLASH = /** @type {Record<string, string[]>} */ ({ grimdark: ['cozy', 'slice-of-life'], dark: ['cozy'], horror: ['cozy'], cozy: ['grimdark', 'dark', 'horror', 'permadeath'], 'slice-of-life': ['grimdark'] });
 
 /** Tags that name a kind of card, not a kind of story. */
-const KINDS = new Set(['arc', 'arcs', 'protagonist', 'antagonist', 'theme', 'trope', 'structure', 'beats', 'ladder', 'universe', 'length', 'relationship']);
+const KINDS = new Set(['arc', 'arcs', 'protagonist', 'antagonist', 'theme', 'trope', 'structure', 'beats', 'ladder', 'universe', 'length', 'relationship', 'cost', 'hard-wins']);   // the last two hang on one answer only (F5)
 
 /** @type {Map<string, any> | null} */ let cards = null;
 const cardOf = (/** @type {string} */ deck, /** @type {any} */ c) => {
@@ -66,6 +67,9 @@ function storyOf(bp, lib) {
     if (CAST_SAYS[role.id]) say([/** @type {string} */ (CAST_SAYS[role.id])], `because of ${m.name}`);
     count(role.tags, m.name);
   }
+  const on = marks(bp);
+  if (on.cost) because.cost = { text: 'because power costs something here' };
+  if (on.wins) because['hard-wins'] = { text: 'because winning costs something here' };
   const clash = new Set(genres.flatMap(g => it(g.fromTemplate).tags).flatMap((/** @type {string} */ t) => CLASH[t] || []));
   const firm = Object.keys(because);
   for (const [t, by] of said) if (!clash.has(t) && by.length >= (genres.length ? ENOUGH.withGenre : ENOUGH.without)) say([t], `because you kept “${by[0]}”`);
@@ -77,6 +81,7 @@ function without(bp, step) {
   const next = { ...bp, cards: arr(bp?.cards).filter(p => !step.decks?.includes(p?.deck)), picks: arr(bp?.picks).filter(p => p?.step !== step.id) };
   if (step.id === 'step.genre') next.genres = [];
   if (step.id === 'step.ladder') next.ladder = null;
+  if (step.decks?.includes('world-cost')) next.powerCost = undefined;
   if (step.id === 'step.universe') next.universe = null;
   if (step.id === 'step.arcs') next.arcs = [];
   if (step.id === 'step.people') { next.people = []; next.tropes = []; }

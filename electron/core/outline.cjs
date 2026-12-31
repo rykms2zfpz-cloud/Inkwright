@@ -20,7 +20,7 @@ const SCHEMA = { type: 'object', properties: { chapters: { type: 'array', items:
   number: { type: 'integer' }, title: { type: 'string' }, summary: { type: 'string' }, happens: { type: 'array', items: { type: 'string' } }, purpose: { type: 'string' },
 }, required: ['number', 'title', 'summary', 'happens'] } } }, required: ['chapters'] };
 
-const RULES = 'Keep the plan exactly (it is canon): names, ages, relationships, powers and their costs, places, what is already written. Where the plan leaves room, invent boldly: prefer the surprising choice that still follows from the characters over the obvious one. Keep cause and effect. Do not write scenes, prose or dialogue. Reply only with JSON.';
+const RULES = 'Keep the plan exactly (it is canon): names, ages, relationships, powers and their rules, places, what is already written. Where the plan leaves room, invent boldly: prefer the surprising choice that still follows from the characters over the obvious one. Keep cause and effect. Do not write scenes, prose or dialogue. Reply only with JSON.';
 const STORY_SYSTEM = `You work out the whole story of a web novel for its author, from the first chapter to the last, before it is written. ${RULES}`;
 const ARCS_SYSTEM = `You split a web novel's story into its arcs for its author: each arc a stretch of chapters with its own goal, rising stakes and a climax near its end, each ending on a real change. ${RULES}`;
 const CHECK_SCHEMA = { type: 'object', properties: { conflicts: { type: 'array', items: { type: 'object', properties: {

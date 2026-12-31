@@ -263,14 +263,14 @@ Plants lean towards the window they sit at | | cozy cultivation
 Rain waits until they are inside | | fantasy
 Beasts bring them their young to look at | | evolution fantasy
 # costs
-Sleep: one night for every step | |
+Sleep: one night for every step | | ~effort
 A memory they have to choose | | occult
 A year of their life | | grimdark cultivation occult
-Money no ordinary person ever sees | | economy shop cultivation
-A teacher who is willing | | academy cultivation
+Money no ordinary person ever sees | | economy shop cultivation ~effort
+A teacher who is willing | | academy cultivation ~effort
 A fight they may really lose | | progression litrpg
-A monster core of the same rank | | litrpg dungeon evolution
-Weeks of nothing but the basics | | progression cozy
+A monster core of the same rank | | litrpg dungeon evolution ~effort
+Weeks of nothing but the basics | | progression cozy ~effort
 The loss of a comfort: taste, warmth, colour | | occult grimdark horror
 An oath that cannot be taken back | | epic kingdom
 Pain, and more of it each time | | grimdark cultivation
@@ -278,13 +278,13 @@ Giving up an older skill | | litrpg
 Admitting a truth about themselves | | cultivation cozy epic
 A place that is ruined by it | | cultivation postapoc
 The trust of somebody who warned them | |
-A licence, three stamps and a bribe | | urban cyberpunk kingdom
+A licence, three stamps and a bribe | | urban cyberpunk kingdom ~effort
 Parts nobody sells legally | | cyberpunk sf
-A masterpiece, given away | | crafting cozy
-Silence for a month | | cultivation occult
+A masterpiece, given away | | crafting cozy ~effort
+Silence for a month | | cultivation occult ~effort
 Being seen by those above | | system tower cultivation
-Teaching somebody who will be better | | cultivation academy
-A summer, all of it | |
+Teaching somebody who will be better | | cultivation academy ~effort
+A summer, all of it | | ~effort
 The taste of one favourite food | | cozy occult
 A promise to come back when called | | occult epic
 Losing on purpose, in front of friends | | progression
@@ -300,6 +300,17 @@ The name others know them by | | occult
 One feeling, for good | | dark cultivation
 A place at the top, which somebody else has to leave | | cultivation
 Someone must stand guard, and cannot climb meanwhile | | cultivation military
+A thousand repetitions, counted out loud | | ~effort
+A winter in the library | | academy ~effort
+Ten opponents, one after the other | | progression litrpg ~effort
+A long walk to somebody who can explain it | | epic cultivation ~effort
+One good question, and the patience for the answer | | cozy academy ~effort
+Early mornings, for a whole year | | sports slice-of-life ~effort
+Taking it apart and putting it back together, until it is boring | | crafting steampunk ~effort
+Practice with a friend who does not let anything pass | | cozy ~effort
+A dungeon cleared without the usual tricks | | litrpg dungeon ~effort
+Learning the oldest book by heart | | occult academy ~effort
+
 # shares
 Nearly everyone |
 One in three |

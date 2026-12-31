@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const DIR = path.join(__dirname, '..', '..', 'resources', 'story-library');
-/** @typedef {{ id: string, title: string, text: string, tags: string[], phase?: number }} Idea */
+/** @typedef {{ id: string, title: string, text: string, tags: string[], lean?: string[], phase?: number }} Idea */
 /** @typedef {{ id: string, title: string, arcs: string[], parts: Record<string, Idea[]> }} Family */
 const ARC_PARTS = ['places', 'questions', 'events', 'foes', 'climaxes', 'bonds', 'gains', 'hooks'];
 const CAST_PARTS = ['roles', 'looks', 'ways', 'wants', 'secrets', 'skills', 'voices', 'ties', 'paths', 'ages', 'names'];
@@ -43,7 +43,8 @@ function load(dir = DIR) {
       if (!title || title.length > 200 || c.length > 3) bad.push(`${at}: "${text.slice(0, 60)}" is not "title | text | tags"`);
       const list = (fam.parts[part] ||= []);
       if (list.some(x => x.id === id)) bad.push(`${at}: "${title}" is there twice`);
-      list.push({ id, title, text: more, tags: words(tags), ...(phase ? { phase } : {}) });
+      const all = words(tags), lean = all.filter(t => t.startsWith('~')).map(t => t.slice(1));
+      list.push({ id, title, text: more, tags: all.filter(t => !t.startsWith('~')), ...(lean.length ? { lean } : {}), ...(phase ? { phase } : {}) });
     }
   }
 
@@ -75,7 +76,10 @@ function load(dir = DIR) {
     if (!list) { bad.push(`${at}: this line belongs to nothing`); continue; }
     if (part === 'namings') { const tiers = names(c[1] || ''); if (tiers.length < 6 || new Set(tiers).size !== tiers.length) bad.push(`${at}: "${c[0]}" needs at least six different names`); list.push({ id: slug(c[0] || ''), title: c[0], tiers, tags: words(c[2]) }); }
     else if (part === 'feats') { const level = Number(c[0]); if (!(level >= 1 && level <= 12) || !STYLES.includes(c[1] || '') || !c[2]) bad.push(`${at}: a feat is "1 to 12 | ${STYLES.join(', ')} | text"`); list.push({ level, style: c[1], text: c[2] }); }
-    else list.push({ id: `${part}.${slug(c[0] || '')}`, title: c[0], text: c[1] || '', tags: words(c[2]) });
+    else {
+      const all = words(c[2]), lean = all.filter(t => t.startsWith('~')).map(t => t.slice(1));
+      list.push({ id: `${part}.${slug(c[0] || '')}`, title: c[0], text: c[1] || '', tags: all.filter(t => !t.startsWith('~')), ...(lean.length ? { lean } : {}) });
+    }
   }
   if (ladder.shares?.length !== 12) bad.push('ladder.txt: there must be 12 lines on how many people get that far');
 

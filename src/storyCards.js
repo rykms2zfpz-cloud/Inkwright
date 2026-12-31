@@ -3,7 +3,7 @@
 
 import { ofNovel } from './jobResult.js';
 
-/** @typedef {{ id?: string, title: string, text?: string, tags?: string[], auto?: boolean }} Card */
+/** @typedef {{ id?: string, title: string, text?: string, tags?: string[], lean?: string[], auto?: boolean }} Card */
 
 /** The kept cards of a question. @param {any} bp @param {string} deck @returns {Card[]} */
 export const keptOf = (bp, deck) => (bp.cards || []).find((/** @type {any} */ p) => p.deck === deck)?.items || [];
@@ -32,13 +32,19 @@ export function random(seed) {
   return () => { h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
 }
 
+/** What takes something from people who use power or win is only suggested when the author says it does (F5, ADR 174). */
+const PRICE = ['cost', 'hard-wins'];
+/** @param {{ tags?: string[], lean?: string[] }} c @param {string[]} tags */
+export const fits = (c, tags) => ![...(c.lean || []), ...(c.tags || [])].some(t => PRICE.includes(t) && !tags.includes(t));
+
 /**
- * All cards of a question in the order they are dealt: chance, with cards that fit the genres further up.
+ * All cards of a question in the order they are dealt: chance, with cards that fit the genres further up; those about a price
+ * nobody asked for come last.
  * @param {any} deck @param {string[]} tags @param {() => number} rnd @returns {Card[]}
  */
 export function shuffled(deck, tags, rnd) {
   const weight = (/** @type {Card} */ c) => { const hits = (c.tags || []).filter(t => tags.includes(t)).length; return hits ? 1 + 2 * hits : c.tags?.length && tags.length ? 0.5 : 1; };
-  return deck.cards.map((/** @type {Card} */ c) => ({ c, k: rnd() ** (1 / weight(c)) })).sort((/** @type {any} */ a, /** @type {any} */ b) => b.k - a.k).map((/** @type {any} */ x) => x.c);
+  return deck.cards.map((/** @type {Card} */ c) => ({ c, k: rnd() ** (1 / weight(c)) - (fits(c, tags) ? 0 : 1) })).sort((/** @type {any} */ a, /** @type {any} */ b) => b.k - a.k).map((/** @type {any} */ x) => x.c);
 }
 
 export const HAND = 6;
@@ -54,7 +60,7 @@ const some = (/** @type {number} */ max) => (max >= 4 ? 3 : max >= 3 ? 2 : 1);
 /** Answers every open question by chance, close to the genres. What is kept stays. @param {any} bp @param {any[]} acts @param {string[]} tags @param {() => number} [rnd] */
 export function dealStory(bp, acts, tags, rnd = Math.random) {
   let next = bp;
-  for (const d of acts.flatMap(a => a.decks)) if (!keptOf(next, d.id).length) next = setKept(next, d.id, shuffled(d, tags, rnd).slice(0, some(d.max)));
+  for (const d of acts.flatMap(a => a.decks)) if (!keptOf(next, d.id).length) next = setKept(next, d.id, shuffled(d, tags, rnd).filter(c => fits(c, tags)).slice(0, some(d.max)));
   return next;
 }
 

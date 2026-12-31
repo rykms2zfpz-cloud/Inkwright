@@ -62,15 +62,18 @@ const allDecks = (/** @type {Act[]} */ acts) => acts.flatMap(a => a.decks);
 const line = c => (c.text ? `${c.title}${/[.?!…"]$/.test(c.title) ? '' : '.'} ${c.text}` : c.title);
 const lower = (/** @type {string} */ t) => t.charAt(0).toLowerCase() + t.slice(1);
 
+/** Decks whose cards say what power takes; every other rule says what is so (F5, ADR 174). */
+const COSTS = ['world-cost'];
+
 /** One list entry from a card. A relationship says how it begins, turns and ends; a secret is a question and its truth. @param {string} list @param {any} c */
-function entry(list, c) {
+function entry(list, c, deck = '') {
   const text = c.text || '';
   if (list === 'relationships') {
     const m = text.match(/^They (.+?), (turns?|are tested|is tested) (.+?),? and end (.+?)\.?$/);
     if (m) return { name: c.title, fields: { start: `They ${m[1]}.`, turns: `${m[2].startsWith('turn') ? 'Turns' : 'Tested'} ${m[3]}.`, end: `They end ${m[4]}.` } };
   }
   if (list === 'mysteries' && text.includes('? ')) { const at = text.indexOf('? ') + 1; return { name: c.title, fields: { question: text.slice(0, at), truth: text.slice(at).trim() } }; }
-  if (list === 'rules' && text) return { name: c.title, fields: { rule: `${c.title}.`, cost: text } };
+  if (list === 'rules' && text && COSTS.includes(deck)) return { name: c.title, fields: { rule: `${c.title}.`, cost: text } };
   return { name: c.title, fields: { [LIST_FIELD[list] || 'what']: list === 'rules' || !text ? line(c) : text } };
 }
 
@@ -93,7 +96,7 @@ function seeds(bp, acts = load()) {
       const who = to.match(/^(hero|foe)\.(\w+)$/);
       if (to.startsWith('name:')) person(to.slice(5)).name = items[0].title;
       else if (who) more(person(String(who[1])).fields, String(who[2]), items.map(line).join(' '));
-      else if (LIST_FIELD[to]) for (const c of items) { const e = entry(to, c); if (!(lists[to] ||= []).some(x => x.name === e.name)) lists[to].push(e); }
+      else if (LIST_FIELD[to]) for (const c of items) { const e = entry(to, c, d.id); if (!(lists[to] ||= []).some(x => x.name === e.name)) lists[to].push(e); }
       else more(values, to, items.map(line).join(' '));
     }
   }
@@ -118,7 +121,7 @@ function use(s, key, items, add, upsert) {
   if (!cards.length) return;
   if (LIST_FIELD[key]) {
     for (const c of cards) {
-      const e = entry(key, c);
+      const e = entry(key, c, allDecks(load()).find(d => COSTS.includes(d.id) && d.cards.some(x => x.title === c.title))?.id);
       if (!(s.lists[key] || []).some((/** @type {any} */ x) => x.name.toLowerCase() === e.name.toLowerCase())) { upsert(s, key, e.name, undefined, e.fields); s.edited = [...new Set([...(s.edited || []), `${key}:${e.name}`])]; }
     }
   } else {

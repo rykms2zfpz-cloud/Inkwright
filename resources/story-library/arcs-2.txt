@@ -14,7 +14,7 @@ Who gains from everyone believing the simple version? | |
 What did the victim know? | It was something small. | mystery
 Why does the evidence always point at someone the hero likes? | |
 Can this be told at all? | The last three who knew it are very quiet now. | horror occult
-How much of themselves will they pay for the next answer? | | occult dark
+How much of themselves will they pay for the next answer? | | occult dark ~cost
 Is the case about them? | | mystery
 ## events
 1 | The body in the wrong place | It was moved, by someone who was sorry. | mystery
@@ -271,7 +271,7 @@ What does the hundredth try teach that the first could not? | | occult
 3 | Someone from below needs them | The way down is easy. The way back is not. |
 3 | A gate opens on a world that lost | | multiverse apocalypse
 3 | One loop spent on nothing but kindness | | cozy occult
-3 | A price list for the next realm | The currency is years. | cultivation dark
+3 | A price list for the next realm | The currency is years. | cultivation dark ~cost
 3 | They teach what they know, and understand it | |
 4 | The lightning does not stop at nine | | cultivation
 4 | The ones above were never the good ones | | multiverse epic
@@ -383,7 +383,7 @@ A tool made for their hand | | crafting
 The answer to a small question, and a much larger question | |
 A home base | | base-building cozy
 A weakness of their own that they now understand | |
-A technique with a price they accept | | cultivation occult
+A technique with a price they accept | | cultivation occult ~cost
 Enough money for once | | economy shop
 The respect of someone hard to impress | |
 A skill nobody would have chosen, that keeps paying | | litrpg

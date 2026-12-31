@@ -25,7 +25,7 @@ Brandon Sanderson's essays and BYU lectures are the most cited craft framework i
 | Law | Statement | What it means in practice |
 |---|---|---|
 | **First Law** | "An author's ability to solve conflict with magic is directly proportional to how well the reader understands said magic." | Soft (unexplained) magic can *create* problems freely. It should not *solve* major ones. Hard magic can solve problems because the reader can think along with the characters. |
-| **Second Law** | "Limitations > Powers." | Superman is interesting because of kryptonite and his moral code, not his flight. Sanderson splits flaws into **limitations** (what it can't do), **weaknesses** (what counters it), and **costs** (what using it takes). His advice: resist adding new powers or removing limits to solve problems. "Without limitations, there is no innovation." |
+| **Second Law** | "Limitations > Powers." | Superman is interesting because of kryptonite and his moral code, not his flight. Sanderson splits flaws into **limitations** (what it can't do), **weaknesses** (what counters it)[[cost:, and **costs** (what using it takes)]]. His advice: resist adding new powers or removing limits to solve problems. "Without limitations, there is no innovation." |
 | **Third Law** | "Expand what you already have before you add something new." | Dig deep rather than wide. Extrapolate one power into culture, economy and warfare. Writing Excuses' summary: "Beware of multiplying magic systems, villains, and characters." Sanderson applies the same logic to cultures: a schism in an existing religion often beats inventing a new religion. |
 | **Zeroth Law** | "Err on the side of what's awesome." | Pick the cool thing first, then build the rules and limits that justify it. |
 
@@ -35,10 +35,10 @@ Brandon Sanderson's essays and BYU lectures are the most cited craft framework i
 
 ### 2.2 What makes a magic system feel *complete*
 
-A system feels complete when the reader senses that it has (a) a source, (b) rules, (c) a price, (d) a history, and (e) a footprint on society, even if most of that stays offstage.
+A system feels complete when the reader senses that it has (a) a source, (b) rules, [[cost:(c) a price, ]]a history, and a footprint on society, even if most of that stays offstage.
 
-- **Source and mechanism.** Where does the power come from (metals, gods, names, emotions, a contract)? Readers don't need the physics, but you do.
-- **Consistent costs that scale.** One Royal Road commenter gives the key lever for long series: "Scale the costs with the power. Your system already promises every power has a cost, so keep that promise at every tier."
+- **Source and mechanism.** Where does the power come from (metals, gods, names, emotions, a contract)? Readers don't need the physics, but you do.[[cost:
+- **Consistent costs that scale.** One Royal Road commenter gives the key lever for long series: "Scale the costs with the power. Your system already promises every power has a cost, so keep that promise at every tier."]]
 - **Edge cases.** Decide in advance what happens at the extremes: overuse, combining powers, using it on yourself, using it on the dead.
 - **Who has it and why.** Inheritance, training, wealth, faith or luck. Each answer produces a different class structure.
 - **History.** Mythcreants lists "giving supernatural elements no history" among the worldbuilding mistakes that even enthusiasts make. If pixies exist, houses should be designed to keep them out of the walls.
@@ -89,7 +89,7 @@ The term "progression fantasy" was settled on by Andrew Rowe (*Arcane Ascension*
 2. **Rules:** What can it do, stated in one sentence a reader could repeat?
 3. **Limitations:** What can it *never* do? (Have at least three.)
 4. **Weaknesses:** What counters or blocks it?
-5. **Costs:** What does each use take (fuel, health, memory, money, relationships, time)? Do costs scale with power?
+[[cost:5. **Costs:** What does each use take (fuel, health, memory, money, relationships, time)? Do costs scale with power?]]
 6. **Access:** Who has it, how do they get it, and who is excluded?
 7. **Edge cases:** Overuse, stacking, self-targeting, death.
 8. **Extrapolation:** Its effect on economy, war, law, religion, medicine and class (see 2.3).
@@ -98,7 +98,7 @@ The term "progression fantasy" was settled on by Andrew Rowe (*Arcane Ascension*
 11. **Depth over breadth:** Could an existing power do the job before you add a new one?
 12. **Theme:** What does the magic *mean* (power, addiction, faith, debt, identity)?
 13. **Awesome check:** Is it fun to watch? Is there one iconic image?
-14. **Long series:** Is there a ceiling, tier structure, cost-scaling plan, and rival progression?
+14. **Long series:** Is there a ceiling, tier structure, [[cost:cost-scaling plan, ]]and rival progression?
 
 ## 3. Politics and power in fantasy settings
 
@@ -165,7 +165,7 @@ The iceberg principle holds that most of what you know should stay underwater, w
 
 There's a real counter-risk, though. One reader-facing list warns that "don't infodump" advice "sometimes… backfires, and now the reader's 50 pages in and still doesn't know why this ritual matters or what the stakes are. Context is not the enemy." **The rule is to deliver information when the reader needs it to understand stakes, not before and not long after.**
 
-Techniques: reveal through conflict (characters argue about the rule), through cost (someone pays it), through contrast (an outsider POV, which Card notes is the natural lead for "milieu" stories), and through artifacts (epigraphs, letters, laws, songs).
+Techniques: reveal through conflict (characters argue about the rule), [[cost:through cost (someone pays it), ]]through contrast (an outsider POV, which Card notes is the natural lead for "milieu" stories), and through artifacts (epigraphs, letters, laws, songs).
 
 ### 4.2 The building blocks
 
@@ -222,7 +222,7 @@ Card's rule: "Whatever kind of story you start out writing… you have to finish
 - **Morally complex leads:** Abercrombie's Glokta is "repugnant," yet "we understand his reasons, we sympathise with his terrible losses." Likability comes from intimacy and understood motive, not virtue.
 - **Antagonists:** Use Hobb's "coat" method. Write a page from the villain's POV in which they're the hero. Give them a want that predates the protagonist.
 - **"Told vs. shown" competence:** A Goodreads trope-bingo thread mocks characters "Told: they're the best. Shown: they're idiots."
-- **The Chosen One:** Goodreads readers say the trope has "been done to death," and prophecies are a named fatigue point. The fix isn't to avoid destiny but to make it cost something, question it, or let the character choose against it. As another member puts it: "It isn't about the tropes, its about how they're used."
+- **The Chosen One:** Goodreads readers say the trope has "been done to death," and prophecies are a named fatigue point. The fix isn't to avoid destiny but to question it, or let the character choose against it. As another member puts it: "It isn't about the tropes, its about how they're used."
 
 ### 5.4 Point of view
 
@@ -250,7 +250,7 @@ Fixes: give every middle book its own arc and climax, cap POV proliferation, mak
 
 ### 5.8 Tropes: execute or subvert
 
-- **Loved when done well:** found family, mentor, heist crew, rivals-to-allies, magic school, the cost of power, the reluctant ruler.
+- **Loved when done well:** found family, mentor, heist crew, rivals-to-allies, magic school, [[cost:the cost of power, ]]the reluctant ruler.
 - **Tired or mocked:** the Chosen One by default, prophecy as plot engine, the evil vizier, "kill everyone" shock deaths (a Goodreads reader notes this one is now a cliché "because of Game of Thrones"), and LOTR-clone races.
 - **The principle:** Subversion only works if the reader first believes the trope is being played straight. Execution beats subversion when the trope fits your theme.
 
@@ -265,13 +265,13 @@ Fixes: give every middle book its own arc and climax, cap POV proliferation, mak
 - **Arc architecture:** Break the work into arcs and volumes. One serial author makes each arc focus on a different region of the world and gives each "volume" a different theme to vary the beats.
 - **Regular payoffs:** The same author tries "to pay something off every three arcs or so", whether a power discovery, a confession or a resolved conflict.
 - **Avoid abandonment of the premise:** Readers punish serials that drop the "unique selling point in favour of combat and power creep" or ditch "all the interesting side characters."
-- **Bible maintenance:** Keep power tiers, costs, timelines and name lists in a wiki.
+- **Bible maintenance:** Keep power tiers, [[cost:costs, ]]timelines and name lists in a wiki.
 
 ## 6. Balance: making the systems check each other
 
 | If you strengthen… | Then check… | Typical failure | Balancing move |
 |---|---|---|---|
-| Magic power | Politics and economy | One mage breaks all armies, so why do kingdoms exist? | Add scarcity, costs, counters, institutions that control mages |
+| Magic power | Politics and economy | One mage breaks all armies, so why do kingdoms exist? | Add scarcity, [[cost:costs, ]]counters, institutions that control mages |
 | Protagonist power | Antagonist and stakes | No credible threat, so the stakes evaporate | Escalate problem *types* (social, moral, political), not just enemy HP |
 | Political realism | Pacing | Committee meetings and "bathing, dressing" chapters | Make each political scene a contest with a winner and a loser |
 | Worldbuilding depth | Story | Lore without consequence | Cut any lore that doesn't change a choice |
@@ -359,7 +359,7 @@ Don't name the emotion when an action, choice, or physical detail can carry it. 
 Use specific nouns over adjectives (not "ancient tree" but "the split oak where they hanged the miller"). Filter description through the POV character's job, mood, and biases. Use non-visual senses tied to this world (tallow, wet wool, horse piss, lamp oil), never generic "ozone and something else". One strong detail beats three general ones. No "Whispering Woods/Shadowfell/Eldoria"-type place names.
 
 8. SCENE & CHAPTER ENDINGS:
-Don't end on reflective hope, a vow, a sunrise, or "for the first time, she felt...". End on a decision, a reversal, a new problem, an unanswered line of dialogue, or a concrete image. Not every conflict resolves; costs stick.
+Don't end on reflective hope, a vow, a sunrise, or "for the first time, she felt...". End on a decision, a reversal, a new problem, an unanswered line of dialogue, or a concrete image. Not every conflict resolves; what happened leaves marks.
 
 9. NAMES:
 Banned: Elara, Elena, Clara, Lyra, Kael/Kaelen, Theron, Seraphine, Thorne, Vance, Voss, Aria, Nova, Luna, Sage, Zephyr, Rowan (as default), Eldoria. Build names from each culture's own sound rules; vary lengths and syllable patterns; give some characters plain or ugly names, nicknames, patronymics.

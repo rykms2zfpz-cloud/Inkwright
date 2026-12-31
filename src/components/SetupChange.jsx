@@ -13,9 +13,9 @@ export default function SetupChange({ ctx, bp, who, byId, parts, tags, onChange 
     {(c[k] || []).some(x => !parts.ways.some(w => w.title === x.title)) && <Taps label={label} values={valuesOf(c, k, parts.ways)} onTap={v => set({ taps: { ...c.taps, [k]: { ...c.taps?.[k], ...v } } })} />}
   </div>;
   return (
-    <section className="setup-change" aria-label={`How ${name} changes`}>
+    <section className="person-change" aria-label={`How ${name} changes`}>
       <h3>From the start to the end</h3>
-      <div className="setup-change-sides">
+      <div className="person-change-sides">
         {side('start', 'At the start', 'What are they like when the story begins?')}
         {!still && side('end', 'At the end', 'What are they like when it is over? Leave it open if you do not know yet.')}
       </div>

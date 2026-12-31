@@ -25,7 +25,7 @@
     { "id": "isek.knowledge", "section": 17, "title": "Knowledge from home", "level": "recommended", "fields": [],
       "item": { "id": "isek.used", "label": "Brought from home", "ask": "what does the hero introduce here, and who profits from it?", "level": "recommended", "writer": "mentioned" } },
     { "id": "isek.back", "section": 17, "title": "The way back", "level": "optional", "fields": [
-      { "id": "isek.return", "label": "Is there a way back", "ask": "what would it take, and what would it cost?", "level": "optional", "secret": true, "writer": "never" }
+      { "id": "isek.return", "label": "Is there a way back", "ask": "what would it take?", "level": "optional", "secret": true, "writer": "never" }
     ] }
   ],
   "checks": [

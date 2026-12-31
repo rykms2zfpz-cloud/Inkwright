@@ -114,14 +114,14 @@ test('rule check: the templates have nothing to settle; opposed affinities that 
   assert.equal(texts(powers.combine(['cultivation'], undefined, lib)).match(/Yin and Yang are opposed/g).length, 1);
 });
 
-test('rule check: rank order, doubles, empty entries, no price, no hard rule', () => {
+test('rule check: rank order, doubles, empty entries, no hard rule; power without a price is fine (F5)', () => {
   const s = powers.combine(['cultivation'], undefined, lib);
   const swapped = structuredClone(s); [swapped.ranks[5], swapped.ranks[6]] = [swapped.ranks[6], swapped.ranks[5]];
   const f = checkSystem(swapped, templates).find(x => x.level === 'fix');
   assert.deepEqual([f.part, f.index], ['ranks', 6]);
   assert.match(f.text, /Nascent Soul stands above Soul Transformation but lives shorter/);
   const t = texts({ ...s, energy: [], costs: [' '], rules: [{ id: 'r', kind: 'soft', text: '' }], ranks: [...s.ranks, { ...s.ranks[8], id: 'x', threshold: '' }] });
-  for (const re of [/Nothing powers/, /costs nothing/, /no hard rule/, /A rule is empty/, /“Immortal Ascension” is there twice/, /what it takes to reach Immortal Ascension/]) assert.match(t, re);
+  for (const re of [/Nothing powers/, /no hard rule/, /A rule is empty/, /“Immortal Ascension” is there twice/, /what it takes to reach Immortal Ascension/]) assert.match(t, re);
 });
 
 test('a rank added on top is not reported as out of order', () => {

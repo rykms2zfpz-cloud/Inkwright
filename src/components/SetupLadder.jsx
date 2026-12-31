@@ -5,14 +5,14 @@ import Icon from './Icon.jsx';
 import { editLadder, move } from '../storySetup.js';
 import { CEILINGS, STYLES, buildLadder, ceilingFor, choose, feat, fillTiers, levelAt, namingsFor, spread, styleFor } from '../suggest.js';
 
-const FIELDS = /** @type {[string, string][]} */ ([['feat', 'What this step can do'], ['sign', 'What others notice'], ['cost', 'What it takes to get here'], ['share', 'How many get this far']]);
+const FIELDS_ALL = /** @type {[string, string][]} */ ([['feat', 'What this step can do'], ['sign', 'What others notice'], ['cost', 'What it takes to get here'], ['share', 'How many get this far']]);
 
 /** @param {{ bp: any, lib: any, tags: string[], onChange: (bp: any) => void }} props  `lib`: the ladder library */
 export default function SetupLadder({ bp, lib, tags, onChange }) {
   const [said, setSaid] = useState('');
   const [open, setOpen] = useState(-1);
   const list = useRef(/** @type {HTMLOListElement | null} */ (null));
-  const l = bp.ladder;
+  const l = bp.ladder, price = bp.powerCost && bp.powerCost !== 'no' ? bp.powerCost : '';
   if (!l) return null;
   const tiers = l.tiers, sets = namingsFor(lib, tags);
   const style = l.style || styleFor(tags), top = l.top || ceilingFor(tags, bp.length.words), naming = l.naming || '';
@@ -22,19 +22,19 @@ export default function SetupLadder({ bp, lib, tags, onChange }) {
   const rebuild = (/** @type {any} */ patch) => {
     const o = { naming: naming || sets[0].id, count: tiers.length, style, top, tags, ...patch };
     const size = lib.namings.find((/** @type {any} */ n) => n.id === o.naming).tiers.length;
-    set({ naming: o.naming, style: o.style, top: o.top, tiers: buildLadder(lib, { ...o, count: Math.min(o.count, size) }, Math.random) });
+    set({ naming: o.naming, style: o.style, top: o.top, tiers: buildLadder(lib, { ...o, price, count: Math.min(o.count, size) }, Math.random) });
     setSaid(`A new ladder with ${Math.min(o.count, size)} steps`);
   };
   /** Another number of steps: the names move closer or apart, the lines are kept where a step stays. */
   const resize = (/** @type {number} */ n) => {
-    if (named) { const names = spread(named.tiers, n); set({ tiers: fillTiers(names.map(name => tiers.find((/** @type {any} */ t) => t.name === name) || { name, sub: [] }), lib, { style, top, tags }, Math.random) }); }
+    if (named) { const names = spread(named.tiers, n); set({ tiers: fillTiers(names.map(name => tiers.find((/** @type {any} */ t) => t.name === name) || { name, sub: [] }), lib, { style, top, tags, price }, Math.random) }); }
     else if (n < tiers.length) set({ tiers: tiers.slice(0, n) });
-    else set({ tiers: fillTiers([...tiers, ...Array.from({ length: n - tiers.length }, (_, i) => ({ name: `Step ${tiers.length + i + 1}`, sub: [] }))], lib, { style, top, tags }, Math.random) });
+    else set({ tiers: fillTiers([...tiers, ...Array.from({ length: n - tiers.length }, (_, i) => ({ name: `Step ${tiers.length + i + 1}`, sub: [] }))], lib, { style, top, tags, price }, Math.random) });
   };
   const edit = (/** @type {number} */ i, /** @type {any} */ patch) => set({ tiers: tiers.map((/** @type {any} */ x, /** @type {number} */ j) => (j === i ? { ...x, ...patch } : x)) });
   const another = (/** @type {number} */ i, /** @type {string} */ key) => {
     const level = levelAt(i, tiers.length, top), rnd = Math.random;
-    const v = key === 'feat' ? feat(lib, level, style, rnd, tiers[i].feat) : key === 'share' ? lib.shares[level - 1]?.title : choose(lib[key === 'sign' ? 'signs' : 'costs'], { tags, n: 1, rnd, not: tiers.map((/** @type {any} */ t) => t[key]) })[0]?.title;
+    const v = key === 'feat' ? feat(lib, level, style, rnd, tiers[i].feat) : key === 'share' ? lib.shares[level - 1]?.title : choose(key === 'sign' ? lib.signs : price === 'effort' ? lib.costs.filter((/** @type {any} */ c) => c.lean?.includes('effort')) : lib.costs, { tags, n: 1, rnd, not: tiers.map((/** @type {any} */ t) => t[key]) })[0]?.title;
     edit(i, { [key]: v || '' });
   };
   const shift = (/** @type {number} */ i, /** @type {number} */ to) => {
@@ -44,6 +44,8 @@ export default function SetupLadder({ bp, lib, tags, onChange }) {
     // keep the focus on the same tier's button after the move
     requestAnimationFrame(() => /** @type {HTMLElement | null} */ (list.current?.querySelector(`[data-tier="${to}"] [data-dir="${to > i ? 'up' : 'down'}"]`))?.focus());
   };
+  // what a step takes is only asked when the author wants it, or wrote it (F5, ADR 174)
+  const FIELDS = FIELDS_ALL.filter(([k]) => k !== 'cost' || price || tiers.some((/** @type {any} */ t) => t.cost));
   const max = Math.max(named ? named.tiers.length : 15, tiers.length);
 
   return (
@@ -84,8 +86,8 @@ export default function SetupLadder({ bp, lib, tags, onChange }) {
         )).reverse()}
       </ol>
       <div className="row wrap">
-        <button className="small" onClick={() => { set({ tiers: fillTiers([...tiers, { name: `Tier ${tiers.length + 1}`, sub: [] }], lib, { style, top, tags }, Math.random) }); setSaid(`Tier ${tiers.length + 1} added at the top`); }}>Add a tier at the top</button>
-        <button className="small" onClick={() => set({ tiers: fillTiers(tiers, lib, { style, top, tags }, Math.random, true) })}>New ideas for every step</button>
+        <button className="small" onClick={() => { set({ tiers: fillTiers([...tiers, { name: `Tier ${tiers.length + 1}`, sub: [] }], lib, { style, top, tags, price }, Math.random) }); setSaid(`Tier ${tiers.length + 1} added at the top`); }}>Add a tier at the top</button>
+        <button className="small" onClick={() => set({ tiers: fillTiers(tiers, lib, { style, top, tags, price }, Math.random, true) })}>New ideas for every step</button>
         <button className="small" onClick={() => set({ tiers: tiers.map((/** @type {any} */ t) => ({ ...t, sub: t.sub?.length ? [] : ['early', 'middle', 'late', 'peak'] })) })}>{tiers.some((/** @type {any} */ t) => t.sub?.length) ? 'Smaller steps on or off' : 'Add early, middle, late and peak to each'}</button>
       </div>
       <p className="sr-only" aria-live="polite">{said}</p>
@@ -98,7 +100,7 @@ export default function SetupLadder({ bp, lib, tags, onChange }) {
           </select>
         </label>
       </div>
-      <CostText key={l.costs} value={l.costs} onSave={costs => set({ costs })} />
+      {(price || l.costs) && <CostText key={l.costs} value={l.costs} effort={price === 'effort'} onSave={costs => set({ costs })} />}
     </div>
   );
 }
@@ -121,9 +123,9 @@ function TierText({ label, value, onSave, onAnother }) {
   </label>;
 }
 
-function CostText({ value, onSave }) {
+function CostText({ value, effort, onSave }) {
   const [v, setV] = useState(value);
-  return <label>What advancing costs in general (time, danger, resources, a part of yourself)
+  return <label>{effort ? 'What getting further takes in general (time, training, practice)' : 'What advancing costs in general (time, danger, resources, a part of yourself)'}
     <textarea rows={2} value={v} onChange={e => setV(e.target.value)} onBlur={() => v !== value && onSave(v)} />
   </label>;
 }

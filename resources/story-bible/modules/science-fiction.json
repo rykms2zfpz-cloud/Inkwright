@@ -10,7 +10,7 @@
   "conflictsWith": [],
   "uses": ["universe", "factions"],
   "person": [
-    { "id": "sci.augments", "label": "Implants and changes", "ask": "what is built into them, and what does it cost them?", "level": "recommended", "tracked": true, "writer": "mentioned" },
+    { "id": "sci.augments", "label": "Implants and changes", "ask": "what is built into them, and how does it change them?", "level": "recommended", "tracked": true, "writer": "mentioned" },
     { "id": "sci.post", "label": "Post or trade", "ask": "what is their job on board or in the city?", "level": "core", "writer": "mentioned" }
   ],
   "sections": [

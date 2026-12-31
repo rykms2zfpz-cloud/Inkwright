@@ -1035,9 +1035,10 @@ details.bible-modules { padding-bottom: 0; } .own-edit { margin-left: 26px; } .o
 /* the pages with suggestions (ADR 122) */
 .setup-fold > summary { cursor: pointer; padding: 6px 0; font-weight: 600; } .setup-fold[open] > summary { margin-bottom: 8px; }
 .suggest-bar { align-items: center; gap: 8px; border: 1px dashed color-mix(in srgb, var(--accent) 55%, var(--line)); border-radius: 8px; padding: 8px 12px; } .suggest-bar .grow, .idea-picker .grow, .setup-cast .grow, .arc-details .grow { flex: 1; min-width: 160px; }
+.power-price { border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px 16px; margin-bottom: 14px; } .power-price h3, .power-price p { margin: 0 0 8px; } .power-price .setup-begin { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .story-changed { border-style: solid; } .idea .why { color: var(--muted); font-style: italic; font-size: 13px; } .arc-item.auto { border-style: dashed; border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
-.setup-change { display: grid; gap: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px 16px; } .setup-change h3, .setup-change h4, .setup-change p { margin: 0; } .cast-more .setup-change { grid-column: 1 / -1; }
-.setup-change-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px 22px; align-items: start; }
+.person-change { display: grid; gap: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px 16px; } .person-change h3, .person-change h4, .person-change p { margin: 0; } .cast-more .person-change { grid-column: 1 / -1; }
+.person-change-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px 22px; align-items: start; }
 .setup-when { display: grid; gap: 6px; } .setup-when h4 { font-family: Georgia, serif; font-size: 17px; font-weight: 600; } .setup-when button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
 .setup-taps { border: 0; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; } .setup-taps label { display: grid; grid-template-columns: 60px minmax(80px, 200px) 60px; align-items: center; gap: 8px; } .setup-taps span:first-child { text-align: right; }
 .idea-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px 22px; align-items: start; }

@@ -35,6 +35,14 @@ The story setup (ADR 057, 122) asked for the genre first and led through its pag
 9. **A mood is not a kind of story.** A card can lean (`~dark`, `~cozy`, `~romance`): it still fits any story, best one with that mood, and not the opposite one.
 10. **What a story needs:** a love story without an arc about the two, a mystery in which nothing is found out and a sports story without a contest get friendly advice. It stays quiet as soon as one arc is the author's own, because only the author knows what that is about.
 
+### Power and victories may be free (F5)
+1. **One question, "Does power cost something here?"** (`powerCost` in the Blueprint: no, effort, sometimes, always), on the pages where power is decided. Open is the default, and an open answer is treated like "no": nothing suggests, asks for or misses a price.
+2. **Cost, limit and effort are three things.** What power can never do is a question of its own (`world-limit`), asked in every case; its cards become the rule itself. Effort (time, training) is marked `~effort` in the ladder library and used alone for "Only effort and time".
+3. **Texts carry the price in marks:** `[[cost: … || … ]]`, `[[wins: … ]]` and `[[costs: … ]]` in templates and in the reference are resolved by `electron/core/cost.cjs`, so there is one text per genre and not two. `cost` holds for "sometimes" and "always", `wins` for "always".
+4. **Cards, arcs, themes and tropes about a price** have the tag or leaning `cost` or `hard-wins`. They are suggested only when the answer says so (a kept card cannot set the tag) and can always be added by hand.
+5. **The plan follows:** the answer is the first line of "Power & magic", required fields, the check "power-limit" and the audit speak of a cost only when the author wants one. The Powers page no longer asks "What is the price?".
+6. **Changing the answer** takes the wizard's own costs along and leaves what the author wrote. Existing novels keep their texts and answers; only the warnings and the push in the prompts are gone until they answer the question.
+
 ## Consequences
 - `src/setupOrder.js` holds the rules, `src/components/SetupRail.jsx` the list. The rules of which pages apply (`showIf`) stay in the library.
 - The quick start still needs a genre: it asks nothing else.
