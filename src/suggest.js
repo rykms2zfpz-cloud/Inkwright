@@ -6,7 +6,7 @@ import { pick, shortList, tierFor } from './storySetup.js';
 import { keptOf } from './storyCards.js';
 import { endSaid, placeTurn, setChange, tellTurns, turnArc, turnOf } from './change.js';
 
-/** @typedef {{ id?: string, title: string, text?: string, tags?: string[], auto?: boolean, phase?: number }} Idea */
+/** @typedef {{ id?: string, title: string, text?: string, tags?: string[], lean?: string[], auto?: boolean, phase?: number }} Idea */
 /** @typedef {() => number} Rnd */
 
 /** Moods that rarely live in one story: an idea with only the wrong one is left out unless the story has it too. */
@@ -14,9 +14,13 @@ const AGAINST = /** @type {Record<string, string[]>} */ ({
   cozy: ['grimdark', 'dark', 'horror', 'permadeath'], grimdark: ['cozy', 'slice-of-life'], dark: ['cozy'], horror: ['cozy'], 'slice-of-life': ['grimdark'],
 });
 
-/** How well an idea fits. @param {Idea} c @param {string[]} tags the story's @param {Map<string, number>} [echo] tags of what is kept already */
+/**
+ * How well an idea fits. `lean` is a mood, not a kind of story: an idea with only that fits anywhere, more in such a story and not in the opposite one.
+ * @param {Idea} c @param {string[]} tags the story's @param {Map<string, number>} [echo] tags of what is kept already
+ */
 export function weight(c, tags, echo) {
-  const own = c.tags || [];
+  const own = c.tags || [], lean = c.lean || [];
+  if (!own.length && lean.length) return lean.some(t => tags.includes(t)) ? 3 : lean.some(t => tags.some(s => AGAINST[s]?.includes(t))) ? 0.05 : 1;
   if (!own.length) return 1;
   const hits = own.filter(t => tags.includes(t)).length;
   if (!hits && !tags.length) return 1;
@@ -151,7 +155,7 @@ export function suggestEvents(families, arcId, tags, rnd, not = [], n = 6) {
 export function detailArc(arc, families, tags, rnd, again = false, not = []) {
   const parts = { ...(arc.parts || {}) }, id = arc.fromTemplate?.id || '';
   for (const p of ARC_PARTS) {
-    const now = parts[p.key] || [], mine = now.filter((/** @type {any} */ c) => !c.auto);
+    const now = parts[p.key] || [], mine = now.filter((/** @type {any} */ c) => !c.auto || c.id?.startsWith('beats.'));   // a step of the love story stays: it belongs to this place in the story
     if (now.length && !again) continue;
     const seen = [...not, ...now.map((/** @type {any} */ c) => c.title)], n = p.n - mine.length;
     if (n <= 0) { parts[p.key] = mine; continue; }
@@ -159,6 +163,28 @@ export function detailArc(arc, families, tags, rnd, again = false, not = []) {
     parts[p.key] = [...mine, ...autos(add)];
   }
   return { ...arc, parts };
+}
+
+/** The step of a love story that belongs to a place in the story, from meeting (1) to staying (5). A tragic one ends before that. @param {number} at @param {boolean} sad */
+const lovePhase = (at, sad) => (at < 0.15 ? 1 : at < 0.4 ? 2 : at < 0.65 ? 3 : at < 0.86 || sad ? 4 : 5);
+/** The love steps an arc can show, or none when this is no love story. @param {any} bp @param {any} arc @param {any[]} beats @param {string[]} tags */
+export function beatsFor(bp, arc, beats, tags) {
+  const i = bp.arcs.findIndex((/** @type {any} */ a) => a.uid === arc.uid), n = bp.arcs.length, sum = (/** @type {any[]} */ l) => l.reduce((s, a) => s + a.words, 0);
+  if (!tags.includes('romance') || i < 0) return [];
+  const at = n > 1 && i === n - 1 ? 1 : n > 1 && !i ? 0 : (sum(bp.arcs.slice(0, i)) + arc.words / 2) / (sum(bp.arcs) || 1);
+  return beats.filter(b => b.phase === lovePhase(at, bp.endingTone === 'tragic'));
+}
+
+/** In a love story something happens between the two in every arc (F4, ADR 174). What the author said about people in an arc stays. @param {any} bp @param {any[]} beats @param {string[]} tags @param {Rnd} rnd */
+export function tellLove(bp, beats, tags, rnd) {
+  const seen = arcTitles(bp);
+  return { ...bp, arcs: bp.arcs.map((/** @type {any} */ a) => {
+    const mine = (a.parts?.bonds || []).filter((/** @type {any} */ c) => !c.auto), pool = mine.length ? [] : beatsFor(bp, a, beats, tags);
+    const fresh = pool.filter(b => !seen.includes(b.title)), [b] = choose(fresh.length ? fresh : pool, { tags, n: 1, rnd });
+    if (!b) return a;
+    seen.push(b.title);
+    return { ...a, parts: { ...a.parts, bonds: [{ ...idea(b, true), phase: b.phase }] } };
+  }) };
 }
 
 /** @param {any} bp @param {string} [but] an arc to leave out */
@@ -175,7 +201,8 @@ export function arcCount(bp, byId) {
  * A whole story in arcs: one for each place in the story, chosen by genre and by where such an arc usually sits, sized so
  * that they add up to the target length, each with its details. An arc that changes a person (`shift`) is only there when the
  * author said how the hero changes, or the hero's kind says it (F3, ADR 174); then it sits where the turn belongs, with the reason.
- * @param {any} bp @param {{ items: any[], scores: any[], byId: Map<string, any>, families: any[], tags: string[], rnd: Rnd, character?: { ways: any[], turns?: any[] } }} o
+ * A love story has at least one arc that is about the two people (F4).
+ * @param {any} bp @param {{ items: any[], scores: any[], byId: Map<string, any>, families: any[], tags: string[], rnd: Rnd, character?: { ways: any[], turns?: any[], beats?: any[] } }} o
  */
 export function suggestArcs(bp, { items, scores, byId, families, tags, rnd, character = { ways: [] } }) {
   // what the author kept or changed stays, where it stands in the story
@@ -189,12 +216,24 @@ export function suggestArcs(bp, { items, scores, byId, families, tags, rnd, char
   /** @type {any[]} */ const chosenArcs = [];
   const slots = Array.from({ length: n }, (_, i) => (n < 2 ? 0.5 : i / (n - 1)));
   for (const k of kept) if (slots.length) slots.splice(slots.reduce((b, s, i) => (Math.abs(s - k.at) < Math.abs((slots[b] ?? 9) - k.at) ? i : b), 0), 1);
+  const gentle = ['cozy', 'slice-of-life', 'comedy'].some(t => tags.includes(t));
+  // the arcs about the two people come first, so that nothing takes their place
+  const about = (/** @type {any} */ it) => it?.tags.includes('relationship') && it.tags.includes('romance');
+  let love = tags.includes('romance') ? Math.max(1, Math.round((n + (own ? 1 : 0)) / 5)) - kept.filter((/** @type {any} */ k) => about(byId.get(k.a.fromTemplate?.id))).length : 0;
+  while (love-- > 0 && slots.length) {
+    const [it] = choose(pool.filter(x => about(x) && !chosenArcs.includes(x)).map(x => ({ title: x.name, x })), { tags, n: 1, rnd });
+    if (!it) break;
+    chosenArcs.push(it.x);
+    slots.splice(slots.reduce((b, s, i) => (Math.abs(s - it.x.placement.typical) < Math.abs(slots[b] - it.x.placement.typical) ? i : b), 0), 1);
+  }
   for (const at of slots) {
     const free = pool.filter(it => !chosenArcs.includes(it));
     const ws = free.map(it => {
       const s = score.get(it.id)?.score ?? 0, off = Math.abs((it.placement?.typical ?? 0.5) - at);
       const inside = at >= (it.placement?.from ?? 0) - 0.03 && at <= (it.placement?.to ?? 1) + 0.03;
-      return Math.max(0.01, s > 0 ? (1 + s * 2) * (score.get(it.id)?.recommended ? 3 : 1) : 0.15) * Math.exp(-off * 7) * (inside ? 1 : 0.15);
+      // an arc made for another kind of story is no filler: a fleet battle does not end a fairy tale; some arcs work anywhere,
+      // the serious ones only where nobody came for a quiet or a funny book
+      return (s > 0 ? (1 + s * 2) * (score.get(it.id)?.recommended ? 3 : 1) : it.anywhere === 'any' || (it.anywhere && !gentle) ? 0.4 : tags.length ? 0.0005 : 0.4) * Math.exp(-off * 7) * (inside ? 1 : 0.15);
     });
     let r = rnd() * ws.reduce((a, b) => a + b, 0), k = 0;
     while (k < free.length - 1 && (r -= ws[k]) >= 0) k++;
@@ -206,7 +245,7 @@ export function suggestArcs(bp, { items, scores, byId, families, tags, rnd, char
   const at = new Map(kept.map((/** @type {any} */ k) => [k.a.uid, k.at]));
   next = { ...next, arcs: next.arcs.map((/** @type {any} */ a) => (at.has(a.uid) ? a : { ...a, auto: true })).sort((/** @type {any} */ a, /** @type {any} */ b) => (at.get(a.uid) ?? typical(a)) - (at.get(b.uid) ?? typical(b))) };
   if (own && turn) { const with1 = pick(next, 'step.arcs', own); next = { ...next, arcs: placeTurn(next.arcs, { ...with1.arcs.at(-1), why: turn.why, auto: true }, turn) }; }
-  next = tellTurns(fitWords(next, true), byId, character);
+  next = tellLove(tellTurns(fitWords(next, true), byId, character), character.beats || [], tags, rnd);
   for (const a of next.arcs) next = { ...next, arcs: next.arcs.map((/** @type {any} */ x) => (x.uid === a.uid ? detailArc(x, families, tags, rnd, !x.auto, arcTitles(next, x.uid)) : x)) };
   return next;
 }

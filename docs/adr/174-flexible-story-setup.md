@@ -30,6 +30,10 @@ The story setup (ADR 057, 122) asked for the genre first and led through its pag
 4. **Arcs are suggestions too:** dashed until the author keeps, renames, resizes or fills one. "Suggest again" leaves those where they stand, with their length, and fills the places between them.
 5. **Reasons.** A suggestion says why when the reason is a person, the hero or a kept card; when it is only the genre, the tooltip says it.
 6. **A kept card about the hero's end** ("From hero to villain") turns the arcs like a written change does; `character.txt` says which way each card goes.
+7. **Relationships are arcs.** 16 arcs are about people: ten for a love story (from "How they meet" to "A promise in front of everybody") and six about rivals, teachers, friends and family, which come forward when such a person is kept in the cast. A love story always gets at least one of the ten, about one in five arcs, and in *every* arc a step between the two (`# beats` in `character.txt`), which only moves forward: meet, come closer, together, apart, stay. With a tragic ending it stops before the last. The step stays on "Suggest again" inside an arc.
+8. **Every genre has at least five arcs of its own** (a test lists thin ones). An arc made for another genre is no filler any more: only arcs marked `anywhere` fill gaps, and the `serious` ones not in a cozy or funny story.
+9. **A mood is not a kind of story.** A card can lean (`~dark`, `~cozy`, `~romance`): it still fits any story, best one with that mood, and not the opposite one.
+10. **What a story needs:** a love story without an arc about the two, a mystery in which nothing is found out and a sports story without a contest get friendly advice. It stays quiet as soon as one arc is the author's own, because only the author knows what that is about.
 
 ## Consequences
 - `src/setupOrder.js` holds the rules, `src/components/SetupRail.jsx` the list. The rules of which pages apply (`showIf`) stay in the library.

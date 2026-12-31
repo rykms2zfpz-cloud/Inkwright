@@ -134,5 +134,5 @@ test('cards that become entries have the form the plan needs: a bond begins, tur
   for (const id of ['bonds', 'love-kind']) for (const c of card(id)) assert.deepEqual(Object.keys(S.entry('relationships', c).fields), ['start', 'turns', 'end'], `${id}: ${c.title}`);
   for (const id of ['secrets', 'sys-from']) for (const c of card(id)) assert.ok(S.entry('mysteries', c).fields.truth, `${id}: ${c.title}`);
   const tags = new Set(lib.items.flatMap((/** @type {any} */ i) => i.tags));
-  for (const d of decks) for (const c of d.cards) for (const t of c.tags) assert.ok(tags.has(t), `${d.id}: ${c.title}: no genre, System or arc has the tag "${t}"`);
+  for (const d of decks) for (const c of d.cards) for (const t of [...c.tags, ...(c.lean || [])]) assert.ok(tags.has(t), `${d.id}: ${c.title}: no genre, System or arc has the tag "${t}"`);
 });

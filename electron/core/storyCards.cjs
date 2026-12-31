@@ -12,7 +12,7 @@ const LIST_FIELD = /** @type {Record<string, string>} */ ({ places: 'look', fact
 const ROLE = /** @type {Record<string, string>} */ ({ hero: 'Protagonist.', foe: 'Antagonist.' });
 const PEOPLE = /** @type {Record<string, string>} */ ({ hero: 'The hero', foe: 'The opponent' });
 
-/** @typedef {{ id: string, title: string, text: string, tags: string[] }} Card */
+/** @typedef {{ id: string, title: string, text: string, tags: string[], lean?: string[] }} Card  `lean`: "~dark" in a file: the card fits any story, but best one with this mood, and not the opposite (F4, ADR 174) */
 /** @typedef {{ id: string, act: string, question: string, to: string[], max: number, own: string, cards: Card[] }} Deck */
 /** @typedef {{ id: string, title: string, intro: string, more?: boolean, decks: Deck[] }} Act  `more`: only on the pages of the guided setup (ADR 122) */
 
@@ -46,7 +46,8 @@ function load(dir = DIR) {
         if (!title) bad.push(`${f}: ${d.id}: "${line}" needs a title`);
         if (ids.has(id)) bad.push(`${f}: ${d.id}: "${title}" is there twice`);
         ids.add(id);
-        return { id, title, text, tags: tags.split(/\s+/).filter(Boolean) };
+        const all = tags.split(/\s+/).filter(Boolean), lean = all.filter(t => t.startsWith('~')).map(t => t.slice(1));
+        return { id, title, text, tags: all.filter(t => !t.startsWith('~')), ...(lean.length ? { lean } : {}) };
       });
       return { id: d.id, act: a.id, question: d.question, to, max: d.max || 1, own: d.own || '', cards };
     }) };

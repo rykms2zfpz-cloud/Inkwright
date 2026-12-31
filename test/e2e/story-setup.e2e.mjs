@@ -815,3 +815,30 @@ test('story setup: cozy becomes grimdark: filled pages say that the story change
     await expect(rail.getByRole('button', { name: /Your story changed/ })).toHaveCount(0);
   } finally { await app.close(); }
 });
+
+test('story setup: in a romantasy every arc moves the two people, and one is about them (F4)', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' }), rail = sheet.getByRole('navigation', { name: 'Setup steps' });
+    await sheet.getByRole('button', { name: 'A genre', exact: true }).click();
+    await sheet.locator('.setup-card', { has: page.locator('b', { hasText: /^Romantasy/ }) }).first().click();
+    await rail.getByRole('button', { name: /Arcs/ }).click();
+    await expect(sheet.locator('.arc-item').first()).toBeVisible();
+    await expect(sheet.locator('.arc-item').last()).toBeVisible();
+    await page.screenshot({ path: 'test-results/story-setup-romantasy.png' });
+    const n = await sheet.locator('.arc-item').count();
+    expect(n).toBeGreaterThanOrEqual(3);
+    // swapping the step between the two gives another one of the same kind, and "Suggest again" keeps it
+    await sheet.getByRole('button', { name: /^What happens… in/ }).first().click();
+    const slot = sheet.getByRole('region', { name: 'What shifts between people' });
+    await expect(slot.locator('.idea')).toHaveCount(1);
+    const first = await slot.locator('.idea b').textContent();
+    await sheet.locator('.arc-details').getByRole('button', { name: 'Suggest again' }).first().click();
+    await expect(slot.locator('.idea b')).toHaveText(first || '');
+    const file = path.join(novel, '.margin', 'inkwright', 'blueprint.json');
+    await expect.poll(() => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).arcs.filter((/** @type {any} */ a) => a.parts?.bonds?.some((/** @type {any} */ b) => b.id?.startsWith('beats.'))).length : 0)).toBe(n);
+  } finally { await app.close(); }
+});
