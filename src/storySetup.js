@@ -89,6 +89,12 @@ export function leaveOpen(/** @type {any} */ bp, /** @type {string} */ step) {
   return bp.unresolved.includes(step) ? bp : { ...bp, unresolved: [...bp.unresolved, step] };
 }
 
+/** The wizard's own pick, until the author touches it (F4). @param {any} bp @param {string} step @param {string} kind */
+function suggested(bp, step, kind) {
+  if (kind === 'ladder' || kind === 'universe') return { ...bp, [kind]: { ...bp[kind], auto: true } };
+  return { ...bp, picks: bp.picks.map((/** @type {any} */ p) => (p.step === step ? { ...p, items: p.items.map((/** @type {any} */ i) => ({ ...i, auto: true })) } : p)) };
+}
+
 /**
  * Pre-selects the top recommended card when the step has no choice yet and was not left to the brainstorm.
  * Genres are never pre-selected (there is nothing to base it on); the size follows the main genre.
@@ -115,7 +121,7 @@ export function preselect(bp, step, scores, byId) {
       continue;
     }
     const top = (scores[kind] || []).find(s => s.recommended);
-    if (top && byId.get(top.id)) next = pick(next, step.id, byId.get(top.id));
+    if (top && byId.get(top.id)) next = suggested(pick(next, step.id, byId.get(top.id)), step.id, kind);
   }
   return next;
 }
@@ -232,7 +238,11 @@ function freeUid(arcs, id) {
 
 /** Changes one arc (name, words, note). @param {any} bp @param {string} uid @param {any} patch */
 export function editArc(bp, uid, patch) {
-  return { ...bp, arcs: bp.arcs.map((/** @type {any} */ a) => (a.uid === uid ? { ...a, ...patch } : a)) };
+  return { ...bp, arcs: bp.arcs.map((/** @type {any} */ a) => {
+    if (a.uid !== uid) return a;
+    const { auto: _a, ...own } = a;   // an arc the author changed is no suggestion any more
+    return { ...own, ...patch };
+  }) };
 }
 export function removeArc(/** @type {any} */ bp, /** @type {string} */ uid) {
   return { ...bp, arcs: bp.arcs.filter((/** @type {any} */ a) => a.uid !== uid) };

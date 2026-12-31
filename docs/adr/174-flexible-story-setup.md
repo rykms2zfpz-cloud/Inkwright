@@ -23,6 +23,14 @@ The story setup (ADR 057, 122) asked for the genre first and led through its pag
 4. **Arcs that change a person** carry `shift`, the way they turn somebody. They are suggested only when a change was said, one at a time, by direction and by when it comes; the arcs around it are sized so that "early" is over before a quarter of the story. The arc says why it is there. "Bit by bit" writes steps into three to five arcs instead. Somebody who does not change gets none.
 5. **It reaches the plan** as the character's personality and arc in the Story Bible, as "How they change" in the arc, and as one line of the Blueprint for the planner. A suggested card about the hero's end gives way to it.
 
+### Later suggestions follow from what was decided (F4)
+1. **One "story so far"** (`electron/core/storySoFar.cjs`): tags from the genres, the templates, kept cards, own words, people of the cast and how the hero ends, each with the decision it comes from. Scores and suggestions use it. What the wizard suggested or picked by itself carries `auto` and does not count, or it would only hear itself. Advice and the pages that show still look at everything on the setup.
+2. **One card says little.** A tag that only cards bring counts from three cards on, or two while there is no genre. The genre wins over cards kept before it (cozy cards in a grimdark story).
+3. **A page remembers what its suggestions rested on** (`basis`: genres, tags, and for the arcs the length and who changes; never what stands on the page itself). When that differs, the page and the page list say "Your story changed. New suggestions?" New ones replace only what is untouched. "Leave them" is remembered. A page that no longer applies takes its untouched suggestions with it.
+4. **Arcs are suggestions too:** dashed until the author keeps, renames, resizes or fills one. "Suggest again" leaves those where they stand, with their length, and fills the places between them.
+5. **Reasons.** A suggestion says why when the reason is a person, the hero or a kept card; when it is only the genre, the tooltip says it.
+6. **A kept card about the hero's end** ("From hero to villain") turns the arcs like a written change does; `character.txt` says which way each card goes.
+
 ## Consequences
 - `src/setupOrder.js` holds the rules, `src/components/SetupRail.jsx` the list. The rules of which pages apply (`showIf`) stay in the library.
 - The quick start still needs a genre: it asks nothing else.

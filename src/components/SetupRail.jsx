@@ -5,9 +5,9 @@ import { nav } from '../storySetup.js';
 /**
  * The list of pages (F2, ADR 174): every page is open; a tick means answered, a dot means suggested and not looked at.
  * "Change the order" turns the list into one with arrows; the order is saved with the setup.
- * @param {{ steps: any[], visible: string[], bp: any, current: string, guided: boolean, onOpen: (id: string) => void, onChange: (bp: any) => void, onClose: () => void }} props
+ * @param {{ steps: any[], visible: string[], bp: any, current: string, guided: boolean, onOpen: (id: string) => void, onChange: (bp: any) => void, onClose: () => void, old?: string[] }} props  `old`: pages filled before the story changed
  */
-export default function SetupRail({ steps, visible, bp, current, guided, onOpen, onChange, onClose }) {
+export default function SetupRail({ steps, visible, bp, current, guided, old = [], onOpen, onChange, onClose }) {
   const [moving, setMoving] = useState(false), [said, setSaid] = useState('');
   const list = useRef(/** @type {HTMLOListElement | null} */ (null)), back = useRef('');
   const stepOf = (/** @type {string} */ id) => steps.find(s => s.id === id);
@@ -28,13 +28,14 @@ export default function SetupRail({ steps, visible, bp, current, guided, onOpen,
     onChange(next);
   };
   const mark = (/** @type {string} */ id, /** @type {number} */ i) => {
+    if (old.includes(id)) return ['↻', 'Your story changed: '];
     if (isAnswered(bp, stepOf(id))) return ['✓', 'Answered: '];
     return guided && hasContent(bp, stepOf(id)) ? ['•', 'Suggested: '] : [`${i + 1}.`, ''];
   };
   return (
     <nav className="setup-rail" aria-label="Setup steps">
       <p className="muted small">Step {where.index + 1} of {where.count}{guided && `, ${done} answered`}</p>
-      {guided && <p className="muted small">Open any page, in any order. ✓ is answered, • is only suggested so far.</p>}
+      {guided && <p className="muted small">Open any page, in any order. ✓ is answered, • is only suggested so far.{visible.some(id => old.includes(id)) ? ' ↻ was filled before your story changed.' : ''}</p>}
       <ol ref={list}>
         {visible.map((id, i) => {
           const s = stepOf(id), [sign, says] = mark(id, i), fixed = ['step.start', 'step.review'].includes(id);

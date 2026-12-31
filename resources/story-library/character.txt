@@ -64,3 +64,26 @@ They are locked up for a long time | With one other person, and a lot of time to
 A promise to somebody who is dying | It was easy to say. | epic cozy
 They see what they have become | In the eyes of somebody they once were like. | antihero dark
 Nothing big, only many small things | No single day decides it. |
+# turns
+From weapon to person | hero-arc | warm 2, trust 1
+From victim to protector | hero-arc | bold 2, kind 1
+From liar to witness | hero-arc | trust 2, bold 1
+From loner to leader | hero-arc | warm 1, trust 2, bold 1
+From believer to doubter | hero-arc | trust -2
+From cynic to believer | hero-arc | warm 1, trust 2
+From nobody to legend | hero-arc | bold 2
+From hero to villain | hero-arc | warm -1, kind -2
+From monster to human | hero-arc | warm 2, kind 2
+From child to grown-up | hero-arc | bold 2
+From revenge to mercy | hero-arc | kind 2, warm 1
+From control to trust | hero-arc | trust 2, warm 1
+From guest to native | hero-arc | warm 1, trust 1
+From being needed to being wanted | hero-arc | warm 1, trust 2
+From obeying to answering | hero-arc | bold 2
+From collecting to giving away | hero-arc | kind 2, warm 1
+From worthless to unmatched | hero-arc | bold 2
+From fighter to ruler | hero-arc | bold 1, trust 1
+From pupil to teacher | hero-arc | bold 1, warm 1
+From drifter to the one who holds the house | hero-arc | warm 2, trust 1
+From kind to ruthless | hero-arc | kind -2, warm -2
+From stranger to family | hero-arc | warm 2, trust 2

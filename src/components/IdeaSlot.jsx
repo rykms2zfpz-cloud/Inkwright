@@ -7,6 +7,7 @@ import { call } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
 import { choose, idea, ranked } from '../suggest.js';
 import { cardsMade } from '../storyCards.js';
+import { reason } from '../storySoFar.js';
 
 const SHOWN = 24;
 const same = (/** @type {any} */ a, /** @type {any} */ b) => a.title === b.title;
@@ -38,11 +39,11 @@ export default function IdeaSlot({ ctx, bp, id, label, items, pool, tags, onChan
       </header>
       {hint && !items.length && <p className="muted small">{hint}</p>}
       {items.length > 0 && <ul className={ordered ? 'ideas ordered' : 'ideas'}>
-        {items.map((c, i) => (editing === i
+        {items.map((c, i) => { const why = reason(c, pool, ctx.because); return (editing === i
           ? <li key={`${c.title}-edit`} className="idea editing"><IdeaForm start={c} label={label} onDone={v => { setEditing(-1); if (v) put(i, { ...plain(c), ...v }); }} /></li>
-          : <li key={c.title} className={`idea${c.auto ? ' auto' : ''}`}>
+          : <li key={c.title} className={`idea${c.auto ? ' auto' : ''}`} title={why ? `Suggested ${why.text}` : undefined}>
             {ordered && <span className="pos" aria-hidden="true">{i + 1}</span>}
-            <span className="idea-text"><b>{c.title}</b>{c.text ? <span> {c.text}</span> : null}</span>
+            <span className="idea-text"><b>{c.title}</b>{c.text ? <span> {c.text}</span> : null}{why && !why.genre && <span className="why"> Suggested {why.text}.</span>}</span>
             <span className="idea-tools">
               {c.auto && <button className="icon" aria-label={`Keep “${c.title}”`} title="Keep this one: “Suggest again” leaves it alone" onClick={() => put(i, plain(c))}><Icon name="check" /></button>}
               {ordered && <><button className="icon" disabled={i === 0} aria-label={`Move “${c.title}” up`} title="Earlier" onClick={() => move(i, i - 1)}>↑</button>
@@ -51,7 +52,7 @@ export default function IdeaSlot({ ctx, bp, id, label, items, pool, tags, onChan
               <button className="icon" aria-label={`Change “${c.title}”`} title="Change the text" onClick={() => setEditing(i)}><Icon name="edit" /></button>
               <button className="icon" aria-label={`Take out “${c.title}”`} title="Take it out" onClick={() => onChange(items.filter((_x, j) => j !== i))}><Icon name="close" /></button>
             </span>
-          </li>))}
+          </li>); })}
       </ul>}
       {open && <Picker ctx={ctx} bp={bp} id={id} label={label} items={items} pool={pool} tags={tags} own={own} deck={deck} about={about} onAdd={add} />}
     </section>

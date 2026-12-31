@@ -94,18 +94,31 @@ export const nameOf = (bp, who) => (who === 'hero' ? keptOf(bp, 'hero-name')[0]?
 
 /**
  * What a change means for the arcs: its direction, how steep it is, when it comes, and why. Null when somebody does not change
- * or nobody said so.
- * @param {any} bp @param {string} who @param {Map<string, any>} byId @param {any[]} ways
+ * or nobody said so. For the hero, a kept card such as "From hero to villain" says it too.
+ * @param {any} bp @param {string} who @param {Map<string, any>} byId @param {{ ways: any[], turns?: any[] }} character
  * @returns {{ dir: Values, steep: number, when: string, from: string, to: string, why: string, cause: string } | null}
  */
-export function turnOf(bp, who, byId, ways) {
-  const c = changeOf(bp, who), g = gap(bp, who, byId, ways), end = c.end?.length ? c.end : g ? [g.end] : [];
+export function turnOf(bp, who, byId, { ways, turns = [] }) {
+  const c = changeOf(bp, who), card = who === 'hero' && !c.end?.length && c.when !== 'none' ? cardTurn(bp, turns) : null;
+  if (card) return { ...card, steep: size(card.dir), when: c.when || 'middle', from: quote(c.start) || card.from, cause: quote(c.cause) };
+  const g = gap(bp, who, byId, ways), end = c.end?.length ? c.end : g ? [g.end] : [];
   if (c.when === 'none' || !end.length) return null;
   const from = quote(c.start), to = quote(end), name = who === 'hero' ? 'the hero' : nameOf(bp, who);
   if (from.toLowerCase() === to.toLowerCase()) return null;
   const a = valuesOf(c, 'start', ways), b = valuesOf({ ...c, end }, 'end', ways);
   return { dir: between(a, b), steep: steepness(a, b), when: c.when || g?.when || 'middle', from, to, cause: quote(c.cause),
     why: g ? `because ${name} starts ${low(from)} and this is a villain’s story` : from ? `because ${name} goes from ${low(from)} to ${low(to)}` : `because ${name} ends ${low(to)}` };
+}
+
+/** A kept card about the hero's end. @param {any} bp @param {any[]} turns */
+function cardTurn(bp, turns) {
+  for (const c of keptOf(bp, 'hero-arc')) {
+    const t = !c.auto && turns.find(x => x.title === c.title);
+    if (!t) continue;
+    const [, from = '', to = c.title] = c.title.match(/^From (.+?) to (.+)$/) || [];
+    return { dir: /** @type {Values} */ (t.traits), from, to, why: `because you kept “${c.title}”` };
+  }
+  return null;
 }
 
 /** The arc that turns the hero: one that goes the same way, best one that usually sits there. @param {any[]} items @param {{ dir: Values, when: string }} turn @param {() => number} rnd */
@@ -121,6 +134,7 @@ export function turnArc(items, turn, rnd) {
 
 /**
  * Puts the turn where the author wants it and sizes the arcs around it, so that "early" is over before a quarter of the story.
+ * The length of an arc the author kept stays.
  * @param {any[]} arcs in story order, with their usual words @param {any} arc @param {{ when: string, steep: number }} turn @returns {any[]}
  */
 export function placeTurn(arcs, arc, turn) {
@@ -131,7 +145,8 @@ export function placeTurn(arcs, arc, turn) {
   for (let i = 2; i <= last; i++) if (Math.abs((ends[i - 1] || 0) - from) < Math.abs((ends[k - 1] || 0) - from)) k = i;
   if (turn.when === 'early') from = Math.max(0.05, Math.min(0.23 - long, ends[k - 1] || 0));
   const before = ends[k - 1] || 1, after = 1 - before;
-  const sized = arcs.map((a, i) => ({ ...a, words: Math.max(1, Math.round(total * (i < k ? ((share[i] || 0) / before) * from : ((share[i] || 0) / (after || 1)) * (1 - from - long)))) }));
+  const sized = arcs.map((a, i) => (!a.auto ? a : { ...a, words: Math.max(1, Math.round(total * (i < k ? ((share[i] || 0) / before) * from : ((share[i] || 0) / (after || 1)) * (1 - from - long)))) }));
+  // between two arcs the author kept, their order holds; the turn only slips in
   return [...sized.slice(0, k), { ...arc, words: Math.max(1, Math.round(total * long)) }, ...sized.slice(k)];
 }
 
@@ -143,13 +158,13 @@ const STEPS = /** @type {((from: string, to: string) => [string, string])[]} */ 
   (_from, to) => [`Is ${to} now`, 'The people who knew them at the start can see how far it is.'],
 ]);
 
-/** Writes everybody's change into the arcs: in one arc, or spread over several when it comes bit by bit. @param {any} bp @param {Map<string, any>} byId @param {any[]} ways */
-export function tellTurns(bp, byId, ways) {
-  const arcs = bp.arcs.map((/** @type {any} */ a) => { const { change: _c, ...parts } = a.parts || {}; return { ...a, parts }; }), total = arcs.reduce((/** @type {number} */ n, /** @type {any} */ a) => n + a.words, 0);
+/** Writes everybody's change into the arcs: in one arc, or spread over several when it comes bit by bit. What the author wrote about a change stays. @param {any} bp @param {Map<string, any>} byId @param {{ ways: any[], turns?: any[] }} character */
+export function tellTurns(bp, byId, character) {
+  const arcs = bp.arcs.map((/** @type {any} */ a) => { const { change = [], ...parts } = a.parts || {}, mine = change.filter((/** @type {any} */ c) => !c.auto); return { ...a, parts: mine.length ? { ...parts, change: mine } : parts }; }), total = arcs.reduce((/** @type {number} */ n, /** @type {any} */ a) => n + a.words, 0);
   const tell = (/** @type {number} */ i, /** @type {string} */ who, /** @type {[string, string]} */ [title, text]) => { if (arcs[i]) (arcs[i].parts.change ||= []).push({ title: title.slice(0, 300), text, who, auto: true }); };
   for (const who of ['hero', ...(bp.company || []).map((/** @type {any} */ m) => m.uid)]) {
-    const t = turnOf(bp, who, byId, ways);
-    if (!t) continue;
+    const t = turnOf(bp, who, byId, character);
+    if (!t || arcs.some((/** @type {any} */ a) => a.parts.change?.some((/** @type {any} */ c) => c.who === who && !c.auto))) continue;
     const from = low(t.from) || 'who they were', to = low(t.to);
     if (t.when === 'gradual') {
       const n = Math.min(5, arcs.length), which = [[], [4], [0, 4], [0, 3, 4], [0, 1, 3, 4], [0, 1, 2, 3, 4]][n] || [];

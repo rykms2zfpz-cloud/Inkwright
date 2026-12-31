@@ -5,7 +5,7 @@ import { TRAITS, WHEN, changeOf, gap, nameOf, setChange, takeGap, turnOf, values
 
 /** @param {{ ctx: any, bp: any, who: string, byId: Map<string, any>, parts: { ways: any[], causes: any[] }, tags: string[], onChange: (bp: any) => void }} props */
 export default function SetupChange({ ctx, bp, who, byId, parts, tags, onChange }) {
-  const c = changeOf(bp, who), name = nameOf(bp, who), still = c.when === 'none', g = gap(bp, who, byId, parts.ways), turn = turnOf(bp, who, byId, parts.ways);
+  const c = changeOf(bp, who), name = nameOf(bp, who), still = c.when === 'none', g = gap(bp, who, byId, parts.ways), turn = turnOf(bp, who, byId, parts);
   const set = (/** @type {any} */ patch) => onChange(setChange(bp, who, patch));
   const side = (/** @type {'start' | 'end'} */ k, /** @type {string} */ label, /** @type {string} */ hint) => <div>
     <IdeaSlot ctx={ctx} bp={bp} id={`${who}.${k}`} label={label} hint={hint} items={c[k] || []} pool={parts.ways} tags={tags} one own="Or in your own words" about={`${label}: what ${name} is like`}
