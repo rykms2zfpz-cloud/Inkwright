@@ -1,4 +1,4 @@
-// The Claude edition (ADR 172) in the real app: planning, writing, book and publishing are there, local AI is not, and the
+// The Claude edition (ADR 173) in the real app: planning, writing, book and publishing are there, local AI is not, and the
 // novel opens in the full Inkwright with everything in it.
 import { test, expect } from '@playwright/test';
 import fs from 'fs';

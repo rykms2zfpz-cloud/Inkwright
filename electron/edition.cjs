@@ -1,4 +1,4 @@
-// Which Inkwright this is (ADR 172). The Claude edition is the Mac app: the same code and the same novel folders, without anything
+// Which Inkwright this is (ADR 173). The Claude edition is the Mac app: the same code and the same novel folders, without anything
 // that needs a program or a model on this computer (Ollama, KoboldCpp, ComfyUI, Unreal, Blender). The build writes
 // `inkwrightEdition` into package.json; INKWRIGHT_EDITION does the same for a copy started from the project folder.
 const { appError } = require('./storage/atomic.cjs');

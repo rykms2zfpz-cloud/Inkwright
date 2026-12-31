@@ -1,4 +1,4 @@
-// The Claude edition (ADR 172), the Mac app: no page, setting or call that needs a program or a model on this computer.
+// The Claude edition (ADR 173), the Mac app: no page, setting or call that needs a program or a model on this computer.
 import { test, expect, afterEach } from 'vitest';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';

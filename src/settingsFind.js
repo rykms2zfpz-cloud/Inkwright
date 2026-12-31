@@ -62,7 +62,7 @@ const ALL = [
   { id: 'crash', title: 'Crash reports', words: 'errors bugs problems privacy private delete send telemetry logs', items: [] },
 ];
 const LOCAL_PARTS = ['programs', 'ollama', 'images', 'updates'];
-/** What the page has: the Claude edition leaves out what needs a program on this computer (ADR 172), a Mac has no taskbar menu. @param {boolean} claudeOnly @param {boolean} mac */
+/** What the page has: the Claude edition leaves out what needs a program on this computer (ADR 173), a Mac has no taskbar menu. @param {boolean} claudeOnly @param {boolean} mac */
 export const settingsOf = (claudeOnly, mac) => ALL.filter(p => !claudeOnly || !LOCAL_PARTS.includes(p.id))
   .map(p => ({ ...p, items: p.items.filter(i => !(claudeOnly && p.id === 'ai' && i.id !== 'account') && !(mac && i.id === 'jump')) }));
 export const SETTINGS = settingsOf(CLAUDE_ONLY, MAC);

@@ -1,4 +1,4 @@
-# ADR 172: Inkwright for Mac, the Claude edition
+# ADR 173: Inkwright for Mac, the Claude edition
 
 - Date: 2026-12-27
 - Status: **accepted** (the author, 27 Dec 2026: Inkwright's own code instead of a remodelled Margin; with planning, writing, book and publishing; no local AI and no ComfyUI)
@@ -18,4 +18,4 @@ The author writes on a MacBook and on a Windows PC. Margin, the Mac app, is sepa
 electron-builder, Apple silicon, dmg and zip, signed ad hoc. There is no Apple developer account, so the app is not notarized: a downloaded copy has to be allowed once under System Settings › Privacy & Security. For the same reason it does not update itself (Squirrel.Mac needs a real signature).
 
 ## Left out
-Images and Reference books (pages), Studio, Blender titles, Voice Lab, Talk, Rehearse, Story so far, search by meaning, overnight runs, Kokoro. Intel Macs.
+Images and Reference books (pages; the latter holds the shelf for story bibles, ADR 172), Studio, Blender titles, Voice Lab, Talk, Rehearse, Story so far, search by meaning, overnight runs, Kokoro. Intel Macs.

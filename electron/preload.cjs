@@ -1,7 +1,7 @@
 // The only bridge between the window and the main process: one `call` plus a few event streams.
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
-/** What the main process says about this copy when it opens the window (ADR 172). @param {string} name */
+/** What the main process says about this copy when it opens the window (ADR 173). @param {string} name */
 const given = name => process.argv.find(a => a.startsWith(`--inkwright-${name}=`))?.split('=')[1] || '';
 
 contextBridge.exposeInMainWorld('inkwright', {

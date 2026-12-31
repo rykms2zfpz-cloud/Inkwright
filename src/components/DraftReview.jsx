@@ -45,7 +45,7 @@ export default function DraftReview({ id, ctx, onClose }) {
     setAt(n);
     list.current?.querySelectorAll('.draft-beat')[n]?.scrollIntoView({ block: 'nearest' });
   };
-  const redo = !!d?.plan && !CLAUDE_ONLY;   // only the writer that made the draft can write a part again (ADR 172)
+  const redo = !!d?.plan && !CLAUDE_ONLY;   // only the writer that made the draft can write a part again (ADR 173)
   const here = beats[Math.min(at, beats.length - 1)];
   const decideHere = decision => { decide(here.id, decision); go(at + 1); };
   const aside = b => b.aside.before.length + b.aside.after.length;

@@ -1,4 +1,4 @@
-// Starts the packaged Mac app with an empty profile and looks whether it stays up, is signed and is the Claude edition (ADR 172).
+// Starts the packaged Mac app with an empty profile and looks whether it stays up, is signed and is the Claude edition (ADR 173).
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

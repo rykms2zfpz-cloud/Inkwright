@@ -33,7 +33,8 @@ Claude (through the user's own Claude Code CLI) plans and reviews; a local model
   in memory, discovery), `guard.cjs` (claudeGuard, ADR 004: explicit chapters never reach Claude),
   `providers/replay.cjs` (recorded answers while the tour's sample novel is open)
 - `electron/builders/` — character sheets, stat rules, the template library, psychology checks (ADR 047–049, 055, 059)
-- `electron/library/` — reference books: passages, scene notes, ratings (ADR 063). Book text never reaches Claude
+- `electron/library/` — reference books: passages, scene notes, ratings (ADR 063). Book text never reaches Claude.
+  `bibles.cjs`: the author's shelf of story bibles (ADR 172), only shown, never part of a prompt
 - `electron/voice/` — Voice Lab: EPUB import, training runs, preset voices (ADR 060); its Python scripts are in `tools/voice-train/`
 - `electron/comfy/` — pictures and clips through the local ComfyUI, and the one GPU queue (`gpuQueue.cjs`, ADR 015–017, 022)
 - `electron/studio/` — the bridge to Inkwright Studio in Unreal (ADR 050, 056, 061)

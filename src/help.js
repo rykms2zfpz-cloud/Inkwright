@@ -28,7 +28,7 @@ const ALL = [
   { id: 'whats-new', title: 'What’s new' },
 ];
 const MAC_PAGE = { id: 'mac', title: 'Help: Inkwright on your Mac' };
-const LOCAL_ONLY = ['references', 'images', 'ai-setup'];   // pages about what the Claude edition leaves out (ADR 172)
+const LOCAL_ONLY = ['references', 'images', 'ai-setup'];   // pages about what the Claude edition leaves out (ADR 173)
 /** @param {boolean} claudeOnly */
 export const helpPages = claudeOnly => (claudeOnly ? [...ALL.slice(0, 1), MAC_PAGE, ...ALL.slice(1).filter(p => !LOCAL_ONLY.includes(p.id))] : ALL);
 export const HELP_PAGES = helpPages(CLAUDE_ONLY);

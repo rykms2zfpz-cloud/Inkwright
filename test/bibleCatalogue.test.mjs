@@ -76,7 +76,8 @@ test('all modules in one novel: every section once, each line answered and read 
   const t = n.read(FILE);
   for (const m of lib.modules) for (const s of m.sections) assert.equal(t.split('\n').filter(l => l === `### ${s.title}`).length, 1, s.title);
   let open = bible.gaps(n), k = 0;
-  while (open.length && k < 400) { bible.fill(n, open[0], `Answer${k}: the gate of the old city stands open in winter`); k++; open = bible.gaps(n); }
+  while (open.length && k < 400) { open = bible.fill(n, open[0], `Answer${k}: the gate of the old city stands open in winter`); k++; }   // fill gives back the new list
+  open = bible.gaps(n);
   assert.deepEqual(open.map(g => g.label), []);
   const secret = lib.modules.flatMap(m => bm.fieldsOf(m)).filter(f => f.secret && !f.stateOnly).length, now = n.read(FILE);
   assert.equal((now.match(/\*\*Secret:\*\*/g) || []).length >= secret, true);
@@ -86,4 +87,4 @@ test('all modules in one novel: every section once, each line answered and read 
   const rows = state.stateAt(n, 3);
   assert.equal(new Set(rows.map(x => x.key)).size, rows.length, 'every followed line has its own key');
   assert.ok(check.ask(n, 3, text).prompt.length < 32000, 'the check of a chapter stays small');
-});
+}, 60000);   // about 300 safe saves, each flushed to disk: 14 to 24 s on a slow or busy disk, and the usual limit is 20

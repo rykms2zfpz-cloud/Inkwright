@@ -1,4 +1,4 @@
-// What this Inkwright shows (ADR 172). The Claude edition (the Mac app) leaves out what needs a program or a model on this
+// What this Inkwright shows (ADR 173). The Claude edition (the Mac app) leaves out what needs a program or a model on this
 // computer; electron/edition.cjs refuses the calls behind it.
 
 /** @type {{ edition?: string, platform?: string }} */

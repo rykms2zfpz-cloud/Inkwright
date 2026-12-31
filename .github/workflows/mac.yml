@@ -1,4 +1,4 @@
-# Builds the Mac app (ADR 172) and tries it on a Mac. The app is an artifact of the run; nothing is released.
+# Builds the Mac app (ADR 173) and tries it on a Mac. The app is an artifact of the run; nothing is released.
 name: Mac build
 on:
   pull_request:

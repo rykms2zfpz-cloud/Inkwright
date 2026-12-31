@@ -1,5 +1,9 @@
 # What's new
 
+## 1.23.0
+- **A shelf for story bibles** (Reference books › Story bibles): add a folder with story bibles of books you own, search all of them at once, and copy what gives you an idea. The shelf stays on this PC, and no AI gets anything from it.
+- **About 500 new ideas in the story setup:** places, questions, events, opponents, climaxes, gains, bonds and last lines for every kind of arc, and more wants, secrets and ties for your people and names, costs and signs for your power ladder.
+
 ## 1.22.0
 - **A Story Bible that fits your genre.** A villainess needs the routes of her game, a cultivator the price of a pill, a mystery its clues. The last page of the story setup shows such extra sections for 17 kinds of stories and marks what fits yours. You tick what you want; **Export to Story Bible…** adds them as questions, and the Plan page lists what is still open. For a novel you already have, open **Cast › Export to Story Bible… › Sections for your genre**.
 - **Your own sections:** give one a name, write the lines it should ask for, and say whether they are secret or change during the story.

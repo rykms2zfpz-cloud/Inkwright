@@ -1,4 +1,4 @@
-// The Mac app (ADR 172): the Claude edition of the same code. An app id of its own; nothing of Margin or of the Windows app is touched.
+// The Mac app (ADR 173): the Claude edition of the same code. An app id of its own; nothing of Margin or of the Windows app is touched.
 const { files, electronFuses } = require('./package.json').build;
 
 module.exports = {

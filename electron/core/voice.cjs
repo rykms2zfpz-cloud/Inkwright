@@ -110,7 +110,7 @@ function compare(profile, text) {
 }
 
 // Margin on the Mac keeps its own profiles, a plain list with other measures, under the same name. Such a file is never written
-// here: Inkwright's profiles of that novel stand in a file of their own (ADR 172).
+// here: Inkwright's profiles of that novel stand in a file of their own (ADR 173).
 const SHARED = 'voice-profiles.json', OWN = 'inkwright/voice-profiles.json';
 /** @param {Novel} novel @returns {{ name: string, value: Profiles }} */
 function place(novel) {

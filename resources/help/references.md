@@ -19,6 +19,18 @@ Your own books as examples for the local writer. For every scene, Inkwright find
 - First or third person is worked out from the narration, so it can be wrong now and then.
 - Passages with explicit words are not shown.
 
+## Story bibles
+
+**Story bibles** is a shelf for story bibles of books you own: who is who, how the magic works, what happens when. Use it to look something up or to find an idea.
+
+- **Add a folder of story bibles…** copies every `story-bible.json` in the folder and in the folders right in it. Add the same folder again later: what is new is added, and what you have is updated.
+- **Search all** finds entries in all bibles that have every word you typed.
+- **Open a story bible…** shows one book by section. Each entry names its chapter and the sentence it comes from.
+- **Copy** puts an entry on the clipboard. Names and wording belong to the author of the book, so take the idea and make your own.
+- **Remove** takes the copy off the shelf. Your own file is kept.
+
+The shelf stays on this PC. No AI, novel or export gets anything from it.
+
 ## Why this example?
 
 When you review a draft, **Why this example?** under a scene shows the passages the writer saw for it and the words that matched. If one didn't fit, press **Never use this passage**; the finished draft stays as it is, but later scenes won't get it. Drafts made before this version don't have the list.

@@ -143,7 +143,7 @@ const ALL = [
 const LOCAL_TOURS = ['local-writer', 'images'];
 const LOCAL_STEPS = ['universe-studio', 'studio-pictures', 'programs', 'recommend', 'bakeoff', 'compare', 'kobold', 'memory', 'inspector', 'title3d'];
 const DISCLOSURE = ALL.flatMap(t => t.steps).filter(s => s.id === 'disclosure');   // it stands in the local writer's tour, and is about every AI
-/** The tours without what the Claude edition leaves out (ADR 172). @param {boolean} claudeOnly @returns {Chapter[]} */
+/** The tours without what the Claude edition leaves out (ADR 173). @param {boolean} claudeOnly @returns {Chapter[]} */
 export const toursOf = claudeOnly => (!claudeOnly ? ALL : ALL.filter(t => !LOCAL_TOURS.includes(t.id)).map(t => ({
   ...t, title: t.id === 'models' ? 'Checks for your prose' : t.title,
   steps: [...t.steps.filter(s => !LOCAL_STEPS.includes(s.id)), ...(t.id === 'releases' ? DISCLOSURE : [])],

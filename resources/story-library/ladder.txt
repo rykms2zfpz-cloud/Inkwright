@@ -69,6 +69,10 @@ Tea | Leaf, Bud, First Water, Second Water, Third Water, Clear Cup, Empty Cup | 
 Signal | Static, Echo, Carrier, Broadcast, Network, Chorus, Singularity | cyberpunk sf space
 Court cards | Two, Seven, Ten, Jack, Queen, King, Ace, Joker | noir gacha urban gamelit
 Debt | Debtor, Settled, Solvent, Lender, Banker, House, Treasury | economy noir occult
+Lights in the dark | Glimmer, Wick, Lantern, Watchfire, Lighthouse, Dawn, Noon, Star, Constellation, Firmament | cozy epic fantasy
+A house of one's own | Doorstep, Hearth, Roof, Courtyard, Gatehouse, Hall, Keep, Citadel, City, Realm | base-building kingdom crafting
+River to sea | Spring, Brook, Stream, River, Lake, Delta, Coast, Tide, Deep, Ocean | cultivation sea fantasy
+The open body | First Lock, Second Lock, Third Lock, Open Gate, Open Hall, Open Sky, Unbound, Boundless | urban progression cultivation
 # feats
 1 | body | Wins a fair fight against two ordinary people. |
 1 | magic | Lights a candle without a match, and has to sit down afterwards. |
@@ -253,6 +257,11 @@ They stop blinking | | horror cyberpunk
 A colour nobody can name | | occult
 Rain falls around them | | cultivation
 The crowd parts and does not know why | | progression kingdom
+Their sword is warm in the morning | | cultivation
+Old armour turns its head when they pass | | occult
+Plants lean towards the window they sit at | | cozy cultivation
+Rain waits until they are inside | | fantasy
+Beasts bring them their young to look at | | evolution fantasy
 # costs
 Sleep: one night for every step | |
 A memory they have to choose | | occult
@@ -286,6 +295,11 @@ Standing in a place where they once ran away | | epic
 A bone, broken and set by themselves | | grimdark cultivation
 Selling the first weapon they ever owned | | litrpg crafting
 Forgiving someone who has not asked | | cozy epic
+A flaw that comes with the gift, and grows with it | | dark progression
+The name others know them by | | occult
+One feeling, for good | | dark cultivation
+A place at the top, which somebody else has to leave | | cultivation
+Someone must stand guard, and cannot climb meanwhile | | cultivation military
 # shares
 Nearly everyone |
 One in three |

@@ -1,0 +1,581 @@
+# school
+## places
+The waste yard behind the academy | Broken artefacts end up here, and some of them still answer. | academy crafting sect
+The cliff the outer pupils may not climb | Someone has worn handholds into it. | cultivation academy
+A hall of nothing but swords | Each one was left by somebody who did not come back for it. | cultivation sect
+The library that writes back | It corrects its readers in the margin, in red. | academy comedy
+The school that trains hunters | The first lesson is what a monster is. The last one is whether that was true. | academy urban paranormal
+The island where they send the unwanted | There are fewer beds every week. | grimdark survival
+## questions
+What if the wrong class is the right one? | They were put there by a clerk with a cold. | academy comedy
+What does the school gain from the lie? | Every textbook was printed in the same year. | academy mystery
+What if the punishment is the training? | They have started to ask for it. | cultivation progression
+Can a servant learn by sweeping? | The broom has been past every open door for three years. | cultivation sect
+## events
+1 | Everybody gets a gift at the ceremony but them | The measuring stone stays dark, or cracks. | cultivation progression litrpg
+1 | A gift nobody wants | The laughter is kind, which is worse. | academy progression
+1 | They are let in by a single vote | They never find out whose. | academy
+2 | The teacher has no idea | They find out together, and that is the best lesson of the year. | comedy academy
+2 | They read the forbidden page first | It is the one without a warning. | cultivation occult
+2 | A cheap medicine, sold behind the kitchen | The first customers are ashamed, the next ones queue. | crafting economy
+2 | The strongest pupil asks them for help | Quietly, at the side door. | academy
+3 | The measuring stone was wrong | Somebody knew, and wrote it down. | academy mystery
+3 | An old pupil comes back as an enemy | He still knows which stair creaks. | academy
+3 | They teach what they learned to those without a gift | It is the first real crime they commit here. | cultivation progression
+4 | The school hunts one of its own | The order is signed by the teacher they liked best. | academy dark
+4 | Their secret art is recognised | By the one person old enough to have seen it before. | cultivation
+5 | The class that nobody wanted walks in first | They keep step without having practised it. | academy
+5 | They take the chair, and leave the door open | Those without a gift may sit in from now on. | academy progression
+## foes
+The colleague whose pupils always win | He counts results, and nothing else. | academy
+A cousin who took the place that was theirs | He is quite good at it. | cultivation kingdom
+## climaxes
+A trial that measures the will and not the strength | The strongest are the first to sit down. | cultivation academy
+The whole class refuses the last order | One after the other, politely. | academy
+## gains
+A method everybody can learn | It is slower than the old one, and it needs no blood. | cultivation progression
+The habit of seeing what is wrong with a thing | | crafting academy
+## bonds
+A teacher who burns their own years for a pupil | Neither of them says a word about it. | cultivation
+Pupil and teacher change places | One evening the older one asks. |
+## hooks
+The practice sword bows to them | | cultivation
+There is a second register, and their name is in both | | academy mystery
+# contest
+## places
+An arena inside a shared dream | Dying there costs nothing but pride. | litrpg vr academy
+The stage where duels are signed for | The contract hangs beside the entrance, long and dull. | cultivation
+An auction house on the back of a beast | It leaves at dawn, with or without the buyers. | economy fantasy
+A stair whose steps grow heavier | Each carries the name of who gave up there. | cultivation tower
+## questions
+Who gains if they win? | A stranger has bet on them since the first round. | economy mystery
+What if the prize is a way out? | Everyone thought it was an honour. | academy dark
+## events
+1 | They enter to pay a debt | The entry fee is borrowed too. | economy
+1 | The names are drawn, and theirs is drawn twice | |
+2 | They win with something laughable | A ladle, a broom, a very long rope. | comedy
+2 | The judge knows their family's art | He looks at the floor. | cultivation mystery
+3 | They fight a friend, and both mean it | |
+3 | A rival is replaced overnight | He has the same face and no old scars. | mystery horror
+3 | A guest of honour leaves early | The bells start an hour later. | military
+4 | The stage was built to collect blood | Nobody asked why the grooves run to the middle. | occult dark
+4 | The best of every house are in one place | That was the idea. | military epic
+5 | Only the losers are left to defend the gate | They turn out to be enough. | epic
+5 | The prize is handed on | To the one who came last and stayed to clean up. | cozy
+## foes
+The champion who has never been hurt | He is curious about it. | progression
+The house that owns the betting table | | economy noir
+## climaxes
+Two wills in one body, and one arena | The crowd sees a man standing still. | cultivation
+A draw that decides more than a win | Both powers have to keep the peace they swore. | politics
+## gains
+An enemy who now insists on training with them | | progression
+## hooks
+The winner of a hundred years ago is still in the building | | mystery cultivation
+# delve
+## places
+A tomb that is also a ship | The dead captain expects a crew. | space exploration
+The world inside a pearl | Seven days until it closes, and no one has mapped the far shore. | cultivation exploration
+The ruin of an army that is only resting | Armour stands in rows, without dust. | exploration occult
+The bottom of the stair goes on | The builders wrote "enough" on the last step, then dug further. | dungeon horror
+A battlefield so old that it has weather of its own | It rains arrows on certain days. | epic grimdark
+The dead star with a door | | space exploration
+The dungeon under the inn | The cook knows, and keeps the good knives upstairs. | cozy dungeon
+A place out of history, with the dates still running | They can take part, but not stay. | portal historical
+## questions
+Is the monster the owner? | There is a bed, a shelf and a second cup. | dungeon cozy
+Who is testing whom? | Each group gets the trial that suits it badly. | tower dungeon
+What did the last party agree on? | All of them put down their weapons in one neat row. | horror mystery
+What if the dungeon wants to be cleared? | It keeps making the way easier. | dungeon mystery
+## events
+1 | The strongest party leaves the weak ones as bait | They take the lamps too. | dungeon grimdark
+1 | The gate asks for a name and a reason | One of them gives a false reason, and it opens. | portal
+2 | They learn to farm it | Mushrooms first, then something that bites less than it looks. | dungeon cozy crafting
+2 | A skill nobody would pick opens the only door | | litrpg dungeon
+2 | A monster offers a trade | It wants salt, and news. | dungeon cozy
+3 | A copy of the hero stands at the crossing | It knows which way they would choose. | tower horror
+3 | An old warden wakes and takes them for the relief | They are nine hundred years late. | exploration
+3 | They find a way home, and it takes one | | isekai survival
+3 | The treasure has a will | It has been turned down by better people, it says. | fantasy comedy
+4 | The dungeon breaks, and its contents walk out | The town has an hour. | dungeon urban apocalypse
+4 | The guide was one of those who never left | | horror dungeon
+4 | They must die there to get out | Nobody can say if that is true. | tower cultivation
+5 | They close it from the inside | Then somebody finds the second door. | dungeon
+5 | The last room is a nursery for a new world | They tiptoe. | dungeon epic
+## foes
+The heir of the place, who never asked to be one | | dungeon tower
+Beings that eat the names of their victims first | | horror occult
+## climaxes
+The keeper offers the job | The pay is good, and the last one held it for an age. | dungeon tower
+Everything they killed on the way stands up again | It is on their side now, for as long as one torch burns. | dark dungeon
+## gains
+A map that redraws itself for whoever is honest | | exploration
+An inner space of their own | At first there is room for a pot plant. | cultivation base-building
+A beast that chose them | Against its better judgement. | progression fantasy
+## bonds
+The one who came for money stays for the others | |
+## hooks
+The number above the gate counts down now | | dungeon system
+Somebody has written "not again" on the inside | | horror
+# war
+## places
+The wall that is owed an army | Every house sends one son, or a very good excuse. | military epic
+A fortress built on a sleeping giant | The cooks notice first. | military fantasy
+A border river that changes its mind | Whose land it is depends on the spring. | military politics
+A camp of people who fled from three sides | They have no language in common except soup. | military cozy
+The dockyard for ships that were alive once | | space military
+A front inside a dream | The wounded wake up elsewhere. | military occult
+## questions
+Who feeds the army that saved us? | | military economy
+What if the enemy is running too? | They carry their old people. | military epic
+When does a guard become a wall? | He has been told to hold until spring. | military
+Who counts as a person when it is over? | The treaty has a gap in that line. | politics
+## events
+1 | The banner is given to the wrong person | It would not let go of their hand. | military
+1 | Those who stay are given shovels | | military
+1 | The great house sends a beautiful letter instead of soldiers | | politics military
+2 | A small company makes its own rules | Rule one: nobody goes alone. | military
+2 | A supply line held by cooks | | military comedy
+2 | An enemy prisoner fixes the gate | He could not bear to watch. | military cozy
+3 | The hero draws the monsters away | Nobody is told until the counting. | epic military
+3 | The enemy commander writes first | He suggests a day for burying the dead. | military politics
+3 | The gods send observers | They bring chairs. | epic comedy
+3 | Two fronts, one healer | | military
+4 | A traitor opens the door for good reasons | His village stands behind the enemy line. | military
+4 | The fallen are raised by the other side | Someone knows the third from the left. | dark military
+4 | The victory costs the land its magic | | epic
+5 | The victors count spoons | There are too many. | military grimdark
+5 | A town is founded where the camp stood | The tent poles are in its oldest roof. | military base-building
+5 | Old enemies guard the same bridge | They argue about the tea. | military cozy
+## foes
+A people who believe that only they should exist | They are friendly to those they have already counted. | space epic
+An army that turns its prisoners into believers | They keep their memories, and smile. | horror military
+A general who has never lost, and is tired of it | | military
+Raiders who take the light out of a world | | space epic
+## climaxes
+The weakest unit holds the smallest door | The big gate falls. The small one was the real one. | military
+A truce, spoken by two people who have sworn never to talk | | military politics
+Somebody must stay as the seal | Three step forward at once. | epic
+## gains
+A hundred people who would follow them, and must be fed | | military base-building
+An honest map of the enemy's side | | military
+## bonds
+Two who hate each other share one shield | It needs both hands. | military
+The enemy's healer | She does not ask which side the arm is from. | military
+## hooks
+The third army was never theirs | | military mystery
+The dead soldier's letter was posted yesterday | | military horror
+# court
+## places
+A court where nobody may say no | There are forty polite words for it. | politics kingdom
+The palace on the oldest grave | The wine cellar is short of one wall. | kingdom occult
+The office that keeps track of the gods | Complaints are heard on Tuesdays. | comedy epic
+A chamber of the great families with one empty chair | It is dusted every day. | politics kingdom
+The heavenly court, where fighting is forbidden | So everything else is allowed. | cultivation epic politics
+## questions
+Whose blood is it really? | The ritual has two answers. | kingdom mystery
+Why does the ruler not want to be saved? | | politics dark
+What makes a ruler good, if nobody checks? | | kingdom
+Is the prince a guest or a hostage? | He is not sure either. | politics kingdom
+## events
+1 | They are adopted to be given away | | romantasy politics
+1 | A title nobody wanted, with land nobody visits | | kingdom base-building
+1 | The false engagement | It was meant for one evening. | romantasy comedy
+2 | They sign as a joke, and it is binding | | politics comedy
+2 | The spy is given a better job | By the one she spied on. | politics
+2 | A seat at the lowest table | From there one hears the kitchen. | politics
+3 | The heir turns out to be kind | Which ruins the plan. | politics antihero
+3 | A princess called a fake by her own grandmother | | kingdom mystery
+3 | Two families offer marriage, one offers the truth | | romantasy politics
+3 | The law is used by the wrong people | They have read it. | politics
+4 | The loyal servant served somebody else | He is sorry, and quite proud. | politics noir
+4 | The old ruler is not dead enough | | kingdom occult
+4 | The vote is won, and the hall is surrounded | | politics military
+5 | They turn down the crown and take the archive | | kingdom mystery
+5 | The new seat has a draught | The last one never mentioned it. | kingdom comedy
+## foes
+An adviser who only ever tells the truth | He picks which. | politics
+A saint whose miracles are paid for elsewhere | | epic occult
+The aunt who schemes for the good of the house | | kingdom
+## climaxes
+Everyone at the table knows, and passes the salt | | politics
+The judge is judged by the same law | | politics kingdom
+The oath is read out, to the last line | Nobody ever got that far. | kingdom
+## gains
+The right to ask one question at court | | politics kingdom
+A village that prays for them, to their embarrassment | It works. | epic comedy
+## bonds
+Two bastards of the same king | They compare noses. | kingdom comedy
+## hooks
+The will has a second page | | politics mystery
+A chair is brought in for someone nobody can see | | occult politics
+# travel
+## places
+An inn between the worlds | Mortals to the left, devils to the right, shoes off for everybody. | cozy multiverse
+A town ruled by gangs after sunset | The bakery opens at four, and everyone respects that. | urban noir
+The road that needs coins for the dead | | dark fantasy
+A desert of crystal | It sings when the wind drops. | exploration fantasy
+A sea without light | Ships carry the sun in barrels. | sea exploration
+The broken world that the maps leave out | It is still inhabited, and offended. | space exploration
+A valley where time runs double | People stay for a harvest and miss a war. | cultivation
+The land where plants are the great houses | | exploration politics
+## questions
+What does the ring want from them? | It gets warm near old doors. | portal
+Who pays for the gate? | The fee went up after the last war. | economy portal
+Is home still where they left it? | | isekai
+What if they were called by mistake? | The letter was meant for the flat next door. | isekai comedy
+## events
+1 | They arrive with nothing, and the first person laughs | The second one brings bread. | isekai
+1 | They wake in another body, in the middle of its bad day | | isekai regression
+1 | The new world has a word for people like them | It is not a nice one. | isekai
+1 | The gate opens for the wrong member of the party | | portal
+2 | They work for their keep at an inn | The guests are the strange part. | cozy isekai
+2 | A toll that takes memories | They pay with a bad one, and miss it. | occult
+2 | The beast of burden has opinions | | comedy
+2 | They sell something ordinary from home | It is the best seller of the year. | isekai economy
+3 | The next world makes them small again | Their great title is a job for beginners here. | cultivation multiverse
+3 | They meet somebody from home | They were not friends there. | isekai
+3 | A quarrel on the road, judged by strangers | | travel cozy
+3 | They pass a statue of someone in the party | | mystery epic
+4 | The way back needs what they just gave away | | isekai portal
+4 | Hunters who do not sleep | They follow the debt and not the scent. | horror
+4 | The map was drawn by the hunter | | mystery
+5 | They reach the capital, and it moved | | comedy exploration
+5 | They mark the good well for whoever comes next | | epic cozy
+5 | The first road, seen from above | They were going in a circle, and it was a good one. | epic
+## foes
+A collector of people from other worlds | He is polite, and pays for the food. | isekai dark
+The customs officer of the great crossing | Three stamps, and only two of them exist. | comedy portal
+Pirates who used to be a relief fleet | | space sea
+## climaxes
+The guide must choose between the road and the travellers | | exploration
+The crossing holds for one more | | portal
+## gains
+A key that brings one guest at a time | | cozy portal
+A second language, learned from insults | | comedy isekai
+## bonds
+The cat that says it is the older brother | | comedy fantasy
+A stranger who walks the same way and never asks | |
+## hooks
+There is a second set of footprints, and it starts here | | horror mystery
+The stars are the same, and one is missing | | space mystery
+# build
+## places
+A city that grows when it is fed | It prefers stone, but takes gold. | base-building system
+The last tailor's shop in a poor district | Upstairs is a workshop that nobody should see. | crafting economy
+A waste world nobody wants | The rent is low, and the ground glows. | space base-building
+The farm between two armies | | base-building military
+A sect with three pupils and a leaking roof | It once had ten thousand. | sect base-building cozy
+A garden in a pocket | | cultivation cozy
+## questions
+Who may live here? | The council has voted, and the baker does not accept it. | base-building cozy
+What is a wall for? | To keep something out, or to have something to come back to. | base-building
+Can a made thing be alive? | It turned its head when they left. | crafting sf
+What do they do with all the talented people? | They all want their own workshop. | base-building comedy
+## events
+1 | They inherit a ruin, a debt and one loyal cook | | base-building economy
+1 | The first room is swept, and a voice gives them a title | | litrpg cozy base-building
+1 | A cornerstone, laid by one tired person | | base-building
+2 | The first thing they make has a fault | It turns out to be the best part. | crafting
+2 | Cheap medicine for everybody | The guild of healers holds a meeting. | crafting economy
+2 | A door that opens in another town | Trade doubles, and so do the thieves. | base-building economy portal
+2 | They hire a former enemy as a builder | He knows where the walls are weak. | base-building
+2 | Rain for the first fields | Somebody had to learn the spell, and it took all winter. | base-building cozy
+3 | The house is destroyed, and built again larger | The old doorstep stays. | base-building
+3 | Refugees, and the first real law | | base-building politics
+3 | The living machine refuses an order | | crafting sf
+3 | A monster asks for a room | It wipes its feet. | cozy base-building
+3 | A rival copies the product, badly | People get hurt, and blame both. | economy crafting
+4 | The city needs more than they can give | It has begun to help itself. | base-building horror
+4 | The big houses buy every sack of flour | | economy base-building
+4 | The founder is asked to leave | By people she let in. | politics base-building
+5 | The first school | Nobody has chairs of the right height. | base-building cozy
+5 | The ruin has a name on the map now | | base-building
+5 | They hand over the keys | To the cook, naturally. | cozy base-building
+## foes
+The landlord of the sky above | He has never been here, and has a contract. | base-building space
+A trade house that lends and never forgets | | economy
+A twin city with fewer scruples | It grows faster. | base-building
+## climaxes
+The residents defend it without being asked | With pans, among other things. | base-building cozy
+They break their best work to stop its misuse | | crafting
+## gains
+A workshop that travels with them | | crafting
+People who know how to do it without them | | base-building
+A trademark that frightens the right people | | economy comedy
+## bonds
+Two inventors who cannot agree on a screw | They finish each other's work at night. | crafting
+## hooks
+The oldest resident was never seen arriving | | base-building mystery
+A second city has sent its regards | | base-building
+# case
+## places
+A police station in a small city where nights feel safe | The night log has the same line every rainy day. | urban mystery
+A tavern where the cups remember | | occult mystery
+The reading circle that meets under false names | Nobody remembers who sent the invitations. | occult mystery
+A dream that several people share | The furniture is from the wrong decade. | occult mystery
+The record room of a church that hunts magic | | occult historical
+## questions
+Who else can see the shadow? | It only comes when it rains. | urban occult
+What did the friend find out before he died? | He had bought two tickets. | mystery urban
+Why can nobody remember the monsters? | Every witness blinks at the same word. | urban paranormal
+Which of the two is the real one? | Both are worried about it. | mystery
+Who made the thing that gives out the powers? | | system mystery
+## events
+1 | They wake up beside a letter in their own hand | It is polite, and ends in the middle. | mystery occult
+1 | A case closed too neatly | The report has no spelling mistakes. | mystery
+1 | They take a job at the station for one drawer | | urban mystery
+2 | A joke in the newspaper is answered in earnest | | occult comedy
+2 | They play a role until it fits | The coat came with habits. | occult
+2 | The body belongs to someone who still walks around | | mystery horror
+3 | They go to their own funeral | There is one guest too many. | mystery occult
+3 | The gods are people with a very old plan | | epic mystery
+3 | A story written by someone else is coming true | They are in the third chapter. | occult mystery
+3 | The monsters keep a list of the hunters | The crimes on it are real. | urban paranormal
+4 | The world has ended before | Somebody has kept a stone from each time. | epic mystery
+4 | Their own patron is part of the case | | mystery noir
+4 | Something behind the wall has been listening | | horror occult
+5 | They keep the secret, and the job | | urban noir
+5 | One truth is told in public, on air | | urban politics
+5 | The file is closed with a wrong name, on purpose | | mystery
+## foes
+A writer whose sentences come true | His spelling is what saves people. | occult
+A guest who has worn many faces, and misses the first | | mystery horror
+## climaxes
+The confession is made to the wrong person | She waits until he has finished. | mystery
+They must forget it to be safe from it | One of them writes a note. | horror occult
+## gains
+An anchor: something ordinary that keeps them sane | | occult
+A badge that opens the wrong doors | | urban mystery
+## bonds
+A partner who knows that they lie, and signs the report | | noir mystery
+## hooks
+A drop of rain falls upwards | | occult mystery
+It says "the third one of you to ask" | | mystery time-loop
+# heist
+## places
+The vault of a house that steals luck | | occult economy
+A ship's hold full of sealed boxes from before the war | | space sea
+The market where years of life are money | | dark economy
+## questions
+What if the mark is the hero of another story? | Everything goes well for him, all day. | antihero comedy
+What does one steal from a god? | | epic
+Who of them is getting paid twice? | | noir
+## events
+1 | They need a thief, and only know a liar | | comedy noir
+1 | The plan depends on being underestimated | That part is easy. | comedy
+2 | An illusion of themselves sits in the cell | It complains about the food. | comedy
+2 | They sell the owner his own lock | | economy comedy
+2 | A disguise that comes with a family | They are expected for dinner. | comedy
+3 | They like the person they are robbing | |
+3 | The thing they stole asks where they are going | | fantasy comedy
+4 | The liar told the truth once, and nobody listened | |
+4 | The buyer wanted the crew and not the goods | | noir
+5 | They put it back | It is safer there, and everybody will look elsewhere. | comedy
+5 | The share is paid in favours | | noir politics
+## foes
+A lucky man | Those who strike at him too early are struck back. | antihero
+The insurer | He has never paid, and never been sued twice. | noir comedy
+## climaxes
+The liar is given his own poison | He praises the taste first. | noir politics
+## gains
+A second face, and its papers | | noir
+## bonds
+Contract partners who start to care | Clause nine forbids it. | romantasy comedy
+## hooks
+The box is empty, and warmer than the room | | occult
+# grudge
+## places
+The estate where their family once worked for nothing | | kingdom dark
+The house they died in, much later | It is a museum now, and gets one thing wrong. | regression cultivation
+The camp where they learned to count days | | grimdark
+## questions
+What was stolen from them at birth? | Someone is using it, and it suits him. | cultivation
+Is it still revenge if the guilty have forgotten? | | grimdark
+What does one owe the body one was given? | It had promises of its own. | isekai cultivation
+Will killing the villain make them the next one? | | dark antihero
+## events
+1 | Killed by the one they trusted, and awake again | Younger, weaker, in a worse bed. | regression cultivation
+1 | They come home ten years too early | They write down everything they know, on both sides of the paper. | regression
+1 | A long illness and a very long list | | cultivation
+1 | The heir loses his gift in one night | By morning people use the shorter form of his name. | cultivation kingdom
+2 | They greet the murderer politely | He has not done it yet. | regression
+2 | What they know no longer fits | Things happen years too soon. | regression
+2 | The old enemy is a frightened child | | regression
+3 | The one who betrayed them had been offered a choice | It was a cruel one. |
+3 | They visit their own grave | Fresh flowers, no name. | regression mystery
+3 | The family that cast them out asks for a favour | | kingdom cultivation
+4 | The revenge works, and hits the wrong house | | grimdark
+4 | A second one remembers too | | regression mystery
+4 | They get back what was stolen, and it has changed | | cultivation
+5 | They leave him alive, with the memory of it | | dark
+5 | They pay the old debts, the good ones as well | It takes longer. |
+5 | The old friends do not know them, and laugh at the same joke | | regression
+## foes
+The friend who took their place | And fills it well. | cultivation politics
+A patient enemy who has done this before | He has made every mistake once. | regression cultivation
+The ruler who holds a parent as a guest | | kingdom
+## climaxes
+They meet in the hall where it began, and both came early | | cultivation
+The enemy asks for mercy, and gives a good reason | |
+## gains
+A second heart, given by the first owner of the body | | isekai
+The peace of an evening without the list | |
+## bonds
+A new mother, who does not know | They mean to tell her every spring. | regression isekai
+## hooks
+The last name on the list is their own | | grimdark mystery
+Somebody else has crossed out the first name | | mystery
+# bonds
+## places
+A kitchen where enemies peel onions side by side | | cozy
+A table with one plate too many, every evening | | cozy
+A bridge between two households that do not speak | | romance cozy
+## questions
+How does one tell them what one was before? | | isekai paranormal
+Who raises whom? | | cozy comedy
+What if the pact is easier than the friendship? | | paranormal fantasy
+## events
+1 | A binding nobody asked for | Now three people have to agree on breakfast. | paranormal comedy
+1 | A father and a grown daughter arrive together | She adapts faster, and he pretends not to mind. | isekai cozy
+2 | They pretend to be a couple, and are bad at it | | romance comedy
+2 | The monster learns to knock | | cozy
+2 | A sibling trains in secret, to keep up | |
+2 | Someone gives a nameless being a name | It practises it all night. | cozy paranormal
+3 | They hold back the truth, both of them, the same one | | romance
+3 | A year apart, written in letters | Half of them arrive. | romance
+3 | A son who does not want to fight for the house | | kingdom
+4 | The bond is cut, and the habit stays | |
+4 | One of them would have to stop being human | | paranormal romance
+4 | The great plan forgot to ask one person | |
+5 | A wedding, late, with borrowed chairs | The war was in the way. | romance military
+5 | They grow old as neighbours | | cozy
+5 | The strange family gets a surname | | cozy
+## foes
+Relatives who mean well and meet weekly | | comedy cozy
+The perfect former friend | | romance
+## climaxes
+Somebody says "stay", and has to repeat it | | romance
+They let go so that the other one can win | | epic
+## gains
+A place at the table that nobody else takes | | cozy
+A quarrel they can come back from | |
+## bonds
+Brother and sister, with a joke that no outsider gets | |
+## hooks
+The other half of the pact has just arrived | | paranormal
+One of the children has the teacher's eyes | | mystery
+# rise
+## places
+The sea between two worlds, where names sink | | cultivation epic
+The court of the next heaven, seen from the servants' door | | cultivation
+A lone peak with a bench for two | | cultivation cozy
+The inside of their own soul, badly lit | | cultivation progression
+The river that carries fates | It has a ferry, and a price list. | cultivation epic
+## questions
+Whose place at the top must be empty first? | There are fewer chairs than climbers. | cultivation
+Is it still them, after this step? | | evolution cultivation
+What if the peak is not the peak? | Someone has scratched an arrow into the last stone, upwards. | cultivation progression
+Can one climb with others? | Everyone says no. | cultivation
+What does heaven punish, exactly? | It has never sent a letter. | cultivation comedy
+## events
+1 | The old body is given up | It had been patient with them. | cultivation evolution
+1 | They are told how long they will live otherwise | | cultivation
+1 | The first true look at the ladder | They had thought it was a wall. | progression
+2 | They choose the harder of two roads, for a small reason | | progression
+2 | Two powers in one body, and they do not get on | | cultivation occult
+2 | They eat what they defeat | It leaves an aftertaste of somebody. | evolution nonhuman-lead
+2 | A calm art, learned by fishing | | cultivation cozy
+3 | The storm of the great step comes too early | In the middle of a party. | cultivation comedy
+3 | A second path is opened beside the first | | cultivation progression
+3 | They meet the one they might become | He is not pleased with them. | cultivation time-loop
+3 | Other people's faith makes them stronger, and strange | | epic
+3 | They take the flaw together with the gift | | dark progression
+4 | The inner fault speaks with a kind voice | | cultivation occult
+4 | A power grows, and what it eats is feeling | | dark cultivation
+4 | The body is destroyed, and the climb goes on | | cultivation
+4 | The step can only be taken if somebody keeps watch | The watcher is losing. | cultivation
+5 | They come down again, for a visit | The old gate is too low now. | cultivation cozy
+5 | The next world opens, and they are the smallest in it | | cultivation multiverse
+5 | They write the method down, for everybody | | cultivation
+5 | They give the power back, to have ordinary days | | cozy epic
+## foes
+Those who keep the top small | They call it order. | cultivation
+The will of a world that wants them out | | cultivation epic
+An ancestor who is bored of the living | | cultivation
+## climaxes
+They hold the step open until the last one is through | | cultivation epic
+They carry a world on their back for one breath | | epic cultivation
+They answer heaven, and it goes quiet | | cultivation
+## gains
+A rule of their own that the world accepts | | cultivation progression
+A shape that is theirs, after all the others | | evolution nonhuman-lead
+## bonds
+A sword that thinks, and has been thinking about them | | cultivation comedy
+Two voices in the head who disagree about teaching | | cultivation comedy
+## hooks
+The sky counts to nine and stops at eight | | cultivation
+Up there, somebody has kept a seat | | cultivation
+# end
+## places
+The place where the old worlds are kept | On shelves. | multiverse epic
+The first village, now behind the front | | epic
+The last gate, with a very ordinary handle | | epic portal
+## questions
+Must the world end so that the next one can start? | | epic
+Would they rather keep the new world or go home? | Half of them say each. | isekai apocalypse
+Who tells the story when nobody is left? | | epic
+Which of the dead come back, and who decides? | | epic
+## events
+1 | The signs come in the wrong order | The scholars are more afraid of that than of the signs. | epic apocalypse
+1 | Two worlds touch, and it is quite gentle | | multiverse apocalypse
+2 | The gods pick sides, and one picks nobody | | epic
+2 | Old enemies are asked to dinner | There is only one topic. | epic politics
+3 | They could save everybody they know | | epic
+3 | The machine that made it all wants to be told why | | sf system
+3 | They go back to the first mistake | It was made out of love. | time-loop epic
+4 | The one who made the rules breaks one | | system epic
+4 | Every world they saved sends somebody | The kitchens cannot cope. | epic multiverse
+4 | They must become what they fought, for an hour | | dark epic
+5 | A dead world gets its first grass | | epic
+5 | The story turns out to be told by someone at a fire | | epic cozy
+5 | They ask for nothing, and are given a garden | | cozy epic
+5 | The next age has its own troubles | They read about them in the paper. | cozy epic
+## foes
+The first of their kind, eating the others to stay the only one | | horror evolution
+A saviour who wants the world to start again | He has lost everybody twice. | epic
+The grieving god | | epic dark
+## climaxes
+They bring the people back from memory, one by one | The names have to be right. | epic
+All paths are one path, and they step off it | | epic cultivation
+A small light, held through a very long night | | epic grimdark
+## gains
+An empty throne that stays empty | | epic politics
+## bonds
+The enemy who holds the other end of the rope | | epic
+## hooks
+Someone has set the table for those who are gone, and it has been used | | occult epic
+Somewhere a new game starts, with the old rules | | system litrpg
+# all
+## bonds
+A partner who comments on everything | Beast, sword or ghost, and it is usually right. | comedy
+Someone who follows them only to repay a debt, and stops counting | |
+They find each other again as strangers | |
+Teasing that turns into trust | |
+## gains
+The knowledge of what they will not do | |
+A friend on the other side | |
+Rest: a whole week of it | | cozy
+A gift that will only make sense later | |
+## events
+2 | Someone recognises an old family thing they carry | The price goes up at once, and so does the danger. |
+2 | They meet the best at it, by accident, doing the dishes | | comedy
+3 | They pretend to be weaker than they are, for a good reason | Somebody weaker pays for it. | progression
+3 | The one who helps them has helped the other side as well | |
+4 | The gift had a second owner | |
+4 | What protects them is also what holds them | |
+5 | An old debt is paid with something small and exactly right | | cozy
+## hooks
+Someone uses the name they had before | | isekai regression
+The thing in the bag has moved | |
+The voice says "again", and it sounds tired | | time-loop system

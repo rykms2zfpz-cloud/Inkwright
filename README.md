@@ -37,7 +37,7 @@ format as Margin on the Mac, so a novel opens in both apps.
 
 The same code also builds a Mac app (Apple silicon) that works with Claude only: planning, writing, book and publishing, without
 local models, ComfyUI or Unreal. Both open the same novel folder. `npm ci && npm run dist:mac` on a Mac makes
-`release-mac/Inkwright-<version>-arm64.dmg`; the "Mac build" workflow does the same on GitHub. See [ADR 172](docs/adr/172-inkwright-for-mac.md).
+`release-mac/Inkwright-<version>-arm64.dmg`; the "Mac build" workflow does the same on GitHub. See [ADR 173](docs/adr/173-inkwright-for-mac.md).
 
 ## The AI: your own Claude plus models on your PC
 

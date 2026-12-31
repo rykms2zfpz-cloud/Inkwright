@@ -14,7 +14,7 @@ The way back works the same. Open a novel on one computer at a time, and let iCl
 ## What is only in Inkwright on Windows
 - Local models (Ollama, KoboldCpp): drafts by a local writer, overnight runs, talking to a character, rehearsing a scene, search by meaning, story summaries, and the Voice Lab. A draft that is waiting in the novel can be read and accepted here.
 - Images, clips and painted covers, which need ComfyUI, and 3D titles, which need Blender. Pictures the novel already has can go into the book and on the cover.
-- Reference books and Inkwright Studio.
+- Reference books, with the shelf for story bibles, and Inkwright Studio.
 - **Explicit chapters:** Claude never gets them, and the check they need before an export runs on a model on the PC. You can write them here; export a book with such chapters on the PC.
 
 ## Claude
