@@ -296,7 +296,7 @@ fairy tale, historical, sea, comic, exploration, sports, second life have 0; pro
   *Done when:* nothing mined is left out without a reason; loaders and content tests pass.
   *Done:* 160 more question cards, from what many series have in common; 7 older secrets without an answer now have one; a test holds the form of bonds and secrets.
   Kept for later: changes of the hero (F3), bonds as arcs (F4), feels (F6). Not used: names, single plots, and unproven lines of the 13 series that are raw facts only.
-- [ ] F2. **Start anywhere, in any order:** "What do you already have?", every page open, a tick means answered, pages can be moved, genre can wait and is suggested later.
+- [x] F2. **Start anywhere, in any order:** "What do you already have?", every page open, a tick means answered, pages can be moved, genre can wait and is suggested later.
   *Done when:* a test and an E2E run start with the hero, skip the genre, go out of order, close, reopen and find all as it was; an old setup opens unchanged; the quick start works.
 - [ ] F3. **A character who starts one way and ends another:** start, end, when, what sets it off; a few trait values; the gap proposes the arc.
   *Done when:* bubbly start and villain lead give a steep change arc in the first quarter in 1,000 of 1,000 seeded runs, with the reason; "bit by bit" spreads it; "does not change" forces none.
