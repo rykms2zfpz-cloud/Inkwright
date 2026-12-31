@@ -21,7 +21,7 @@ const keep = (bp, id, ...n) => n.reduce((b, i) => toggleCard(b, decks.find(d => 
 test('the decks: six acts for the card path, the others for the guided pages; plenty of cards for every question, nothing sexual, no banned names', () => {
   assert.deepEqual(acts.filter(a => !a.more).map(a => a.id), ['promise', 'hero', 'world', 'against', 'road', 'voice']);
   assert.equal(acts.length, 16);
-  for (const d of decks) assert.ok(d.cards.length >= 7, `${d.id} has only ${d.cards.length} cards`);
+  for (const d of decks) if (!d.old) assert.ok(d.cards.length >= 7, `${d.id} has only ${d.cards.length} cards`);
   assert.ok(decks.reduce((n, d) => n + d.cards.length, 0) > 1400);
   const text = decks.filter(d => d.id !== 'limits').flatMap(d => d.cards).map(c => `${c.title} ${c.text}`).join('\n');
   assert.equal(minorGate.isSexual(text), false);
@@ -54,7 +54,7 @@ test('kept cards become plan fields, people, entries and a premise', () => {
 
 test('a whole story by cards fills the plan and leaves only details open', () => {
   let bp = dealStory({ ...blueprint.fresh(lib), genres: [{ fromTemplate: { id: 'genre.epic', version: 1 }, role: 'primary' }] }, acts, ['epic'], random('a'));
-  assert.ok(acts.every(a => progress(bp, a).done === a.decks.length));
+  assert.ok(acts.every(a => progress(bp, a).done === a.decks.filter((/** @type {any} */ d) => !d.old).length));
   const s = planner.fresh('T');
   blueprint.applySeeds(s, blueprint.seeds(bp, lib), planner);
   for (const k of ['core.premise', 'core.payout', 'core.tone', 'core.edge', 'world.power', 'plan.start', 'plan.finale', 'style.voice', 'style.pov']) assert.ok(s.values[k], k);
@@ -134,5 +134,5 @@ test('cards that become entries have the form the plan needs: a bond begins, tur
   for (const id of ['bonds', 'love-kind']) for (const c of card(id)) assert.deepEqual(Object.keys(S.entry('relationships', c).fields), ['start', 'turns', 'end'], `${id}: ${c.title}`);
   for (const id of ['secrets', 'sys-from']) for (const c of card(id)) assert.ok(S.entry('mysteries', c).fields.truth, `${id}: ${c.title}`);
   const tags = new Set(lib.items.flatMap((/** @type {any} */ i) => i.tags));
-  for (const d of decks) for (const c of d.cards) for (const t of c.tags) assert.ok(tags.has(t), `${d.id}: ${c.title}: no genre, System or arc has the tag "${t}"`);
+  for (const d of decks) for (const c of d.cards) for (const t of [...c.tags, ...(c.lean || [])]) assert.ok(tags.has(t), `${d.id}: ${c.title}: no genre, System or arc has the tag "${t}"`);
 });

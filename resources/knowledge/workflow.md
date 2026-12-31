@@ -83,7 +83,7 @@ modules:
 - if: genre in [progression, cultivation, xianxia, xuanhuan]
   add: M_tier_ladder
   fields: [realm_name, sub_stages(early/mid/late/peak), lifespan, capability_benchmarks, breakthrough_requirements(resources/insight/tribulation), failure_consequence, est_pop_share, time_to_reach]
-  q: [Is there a hard filter tier most never pass? What does a breakthrough cost and risk? Body/soul parallel paths? Dao/insight vs resources? How do sect hierarchies map to realms?]
+  q: [Is there a hard filter tier most never pass? What does a breakthrough [[cost:cost and risk||need, and what can go wrong]]? Body/soul parallel paths? Dao/insight vs resources? How do sect hierarchies map to realms?]
   conv: [common ladder: Qi Refining/Condensation → Foundation Establishment → Core Formation/Golden Core → Nascent Soul → Deity/Spirit Transformation → ...; each novel may rename/reorder; sects, alchemy/pills, tribulations, young-master antagonists, tournaments, face-slapping]
 - if: genre in [litrpg, gamelit, system, tower, dungeon]
   add: M_system_ui

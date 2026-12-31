@@ -59,6 +59,7 @@ export function hasContent(bp, step) {
   if (step.id === 'step.cards') return (bp.cards || []).length > 0;
   if (step.id === 'step.people') return bp.people.length > 0 || bp.tropes.length > 0;
   if (step.id === 'step.arcs') return bp.arcs.length > 0;
+  if (step.id === 'step.hero' && bp.changes?.hero) return true;
   if (step.id === 'step.cast' && (bp.company || []).length) return true;
   if (step.id === 'step.romance' && (bp.romance.heat > 0 || bp.romance.promise !== 'none')) return true;
   if ((step.decks || []).some((/** @type {string} */ d) => keptOf(bp, d).length)) return true;

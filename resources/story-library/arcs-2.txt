@@ -1,4 +1,4 @@
-# case | Mysteries and conspiracies | arc.case arc.conspiracy arc.midpoint-revelation arc.meta-reveal arc.precursor-secret arc.uncanny-event arc.escalating-cost
+# case | Mysteries and conspiracies | arc.case arc.conspiracy arc.midpoint-revelation arc.meta-reveal arc.precursor-secret arc.uncanny-event arc.escalating-cost arc.the-signal
 ## places
 The house where every clock is seven minutes slow | | mystery occult horror
 The record office | The missing page left its number behind. | urban mystery
@@ -14,7 +14,7 @@ Who gains from everyone believing the simple version? | |
 What did the victim know? | It was something small. | mystery
 Why does the evidence always point at someone the hero likes? | |
 Can this be told at all? | The last three who knew it are very quiet now. | horror occult
-How much of themselves will they pay for the next answer? | | occult dark
+How much of themselves will they pay for the next answer? | | occult dark ~cost
 Is the case about them? | | mystery
 ## events
 1 | The body in the wrong place | It was moved, by someone who was sorry. | mystery
@@ -64,7 +64,7 @@ The real file is thicker, and it is about their mother | | mystery urban
 One of the seven seals was never real | So what have they been guarding? | epic occult
 The same symbol, on a child's drawing | | horror
 
-# heist | Jobs, crews and betrayals | arc.betrayal-heist arc.crew-assembled arc.the-job arc.double-cross arc.corp-retaliation arc.first-betrayal
+# heist | Jobs, crews and betrayals | arc.betrayal-heist arc.crew-assembled arc.the-job arc.double-cross arc.corp-retaliation arc.first-betrayal arc.the-lie-gets-bigger
 ## places
 The vault under the opera | The guards change during the second act. | noir fantasy
 The data tower | Nineteen floors of nothing, to hide the twentieth. | cyberpunk
@@ -182,7 +182,7 @@ Somebody survived | |
 "Who told you it was him?" | | mystery
 The timeline did not move back into place | | isekai
 
-# bonds | Hearts, neighbours and family | arc.neighbours arc.small-problem arc.community-rallies arc.pov-braid arc.bittersweet-return
+# bonds | Hearts, neighbours and family | arc.neighbours arc.small-problem arc.community-rallies arc.pov-braid arc.bittersweet-return arc.first-meeting arc.forced-together arc.enemies-at-one-table arc.only-pretending arc.learning-each-other arc.too-close-to-go-back arc.against-the-world arc.the-break arc.finding-back arc.a-promise-in-front-of-all arc.the-day-after arc.the-wrong-hero arc.everybody-in-one-room
 ## places
 The street behind the bakery | Everybody knows, by nine. | cozy slice-of-life
 One roof, five flatmates and a landlord who is a dragon | | urban cozy paranormal
@@ -242,7 +242,7 @@ The ring fits, and glows | | romantasy occult
 Someone has moved into the empty house | | cozy horror
 The heir's name has been the same all along | | romantasy
 
-# rise | Breaking through and rising | arc.ascension arc.immortal-realm arc.multiverse arc.time-loop
+# rise | Breaking through and rising | arc.ascension arc.immortal-realm arc.multiverse arc.time-loop arc.somebody-else-remembers arc.the-first-wall arc.everybody-sees-it-now
 ## places
 The mountain that sorts the worthy | It has nothing against the others. | cultivation progression
 The lower rungs of heaven | The air is richer, the beds are worse, and they are nobody again. | cultivation
@@ -271,7 +271,7 @@ What does the hundredth try teach that the first could not? | | occult
 3 | Someone from below needs them | The way down is easy. The way back is not. |
 3 | A gate opens on a world that lost | | multiverse apocalypse
 3 | One loop spent on nothing but kindness | | cozy occult
-3 | A price list for the next realm | The currency is years. | cultivation dark
+3 | A price list for the next realm | The currency is years. | cultivation dark ~cost
 3 | They teach what they know, and understand it | |
 4 | The lightning does not stop at nine | | cultivation
 4 | The ones above were never the good ones | | multiverse epic
@@ -299,7 +299,7 @@ The message is in the language of their first world | | isekai multiverse
 Tomorrow comes, and it is the wrong tomorrow | | occult
 Every world on the list has been crossed out but one | | multiverse
 
-# end | The end of it | arc.final-confrontation arc.darkest-hour arc.convergence arc.catastrophe arc.survivors-cost arc.big-bad arc.collapse
+# end | The end of it | arc.final-confrontation arc.darkest-hour arc.convergence arc.catastrophe arc.survivors-cost arc.big-bad arc.collapse arc.the-perfect-run
 ## places
 Where the first chapter began | The door is still the same colour. |
 The enemy's garden | It is beautiful. That was never a lie. | epic dark
@@ -383,7 +383,7 @@ A tool made for their hand | | crafting
 The answer to a small question, and a much larger question | |
 A home base | | base-building cozy
 A weakness of their own that they now understand | |
-A technique with a price they accept | | cultivation occult
+A technique with a price they accept | | cultivation occult ~cost
 Enough money for once | | economy shop
 The respect of someone hard to impress | |
 A skill nobody would have chosen, that keeps paying | | litrpg

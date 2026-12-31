@@ -1,6 +1,7 @@
 // Offline checks that run before Claude is asked anything: during planning after every turn (their findings go to
 // Claude with the next message and must be dealt with before planning can end), and while writing on every chapter.
 const catalog = require('./catalog.cjs');
+const price = require('./cost.cjs');
 
 /** setup.json is untyped JSON from disk: the checks read it defensively. @typedef {any} Setup */
 /** @typedef {{ id: string, severity: 'error' | 'warning', text: string, about: string }} Issue */
@@ -155,9 +156,9 @@ function planIssues(s) {
     const n = (value(s, k).replace(/,/g, '').match(/\d+(\.\d+)?/g) || []).map(Number);
     if (!n.length || n.some(x => x < lo || x > hi) || (n.length > 1 && (n[0] ?? 0) > (n[1] ?? 0))) add(`target-${k}`, 'error', `${catalog.field(k)?.title || k} “${value(s, k)}” isn't a usable range (${lo}–${hi}).`, k);
   }
-  // 7. Power without a limit breaks stories.
-  const power = value(s, 'world.power').toLowerCase();
-  if (power && !power.includes('none') && !entries(s, 'rules').some((/** @type {any} */ r) => r.fields?.cost) && !['cost', 'limit', 'price', "can't", 'cannot', 'never', 'only'].some(w => power.includes(w))) add('power-limit', 'warning', 'The power system has no stated cost or limit.', 'world.power');
+  // 7. The author says that power costs something: then the plan has to say what (F5, ADR 174). Nobody asks otherwise.
+  const power = Object.values(price.SAYS).reduce((t, x) => t.replace(x, ''), value(s, 'world.power')).trim().toLowerCase(), said = !!value(s, 'world.power');
+  if (price.pays(s.powerCost) && said && !power.includes('none') && !entries(s, 'rules').some((/** @type {any} */ r) => r.fields?.cost) && !['cost', 'limit', 'price', "can't", 'cannot', 'never', 'only'].some(w => power.includes(w))) add('power-limit', 'warning', 'Power costs something in this story, but the plan does not say what yet.', 'world.power');
   // 8. Complete series plan: everything in arc order, inside the arcs that exist.
   if (s.deep) deepChecks(s, known, add);
   // 9. Claude's own flags and the final check's findings block until settled.

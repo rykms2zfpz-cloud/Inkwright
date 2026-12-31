@@ -3,12 +3,14 @@
 // and decides which steps show. Nothing here throws on odd input: a missing or unknown fact makes a condition false.
 // Rules are advice; the author can dismiss any of them (an unusual combination can be the point of the story).
 
+const { storyOf } = require('./storySoFar.cjs');
+
 /** @typedef {import('../builders/schemas.cjs').Cond} Cond */
 /** @typedef {Record<string, unknown>} Facts */
 
 /** Fact names rules may use; keep them stable, the library depends on them. */
-const FACTS = ['genre.primary', 'genre.all', 'tags', 'selected', 'system.id', 'system.crunch', 'system.modules', 'ladder.id',
-  'ladder.cap', 'ladder.tiers', 'arcs.count', 'arcs.words', 'arcs.ids', 'arcs.misplaced', 'arcs.expansions', 'arcs.wordsOff',
+const FACTS = ['genre.primary', 'genre.all', 'tags', 'story', 'selected', 'system.id', 'system.crunch', 'system.modules', 'ladder.id',
+  'ladder.cap', 'ladder.tiers', 'arcs.count', 'arcs.words', 'arcs.ids', 'arcs.tags', 'arcs.misplaced', 'arcs.expansions', 'arcs.wordsOff',
   'universe.id', 'universe.scope', 'universe.worlds', 'universe.regions', 'universe.floors', 'length.words', 'length.tier',
   'pov.count', 'cast.recurring', 'cast.ages', 'romance.heat', 'romance.promise', 'ending.tone', 'tropes.want', 'tropes.avoid',
   'arrival.kind', 'arrival.knows'];   // how the hero gets here and what they know (ADR 171)
@@ -43,7 +45,9 @@ function facts(bp, lib) {
     ...arr(bp?.people).map((/** @type {any} */ p) => p?.fromTemplate?.id),
     ...arr(bp?.tropes).filter((/** @type {any} */ t) => t?.stance === 'want').map((/** @type {any} */ t) => t.fromTemplate?.id),
   ].filter(id => typeof id === 'string' && lib.byId.has(id));
-  const tags = new Set(selected.flatMap(id => lib.byId.get(id).tags));
+  // `story`: what the author decided, for scores and suggestions; `tags`: what was chosen, by the author or the wizard, for pages
+  // and advice; cards that share a tag by chance open no page (F4, ADR 174)
+  const story = storyOf(bp, lib), tags = new Set([...selected.flatMap(id => lib.byId.get(id).tags), ...story.firm]);
 
   const arcWords = arcs.map((/** @type {any} */ a) => (num(a.words) && a.words > 0 ? a.words : item(a.fromTemplate)?.words?.typical || 0));
   const total = arcWords.reduce((/** @type {number} */ s, /** @type {number} */ w) => s + w, 0);
@@ -66,13 +70,15 @@ function facts(bp, lib) {
   const f = {
     'genre.primary': genres.find((/** @type {any} */ g) => g.role === 'primary')?.fromTemplate.id ?? genres[0]?.fromTemplate.id,
     'genre.all': genres.map((/** @type {any} */ g) => g.fromTemplate.id),
-    tags: [...tags], selected,
+    tags: [...tags], story: story.tags, because: story.because, selected,
     'system.id': system?.id, 'system.crunch': value(systemPick, 'crunch') ?? system?.crunch,
     'system.modules': typeof modules === 'string' && modules ? modules.split(',').map(s => s.trim()) : [],
     'ladder.id': bp?.ladder?.fromTemplate?.id, 'ladder.cap': bp?.ladder?.cap,
     'ladder.tiers': Array.isArray(bp?.ladder?.tiers) ? bp.ladder.tiers.length : undefined,
     'arcs.count': arcs.length, 'arcs.words': total,
     'arcs.ids': arcs.map((/** @type {any} */ a) => a.fromTemplate?.id).filter(Boolean),
+    // unknown as soon as one arc is the author's own: nobody but the author knows what that one is about
+    'arcs.tags': arcs.every((/** @type {any} */ a) => item(a.fromTemplate)) ? [...new Set(arcs.flatMap((/** @type {any} */ a) => item(a.fromTemplate).tags))] : undefined,
     'arcs.misplaced': misplaced,
     'arcs.expansions': arcs.filter((/** @type {any} */ a) => item(a.fromTemplate)?.expands).length,
     'arcs.wordsOff': num(words) && words > 0 && arcs.length ? Math.abs(total - words) / words : undefined,
@@ -145,7 +151,7 @@ function run(rules, f, dismissed = [], touched = []) {
  * @param {{ byKind: Record<string, any[]>, byId: Map<string, any> }} lib @param {string} kind @param {Facts} f
  */
 function scores(lib, kind, f) {
-  const tags = list(f.tags), selected = list(f.selected);
+  const tags = list(f.story || f.tags), selected = list(f.selected);
   // A sub-genre also fits cards meant for its parent (System apocalypse → LitRPG).
   const chosen = list(f['genre.all']);
   const genres = [...chosen, ...chosen.map(g => lib.byId.get(g)?.parent).filter(Boolean)];

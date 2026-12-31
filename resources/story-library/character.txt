@@ -1,0 +1,126 @@
+# ways
+Friendly and bubbly | Talks to everybody, and means it. | warm 2, kind 1, trust 1
+Warm and patient | People calm down when they sit next to them. | warm 2, kind 2
+Kind to everyone | Also to those who have not earned it. | warm 1, kind 2, trust 1
+Cheerful and careless | Laughs first and thinks about it on the way home. | warm 1, trust 1, bold 1
+Naive and hopeful | Believes what people say, because why would they lie? | trust 2, kind 1
+Gentle and quiet | Says little, and notices who is sad. | warm 1, kind 2, bold -1
+Loyal to a fault | Would follow their friends anywhere, and has. | warm 1, trust 2, bold 1
+Honest and blunt | No lies, also when one would be nicer. | trust 1, bold 1
+Dutiful and stiff | Does what is right by the book, and keeps their feelings out of it. | warm -1, kind 1, bold 1
+Shy and watchful | Stands near the door and sees everything. | trust -1, bold -2
+Afraid of everything | Counts the exits and apologises for it. | trust -1, bold -2
+Obedient | Does as they are told, and has forgotten to ask why. | trust 1, bold -2
+Lonely and awkward | Wants company, and does not know how it works. | warm -1, trust -1, bold -1
+Cold and exact | Every answer is right, and none of them is kind. | warm -2, kind -1
+Distant and polite | Good manners, and a wall behind them. | warm -1, trust -1
+Closed off | Lets nobody near, for reasons they do not give. | warm -2, trust -2
+Suspicious of everyone | Checks the food, the exits and the smile. | trust -2
+Bitter | Life owes them something, and they say so. | warm -2, kind -1, trust -1
+Proud and scornful | Looks down on most people, and is often right. | warm -1, kind -1, bold 1
+Selfish | Looks after one person, and does it well. | kind -2
+Lazy and comfortable | Would rather not, until it cannot be put off. | warm 1, bold -1
+Reckless | Jumps first and asks how deep it was. | bold 2
+Hot-headed | Angry fast, sorry fast. | warm 1, trust -1, bold 2
+Brave and open | Says what they think, to anybody. | warm 1, trust 1, bold 2
+Fearless | What used to frighten them no longer does. | bold 2
+Calm and sure | Does not need to raise their voice any more. | warm 1, trust 1, bold 2
+Clever and calculating | Every favour has a reason, and a date. | warm -1, kind -1, trust -1, bold 1
+Charming and false | Everybody likes them. Nobody knows them. | warm 1, kind -1, trust -2, bold 1
+Ruthless | Does what works, whoever pays for it. | warm -2, kind -2, bold 1
+Cruel | Hurts people, and has begun to enjoy it. | warm -2, kind -2, trust -1, bold 1
+Power-hungry | There is always one more step, and somebody standing on it. | warm -1, kind -2, trust -1, bold 2
+Feared, and at ease with it | Rooms go quiet when they come in, and they like the quiet. | warm -2, kind -1, trust -1, bold 2
+Broken and numb | Goes through the day, and none of it arrives. | warm -2, trust -1, bold -1
+Vengeful | Lives for one thing, and for the day it is done. | warm -1, kind -2, trust -1, bold 2
+Forgiving | Has every reason to hit back, and does not. | warm 1, kind 2, trust 1
+At peace with themselves | Nothing left to prove, and time for others. | warm 1, kind 1, trust 1, bold 1
+A leader people trust | Decides, explains, and stands by it. | warm 1, kind 1, trust 1, bold 2
+Protective | Whoever is behind them is safe. | warm 1, kind 2, bold 2
+# causes
+A betrayal by the one they trusted most | It was planned for a long time, and they had helped with it. | dark antihero
+They lose somebody they love | And somebody could have prevented it. | dark epic
+A power that changes how they think | It gives them what they ask for, and a little more. | occult progression
+They find out they were lied to all their life | Everybody knew but them. | mystery
+They have to kill for the first time | It is over quickly. The night after is long. | grimdark military
+Somebody is kind to them without a reason | They wait for the bill, and it never comes. | cozy romantasy
+They fall in love | With the last person they would have picked. | romantasy
+A child or a weaker person needs them | There is nobody else, so it has to be them. | cozy survival
+They win, and like how it feels | Nobody laughs any more. | progression antihero
+They are blamed for something they did not do | So they might as well have done it. | antihero
+Humiliated in front of everybody | They remember every face. | cultivation progression
+They lose everything in one night | The house, the name and the people. | postapoc survival
+A death they caused | By accident, or almost. | dark
+Someone gives up everything for them | They did not ask for it, and cannot give it back. | epic
+They are given a command | Now other people live or die by what they say. | military kingdom
+They learn how their own story should have ended | And they do not intend to let it. | isekai regression
+A bargain with something they should have left alone | The words were clear. They only read them later. | occult horror
+A teacher who believes in them | For the first time somebody expects something good. | academy
+A teacher who breaks them on purpose | It works, and that is the worst of it. | cultivation dark
+They come home and nothing is as it was | The people they fought for have moved on. | military
+They have to pretend for so long that it sticks | One day the mask is the easier face. | mystery cyberpunk
+A friend turns out to be on the other side | And is still a friend. | space kingdom
+They are locked up for a long time | With one other person, and a lot of time to think. | dark
+A promise to somebody who is dying | It was easy to say. | epic cozy
+They see what they have become | In the eyes of somebody they once were like. | antihero dark
+Nothing big, only many small things | No single day decides it. |
+# turns
+From weapon to person | hero-arc | warm 2, trust 1
+From victim to protector | hero-arc | bold 2, kind 1
+From liar to witness | hero-arc | trust 2, bold 1
+From loner to leader | hero-arc | warm 1, trust 2, bold 1
+From believer to doubter | hero-arc | trust -2
+From cynic to believer | hero-arc | warm 1, trust 2
+From nobody to legend | hero-arc | bold 2
+From hero to villain | hero-arc | warm -1, kind -2
+From monster to human | hero-arc | warm 2, kind 2
+From child to grown-up | hero-arc | bold 2
+From revenge to mercy | hero-arc | kind 2, warm 1
+From control to trust | hero-arc | trust 2, warm 1
+From guest to native | hero-arc | warm 1, trust 1
+From being needed to being wanted | hero-arc | warm 1, trust 2
+From obeying to answering | hero-arc | bold 2
+From collecting to giving away | hero-arc | kind 2, warm 1
+From worthless to unmatched | hero-arc | bold 2
+From fighter to ruler | hero-arc | bold 1, trust 1
+From pupil to teacher | hero-arc | bold 1, warm 1
+From drifter to the one who holds the house | hero-arc | warm 2, trust 1
+From kind to ruthless | hero-arc | kind -2, warm -2
+From stranger to family | hero-arc | warm 2, trust 2
+# beats
+1 | They meet, and it goes wrong | Both of them tell it differently later. |
+1 | One of them notices the other first, and is annoyed about it | |
+1 | They are rude to each other, with great care | |
+1 | A first look that lasts a moment too long | |
+1 | They need something from each other | Neither would call it that. |
+1 | One saves the other from something small | A bill, a dog, a bad dance. |
+1 | They think they know what kind of person the other is | |
+2 | They work together, and it goes better than they would like | |
+2 | One of them remembers a small thing the other said | |
+2 | They laugh at the same moment | Nobody else does. |
+2 | Too close, in too small a room | Somebody finds a reason to talk about the weather. |
+2 | One of them asks a real question | And waits for the answer. |
+2 | They defend each other before they have decided to | |
+2 | One is jealous, and calls it concern | |
+2 | They begin to save a seat for each other | |
+3 | They tell each other the thing they tell nobody | |
+3 | The first kiss, or the moment they do not dare | |
+3 | They choose each other over something that mattered | |
+3 | For one evening they are simply happy | It is the evening they will think of later. |
+3 | One of them says too much, and does not take it back | |
+3 | They find out what the other is most afraid of | It is losing exactly this. |
+3 | They make a plan that reaches further than next week | |
+4 | One of them keeps a secret, for good reasons | They are the wrong reasons. |
+4 | They want different things, and both are right | |
+4 | A sentence is said that cannot be taken back | |
+4 | One of them goes, so that the other is safe | Nobody asked the other. |
+4 | They meet again as strangers, in front of people | |
+4 | Each hears from somebody else how the other is doing | |
+4 | They help each other, although it is over | |
+5 | One of them comes back, and does not explain it well | It is enough. |
+5 | They say it, without a joke at the end | |
+5 | They choose each other, and this time everybody knows | |
+5 | The old quarrel is told as a funny story | |
+5 | They build something together: a house, a plan, a bad table | |
+5 | They forgive each other the big thing, and argue about a small one | |
+5 | They ask each other to stay | |

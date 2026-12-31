@@ -88,7 +88,8 @@ function apply(novel, bp, approved, lib, planner) {
     if (c.next) filled.add(c.value ? c.title : catalog.list(String(c.list))?.title || String(c.list));
   }
   // arcs and tiers have an order: the setup's, as long as every entry comes from it
-  const after = blueprint.seeds(bp, lib).lists;
+  const seeded = blueprint.seeds(bp, lib), after = seeded.lists;
+  Object.assign(s, seeded.price || (s.powerCost || s.hardWins ? { powerCost: '', hardWins: false } : {}));
   for (const list of new Set(take.map(c => c.list).filter(Boolean))) {
     const order = (after[String(list)] || []).map(e => key(e.name)), es = s.lists[String(list)] || [];
     if (es.every((/** @type {any} */ e) => order.includes(key(e.name)))) es.sort((/** @type {any} */ a, /** @type {any} */ b) => order.indexOf(key(a.name)) - order.indexOf(key(b.name)));

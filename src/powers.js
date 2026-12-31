@@ -11,7 +11,7 @@ export const PARTS = [
   { id: 'ranks', title: 'Ranks', one: 'rank', hint: 'From the weakest to the strongest. The order counts.', ordered: true, fields: [
     ['name', 'Name', 'text'], ['threshold', 'What it takes to get there', 'long'], ['powerScale', 'What someone at this rank can do', 'long'], ['description', 'Notes', 'long'], ['population', 'How many there are', 'text'], ['lifespanFactor', 'Lifespan (times a normal life)', 'number']] },
   { id: 'affinities', title: 'Affinities', one: 'affinity', hint: 'Elements and leanings, what opposes them and what they make together.', fields: [['name', 'Name', 'text'], ['description', 'What it does', 'long']] },
-  { id: 'rules', title: 'Rules', one: 'rule', hint: 'A hard rule is never broken. A soft one may be, at a price.', fields: [['kind', 'Kind', 'rule'], ['text', 'The rule', 'long'], ['checkHint', 'How to notice it is broken', 'long']] },
+  { id: 'rules', title: 'Rules', one: 'rule', hint: 'A hard rule is never broken. A soft one may be, for a good reason.', fields: [['kind', 'Kind', 'rule'], ['text', 'The rule', 'long'], ['checkHint', 'How to notice it is broken', 'long']] },
   { id: 'statLinks', title: 'Stats', one: 'stat link', hint: 'What each stat of a character sheet does in this system.', fields: [['stat', 'Stat', 'stat'], ['effect', 'What it does', 'long']] },
 ];
 

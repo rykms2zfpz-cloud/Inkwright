@@ -1,4 +1,4 @@
-# school | School and training | arc.academy arc.sect-exam arc.outer-disciple arc.boot-camp arc.time-skip arc.learning-rules arc.joins-order
+# school | School and training | arc.academy arc.sect-exam arc.outer-disciple arc.boot-camp arc.time-skip arc.learning-rules arc.joins-order arc.the-year-of-the-exams
 ## places
 The academy on the cliff | One bridge, nine towers, and a bell that only the staff can hear. | academy fantasy
 The war college | Beds in rows, mud before breakfast, and marks that decide who is sent where. | military academy
@@ -75,7 +75,7 @@ The mark on their hand opens a door in the city | | occult urban
 Their name is on two lists: honours, and wanted | | antihero
 The war came while they were studying | | military epic
 
-# contest | Contests and tournaments | arc.tournament arc.alchemy-contest arc.auction arc.festival
+# contest | Contests and tournaments | arc.tournament arc.alchemy-contest arc.auction arc.festival arc.the-airship-race
 ## places
 The sunken arena | Eight thousand seats, cut into the crater of something that fell. | epic progression
 The festival field | Ribbons, ropes and a judge who has had two beers. | cozy slice-of-life
@@ -131,7 +131,7 @@ The house itself | The odds, the floor and the clock all belong to it. | dark vr
 The final, with the wrong opponent | The champion's chair is empty, and someone much older walks in. |
 Winning with the thing they are ashamed of | The crowd loves it. Their teacher leaves. | progression
 The masterpiece, made with broken tools | Sixty fires go out; one does not. | crafting cultivation
-Throwing the last round | It costs a title, and saves a town. | cozy epic
+Throwing the last round | It costs a title, and saves a town. | cozy epic ~hard-wins
 The bid nobody else dares to make | They pay with something that cannot be weighed. | cultivation occult
 The arena turns on its owners | The fighters look up at the boxes, all at once. | dark grimdark cyberpunk
 ## hooks
@@ -170,7 +170,7 @@ What lies below the last floor? | The map ends; the stairs do not. | tower dunge
 2 | A safe room | Warm water, four beds and one hour. |
 2 | Mapping it by sound | One of them turns out to be good at the dull part. |
 2 | Grinding in the first halls | The numbers go up; so does the noise further in. | litrpg progression
-2 | A locked door with a fair price | It asks for a memory, and lets them choose which. | occult
+2 | A locked door with a fair price | It asks for a memory, and lets them choose which. | occult ~cost
 2 | Looting the ones who came before | The bag still has a sandwich in it. | dark apocalypse
 2 | A trick with the terrain | The big one cannot turn around in the corridor. |
 2 | A new skill at the worst moment | They have to read the description while running. | litrpg system
@@ -213,7 +213,7 @@ The item in the bag starts to hum near one of them | |
 Someone has walked out of the gate after them | | horror
 The next door has their mother's handwriting on it | | tower mystery
 
-# war | War and battle | arc.faction-war arc.desperate-alliance arc.pyrrhic-victory arc.fleet-battle arc.first-deployment arc.command arc.border-skirmish arc.rebellion arc.raiders
+# war | War and battle | arc.faction-war arc.desperate-alliance arc.pyrrhic-victory arc.fleet-battle arc.first-deployment arc.command arc.border-skirmish arc.rebellion arc.raiders arc.the-siege
 ## places
 The river line | Two bridges; both sides have mined both. | military epic
 The siege city | Bread by ticket, and music every night to show they can. | grimdark epic
@@ -226,7 +226,7 @@ The spirit vein both sects claim | The ground glows where people have died on it
 The bridge of the flagship | Everyone looks at the hero now. | space military
 The trench called Home | There is a doormat. | dark military
 ## questions
-What is a victory allowed to cost? | Somebody has already done the sum and says nothing. |
+What is a victory allowed to cost? | Somebody has already done the sum and says nothing. | ~hard-wins
 Can enemies hold one wall together? | They have three days, and forty years of reasons. | grimdark epic
 Who started it, really? | Both sides have the same letter, with the same forged seal. | mystery politics
 Will they give the order? | Everyone in the tent knows which order. | military dark
@@ -247,7 +247,7 @@ Who do the soldiers belong to when it is over? | An army that is not paid does n
 3 | A friend does not come back | His bunk is given away the same evening. | military dark
 3 | A prisoner who will not hate them | She corrects their map. |
 3 | The deserter | They know why he ran. | grimdark
-3 | A retreat that is a trap | It works, and costs the rearguard. |
+3 | A retreat that is a trap | It works, and costs the rearguard. | ~hard-wins
 3 | The weapon nobody should use | The other side has a crate of it too. | grimdark sf occult
 3 | A truce to bury the dead | Two hours. Someone brings tea. |
 3 | A city changes hands | The same clerks open the same office in the morning. | politics
@@ -282,7 +282,7 @@ A third flag on the horizon | | epic kingdom
 They get what they wanted: command of something much worse | | military space
 A child asks which side they were on | | grimdark
 
-# court | Politics and intrigue | arc.political-entanglement arc.supernatural-politics arc.diplomacy arc.unification arc.governing arc.clan-humiliation
+# court | Politics and intrigue | arc.political-entanglement arc.supernatural-politics arc.diplomacy arc.unification arc.governing arc.clan-humiliation arc.a-place-at-court arc.changing-what-was-written
 ## places
 The winter palace | Forty warm rooms, and everyone listens for whose door opens. | kingdom romantasy epic
 The council of the night houses | They meet in a restaurant that has no sign and never closes. | urban paranormal
@@ -344,7 +344,7 @@ Someone has been answering their mail | | mystery
 The border has moved in the night | | epic
 "Congratulations," writes the enemy, "I could not do it" | |
 
-# travel | Journeys and new lands | arc.journey arc.fellowship arc.new-region arc.arrival arc.exodus arc.return-home arc.disruption arc.imperial-pursuit
+# travel | Journeys and new lands | arc.journey arc.fellowship arc.new-region arc.arrival arc.exodus arc.return-home arc.disruption arc.imperial-pursuit arc.first-contact
 ## places
 The salt road | Eleven days without shade, and one inn that nobody recommends. | fantasy epic
 The forest that is on no two maps in the same place | The path is honest; the distance is not. | fantasy occult cozy
@@ -373,7 +373,7 @@ How much can they carry? | They find out what the others packed secretly. | surv
 2 | The campfire, second week | The true reasons come out, one by one. |
 2 | First market in the new land | The wrong coin, the right joke. | isekai economy
 2 | A local with a price | She takes them through, and tells them half. |
-2 | Learning to eat the food | One of them finds a new favourite; one of them pays for it. | cozy isekai
+2 | Learning to eat the food | One of them finds a new favourite; one of them regrets it. | cozy isekai
 3 | The bridge is out | The long way round goes through somebody's war. |
 3 | A village with one rule too many | They break it before they hear it. | horror
 3 | A chase across bad ground | They lose the horses and win the hour. |
@@ -411,7 +411,7 @@ The road ends at a pier | | epic
 Someone at home has lit the signal fire | | epic kingdom
 The compass now points at one of them | | occult
 
-# build | Building a place | arc.town-building arc.ruined-domain arc.first-winter arc.recruiting arc.tech-leap arc.new-home arc.new-hope arc.the-group arc.survival
+# build | Building a place | arc.town-building arc.ruined-domain arc.first-winter arc.recruiting arc.tech-leap arc.new-home arc.new-hope arc.the-group arc.survival arc.the-great-machine arc.no-way-back
 ## places
 The domain with three roofs left | Two of them leak. | kingdom isekai
 The old mill | It has a wheel, a ghost and a good price. | cozy fantasy

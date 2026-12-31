@@ -516,16 +516,16 @@ test('story cards: keep, deal, write my own, fill the rest; the cards become the
     await sheet.getByRole('button', { name: 'Keep it' }).click();
     await expect(sofar.getByRole('heading', { name: 'Mara Venn’s story so far' })).toBeVisible();
     await sofar.getByRole('button', { name: 'Fill the rest for me' }).click();
-    await expect(sofar).toContainText('54 of 54 questions answered');
+    await expect(sofar).toContainText('53 of 53 questions answered');
     await page.keyboard.press('Control+z');
-    await expect(sofar).toContainText('2 of 54 questions answered');
+    await expect(sofar).toContainText('2 of 53 questions answered');
     await sofar.getByRole('button', { name: 'Fill the rest for me' }).click();
     await page.screenshot({ path: 'test-results/story-cards.png' });
-    await expect.poll(() => cards().length).toBe(54);
+    await expect.poll(() => cards().length).toBe(53);
     expect(cards().find((/** @type {any} */ c) => c.deck === 'hero-name').items).toEqual([{ title: 'Mara Venn', text: '' }]);
 
     await sheet.getByRole('button', { name: 'Continue to Review' }).click();
-    await expect(sheet.locator('.setup-review dl')).toContainText('54 questions answered');
+    await expect(sheet.locator('.setup-review dl')).toContainText('53 questions answered');
     await sheet.getByRole('button', { name: 'Start planning' }).click();
     await expect(page.getByText('Is this your story?')).toBeVisible();
     const s = () => JSON.parse(fs.readFileSync(path.join(novel, '.margin', 'setup.json'), 'utf8'));
@@ -706,5 +706,214 @@ test('story setup: start with the hero, skip the genre, go out of order, move a 
     await sheet.locator('.setup-card', { has: page.locator('b', { hasText: /^LitRPG$/ }) }).click();
     await expect(rail.getByRole('button', { name: /Your System/ })).toBeVisible();
     await expect(sheet.getByRole('heading', { name: /What kind of story is it/ })).toBeVisible();
+  } finally { await app.close(); }
+});
+
+test('story setup: a friendly heroine and a villain\'s story: the wizard sees the gap, and the arcs bring the early turn with the reason (F3)', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  const saved = () => JSON.parse(fs.readFileSync(path.join(novel, '.margin', 'inkwright', 'blueprint.json'), 'utf8'));
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' }), rail = sheet.getByRole('navigation', { name: 'Setup steps' });
+    await sheet.getByRole('button', { name: 'A character', exact: true }).click();
+    const change = sheet.locator('.person-change'), slot = (/** @type {string} */ name) => change.getByRole('region', { name, exact: true });
+
+    // the start, from the library
+    await slot('At the start').getByRole('button', { name: '+ Add' }).click();
+    await slot('At the start').getByRole('button', { name: /^Friendly and bubbly/ }).click();
+    await expect(change.getByRole('status')).toHaveCount(0);
+
+    // a villain's story, chosen afterwards: the page sees what lies between
+    await rail.getByRole('button', { name: /Genre and size/ }).click();
+    await sheet.locator('.setup-card', { has: page.locator('b', { hasText: /^Villain or antihero lead$/ }) }).click();
+    await rail.getByRole('button', { name: /Your hero/ }).click();
+    await expect(change.getByRole('status')).toContainText('Friendly and bubbly at the start, but a villain’s story: a hard turn early on?');
+    await change.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'test-results/story-setup-change-gap.png' });
+    await change.getByRole('button', { name: 'Yes', exact: true }).click();
+    await expect(slot('At the end')).toContainText('Ruthless');
+    await expect(change.getByRole('button', { name: 'Early' })).toHaveAttribute('aria-pressed', 'true');
+
+    // the end in the author's own words, with the closest traits
+    await slot('At the end').getByRole('button', { name: 'Choose' }).click();
+    await slot('At the end').getByLabel('Your own: At the end').fill('The queen of ash');
+    await slot('At the end').getByRole('button', { name: 'Add mine' }).click();
+    await change.getByLabel('At the end: cruel to kind').fill('-2');
+    await change.getByLabel('At the end: cold to warm').fill('-2');
+    await expect(change).toContainText('That is a big change.');
+    await page.screenshot({ path: 'test-results/story-setup-change.png' });
+
+    await page.evaluate(() => document.documentElement.classList.remove('mica'));
+    await page.evaluate(AXE);
+    expect(await page.evaluate(() => window.axe.run('.person-change', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })
+      .then(r => r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.nodes[0]?.target}`)))).toEqual([]);
+
+    await rail.getByRole('button', { name: /arcs/i }).click();
+    const why = sheet.locator('.arc-item', { hasText: 'Suggested because the hero goes from friendly and bubbly to the queen of ash.' });
+    await expect(why).toHaveCount(1);
+    await why.getByRole('button', { name: /What happens/ }).click();
+    await expect(why.getByRole('region', { name: /^How they change/ })).toContainText('Turns from friendly and bubbly to the queen of ash');
+    await page.screenshot({ path: 'test-results/story-setup-change-arc.png' });
+    await expect.poll(() => fs.existsSync(path.join(novel, '.margin', 'inkwright', 'blueprint.json')) && (saved().arcs || []).filter(a => a.why).length).toBe(1);
+    expect(saved().changes.hero).toMatchObject({ when: 'early', end: [{ title: 'The queen of ash' }], taps: { end: { kind: -2, warm: -2 } } });
+
+    // a hero who does not change is fine too
+    await rail.getByRole('button', { name: /Your hero/ }).click();
+    await change.getByRole('button', { name: 'They do not change' }).click();
+    await expect(slot('At the end')).toHaveCount(0);
+    await rail.getByRole('button', { name: /arcs/i }).click();
+    await sheet.getByRole('button', { name: 'Suggest again' }).first().click();
+    await expect(sheet.locator('.arc-item', { hasText: 'Suggested because' })).toHaveCount(0);
+  } finally { await app.close(); }
+});
+
+test('story setup: cozy becomes grimdark: filled pages say that the story changed, and new suggestions leave the author\'s things alone (F4)', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' }), rail = sheet.getByRole('navigation', { name: 'Setup steps' });
+    const genre = (/** @type {RegExp} */ name) => sheet.locator('.setup-card', { has: page.locator('b', { hasText: name }) }).first();
+    await sheet.getByRole('button', { name: 'A genre', exact: true }).click();
+    await genre(/^Cozy fantasy/).click();
+    await rail.getByRole('button', { name: /World and rules/ }).click();
+    await expect(sheet.locator('.idea.auto').first()).toBeVisible();
+    // the author keeps one idea
+    const mine = await sheet.locator('.idea.auto b').first().textContent();
+    await sheet.getByRole('button', { name: `Keep “${mine}”` }).click();
+    await rail.getByRole('button', { name: /Arcs/ }).click();
+    await expect(sheet.locator('.arc-item').first()).toBeVisible();
+    await expect(sheet.locator('.story-changed')).toHaveCount(0);
+
+    await rail.getByRole('button', { name: /Genre and size/ }).click();
+    await genre(/^Cozy fantasy/).click();
+    await genre(/^Grimdark/).click();
+    await expect(rail.getByRole('button', { name: 'Your story changed: World and rules' })).toBeVisible();
+    await expect(rail.getByRole('button', { name: 'Your story changed: Arcs' })).toBeVisible();
+
+    await rail.getByRole('button', { name: /World and rules/ }).click();
+    const bar = sheet.locator('.story-changed');
+    await expect(bar).toContainText('Your story changed. New suggestions? Grimdark is new, Cozy fantasy is gone.');
+    await page.screenshot({ path: 'test-results/story-setup-changed.png' });
+    const before = await sheet.locator('.idea.auto b').allTextContents();
+    await bar.getByRole('button', { name: 'New suggestions' }).click();
+    await expect(bar).toHaveCount(0);
+    await expect(sheet.locator('.idea:not(.auto) b', { hasText: mine || '' })).toBeVisible();
+    const after = await sheet.locator('.idea.auto b').allTextContents();
+    expect(after.filter(t => before.includes(t))).toEqual([]);
+
+    await rail.getByRole('button', { name: /Arcs/ }).click();
+    const names = () => sheet.locator('.arc-item [data-focus="name"]').evaluateAll(l => l.map(i => /** @type {HTMLInputElement} */ (i).value));
+    const [first] = await names();
+    await sheet.getByRole('button', { name: `Keep ${first}`, exact: true }).click();
+    await bar.getByRole('button', { name: 'New suggestions' }).click();
+    await expect(bar).toHaveCount(0);
+    expect(await names()).toContain(first);
+    await expect(rail.getByRole('button', { name: /Your story changed/ })).toHaveCount(0);
+  } finally { await app.close(); }
+});
+
+test('story setup: in a romantasy every arc moves the two people, and one is about them (F4)', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' }), rail = sheet.getByRole('navigation', { name: 'Setup steps' });
+    await sheet.getByRole('button', { name: 'A genre', exact: true }).click();
+    await sheet.locator('.setup-card', { has: page.locator('b', { hasText: /^Romantasy/ }) }).first().click();
+    await rail.getByRole('button', { name: /Arcs/ }).click();
+    await expect(sheet.locator('.arc-item').first()).toBeVisible();
+    await expect(sheet.locator('.arc-item').last()).toBeVisible();
+    await page.screenshot({ path: 'test-results/story-setup-romantasy.png' });
+    const n = await sheet.locator('.arc-item').count();
+    expect(n).toBeGreaterThanOrEqual(3);
+    // swapping the step between the two gives another one of the same kind, and "Suggest again" keeps it
+    await sheet.getByRole('button', { name: /^What happens… in/ }).first().click();
+    const slot = sheet.getByRole('region', { name: 'What shifts between people' });
+    await expect(slot.locator('.idea')).toHaveCount(1);
+    const first = await slot.locator('.idea b').textContent();
+    await sheet.locator('.arc-details').getByRole('button', { name: 'Suggest again' }).first().click();
+    await expect(slot.locator('.idea b')).toHaveText(first || '');
+    const file = path.join(novel, '.margin', 'inkwright', 'blueprint.json');
+    await expect.poll(() => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).arcs.filter((/** @type {any} */ a) => a.parts?.bonds?.some((/** @type {any} */ b) => b.id?.startsWith('beats.'))).length : 0)).toBe(n);
+  } finally { await app.close(); }
+});
+
+test('story setup: power may be free: open asks for no price, an answer brings the question and the steps along, and goes back (F5)', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  const file = path.join(novel, '.margin', 'inkwright', 'blueprint.json');
+  const saved = () => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {});
+  const paid = () => (saved().ladder?.tiers || []).filter((/** @type {any} */ t) => t.cost).length;
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' }), rail = sheet.getByRole('navigation', { name: 'Setup steps' });
+    await sheet.getByRole('button', { name: 'A genre', exact: true }).click();
+    await sheet.locator('.setup-card', { has: page.locator('b', { hasText: /^Progression fantasy/ }) }).first().click();
+    await rail.getByRole('button', { name: /[Ll]adder/ }).click();
+    const ask = sheet.getByRole('group', { name: 'Does power cost something here?' }), answer = (/** @type {string} */ name) => ask.getByRole('button', { name: new RegExp(`^${name}`) });
+    await expect(ask.locator('[aria-pressed="true"]')).toHaveCount(0);
+    await expect(sheet.getByText('What does using it cost?')).toHaveCount(0);
+    await sheet.locator('.ladder-steps').getByRole('button', { name: /^Details of/ }).first().click();
+    await expect(sheet.locator('.tier-more')).toBeVisible();
+    await expect(sheet.locator('.tier-more').getByText(/cost/i)).toHaveCount(0);
+    await expect.poll(() => (saved().ladder?.tiers || []).length).toBeGreaterThan(2);
+    expect(paid()).toBe(0);
+
+    await answer('Yes, always').click();
+    await expect(answer('Yes, always')).toHaveAttribute('aria-pressed', 'true');
+    await expect(sheet.getByText('What does using it cost?')).toBeVisible();
+    await expect.poll(() => paid()).toBe(saved().ladder.tiers.length - 1);
+    await page.screenshot({ path: 'test-results/story-setup-price.png' });
+
+    await answer('No, power is simply good').click();
+    await expect(sheet.getByText('What does using it cost?')).toHaveCount(0);
+    await expect.poll(() => [saved().powerCost, paid()]).toEqual(['no', 0]);
+    await page.evaluate(() => document.documentElement.classList.remove('mica'));
+    await page.evaluate(AXE);
+    expect(await page.evaluate(() => window.axe.run('.power-price', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })
+      .then(r => r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.nodes[0]?.target}`)))).toEqual([]);
+    await page.screenshot({ path: 'test-results/story-setup-price-no.png' });
+    await answer('No, power is simply good').click();       // a second click leaves it open again
+    await expect.poll(() => 'powerCost' in saved()).toBe(false);
+  } finally { await app.close(); }
+});
+
+test('story setup: the feel: one tap for a feel, bars that follow it, a bar of my own, and it is saved (F6)', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  const file = path.join(novel, '.margin', 'inkwright', 'blueprint.json');
+  const saved = () => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {});
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' });
+    await sheet.getByRole('button', { name: 'A feel', exact: true }).click();
+    const slot = sheet.getByRole('region', { name: 'How should this story feel?' }), bars = sheet.getByRole('group', { name: 'Fine-tune the feel' });
+    await expect(slot.locator('.idea')).toHaveCount(2);
+    await expect(sheet.getByText('How does it feel to be in this story?')).toHaveCount(0);
+    for (let i = 0; i < 2; i++) await slot.getByRole('button', { name: /^Take out/ }).first().click();
+    await expect(slot.locator('.idea')).toHaveCount(0);
+    await slot.getByRole('button', { name: /^(\+ Add|Choose|Add)/ }).first().click();
+    await page.screenshot({ path: 'test-results/story-setup-feel-list.png' });
+    await page.getByRole('button', { name: /Cozy slow burn/ }).first().click();
+    await expect(slot.getByText('Cozy slow burn', { exact: true })).toBeVisible();
+    await expect(bars.getByRole('slider', { name: 'Slow to Fast' })).toHaveValue('-2');
+    await expect(bars.getByRole('button', { name: 'The characters' })).toHaveAttribute('aria-pressed', 'true');
+    await bars.getByRole('slider', { name: 'Safe to Dangerous' }).focus();
+    await page.keyboard.press('End');
+    await expect(bars).toContainText('Very dangerous: anybody may die.');
+    await expect.poll(() => saved().mood).toEqual({ danger: 2 });
+    await page.evaluate(() => document.documentElement.classList.remove('mica'));
+    await page.evaluate(AXE);
+    expect(await page.evaluate(() => window.axe.run('.feel-bars', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })
+      .then(r => r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.nodes[0]?.target}`)))).toEqual([]);
+    await bars.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'test-results/story-setup-feel.png' });
   } finally { await app.close(); }
 });

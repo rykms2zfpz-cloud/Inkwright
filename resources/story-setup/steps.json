@@ -200,13 +200,14 @@
       "id": "step.magic",
       "order": 6,
       "title": "Power and magic",
-      "intro": "No ladder needed: only where power comes from and what it costs.",
+      "intro": "No ladder needed: only where power comes from and what it can do.",
       "question": "How does power work here?",
       "pick": [],
       "nextLabel": "Continue",
       "optional": true,
       "decks": [
         "world-power",
+        "world-limit",
         "world-cost",
         "pow-fail",
         "pow-price"
@@ -250,6 +251,7 @@
         "pow-gain",
         "pow-wall",
         "pow-paths",
+        "world-limit",
         "world-cost",
         "pow-fail",
         "pow-price",
@@ -503,9 +505,9 @@
     {
       "id": "step.case",
       "order": 16,
-      "title": "Cases and cost",
-      "intro": "Mystery and horror run on cases and on what investigating costs the hero.",
-      "question": "How do cases work, and what do they cost?",
+      "title": "Cases",
+      "intro": "Mystery and horror run on cases. Say how they work, and what looking for the truth does to the hero.",
+      "question": "How do cases work?",
       "pick": [],
       "nextLabel": "Continue",
       "showIf": {
@@ -533,7 +535,7 @@
         },
         {
           "key": "cost",
-          "label": "What investigating costs",
+          "label": "What investigating does to the hero",
           "type": "select",
           "options": [
             "sanity",

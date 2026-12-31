@@ -143,7 +143,7 @@ Who counts as a person when it is over? | The treaty has a gap in that line. | p
 3 | Two fronts, one healer | | military
 4 | A traitor opens the door for good reasons | His village stands behind the enemy line. | military
 4 | The fallen are raised by the other side | Someone knows the third from the left. | dark military
-4 | The victory costs the land its magic | | epic
+4 | The victory costs the land its magic | | epic ~hard-wins
 5 | The victors count spoons | There are too many. | military grimdark
 5 | A town is founded where the camp stood | The tent poles are in its oldest roof. | military base-building
 5 | Old enemies guard the same bridge | They argue about the tea. | military cozy
@@ -195,7 +195,7 @@ Is the prince a guest or a hostage? | He is not sure either. | politics kingdom
 5 | The new seat has a draught | The last one never mentioned it. | kingdom comedy
 ## foes
 An adviser who only ever tells the truth | He picks which. | politics
-A saint whose miracles are paid for elsewhere | | epic occult
+A saint whose miracles are paid for elsewhere | | epic occult ~cost
 The aunt who schemes for the good of the house | | kingdom
 ## climaxes
 Everyone at the table knows, and passes the salt | | politics
@@ -230,7 +230,7 @@ What if they were called by mistake? | The letter was meant for the flat next do
 1 | The new world has a word for people like them | It is not a nice one. | isekai
 1 | The gate opens for the wrong member of the party | | portal
 2 | They work for their keep at an inn | The guests are the strange part. | cozy isekai
-2 | A toll that takes memories | They pay with a bad one, and miss it. | occult
+2 | A toll that takes memories | They pay with a bad one, and miss it. | occult ~cost
 2 | The beast of burden has opinions | | comedy
 2 | They sell something ordinary from home | It is the best seller of the year. | isekai economy
 3 | The next world makes them small again | Their great title is a job for beginners here. | cultivation multiverse
@@ -570,7 +570,7 @@ A gift that will only make sense later | |
 ## events
 2 | Someone recognises an old family thing they carry | The price goes up at once, and so does the danger. |
 2 | They meet the best at it, by accident, doing the dishes | | comedy
-3 | They pretend to be weaker than they are, for a good reason | Somebody weaker pays for it. | progression
+3 | They pretend to be weaker than they are, for a good reason | Somebody weaker sees through it. | progression
 3 | The one who helps them has helped the other side as well | |
 4 | The gift had a second owner | |
 4 | What protects them is also what holds them | |

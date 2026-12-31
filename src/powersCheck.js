@@ -50,7 +50,6 @@ export function checkSystem(s, templates) {
 
   s.rules.forEach((/** @type {any} */ r, /** @type {number} */ i) => { if (!clean(r.text)) add('fix', 'rules', 'A rule is empty.', i); });
   if (!s.rules.some((/** @type {any} */ r) => r.kind === 'hard' && clean(r.text))) add('note', 'rules', 'There is no hard rule. Readers trust a system that has at least one thing nobody can do.');
-  if (!s.costs.some(clean)) add('note', 'growth', 'Using power costs nothing. What is the price?');
 
   // ready-made skills whose rank this ladder doesn't have
   const ranks = new Set(s.ranks.map((/** @type {any} */ r) => r.id));

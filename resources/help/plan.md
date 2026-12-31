@@ -96,7 +96,12 @@ When your plan is ready, **Export to Story Bible…** shows the sections as ques
 
 Inkwright asks other things about your hero than about the others. So write “protagonist” as your hero's role.
 
-- **Power ladder:** choose what the steps are named after, what they are about, how high they go and how many there are. **Details** on a step says what it can do, what others notice, what it costs and how many get that far.
+- **Power ladder:** choose what the steps are named after, what they are about, how high they go and how many there are. **Details** on a step says what it can do, what others notice and how many get that far, and, if you want that, what it takes.
+- **How should this story feel?** (on *The promise*): pick one or two feels, such as *Cozy slow burn* or *Underdog*. The bars below (slow or fast, dark or light, safe or dangerous, serious or funny, and what comes first) follow your feels; move any of them. Later suggestions, the planner and the writer all follow it.
+- **Does power cost something here?** (where power is decided) has four answers: **No, power is simply good**, **Only effort and time**, **Sometimes, for big things** and **Yes, always**. Leave it open, and nothing in Inkwright asks for a price, suggests one or misses one; victories may simply be good, too. **What can power never do?** is a question of its own: a story can have limits without costs. What you wrote yourself stays when you change the answer.
+- **Your story changed. New suggestions?** shows on pages you filled earlier, when a later answer changes what fits (↻ in the list of pages). New suggestions replace only the dashed ones; what you kept, changed or wrote stays.
+- In a **love story**, every arc has a step between the two people (under **What shifts between people**), and at least one arc is mainly about them.
+- **From the start to the end** (on **Your hero**, and in the details of every important person): say how they are at the start, how they are at the end, when it changes and what sets it off. Leave open what you don't know, or write your own words. The arcs page then suggests an arc for the change, or spreads it over several if you choose **Bit by bit**. **They do not change** is fine too.
 - **Arcs:** press **What happens…** on an arc to see where it happens, what happens step by step, who presses, how it comes to a head and what leads into the next one. **Fit the arcs** makes them add up to your target length.
 - **The cast:** people who fit, each with a role, a name, a habit, a wish, a secret and a tie to your hero. **Names sound** sets the style of the names. Tick **Important** for a full sheet in the Story Bible.
 

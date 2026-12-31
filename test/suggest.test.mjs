@@ -25,7 +25,7 @@ test('the libraries: every arc has ideas, every part has plenty, nothing sexual,
   for (const a of have) assert.ok(byId.has(a), `${a} is no arc`);
   for (const f of P.families) if (f.arcs.length) for (const p of ['places', 'questions', 'events', 'foes', 'climaxes', 'hooks']) assert.ok(f.parts[p]?.length >= 4, `${f.id}: ${p}`);
   const tags = new Set(lib.items.flatMap((/** @type {any} */ i) => i.tags));
-  const all = [...P.families.flatMap((/** @type {any} */ f) => Object.values(f.parts).flat()), ...Object.values(P.cast.parts).flat(), ...P.cast.names, ...P.ladder.namings, ...P.ladder.signs, ...P.ladder.costs, ...view.acts.flatMap((/** @type {any} */ a) => a.decks.flatMap((/** @type {any} */ d) => d.cards))];
+  const all = [...P.families.flatMap((/** @type {any} */ f) => Object.values(f.parts).flat()), ...Object.values(P.cast.parts).flat(), ...P.cast.names, ...P.ladder.namings, ...P.ladder.signs, ...P.ladder.costs, ...P.character.causes, ...view.acts.flatMap((/** @type {any} */ a) => a.decks.flatMap((/** @type {any} */ d) => d.cards))];
   for (const c of all) for (const t of c.tags) assert.ok(tags.has(t), `no genre, System or arc has the tag "${t}" (${c.title || c.id})`);
   assert.ok(all.length > 3500, String(all.length));
   const text = JSON.stringify(P);
@@ -57,7 +57,7 @@ test('a page is filled once; "again" only replaces what the author has not touch
 });
 
 test('a ladder: names over the whole list, stronger step by step, more people below than above', () => {
-  const o = { naming: 'metals', count: 5, style: 'magic', top: 9, tags: ['litrpg'] };
+  const o = { naming: 'metals', count: 5, style: 'magic', top: 9, tags: ['litrpg'], price: 'always' };
   const t = G.buildLadder(P.ladder, o, random('a'));
   assert.deepEqual([t[0].name, t[4].name, t.length], ['Copper', 'Starmetal', 5]);
   assert.ok(t.every(x => x.feat && x.share && x.sign) && !t[0].cost && t[1].cost);
@@ -113,7 +113,7 @@ test('a whole story without AI: every page filled, valid, and nearly all of it l
     const arc = s.lists.arcs[0].fields;
     assert.match(arc.goal, /What happens: 1\. /);
     for (const k of ['question', 'antagonist', 'newworld', 'climax', 'hook']) assert.ok(arc[k], `${genres}: ${k}`);
-    if (s.lists.tiers?.length) assert.ok(s.lists.tiers[1].fields.abilities && s.lists.tiers[1].fields.limit);
+    if (s.lists.tiers?.length) assert.ok(s.lists.tiers[1].fields.abilities && !s.lists.tiers[1].fields.limit);   // no answer about costs, no costs (F5)
     const people = r.data.company.filter((/** @type {any} */ m) => m.important).map((/** @type {any} */ m) => m.name);
     const told = JSON.stringify(s.lists.arcs);
     for (const n of people) assert.ok(told.includes(n), `${n} has a part in an arc`);

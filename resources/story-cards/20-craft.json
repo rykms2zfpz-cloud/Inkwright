@@ -34,7 +34,7 @@
     "\"Let out a breath they did not know they were holding\" | Worn out. |",
     "Villains who explain the plan | They have better things to do. |",
     "Orbs instead of eyes | |",
-    "Training montages without a cost | | progression",
+    "Training montages without a cost | | progression ~cost",
     "Status screens longer than half a page | Readers skip them. | litrpg",
     "\"Little did they know\" | |",
     "Dreams as a way to explain things | One is allowed. | occult",
@@ -61,13 +61,11 @@
     "A line from an invented book at the head of each arc | | epic occult",
     "Scene breaks with three small marks | |",
     "Chapter titles that are half a joke | | cozy litrpg",
-    "Numbers only | | noir grimdark",
     "Place and date above a chapter when the place changes | | military space",
     "A short list of who is who at the start of each volume | | epic cultivation",
     "Stat sheets only at the end of an arc | | litrpg",
 "Letters and reports between chapters | | epic mystery",
 "System windows in boxes, five lines at most | | litrpg system",
-"Thoughts in italics, rarely",
 "A line of somebody's diary above each arc | | epic"
 ]
   },
@@ -81,7 +79,6 @@
     "A question about the chapter, to start the comments | |",
     "Nothing. The chapter ends the chapter | | horror grimdark",
     "A small drawing, map or stat sheet now and then | | litrpg epic",
-    "A recipe | | cozy",
     "Thanks to new supporters once a week | |",
     "The next date, always the same day | |",
     "A reader's theory of the week | | mystery",
@@ -100,13 +97,11 @@
    "cards": [
     "Not at all: everyone reads together | |",
     "Five chapters | A small step that is easy to keep. |",
-    "Ten chapters, two levels | |",
     "Twenty chapters, three levels | Needs a buffer of a month. |",
     "A whole arc | |",
     "Early e-books instead of early chapters | |",
     "Side stories only for supporters, the main story for all | |",
 "Ten chapters | Two bad weeks are covered.",
-"One whole arc | Nothing goes out before the end of it is written.",
 "Thirty, for a launch",
 "None, on purpose | It keeps the writer awake. Not for everybody."
 ]

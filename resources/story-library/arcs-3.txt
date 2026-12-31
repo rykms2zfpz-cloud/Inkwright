@@ -45,7 +45,7 @@ A game show studio | Bright lights, sponsors, and a clause in small print. | gam
 The market square at noon | No seats, no fee, and everybody has an opinion. | cozy kingdom
 The kitchen of the palace | Twelve stoves, one judge, no salt. | cozy crafting
 ## questions
-What does the prize really cost the winner? | Last year's winner will not say. | mystery
+What does the prize really cost the winner? | Last year's winner will not say. | mystery ~hard-wins
 Can they win without showing what they can do? | Somebody in the stands is only here to see that. | progression antihero
 ## events
 1 | Too late to register | Someone gives up a place, and will not say why. |
@@ -134,7 +134,7 @@ What do they tell the families? | | military
 2 | The supply line is one old man | And his mule is ill. | military cozy
 2 | Digging | A trench, a well, a grave: the same spade. | grimdark military
 3 | A truce for the harvest | Both sides know who is missing. | military epic
-3 | The clever plan | It works, and costs a village. | grimdark military
+3 | The clever plan | It works, and costs a village. | grimdark military ~hard-wins
 3 | A deserter knocks | They were the best of them. | military
 3 | The wrong uniform saves a life | | military
 4 | The relief is not coming | The message says it in very nice words. | military epic
@@ -364,7 +364,7 @@ Does the other one even remember? | | dark
 2 | A master who refuses to teach revenge | Everything else, gladly. | cultivation
 2 | The first name on the list | It is a very old man. | dark
 3 | The enemy has a child | Who likes them. | dark
-3 | A better revenge is on offer | It costs somebody who had no part in it. | dark antihero
+3 | A better revenge is on offer | It costs somebody who had no part in it. | dark antihero ~hard-wins
 3 | The enemy asks for help | Truly, and with nobody else to ask. | dark
 4 | The story was different | There was a second letter. | mystery
 4 | They win too early | And there is a lot of year left. | antihero
@@ -437,7 +437,7 @@ What did the last one do with this power? | They left notes. | mystery cultivati
 2 | An old enemy bows | It is much worse than the insults. | cultivation progression
 2 | They break a cup without meaning to | And then a wall. | progression
 3 | A stronger one drops in for tea | And straightens a picture on the way out. | cultivation
-3 | The price comes due | They had almost forgotten there was one. | occult dark
+3 | The price comes due | They had almost forgotten there was one. | occult dark ~cost
 3 | They go home, and duck under the door | | progression
 4 | They could end it with a word | Everybody in the room knows it. | dark progression
 4 | The body says no | | cultivation progression

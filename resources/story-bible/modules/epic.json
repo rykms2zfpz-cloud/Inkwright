@@ -24,8 +24,8 @@
       { "id": "epic.gods", "label": "What people believe", "ask": "which faiths are there, and are the gods real?", "level": "recommended", "writer": "mentioned" },
       { "id": "epic.oath", "label": "Oaths and curses", "ask": "what do people swear by?", "level": "optional", "writer": "always" }
     ] },
-    { "id": "epic.price", "section": 2, "title": "What magic costs", "level": "recommended", "fields": [
-      { "id": "epic.cost", "label": "Price of magic", "ask": "what does it take from the one who uses it?", "level": "recommended", "writer": "mentioned" }
+    { "id": "epic.price", "section": 2, "title": "What magic costs", "level": "optional", "fields": [
+      { "id": "epic.cost", "label": "Price of magic", "ask": "does it take anything from the one who uses it, and what?", "level": "optional", "writer": "mentioned" }
     ] },
     { "id": "epic.prophecy", "section": 17, "title": "Prophecy", "level": "optional", "fields": [
       { "id": "epic.words", "label": "Its words", "ask": "what does it say, word for word?", "level": "optional", "writer": "mentioned" },

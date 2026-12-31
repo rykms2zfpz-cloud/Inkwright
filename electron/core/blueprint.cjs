@@ -4,6 +4,9 @@
 // anything new is saved. `seeds` fill empty Story Bible fields; `compile` and `startBlock` are what the planner reads (A11).
 const { Blueprint, SCHEMA_VERSION } = require('../builders/schemas.cjs');
 const rules = require('./setupRules.cjs');
+const { basisOf } = require('./storySoFar.cjs');
+const price = require('./cost.cjs');
+const feel = require('./feel.cjs');
 const catalog = require('./catalog.cjs');
 const storyCards = require('./storyCards.cjs');
 
@@ -62,7 +65,8 @@ function check(bp, lib, touched = []) {
   /** @type {Record<string, any[]>} */
   const scores = {};
   for (const kind of Object.keys(lib.byKind)) scores[kind] = rules.scores(lib, kind, facts);
-  return { warnings: rules.run(lib.rules, facts, Array.isArray(bp?.dismissed) ? bp.dismissed : [], touched), visibleSteps: rules.visibleSteps(lib.steps, facts), scores, facts, updated: updated(bp, lib) };
+  const basis = Object.fromEntries((lib.steps || []).filter((/** @type {any} */ s) => s.decks?.length || ['step.ladder', 'step.arcs', 'step.people', 'step.cast'].includes(s.id)).map((/** @type {any} */ s) => [s.id, basisOf(bp, lib, s)]));
+  return { basis, warnings: rules.run(lib.rules, facts, Array.isArray(bp?.dismissed) ? bp.dismissed : [], touched), visibleSteps: rules.visibleSteps(lib.steps, facts), scores, facts, updated: updated(bp, lib) };
 }
 
 /**
@@ -84,7 +88,7 @@ function updated(bp, lib) {
 
 /** What the renderer needs from the library: the cards and steps (rules stay in main; check() runs them). @param {any} lib */
 function library(lib) {
-  return { hash: lib.hash, items: lib.items, steps: lib.steps, acts: storyCards.load(), parts: require('./storyLibrary.cjs').load() };
+  return { hash: lib.hash, items: lib.items, steps: lib.steps, acts: storyCards.load(), parts: { ...require('./storyLibrary.cjs').load(), feel: { bars: feel.BARS, first: feel.FIRST } } };
 }
 
 // ---------- what the Blueprint gives the planner (PR A11; Part A §5) ----------
@@ -138,8 +142,8 @@ function chosenItems(bp, lib) {
 }
 
 /** Fills {slot} placeholders; a slot with no value becomes "not decided yet". @param {string} text @param {Record<string, string>} values @param {any} item */
-function fill(text, values, item) {
-  return text.replace(/\{(\w+)\}/g, (_m, k) => {
+function fill(text, values, item, /** @type {import('./cost.cjs').Marks} */ on = { cost: true, wins: true, costs: true }) {
+  return price.say(text, on).replace(/\{(\w+)\}/g, (_m, k) => {
     const v = values[k] ?? item.slots?.find((/** @type {any} */ s) => s.key === k)?.default;
     return v === undefined || v === '' ? 'not decided yet' : Array.isArray(v) ? v.join(', ') : String(v);
   });
@@ -150,10 +154,23 @@ const some = (/** @type {Record<string, string | undefined>} */ o) => /** @type 
 /** Ideas as text: "Title. Text Title. Text". @param {any[] | undefined} items */
 const told = items => (items || []).map(c => `${c.title}${/[.?!…"”]$/.test(c.title) ? '' : '.'}${c.text ? ` ${c.text}` : ''}`).join(' ');
 
-/** What the author said about an arc, in the fields of the arc list (ADR 122). @param {any} a @param {string} summary the card's own line */
-function arcFields(a, summary) {
+const WHEN = /** @type {Record<string, string>} */ ({ early: 'early, in the first quarter', middle: 'around the middle', late: 'late, in the last third', gradual: 'bit by bit, over several arcs' });
+const plainly = (/** @type {any[] | undefined} */ l) => (l || []).map(c => c.title.replace(/[.!]+$/, '')).join(', ');
+/** How somebody is at the start, and how they change, in the fields of a character (F3, ADR 174). @param {any} c @returns {Record<string, string>} */
+function changeFields(c) {
+  if (!c) return {};
+  const start = c.start?.length ? `At the start: ${told(c.start)}` : '';
+  if (c.when === 'none') return some({ personality: start, arc: 'Does not change: who they are at the start is who they are at the end. The story tests it.' });
+  const turn = c.when || c.cause?.length ? `The change comes ${WHEN[c.when] || 'when it has to'}${c.cause?.length ? `; what sets it off: ${low(told(c.cause))}` : ''}.` : '';
+  return some({ personality: start, arc: turn || c.end?.length ? [start, turn, c.end?.length ? `At the end: ${told(c.end)}` : ''].filter(Boolean).join(' ') : '' });
+}
+/** Puts them in front of what is there. @param {Record<string, string>} fields @param {any} c */
+const withChange = (fields, c) => { for (const [k, v] of Object.entries(changeFields(c))) fields[k] = [v, fields[k]].filter(Boolean).join(' '); return fields; };
+
+/** What the author said about an arc, in the fields of the arc list (ADR 122). @param {any} a @param {string} summary the card's own line @param {(who: string) => string} nameOf */
+function arcFields(a, summary, nameOf) {
   const p = a.parts || {}, events = (p.events || []).map((/** @type {any} */ c, /** @type {number} */ i) => `${i + 1}. ${told([c])}`).join(' ');
-  return some({ question: told(p.questions), goal: [a.note || summary, events && `What happens: ${events}`].filter(Boolean).join(' '), antagonist: told(p.foes), newworld: told(p.places), relationships: told(p.bonds), progression: told(p.gains), climax: told(p.climaxes), hook: told(p.hooks) });
+  return some({ question: told(p.questions), goal: [a.note || summary, events && `What happens: ${events}`, p.change?.length && `How they change: ${p.change.map((/** @type {any} */ c) => `${nameOf(c.who)}: ${told([c])}`).join(' ')}`].filter(Boolean).join(' '), antagonist: told(p.foes), newworld: told(p.places), relationships: told(p.bonds), progression: told(p.gains), climax: told(p.climaxes), hook: told(p.hooks) });
 }
 
 /** The people around the hero: the important ones as main characters, the others as supporting cast. @param {any} bp @returns {{ characters: any[], cast: any[] }} */
@@ -162,7 +179,7 @@ function company(bp) {
   const side = { ally: 'On the hero’s side.', foe: 'Against the hero.', other: '' };
   for (const m of bp.company || []) {
     const p = m.parts || {}, t = (/** @type {string} */ k) => told(p[k]), role = [t('role') || `${m.role}.`, side[/** @type {'ally'} */ (m.side)] || ''].filter(Boolean).join(' ');
-    if (m.important) out.characters.push({ name: m.name, fields: some({ role, age: (p.age || []).map((/** @type {any} */ c) => c.title).join(', '), look: t('look'), want: t('want'), personality: t('way'), voice: t('voice'), power: t('skill'), relationships: t('tie'), arc: t('path'), secrets: t('secret') }) });
+    if (m.important) out.characters.push({ name: m.name, fields: withChange(some({ role, age: (p.age || []).map((/** @type {any} */ c) => c.title).join(', '), look: t('look'), want: t('want'), personality: t('way'), voice: t('voice'), power: t('skill'), relationships: t('tie'), arc: t('path'), secrets: t('secret') }), bp.changes?.[m.uid]) });
     else out.cast.push({ name: m.name, fields: some({ role: [role, p.want?.length ? `Wants: ${low(t('want'))}.` : '', p.tie?.length ? `Tie to the hero: ${low(t('tie'))}.` : '', p.secret?.length ? `Secret: ${low(t('secret'))}.` : '', p.skill?.length ? `Good at: ${low(t('skill'))}.` : ''].filter(Boolean).join(' '), look: [t('look'), t('way')].filter(Boolean).join(' '), voice: t('voice'), status: (p.age || []).map((/** @type {any} */ c) => c.title).join(', ') }) });
   }
   return out;
@@ -198,7 +215,7 @@ const stepValue = (/** @type {any} */ bp, /** @type {string} */ step, /** @type 
 /**
  * Story Bible seeds (§5.1): catalog field values and list entries derived from the Blueprint, then the chosen cards'
  * own seeds for fields still empty. Only keys the catalog knows; nothing here writes anywhere.
- * @param {any} bp @param {any} lib @returns {{ values: Record<string, string>, lists: Record<string, { name: string, fields: Record<string, string> }[]> }}
+ * @param {any} bp @param {any} lib @returns {{ values: Record<string, string>, lists: Record<string, { name: string, fields: Record<string, string> }[]>, price?: { powerCost: string, hardWins: boolean } }}
  */
 function seeds(bp, lib) {
   const name = (/** @type {string | undefined} */ id) => (id && lib.byId.get(id)?.name) || '';
@@ -222,48 +239,58 @@ function seeds(bp, lib) {
   if (l?.tiers?.length) {
     const tiers = l.tiers.map((/** @type {any} */ t) => t.name).join(' → ');
     const cap = { hard: 'hard caps: a wall until a breakthrough', soft: 'soft caps: slower and slower', open: 'no fixed ceiling' }[/** @type {'hard'} */ (l.cap)] || l.cap;
-    put('world.progression', `${name(l.fromTemplate?.id) || 'Custom ladder'}: ${tiers} (${cap})${l.costs ? `. Advancing costs: ${l.costs}` : ''}`);
+    put('world.progression', `${name(l.fromTemplate?.id) || 'Custom ladder'}: ${tiers} (${cap})${l.costs ? `. Getting further takes: ${l.costs}` : ''}`);
     put('plan.powerScale', tiers);
     lists.tiers = l.tiers.map((/** @type {any} */ t) => ({ name: t.name, fields: some({ abilities: [t.feat, t.sign && `Others notice: ${low(t.sign)}.`, t.sub?.length ? `Smaller steps: ${t.sub.join(', ')}.` : ''].filter(Boolean).join(' '), limit: t.cost ? `Takes: ${low(t.cost)}.` : '', others: t.share }) }));
-    lists.rules = [{ name: 'Power caps', fields: { rule: `Between tiers: ${cap}.`, cost: l.costs || '' } }];
+    lists.rules = [{ name: 'Power caps', fields: some({ rule: `Between tiers: ${cap}.`, cost: l.costs }) }];
   }
   const u = bp.universe;
   if (u?.fromTemplate) {
     put('world.cosmology', `${name(u.fromTemplate.id)}: ${u.worlds} world(s) or realm tier(s), ${u.regions} distinct region(s)${u.floors ? `, ${u.floors} floors` : ''}${u.note ? `. ${u.note}` : ''}`);
-    if (lib.byId.get(u.fromTemplate.id)?.scope === 'realms') (lists.rules ||= []).push({ name: 'Realm suppression', fields: { rule: 'A higher realm suppresses visitors from below to its local cap.', cost: '', exceptions: '' } });
+    if (lib.byId.get(u.fromTemplate.id)?.scope === 'realms') (lists.rules ||= []).push({ name: 'Realm suppression', fields: { rule: 'A higher realm suppresses visitors from below to its local cap.' } });
   }
   if (bp.length?.words) {
     put('plan.length', `${name(bp.length.tier) || 'Custom'}, about ${bp.length.words.toLocaleString('en')} words in ~${bp.length.chapterWords.toLocaleString('en')}-word chapters`);
     put('plan.volumes', String(bp.length.volumes));
   }
+  const nameOf = (/** @type {string} */ who) => (who && who !== 'hero' ? (bp.company || []).find((/** @type {any} */ m) => m.uid === who)?.name || 'Somebody' : (bp.cards || []).find((/** @type {any} */ p) => p.deck === 'hero-name')?.items?.[0]?.title || 'The hero');
   if (bp.arcs?.length) {
     put('plan.arcCount', String(bp.arcs.length));
-    lists.arcs = bp.arcs.map((/** @type {any} */ a, /** @type {number} */ i) => ({ name: a.name, fields: { span: `Arc ${i + 1}, about ${fmtWords(a.words)} words`, ...arcFields(a, lib.byId.get(a.fromTemplate?.id)?.summary || '') } }));
+    lists.arcs = bp.arcs.map((/** @type {any} */ a, /** @type {number} */ i) => ({ name: a.name, fields: { span: `Arc ${i + 1}, about ${fmtWords(a.words)} words`, ...arcFields(a, lib.byId.get(a.fromTemplate?.id)?.summary || '', nameOf) } }));
   }
   if (sys?.fromTemplate && (sys.values?.find((/** @type {any} */ kv) => kv.key === 'crunch')?.value || lib.byId.get(sys.fromTemplate.id)?.crunch) === 'crunchy') {
     lists.tracked = [{ name: 'Status screen', fields: { who: 'The protagonist', meaning: 'Level, stats and skills, shown when they change' } }];
   }
+  // the author's word on what power costs stands first (F5)
+  if (bp.powerCost) put('world.power', price.SAYS[bp.powerCost] || '');
   // the story cards (ADR 112): the author's own picks, so they come before what a genre or a System usually brings
   const c = storyCards.seeds(bp);
   for (const [k, v] of Object.entries(c.values)) { if (values[k]) values[k] = `${values[k]} ${v}`; else put(k, v); }
   for (const [k, es] of Object.entries(c.lists)) lists[k] = [...(lists[k] || []), ...es.filter(e => !lists[k]?.some(x => x.name === e.name))];
+  if (Object.keys(changeFields(bp.changes?.hero)).length) {
+    let hero = (lists.characters ||= []).find(e => /^Protagonist/.test(e.fields.role || ''));
+    if (!hero) lists.characters.unshift(hero = { name: 'The hero', fields: { role: 'Protagonist.' } });
+    withChange(hero.fields, bp.changes.hero);
+  }
   const people = company(bp);
   for (const k of /** @type {('characters' | 'cast')[]} */ (['characters', 'cast'])) if (people[k].length) lists[k] = [...(lists[k] || []), ...people[k].filter(e => !lists[k]?.some(x => x.name === e.name))];
   weave(bp, lists);
   // the chosen cards' own seeds fill what is still empty
   for (const { item, values: v } of chosenItems(bp, lib)) for (const s of item.seeds || []) put(s.field, fill(s.text, v, item));
   for (const k of Object.keys(lists)) if (!catalog.list(k)) delete lists[k];
-  return { values, lists };
+  const { wins } = price.marks(bp);
+  return { values, lists, ...(bp.powerCost || wins ? { price: { powerCost: bp.powerCost || '', hardWins: wins } } : {}) };
 }
 
 /**
  * Puts the seeds into a planning state where the field or the list is still empty; never overwrites. Returns the
  * titles of what was filled, for the [START] message ("Already filled from the wizard").
- * @param {any} s planner state @param {{ values: Record<string, string>, lists: Record<string, any[]> }} sd
+ * @param {any} s planner state @param {{ values: Record<string, string>, lists: Record<string, any[]>, price?: any }} sd
  * @param {{ set: (s: any, k: string, v: string) => void, upsert: (s: any, list: string, name: string, rename: undefined, fields: any) => void }} planner
  */
 function applySeeds(s, sd, planner) {
   /** @type {string[]} */ const filled = [];
+  Object.assign(s, sd.price);
   for (const [k, v] of Object.entries(sd.values)) {
     if (String(s.values?.[k] || '').trim()) continue;
     planner.set(s, k, v);
@@ -285,21 +312,27 @@ function applySeeds(s, sd, planner) {
  */
 function compile(bp, lib, { audience = 'claude', budget, topic, warnings = true } = {}) {
   const max = budget ?? (audience === 'local' ? BUDGET.local : BUDGET.claude);
-  const kinds = topic ? TOPIC_KINDS[topic] : null;
+  const kinds = topic ? TOPIC_KINDS[topic] : null, on = price.marks(bp);
   /** @type {{ id: string, priority: number, text: string }[]} */
   const parts = [];
   for (const { item, values } of chosenItems(bp, lib)) {
     if (item.ai.mode === 'never') continue;
     if (kinds && item.ai.mode === 'relevant' && !kinds.includes(item.kind)) continue;
     if (item.kind === 'arc') continue;                // the arc order line below carries the arcs, with the author's words
-    parts.push({ id: item.id, priority: item.ai.priority, text: fill(item.ai.snippet, values, item) });
+    parts.push({ id: item.id, priority: item.ai.priority, text: fill(item.ai.snippet, values, item, on) });
   }
+  const mood = [...(bp.cards || []).filter((/** @type {any} */ p) => p.deck === 'feel').flatMap((/** @type {any} */ p) => p.items.map((/** @type {any} */ c) => `${c.title}.`)), feel.sentence(bp, storyCards.feelCards())].filter(Boolean).join(' ');
+  if (mood && (!kinds || kinds.some(k => ['genre', 'structure', 'arc'].includes(k)))) parts.push({ id: 'derived.feel', priority: 92, text: `How it should feel to read: ${mood}` });
+  if (bp.powerCost && (!kinds || kinds.some(k => ['ladder', 'system', 'genre', 'structure'].includes(k)))) parts.push({ id: 'derived.cost', priority: 91, text: price.SAYS[bp.powerCost] || '' });
   const wants = (/** @type {string} */ k) => !kinds || kinds.includes(k);
   if (bp.arcs?.length && wants('arc')) parts.push({ id: 'derived.arcs', priority: 75, text: `Arcs in order: ${bp.arcs.map((/** @type {any} */ a) => `${a.name} (~${fmtWords(a.words)})`).join(' → ')}.` });
   // the brainstorm sees what was picked for its topic; the planner has it in the plan itself
   if (topic) for (const l of storyCards.lines(bp)) if ((ACT_TOPICS[l.act] || []).includes(topic)) parts.push({ id: `derived.cards-${l.act}`, priority: 76, text: `Decided: ${l.text}` });
   if (bp.length?.words && wants('length')) parts.push({ id: 'derived.length', priority: 95, text: `Target: about ${bp.length.words.toLocaleString('en')} words, ${bp.length.volumes} volume(s), ~${bp.length.chapterWords.toLocaleString('en')}-word chapters.` });
   if (bp.romance?.heat > 0 && (!kinds || kinds.includes('protagonist'))) parts.push({ id: 'derived.romance', priority: 80, text: `Romance: heat ${bp.romance.heat} of 5, promise ${bp.romance.promise}; leads are ${bp.cast?.ages || 'adult'}.` });
+  const turn = bp.changes?.hero;
+  if (turn && (turn.when === 'none' || turn.end?.length) && (!kinds || kinds.includes('protagonist') || kinds.includes('arc'))) parts.push({ id: 'derived.change', priority: 79, text: turn.when === 'none' ? 'The hero does not change; the story tests who they are.'
+    : `The hero changes: ${turn.start?.length ? `${plainly(turn.start)} → ` : 'ends as '}${plainly(turn.end)}${turn.when || turn.cause?.length ? ` (${[WHEN[turn.when], turn.cause?.length && `set off by: ${low(plainly(turn.cause))}`].filter(Boolean).join('; ')})` : ''}.` });
   // an ending card says more than the tone a genre usually has
   const endingCard = bp.cards?.some((/** @type {any} */ p) => p.deck === 'ending' && p.items.length);
   if ((bp.endingBy === 'author' || (bp.endingBy === 'genre' && !endingCard)) && (wants('arc') || wants('structure'))) parts.push({ id: 'derived.ending', priority: 78, text: `Ending tone: ${bp.endingTone}.` });
