@@ -4,6 +4,7 @@ import { useSortable, isSortable } from '@dnd-kit/react/sortable';
 import { editArc, lengthBar, pick, removeArc, reorder } from '../storySetup.js';
 import { ARC_PARTS, arcPool, arcTitles, detailArc, fitWords } from '../suggest.js';
 import { nameOf } from '../change.js';
+import Icon from './Icon.jsx';
 import IdeaSlot from './IdeaSlot.jsx';
 
 const pct = (/** @type {number} */ x) => `${Math.round(x * 100)}%`;
@@ -86,7 +87,7 @@ function ArcRow({ arc, index, count, seg, onMove, onEdit, onRemove, open, onOpen
     onMove(index + (e.key === 'ArrowUp' ? -1 : 1), focus ? `[data-focus="${focus}"]` : '');
   };
   return (
-    <li ref={ref} data-uid={arc.uid} className={`arc-item${open ? ' open' : ''}${isDragging ? ' dragging' : ''}`} onKeyDown={onKey}>
+    <li ref={ref} data-uid={arc.uid} className={`arc-item${arc.auto ? ' auto' : ''}${open ? ' open' : ''}${isDragging ? ' dragging' : ''}`} onKeyDown={onKey}>
      <div className="arc-row">
       <button ref={handleRef} className="icon small handle" aria-label={`Drag ${arc.name}`} title="Drag to reorder, or use Alt+↑/↓">⠿</button>
       <span className="pos" aria-hidden="true">{index + 1}</span>
@@ -105,6 +106,7 @@ function ArcRow({ arc, index, count, seg, onMove, onEdit, onRemove, open, onOpen
         {Array.from({ length: count }, (_, i) => i).filter(i => i !== index).map(i => <option key={i} value={i}>Position {i + 1}</option>)}
       </select>
       <button className="small" aria-expanded={open} aria-label={open ? `Close ${arc.name}` : `What happens… in ${arc.name}`} onClick={onOpen}>{open ? 'Close' : 'What happens…'}</button>
+      {arc.auto && <button className="icon" aria-label={`Keep ${arc.name}`} title="Keep this arc: “Suggest again” leaves it alone" onClick={() => onEdit({})}><Icon name="check" /></button>}
       <button className="small" aria-label={`Remove ${arc.name}`} onClick={onRemove}>×</button>
      </div>
      {!open && <p className="arc-gist small" aria-label={`${arc.name} in short`}>{gist(arc) || <span className="muted">Nothing said about this arc yet.</span>}</p>}

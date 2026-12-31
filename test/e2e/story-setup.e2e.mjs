@@ -768,3 +768,50 @@ test('story setup: a friendly heroine and a villain\'s story: the wizard sees th
     await expect(sheet.locator('.arc-item', { hasText: 'Suggested because' })).toHaveCount(0);
   } finally { await app.close(); }
 });
+
+test('story setup: cozy becomes grimdark: filled pages say that the story changed, and new suggestions leave the author\'s things alone (F4)', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' }), rail = sheet.getByRole('navigation', { name: 'Setup steps' });
+    const genre = (/** @type {RegExp} */ name) => sheet.locator('.setup-card', { has: page.locator('b', { hasText: name }) }).first();
+    await sheet.getByRole('button', { name: 'A genre', exact: true }).click();
+    await genre(/^Cozy fantasy/).click();
+    await rail.getByRole('button', { name: /World and rules/ }).click();
+    await expect(sheet.locator('.idea.auto').first()).toBeVisible();
+    // the author keeps one idea
+    const mine = await sheet.locator('.idea.auto b').first().textContent();
+    await sheet.getByRole('button', { name: `Keep “${mine}”` }).click();
+    await rail.getByRole('button', { name: /Arcs/ }).click();
+    await expect(sheet.locator('.arc-item').first()).toBeVisible();
+    await expect(sheet.locator('.story-changed')).toHaveCount(0);
+
+    await rail.getByRole('button', { name: /Genre and size/ }).click();
+    await genre(/^Cozy fantasy/).click();
+    await genre(/^Grimdark/).click();
+    await expect(rail.getByRole('button', { name: 'Your story changed: World and rules' })).toBeVisible();
+    await expect(rail.getByRole('button', { name: 'Your story changed: Arcs' })).toBeVisible();
+
+    await rail.getByRole('button', { name: /World and rules/ }).click();
+    const bar = sheet.locator('.story-changed');
+    await expect(bar).toContainText('Your story changed. New suggestions? Grimdark is new, Cozy fantasy is gone.');
+    await page.screenshot({ path: 'test-results/story-setup-changed.png' });
+    const before = await sheet.locator('.idea.auto b').allTextContents();
+    await bar.getByRole('button', { name: 'New suggestions' }).click();
+    await expect(bar).toHaveCount(0);
+    await expect(sheet.locator('.idea:not(.auto) b', { hasText: mine || '' })).toBeVisible();
+    const after = await sheet.locator('.idea.auto b').allTextContents();
+    expect(after.filter(t => before.includes(t))).toEqual([]);
+
+    await rail.getByRole('button', { name: /Arcs/ }).click();
+    const names = () => sheet.locator('.arc-item [data-focus="name"]').evaluateAll(l => l.map(i => /** @type {HTMLInputElement} */ (i).value));
+    const [first] = await names();
+    await sheet.getByRole('button', { name: `Keep ${first}`, exact: true }).click();
+    await bar.getByRole('button', { name: 'New suggestions' }).click();
+    await expect(bar).toHaveCount(0);
+    expect(await names()).toContain(first);
+    await expect(rail.getByRole('button', { name: /Your story changed/ })).toHaveCount(0);
+  } finally { await app.close(); }
+});

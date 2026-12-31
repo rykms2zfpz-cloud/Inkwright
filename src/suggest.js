@@ -175,15 +175,21 @@ export function arcCount(bp, byId) {
  * A whole story in arcs: one for each place in the story, chosen by genre and by where such an arc usually sits, sized so
  * that they add up to the target length, each with its details. An arc that changes a person (`shift`) is only there when the
  * author said how the hero changes, or the hero's kind says it (F3, ADR 174); then it sits where the turn belongs, with the reason.
- * @param {any} bp @param {{ items: any[], scores: any[], byId: Map<string, any>, families: any[], tags: string[], rnd: Rnd, ways?: any[] }} o
+ * @param {any} bp @param {{ items: any[], scores: any[], byId: Map<string, any>, families: any[], tags: string[], rnd: Rnd, character?: { ways: any[], turns?: any[] } }} o
  */
-export function suggestArcs(bp, { items, scores, byId, families, tags, rnd, ways = [] }) {
-  const turn = turnOf(bp, 'hero', byId, ways), own = turn && turn.when !== 'gradual' ? turnArc(items, turn, rnd) : null, count = arcCount(bp, byId);
+export function suggestArcs(bp, { items, scores, byId, families, tags, rnd, character = { ways: [] } }) {
+  // what the author kept or changed stays, where it stands in the story
+  const all = bp.arcs.reduce((/** @type {number} */ s, /** @type {any} */ a) => s + a.words, 0);
+  let before = 0;
+  const kept = bp.arcs.map((/** @type {any} */ a) => { before += a.words; return { a, at: (before - a.words / 2) / all }; }).filter((/** @type {any} */ k) => !k.a.auto);
+  const turns = kept.some((/** @type {any} */ k) => byId.get(k.a.fromTemplate?.id)?.shift), turn = turnOf(bp, 'hero', byId, character);
+  const own = turn && !turns && turn.when !== 'gradual' ? turnArc(items, turn, rnd) : null, count = arcCount(bp, byId);
   const n = own ? Math.max(2, count - 1) : turn ? Math.max(3, count) : count, score = new Map((scores || []).map(s => [s.id, s]));
-  const pool = items.filter(it => !it.shift && !score.get(it.id)?.conflicts?.length);
+  const pool = items.filter(it => !it.shift && !score.get(it.id)?.conflicts?.length && !kept.some((/** @type {any} */ k) => k.a.fromTemplate?.id === it.id && !it.repeatable));
   /** @type {any[]} */ const chosenArcs = [];
-  for (let i = 0; i < n; i++) {
-    const at = n < 2 ? 0.5 : i / (n - 1);
+  const slots = Array.from({ length: n }, (_, i) => (n < 2 ? 0.5 : i / (n - 1)));
+  for (const k of kept) if (slots.length) slots.splice(slots.reduce((b, s, i) => (Math.abs(s - k.at) < Math.abs((slots[b] ?? 9) - k.at) ? i : b), 0), 1);
+  for (const at of slots) {
     const free = pool.filter(it => !chosenArcs.includes(it));
     const ws = free.map(it => {
       const s = score.get(it.id)?.score ?? 0, off = Math.abs((it.placement?.typical ?? 0.5) - at);
@@ -194,21 +200,24 @@ export function suggestArcs(bp, { items, scores, byId, families, tags, rnd, ways
     while (k < free.length - 1 && (r -= ws[k]) >= 0) k++;
     if (free[k]) chosenArcs.push(free[k]);
   }
-  chosenArcs.sort((a, b) => (a.placement?.typical ?? 0.5) - (b.placement?.typical ?? 0.5));
-  let next = { ...bp, arcs: [] };
+  const typical = (/** @type {any} */ a) => byId.get(a.fromTemplate?.id)?.placement?.typical ?? 0.5;
+  let next = { ...bp, arcs: kept.map((/** @type {any} */ k) => k.a) };
   for (const it of chosenArcs) next = pick(next, 'step.arcs', it);
-  if (own && turn) { const with1 = pick(next, 'step.arcs', own); next = { ...next, arcs: placeTurn(next.arcs, { ...with1.arcs.at(-1), why: turn.why }, turn) }; }
-  next = tellTurns(fitWords(next), byId, ways);
-  for (const a of next.arcs) next = { ...next, arcs: next.arcs.map((/** @type {any} */ x) => (x.uid === a.uid ? detailArc(x, families, tags, rnd, false, arcTitles(next)) : x)) };
+  const at = new Map(kept.map((/** @type {any} */ k) => [k.a.uid, k.at]));
+  next = { ...next, arcs: next.arcs.map((/** @type {any} */ a) => (at.has(a.uid) ? a : { ...a, auto: true })).sort((/** @type {any} */ a, /** @type {any} */ b) => (at.get(a.uid) ?? typical(a)) - (at.get(b.uid) ?? typical(b))) };
+  if (own && turn) { const with1 = pick(next, 'step.arcs', own); next = { ...next, arcs: placeTurn(next.arcs, { ...with1.arcs.at(-1), why: turn.why, auto: true }, turn) }; }
+  next = tellTurns(fitWords(next, true), byId, character);
+  for (const a of next.arcs) next = { ...next, arcs: next.arcs.map((/** @type {any} */ x) => (x.uid === a.uid ? detailArc(x, families, tags, rnd, !x.auto, arcTitles(next, x.uid)) : x)) };
   return next;
 }
 
-/** Sizes the arcs so that they add up to the target, in steps a person would write. @param {any} bp */
-export function fitWords(bp) {
-  const total = bp.arcs.reduce((/** @type {number} */ s, /** @type {any} */ a) => s + a.words, 0);
+/** Sizes the arcs so that they add up to the target, in steps a person would write; with `only` those the author kept keep their length. @param {any} bp @param {boolean} [only] */
+export function fitWords(bp, only = false) {
+  const fixed = only ? bp.arcs.filter((/** @type {any} */ a) => !a.auto).reduce((/** @type {number} */ s, /** @type {any} */ a) => s + a.words, 0) : 0;
+  const total = bp.arcs.filter((/** @type {any} */ a) => !only || a.auto).reduce((/** @type {number} */ s, /** @type {any} */ a) => s + a.words, 0);
   if (!total || !bp.length.words) return bp;
-  const f = bp.length.words / total, step = bp.length.words >= 500000 ? 10000 : 1000;
-  return { ...bp, arcs: bp.arcs.map((/** @type {any} */ a) => ({ ...a, words: Math.max(1000, Math.round((a.words * f) / step) * step) })) };
+  const f = Math.max(bp.length.words * 0.2, bp.length.words - fixed) / total, step = bp.length.words >= 500000 ? 10000 : 1000;
+  return { ...bp, arcs: bp.arcs.map((/** @type {any} */ a) => (only && !a.auto ? a : { ...a, words: Math.max(1000, Math.round((a.words * f) / step) * step) })) };
 }
 
 // ---------- the cast ----------
@@ -276,13 +285,14 @@ export function suggestCast(bp, cast, { tags, rnd, set = '' }, again = false) {
 // ---------- a whole page, a whole story ----------
 /**
  * Fills one step with suggestions. `again` replaces what was suggested before; without it only empty places are filled.
- * @param {any} bp @param {any} step @param {{ lib: any, byId: Map<string, any>, scores: Record<string, any[]>, tags: string[], rnd: Rnd }} o @param {boolean} [again]
+ * @param {any} bp @param {any} step @param {{ lib: any, byId: Map<string, any>, scores: Record<string, any[]>, tags: string[], rnd: Rnd, basis?: Record<string, string[]> }} o @param {boolean} [again]
  */
-export function suggestStep(bp, step, { lib, byId, scores, tags, rnd }, again = false) {
+export function suggestStep(bp, step, { lib, byId, scores, tags, rnd, basis }, again = false) {
   const decks = lib.acts.flatMap((/** @type {any} */ a) => a.decks).filter((/** @type {any} */ d) => step.decks?.includes(d.id) && !(d.id === 'hero-arc' && endSaid(bp)));
   let next = { ...suggestDecks(bp, decks, tags, rnd, again), suggested: [...new Set([...(bp.suggested || []), step.id])] };
+  if (basis?.[step.id]) next = { ...next, basis: { ...next.basis, [step.id]: basis[step.id] } };
   if (step.id === 'step.ladder' && next.ladder) next = { ...next, ladder: { ...next.ladder, tiers: fillTiers(next.ladder.tiers, lib.parts.ladder, { style: next.ladder.style || styleFor(tags), top: next.ladder.top || ceilingFor(tags, next.length.words), tags }, rnd) } };
-  if (step.id === 'step.arcs' && (again || !next.arcs.length)) next = suggestArcs(next, { items: lib.items.filter((/** @type {any} */ it) => it.kind === 'arc'), scores: scores.arc, byId, families: lib.parts.families, tags, rnd, ways: lib.parts.character.ways });
+  if (step.id === 'step.arcs' && (again || !next.arcs.length)) next = suggestArcs(next, { items: lib.items.filter((/** @type {any} */ it) => it.kind === 'arc'), scores: scores.arc, byId, families: lib.parts.families, tags, rnd, character: lib.parts.character });
   if (step.id === 'step.cast') next = suggestCast(next, lib.parts.cast, { tags, rnd, set: next.names || '' }, again);
   const were = next.people.filter((/** @type {any} */ p) => p.auto).map((/** @type {any} */ p) => byId.get(p.fromTemplate?.id)?.name);
   if (step.id === 'step.people' && again) next = { ...next, people: next.people.filter((/** @type {any} */ p) => !p.auto) };
@@ -297,7 +307,8 @@ export function suggestStep(bp, step, { lib, byId, scores, tags, rnd }, again = 
 
 /** Is there anything on this step the wizard suggested and the author has not touched? @param {any} bp @param {any} step */
 export const hasAuto = (bp, step) => (step.decks || []).some((/** @type {string} */ d) => keptOf(bp, d).some((/** @type {any} */ c) => c.auto))
-  || (step.id === 'step.people' && bp.people.some((/** @type {any} */ p) => p.auto)) || (step.id === 'step.cast' && (bp.company || []).some((/** @type {any} */ m) => m.auto)) || (step.id === 'step.arcs' && bp.arcs.some((/** @type {any} */ a) => Object.values(a.parts || {}).flat().some((/** @type {any} */ c) => c.auto)));
+  || (step.id === 'step.people' && bp.people.some((/** @type {any} */ p) => p.auto)) || (step.id === 'step.cast' && (bp.company || []).some((/** @type {any} */ m) => m.auto)) || (step.id === 'step.ladder' && !!bp.ladder?.auto) || (step.id === 'step.universe' && !!bp.universe?.auto) || (bp.picks || []).some((/** @type {any} */ p) => p.step === step.id && p.items[0]?.auto)
+  || (step.id === 'step.arcs' && bp.arcs.some((/** @type {any} */ a) => a.auto || Object.values(a.parts || {}).flat().some((/** @type {any} */ c) => c.auto)));
 
 /** Everything on this step counts as the author's own now. @param {any} bp @param {any} step */
 export function keepAll(bp, step) {
@@ -305,8 +316,10 @@ export function keepAll(bp, step) {
   const parts = (/** @type {any} */ p) => Object.fromEntries(Object.entries(p || {}).map(([k, v]) => [k, /** @type {any[]} */ (v).map(own)]));
   let next = { ...bp, cards: (bp.cards || []).map((/** @type {any} */ p) => (step.decks?.includes(p.deck) ? { ...p, items: p.items.map(own) } : p)) };
   if (step.id === 'step.people') next = { ...next, people: next.people.map(own) };
+  for (const k of ['ladder', 'universe']) if (step.id === `step.${k}` && next[k]?.auto) next = { ...next, [k]: own(next[k]) };
+  if ((next.picks || []).some((/** @type {any} */ p) => p.step === step.id && p.items[0]?.auto)) next = { ...next, picks: next.picks.map((/** @type {any} */ p) => (p.step === step.id ? { ...p, items: p.items.map(own) } : p)) };
   if (step.id === 'step.cast') next = { ...next, company: (next.company || []).map((/** @type {any} */ m) => ({ ...own(m), parts: parts(m.parts) })) };
-  if (step.id === 'step.arcs') next = { ...next, arcs: next.arcs.map((/** @type {any} */ a) => (a.parts ? { ...a, parts: parts(a.parts) } : a)) };
+  if (step.id === 'step.arcs') next = { ...next, arcs: next.arcs.map((/** @type {any} */ a) => (a.parts ? { ...own(a), parts: parts(a.parts) } : own(a))) };
   return next;
 }
 

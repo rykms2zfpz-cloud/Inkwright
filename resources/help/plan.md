@@ -97,6 +97,7 @@ When your plan is ready, **Export to Story Bible…** shows the sections as ques
 Inkwright asks other things about your hero than about the others. So write “protagonist” as your hero's role.
 
 - **Power ladder:** choose what the steps are named after, what they are about, how high they go and how many there are. **Details** on a step says what it can do, what others notice, what it costs and how many get that far.
+- **Your story changed. New suggestions?** shows on pages you filled earlier, when a later answer changes what fits (↻ in the list of pages). New suggestions replace only the dashed ones; what you kept, changed or wrote stays.
 - **From the start to the end** (on **Your hero**, and in the details of every important person): say how they are at the start, how they are at the end, when it changes and what sets it off. Leave open what you don't know, or write your own words. The arcs page then suggests an arc for the change, or spreads it over several if you choose **Bit by bit**. **They do not change** is fine too.
 - **Arcs:** press **What happens…** on an arc to see where it happens, what happens step by step, who presses, how it comes to a head and what leads into the next one. **Fit the arcs** makes them add up to your target length.
 - **The cast:** people who fit, each with a role, a name, a habit, a wish, a secret and a tie to your hero. **Names sound** sets the style of the names. Tick **Important** for a full sheet in the Story Bible.

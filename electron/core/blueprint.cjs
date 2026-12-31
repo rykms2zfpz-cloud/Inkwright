@@ -4,6 +4,7 @@
 // anything new is saved. `seeds` fill empty Story Bible fields; `compile` and `startBlock` are what the planner reads (A11).
 const { Blueprint, SCHEMA_VERSION } = require('../builders/schemas.cjs');
 const rules = require('./setupRules.cjs');
+const { basisOf } = require('./storySoFar.cjs');
 const catalog = require('./catalog.cjs');
 const storyCards = require('./storyCards.cjs');
 
@@ -62,7 +63,8 @@ function check(bp, lib, touched = []) {
   /** @type {Record<string, any[]>} */
   const scores = {};
   for (const kind of Object.keys(lib.byKind)) scores[kind] = rules.scores(lib, kind, facts);
-  return { warnings: rules.run(lib.rules, facts, Array.isArray(bp?.dismissed) ? bp.dismissed : [], touched), visibleSteps: rules.visibleSteps(lib.steps, facts), scores, facts, updated: updated(bp, lib) };
+  const basis = Object.fromEntries((lib.steps || []).filter((/** @type {any} */ s) => s.decks?.length || ['step.ladder', 'step.arcs', 'step.people', 'step.cast'].includes(s.id)).map((/** @type {any} */ s) => [s.id, basisOf(bp, lib, s)]));
+  return { basis, warnings: rules.run(lib.rules, facts, Array.isArray(bp?.dismissed) ? bp.dismissed : [], touched), visibleSteps: rules.visibleSteps(lib.steps, facts), scores, facts, updated: updated(bp, lib) };
 }
 
 /**
