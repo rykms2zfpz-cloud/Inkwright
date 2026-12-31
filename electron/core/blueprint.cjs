@@ -6,6 +6,7 @@ const { Blueprint, SCHEMA_VERSION } = require('../builders/schemas.cjs');
 const rules = require('./setupRules.cjs');
 const { basisOf } = require('./storySoFar.cjs');
 const price = require('./cost.cjs');
+const feel = require('./feel.cjs');
 const catalog = require('./catalog.cjs');
 const storyCards = require('./storyCards.cjs');
 
@@ -87,7 +88,7 @@ function updated(bp, lib) {
 
 /** What the renderer needs from the library: the cards and steps (rules stay in main; check() runs them). @param {any} lib */
 function library(lib) {
-  return { hash: lib.hash, items: lib.items, steps: lib.steps, acts: storyCards.load(), parts: require('./storyLibrary.cjs').load() };
+  return { hash: lib.hash, items: lib.items, steps: lib.steps, acts: storyCards.load(), parts: { ...require('./storyLibrary.cjs').load(), feel: { bars: feel.BARS, first: feel.FIRST } } };
 }
 
 // ---------- what the Blueprint gives the planner (PR A11; Part A §5) ----------
@@ -320,6 +321,8 @@ function compile(bp, lib, { audience = 'claude', budget, topic, warnings = true 
     if (item.kind === 'arc') continue;                // the arc order line below carries the arcs, with the author's words
     parts.push({ id: item.id, priority: item.ai.priority, text: fill(item.ai.snippet, values, item, on) });
   }
+  const mood = [...(bp.cards || []).filter((/** @type {any} */ p) => p.deck === 'feel').flatMap((/** @type {any} */ p) => p.items.map((/** @type {any} */ c) => `${c.title}.`)), feel.sentence(bp, storyCards.feelCards())].filter(Boolean).join(' ');
+  if (mood && (!kinds || kinds.some(k => ['genre', 'structure', 'arc'].includes(k)))) parts.push({ id: 'derived.feel', priority: 92, text: `How it should feel to read: ${mood}` });
   if (bp.powerCost && (!kinds || kinds.some(k => ['ladder', 'system', 'genre', 'structure'].includes(k)))) parts.push({ id: 'derived.cost', priority: 91, text: price.SAYS[bp.powerCost] || '' });
   const wants = (/** @type {string} */ k) => !kinds || kinds.includes(k);
   if (bp.arcs?.length && wants('arc')) parts.push({ id: 'derived.arcs', priority: 75, text: `Arcs in order: ${bp.arcs.map((/** @type {any} */ a) => `${a.name} (~${fmtWords(a.words)})`).join(' → ')}.` });

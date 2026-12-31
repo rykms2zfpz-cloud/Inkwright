@@ -6,6 +6,7 @@ import { notMine } from '../keys.js';
 import { Pane } from '../pane.js';
 import { useJobDone } from '../useJobDone.js';
 import { usual } from '../suggest.js';
+import FeelBars from './FeelBars.jsx';
 import PowerPrice from './PowerPrice.jsx';
 import { HAND, cardsMade, dealStory, fits, hand, isKept, keptOf, progress, random, sentence, shuffled, toggleCard } from '../storyCards.js';
 
@@ -94,8 +95,8 @@ export function StoryDeck({ ctx, bp, deck, act, tags, onChange, onNext, nextLabe
   );
 }
 
-/** The whole step: six acts, their questions, and the open one. @param {{ ctx: any, bp: any, acts: any[], tags: string[], onChange: (bp: any, remember?: boolean) => void, onPrice: (answer: string) => void, onDone: () => void }} props */
-export default function StoryCards({ ctx, bp, acts, tags, onChange, onPrice, onDone }) {
+/** The whole step: six acts, their questions, and the open one. @param {{ ctx: any, bp: any, acts: any[], tags: string[], onChange: (bp: any, remember?: boolean) => void, onPrice: (answer: string) => void, feel: any, onDone: () => void }} props */
+export default function StoryCards({ ctx, bp, acts, tags, onChange, onPrice, feel, onDone }) {
   const decks = acts.flatMap(a => a.decks);
   const at = Math.max(0, decks.findIndex(d => d.id === bp.deck));
   const deck = decks[at], act = acts.find(a => a.id === deck.act);
@@ -116,6 +117,7 @@ export default function StoryCards({ ctx, bp, acts, tags, onChange, onPrice, onD
       {['world-cost', 'world-limit'].includes(deck.id) && <PowerPrice value={bp.powerCost || ''} onChange={onPrice} />}
       <StoryDeck key={deck.id} ctx={ctx} bp={bp} deck={deck} act={act} tags={tags} onChange={onChange}
         onBack={at > 0 ? () => go(at - 1) : undefined} nextLabel={at === decks.length - 1 ? 'To the review' : 'Next question'} onNext={() => (at === decks.length - 1 ? onDone() : go(at + 1))} />
+      {deck.id === 'feel' && <FeelBars bp={bp} cards={deck.cards} feel={feel} onChange={onChange} />}
     </div>
   );
 }

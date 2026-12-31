@@ -185,7 +185,7 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
           </div>
           <p className="muted small">Story cards: pick a genre, then keep the cards you like. Quick start: the brainstorm asks about everything else.</p>
         </>}
-        {step.id === 'step.cards' && <StoryCards ctx={ctx} bp={bp} acts={asked(bp, lib.acts.filter((/** @type {any} */ a) => !a.more))} tags={tags} onChange={change} onPrice={price} onDone={() => go(where.next)} />}
+        {step.id === 'step.cards' && <StoryCards ctx={ctx} bp={bp} acts={asked(bp, lib.acts.filter((/** @type {any} */ a) => !a.more))} tags={tags} onChange={change} onPrice={price} feel={lib.parts.feel} onDone={() => go(where.next)} />}
 
         {step.id === 'step.genre' && <>
           <label className="row setup-groups">Show
@@ -245,7 +245,7 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
 
         {step.id === 'step.cast' && <SetupCast ctx={cx} bp={bp} cast={lib.parts.cast} byId={byId} character={lib.parts.character} tags={tags} onChange={edit} />}
         {step.id === 'step.hero' && <SetupChange ctx={cx} bp={bp} who="hero" byId={byId} parts={lib.parts.character} tags={tags} onChange={edit} />}
-        {decks.length > 0 && step.id !== 'step.cards' && <IdeaBoard key={step.id} ctx={cx} bp={bp} decks={decks} tags={tags} onChange={edit} />}
+        {decks.length > 0 && step.id !== 'step.cards' && <IdeaBoard key={step.id} ctx={cx} bp={bp} decks={decks} tags={tags} feel={lib.parts.feel} onChange={edit} />}
 
         {!cardKind && step.slots.length > 0 && <>
           <SetupSlots slots={step.slots} bp={bp} value={k => slotValue(bp, step.id, k)} onChange={(k, v) => edit(setSlot(bp, step.id, k, v))} />

@@ -3,6 +3,7 @@
 const storyCards = require('./storyCards.cjs');
 const storyLibrary = require('./storyLibrary.cjs');
 const { marks } = require('./cost.cjs');
+const feel = require('./feel.cjs');
 
 const arr = (/** @type {unknown} */ v) => /** @type {any[]} */ (Array.isArray(v) ? v : []);
 const mine = (/** @type {any} */ x) => !!x && !x.auto;
@@ -52,11 +53,14 @@ function storyOf(bp, lib) {
   for (const p of arr(bp?.picks)) for (const i of arr(p?.items)) if (mine(i) && i.mode !== 'brainstorm') chosen(i.fromTemplate);
   for (const x of [bp?.ladder, bp?.universe, ...arr(bp?.people), ...arr(bp?.tropes).filter(t => t?.stance === 'want')]) if (mine(x)) chosen(x.fromTemplate);
 
+  for (const f of feel.speaks(bp, storyCards.feelCards())) say(f.tags, f.text);
+
   // cards, own words and people of the cast speak together: one alone says little
   const known = new Set([...lib.byId.values()].filter(x => x.kind === 'genre').flatMap(x => x.tags)), roles = storyLibrary.load().cast.parts.roles;
   /** @type {Map<string, string[]>} */ const said = new Map();
   const count = (/** @type {string[]} */ tags, /** @type {string} */ title) => { for (const t of tags) if (!KINDS.has(t)) said.set(t, [...(said.get(t) || []), title]); };
   for (const p of arr(bp?.cards)) for (const c of arr(p?.items).filter(mine)) {
+    if (p.deck === 'feel' && cardOf(p.deck, c)) continue;   // said above, plainly
     const card = cardOf(p.deck, c), own = card ? null : wordsOf(`${c.title} ${c.text || ''}`);
     count(card ? card.tags : [...known].filter(t => own?.has(t)), c.title);
   }
@@ -87,6 +91,7 @@ function without(bp, step) {
   if (step.id === 'step.people') { next.people = []; next.tropes = []; }
   if (step.id === 'step.cast') next.company = [];
   if (step.id === 'step.hero') next.changes = {};
+  if (step.decks?.includes('feel')) next.mood = undefined;
   return next;
 }
 

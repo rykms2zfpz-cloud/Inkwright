@@ -516,16 +516,16 @@ test('story cards: keep, deal, write my own, fill the rest; the cards become the
     await sheet.getByRole('button', { name: 'Keep it' }).click();
     await expect(sofar.getByRole('heading', { name: 'Mara Venn’s story so far' })).toBeVisible();
     await sofar.getByRole('button', { name: 'Fill the rest for me' }).click();
-    await expect(sofar).toContainText('54 of 54 questions answered');
+    await expect(sofar).toContainText('53 of 53 questions answered');
     await page.keyboard.press('Control+z');
-    await expect(sofar).toContainText('2 of 54 questions answered');
+    await expect(sofar).toContainText('2 of 53 questions answered');
     await sofar.getByRole('button', { name: 'Fill the rest for me' }).click();
     await page.screenshot({ path: 'test-results/story-cards.png' });
-    await expect.poll(() => cards().length).toBe(54);
+    await expect.poll(() => cards().length).toBe(53);
     expect(cards().find((/** @type {any} */ c) => c.deck === 'hero-name').items).toEqual([{ title: 'Mara Venn', text: '' }]);
 
     await sheet.getByRole('button', { name: 'Continue to Review' }).click();
-    await expect(sheet.locator('.setup-review dl')).toContainText('54 questions answered');
+    await expect(sheet.locator('.setup-review dl')).toContainText('53 questions answered');
     await sheet.getByRole('button', { name: 'Start planning' }).click();
     await expect(page.getByText('Is this your story?')).toBeVisible();
     const s = () => JSON.parse(fs.readFileSync(path.join(novel, '.margin', 'setup.json'), 'utf8'));
@@ -881,5 +881,39 @@ test('story setup: power may be free: open asks for no price, an answer brings t
     await page.screenshot({ path: 'test-results/story-setup-price-no.png' });
     await answer('No, power is simply good').click();       // a second click leaves it open again
     await expect.poll(() => 'powerCost' in saved()).toBe(false);
+  } finally { await app.close(); }
+});
+
+test('story setup: the feel: one tap for a feel, bars that follow it, a bar of my own, and it is saved (F6)', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  const file = path.join(novel, '.margin', 'inkwright', 'blueprint.json');
+  const saved = () => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {});
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' });
+    await sheet.getByRole('button', { name: 'A feel', exact: true }).click();
+    const slot = sheet.getByRole('region', { name: 'How should this story feel?' }), bars = sheet.getByRole('group', { name: 'Fine-tune the feel' });
+    await expect(slot.locator('.idea')).toHaveCount(2);
+    await expect(sheet.getByText('How does it feel to be in this story?')).toHaveCount(0);
+    for (let i = 0; i < 2; i++) await slot.getByRole('button', { name: /^Take out/ }).first().click();
+    await expect(slot.locator('.idea')).toHaveCount(0);
+    await slot.getByRole('button', { name: /^(\+ Add|Choose|Add)/ }).first().click();
+    await page.screenshot({ path: 'test-results/story-setup-feel-list.png' });
+    await page.getByRole('button', { name: /Cozy slow burn/ }).first().click();
+    await expect(slot.getByText('Cozy slow burn', { exact: true })).toBeVisible();
+    await expect(bars.getByRole('slider', { name: 'Slow to Fast' })).toHaveValue('-2');
+    await expect(bars.getByRole('button', { name: 'The characters' })).toHaveAttribute('aria-pressed', 'true');
+    await bars.getByRole('slider', { name: 'Safe to Dangerous' }).focus();
+    await page.keyboard.press('End');
+    await expect(bars).toContainText('Very dangerous: anybody may die.');
+    await expect.poll(() => saved().mood).toEqual({ danger: 2 });
+    await page.evaluate(() => document.documentElement.classList.remove('mica'));
+    await page.evaluate(AXE);
+    expect(await page.evaluate(() => window.axe.run('.feel-bars', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })
+      .then(r => r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.nodes[0]?.target}`)))).toEqual([]);
+    await bars.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'test-results/story-setup-feel.png' });
   } finally { await app.close(); }
 });

@@ -835,6 +835,7 @@ const Member = z.looseObject({ uid: z.string(), role: z.string().default(''), na
 /** How somebody is at the start and at the end, when it turns and what sets it off; all of it optional (F3, ADR 174). */
 const Change = z.looseObject({ start: z.array(Idea).optional(), end: z.array(Idea).optional(), cause: z.array(Idea).optional(), when: z.enum(['early', 'middle', 'late', 'gradual', 'none']).optional(),
   taps: z.record(z.string(), z.record(z.string(), z.number())).optional(), dismissed: z.boolean().optional() });
+const Bar = z.number().int().min(-2).max(2).optional();
 const Blueprint = z.looseObject({
   schemaVersion: z.literal(SCHEMA_VERSION), libraryHash: z.string(),
   status: z.enum(['draft', 'applied']), step: z.string(), updatedAt: z.string(),
@@ -844,6 +845,7 @@ const Blueprint = z.looseObject({
   begin: z.string().optional(), order: z.array(z.string()).optional(), answered: z.array(z.string()).optional(),
   suggested: z.array(z.string()).default([]),    // steps the wizard has filled with suggestions once; it never fills them again by itself (ADR 122)
   powerCost: z.enum(['no', 'effort', 'sometimes', 'always']).optional(),   // does power cost something here? open = nobody asks for a price (F5, ADR 174)
+  mood: z.looseObject({ pace: Bar, light: Bar, danger: Bar, humour: Bar, first: z.enum(['character', 'plot', 'power']).optional() }).optional(),   // the bars of the feel the author moved (F6)
   basis: z.record(z.string(), z.array(z.string())).optional(),   // what the suggestions of a page rested on when it was filled (F4, ADR 174)
   ladder: z.looseObject({ fromTemplate: Ref.nullable(), tiers: z.array(Tier), cap: z.string(), costs: z.string().default('') }).nullable().default(null),
   structure: Ref.nullable().default(null),
