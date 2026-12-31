@@ -92,3 +92,36 @@ test('the first start asks for Claude only and offers no downloads', async () =>
     await expect(w.getByRole('button', { name: 'Create a novel' })).toBeVisible();
   } finally { await app.close(); }
 });
+
+test('every page of the story setup opens without a local model, names none, and refuses nothing', async () => {
+  test.setTimeout(120000);
+  const novel = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-mac-new-'));
+  const { app, page } = await launch({ novel, width: 1500, height: 950, env: MAC });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const LOCAL = /ComfyUI|KoboldCpp|Ollama|Blender|Voice Lab|local model|Inkwright on Windows|Ctrl/;
+  try {
+    await menu(page, 'Plan').click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' });
+    await sheet.getByRole('button', { name: 'A genre', exact: true }).click();
+    await sheet.getByRole('checkbox', { name: /LitRPG/ }).first().click();
+    const seen = [];
+    for (let i = 0; i < 30; i++) {
+      const title = await sheet.getByRole('heading', { level: 2 }).first().innerText();
+      seen.push(title);
+      await page.waitForTimeout(250);
+      await expect(sheet, title).not.toContainText(LOCAL);
+      await expect(page.locator('.toast.error, .crash'), title).toHaveCount(0);
+      const on = sheet.locator('.setup-footer button').last();
+      if (!/^(Continue|Next)/.test(await on.innerText())) break;
+      await on.click();
+    }
+    console.log(seen.join(' | '));
+    expect(new Set(seen).size).toBeGreaterThanOrEqual(15);
+    await sheet.getByText('What the AI sees').click();
+    await expect(sheet.locator('.ai-sees')).toContainText('tokens for Claude');
+    await expect(sheet).not.toContainText(LOCAL);
+    expect(errors).toEqual([]);
+  } finally { await app.close(); }
+});

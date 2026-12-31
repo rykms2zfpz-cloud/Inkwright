@@ -1,3 +1,4 @@
+import { CLAUDE_ONLY } from '../edition.js';
 import { useState } from 'react';
 import { call } from '../api.js';
 import BibleModules from './BibleModules.jsx';
@@ -72,7 +73,7 @@ function AiSees({ bp }) {
       <summary>What the AI sees</summary>
       {err && <p className="warn small">{err}</p>}
       {p && <>
-        <p className="small muted">Planner instructions: about {p.claude.tokens} tokens for Claude (limit 2,500), {p.local.tokens} for a local model (limit 900){p.local.dropped.length ? `; the local model misses ${p.local.dropped.length} lower-priority line(s)` : ''}. These fill empty Story Bible fields: {Object.keys(p.seeds.values).length} field(s) and {Object.keys(p.seeds.lists).length} list(s).</p>
+        <p className="small muted">Planner instructions: about {p.claude.tokens} tokens for Claude (limit 2,500){CLAUDE_ONLY ? '' : `, ${p.local.tokens} for a local model (limit 900)${p.local.dropped.length ? `; the local model misses ${p.local.dropped.length} lower-priority line(s)` : ''}`}. These fill empty Story Bible fields: {Object.keys(p.seeds.values).length} field(s) and {Object.keys(p.seeds.lists).length} list(s).</p>
         <h3>First message to the planner</h3>
         <pre className="small">{p.start}</pre>
         <h3>Planner instructions</h3>

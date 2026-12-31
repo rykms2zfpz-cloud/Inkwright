@@ -308,7 +308,7 @@ fairy tale, historical, sea, comic, exploration, sports, second life have 0; pro
   *Done when:* a whole setup with "No" has no cost in the seeds, the planner prompt, the scene plan or the checks; "Yes, always" is as today.
 - [x] F6. **Feels that match real novels:** one question instead of two, named the way readers talk, a few sliders, at least four that fit each genre; other cards that are riddles go.
   `[ASK]` before merging: the list of feels, and *Reborn from the Cosmos*. *Done when:* the confirmed feels take one or two taps, a test keeps every genre covered, the author has gone through the list.
-- [ ] F7B. **Mac branch again**, with the new wizard: every page works without a local model, no button leads to something refused. Same "Done when" as F7A.
+- [x] F7B. **Mac branch again**, with the new wizard: every page works without a local model, no button leads to something refused. Same "Done when" as F7A.
 
 ## Separate session: Margin (Mac app, its own repo)
 

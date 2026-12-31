@@ -105,3 +105,13 @@ test('an app from the Dock finds the Node of Homebrew; elsewhere the path stays'
   expect(claude.widePath('darwin', '/opt/homebrew/bin:/usr/local/bin')).toBe('/opt/homebrew/bin:/usr/local/bin');
   expect(claude.widePath('win32', 'C:\\x')).toBe('C:\\x');
 });
+
+test('nothing in the story setup calls something this edition refuses', () => {
+  mac();
+  const dir = path.join(import.meta.dirname, '..', 'src', 'components');
+  const pages = fs.readdirSync(dir).filter(f => /^(Setup(?!Check)|StorySetup|StoryCards|Idea|PlanCards|FeelBars|PowerPrice)/.test(f));
+  expect(pages).toEqual(expect.arrayContaining(['StorySetup.jsx', 'StoryCards.jsx', 'IdeaSlot.jsx', 'SetupChange.jsx', 'FeelBars.jsx', 'PowerPrice.jsx']));
+  const calls = pages.flatMap(f => [...fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/call\('([\w.]+)'/g)].map(m => m[1]));
+  expect(calls).toContain('cards.ideas');
+  for (const c of calls) expect(() => edition.check(c), c).not.toThrow();
+});
