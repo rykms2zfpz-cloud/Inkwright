@@ -16,6 +16,13 @@ The story setup (ADR 057, 122) asked for the genre first and led through its pag
 5. **The genre can wait.** The genre page ranks genres by the tags of what the author kept or wrote and says which cards speak for them. A tag that few genres share counts more. Suggestions of the wizard (`auto`) do not count, or it would only hear itself.
 6. **Old setups open unchanged.** The three new fields are optional. Without them the library order holds, and everything with something on it counts as answered.
 
+### A character who changes (F3)
+1. **Start, end, when, and what sets it off**, for the hero and for every important person of the cast (`changes` in the Blueprint, by `hero` or the person's uid). All of it optional, from a library (`resources/story-library/character.txt`) or in the author's own words.
+2. **Four simple values** stand for a person: cold or warm, cruel or kind, guarded or trusting, timid or bold, from -2 to 2. The library's cards carry them; own words are read by the words they share with a card, and the author can tap what is closest. No AI is needed. The distance between start and end is how steep the change is.
+3. **The gap.** Only the start is said, it is a kind or warm one, and the genre or the kind of hero says "villain": the page asks "a hard turn early on?" Yes writes it down, No is remembered. Until then the arcs page takes it as yes.
+4. **Arcs that change a person** carry `shift`, the way they turn somebody. They are suggested only when a change was said, one at a time, by direction and by when it comes; the arcs around it are sized so that "early" is over before a quarter of the story. The arc says why it is there. "Bit by bit" writes steps into three to five arcs instead. Somebody who does not change gets none.
+5. **It reaches the plan** as the character's personality and arc in the Story Bible, as "How they change" in the arc, and as one line of the Blueprint for the planner. A suggested card about the hero's end gives way to it.
+
 ## Consequences
 - `src/setupOrder.js` holds the rules, `src/components/SetupRail.jsx` the list. The rules of which pages apply (`showIf`) stay in the library.
 - The quick start still needs a genre: it asks nothing else.

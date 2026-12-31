@@ -150,10 +150,23 @@ const some = (/** @type {Record<string, string | undefined>} */ o) => /** @type 
 /** Ideas as text: "Title. Text Title. Text". @param {any[] | undefined} items */
 const told = items => (items || []).map(c => `${c.title}${/[.?!…"”]$/.test(c.title) ? '' : '.'}${c.text ? ` ${c.text}` : ''}`).join(' ');
 
-/** What the author said about an arc, in the fields of the arc list (ADR 122). @param {any} a @param {string} summary the card's own line */
-function arcFields(a, summary) {
+const WHEN = /** @type {Record<string, string>} */ ({ early: 'early, in the first quarter', middle: 'around the middle', late: 'late, in the last third', gradual: 'bit by bit, over several arcs' });
+const plainly = (/** @type {any[] | undefined} */ l) => (l || []).map(c => c.title.replace(/[.!]+$/, '')).join(', ');
+/** How somebody is at the start, and how they change, in the fields of a character (F3, ADR 174). @param {any} c @returns {Record<string, string>} */
+function changeFields(c) {
+  if (!c) return {};
+  const start = c.start?.length ? `At the start: ${told(c.start)}` : '';
+  if (c.when === 'none') return some({ personality: start, arc: 'Does not change: who they are at the start is who they are at the end. The story tests it.' });
+  const turn = c.when || c.cause?.length ? `The change comes ${WHEN[c.when] || 'when it has to'}${c.cause?.length ? `; what sets it off: ${low(told(c.cause))}` : ''}.` : '';
+  return some({ personality: start, arc: turn || c.end?.length ? [start, turn, c.end?.length ? `At the end: ${told(c.end)}` : ''].filter(Boolean).join(' ') : '' });
+}
+/** Puts them in front of what is there. @param {Record<string, string>} fields @param {any} c */
+const withChange = (fields, c) => { for (const [k, v] of Object.entries(changeFields(c))) fields[k] = [v, fields[k]].filter(Boolean).join(' '); return fields; };
+
+/** What the author said about an arc, in the fields of the arc list (ADR 122). @param {any} a @param {string} summary the card's own line @param {(who: string) => string} nameOf */
+function arcFields(a, summary, nameOf) {
   const p = a.parts || {}, events = (p.events || []).map((/** @type {any} */ c, /** @type {number} */ i) => `${i + 1}. ${told([c])}`).join(' ');
-  return some({ question: told(p.questions), goal: [a.note || summary, events && `What happens: ${events}`].filter(Boolean).join(' '), antagonist: told(p.foes), newworld: told(p.places), relationships: told(p.bonds), progression: told(p.gains), climax: told(p.climaxes), hook: told(p.hooks) });
+  return some({ question: told(p.questions), goal: [a.note || summary, events && `What happens: ${events}`, p.change?.length && `How they change: ${p.change.map((/** @type {any} */ c) => `${nameOf(c.who)}: ${told([c])}`).join(' ')}`].filter(Boolean).join(' '), antagonist: told(p.foes), newworld: told(p.places), relationships: told(p.bonds), progression: told(p.gains), climax: told(p.climaxes), hook: told(p.hooks) });
 }
 
 /** The people around the hero: the important ones as main characters, the others as supporting cast. @param {any} bp @returns {{ characters: any[], cast: any[] }} */
@@ -162,7 +175,7 @@ function company(bp) {
   const side = { ally: 'On the hero’s side.', foe: 'Against the hero.', other: '' };
   for (const m of bp.company || []) {
     const p = m.parts || {}, t = (/** @type {string} */ k) => told(p[k]), role = [t('role') || `${m.role}.`, side[/** @type {'ally'} */ (m.side)] || ''].filter(Boolean).join(' ');
-    if (m.important) out.characters.push({ name: m.name, fields: some({ role, age: (p.age || []).map((/** @type {any} */ c) => c.title).join(', '), look: t('look'), want: t('want'), personality: t('way'), voice: t('voice'), power: t('skill'), relationships: t('tie'), arc: t('path'), secrets: t('secret') }) });
+    if (m.important) out.characters.push({ name: m.name, fields: withChange(some({ role, age: (p.age || []).map((/** @type {any} */ c) => c.title).join(', '), look: t('look'), want: t('want'), personality: t('way'), voice: t('voice'), power: t('skill'), relationships: t('tie'), arc: t('path'), secrets: t('secret') }), bp.changes?.[m.uid]) });
     else out.cast.push({ name: m.name, fields: some({ role: [role, p.want?.length ? `Wants: ${low(t('want'))}.` : '', p.tie?.length ? `Tie to the hero: ${low(t('tie'))}.` : '', p.secret?.length ? `Secret: ${low(t('secret'))}.` : '', p.skill?.length ? `Good at: ${low(t('skill'))}.` : ''].filter(Boolean).join(' '), look: [t('look'), t('way')].filter(Boolean).join(' '), voice: t('voice'), status: (p.age || []).map((/** @type {any} */ c) => c.title).join(', ') }) });
   }
   return out;
@@ -236,9 +249,10 @@ function seeds(bp, lib) {
     put('plan.length', `${name(bp.length.tier) || 'Custom'}, about ${bp.length.words.toLocaleString('en')} words in ~${bp.length.chapterWords.toLocaleString('en')}-word chapters`);
     put('plan.volumes', String(bp.length.volumes));
   }
+  const nameOf = (/** @type {string} */ who) => (who && who !== 'hero' ? (bp.company || []).find((/** @type {any} */ m) => m.uid === who)?.name || 'Somebody' : (bp.cards || []).find((/** @type {any} */ p) => p.deck === 'hero-name')?.items?.[0]?.title || 'The hero');
   if (bp.arcs?.length) {
     put('plan.arcCount', String(bp.arcs.length));
-    lists.arcs = bp.arcs.map((/** @type {any} */ a, /** @type {number} */ i) => ({ name: a.name, fields: { span: `Arc ${i + 1}, about ${fmtWords(a.words)} words`, ...arcFields(a, lib.byId.get(a.fromTemplate?.id)?.summary || '') } }));
+    lists.arcs = bp.arcs.map((/** @type {any} */ a, /** @type {number} */ i) => ({ name: a.name, fields: { span: `Arc ${i + 1}, about ${fmtWords(a.words)} words`, ...arcFields(a, lib.byId.get(a.fromTemplate?.id)?.summary || '', nameOf) } }));
   }
   if (sys?.fromTemplate && (sys.values?.find((/** @type {any} */ kv) => kv.key === 'crunch')?.value || lib.byId.get(sys.fromTemplate.id)?.crunch) === 'crunchy') {
     lists.tracked = [{ name: 'Status screen', fields: { who: 'The protagonist', meaning: 'Level, stats and skills, shown when they change' } }];
@@ -247,6 +261,11 @@ function seeds(bp, lib) {
   const c = storyCards.seeds(bp);
   for (const [k, v] of Object.entries(c.values)) { if (values[k]) values[k] = `${values[k]} ${v}`; else put(k, v); }
   for (const [k, es] of Object.entries(c.lists)) lists[k] = [...(lists[k] || []), ...es.filter(e => !lists[k]?.some(x => x.name === e.name))];
+  if (Object.keys(changeFields(bp.changes?.hero)).length) {
+    let hero = (lists.characters ||= []).find(e => /^Protagonist/.test(e.fields.role || ''));
+    if (!hero) lists.characters.unshift(hero = { name: 'The hero', fields: { role: 'Protagonist.' } });
+    withChange(hero.fields, bp.changes.hero);
+  }
   const people = company(bp);
   for (const k of /** @type {('characters' | 'cast')[]} */ (['characters', 'cast'])) if (people[k].length) lists[k] = [...(lists[k] || []), ...people[k].filter(e => !lists[k]?.some(x => x.name === e.name))];
   weave(bp, lists);
@@ -300,6 +319,9 @@ function compile(bp, lib, { audience = 'claude', budget, topic, warnings = true 
   if (topic) for (const l of storyCards.lines(bp)) if ((ACT_TOPICS[l.act] || []).includes(topic)) parts.push({ id: `derived.cards-${l.act}`, priority: 76, text: `Decided: ${l.text}` });
   if (bp.length?.words && wants('length')) parts.push({ id: 'derived.length', priority: 95, text: `Target: about ${bp.length.words.toLocaleString('en')} words, ${bp.length.volumes} volume(s), ~${bp.length.chapterWords.toLocaleString('en')}-word chapters.` });
   if (bp.romance?.heat > 0 && (!kinds || kinds.includes('protagonist'))) parts.push({ id: 'derived.romance', priority: 80, text: `Romance: heat ${bp.romance.heat} of 5, promise ${bp.romance.promise}; leads are ${bp.cast?.ages || 'adult'}.` });
+  const turn = bp.changes?.hero;
+  if (turn && (turn.when === 'none' || turn.end?.length) && (!kinds || kinds.includes('protagonist') || kinds.includes('arc'))) parts.push({ id: 'derived.change', priority: 79, text: turn.when === 'none' ? 'The hero does not change; the story tests who they are.'
+    : `The hero changes: ${turn.start?.length ? `${plainly(turn.start)} → ` : 'ends as '}${plainly(turn.end)}${turn.when || turn.cause?.length ? ` (${[WHEN[turn.when], turn.cause?.length && `set off by: ${low(plainly(turn.cause))}`].filter(Boolean).join('; ')})` : ''}.` });
   // an ending card says more than the tone a genre usually has
   const endingCard = bp.cards?.some((/** @type {any} */ p) => p.deck === 'ending' && p.items.length);
   if ((bp.endingBy === 'author' || (bp.endingBy === 'genre' && !endingCard)) && (wants('arc') || wants('structure'))) parts.push({ id: 'derived.ending', priority: 78, text: `Ending tone: ${bp.endingTone}.` });

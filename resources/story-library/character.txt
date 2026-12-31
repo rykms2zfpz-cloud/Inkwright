@@ -1,0 +1,66 @@
+# ways
+Friendly and bubbly | Talks to everybody, and means it. | warm 2, kind 1, trust 1
+Warm and patient | People calm down when they sit next to them. | warm 2, kind 2
+Kind to everyone | Also to those who have not earned it. | warm 1, kind 2, trust 1
+Cheerful and careless | Laughs first and thinks about it on the way home. | warm 1, trust 1, bold 1
+Naive and hopeful | Believes what people say, because why would they lie? | trust 2, kind 1
+Gentle and quiet | Says little, and notices who is sad. | warm 1, kind 2, bold -1
+Loyal to a fault | Would follow their friends anywhere, and has. | warm 1, trust 2, bold 1
+Honest and blunt | No lies, also when one would be nicer. | trust 1, bold 1
+Dutiful and stiff | Does what is right by the book, and keeps their feelings out of it. | warm -1, kind 1, bold 1
+Shy and watchful | Stands near the door and sees everything. | trust -1, bold -2
+Afraid of everything | Counts the exits and apologises for it. | trust -1, bold -2
+Obedient | Does as they are told, and has forgotten to ask why. | trust 1, bold -2
+Lonely and awkward | Wants company, and does not know how it works. | warm -1, trust -1, bold -1
+Cold and exact | Every answer is right, and none of them is kind. | warm -2, kind -1
+Distant and polite | Good manners, and a wall behind them. | warm -1, trust -1
+Closed off | Lets nobody near, for reasons they do not give. | warm -2, trust -2
+Suspicious of everyone | Checks the food, the exits and the smile. | trust -2
+Bitter | Life owes them something, and they say so. | warm -2, kind -1, trust -1
+Proud and scornful | Looks down on most people, and is often right. | warm -1, kind -1, bold 1
+Selfish | Looks after one person, and does it well. | kind -2
+Lazy and comfortable | Would rather not, until it cannot be put off. | warm 1, bold -1
+Reckless | Jumps first and asks how deep it was. | bold 2
+Hot-headed | Angry fast, sorry fast. | warm 1, trust -1, bold 2
+Brave and open | Says what they think, to anybody. | warm 1, trust 1, bold 2
+Fearless | What used to frighten them no longer does. | bold 2
+Calm and sure | Does not need to raise their voice any more. | warm 1, trust 1, bold 2
+Clever and calculating | Every favour has a reason, and a date. | warm -1, kind -1, trust -1, bold 1
+Charming and false | Everybody likes them. Nobody knows them. | warm 1, kind -1, trust -2, bold 1
+Ruthless | Does what works, whoever pays for it. | warm -2, kind -2, bold 1
+Cruel | Hurts people, and has begun to enjoy it. | warm -2, kind -2, trust -1, bold 1
+Power-hungry | There is always one more step, and somebody standing on it. | warm -1, kind -2, trust -1, bold 2
+Feared, and at ease with it | Rooms go quiet when they come in, and they like the quiet. | warm -2, kind -1, trust -1, bold 2
+Broken and numb | Goes through the day, and none of it arrives. | warm -2, trust -1, bold -1
+Vengeful | Lives for one thing, and for the day it is done. | warm -1, kind -2, trust -1, bold 2
+Forgiving | Has every reason to hit back, and does not. | warm 1, kind 2, trust 1
+At peace with themselves | Nothing left to prove, and time for others. | warm 1, kind 1, trust 1, bold 1
+A leader people trust | Decides, explains, and stands by it. | warm 1, kind 1, trust 1, bold 2
+Protective | Whoever is behind them is safe. | warm 1, kind 2, bold 2
+# causes
+A betrayal by the one they trusted most | It was planned for a long time, and they had helped with it. | dark antihero
+They lose somebody they love | And somebody could have prevented it. | dark epic
+A power that changes how they think | It gives them what they ask for, and a little more. | occult progression
+They find out they were lied to all their life | Everybody knew but them. | mystery
+They have to kill for the first time | It is over quickly. The night after is long. | grimdark military
+Somebody is kind to them without a reason | They wait for the bill, and it never comes. | cozy romantasy
+They fall in love | With the last person they would have picked. | romantasy
+A child or a weaker person needs them | There is nobody else, so it has to be them. | cozy survival
+They win, and like how it feels | Nobody laughs any more. | progression antihero
+They are blamed for something they did not do | So they might as well have done it. | antihero
+Humiliated in front of everybody | They remember every face. | cultivation progression
+They lose everything in one night | The house, the name and the people. | postapoc survival
+A death they caused | By accident, or almost. | dark
+Someone gives up everything for them | They did not ask for it, and cannot give it back. | epic
+They are given a command | Now other people live or die by what they say. | military kingdom
+They learn how their own story should have ended | And they do not intend to let it. | isekai regression
+A bargain with something they should have left alone | The words were clear. They only read them later. | occult horror
+A teacher who believes in them | For the first time somebody expects something good. | academy
+A teacher who breaks them on purpose | It works, and that is the worst of it. | cultivation dark
+They come home and nothing is as it was | The people they fought for have moved on. | military
+They have to pretend for so long that it sticks | One day the mask is the easier face. | mystery cyberpunk
+A friend turns out to be on the other side | And is still a friend. | space kingdom
+They are locked up for a long time | With one other person, and a lot of time to think. | dark
+A promise to somebody who is dying | It was easy to say. | epic cozy
+They see what they have become | In the eyes of somebody they once were like. | antihero dark
+Nothing big, only many small things | No single day decides it. |

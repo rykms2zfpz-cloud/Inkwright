@@ -140,6 +140,8 @@ export function debounce(/** @type {(...a: any[]) => any} */ fn, ms = 400) {
   return d;
 }
 
+/** "Friendly and bubbly → Ruthless". @param {any} c */
+const heroChange = c => { const t = (/** @type {any[]} */ l) => (l || []).map(x => x.title).join(', '); return [t(c.start), c.when === 'none' ? 'does not change' : t(c.end)].filter(Boolean).join(' → ') || null; };
 /** Plain words for the summary on the review step. @param {any} bp @param {Map<string, any>} byId */
 export function summary(bp, byId) {
   const name = (/** @type {string | null | undefined} */ id) => (id && byId.get(id)?.name) || null;
@@ -151,6 +153,7 @@ export function summary(bp, byId) {
     ['Arcs', bp.arcs.map((/** @type {any} */ a) => a.name).join(' → ') || null],
     ['Universe', name(bp.universe?.fromTemplate?.id)],
     ['Ending', ENDINGS.find(([k]) => k === endingOf(bp))?.[1] || null],
+    ['How the hero changes', bp.changes?.hero ? heroChange(bp.changes.hero) : null],
     ['The cast', bp.company?.length ? bp.company.map((/** @type {any} */ m) => `${m.name} (${String(m.role).toLowerCase()})`).join(', ') : null],
     ['Types and themes', bp.people.map((/** @type {any} */ p) => name(p.fromTemplate?.id)).filter(Boolean).join(', ') || null],
     ['Ideas', bp.cards?.length ? `${bp.cards.length} question${bp.cards.length === 1 ? '' : 's'} answered` : null],

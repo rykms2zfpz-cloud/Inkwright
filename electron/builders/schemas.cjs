@@ -747,7 +747,9 @@ const StoryItem = z.discriminatedUnion('kind', [
   z.strictObject({ ...itemBase, kind: z.literal('system'), crunch: z.enum(['crunchy', 'balanced', 'light']) }),
   z.strictObject({ ...itemBase, kind: z.literal('ladder'), tiers: z.array(Tier).min(1), cap: z.enum(['hard', 'soft', 'open']), energy: z.string().optional() }),
   z.strictObject({ ...itemBase, kind: z.literal('arc'), words: Words, placement: Placement, repeatable: z.boolean().default(false),
-    prereqs: z.array(z.string()).default([]), setsUp: z.array(z.string()).default([]), expands: z.boolean().default(false) }),
+    prereqs: z.array(z.string()).default([]), setsUp: z.array(z.string()).default([]), expands: z.boolean().default(false),
+    // an arc that changes a person: which way (F3, ADR 174); {} fits every change
+    shift: z.strictObject({ warm: z.number(), kind: z.number(), trust: z.number(), bold: z.number() }).partial().optional() }),
   z.strictObject({ ...itemBase, kind: z.literal('universe'),
     scope: z.enum(['city', 'region', 'continent', 'planet', 'realms', 'hidden', 'multiverse', 'tower', 'dungeon', 'galaxy', 'vr', 'postapoc', 'academy', 'isekai']),
     worlds: z.number().int().min(1), regions: z.number().int().min(1), checklist: z.array(z.string()).default([]) }),
@@ -830,6 +832,9 @@ const Pick = z.looseObject({ fromTemplate: Ref.nullable(), values: z.array(KV).d
 const Idea = z.looseObject({ id: z.string().optional(), title: z.string().min(1).max(300), text: z.string().max(2000).default(''), auto: z.boolean().optional() });
 /** A person of the cast: a role from the library and one idea per question. */
 const Member = z.looseObject({ uid: z.string(), role: z.string().default(''), name: z.string().min(1).max(120), side: z.enum(['ally', 'foe', 'other']).default('ally'), important: z.boolean().default(false), auto: z.boolean().optional(), parts: z.record(z.string(), z.array(Idea)).default({}) });
+/** How somebody is at the start and at the end, when it turns and what sets it off; all of it optional (F3, ADR 174). */
+const Change = z.looseObject({ start: z.array(Idea).optional(), end: z.array(Idea).optional(), cause: z.array(Idea).optional(), when: z.enum(['early', 'middle', 'late', 'gradual', 'none']).optional(),
+  taps: z.record(z.string(), z.record(z.string(), z.number())).optional(), dismissed: z.boolean().optional() });
 const Blueprint = z.looseObject({
   schemaVersion: z.literal(SCHEMA_VERSION), libraryHash: z.string(),
   status: z.enum(['draft', 'applied']), step: z.string(), updatedAt: z.string(),
@@ -847,6 +852,7 @@ const Blueprint = z.looseObject({
   pov: z.number().int().min(1).default(1),
   cast: z.looseObject({ ages: z.enum(['adult', 'teen', 'mixed']).default('adult'), recurring: z.number().int().optional() }).default({ ages: 'adult' }),
   company: z.array(Member).default([]),        // the people around the hero (ADR 122)
+  changes: z.record(z.string(), Change).optional(),   // by 'hero' or the uid in the company
   romance: z.looseObject({ heat: z.number().int().min(0).max(5).default(0), promise: z.string().default('none') }).default({ heat: 0, promise: 'none' }),
   endingTone: z.string().default('bittersweet'),
   endingBy: z.enum(['genre', 'author', 'open']).optional(),     // who decided the ending tone; missing = nobody did (before 1.8)

@@ -10,6 +10,7 @@ const DIR = path.join(__dirname, '..', '..', 'resources', 'story-library');
 const ARC_PARTS = ['places', 'questions', 'events', 'foes', 'climaxes', 'bonds', 'gains', 'hooks'];
 const CAST_PARTS = ['roles', 'looks', 'ways', 'wants', 'secrets', 'skills', 'voices', 'ties', 'paths', 'ages', 'names'];
 const LADDER_PARTS = ['namings', 'feats', 'signs', 'costs', 'shares'];
+const TRAITS = ['warm', 'kind', 'trust', 'bold'];
 const STYLES = ['body', 'magic', 'mind', 'craft', 'beast', 'tech'];
 
 const slug = (/** @type {string} */ t) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
@@ -23,7 +24,7 @@ const read = (dir, file) => fs.readFileSync(path.join(dir, file), 'utf8').split(
 /** @type {any} */ let shipped = null;
 /**
  * @param {string} [dir]
- * @returns {{ families: Family[], cast: { parts: Record<string, any[]>, names: { id: string, label: string, tags: string[], first: string[], last: string[] }[] }, ladder: Record<string, any[]> }}
+ * @returns {{ families: Family[], cast: { parts: Record<string, any[]>, names: { id: string, label: string, tags: string[], first: string[], last: string[] }[] }, ladder: Record<string, any[]>, character: { ways: any[], causes: any[] } }}
  */
 function load(dir = DIR) {
   if (dir === DIR && shipped) return shipped;
@@ -78,8 +79,21 @@ function load(dir = DIR) {
   }
   if (ladder.shares?.length !== 12) bad.push('ladder.txt: there must be 12 lines on how many people get that far');
 
+  // how people are, as four simple values, and what changes them (F3, ADR 174)
+  const character = { ways: /** @type {any[]} */ ([]), causes: /** @type {any[]} */ ([]) };
+  part = '';
+  for (const { text, at } of read(dir, 'character.txt')) {
+    if (text.startsWith('# ')) { part = text.slice(2).trim(); if (!(part in character)) bad.push(`${at}: there is no part "${part}"`); continue; }
+    const [title = '', more = '', last = ''] = cells(text), list = character[/** @type {'ways'} */ (part)] || [], id = `${part}.${slug(title)}`;
+    if (!title || cells(text).length !== 3 || list.some(x => x.id === id)) bad.push(`${at}: "${text.slice(0, 60)}" is not "title | text | …", or there twice`);
+    if (part !== 'ways') { list.push({ id, title, text: more, tags: words(last) }); continue; }
+    const traits = Object.fromEntries(names(last).map(x => { const [k = '', v] = words(x); return [k, Number(v)]; }));
+    if (!Object.keys(traits).length || Object.entries(traits).some(([k, v]) => !TRAITS.includes(k) || ![-2, -1, 1, 2].includes(v))) bad.push(`${at}: the values are ${TRAITS.join(', ')}, each from -2 to 2`);
+    list.push({ id, title, text: more, tags: [], traits });
+  }
+
   if (bad.length) throw new Error(`The idea libraries have ${bad.length} problem(s):\n- ${bad.join('\n- ')}`);
-  const out = { families, cast, ladder };
+  const out = { families, cast, ladder, character };
   if (dir === DIR) shipped = out;
   return out;
 }

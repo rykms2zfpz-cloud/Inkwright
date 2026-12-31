@@ -289,7 +289,7 @@ author does not stop the next one. **I want** in the author's list is a requirem
 Checked on 31 December against `0b8199a` (1.23.0): all findings hold. Twelve genres have no fitting arc at all (gamelit, superhero, time loop, villain lead, steampunk,
 fairy tale, historical, sea, comic, exploration, sports, second life have 0; progression, academy, romantasy, paranormal romance have 1 to 4).
 
-- [ ] F7A. **Mac branch:** merge `main` (1.23.0) into `claude/project-thread-wtl5t5`; its ADR becomes 173. Never merged into `main` unless the author says so.
+- [x] F7A. **Mac branch:** merge `main` (1.23.0) into `claude/project-thread-wtl5t5`; its ADR becomes 173. Never merged into `main` unless the author says so.
   *Done when:* check and "Mac build" are green, the shelf makes sense there, and the author knows where to download the app.
 - [x] F1. **The libraries mined from the author's books:** a table (mined, on the shelf, taken, missing) for the author, and generic ideas from what is mined but not
   used, above all for the question cards (ADR 172: no names, plots or wording). No new bibles.
@@ -298,7 +298,7 @@ fairy tale, historical, sea, comic, exploration, sports, second life have 0; pro
   Kept for later: changes of the hero (F3), bonds as arcs (F4), feels (F6). Not used: names, single plots, and unproven lines of the 13 series that are raw facts only.
 - [x] F2. **Start anywhere, in any order:** "What do you already have?", every page open, a tick means answered, pages can be moved, genre can wait and is suggested later.
   *Done when:* a test and an E2E run start with the hero, skip the genre, go out of order, close, reopen and find all as it was; an old setup opens unchanged; the quick start works.
-- [ ] F3. **A character who starts one way and ends another:** start, end, when, what sets it off; a few trait values; the gap proposes the arc.
+- [x] F3. **A character who starts one way and ends another:** start, end, when, what sets it off; a few trait values; the gap proposes the arc.
   *Done when:* bubbly start and villain lead give a steep change arc in the first quarter in 1,000 of 1,000 seeded runs, with the reason; "bit by bit" spreads it; "does not change" forces none.
 - [ ] F4. **Later suggestions follow from earlier decisions:** one "story so far" of kept things only; relationship arcs; what a genre needs, not only what clashes;
   "Your story changed. New suggestions?"; a short reason on a suggestion.
