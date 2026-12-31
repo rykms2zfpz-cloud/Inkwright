@@ -6,8 +6,8 @@
       "id": "step.start",
       "order": 0,
       "title": "Story setup",
-      "intro": "A few big choices now save many questions later. Every answer can be changed or left to the brainstorm.",
-      "question": "How do you want to set up this story?",
+      "intro": "Start with whatever is in your head. Every page is open, in any order, and everything can wait or be changed.",
+      "question": "What do you already have?",
       "pick": [],
       "nextLabel": "Continue to Genre and size"
     },
@@ -15,7 +15,7 @@
       "id": "step.genre",
       "order": 1,
       "title": "Genre and size",
-      "intro": "Pick as many genres as you like. The first one is the main genre.",
+      "intro": "Pick as many genres as you like; the first one is the main genre. No idea yet? Go on, and come back when you know more.",
       "question": "What kind of story is it, and how big is it?",
       "pick": [
         "genre",

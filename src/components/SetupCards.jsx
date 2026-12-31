@@ -42,6 +42,7 @@ export default function SetupCards({ label, items, scores, selected, multi = fal
               <b>{it.name}</b>
             </div>
             <p>{it.summary}</p>
+            {s?.recommended && s.why?.length > 0 && <p className="small">Fits: {s.why.join('; ')}</p>}
             <div className="setup-badges">
               {it.source === 'user' && <span className="badge mine">Mine</span>}
               {s?.recommended && <span className="badge rec">Recommended</span>}

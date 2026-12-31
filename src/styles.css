@@ -987,6 +987,10 @@ aside.stat-block .divider td { border-top: 1px solid var(--line); }
 .setup-rail ol { list-style: none; margin: 0; padding: 0; flex: 1; }
 .setup-rail button.link { color: var(--ink); text-align: left; width: 100%; padding: 5px 6px; border-radius: 6px; white-space: normal; }
 .setup-rail button.link.on { background: var(--panel2); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+.setup-page { display: flex; gap: 4px; align-items: center; } .setup-page > .link { flex: 1; min-width: 0; }
+.setup-begin { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.setup-begin button { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 14px 16px; white-space: normal; height: auto; }
+.setup-begin button:hover, .setup-begin button.on { border-color: var(--accent); }
 .setup-step { overflow: auto; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .setup-step h2 { margin: 0; } .setup-step h2:focus { outline: none; } .setup-step h2:focus-visible { outline: 2px solid var(--accent); }
 .setup-step h3 { margin: 10px 0 0; }
