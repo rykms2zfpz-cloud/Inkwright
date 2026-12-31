@@ -32,6 +32,7 @@ test('what the author kept counts: cards that agree, a person to love, a hero wh
   const none = blueprint.fresh(lib), deck = decks.find((/** @type {any} */ d) => d.id === 'love-wall'), two = deck.cards.filter((/** @type {any} */ c) => c.tags.includes('romance')).slice(0, 2).map((/** @type {any} */ c) => idea(c));
   expect(tagsOf(setIdeas(none, 'love-wall', two.slice(0, 1)))).toEqual([]);
   expect(tagsOf(setIdeas(none, 'love-wall', two))).toContain('romance');
+  expect(blueprint.check(setIdeas(none, 'love-wall', two), lib).visibleSteps).not.toContain('step.romance');   // steers suggestions, opens no page
   expect(tagsOf(setIdeas(none, 'love-wall', two.map((/** @type {any} */ c) => ({ ...c, auto: true }))))).toEqual([]);
   const love = { uid: 'love-interest-1', role: 'The love interest', name: 'Ro Vale', side: 'ally', important: true, parts: {} };
   const bp = { ...story('genre.epic'), company: [love] }, c = blueprint.check(bp, lib);

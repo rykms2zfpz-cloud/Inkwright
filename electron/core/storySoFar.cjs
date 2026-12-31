@@ -36,7 +36,9 @@ function villainEnd(bp) {
 
 /**
  * @param {any} bp @param {{ byId: Map<string, any> }} lib
- * @returns {{ tags: string[], because: Record<string, { text: string, genre?: boolean }> }}
+ * `firm`: what one choice says by itself (a genre, a pick, a person, the hero's end). Cards that only agree with each other
+ * steer suggestions, but open no page and give no advice.
+ * @returns {{ tags: string[], firm: string[], because: Record<string, { text: string, genre?: boolean }> }}
  */
 function storyOf(bp, lib) {
   /** @type {Record<string, { text: string, genre?: boolean }>} */ const because = {};
@@ -65,8 +67,9 @@ function storyOf(bp, lib) {
     count(role.tags, m.name);
   }
   const clash = new Set(genres.flatMap(g => it(g.fromTemplate).tags).flatMap((/** @type {string} */ t) => CLASH[t] || []));
+  const firm = Object.keys(because);
   for (const [t, by] of said) if (!clash.has(t) && by.length >= (genres.length ? ENOUGH.withGenre : ENOUGH.without)) say([t], `because you kept “${by[0]}”`);
-  return { tags: Object.keys(because), because };
+  return { tags: Object.keys(because), firm, because };
 }
 
 /** The story without what stands on one page. @param {any} bp @param {any} step */
