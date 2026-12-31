@@ -34,7 +34,7 @@ export const helpPages = claudeOnly => (claudeOnly ? [...ALL.slice(0, 1), MAC_PA
 export const HELP_PAGES = helpPages(CLAUDE_ONLY);
 
 /** The page F1 opens in each view. */
-export const VIEW_HELP = { home: 'library', refs: 'references', today: 'today', plan: 'plan', outline: 'outline', cast: 'cast', powers: 'powers', world: 'world', write: 'write', roadmap: 'roadmap', graph: 'graph', style: 'style', notes: 'notes', revise: 'revise', images: 'images', publish: 'publish', book: 'book', settings: 'settings', help: 'index' };
+export const VIEW_HELP = { home: 'library', refs: CLAUDE_ONLY ? 'mac' : 'references', today: 'today', plan: 'plan', outline: 'outline', cast: 'cast', powers: 'powers', world: 'world', write: 'write', roadmap: 'roadmap', graph: 'graph', style: 'style', notes: 'notes', revise: 'revise', images: 'images', publish: 'publish', book: 'book', settings: 'settings', help: 'index' };
 
 /** The newest version heading (`## 0.3.0`) on the What's new page. @param {string} md */
 export function latestVersion(md) {

@@ -11,10 +11,17 @@ Both apps use the same novel folder, so there is nothing to convert.
 
 The way back works the same. Open a novel on one computer at a time, and let iCloud finish before you change over.
 
+## Your story bibles
+**Story bibles** in the menu is a shelf for story bibles of books you own, to look things up and find ideas. It needs no AI, and nothing on it leaves your Mac. The bibles are your own files, so they are not part of this app: bring them over once.
+
+1. Copy the folder with your story bibles to the Mac, for example through iCloud Drive or a USB stick. Only the files called `story-bible.json` are needed, each in the folder of its book.
+2. Open **Story bibles** and choose **Add a folder of story bibles…**.
+3. Pick that folder. Everything in it is copied onto the shelf. Add it again later and new bibles come in, and changed ones are updated.
+
 ## What is only in Inkwright on Windows
 - Local models (Ollama, KoboldCpp): drafts by a local writer, overnight runs, talking to a character, rehearsing a scene, search by meaning, story summaries, and the Voice Lab. A draft that is waiting in the novel can be read and accepted here.
 - Images, clips and painted covers, which need ComfyUI, and 3D titles, which need Blender. Pictures the novel already has can go into the book and on the cover.
-- Reference books, with the shelf for story bibles, and Inkwright Studio.
+- Passages from your own books as examples for the local writer, and Inkwright Studio.
 - **Explicit chapters:** Claude never gets them, and the check they need before an export runs on a model on the PC. You can write them here; export a book with such chapters on the PC.
 
 ## Claude

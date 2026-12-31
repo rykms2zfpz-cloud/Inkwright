@@ -36,7 +36,7 @@ export default function Help({ page, setPage, tours, progress, onTour, onWizard 
         {HELP_PAGES.map(p => <button key={p.id} className={p.id === page ? 'on' : ''} onClick={() => setPage(p.id)}>{p.title.replace(/^Help: /, '')}</button>)}
       </nav>
       <article className="help-page page">
-        {CLAUDE_ONLY && page !== 'mac' && <p className="muted small">Parts about local models, painted pictures, Studio and reference books belong to Inkwright on Windows. <button className="link" onClick={() => setPage('mac')}>What is different here</button></p>}
+        {CLAUDE_ONLY && page !== 'mac' && <p className="muted small">Parts about local models, painted pictures, Studio and passages from reference books belong to Inkwright on Windows. <button className="link" onClick={() => setPage('mac')}>What is different here</button></p>}
         {error ? <p className="bad">{error}</p> : <div className="help-md" onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />}
         {page === 'index' && <section className="card">
           <h2>Tours</h2>

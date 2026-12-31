@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
 import { nextRegion, REGIONS } from './keyboard.js';
 import { call, on } from './api.js';
-import { CLAUDE_ONLY, command, hasPage, local } from './edition.js';
+import { CLAUDE_ONLY, command, hasPage, local, refsTitle } from './edition.js';
 import DropZone from './components/DropZone.jsx';
 import { answerFlush, flushAll } from './flush.js';
 import { lazyPage, pageSwitch } from './lazyPage.js';
@@ -344,7 +344,7 @@ export default function App() {
     return [
       { id: 'v:home', label: 'Library', group: 'Go to', run: () => setView('home') },
       ...(novel ? MENU.map(({ id, label }) => ({ id: `v:${id}`, label, group: 'Go to', run: () => setView(id) })) : []),
-      ...(hasPage('refs') ? [{ id: 'v:refs', label: 'Reference books', group: 'Go to', run: () => setView('refs') }] : []),
+      ...(hasPage('refs') ? [{ id: 'v:refs', label: refsTitle(), group: 'Go to', run: () => setView('refs') }] : []),
       { id: 'v:settings', label: 'Settings', group: 'Go to', run: () => setView('settings') },
       ...HELP_PAGES.map(p => ({ id: `h:${p.id}`, label: p.title, group: 'Help', run: () => openHelp(p.id) })),
       ...TOURS.map(t => ({ id: `t:${t.id}`, label: `Tour: ${t.title}`, group: 'Help', run: () => startTour(t.id) })),
@@ -369,7 +369,7 @@ export default function App() {
       <aside className="nav" data-region="nav" data-tour="nav" aria-label="Main menu">
         <div className="nav-views">
         <button className={view === 'home' ? 'on' : ''} title="Library" onClick={() => setView('home')}><Icon name="library" /><span className="lbl">Library</span></button>
-        {hasPage('refs') && <button className={view === 'refs' ? 'on' : ''} title="Reference books" onClick={() => setView('refs')}><Icon name="refs" /><span className="lbl">Reference books</span></button>}
+        {hasPage('refs') && <button className={view === 'refs' ? 'on' : ''} title={refsTitle()} onClick={() => setView('refs')}><Icon name="refs" /><span className="lbl">{refsTitle()}</span></button>}
         {novel && <>
           <div className="nav-title" title={novel.root}>{novel.title}</div>
           <Menu settings={settings} save={saveSettings} view={view} setView={setView} />

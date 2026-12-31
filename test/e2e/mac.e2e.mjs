@@ -2,6 +2,7 @@
 // novel opens in the full Inkwright with everything in it.
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { launch, tempNovel } from './app.mjs';
 
@@ -17,6 +18,7 @@ test('a novel planned and written in the Mac app opens in the full Inkwright wit
   try {
     await expect(menu(page, 'Images')).toHaveCount(0);
     await expect(menu(page, 'Reference books')).toHaveCount(0);
+    await expect(menu(page, 'Story bibles')).toHaveCount(1);
     for (const p of ['Today', 'Plan', 'Story outline', 'Cast', 'Power system', 'Universe', 'Roadmap', 'Story graph', 'Write', 'Style & voice', 'Notes desk', 'Revise', 'Book', 'Publish']) {
       await menu(page, p).click();
       await expect(menu(page, p)).toHaveAttribute('aria-current', 'page');
@@ -58,6 +60,25 @@ test('a novel planned and written in the Mac app opens in the full Inkwright wit
     await expect(full.page.locator('.ProseMirror')).toContainText('Written on the Mac.');
   } finally { await full.app.close(); }
   expect(fs.readFileSync(path.join(novel, 'Chapters', '01 Arrival.md'), 'utf8')).toContain('Written on the Mac.');
+});
+
+test('the shelf for story bibles is there, without the passages for a local writer', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-mac-bibles-'));
+  fs.mkdirSync(path.join(dir, 'The Sand Bell'));
+  fs.writeFileSync(path.join(dir, 'The Sand Bell', 'story-bible.json'), JSON.stringify({ title: 'The Sand Bell', author: 'Test Author', series: 'sand-bell', by: 'me', note: [],
+    entries: [{ section: 'Places', subject: 'The bell', fact: 'It rings at dusk.', book: 1, chapter: 3, quote: '' }] }));
+  const { app, page } = await launch({ env: MAC });
+  try {
+    await app.evaluate(({ dialog }, d) => { dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [d] }); }, dir);
+    await menu(page, 'Story bibles').click();
+    await expect(page.getByRole('heading', { name: 'Story bibles', level: 1 })).toBeVisible();
+    await expect(page.locator('.main')).not.toContainText(/local writer|EPUB|passages/);
+    await page.getByRole('button', { name: 'Add a folder of story bibles…' }).click();
+    await expect(page.locator('.main')).toContainText('1 story bible, 1 entries');
+    await page.getByLabel('Search all story bibles').fill('bell dusk');
+    await page.getByRole('button', { name: 'Search all' }).click();
+    await expect(page.getByRole('list', { name: 'Entries found' })).toContainText('It rings at dusk.');
+  } finally { await app.close(); }
 });
 
 test('the first start asks for Claude only and offers no downloads', async () => {

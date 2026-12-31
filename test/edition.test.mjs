@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { command, hasPage, local } from '../src/edition.js';
+import { command, hasPage, local, refsTitle } from '../src/edition.js';
 import { focusKey } from '../src/focus.js';
 import { undoKey } from '../src/undo.js';
 import { stepOf } from '../src/visits.js';
@@ -35,7 +35,7 @@ test('calls that need something on this computer are refused; planning, writing,
     'draft.again', 'studio.open', 'voiceLab.train', 'voice.get', 'find.learn', 'find.meaning', 'talk.send', 'rehearsal.play', 'memory.refresh', 'refs.import', 'update.install'])
     expect(() => edition.check(c), c).toThrow(/Inkwright on Windows/);
   for (const c of ['plan.start', 'brainstorm.start', 'outline.generate', 'write.chapter', 'write.loop', 'write.revise', 'write.rewrite', 'agent.run', 'muse.send', 'notes.send', 'draft.list', 'draft.decide', 'draft.land',
-    'voice.summary', 'voice.createFromChapters', 'voice.describe', 'book.epub', 'book.pdf', 'cover.export', 'images.gallery', 'publish.copy', 'release.state', 'night.pending', 'update.state'])
+    'voice.summary', 'voice.createFromChapters', 'voice.describe', 'book.epub', 'book.pdf', 'cover.export', 'images.gallery', 'publish.copy', 'release.state', 'bibles.list', 'bibles.import', 'bibles.read', 'bibles.search', 'bibles.remove', 'night.pending', 'update.state'])
     expect(() => edition.check(c), c).not.toThrow();
 });
 
@@ -63,7 +63,10 @@ test('Ollama is never looked for, and a local call fails before it is made', asy
 });
 
 test('pages, help, settings and tours without the parts that are left out', () => {
-  expect(['images', 'refs'].some(p => hasPage(p, true))).toBe(false);
+  expect(hasPage('images', true)).toBe(false);
+  // the author's story bibles need no model: here the page of the reference books holds only them (ADR 172, 173)
+  expect(hasPage('refs', true)).toBe(true);
+  expect([refsTitle(true), refsTitle(false)]).toEqual(['Story bibles', 'Reference books']);
   for (const p of ['today', 'plan', 'outline', 'cast', 'world', 'write', 'style', 'notes', 'revise', 'book', 'publish']) expect(hasPage(p, true)).toBe(true);
   const help = helpPages(true).map(p => p.id);
   expect(help).toContain('mac'); expect(help).not.toContain('images');
@@ -93,6 +96,7 @@ test('texts name this computer and its keys', () => {
   expect(local('Press Ctrl+Shift+B or Ctrl+K on this PC; Alt+← goes back.', true)).toBe('Press ⇧⌘B or ⌘K on this Mac; ⌘[ goes back.');
   expect(local('It moves to the Recycle Bin.', true)).toBe('It moves to the Trash.');
   expect(local('System (follows Windows)', true)).toBe('System (follows macOS)');
+  expect(local('A shelf (Reference books › Story bibles): it stays on this PC.', true)).toBe('A shelf (Story bibles): it stays on this Mac.');
   expect(local('Ctrl+K on this PC', false)).toBe('Ctrl+K on this PC');
 });
 

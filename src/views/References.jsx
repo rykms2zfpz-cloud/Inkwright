@@ -1,6 +1,7 @@
 // Reference books (ADR 063): the author's own books as examples for the local writer. Needs no open novel.
 import { useEffect, useState } from 'react';
 import { call, fmt } from '../api.js';
+import { CLAUDE_ONLY } from '../edition.js';
 import SceneBrowser from '../components/SceneBrowser.jsx';
 import BibleShelf from '../components/BibleShelf.jsx';
 
@@ -25,7 +26,12 @@ function Rating({ book, onSave }) {
   </>);
 }
 
+/** Without a local writer (the Mac app, ADR 173) only the shelf is left: it needs no AI. */
 export default function References({ ctx }) {
+  return CLAUDE_ONLY ? <div className="page references"><BibleShelf notify={ctx.notify} alone /></div> : <Books ctx={ctx} />;
+}
+
+function Books({ ctx }) {
   const { bgJob, job, notify, saveSettings } = ctx;
   const [state, setState] = useState(null);
   const [find, setFind] = useState('');
