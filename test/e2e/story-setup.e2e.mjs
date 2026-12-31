@@ -708,3 +708,63 @@ test('story setup: start with the hero, skip the genre, go out of order, move a 
     await expect(sheet.getByRole('heading', { name: /What kind of story is it/ })).toBeVisible();
   } finally { await app.close(); }
 });
+
+test('story setup: a friendly heroine and a villain\'s story: the wizard sees the gap, and the arcs bring the early turn with the reason (F3)', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  const saved = () => JSON.parse(fs.readFileSync(path.join(novel, '.margin', 'inkwright', 'blueprint.json'), 'utf8'));
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' }), rail = sheet.getByRole('navigation', { name: 'Setup steps' });
+    await sheet.getByRole('button', { name: 'A character', exact: true }).click();
+    const change = sheet.locator('.setup-change'), slot = (/** @type {string} */ name) => change.getByRole('region', { name, exact: true });
+
+    // the start, from the library
+    await slot('At the start').getByRole('button', { name: '+ Add' }).click();
+    await slot('At the start').getByRole('button', { name: /^Friendly and bubbly/ }).click();
+    await expect(change.getByRole('status')).toHaveCount(0);
+
+    // a villain's story, chosen afterwards: the page sees what lies between
+    await rail.getByRole('button', { name: /Genre and size/ }).click();
+    await sheet.locator('.setup-card', { has: page.locator('b', { hasText: /^Villain or antihero lead$/ }) }).click();
+    await rail.getByRole('button', { name: /Your hero/ }).click();
+    await expect(change.getByRole('status')).toContainText('Friendly and bubbly at the start, but a villain’s story: a hard turn early on?');
+    await change.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'test-results/story-setup-change-gap.png' });
+    await change.getByRole('button', { name: 'Yes', exact: true }).click();
+    await expect(slot('At the end')).toContainText('Ruthless');
+    await expect(change.getByRole('button', { name: 'Early' })).toHaveAttribute('aria-pressed', 'true');
+
+    // the end in the author's own words, with the closest traits
+    await slot('At the end').getByRole('button', { name: 'Choose' }).click();
+    await slot('At the end').getByLabel('Your own: At the end').fill('The queen of ash');
+    await slot('At the end').getByRole('button', { name: 'Add mine' }).click();
+    await change.getByLabel('At the end: cruel to kind').fill('-2');
+    await change.getByLabel('At the end: cold to warm').fill('-2');
+    await expect(change).toContainText('That is a big change.');
+    await page.screenshot({ path: 'test-results/story-setup-change.png' });
+
+    await page.evaluate(() => document.documentElement.classList.remove('mica'));
+    await page.evaluate(AXE);
+    expect(await page.evaluate(() => window.axe.run('.setup-change', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })
+      .then(r => r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.nodes[0]?.target}`)))).toEqual([]);
+
+    await rail.getByRole('button', { name: /arcs/i }).click();
+    const why = sheet.locator('.arc-item', { hasText: 'Suggested because the hero goes from friendly and bubbly to the queen of ash.' });
+    await expect(why).toHaveCount(1);
+    await why.getByRole('button', { name: /What happens/ }).click();
+    await expect(why.getByRole('region', { name: /^How they change/ })).toContainText('Turns from friendly and bubbly to the queen of ash');
+    await page.screenshot({ path: 'test-results/story-setup-change-arc.png' });
+    await expect.poll(() => fs.existsSync(path.join(novel, '.margin', 'inkwright', 'blueprint.json')) && (saved().arcs || []).filter(a => a.why).length).toBe(1);
+    expect(saved().changes.hero).toMatchObject({ when: 'early', end: [{ title: 'The queen of ash' }], taps: { end: { kind: -2, warm: -2 } } });
+
+    // a hero who does not change is fine too
+    await rail.getByRole('button', { name: /Your hero/ }).click();
+    await change.getByRole('button', { name: 'They do not change' }).click();
+    await expect(slot('At the end')).toHaveCount(0);
+    await rail.getByRole('button', { name: /arcs/i }).click();
+    await sheet.getByRole('button', { name: 'Suggest again' }).first().click();
+    await expect(sheet.locator('.arc-item', { hasText: 'Suggested because' })).toHaveCount(0);
+  } finally { await app.close(); }
+});

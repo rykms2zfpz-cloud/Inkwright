@@ -10,9 +10,12 @@ import SetupTemplate from './SetupTemplate.jsx';
 import SetupChanges from './SetupChanges.jsx';
 import StoryCards, { StorySoFar } from './StoryCards.jsx';
 import SetupCast from './SetupCast.jsx';
+import SetupChange from './SetupChange.jsx';
 import SetupRail from './SetupRail.jsx';
 import IdeaBoard, { SuggestBar } from './IdeaBoard.jsx';
 import { suggestStep } from '../suggest.js';
+import { endSaid } from '../change.js';
+import { keptOf } from '../storyCards.js';
 import { BEGIN, begin, edited, genreFit, nextOpen, orderOf, passed, withFit } from '../setupOrder.js';
 import { LengthDetails, UniverseDetails } from './SetupScale.jsx';
 import { SLOT_OF, bestCards, backLabel, chosen, deepOf, genreGroups, inGroup, setSlot, slotValue, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre, TEMPLATE_KINDS, acceptUpdates } from '../storySetup.js';
@@ -136,7 +139,7 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
   const cardKind = step.pick.find((/** @type {string} */ k) => k in SLOT_OF);
   const chosenItem = cardKind ? byId.get(chosen(bp, cardKind, step.id)) : null;
   const cards = cardKind ? kind(cardKind) : [], fits = cardKind ? bestCards(cards, scores[cardKind], [chosen(bp, cardKind, step.id)].filter(Boolean)) : [];
-  const decks = (lib.acts || []).flatMap((/** @type {any} */ a) => a.decks).filter((/** @type {any} */ d) => step.decks.includes(d.id)).sort((/** @type {any} */ a, /** @type {any} */ b) => step.decks.indexOf(a.id) - step.decks.indexOf(b.id));
+  const decks = (lib.acts || []).flatMap((/** @type {any} */ a) => a.decks).filter((/** @type {any} */ d) => step.decks.includes(d.id) && !(d.id === 'hero-arc' && endSaid(bp) && !keptOf(bp, d.id).length)).sort((/** @type {any} */ a, /** @type {any} */ b) => step.decks.indexOf(a.id) - step.decks.indexOf(b.id));
   const again = () => change(suggestStep(bp, step, { lib, byId, scores, tags, rnd: Math.random }, true));
   const suggestAll = () => {
     setFilling('…');
@@ -223,7 +226,8 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
           <div className="row wrap"><button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button></div>
         </>}
 
-        {step.id === 'step.cast' && <SetupCast ctx={ctx} bp={bp} cast={lib.parts.cast} tags={tags} onChange={edit} />}
+        {step.id === 'step.cast' && <SetupCast ctx={ctx} bp={bp} cast={lib.parts.cast} byId={byId} character={lib.parts.character} tags={tags} onChange={edit} />}
+        {step.id === 'step.hero' && <SetupChange ctx={ctx} bp={bp} who="hero" byId={byId} parts={lib.parts.character} tags={tags} onChange={edit} />}
         {decks.length > 0 && step.id !== 'step.cards' && <IdeaBoard key={step.id} ctx={ctx} bp={bp} decks={decks} tags={tags} onChange={edit} />}
 
         {!cardKind && step.slots.length > 0 && <>

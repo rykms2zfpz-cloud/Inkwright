@@ -3,6 +3,7 @@ import { DragDropProvider } from '@dnd-kit/react';
 import { useSortable, isSortable } from '@dnd-kit/react/sortable';
 import { editArc, lengthBar, pick, removeArc, reorder } from '../storySetup.js';
 import { ARC_PARTS, arcPool, arcTitles, detailArc, fitWords } from '../suggest.js';
+import { nameOf } from '../change.js';
 import IdeaSlot from './IdeaSlot.jsx';
 
 const pct = (/** @type {number} */ x) => `${Math.round(x * 100)}%`;
@@ -107,6 +108,7 @@ function ArcRow({ arc, index, count, seg, onMove, onEdit, onRemove, open, onOpen
       <button className="small" aria-label={`Remove ${arc.name}`} onClick={onRemove}>×</button>
      </div>
      {!open && <p className="arc-gist small" aria-label={`${arc.name} in short`}>{gist(arc) || <span className="muted">Nothing said about this arc yet.</span>}</p>}
+     {arc.why && <p className="arc-gist small">Suggested {arc.why}.</p>}
      {details}
     </li>
   );
@@ -115,18 +117,21 @@ function ArcRow({ arc, index, count, seg, onMove, onEdit, onRemove, open, onOpen
 /** Where, and what happens, in one line. @param {any} arc */
 const gist = arc => {
   const t = (/** @type {string} */ k) => (arc.parts?.[k] || []).map((/** @type {any} */ c) => c.title);
-  return [t('places').join(', '), t('events').join(' → '), t('climaxes').join(', ')].filter(Boolean).join(' · ');
+  return [t('places').join(', '), t('change').join(', '), t('events').join(' → '), t('climaxes').join(', ')].filter(Boolean).join(' · ');
 };
 
 /** The inside of one arc: a general setting first, then what happens in it. @param {{ ctx: any, bp: any, arc: any, item: any, families: any[], tags: string[], onChange: (bp: any) => void }} props */
 function ArcDetails({ ctx, bp, arc, item, families, tags, onChange }) {
   const save = (/** @type {any} */ a) => onChange(editArc(bp, arc.uid, a));
+  const change = arc.parts?.change || [], who = [...new Set(change.map((/** @type {any} */ c) => c.who))];
   return (
     <div className="arc-details">
       <div className="row wrap">
         <span className="grow small muted">{item ? `${item.name}: ${item.summary}` : 'Your own arc. Ideas that fit anywhere are below; write the rest yourself.'}</span>
         <button className="small" title="New suggestions for everything here you have not kept or changed" onClick={() => save({ parts: detailArc(arc, families, tags, Math.random, true, arcTitles(bp, arc.uid)).parts })}>Suggest again</button>
       </div>
+      {who.map((/** @type {any} */ w) => <IdeaSlot key={w} ctx={ctx} bp={bp} id={`${arc.uid}.change.${w}`} label={`How they change: ${nameOf(bp, w) || 'somebody'}`} items={change.filter((/** @type {any} */ c) => c.who === w)} pool={[]} tags={tags} about={`How ${nameOf(bp, w)} changes in the arc ${arc.name}`}
+        onChange={items => save({ parts: { ...arc.parts, change: [...change.filter((/** @type {any} */ c) => c.who !== w), ...items.map(c => ({ ...c, who: w }))] } })} />)}
       {ARC_PARTS.map(p => <IdeaSlot key={p.key} ctx={ctx} bp={bp} id={`${arc.uid}.${p.key}`} label={p.label} items={arc.parts?.[p.key] || []} pool={arcPool(families, arc.fromTemplate?.id || '', p.key)} tags={tags}
         about={`An arc of the story: ${arc.name}${item ? ` (${item.summary})` : ''}`} one={!!p.one} ordered={p.key === 'events'} onChange={items => save({ parts: { ...(arc.parts || {}), [p.key]: items } })} />)}
     </div>
