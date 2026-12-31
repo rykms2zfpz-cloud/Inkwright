@@ -128,3 +128,11 @@ test('ideas for a question that has no deck: an arc or a person, with examples; 
   assert.match(asked.prompt, /Question: An arc of the story: Academy\. What happens, in order[\s\S]*- The entrance test: It measures/);
   assert.deepEqual(cards, [{ id: 'ai.arc-1.events.a-bed-too-many', title: 'A bed too many', text: 'Nobody says whose.', tags: [] }]);
 });
+
+test('cards that become entries have the form the plan needs: a bond begins, turns and ends; a secret has its question and its truth; every tag exists', () => {
+  const card = (/** @type {string} */ id) => decks.find(d => d.id === id).cards;
+  for (const id of ['bonds', 'love-kind']) for (const c of card(id)) assert.deepEqual(Object.keys(S.entry('relationships', c).fields), ['start', 'turns', 'end'], `${id}: ${c.title}`);
+  for (const id of ['secrets', 'sys-from']) for (const c of card(id)) assert.ok(S.entry('mysteries', c).fields.truth, `${id}: ${c.title}`);
+  const tags = new Set(lib.items.flatMap((/** @type {any} */ i) => i.tags));
+  for (const d of decks) for (const c of d.cards) for (const t of c.tags) assert.ok(tags.has(t), `${d.id}: ${c.title}: no genre, System or arc has the tag "${t}"`);
+});

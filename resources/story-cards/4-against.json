@@ -68,7 +68,13 @@
 "To make everyone equal | By cutting down whatever stands taller.",
 "To open the door | They have heard what is behind it, and it knows a song from their childhood.",
 "To keep the wheel turning | The world lives on sacrifice, and they are the only one honest about it.",
-"To get out | They are as trapped here as the hero, and there is one way out for one."
+"To get out | They are as trapped here as the hero, and there is one way out for one.",
+"To stay on top | They were first for so long that they cannot imagine being second. | cultivation progression kingdom",
+"To take a gift that is not theirs | The hero has it by birth or by luck, and they think it is wasted there. | cultivation litrpg progression",
+"To use this world as a stepping stone | Everyone living in it is material. | epic cultivation space",
+"To keep an old secret buried | It is about how their family became great. | mystery kingdom cultivation",
+"To feed an army that never stops growing | If it stands still, it eats itself. | military space grimdark",
+"To write everybody's fate | They hold the pen and cannot stand surprises. | epic fairy-tale mystery"
 ] },
 { "id": "foe-method", "question": "How do they fight?", "to": "foe.personality", "max": 2, "cards": [
 "With contracts | They have never broken a law; they write them.",
@@ -87,7 +93,11 @@
 "From inside | They sit at the hero's table.",
 "Is generous | Half the city owes them a favour. | noir kingdom",
 "Changes the law first | | kingdom",
-"Waits | They have all the time there is. | paranormal cultivation"
+"Waits | They have all the time there is. | paranormal cultivation",
+"Sends the next stronger one | A junior loses, so a senior comes, then an elder. | cultivation progression",
+"Buys the people around the hero | One frightened person is enough. | cyberpunk kingdom noir",
+"Looks like the good one | The crowd is always on their side. | superhero romance kingdom",
+"With gifts | The present is lovely, and there is something in it. | urban fantasy kingdom"
 ] },
 { "id": "foe-link", "question": "What ties them to the hero?", "to": "foe.relationships", "max": 1, "cards": [
 "They saved the hero once | And never let it be forgotten.",
@@ -105,7 +115,8 @@
 "They made each other famous | Without the fight nobody would know either of them. | gamelit progression",
 "They have the same teacher | And each got half of the lesson. | cultivation academy",
 "The hero took their place | On a ship, in a bed, in a prophecy. | epic isekai",
-"They are the hero's best customer | It took both of them a year to notice. | crafting shop"
+"They are the hero's best customer | It took both of them a year to notice. | crafting shop",
+"Old friends, until one of them was chosen | Only one place was free. | academy cultivation romance"
 ] },
 { "id": "allies", "question": "Who walks beside the hero?", "to": "cast", "max": 5, "cards": [
 "The one who has done this before | Older, tired, and leaves out the important bits. | epic progression dungeon",
@@ -152,7 +163,14 @@
 "Master and servant | They begin with a bell, turn when the servant saves the house, and end with a shared table.",
 "Someone who died | They begin with a voice in memory, turn when the memory proves false, and end with a goodbye.",
 "A captain and the ship | They begin with a manual, turn on a night without lights, and end finishing each other's sentences. | space sf",
-"The thief and the guard | They begin on two sides of a wall, turn over a shared sandwich, and end on the same side of a different wall. | noir cozy"
+"The thief and the guard | They begin on two sides of a wall, turn over a shared sandwich, and end on the same side of a different wall. | noir cozy",
+"Rivals who become friends | They begin by measuring every step against each other, turn when one waits for the other, and end as the first to be called when it is serious. | progression academy sports",
+"Two who only used each other, at first | They begin with a deal and an exit, turn when one does more than was agreed, and end without needing the deal. | antihero system romance",
+"A beast that grew up with the hero | They begin as a hand-sized animal and someone with half a loaf, turn when it could leave and stays, and end as two halves of one fighter. | fantasy cultivation litrpg",
+"Siblings who would do anything | They begin quarrelling over breakfast, turn when somebody else insults one of them, and end back to back. | slice-of-life apocalypse cultivation",
+"A foster child and the one who took them in | They begin as a burden to each other, turn on the first day one of them is missing, and end as parent and child. | cozy epic slice-of-life",
+"The brain and the muscle | They begin sure that the other is the lesser half, turn when each has to do the other's part, and end as one whole hero. | urban heist comedy",
+"The pupil who passes the teacher | They begin with a broom and a hundred questions, turn when the teacher has to ask one, and end as equals, both proud. | academy cultivation progression"
 ] },
 { "id": "secrets", "question": "Which secrets lie under the story?", "to": "mysteries", "max": 4, "cards": [
 "Someone in the group is a traitor | Who has been telling the enemy where they are? The one who joined for love of somebody the enemy holds.",
@@ -173,8 +191,16 @@
 "The narrator is lying | Who tells this story? Someone with a reason to leave out one night.",
 "Two people are the same person | Why have those two never been seen together? Because it is one body, on different days.",
 "The way home was always open | How does one get back? By a door that only opens for those who no longer want to go.",
-"Who paid for the hero's costume | | superhero noir",
-"The loop has a second person in it | | time-loop mystery",
-"The island has moved | | sea mystery"
+"Who paid for the hero's costume | Who has been paying for all of it? The person who caused the accident, every month, without a name on the envelope. | superhero noir",
+"The loop has a second person in it | Who moved the cup? Somebody else remembers too, and has been hiding it for a hundred days. | time-loop mystery",
+"The island has moved | Why do the stars not fit the map? The island travels, and the lighthouse keeper steers it. | sea mystery",
+"The hero comes from somewhere much higher | Why does nobody in the village talk about the hero's birth? The village was chosen as a hiding place, and the ones they hid from are still looking. | cultivation epic space",
+"The game was always real | Why do the characters in the game remember? It was never a game; the players were the last to know. | vr gamelit litrpg",
+"Someone else remembers the last life too | Who is always one step ahead of the one who came back? Another one who came back, and who remembers it differently. | time-loop isekai",
+"The great clan stole its art | Where does the famous technique come from? From a small family nobody mentions, and one of them is left. | cultivation mystery",
+"The world is a seed-bed | Who has been helping the strong grow for a thousand years? Someone who comes to pick what is ripe. | cultivation epic sf",
+"The sleeping one is waking | Why do the wells taste of iron this year? The seals were checked every spring, and this spring nobody came. | horror epic occult",
+"The companion was once a ruler | How does the voice know the palace so well? It built it, lost it, and is ashamed of how. | fantasy cultivation litrpg",
+"The dungeon is alive | What does the dungeon want? It thinks, it hurts, and it has been asking for help in the only way it can. | dungeon litrpg mystery"
 ] }
 ] }

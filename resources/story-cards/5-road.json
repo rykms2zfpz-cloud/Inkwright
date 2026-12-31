@@ -24,7 +24,13 @@
 "The day goes on | It is Wednesday, and they have no plan. | time-loop",
 "The coach sold the game | | sports noir",
 "They could lift the curse, and don't | | fairy-tale dark",
-"The strangers have been here longer than us | | exploration epic"
+"The strangers have been here longer than us | | exploration epic",
+"Everybody finds out how strong they are | It took one careless second, and the quiet life is over. | progression comedy superhero",
+"The invasion comes years too early | The plan was good. It had a date in it. | time-loop military apocalypse",
+"The home stands on its own | The hero comes back to save it, and it has saved itself. | base-building cozy kingdom",
+"The pupil surpasses the master | In front of witnesses, and the master laughs. | academy cultivation sports",
+"Two enemies need the same thing | A truce, with both hands on the hilt. | epic kingdom space",
+"The hero starts again from nothing | New world, new measures, and nobody knows their name. | cultivation isekai progression"
 ] },
 { "id": "seeds", "question": "What is planted early and pays off late?", "to": "threads", "max": 4, "cards": [
 "The useless gift | Someone laughs about it in chapter two. It decides the last battle.",
@@ -42,7 +48,12 @@
 "The broken tool | It is mended a little in each arc, and it was a key.",
 "The wrong word | One person always says it wrong. It is right, in an older language.",
 "The debt to a nobody | The nobody becomes the one who can open the gate.",
-"The picture of five people | They only ever talk about four."
+"The picture of five people | They only ever talk about four.",
+"The voice that knows too much | The helper answers a question nobody asked. | system mystery litrpg",
+"A name on a very old stone | It is the hero's own. | cultivation epic mystery",
+"The harmless old man at the gate | He sweeps, drinks tea, and is never surprised. | cultivation comedy academy",
+"The favour with no date | \"One day I will ask you for something.\" | kingdom noir cultivation",
+"A child that draws the same thing again and again | A door, always the same door. | horror occult mystery"
 ] },
 { "id": "escalation", "question": "How does it keep getting bigger?", "to": "plan.escalation", "max": 1, "cards": [
 "From street to stars | First a street is at stake, then a city, a country, a world, and what lies beyond. | epic space progression",
@@ -81,7 +92,10 @@
 "Told afterwards | It has happened. We see the washing-up. | mystery",
 "Quick and without music | | grimdark military",
 "The narrator looks away | And says so. | horror",
-"Black humour | They laugh, because the other thing would take all day. | military"
+"Black humour | They laugh, because the other thing would take all day. | military",
+"Trapped far from everybody | No way to send word, and at home they hold the funeral. | cultivation space survival",
+"Home is attacked while they are away | They hear of it days later. | base-building epic kingdom",
+"The strength is sealed | They have to manage with their hands and their friends. | progression superhero cultivation"
 ] },
 { "id": "fates", "question": "Whose fate is already sealed?", "to": "fates", "max": 3, "cards": [
 "The mentor dies | Near the middle, and too early, so the hero must finish the lesson alone.",
@@ -99,7 +113,11 @@
 "The ghost moves on | After the one thing it stayed for.",
 "The hero's name is forgotten | They walk through the feast in their own honour, and nobody knows them.",
 "The enemy's child takes the throne | And begins by opening the prisons.",
-"The merchant gives everything away | And says it was a bad year for business."
+"The merchant gives everything away | And says it was a bad year for business.",
+"The rival becomes the best friend | It takes three lost fights. | progression academy sports",
+"The pupil founds a school of their own | In the hero's name, with better chairs. | cultivation academy cozy",
+"The companion gets a body | And immediately complains about knees. | comedy fantasy cultivation",
+"The parents live to see it | They sit in the front row. | slice-of-life progression cozy"
 ] },
 { "id": "finale", "question": "How is the last battle won?", "to": "plan.finale", "max": 2, "cards": [
 "By refusing to fight | The hero lays the weapon down, and everything built on fighting falls.",
@@ -123,7 +141,8 @@
 "Ship against ship, in fog | | sea military",
 "With the exact words of the first bargain | | fairy-tale",
 "By letting the day end | | time-loop",
-"By switching everything off, and listening | | exploration horror sf"
+"By switching everything off, and listening | | exploration horror sf",
+"By refusing the prize | The seat at the top is empty, and it stays empty. | epic antihero cultivation"
 ] },
 { "id": "ending", "question": "What does the ending promise?", "to": "core.ending,plan.end", "max": 2, "cards": [
 "Happy and earned | They get what they need, and most of what they want.",
@@ -144,7 +163,10 @@
 "They win, and hand back the crown | | kingdom epic",
 "The door closes from the other side | | portal isekai",
 "They live, and not only happily | | fairy-tale romantasy",
-"The cup is small and dented, and nobody lets go of it | | sports cozy"
+"The cup is small and dented, and nobody lets go of it | | sports cozy",
+"The family is whole again | All of them, at one table, and it is loud. | cultivation slice-of-life cozy",
+"A home that goes on without them | The place they built no longer needs a hero. | base-building kingdom epic",
+"The next sky | It ends well here, and there is a road that goes on. | cultivation progression space"
 ] },
 { "id": "last", "question": "What is the last picture?", "to": "plan.epilogue", "max": 1, "cards": [
 "A door left open | Light falls out onto the snow, in case somebody still comes.",

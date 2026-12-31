@@ -63,7 +63,19 @@
 "The only one who remembers the last round | | time-loop",
 "A dark lord in the second year | Still paying off the tower. | antihero comedy dark",
 "A baby with an old soul | Good at listening, bad at walking. | isekai fantasy kingdom",
-"A surveyor on an empty planet | It was empty. | exploration space sf"
+"A surveyor on an empty planet | It was empty. | exploration space sf",
+"A sweeper at a great school | Everybody walks past them. They see everything. | cultivation academy",
+"The heir without a gift | Born into the strongest family, and the only one who cannot do it. | cultivation progression",
+"An office worker who is far too calm in danger | The old life never fitted. This one does. | litrpg apocalypse system",
+"A teacher nobody wants | The worst marks of the whole school, and the last pupils left over. | academy cultivation comedy",
+"A master who hides it | Stronger than anybody in the room and very busy looking harmless. | progression comedy cultivation",
+"An innkeeper by accident | An empty house, a broken door, and guests of every kind. | cozy litrpg fantasy",
+"An elder with pupils to raise | Their own strength grows when their pupils do. | cultivation cozy",
+"A gamer who knows this world by heart | They played it for years. Now it is real, and it is early. | vr litrpg system isekai",
+"An orphan with a sister or brother to feed | Everything else comes second. | apocalypse litrpg urban",
+"A commander who lost everything once | They remember how the war ended, and they are back at its beginning. | time-loop kingdom military",
+"A tree with a mind | It cannot walk, so it has to make friends. | cozy litrpg kingdom",
+"A new ruler with an empty treasury | Everybody bows, and nobody has been paid. | kingdom base-building isekai"
 ] },
 { "id": "hero-look", "question": "What do people notice first about them?", "to": "hero.look", "max": 3, "cards": [
 "Hands that tell their trade | Scarred, stained or steady: the hands give them away.",
@@ -105,7 +117,13 @@
 "To be normal | Whatever this gift is, they want it gone. | urban paranormal occult",
 "To be remembered | They will not be one more name nobody can read on a stone. | epic high-fantasy",
 "To eat well and sleep long | It sounds small. It has never yet been possible. | survival nonhuman-lead cozy",
-"To keep a promise | They promised a dying person, and did not ask how hard it would be. | grimdark epic space"
+"To keep a promise | They promised a dying person, and did not ask how hard it would be. | grimdark epic space",
+"To see how far they can go | Not for anyone or against anyone. Just to find out. | progression litrpg cultivation",
+"To keep the family together | Every step up is a step towards all of them at one table. | cultivation progression slice-of-life",
+"To heal someone | The cure exists, far above where they stand now. | cultivation fantasy progression",
+"To raise others | Their pupils, crew or children should have it better and get further. | academy cultivation base-building",
+"To find out where they come from | A name, a mark, a thing left with them as a baby. | cultivation fantasy space",
+"To make the thing nobody has made | The perfect blade, the living machine, the pill of legend. | crafting steampunk sf"
 ] },
 { "id": "hero-wound", "question": "What old hurt do they carry?", "to": "hero.wound", "max": 2, "cards": [
 "They were left behind | They believe that people leave as soon as staying costs something.",
@@ -125,7 +143,11 @@
 "They were praised for being hard | They believe that needing help is a crime.",
 "They lost a home | They believe that anything they love will be taken, so they own little.",
 "They were promised justice | They believe that the law only works for those who can pay.",
-"They were betrothed, bought or traded | They believe they belong to whoever holds the paper."
+"They were betrothed, bought or traded | They believe they belong to whoever holds the paper.",
+"They were declared worthless | A test, a crowd, and laughter they still hear. | cultivation academy progression",
+"Their talent was taken | What they were born with now belongs to somebody else. | cultivation progression",
+"They outlived everybody | All who knew them by their first name are gone. | cultivation epic paranormal",
+"None worth telling | They had a good childhood. It shows, and it is their strength. | cozy slice-of-life comedy"
 ] },
 { "id": "hero-need", "question": "What do they need, without knowing it?", "to": "hero.need", "max": 1, "cards": [
 "To let others help | They need to learn that carrying it alone is not strength.",
@@ -143,7 +165,10 @@
 "To tell the truth | They need to say the thing they have been hiding since page one.",
 "To stop hating | They need to find out who they are when the revenge is over.",
 "To want less | They need to notice that enough was reached long ago.",
-"To want more | They need to believe that they may ask for a better life."
+"To want more | They need to believe that they may ask for a better life.",
+"To trust their own way | They keep copying others, and that is what holds them back. | progression cultivation academy",
+"To rest | They have forgotten that a day may simply be nice. | cozy military cultivation",
+"Nothing much | They are fine as they are. The world around them needs the change. | cozy comedy progression"
 ] },
 { "id": "hero-edge", "question": "What can they do that nobody else can?", "to": "core.edge", "max": 2, "cards": [
 "They remember how it ends | They have lived this before, but every change makes the memory less true. | isekai system",
@@ -171,7 +196,8 @@
 "They read water | | sea",
 "They see the pass before it is played | | sports",
 "A power that is only funny at first | | superhero comedy",
-"They repair what they have never seen | | steampunk exploration"
+"They repair what they have never seen | | steampunk exploration",
+"Two minds in one head | One plans while the other runs, and they mostly get along. | litrpg progression comedy"
 ] },
 { "id": "hero-flaw", "question": "What gets them into trouble?", "to": "hero.personality", "max": 3, "cards": [
 "Too proud to ask | They will walk ten miles before they admit to being lost.",
@@ -196,7 +222,12 @@
 "Forgets to eat and sleep | The work comes first, until they drop.",
 "Has stopped treating people as real | They will have forgotten it by tomorrow anyway. | time-loop dark",
 "Never says no to a bet | | sea comedy",
-"Plays on when hurt | | sports superhero"
+"Plays on when hurt | | sports superhero",
+"Explains nothing | They have a plan, and the others find out when it is over. | mystery kingdom antihero",
+"Protects people who did not ask | They decide what others can bear to know. | romance epic fantasy",
+"Overdoes everything | A small job ends with a crater. | comedy progression superhero",
+"Lazy until it is serious | They would rather be fishing, and everybody underestimates them. | cozy comedy cultivation",
+"Slow in matters of the heart | Everyone has noticed that someone likes them. They have not. | romance comedy progression"
 ] },
 { "id": "hero-voice", "question": "How do they talk and think?", "to": "hero.voice", "max": 2, "cards": [
 "Short and dry | They say half of it, and mean the other half.",
@@ -215,7 +246,10 @@
 "Childlike and direct | They have not learned which things are not said.",
 "Counts when it gets loud | | military survival",
 "Apologises to furniture | | cozy",
-"Tells it like a report, until it hurts | | military sf"
+"Tells it like a report, until it hurts | | military sf",
+"Loudly modest | \"It was nothing\", in front of a flattened mountain. | comedy progression cultivation",
+"Polite and dangerous | The more courteous they become, the further back people step. | antihero historical cultivation",
+"Talks to their companion all the time | The voice in the ring, the cat, the sword: they argue about everything. | fantasy cultivation litrpg"
 ] },
 { "id": "hero-never", "question": "What would they never do?", "to": "hero.never", "max": 2, "cards": [
 "Leave someone behind | They go back, even when it is stupid.",
@@ -234,7 +268,11 @@
 "Admit that they are afraid | They say it is the cold.",
 "Eats before the others | | military survival",
 "Reads other people's letters | They have asked for that. | noir",
-"Uses the wish | It is in the drawer, and it stays there. | occult cozy"
+"Uses the wish | It is in the drawer, and it stays there. | occult cozy",
+"Turn a guest away | Whoever comes in peace gets a seat. | cozy fantasy slice-of-life",
+"Strike first | But they always finish it. | cultivation progression",
+"Treat a beast as a tool | Partners, not weapons. | fantasy litrpg cultivation",
+"Forget a kindness | A bowl of soup is paid back twenty years later. | cultivation epic slice-of-life"
 ] },
 { "id": "hero-arc", "question": "Who will they be at the end?", "to": "hero.arc", "max": 1, "cards": [
 "From weapon to person | They begin as something others aim, and end by choosing for themselves.",
@@ -253,6 +291,12 @@
 "From guest to native | They begin by wanting to go home, and end by being home.",
 "From being needed to being wanted | | cozy romance",
 "From obeying to answering | | military kingdom",
-"From collecting to giving away | | litrpg progression"
+"From collecting to giving away | | litrpg progression",
+"From worthless to unmatched | The ones who laughed now stand up when they come in. | progression cultivation litrpg",
+"From fighter to ruler | First they win battles, then they have to keep a country fed. | kingdom epic base-building",
+"From pupil to teacher | One day someone asks them, and they know the answer. | academy cultivation progression",
+"From drifter to the one who holds the house | They came for a night and became the reason others stay. | cozy slice-of-life fantasy",
+"From kind to ruthless | It starts with one exception they had good reasons for. | antihero dark grimdark",
+"From stranger to family | Blood has nothing to do with it any more. | slice-of-life romance epic"
 ] }
 ] }
