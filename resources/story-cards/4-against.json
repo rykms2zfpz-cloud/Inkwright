@@ -55,7 +55,7 @@
 { "id": "foe-goal", "question": "What do they want, really?", "to": "plan.bigbad,foe.want", "max": 1, "cards": [
 "To end all change | They want to stop the world at the last moment when everyone was happy. | ~dark ~grimdark",
 "To live for ever | They have done the sum, and it takes about a city.",
-"To bring one person back | Everything else is just what it costs.",
+"To bring one person back | Everything else comes second.",
 "To take the empty throne | Someone will sit on it, and they are sure that it had better be them.",
 "To free something | They believe the prisoner is innocent, and may be right.",
 "To be loved | They will make the world kneel until somebody means it. | ~cozy ~slice-of-life",

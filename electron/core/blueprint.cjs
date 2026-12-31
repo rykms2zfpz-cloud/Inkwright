@@ -5,6 +5,7 @@
 const { Blueprint, SCHEMA_VERSION } = require('../builders/schemas.cjs');
 const rules = require('./setupRules.cjs');
 const { basisOf } = require('./storySoFar.cjs');
+const price = require('./cost.cjs');
 const catalog = require('./catalog.cjs');
 const storyCards = require('./storyCards.cjs');
 
@@ -140,8 +141,8 @@ function chosenItems(bp, lib) {
 }
 
 /** Fills {slot} placeholders; a slot with no value becomes "not decided yet". @param {string} text @param {Record<string, string>} values @param {any} item */
-function fill(text, values, item) {
-  return text.replace(/\{(\w+)\}/g, (_m, k) => {
+function fill(text, values, item, /** @type {import('./cost.cjs').Marks} */ on = { cost: true, wins: true, costs: true }) {
+  return price.say(text, on).replace(/\{(\w+)\}/g, (_m, k) => {
     const v = values[k] ?? item.slots?.find((/** @type {any} */ s) => s.key === k)?.default;
     return v === undefined || v === '' ? 'not decided yet' : Array.isArray(v) ? v.join(', ') : String(v);
   });
@@ -213,7 +214,7 @@ const stepValue = (/** @type {any} */ bp, /** @type {string} */ step, /** @type 
 /**
  * Story Bible seeds (§5.1): catalog field values and list entries derived from the Blueprint, then the chosen cards'
  * own seeds for fields still empty. Only keys the catalog knows; nothing here writes anywhere.
- * @param {any} bp @param {any} lib @returns {{ values: Record<string, string>, lists: Record<string, { name: string, fields: Record<string, string> }[]> }}
+ * @param {any} bp @param {any} lib @returns {{ values: Record<string, string>, lists: Record<string, { name: string, fields: Record<string, string> }[]>, price?: { powerCost: string, hardWins: boolean } }}
  */
 function seeds(bp, lib) {
   const name = (/** @type {string | undefined} */ id) => (id && lib.byId.get(id)?.name) || '';
@@ -237,15 +238,15 @@ function seeds(bp, lib) {
   if (l?.tiers?.length) {
     const tiers = l.tiers.map((/** @type {any} */ t) => t.name).join(' → ');
     const cap = { hard: 'hard caps: a wall until a breakthrough', soft: 'soft caps: slower and slower', open: 'no fixed ceiling' }[/** @type {'hard'} */ (l.cap)] || l.cap;
-    put('world.progression', `${name(l.fromTemplate?.id) || 'Custom ladder'}: ${tiers} (${cap})${l.costs ? `. Advancing costs: ${l.costs}` : ''}`);
+    put('world.progression', `${name(l.fromTemplate?.id) || 'Custom ladder'}: ${tiers} (${cap})${l.costs ? `. Getting further takes: ${l.costs}` : ''}`);
     put('plan.powerScale', tiers);
     lists.tiers = l.tiers.map((/** @type {any} */ t) => ({ name: t.name, fields: some({ abilities: [t.feat, t.sign && `Others notice: ${low(t.sign)}.`, t.sub?.length ? `Smaller steps: ${t.sub.join(', ')}.` : ''].filter(Boolean).join(' '), limit: t.cost ? `Takes: ${low(t.cost)}.` : '', others: t.share }) }));
-    lists.rules = [{ name: 'Power caps', fields: { rule: `Between tiers: ${cap}.`, cost: l.costs || '' } }];
+    lists.rules = [{ name: 'Power caps', fields: some({ rule: `Between tiers: ${cap}.`, cost: l.costs }) }];
   }
   const u = bp.universe;
   if (u?.fromTemplate) {
     put('world.cosmology', `${name(u.fromTemplate.id)}: ${u.worlds} world(s) or realm tier(s), ${u.regions} distinct region(s)${u.floors ? `, ${u.floors} floors` : ''}${u.note ? `. ${u.note}` : ''}`);
-    if (lib.byId.get(u.fromTemplate.id)?.scope === 'realms') (lists.rules ||= []).push({ name: 'Realm suppression', fields: { rule: 'A higher realm suppresses visitors from below to its local cap.', cost: '', exceptions: '' } });
+    if (lib.byId.get(u.fromTemplate.id)?.scope === 'realms') (lists.rules ||= []).push({ name: 'Realm suppression', fields: { rule: 'A higher realm suppresses visitors from below to its local cap.' } });
   }
   if (bp.length?.words) {
     put('plan.length', `${name(bp.length.tier) || 'Custom'}, about ${bp.length.words.toLocaleString('en')} words in ~${bp.length.chapterWords.toLocaleString('en')}-word chapters`);
@@ -259,6 +260,8 @@ function seeds(bp, lib) {
   if (sys?.fromTemplate && (sys.values?.find((/** @type {any} */ kv) => kv.key === 'crunch')?.value || lib.byId.get(sys.fromTemplate.id)?.crunch) === 'crunchy') {
     lists.tracked = [{ name: 'Status screen', fields: { who: 'The protagonist', meaning: 'Level, stats and skills, shown when they change' } }];
   }
+  // the author's word on what power costs stands first (F5)
+  if (bp.powerCost) put('world.power', price.SAYS[bp.powerCost] || '');
   // the story cards (ADR 112): the author's own picks, so they come before what a genre or a System usually brings
   const c = storyCards.seeds(bp);
   for (const [k, v] of Object.entries(c.values)) { if (values[k]) values[k] = `${values[k]} ${v}`; else put(k, v); }
@@ -274,17 +277,19 @@ function seeds(bp, lib) {
   // the chosen cards' own seeds fill what is still empty
   for (const { item, values: v } of chosenItems(bp, lib)) for (const s of item.seeds || []) put(s.field, fill(s.text, v, item));
   for (const k of Object.keys(lists)) if (!catalog.list(k)) delete lists[k];
-  return { values, lists };
+  const { wins } = price.marks(bp);
+  return { values, lists, ...(bp.powerCost || wins ? { price: { powerCost: bp.powerCost || '', hardWins: wins } } : {}) };
 }
 
 /**
  * Puts the seeds into a planning state where the field or the list is still empty; never overwrites. Returns the
  * titles of what was filled, for the [START] message ("Already filled from the wizard").
- * @param {any} s planner state @param {{ values: Record<string, string>, lists: Record<string, any[]> }} sd
+ * @param {any} s planner state @param {{ values: Record<string, string>, lists: Record<string, any[]>, price?: any }} sd
  * @param {{ set: (s: any, k: string, v: string) => void, upsert: (s: any, list: string, name: string, rename: undefined, fields: any) => void }} planner
  */
 function applySeeds(s, sd, planner) {
   /** @type {string[]} */ const filled = [];
+  Object.assign(s, sd.price);
   for (const [k, v] of Object.entries(sd.values)) {
     if (String(s.values?.[k] || '').trim()) continue;
     planner.set(s, k, v);
@@ -306,15 +311,16 @@ function applySeeds(s, sd, planner) {
  */
 function compile(bp, lib, { audience = 'claude', budget, topic, warnings = true } = {}) {
   const max = budget ?? (audience === 'local' ? BUDGET.local : BUDGET.claude);
-  const kinds = topic ? TOPIC_KINDS[topic] : null;
+  const kinds = topic ? TOPIC_KINDS[topic] : null, on = price.marks(bp);
   /** @type {{ id: string, priority: number, text: string }[]} */
   const parts = [];
   for (const { item, values } of chosenItems(bp, lib)) {
     if (item.ai.mode === 'never') continue;
     if (kinds && item.ai.mode === 'relevant' && !kinds.includes(item.kind)) continue;
     if (item.kind === 'arc') continue;                // the arc order line below carries the arcs, with the author's words
-    parts.push({ id: item.id, priority: item.ai.priority, text: fill(item.ai.snippet, values, item) });
+    parts.push({ id: item.id, priority: item.ai.priority, text: fill(item.ai.snippet, values, item, on) });
   }
+  if (bp.powerCost && (!kinds || kinds.some(k => ['ladder', 'system', 'genre', 'structure'].includes(k)))) parts.push({ id: 'derived.cost', priority: 91, text: price.SAYS[bp.powerCost] || '' });
   const wants = (/** @type {string} */ k) => !kinds || kinds.includes(k);
   if (bp.arcs?.length && wants('arc')) parts.push({ id: 'derived.arcs', priority: 75, text: `Arcs in order: ${bp.arcs.map((/** @type {any} */ a) => `${a.name} (~${fmtWords(a.words)})`).join(' → ')}.` });
   // the brainstorm sees what was picked for its topic; the planner has it in the plan itself

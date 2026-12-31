@@ -21,7 +21,7 @@
       { "id": "body.kept", "label": "What always stays", "ask": "which part of the old self never changes?", "level": "recommended", "writer": "mentioned" }
     ] },
     { "id": "body.forms", "section": 17, "title": "Forms still to come", "level": "recommended", "fields": [],
-      "item": { "id": "body.next", "label": "Form", "ask": "what does it look like, what can it do, and what does it cost?", "level": "recommended", "type": "select", "options": ["not reached", "reached", "given up"], "start": "not reached", "tracked": true, "secret": true, "writer": "never" } },
+      "item": { "id": "body.next", "label": "Form", "ask": "what does it look like, what can it do, and what can it not do?", "level": "recommended", "type": "select", "options": ["not reached", "reached", "given up"], "start": "not reached", "tracked": true, "secret": true, "writer": "never" } },
     { "id": "body.seen", "section": 17, "title": "How others see the hero", "level": "core", "fields": [
       { "id": "body.first", "label": "First reaction", "ask": "what do strangers do when they see the hero?", "level": "core", "writer": "mentioned" },
       { "id": "body.hide", "label": "Hiding it", "ask": "can the hero pass for somebody else, and what gives them away?", "level": "recommended", "writer": "mentioned" }

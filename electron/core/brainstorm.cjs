@@ -21,7 +21,7 @@ const SHOW = 8;
 
 const PERSONAS = [
   { id: 'mythic', text: 'a mythic, epic storyteller: big stakes, old powers, legend and prophecy turned sideways' },
-  { id: 'grimdark', text: 'a grimdark subverter: costs, compromises, the ugly version readers do not expect' },
+  { id: 'grimdark', text: 'a grimdark subverter: hard choices, compromises, the ugly version readers do not expect' },
   { id: 'mechanics', text: 'a LitRPG designer who thinks mechanics first: numbers, rules, exploits, progression hooks' },
   { id: 'strange', text: 'a writer of small-scale, strange fiction: one odd specific detail, intimate and uncanny' },
 ];

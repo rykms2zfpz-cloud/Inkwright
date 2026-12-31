@@ -42,7 +42,7 @@ test('seeds: genre, System, ladder, universe, length and the arc and tier lists,
   const sd = blueprint.seeds(litrpg(), lib);
   assert.equal(sd.values['core.genre'], 'LitRPG, with Tower climbing');
   assert.match(sd.values['world.system'], /^Integrated multiverse system; crunchy crunch; shows: status screen, level-up notification$/);
-  assert.match(sd.values['world.progression'], /F → E → D → C → B → A → S → Godhood \(hard caps.*\)\. Advancing costs: Each grade/);
+  assert.match(sd.values['world.progression'], /F → E → D → C → B → A → S → Godhood \(hard caps.*\)\. Getting further takes: Each grade/);
   assert.equal(sd.values['plan.powerScale'], 'F → E → D → C → B → A → S → Godhood');
   assert.match(sd.values['world.cosmology'], /^Integrated multiverse: 3 world/);
   assert.match(sd.values['plan.length'], /^Long serial, about 2,000,000 words/);

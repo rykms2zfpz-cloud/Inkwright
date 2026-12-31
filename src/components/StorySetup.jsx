@@ -13,10 +13,10 @@ import SetupCast from './SetupCast.jsx';
 import SetupChange from './SetupChange.jsx';
 import SetupRail from './SetupRail.jsx';
 import IdeaBoard, { SuggestBar } from './IdeaBoard.jsx';
-import { suggestStep } from '../suggest.js';
-import { endSaid } from '../change.js';
+import { asked, asks, setPrice, suggestStep } from '../suggest.js';
+import PowerPrice from './PowerPrice.jsx';
 import { changedPages, dropHidden, own, refresh, settle, whatChanged } from '../storySoFar.js';
-import { keptOf } from '../storyCards.js';
+import { fits as fitsPrice } from '../storyCards.js';
 import { BEGIN, begin, edited, genreFit, nextOpen, orderOf, passed, withFit } from '../setupOrder.js';
 import { LengthDetails, UniverseDetails } from './SetupScale.jsx';
 import { SLOT_OF, bestCards, backLabel, chosen, deepOf, genreGroups, inGroup, setSlot, slotValue, debounce, history, leaveOpen, nav, nextLabel, pick, preselect, toggleGenre, TEMPLATE_KINDS, acceptUpdates } from '../storySetup.js';
@@ -143,8 +143,13 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
   };
   const cardKind = step.pick.find((/** @type {string} */ k) => k in SLOT_OF);
   const chosenItem = cardKind ? byId.get(chosen(bp, cardKind, step.id)) : null;
-  const cards = cardKind ? kind(cardKind) : [], fits = cardKind ? bestCards(cards, scores[cardKind], [chosen(bp, cardKind, step.id)].filter(Boolean)) : [];
-  const decks = (lib.acts || []).flatMap((/** @type {any} */ a) => a.decks).filter((/** @type {any} */ d) => step.decks.includes(d.id) && !(d.id === 'hero-arc' && endSaid(bp) && !keptOf(bp, d.id).length)).sort((/** @type {any} */ a, /** @type {any} */ b) => step.decks.indexOf(a.id) - step.decks.indexOf(b.id));
+  const cards = cardKind ? kind(cardKind) : [], fits = cardKind ? bestCards(cards.filter((/** @type {any} */ it) => fitsPrice(it, tags) || it.id === chosen(bp, cardKind, step.id)), scores[cardKind], [chosen(bp, cardKind, step.id)].filter(Boolean)) : [];
+  const decks = (lib.acts || []).flatMap((/** @type {any} */ a) => a.decks).filter((/** @type {any} */ d) => step.decks.includes(d.id) && asks(bp, d.id)).sort((/** @type {any} */ a, /** @type {any} */ b) => step.decks.indexOf(a.id) - step.decks.indexOf(b.id));
+  /** The answer changes the ladder and the cards at once; the question it opens gets its first ideas. */
+  const price = (/** @type {string} */ answer) => {
+    const t = [...tags.filter((/** @type {string} */ x) => !['cost', 'hard-wins'].includes(x)), ...(['sometimes', 'always'].includes(answer) ? ['cost'] : []), ...(answer === 'always' ? ['hard-wins'] : [])], next = setPrice(bp, answer, lib, { tags: t, rnd: Math.random });
+    change(edited(guided(bp) && bp.suggested?.includes(step.id) ? suggestStep(next, step, { ...o, tags: t }) : next, steps, step.id));
+  };
   const again = () => change(suggestStep(bp, step, o, true));
   const suggestAll = () => {
     setFilling('…');
@@ -180,7 +185,7 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
           </div>
           <p className="muted small">Story cards: pick a genre, then keep the cards you like. Quick start: the brainstorm asks about everything else.</p>
         </>}
-        {step.id === 'step.cards' && <StoryCards ctx={ctx} bp={bp} acts={lib.acts.filter((/** @type {any} */ a) => !a.more)} tags={tags} onChange={change} onDone={() => go(where.next)} />}
+        {step.id === 'step.cards' && <StoryCards ctx={ctx} bp={bp} acts={asked(bp, lib.acts.filter((/** @type {any} */ a) => !a.more))} tags={tags} onChange={change} onPrice={price} onDone={() => go(where.next)} />}
 
         {step.id === 'step.genre' && <>
           <label className="row setup-groups">Show
@@ -208,6 +213,8 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
           <button onClick={() => change(settle(bp, step.id, chk.basis))}>Leave them</button>
         </div>}
         {suggests(step) && step.id !== 'step.arcs' && guided(bp) && <SuggestBar bp={bp} step={step} onAgain={again} onChange={edit} />}
+
+        {step.decks.includes('world-cost') && <PowerPrice value={bp.powerCost || ''} onChange={price} />}
 
         {cardKind && step.id !== 'step.genre' && <>
           {cardKind === 'ladder' && bp.ladder && <SetupLadder bp={bp} lib={lib.parts.ladder} tags={tags} onChange={edit} />}
@@ -261,7 +268,7 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
       </section>
 
       <aside className="setup-side" aria-label="Preview and advice">
-        {(step.id === 'step.cards' || (step.id === 'step.review' && bp.cards?.length > 0)) && <StorySoFar bp={bp} acts={guided(bp) ? lib.acts : lib.acts.filter((/** @type {any} */ a) => !a.more)} tags={tags} onChange={change} onUndo={back} onOpen={deck => change({ ...bp, step: 'step.cards', deck }, false)} />}
+        {(step.id === 'step.cards' || (step.id === 'step.review' && bp.cards?.length > 0)) && <StorySoFar bp={bp} acts={asked(bp, guided(bp) ? lib.acts : lib.acts.filter((/** @type {any} */ a) => !a.more))} tags={tags} onChange={change} onUndo={back} onOpen={deck => change({ ...bp, step: 'step.cards', deck }, false)} />}
         {step.id !== 'step.cards' && <CardPreview item={focus || byId.get(cardKind && step.id !== 'step.genre' ? chosen(bp, cardKind, step.id) : genreIds[0])} />}
         {chk?.updated?.length > 0 && <section className="setup-updated card inset" aria-label="Updated cards">
           <h3>Updated since you chose them</h3>

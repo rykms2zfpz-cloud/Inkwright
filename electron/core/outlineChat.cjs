@@ -20,7 +20,7 @@ const SCHEMA = { type: 'object', properties: {
   } },
 }, required: ['reply'] };
 
-const SYSTEM = 'You help a web novel\'s author direct the outline of their story: the whole story, an arc, or an arc\'s chapters. Talk with them like a story editor: answer briefly and concretely, ask one question when their wish is unclear, offer a choice when there are two good ways. When they want a change, propose it in full for the part you are talking about. Keep the Story Bible exactly (it is canon): names, ages, relationships, powers and their costs, places. Keep the parts above this one (the whole story, the arc) unless the author asks to change them; then say so in your reply. Do not write scenes, prose or dialogue. Reply only with JSON.';
+const SYSTEM = 'You help a web novel\'s author direct the outline of their story: the whole story, an arc, or an arc\'s chapters. Talk with them like a story editor: answer briefly and concretely, ask one question when their wish is unclear, offer a choice when there are two good ways. When they want a change, propose it in full for the part you are talking about. Keep the Story Bible exactly (it is canon): names, ages, relationships, powers and their rules, places. Keep the parts above this one (the whole story, the arc) unless the author asks to change them; then say so in your reply. Do not write scenes, prose or dialogue. Reply only with JSON.';
 
 const err = (/** @type {string} */ m, code = 'OUTLINE_CHAT') => Object.assign(new Error(m), { code });
 const clean = (/** @type {any} */ s, n = 4000) => String(s ?? '').trim().slice(0, n);

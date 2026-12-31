@@ -14,13 +14,13 @@ const fields = [
   f('core.mode', 'Fantasy mode', 'portal-quest, immersive, intrusion or liminal, and what that means for exposition'),
   f('core.reader', 'Readers & comps', 'target reader and 2–3 comparable titles; what this one does differently', [[B, 'Target reader & comparable titles']]),
   f('plan.platform', 'Format & platform', 'web serial (where) or book; length ambitions', [[P, 'Platform formatting']]),
-  f('core.logline', 'Logline', 'one sentence: who wants what, against what, at what cost', [[B, 'Logline']]),
+  f('core.logline', 'Logline', 'one sentence: who wants what, against what, and what is at stake', [[B, 'Logline']]),
   f('core.edge', "Protagonist's edge", 'the unfair edge / golden finger and its built-in limit'),
   f('core.question', 'Central question', 'the series-level question that stays open longest'),
   f('core.themes', 'Themes', '2–4, what it is about underneath', [[B, 'Themes']]),
   f('core.tone', 'Tone & limits', 'how dark/funny; what never goes on the page', [[B, 'Tone & content limits']]),
   f('core.ending', 'Ending', 'the destination and the ending contract (happy, bittersweet, tragic…)', [[B, 'Ending']]),
-  f('world.power', 'Power / magic', 'sources, costs, limits, what it can never do', [[B, 'Power / magic system']]),
+  f('world.power', 'Power / magic', 'where it comes from, what it can do, what it can never do', [[B, 'Power / magic system']]),
   f('world.progression', 'Progression', 'tiers/levels and how they are measured', [[B, 'Progression']]),
   f('world.system', 'System text', "interface/status screens, or 'none'", [[B, 'System / interface text']]),
   f('world.society', 'Power and society', 'what the power system does to economy, war, law, religion, class'),
@@ -64,7 +64,7 @@ const fields = [
   f('world.calendar', 'Calendar & time', "how time is counted and tracked in-story; the story's total time span"),
   f('plan.powerScale', 'Power scale & ceiling', "the whole scale, fixed now, and the protagonist's ceiling at the end"),
   f('plan.bigbad', 'The hidden plan', "the true antagonist's goal, secret plan and what they do offscreen while the story runs"),
-  f('plan.finale', 'Finale', "the final confrontation: who, where, what is at stake, how it's won and what it costs"),
+  f('plan.finale', 'Finale', "the final confrontation: who, where, what is at stake, how it's won"),
   f('plan.resolutions', 'How it all resolves', 'how every major thread and relationship ends'),
   f('plan.epilogue', 'Epilogue', 'the final image; where everyone ends up'),
   f('plan.fixed', 'Load-bearing beats', 'the beats that must never change, whatever happens while writing'),
@@ -81,7 +81,7 @@ const lists = [
       ['personality', 'Personality & contradictions'], ['voice', 'Voice'], ['power', 'Skills / power level'], ['relationships', 'Relationships'], ['arc', 'Arc'], ['secrets', 'Secrets'], ['never', 'Never']],
     ['role', 'look', 'want', 'need', 'wound', 'voice', 'arc', 'never'], 'protagonist and antagonist at least; one card per character'),
   L('cast', 'Supporting cast', 'side character', 2, [['role', 'Role'], ['look', 'Look'], ['voice', 'Voice'], ['status', 'Status']], ['role'], 'one line each'),
-  L('rules', 'World rules', 'rule', 2, [['rule', 'Rule'], ['cost', 'Cost / limit'], ['exceptions', 'Exceptions']], ['rule', 'cost'], 'hard rules the story never breaks'),
+  L('rules', 'World rules', 'rule', 2, [['rule', 'Rule'], ['cost', 'Cost / limit'], ['exceptions', 'Exceptions']], ['rule'], 'hard rules the story never breaks'),
   L('places', 'Places', 'place', 2, [['look', 'Look, smell, sound'], ['who', 'Who is there'], ['rules', 'Rules']], ['look'], 'recurring locations'),
   L('factions', 'Factions', 'faction', 0, [['goal', 'Goal'], ['leader', 'Leader'], ['methods', 'Methods'], ['stance', 'Stance toward protagonist'], ['secrets', 'Secrets']], ['goal'], 'ask whether the story has any'),
   L('threads', 'Setups & mysteries', 'setup', 3, [['seed', 'What is planted'], ['planted', 'Planted'], ['payoff', 'Payoff planned']], ['payoff'], "promises, mysteries, Chekhov's guns with their payoff"),
@@ -93,7 +93,7 @@ const lists = [
     [['date', 'In-story date / time'], ['pov', 'POV'], ['type', 'Scene type'], ['purpose', 'Purpose'], ['interesting', 'The interesting thing'], ['beats', 'Beats'], ['setups', 'Setups / payoffs touched'], ['ending', 'Ending line type']],
     ['purpose', 'beats', 'ending'], 'chapter cards for the first chapters, in order'),
   L('history', 'World history', 'era/event', 4, [['when', 'When'], ['what', 'What happened'], ['today', 'Consequence today'], ['known', 'Who knows the truth']], ['when', 'what', 'today'], 'the backstory events the plot stands on, oldest first'),
-  L('tiers', 'Power ladder', 'tier', 3, [['abilities', 'What it can do'], ['limit', 'Cost / limit'], ['arcs', 'Protagonist reaches it in (arc)'], ['others', 'Who else is here']], ['abilities', 'limit', 'arcs'], "every tier, lowest first; 'arcs' like 'Arc 2'"),
+  L('tiers', 'Power ladder', 'tier', 3, [['abilities', 'What it can do'], ['limit', 'Cost / limit'], ['arcs', 'Protagonist reaches it in (arc)'], ['others', 'Who else is here']], ['abilities', 'arcs'], "every tier, lowest first; 'arcs' like 'Arc 2'"),
   L('antagonists', 'Opposition by arc', 'antagonist', 3, [['arc', 'Arc'], ['goal', 'Goal'], ['method', 'Method / threat'], ['link', 'Link to the hidden plan'], ['fate', 'Fate']], ['arc', 'goal', 'method', 'fate'], 'the antagonist(s) of each arc and how they tie to the big bad'),
   L('relationships', 'Relationship arcs', 'relationship', 3, [['start', 'Start'], ['turns', 'Turning points (arc)'], ['end', 'End']], ['start', 'turns', 'end'], "name entries 'A & B' with cast names"),
   L('mysteries', 'Mysteries', 'mystery', 3, [['question', "Reader's question"], ['truth', 'The truth'], ['clues', 'Clues (arc/where)'], ['herrings', 'Red herrings'], ['reveal', 'Revealed in (arc)']], ['question', 'truth', 'clues', 'reveal'], 'decide the truth first; every clue arc must come before the reveal arc'),
@@ -138,18 +138,24 @@ const topic = id => topics.find(x => x.id === id);
 /** @param {boolean} [deep] */
 const topicsFor = deep => topics.filter(t => deep || !t.deep);
 
-/** @param {boolean} [deep] */
-function compact(deep) {
+/** What an entry needs once the author says that power costs something (F5, ADR 174); without that nobody asks for it. */
+const PRICED = /** @type {Record<string, string>} */ ({ rules: 'cost', tiers: 'limit' });
+/** @param {List} l @param {boolean} [paid] */
+const required = (l, paid) => (paid && PRICED[l.id] ? l.fields.map(x => x.key).filter(k => k === PRICED[l.id] || l.required.includes(k)) : l.required);
+
+/** @param {boolean} [deep] @param {boolean} [paid] does power cost something here? */
+function compact(deep, paid) {
   return topicsFor(deep).map(t => {
     let s = `• ${t.id} — ${t.title}`;
     for (const k of t.keys) { const fd = field(k); if (fd) s += `\n   ${k}: ${fd.title} (${fd.hint})`; }
     for (const id of t.lists) {
       const l = list(id); if (!l) continue;
-      s += `\n   list ${l.id}: ${l.title}, ≥${l.min} (${l.hint}); fields ${l.fields.map(x => x.key).join(', ')}`;
-      if (l.required.length) s += `; required ${l.required.join(', ')}`;
+      s += `\n   list ${l.id}: ${l.title}, ≥${l.min} (${l.hint}); fields ${l.fields.map(x => x.key).filter(k => paid || k !== 'cost').join(', ')}`;
+      const need = required(l, paid);
+      if (need.length) s += `; required ${need.join(', ')}`;
     }
     return s;
   }).join('\n');
 }
 
-module.exports = { fields, lists, topics, field, list, topic, topicsFor, compact };
+module.exports = { fields, lists, topics, field, list, topic, topicsFor, required, compact };

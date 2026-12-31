@@ -17,7 +17,7 @@
     { "id": "loop.rules", "section": 2, "title": "Rules of the return", "level": "core", "fields": [
       { "id": "loop.trigger", "label": "What sets it off", "ask": "death, a date or a choice, and where does the hero wake up?", "level": "core", "writer": "mentioned" },
       { "id": "loop.keeps", "label": "What the hero keeps", "ask": "memories, skills, scars, things?", "level": "core", "writer": "always" },
-      { "id": "loop.limit", "label": "Limit", "ask": "how often can it happen, and what does it cost?", "level": "recommended", "secret": true, "writer": "never" }
+      { "id": "loop.limit", "label": "Limit", "ask": "how often can it happen, and what can it not undo?", "level": "recommended", "secret": true, "writer": "never" }
     ] },
     { "id": "loop.count", "section": 17, "title": "Where the hero is now", "level": "recommended", "fields": [
       { "id": "loop.number", "label": "Loop or life", "ask": "which one is it now?", "level": "recommended", "tracked": true, "start": "1", "writer": "always" }

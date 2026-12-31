@@ -718,7 +718,7 @@ test('story setup: a friendly heroine and a villain\'s story: the wizard sees th
     await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
     const sheet = page.getByRole('dialog', { name: 'Story setup' }), rail = sheet.getByRole('navigation', { name: 'Setup steps' });
     await sheet.getByRole('button', { name: 'A character', exact: true }).click();
-    const change = sheet.locator('.setup-change'), slot = (/** @type {string} */ name) => change.getByRole('region', { name, exact: true });
+    const change = sheet.locator('.person-change'), slot = (/** @type {string} */ name) => change.getByRole('region', { name, exact: true });
 
     // the start, from the library
     await slot('At the start').getByRole('button', { name: '+ Add' }).click();
@@ -747,7 +747,7 @@ test('story setup: a friendly heroine and a villain\'s story: the wizard sees th
 
     await page.evaluate(() => document.documentElement.classList.remove('mica'));
     await page.evaluate(AXE);
-    expect(await page.evaluate(() => window.axe.run('.setup-change', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })
+    expect(await page.evaluate(() => window.axe.run('.person-change', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })
       .then(r => r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.nodes[0]?.target}`)))).toEqual([]);
 
     await rail.getByRole('button', { name: /arcs/i }).click();
@@ -840,5 +840,46 @@ test('story setup: in a romantasy every arc moves the two people, and one is abo
     await expect(slot.locator('.idea b')).toHaveText(first || '');
     const file = path.join(novel, '.margin', 'inkwright', 'blueprint.json');
     await expect.poll(() => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).arcs.filter((/** @type {any} */ a) => a.parts?.bonds?.some((/** @type {any} */ b) => b.id?.startsWith('beats.'))).length : 0)).toBe(n);
+  } finally { await app.close(); }
+});
+
+test('story setup: power may be free: open asks for no price, an answer brings the question and the steps along, and goes back (F5)', async () => {
+  const novel = emptyNovel();
+  const { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  const file = path.join(novel, '.margin', 'inkwright', 'blueprint.json');
+  const saved = () => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {});
+  const paid = () => (saved().ladder?.tiers || []).filter((/** @type {any} */ t) => t.cost).length;
+  try {
+    await page.locator('.nav').getByRole('button', { name: 'Plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Set up my story (recommended)' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Story setup' }), rail = sheet.getByRole('navigation', { name: 'Setup steps' });
+    await sheet.getByRole('button', { name: 'A genre', exact: true }).click();
+    await sheet.locator('.setup-card', { has: page.locator('b', { hasText: /^Progression fantasy/ }) }).first().click();
+    await rail.getByRole('button', { name: /[Ll]adder/ }).click();
+    const ask = sheet.getByRole('group', { name: 'Does power cost something here?' }), answer = (/** @type {string} */ name) => ask.getByRole('button', { name: new RegExp(`^${name}`) });
+    await expect(ask.locator('[aria-pressed="true"]')).toHaveCount(0);
+    await expect(sheet.getByText('What does using it cost?')).toHaveCount(0);
+    await sheet.locator('.ladder-steps').getByRole('button', { name: /^Details of/ }).first().click();
+    await expect(sheet.locator('.tier-more')).toBeVisible();
+    await expect(sheet.locator('.tier-more').getByText(/cost/i)).toHaveCount(0);
+    await expect.poll(() => (saved().ladder?.tiers || []).length).toBeGreaterThan(2);
+    expect(paid()).toBe(0);
+
+    await answer('Yes, always').click();
+    await expect(answer('Yes, always')).toHaveAttribute('aria-pressed', 'true');
+    await expect(sheet.getByText('What does using it cost?')).toBeVisible();
+    await expect.poll(() => paid()).toBe(saved().ladder.tiers.length - 1);
+    await page.screenshot({ path: 'test-results/story-setup-price.png' });
+
+    await answer('No, power is simply good').click();
+    await expect(sheet.getByText('What does using it cost?')).toHaveCount(0);
+    await expect.poll(() => [saved().powerCost, paid()]).toEqual(['no', 0]);
+    await page.evaluate(() => document.documentElement.classList.remove('mica'));
+    await page.evaluate(AXE);
+    expect(await page.evaluate(() => window.axe.run('.power-price', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })
+      .then(r => r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.nodes[0]?.target}`)))).toEqual([]);
+    await page.screenshot({ path: 'test-results/story-setup-price-no.png' });
+    await answer('No, power is simply good').click();       // a second click leaves it open again
+    await expect.poll(() => 'powerCost' in saved()).toBe(false);
   } finally { await app.close(); }
 });

@@ -304,7 +304,7 @@ fairy tale, historical, sea, comic, exploration, sports, second life have 0; pro
   "Your story changed. New suggestions?"; a short reason on a suggestion.
   *Done when:* romantasy, 1,000 runs, short and long: always a relationship arc, and in every arc something moves between people; cozy to grimdark leaves nothing behind unnoticed;
   keeping "From hero to villain" changes the arcs; a test lists every genre with fewer than five fitting arcs.
-- [ ] F5. **Cost is a choice:** "Does power cost something here?", open by default; cost, limit and effort kept apart; victories too. Existing novels keep their texts.
+- [x] F5. **Cost is a choice:** "Does power cost something here?", open by default; cost, limit and effort kept apart; victories too. Existing novels keep their texts.
   *Done when:* a whole setup with "No" has no cost in the seeds, the planner prompt, the scene plan or the checks; "Yes, always" is as today.
 - [ ] F6. **Feels that match real novels:** one question instead of two, named the way readers talk, a few sliders, at least four that fit each genre; other cards that are riddles go.
   `[ASK]` before merging: the list of feels, and *Reborn from the Cosmos*. *Done when:* the confirmed feels take one or two taps, a test keeps every genre covered, the author has gone through the list.

@@ -6,7 +6,8 @@ import { notMine } from '../keys.js';
 import { Pane } from '../pane.js';
 import { useJobDone } from '../useJobDone.js';
 import { usual } from '../suggest.js';
-import { HAND, cardsMade, dealStory, hand, isKept, keptOf, progress, random, sentence, shuffled, toggleCard } from '../storyCards.js';
+import PowerPrice from './PowerPrice.jsx';
+import { HAND, cardsMade, dealStory, fits, hand, isKept, keptOf, progress, random, sentence, shuffled, toggleCard } from '../storyCards.js';
 
 const SIGN = /** @type {Record<string, string>} */ ({ promise: '✦', hero: '☉', world: '◈', against: '⚔\uFE0E', road: '➳', voice: '♪' });
 
@@ -38,7 +39,7 @@ export function StoryDeck({ ctx, bp, deck, act, tags, onChange, onNext, nextLabe
 
   const toggle = (/** @type {any} */ c) => onChange(toggleCard(bp, deck, c));
   const deal = () => { setAll(false); setRound(r => r + 1); };
-  const surprise = () => { const open = order.filter(c => !isKept(bp, deck.id, c)); if (open.length) onChange(toggleCard(bp, deck, open[Math.floor(Math.random() * open.length)])); };
+  const surprise = () => { const open = order.filter(c => !isKept(bp, deck.id, c) && fits(c, tags)); if (open.length) onChange(toggleCard(bp, deck, open[Math.floor(Math.random() * open.length)])); };
   const keepOwn = () => { if (own?.title.trim()) { toggle({ title: own.title.trim(), text: own.text.trim() }); setOwn(null); } };
 
   useEffect(() => {
@@ -93,8 +94,8 @@ export function StoryDeck({ ctx, bp, deck, act, tags, onChange, onNext, nextLabe
   );
 }
 
-/** The whole step: six acts, their questions, and the open one. @param {{ ctx: any, bp: any, acts: any[], tags: string[], onChange: (bp: any, remember?: boolean) => void, onDone: () => void }} props */
-export default function StoryCards({ ctx, bp, acts, tags, onChange, onDone }) {
+/** The whole step: six acts, their questions, and the open one. @param {{ ctx: any, bp: any, acts: any[], tags: string[], onChange: (bp: any, remember?: boolean) => void, onPrice: (answer: string) => void, onDone: () => void }} props */
+export default function StoryCards({ ctx, bp, acts, tags, onChange, onPrice, onDone }) {
   const decks = acts.flatMap(a => a.decks);
   const at = Math.max(0, decks.findIndex(d => d.id === bp.deck));
   const deck = decks[at], act = acts.find(a => a.id === deck.act);
@@ -112,6 +113,7 @@ export default function StoryCards({ ctx, bp, acts, tags, onChange, onDone }) {
       <div className={`deck-dots act-${act.id}`} role="group" aria-label={`Questions about: ${act.title}`}>
         {act.decks.map((/** @type {any} */ d) => <button key={d.id} className={`${keptOf(bp, d.id).length ? 'done' : ''}${d.id === deck.id ? ' on' : ''}`} aria-current={d.id === deck.id ? 'step' : undefined} aria-label={`${d.question}${keptOf(bp, d.id).length ? ' (answered)' : ''}`} title={d.question} onClick={() => go(decks.indexOf(d))} />)}
       </div>
+      {['world-cost', 'world-limit'].includes(deck.id) && <PowerPrice value={bp.powerCost || ''} onChange={onPrice} />}
       <StoryDeck key={deck.id} ctx={ctx} bp={bp} deck={deck} act={act} tags={tags} onChange={onChange}
         onBack={at > 0 ? () => go(at - 1) : undefined} nextLabel={at === decks.length - 1 ? 'To the review' : 'Next question'} onNext={() => (at === decks.length - 1 ? onDone() : go(at + 1))} />
     </div>
