@@ -10,7 +10,7 @@ const { storyOf } = require('./storySoFar.cjs');
 
 /** Fact names rules may use; keep them stable, the library depends on them. */
 const FACTS = ['genre.primary', 'genre.all', 'tags', 'story', 'selected', 'system.id', 'system.crunch', 'system.modules', 'ladder.id',
-  'ladder.cap', 'ladder.tiers', 'arcs.count', 'arcs.words', 'arcs.ids', 'arcs.misplaced', 'arcs.expansions', 'arcs.wordsOff',
+  'ladder.cap', 'ladder.tiers', 'arcs.count', 'arcs.words', 'arcs.ids', 'arcs.tags', 'arcs.misplaced', 'arcs.expansions', 'arcs.wordsOff',
   'universe.id', 'universe.scope', 'universe.worlds', 'universe.regions', 'universe.floors', 'length.words', 'length.tier',
   'pov.count', 'cast.recurring', 'cast.ages', 'romance.heat', 'romance.promise', 'ending.tone', 'tropes.want', 'tropes.avoid',
   'arrival.kind', 'arrival.knows'];   // how the hero gets here and what they know (ADR 171)
@@ -76,6 +76,8 @@ function facts(bp, lib) {
     'ladder.tiers': Array.isArray(bp?.ladder?.tiers) ? bp.ladder.tiers.length : undefined,
     'arcs.count': arcs.length, 'arcs.words': total,
     'arcs.ids': arcs.map((/** @type {any} */ a) => a.fromTemplate?.id).filter(Boolean),
+    // unknown as soon as one arc is the author's own: nobody but the author knows what that one is about
+    'arcs.tags': arcs.every((/** @type {any} */ a) => item(a.fromTemplate)) ? [...new Set(arcs.flatMap((/** @type {any} */ a) => item(a.fromTemplate).tags))] : undefined,
     'arcs.misplaced': misplaced,
     'arcs.expansions': arcs.filter((/** @type {any} */ a) => item(a.fromTemplate)?.expands).length,
     'arcs.wordsOff': num(words) && words > 0 && arcs.length ? Math.abs(total - words) / words : undefined,

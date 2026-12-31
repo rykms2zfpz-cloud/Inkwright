@@ -300,7 +300,7 @@ fairy tale, historical, sea, comic, exploration, sports, second life have 0; pro
   *Done when:* a test and an E2E run start with the hero, skip the genre, go out of order, close, reopen and find all as it was; an old setup opens unchanged; the quick start works.
 - [x] F3. **A character who starts one way and ends another:** start, end, when, what sets it off; a few trait values; the gap proposes the arc.
   *Done when:* bubbly start and villain lead give a steep change arc in the first quarter in 1,000 of 1,000 seeded runs, with the reason; "bit by bit" spreads it; "does not change" forces none.
-- [ ] F4. **Later suggestions follow from earlier decisions:** one "story so far" of kept things only; relationship arcs; what a genre needs, not only what clashes;
+- [x] F4. **Later suggestions follow from earlier decisions:** one "story so far" of kept things only; relationship arcs; what a genre needs, not only what clashes;
   "Your story changed. New suggestions?"; a short reason on a suggestion.
   *Done when:* romantasy, 1,000 runs, short and long: always a relationship arc, and in every arc something moves between people; cozy to grimdark leaves nothing behind unnoticed;
   keeping "From hero to villain" changes the arcs; a test lists every genre with fewer than five fitting arcs.

@@ -1,4 +1,4 @@
-# school | School and training | arc.academy arc.sect-exam arc.outer-disciple arc.boot-camp arc.time-skip arc.learning-rules arc.joins-order
+# school | School and training | arc.academy arc.sect-exam arc.outer-disciple arc.boot-camp arc.time-skip arc.learning-rules arc.joins-order arc.the-year-of-the-exams
 ## places
 The academy on the cliff | One bridge, nine towers, and a bell that only the staff can hear. | academy fantasy
 The war college | Beds in rows, mud before breakfast, and marks that decide who is sent where. | military academy
@@ -75,7 +75,7 @@ The mark on their hand opens a door in the city | | occult urban
 Their name is on two lists: honours, and wanted | | antihero
 The war came while they were studying | | military epic
 
-# contest | Contests and tournaments | arc.tournament arc.alchemy-contest arc.auction arc.festival
+# contest | Contests and tournaments | arc.tournament arc.alchemy-contest arc.auction arc.festival arc.the-airship-race
 ## places
 The sunken arena | Eight thousand seats, cut into the crater of something that fell. | epic progression
 The festival field | Ribbons, ropes and a judge who has had two beers. | cozy slice-of-life
@@ -213,7 +213,7 @@ The item in the bag starts to hum near one of them | |
 Someone has walked out of the gate after them | | horror
 The next door has their mother's handwriting on it | | tower mystery
 
-# war | War and battle | arc.faction-war arc.desperate-alliance arc.pyrrhic-victory arc.fleet-battle arc.first-deployment arc.command arc.border-skirmish arc.rebellion arc.raiders
+# war | War and battle | arc.faction-war arc.desperate-alliance arc.pyrrhic-victory arc.fleet-battle arc.first-deployment arc.command arc.border-skirmish arc.rebellion arc.raiders arc.the-siege
 ## places
 The river line | Two bridges; both sides have mined both. | military epic
 The siege city | Bread by ticket, and music every night to show they can. | grimdark epic
@@ -282,7 +282,7 @@ A third flag on the horizon | | epic kingdom
 They get what they wanted: command of something much worse | | military space
 A child asks which side they were on | | grimdark
 
-# court | Politics and intrigue | arc.political-entanglement arc.supernatural-politics arc.diplomacy arc.unification arc.governing arc.clan-humiliation
+# court | Politics and intrigue | arc.political-entanglement arc.supernatural-politics arc.diplomacy arc.unification arc.governing arc.clan-humiliation arc.a-place-at-court arc.changing-what-was-written
 ## places
 The winter palace | Forty warm rooms, and everyone listens for whose door opens. | kingdom romantasy epic
 The council of the night houses | They meet in a restaurant that has no sign and never closes. | urban paranormal
@@ -344,7 +344,7 @@ Someone has been answering their mail | | mystery
 The border has moved in the night | | epic
 "Congratulations," writes the enemy, "I could not do it" | |
 
-# travel | Journeys and new lands | arc.journey arc.fellowship arc.new-region arc.arrival arc.exodus arc.return-home arc.disruption arc.imperial-pursuit
+# travel | Journeys and new lands | arc.journey arc.fellowship arc.new-region arc.arrival arc.exodus arc.return-home arc.disruption arc.imperial-pursuit arc.first-contact
 ## places
 The salt road | Eleven days without shade, and one inn that nobody recommends. | fantasy epic
 The forest that is on no two maps in the same place | The path is honest; the distance is not. | fantasy occult cozy
@@ -411,7 +411,7 @@ The road ends at a pier | | epic
 Someone at home has lit the signal fire | | epic kingdom
 The compass now points at one of them | | occult
 
-# build | Building a place | arc.town-building arc.ruined-domain arc.first-winter arc.recruiting arc.tech-leap arc.new-home arc.new-hope arc.the-group arc.survival
+# build | Building a place | arc.town-building arc.ruined-domain arc.first-winter arc.recruiting arc.tech-leap arc.new-home arc.new-hope arc.the-group arc.survival arc.the-great-machine arc.no-way-back
 ## places
 The domain with three roofs left | Two of them leak. | kingdom isekai
 The old mill | It has a wheel, a ghost and a good price. | cozy fantasy

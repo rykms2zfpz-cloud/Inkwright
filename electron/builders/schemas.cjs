@@ -749,7 +749,7 @@ const StoryItem = z.discriminatedUnion('kind', [
   z.strictObject({ ...itemBase, kind: z.literal('arc'), words: Words, placement: Placement, repeatable: z.boolean().default(false),
     prereqs: z.array(z.string()).default([]), setsUp: z.array(z.string()).default([]), expands: z.boolean().default(false),
     // an arc that changes a person: which way (F3, ADR 174); {} fits every change
-    shift: z.strictObject({ warm: z.number(), kind: z.number(), trust: z.number(), bold: z.number() }).partial().optional() }),
+    anywhere: z.enum(['any', 'serious']).optional(), shift: z.strictObject({ warm: z.number(), kind: z.number(), trust: z.number(), bold: z.number() }).partial().optional() }),
   z.strictObject({ ...itemBase, kind: z.literal('universe'),
     scope: z.enum(['city', 'region', 'continent', 'planet', 'realms', 'hidden', 'multiverse', 'tower', 'dungeon', 'galaxy', 'vr', 'postapoc', 'academy', 'isekai']),
     worlds: z.number().int().min(1), regions: z.number().int().min(1), checklist: z.array(z.string()).default([]) }),

@@ -224,7 +224,7 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
           {TEMPLATE_KINDS.includes(cardKind) && chosenItem && <SetupTemplate key={chosenItem.id} bp={bp} kind={cardKind} step={step.id} item={chosenItem} byId={byId} notify={notify} onChange={edit} onLibrary={reloadLibrary} />}
           {cardKind === 'length' && <LengthDetails bp={bp} byId={byId} warnings={chk?.warnings || []} onChange={edit} />}
           {step.id === 'step.arcs' && <><h3>Arcs, in story order</h3>{guided(bp) && <SuggestBar bp={bp} step={step} onAgain={again} onChange={edit} />}
-            <SetupArcs ctx={cx} bp={bp} byId={byId} arcs={kind('arc')} scores={scores.arc} families={lib.parts.families} tags={tags} onChange={edit} /></>}
+            <SetupArcs ctx={cx} bp={bp} byId={byId} arcs={kind('arc')} scores={scores.arc} families={lib.parts.families} beats={lib.parts.character.beats} tags={tags} onChange={edit} /></>}
           <div className="row wrap">
             <button className="small" onClick={() => surprise(cardKind)}>Surprise me</button>
             <button className="small" disabled={bp.unresolved.includes(step.id)} onClick={() => change(leaveOpen(bp, step.id))}>Let the brainstorm decide</button>

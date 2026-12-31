@@ -24,7 +24,7 @@ const read = (dir, file) => fs.readFileSync(path.join(dir, file), 'utf8').split(
 /** @type {any} */ let shipped = null;
 /**
  * @param {string} [dir]
- * @returns {{ families: Family[], cast: { parts: Record<string, any[]>, names: { id: string, label: string, tags: string[], first: string[], last: string[] }[] }, ladder: Record<string, any[]>, character: { ways: any[], causes: any[], turns: any[] } }}
+ * @returns {{ families: Family[], cast: { parts: Record<string, any[]>, names: { id: string, label: string, tags: string[], first: string[], last: string[] }[] }, ladder: Record<string, any[]>, character: { ways: any[], causes: any[], turns: any[], beats: any[] } }}
  */
 function load(dir = DIR) {
   if (dir === DIR && shipped) return shipped;
@@ -80,10 +80,16 @@ function load(dir = DIR) {
   if (ladder.shares?.length !== 12) bad.push('ladder.txt: there must be 12 lines on how many people get that far');
 
   // how people are, as four simple values, and what changes them (F3, ADR 174)
-  const character = { ways: /** @type {any[]} */ ([]), causes: /** @type {any[]} */ ([]), turns: /** @type {any[]} */ ([]) };   // turns: what a card about the hero's end means
+  const character = { ways: /** @type {any[]} */ ([]), causes: /** @type {any[]} */ ([]), turns: /** @type {any[]} */ ([]), beats: /** @type {any[]} */ ([]) };   // turns: what a card about the hero's end means; beats: how two people in a love story move, from meeting (1) to the end (5)
   part = '';
   for (const { text, at } of read(dir, 'character.txt')) {
     if (text.startsWith('# ')) { part = text.slice(2).trim(); if (!(part in character)) bad.push(`${at}: there is no part "${part}"`); continue; }
+    if (part === 'beats') {
+      const [phase = '', title = '', more = ''] = cells(text), id = `beats.${slug(title)}`;
+      if (!(Number(phase) >= 1 && Number(phase) <= 5) || !title || character.beats.some(x => x.id === id)) bad.push(`${at}: a beat is "1 to 5 | title | text |", and there once`);
+      character.beats.push({ id, title, text: more, tags: [], phase: Number(phase) });
+      continue;
+    }
     const [title = '', more = '', last = ''] = cells(text), list = character[/** @type {'ways'} */ (part)] || [], id = `${part}.${slug(title)}`;
     if (!title || cells(text).length !== 3 || list.some(x => x.id === id)) bad.push(`${at}: "${text.slice(0, 60)}" is not "title | text | …", or there twice`);
     if (part === 'causes') { list.push({ id, title, text: more, tags: words(last) }); continue; }

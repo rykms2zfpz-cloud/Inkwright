@@ -3,7 +3,7 @@
 import { test, expect } from 'vitest';
 import { createRequire } from 'node:module';
 import * as S from '../src/storySoFar.js';
-import { hasAuto, idea, keepAll, setIdeas, suggestStep } from '../src/suggest.js';
+import { detailArc, hasAuto, idea, keepAll, setIdeas, suggestStep, weight } from '../src/suggest.js';
 import { keptOf, random } from '../src/storyCards.js';
 import { editArc, preselect, toggleGenre } from '../src/storySetup.js';
 const require = createRequire(import.meta.url);
@@ -131,4 +131,83 @@ test('an old setup without marks opens as before: everything on it counts as the
   const bp = filled(story('genre.cultivation')), { basis: _b, ...old } = JSON.parse(JSON.stringify(bp, (k, v) => (k === 'auto' ? undefined : v)));
   expect(changed(old)).toEqual([]);
   expect(tagsOf(old).length).toBeGreaterThan(tagsOf(story('genre.cultivation')).length);
+});
+
+// ---------- relationships, thin genres, needs (F4, part 2) ----------
+const LENGTHS = [['length.novella', 40000], ['length.novel', 110000], ['length.series', 600000], ['length.serial', 2500000]];
+const sized = (/** @type {any} */ bp, /** @type {number} */ words) => ({ ...bp, length: { ...bp.length, words, tier: lib.byKind.length.find((/** @type {any} */ l) => (l.words.min ?? 0) <= words && words <= (l.words.max ?? Infinity)).id } });
+const item = (/** @type {any} */ a) => byId.get(a.fromTemplate.id);
+const arcsOf = (/** @type {any} */ bp, /** @type {string} */ seed, again = false) => suggestStep(bp, step('step.arcs'), o(bp, seed), again);
+
+test('romantasy, 1,000 stories, short and long: always an arc about the two people, and something between them in every arc', () => {
+  const beats = new Map(view.parts.character.beats.map((/** @type {any} */ b) => [b.id, b.phase]));
+  for (const [, words] of LENGTHS) {
+    const bp = sized(story('genre.romantasy'), /** @type {number} */ (words)), c = o(bp);
+    for (let i = 0; i < 250; i++) {
+      const { arcs } = suggestStep(bp, step('step.arcs'), { ...c, rnd: random(`r${words}-${i}`) });
+      expect(arcs.some((/** @type {any} */ a) => item(a).tags.includes('relationship') && item(a).tags.includes('romance'))).toBe(true);
+      const phases = arcs.map((/** @type {any} */ a) => beats.get(a.parts.bonds[0]?.id));
+      expect(phases.every(Boolean)).toBe(true);
+      // the love story only moves forward, and ends well
+      expect(phases).toEqual([...phases].sort());
+      if (arcs.length > 1) expect(phases.at(-1)).toBe(5);
+    }
+  }
+}, 60000);
+
+test('a tragic love story does not end in a promise; "Suggest again" in one arc keeps the step between the two; no love, no steps', () => {
+  const bp = arcsOf({ ...story('genre.pnr'), endingTone: 'tragic' }, 't');
+  expect(Math.max(...bp.arcs.map((/** @type {any} */ a) => a.parts.bonds[0].phase))).toBe(4);
+  const again = detailArc(bp.arcs[1], view.parts.families, ['romance'], random('x'), true);
+  expect(again.parts.bonds).toEqual(bp.arcs[1].parts.bonds);
+  expect(again.parts.events).not.toEqual(bp.arcs[1].parts.events);
+  expect(arcsOf(story('genre.litrpg'), 't').arcs.some((/** @type {any} */ a) => a.parts.bonds.some((/** @type {any} */ b) => b.id.startsWith('beats.')))).toBe(false);
+});
+
+test('people the author keeps bring their arcs: a rival, a teacher', () => {
+  const has = (/** @type {any[]} */ company, /** @type {string} */ id) => { let n = 0; for (let i = 0; i < 100; i++) if (arcsOf({ ...sized(story('genre.epic'), 1500000), company }, `p${i}`).arcs.some((/** @type {any} */ a) => a.fromTemplate.id === id)) n++; return n; };
+  const person = (/** @type {string} */ id) => ({ uid: `${id}-1`, role: view.parts.cast.parts.roles.find((/** @type {any} */ r) => r.id === id).title, name: 'Ro Vale', side: 'ally', important: true, parts: {} });
+  expect(has([person('rival')], 'arc.rivals')).toBeGreaterThan(2 * has([], 'arc.rivals'));
+  expect(has([person('mentor')], 'arc.pupil-passes-the-teacher')).toBeGreaterThan(2 * has([], 'arc.pupil-passes-the-teacher'));
+});
+
+test('every genre has at least five arcs that fit it; a villain story rarely opens with a tutorial', () => {
+  const thin = lib.byKind.genre.map((/** @type {any} */ g) => [g.id, blueprint.check(story(g.id), lib).scores.arc.filter((/** @type {any} */ s) => s.score > 0 && !s.conflicts.length && !byId.get(s.id).shift).length]).filter((/** @type {any} */ x) => x[1] < 5);
+  expect(thin).toEqual([]);
+  let tutorials = 0, own = 0;
+  for (let i = 0; i < 200; i++) { const { arcs } = arcsOf(story('genre.villain-lead'), `v${i}`); if (arcs.some((/** @type {any} */ a) => a.fromTemplate.id === 'arc.tutorial')) tutorials++; own += arcs.filter((/** @type {any} */ a) => item(a).genres.includes('genre.villain-lead')).length / arcs.length; }
+  expect(tutorials).toBeLessThan(6);
+  expect(own / 200).toBeGreaterThan(0.6);
+});
+
+test('an arc made for another kind of story does not fill a gap; arcs that work anywhere do', () => {
+  for (const g of lib.byKind.genre) {
+    const bp = story(g.id), fits = new Map(blueprint.check(bp, lib).scores.arc.map((/** @type {any} */ s) => [s.id, s.score > 0])), c = o(bp);
+    let foreign = 0, all = 0;
+    for (let i = 0; i < 40; i++) for (const a of suggestStep(bp, step('step.arcs'), { ...c, rnd: random(`${g.id}${i}`) }).arcs) { all++; if (!fits.get(a.fromTemplate.id) && !item(a).anywhere && !item(a).shift) foreign++; }
+    expect(foreign / all, g.id).toBeLessThan(0.03);
+  }
+  const cozy = Array.from({ length: 60 }, (_, i) => arcsOf(story('genre.cozy'), `c${i}`).arcs).flat();
+  expect(cozy.filter((/** @type {any} */ a) => item(a).anywhere === 'serious').length / cozy.length).toBeLessThan(0.02);
+});
+
+test('a mood on a card fits any story, but not the opposite one', () => {
+  const dark = { title: 'A', tags: [], lean: ['dark', 'grimdark'] }, plain = { title: 'B', tags: [] };
+  const w = (/** @type {string[]} */ ...tags) => weight(dark, tags) / weight(plain, tags);
+  expect([w(), w('litrpg'), w('grimdark'), w('cozy')]).toEqual([1, 1, 3, 0.05]);
+  const all = decks.flatMap((/** @type {any} */ d) => d.cards).filter((/** @type {any} */ c) => c.lean);
+  expect(all.length).toBeGreaterThan(90);
+});
+
+test('what a story needs, not only what clashes: love, a mystery and a sport without their arc get advice, with arcs that help', () => {
+  const said = (/** @type {any} */ bp) => blueprint.check(bp, lib).warnings.map((/** @type {any} */ e) => e.id).filter((/** @type {string} */ id) => id.startsWith('rule.n'));
+  const arcs = (/** @type {string[]} */ ...ids) => ids.map((id, i) => ({ uid: `a${i}`, fromTemplate: { id: `arc.${id}`, version: 1 }, name: id, words: 40000 }));
+  const none = ['journey', 'survival', 'faction-war'];
+  expect(said({ ...story('genre.romantasy'), arcs: arcs(...none) })).toEqual(['rule.n1-love-needs-an-arc']);
+  expect(said({ ...story('genre.mystery-horror'), arcs: arcs(...none) })).toEqual(['rule.n2-mystery-needs-a-case']);
+  expect(said({ ...story('genre.sports'), arcs: arcs(...none) })).toEqual(['rule.n3-sport-needs-a-match']);
+  expect(said({ ...story('genre.romantasy'), arcs: arcs(...none, 'the-break') })).toEqual([]);
+  // an arc of the author's own can be the one that is needed
+  expect(said({ ...story('genre.romantasy'), arcs: [...arcs(...none), { uid: 'own', fromTemplate: null, name: 'The two of them', words: 40000 }] })).toEqual([]);
+  for (const r of lib.rules.filter((/** @type {any} */ x) => x.id.startsWith('rule.n'))) for (const id of r.suggest) expect(byId.has(id), id).toBe(true);
 });
