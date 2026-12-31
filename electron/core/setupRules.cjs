@@ -45,8 +45,9 @@ function facts(bp, lib) {
     ...arr(bp?.people).map((/** @type {any} */ p) => p?.fromTemplate?.id),
     ...arr(bp?.tropes).filter((/** @type {any} */ t) => t?.stance === 'want').map((/** @type {any} */ t) => t.fromTemplate?.id),
   ].filter(id => typeof id === 'string' && lib.byId.has(id));
-  // `story`: what the author decided, for scores and suggestions; `tags`: also what the wizard picked, for pages and advice (F4, ADR 174)
-  const story = storyOf(bp, lib), tags = new Set([...selected.flatMap(id => lib.byId.get(id).tags), ...story.tags]);
+  // `story`: what the author decided, for scores and suggestions; `tags`: what was chosen, by the author or the wizard, for pages
+  // and advice; cards that share a tag by chance open no page (F4, ADR 174)
+  const story = storyOf(bp, lib), tags = new Set([...selected.flatMap(id => lib.byId.get(id).tags), ...story.firm]);
 
   const arcWords = arcs.map((/** @type {any} */ a) => (num(a.words) && a.words > 0 ? a.words : item(a.fromTemplate)?.words?.typical || 0));
   const total = arcWords.reduce((/** @type {number} */ s, /** @type {number} */ w) => s + w, 0);
