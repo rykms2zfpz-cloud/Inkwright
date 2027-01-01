@@ -7,7 +7,7 @@
 // Nothing here is ever logged: the files hold manuscript text.
 const path = require('path');
 const { io } = require('./io.cjs');
-const { atomicWrite, readText, renameWithRetry, sha, stamp } = require('./atomic.cjs');
+const { atomicWriteLater, readText, renameWithRetry, sha, stamp } = require('./atomic.cjs');
 
 /** @typedef {{ v: 1, root: string, rel: string, baseHash: string, at: string, text: string }} Copy */
 
@@ -28,15 +28,23 @@ function read(p) {
   } catch { return null; /* damaged or locked: not offered, and left where it is */ }
 }
 
-/** @param {string} userData @param {string} root @param {string} rel @param {string} text @param {string} [baseHash] */
-function keep(userData, root, rel, text, baseHash) {
+/** Per live copy: how many were asked for, and up to which one they are settled (in place, or no longer needed). @type {Map<string, { asked: number, settled: number }>} */
+const turns = new Map();
+const turnOf = (/** @type {string} */ file) => { const t = turns.get(file) || { asked: 0, settled: 0 }; turns.set(file, t); return t; };
+
+/**
+ * Written while the author types, so it never makes the keys wait for the disk (ADR 175). An older copy never replaces a newer one,
+ * and none appears after the page was saved. @param {string} userData @param {string} root @param {string} rel @param {string} text @param {string} [baseHash]
+ */
+async function keep(userData, root, rel, text, baseHash) {
   /** @type {Copy} */
   const c = { v: 1, root: path.resolve(root), rel, baseHash: baseHash || 'unknown', at: new Date().toISOString(), text };
-  atomicWrite(live(userData, root, rel), JSON.stringify(c));
+  const file = live(userData, root, rel), turn = turnOf(file), mine = ++turn.asked;
+  if (await atomicWriteLater(file, JSON.stringify(c), () => mine > turn.settled)) turn.settled = Math.max(turn.settled, mine);
 }
 
 /** The page is saved: its live copy is no longer needed. Offers stay until the author decides. */
-function clear(/** @type {string} */ userData, /** @type {string} */ root, /** @type {string} */ rel) { remove(live(userData, root, rel)); }
+function clear(/** @type {string} */ userData, /** @type {string} */ root, /** @type {string} */ rel) { const file = live(userData, root, rel), turn = turnOf(file); turn.settled = turn.asked; remove(file); }
 
 /**
  * The newest copy of this page that differs from the file, or null. Called when the page is opened.

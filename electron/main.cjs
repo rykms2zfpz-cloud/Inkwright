@@ -634,7 +634,7 @@ const api = {
   // or by the agent is never overwritten (FS_CONFLICT: the author's text is kept in History). Returns the new hash.
   'novel.load': rel => { const text = need().read(rel); return { text, hash: sha(text) }; },
   // Recovery copies (ADR 064): typed text that is not saved yet, kept in Inkwright's own folder until it is.
-  'recovery.keep': (/** @type {string} */ rel, /** @type {string} */ text, /** @type {string} */ baseHash) => { recovery.keep(app.getPath('userData'), need().root, rel, text, baseHash); return true; },
+  'recovery.keep': async (/** @type {string} */ rel, /** @type {string} */ text, /** @type {string} */ baseHash) => { await recovery.keep(app.getPath('userData'), need().root, rel, text, baseHash); return true; },
   'recovery.offer': (/** @type {string} */ rel) => { const n = need(); return recovery.offer(app.getPath('userData'), n.root, rel, n.read(rel)); },
   'recovery.restore': (/** @type {string} */ rel, /** @type {string} */ id) => {
     const n = need(), dir = app.getPath('userData');
