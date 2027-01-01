@@ -62,7 +62,7 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
   const [filling, setFilling] = useState('');   // "Suggest the whole story": the page it is on
   const undo = useRef(history());
   const heading = useRef(/** @type {HTMLHeadingElement | null} */ (null));
-  const save = useMemo(() => debounce((/** @type {any} */ b) => call(editing ? 'blueprint.editSave' : 'blueprint.save', b).catch(e => notify(e.message, 'error')), 400), [notify, editing]);
+  const save = useMemo(() => debounce((/** @type {any} */ b) => call(editing ? 'blueprint.editSave' : 'blueprint.save', b), 400, { again: [1500, 4000, 10000], failed: e => notify(e.message, 'error') }), [notify, editing]);
   const byId = useMemo(() => new Map((lib?.items || []).map((/** @type {any} */ it) => [it.id, it])), [lib]);
   const kind = (/** @type {string} */ k) => (lib?.items || []).filter((/** @type {any} */ it) => it.kind === k);
   // after saving or deleting a template of the author's: the cards again, and the ids for picking the new one
@@ -91,7 +91,7 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
     }).catch(() => {});
     return () => { live = false; };
   }, [bp]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => save.flush(), [save]);
+  useEffect(() => () => save.close(), [save]);
 
   /** Every change goes through here: undo, save, and the advice refresh. */
   const change = (/** @type {any} */ next, /** @type {boolean} */ remember = true) => {

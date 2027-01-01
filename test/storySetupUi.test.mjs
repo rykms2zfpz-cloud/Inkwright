@@ -100,6 +100,35 @@ test('debounce: one call after a quiet spell; flush runs a waiting call at once'
   expect(calls).toEqual([3, 4]);
 });
 
+test('a save that failed is tried again by itself, with the newest setup, and not once the page is closed', async () => {
+  const wait = (/** @type {number} */ ms) => new Promise(r => { setTimeout(r, ms); });
+  /** @type {string[]} */
+  const got = []; let fail = 2;
+  /** @type {string[]} */
+  const told = [];
+  const d = debounce(async x => { got.push(x); if (fail-- > 0) throw new Error('locked'); }, 5, { again: [10, 10, 10], failed: e => told.push(e.message) });
+  d('a'); await wait(120);
+  expect(told).toEqual(['locked']);   // said once, not at every try
+  expect(got).toEqual(['a', 'a', 'a']);   // twice refused, then saved, then quiet
+
+  got.length = 0; fail = 1;
+  d('b'); await wait(8); d('c'); await wait(80);
+  expect(got.at(-1)).toBe('c'); expect(got.filter(x => x === 'b').length).toBeLessThanOrEqual(1);   // an older setup never comes after a newer one
+
+  got.length = 0; fail = 99;
+  d('e'); await wait(150);
+  expect(got.length).toBe(4);   // it gives up after three more tries
+
+  got.length = 0; fail = 99;
+  d('f'); d.close(); await wait(80);
+  expect(got).toEqual(['f']);   // another novel may be open by then
+
+  got.length = 0; fail = 99;
+  const draft = debounce(async x => { got.push(x); throw new Error('locked'); }, 5, { again: [10] });
+  draft('g'); draft.flush(); draft.cancel(); await wait(60);
+  expect(got).toEqual(['g']);   // a draft that was thrown away doesn't come back
+});
+
 test('the review summary names what was chosen', () => {
   let bp = toggleGenre(fresh(), it('genre.litrpg'));
   bp = pick(bp, 'step.genre', it('length.serial'));

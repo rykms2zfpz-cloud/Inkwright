@@ -136,13 +136,28 @@ export function history(limit = 50) {
   };
 }
 
-/** Calls `fn` once things have been quiet for `ms`; `flush` runs a waiting call now (on close). */
-export function debounce(/** @type {(...a: any[]) => any} */ fn, ms = 400) {
+/**
+ * Runs `fn` once after a quiet spell. When it fails (a file held by another program), it runs again with the same values after each
+ * of the `again` waits, unless newer ones came; `failed` hears of the first failure only. `close` runs what waits and tries nothing
+ * again: another novel may be open by then. @param {(...a: any[]) => any} fn @param {number} [ms]
+ * @param {{ again?: number[], failed?: (e: Error) => void }} [o]
+ */
+export function debounce(fn, ms = 400, { again = [], failed = () => {} } = {}) {
   /** @type {any} */ let t = null; /** @type {any[] | null} */ let args = null;
-  const run = () => { t = null; const a = args; args = null; if (a) fn(...a); };
-  const d = (/** @type {any[]} */ ...a) => { args = a; clearTimeout(t); t = setTimeout(run, ms); };
+  let turn = 0, tries = 0, closed = false;
+  const run = () => {
+    t = null; const a = args, mine = ++turn; args = null;
+    if (!a) return;
+    Promise.resolve(fn(...a)).then(() => { if (mine === turn) tries = 0; }, e => {
+      if (!tries) failed(e);
+      if (mine !== turn || args || closed || tries >= again.length) return;
+      args = a; t = setTimeout(run, again[tries++]);
+    });
+  };
+  const d = (/** @type {any[]} */ ...a) => { args = a; tries = 0; clearTimeout(t); t = setTimeout(run, ms); };
   d.flush = () => { clearTimeout(t); run(); };
-  d.cancel = () => { clearTimeout(t); t = null; args = null; };
+  d.close = () => { closed = true; d.flush(); };
+  d.cancel = () => { turn++; clearTimeout(t); t = null; args = null; };
   return d;
 }
 

@@ -212,7 +212,8 @@ test('story setup advice: 10M+ in a single city warns (R1); dismissing persists;
 
     await r1.getByRole('button', { name: 'Dismiss' }).click();
     await expect(r1).toHaveCount(0);
-    await expect.poll(() => saved().dismissed).toContain('rule.r1-10m-one-world');
+    // seen empty once on GitHub: if it happens again, this says what was on the disk and on the page
+    await expect.poll(async () => saved().dismissed || [`no setup; in the folder: ${fs.existsSync(path.dirname(file)) ? fs.readdirSync(path.dirname(file)) : 'nothing'}; messages: ${await page.locator('.toast').allInnerTexts()}`]).toContain('rule.r1-10m-one-world');
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Resume story setup' }).click();
     await expect(sheet.getByRole('heading', { name: /How big is the world/ })).toBeVisible();
