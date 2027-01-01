@@ -1,5 +1,11 @@
 # What's new
 
+## 1.25.4
+- **Fixed: Make an Ollama version** of a voice you trained stopped with an error soon after it began. It now runs through and shows how far it is.
+- **Fixed: two versions of a chapter.** When a sync program lost the stored text of one of them, the merge treated it as if you had deleted everything. The merge now waits until the text is back. **Restore** tells you when a version's text is missing and changes nothing.
+- **Fixed: novels that Margin made.** Margin's list of voices no longer stops Inkwright from writing a chapter, and Inkwright no longer touches that list.
+- **The story setup saves again by itself** when Windows holds the file for a moment.
+
 ## 1.25.3
 - **Newer engine inside.** Inkwright now runs on the current version of Electron, the program part that shows its window. It brings its current security fixes.
 - **Calmer movement.** Panels, buttons and cards all move at the same two speeds.
