@@ -14,7 +14,9 @@ function Entry({ e, from, onCopy }) {
   );
 }
 
-export default function BibleShelf({ notify }) {
+/** @param {{ notify: (text: string, kind?: string) => void, alone?: boolean }} props `alone`: it is the whole page */
+export default function BibleShelf({ notify, alone = false }) {
+  const Title = alone ? 'h1' : 'h2';
   const [shelf, setShelf] = useState(null);
   const [open, setOpen] = useState(null);     // the bible that is shown
   const [ask, setAsk] = useState('');
@@ -37,7 +39,7 @@ export default function BibleShelf({ notify }) {
 
   return (
     <section className="card bible-shelf" aria-label="Story bibles">
-      <h2>Story bibles</h2>
+      <Title>Story bibles</Title>
       <p className="small muted">Story bibles of books you own, to look things up and find ideas. They stay on this PC: no AI, novel or export gets them. Names and wording belong to their authors, so take the idea and make your own.</p>
       <div className="row wrap">
         <button onClick={add}>Add a folder of story bibles…</button>

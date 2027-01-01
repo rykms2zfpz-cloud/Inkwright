@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import { call, streamCall, fmt, ago } from '../api.js';
+import { CLAUDE_ONLY } from '../edition.js';
 import { useJobDone } from '../useJobDone.js';
 import { forgetGone } from '../forget.js';
 import DraftReview from './DraftReview.jsx';
@@ -55,6 +56,7 @@ function WhoWrites({ ctx }) {
 
 /** 'claude' or 'local': the author's pick, or Claude when signed in and the backend is Claude. */
 function writeMode(settings, ai) {
+  if (CLAUDE_ONLY) return 'claude';
   if (settings.writeWith === 'local') return 'local';
   if (settings.writeWith === 'claude' && ai?.claude?.loggedIn !== false) return 'claude';
   return settings.backend === 'ollama' || ai?.claude?.loggedIn === false ? 'local' : 'claude';
@@ -119,7 +121,7 @@ export function WriteNextPanel({ ctx, rel }) {
         {(next.notes || []).map((m, i) => <p key={i} className="warn small">{m}{next.stale > 0 && /chapter log/.test(m) && <> <button className="link" onClick={() => forgetGone(ctx, () => { call('write.next', kind).then(setNext); call('write.log').then(setLog); })}>Forget the deleted chapters…</button></>}</p>)}
         <p className="muted small">Allowed endings: {next.allowed.join(', ')}</p>
       </div>}
-      <WhoWrites ctx={ctx} />
+      {!CLAUDE_ONLY && <WhoWrites ctx={ctx} />}
       {mode === 'claude' && <label>Kind
         <select value={kind} onChange={e => setKind(e.target.value)}>
           <option value="auto">Automatic (main chapter, or an interlude when due)</option>
@@ -140,8 +142,8 @@ export function WriteNextPanel({ ctx, rel }) {
         {revisions.map(p => <div key={p} className="row small"><span className="grow"><b>{titleOf(p)}</b></span><button aria-label={`Look at the changes in ${titleOf(p)}`} onClick={() => setRevising(p)}>Look at the changes</button></div>)}
       </div>}
       {revising && <ChapterRevision key={revising} ctx={ctx} rel={revising} title={titleOf(revising)} onClose={() => { setRevising(''); loadRevisions(); }} />}
-      <div className="local-draft" data-tour="local-draft">
-        {mode === 'local' ? <h4>Drafts waiting for you</h4> : <>
+      {(!CLAUDE_ONLY || drafts.length > 0) && <div className="local-draft" data-tour="local-draft">
+        {mode === 'local' || CLAUDE_ONLY ? <h4>Drafts waiting for you</h4> : <>
           <h4>Or let your local model write</h4>
           <p className="muted small">The local writer writes the prose part by part from scene cards; you review every part before it becomes a chapter.</p>
           <button disabled={running || !novel.hasBible} onClick={draft}>Draft with the local writer</button>
@@ -149,8 +151,8 @@ export function WriteNextPanel({ ctx, rel }) {
         {mode === 'local' && !drafts.length && <p className="muted small">None. “Write chapter” makes one; it opens for review when it is ready.</p>}
         {drafts.length > 1 && <p className="muted small">Take them from the top: each one goes on from the one above it.</p>}
         {drafts.map(dr => <div key={dr.id} className="row small"><span className="grow">Draft: <b>{dr.title}</b> · {fmt(dr.words)} words{dr.pending ? ` · ${dr.pending} to decide` : ''}</span><button onClick={() => setReview(dr.id)}>Review</button></div>)}
-        <OvernightBox ctx={ctx} disabled={!novel.hasBible} />
-      </div>
+        {!CLAUDE_ONLY && <OvernightBox ctx={ctx} disabled={!novel.hasBible} />}
+      </div>}
       {review && <DraftReview id={review} ctx={ctx} onClose={() => { setReview(null); loadDrafts(); }} />}
       <p className="muted small">{mode === 'claude' ? 'Plan → write scene by scene → anti-AI style revision → length fix → continuity pass (chapter log, ledger, roadmap proposals, flags). Every step is saved in History.' : 'Scene cards (following the next card of your chapter plan) → the local writer writes each scene in short beats → you accept or reject each part → it becomes a chapter.'}</p>
       {log.length > 0 && <details><summary>Chapter log ({log.length})</summary><LongList items={log.slice().reverse()} first={20}>{e => <div key={e.path + e.number} className="log-entry"><b><ChapterDoor path={e.path}>Ch {e.number} – {e.title}</ChapterDoor></b> <span className="muted small">{fmt(e.words)} w · {e.ending}</span><p className="small">{e.summary}</p>{e.openThreads && <p className="small muted">Open: {e.openThreads}</p>}</div>}</LongList></details>}
@@ -300,8 +302,8 @@ export function NotesPanel({ ctx, rel, onPick, getSelection }) {
       <h3>Notes</h3>
       <textarea rows={3} value={text} onChange={e => setText(e.target.value)} placeholder="Select a passage, then write a note about it (or a general note for this chapter)." />
       <div className="row"><button onClick={add} disabled={!text.trim() || !rel}>Add note</button>
-        <button onClick={mark} disabled={!text.trim() || !rel} title="Puts what you wrote on the Roadmap as an event of this chapter. Images can paint it. Name who is in it and where.">Story moment</button></div>
-      {marked && marked.rel === rel && <p className="muted small" role="status">“{marked.title}”{marked.people.length ? ` with ${marked.people.join(', ')}` : ''}{marked.place ? ` at ${marked.place}` : ''} is on the Roadmap now{ctx.novel?.mature?.[rel] === 'sexual' ? '. Images makes no picture of it, because this chapter is marked explicit.' : ', and Images can paint it.'}</p>}
+        <button onClick={mark} disabled={!text.trim() || !rel} title={`Puts what you wrote on the Roadmap as an event of this chapter.${CLAUDE_ONLY ? '' : ' Images can paint it.'} Name who is in it and where.`}>Story moment</button></div>
+      {marked && marked.rel === rel && <p className="muted small" role="status">“{marked.title}”{marked.people.length ? ` with ${marked.people.join(', ')}` : ''}{marked.place ? ` at ${marked.place}` : ''} is on the Roadmap now{CLAUDE_ONLY ? '.' : ctx.novel?.mature?.[rel] === 'sexual' ? '. Images makes no picture of it, because this chapter is marked explicit.' : ', and Images can paint it.'}</p>}
       <label className="check small"><input type="checkbox" checked={showResolved} onChange={e => setShowResolved(e.target.checked)} /> Show resolved</label>
       {shown.map(a => (
         <div key={a.id} className={`note-item ${a.resolved ? 'resolved' : ''}`} {...asButton} onClick={() => a.anchor?.quote && onPick(a.anchor.quote)}>

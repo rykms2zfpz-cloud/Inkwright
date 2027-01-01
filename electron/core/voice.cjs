@@ -109,10 +109,21 @@ function compare(profile, text) {
   return { score, words: f.words, functionWords: Math.round(fwScore * 100), traits: traits.sort((a, b) => a.score - b.score) };
 }
 
+// Margin on the Mac keeps its own profiles, a plain list with other measures, under the same name. Such a file is never written
+// here: Inkwright's profiles of that novel stand in a file of their own (ADR 173).
+const SHARED = 'voice-profiles.json', OWN = 'inkwright/voice-profiles.json';
+/** @param {Novel} novel @returns {{ name: string, value: Profiles }} */
+function place(novel) {
+  const own = novel.load(OWN, null);
+  if (own) return { name: OWN, value: own };
+  const shared = novel.load(SHARED, null);
+  const ours = !shared || (!Array.isArray(shared) && Array.isArray(shared.profiles));
+  return { name: ours ? SHARED : OWN, value: (ours && shared) || { active: null, profiles: [] } };
+}
 /** @param {Novel} novel @returns {Profiles} */
-function profiles(novel) { return novel.load('voice-profiles.json', { active: null, profiles: [] }); }
+function profiles(novel) { return place(novel).value; }
 /** @param {Novel} novel @param {Profiles} v */
-function saveProfiles(novel, v) { novel.store('voice-profiles.json', v); }
+function saveProfiles(novel, v) { novel.store(place(novel).name, v); }
 
 /** sources: [{name, text}] @param {Novel} novel @param {string} name @param {{ name: string, text: string }[]} sources */
 function create(novel, name, sources) {
@@ -152,4 +163,4 @@ function active(novel) { const v = profiles(novel); return v.profiles.find(p => 
 /** @param {Novel} novel */
 function summary(novel) { const v = profiles(novel); return { active: v.active, profiles: v.profiles.map(({ sample, ...p }) => p) }; }
 
-module.exports = { readSample, features, compare, create, describe, setActive, remove, active, summary, htmlToText };
+module.exports = { profiles, readSample, features, compare, create, describe, setActive, remove, active, summary, htmlToText };

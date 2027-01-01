@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { call } from '../api.js';
+import { CLAUDE_ONLY } from '../edition.js';
 import AISetup from './AISetup.jsx';
 import SetupCheck from './SetupCheck.jsx';
 
-const STEPS = ['Your PC', 'AI setup', 'Start'];
+const STEPS = CLAUDE_ONLY ? ['Claude', 'Start'] : ['Your PC', 'AI setup', 'Start'];
 
 /**
  * First-run wizard (HANDOFF 16.1, ADR 030): what is installed on this PC (with installs for what is missing) →
@@ -14,6 +15,7 @@ export default function Wizard({ ctx, onOpen, onCreate, onTour }) {
   const { saveSettings, notify } = ctx;
   const [step, setStep] = useState(0);
 
+  const at = CLAUDE_ONLY ? step + 1 : step;   // without the look at installed programs
   const finish = () => saveSettings({ onboarded: true });
   const next = () => (step < STEPS.length - 1 ? setStep(step + 1) : finish());
   const openFolder = async () => {
@@ -33,17 +35,17 @@ export default function Wizard({ ctx, onOpen, onCreate, onTour }) {
           <p className="muted">Step {step + 1} of {STEPS.length}</p>
         </header>
         <section className="wizard-body">
-          {step === 0 && <>
+          {at === 0 && <>
             <h2>Your PC</h2>
             <p>Inkwright works best with a few free programs. This is what it found; install what is missing with one click, or skip it and add it later in Settings.</p>
             <SetupCheck ctx={ctx} />
           </>}
-          {step === 1 && <>
-            <h2>Choose your AI</h2>
-            <p>Claude plans and reviews; a local model on your PC can write the prose. You can change this any time in Settings.</p>
+          {at === 1 && <>
+            <h2>{CLAUDE_ONLY ? 'Sign in to Claude' : 'Choose your AI'}</h2>
+            <p>{CLAUDE_ONLY ? 'Inkwright plans and writes with your own Claude plan. Everything else works without it, and you can sign in later in Settings.' : 'Claude plans and reviews; a local model on your PC can write the prose. You can change this any time in Settings.'}</p>
             <AISetup ctx={ctx} />
           </>}
-          {step === 2 && <>
+          {at === 2 && <>
             <h2>Start</h2>
             {onTour && <div className="card inset tour-offer">
               <b>New to Inkwright? Take the tour first (recommended).</b>

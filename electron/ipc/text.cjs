@@ -157,7 +157,7 @@ module.exports = ctx => {
       const r = require('../core/staging.cjs').land(n, id);
       // The local, non-explicit summary replaces the scene-card summary in the chapter log (M7); a failure only leaves the old one.
       // While another task runs, the chapter waits for it (null): it has landed either way.
-      r.summaryJob = summaries.add(n, r.file);
+      r.summaryJob = require('../edition.cjs').claudeOnly() ? null : summaries.add(n, r.file);
       return r;
     },
     'chapter.summarize': (/** @type {string} */ rel) => summarizeJob(need(), rel).snapshot(),

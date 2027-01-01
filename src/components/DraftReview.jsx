@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { call, fmt } from '../api.js';
+import { CLAUDE_ONLY } from '../edition.js';
 import WriterExamples from './WriterExamples.jsx';
 import DraftText from './DraftText.jsx';
 import DraftVersions from './DraftVersions.jsx';
@@ -44,6 +45,7 @@ export default function DraftReview({ id, ctx, onClose }) {
     setAt(n);
     list.current?.querySelectorAll('.draft-beat')[n]?.scrollIntoView({ block: 'nearest' });
   };
+  const redo = !!d?.plan && !CLAUDE_ONLY;   // only the writer that made the draft can write a part again (ADR 173)
   const here = beats[Math.min(at, beats.length - 1)];
   const decideHere = decision => { decide(here.id, decision); go(at + 1); };
   const aside = b => b.aside.before.length + b.aside.after.length;
@@ -65,7 +67,7 @@ export default function DraftReview({ id, ctx, onClose }) {
     if (!here || e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented || document.querySelector('.palette') || /** @type {HTMLElement} */ (e.target).closest?.('input, textarea, select, [contenteditable="true"]')) return;
     const inWord = picked && picked.beat === here.id && { arrowleft: () => move(-1), arrowright: () => move(1), arrowup: () => move(-10), arrowdown: () => move(10), escape: () => setWord(null),
       ...(/** @type {HTMLElement} */ (e.target).closest?.('button') ? {} : { enter: () => { if (!picked.asked) ask(here, picked); } }), ...Object.fromEntries((picked.list || []).map((/** @type {any} */ o, /** @type {number} */ i) => [String(i + 1), () => change(o.word)])) }[e.key.toLowerCase()];
-    const act = inWord || { w: () => { if (d.plan) move(0); }, j: () => go(at + 1), k: () => go(at - 1), a: () => decideHere('accepted'), r: () => decideHere('rejected'), n: () => { if (!running && d.plan && !full(here)) again(here); },
+    const act = inWord || { w: () => { if (redo) move(0); }, j: () => go(at + 1), k: () => go(at - 1), a: () => decideHere('accepted'), r: () => decideHere('rejected'), n: () => { if (!running && redo && !full(here)) again(here); },
       arrowleft: () => pick(here, here.pick - 1), arrowright: () => pick(here, here.pick + 1) }[e.key.toLowerCase()];
     if (act) { e.preventDefault(); act(); }
   };
@@ -120,7 +122,7 @@ export default function DraftReview({ id, ctx, onClose }) {
                       <button className="link small" title="Show all versions in a list" aria-expanded={listed === b.id} onClick={() => setListed(listed === b.id ? '' : b.id)}>{b.pick + 1} of {b.versions.length}</button>
                       <button className="icon" title="The next version (→)" disabled={b.pick >= b.versions.length - 1} onClick={() => pick(b, b.pick + 1)}>›</button></span>}
                     {running && mine?.result?.beat === b.id ? <><span className="muted small" role="status">Writing another version…</span><button onClick={() => call('job.cancel', job.id)}>Stop</button></>
-                      : <button disabled={running || !d.plan || full(b)} title={!d.plan ? 'This draft was made with an older version of Inkwright, without its scene plan' : running ? 'Another task is running' : full(b) ? 'This part has 12 versions; pick one' : 'Write this part again; the version you have stays (N)'} onClick={() => again(b)}>Another version</button>}
+                      : !CLAUDE_ONLY && <button disabled={running || !d.plan || full(b)} title={!d.plan ? 'This draft was made with an older version of Inkwright, without its scene plan' : running ? 'Another task is running' : full(b) ? 'This part has 12 versions; pick one' : 'Write this part again; the version you have stays (N)'} onClick={() => again(b)}>Another version</button>}
                     <button aria-pressed={b.decision === 'accepted'} className={b.decision === 'accepted' ? 'primary' : ''} onClick={() => decide(b.id, b.decision === 'accepted' ? 'pending' : 'accepted')}>Accept</button>
                     <button aria-pressed={b.decision === 'rejected'} className={b.decision === 'rejected' ? 'danger on' : 'danger'} onClick={() => decide(b.id, b.decision === 'rejected' ? 'pending' : 'rejected')}>Reject</button>
                   </div>
@@ -131,7 +133,7 @@ export default function DraftReview({ id, ctx, onClose }) {
                     <span className="small" role="status">{picked.asked ? 'Asking the writer…' : !picked.list ? <>“{b.text.slice(picked.start, picked.end)}”: <kbd>Enter</kbd> asks for other words</> : picked.list.some(o => o.word !== b.text.slice(picked.start, picked.end)) ? <>Instead of “{b.text.slice(picked.start, picked.end)}”. The rest of the part is written anew from there; this version stays.</> : 'The writer considered no other word here.'}</span>
                     {picked.list?.map((o, k) => { const now = o.word === b.text.slice(picked.start, picked.end); return <button key={o.word} className="small" disabled={now || running || full(b)} title={now ? 'The word that is there' : full(b) ? 'This part has 12 versions; pick one' : `Key ${k + 1}`} onClick={() => change(o.word)}>{o.word} <span className="muted">{o.share < 0.01 ? '<1' : Math.round(o.share * 100)}%</span></button>; })}
                     <button className="icon" title="Close (Esc)" aria-label="Close the other words" onClick={() => setWord(null)}>×</button></div>}
-                  <DraftText text={b.text} word={picked?.beat === b.id ? picked : null} onWord={d.plan ? w => ask(b, w) : undefined} />
+                  <DraftText text={b.text} word={picked?.beat === b.id ? picked : null} onWord={redo ? w => ask(b, w) : undefined} />
                 </div>
               ))}
             </section>

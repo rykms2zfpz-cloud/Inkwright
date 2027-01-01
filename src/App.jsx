@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
 import { nextRegion, REGIONS } from './keyboard.js';
 import { call, on } from './api.js';
+import { CLAUDE_ONLY, command, hasPage, local, refsTitle } from './edition.js';
 import DropZone from './components/DropZone.jsx';
 import { answerFlush, flushAll } from './flush.js';
 import { lazyPage, pageSwitch } from './lazyPage.js';
@@ -128,7 +129,7 @@ export default function App() {
   const [bgJob, setBgJob] = useState(null);
   const [dockPick, setDockPick] = useState(null);   // the job whose status-bar button was clicked
   const [toasts, setToasts] = useState(/** @type {import('./toasts.js').Toast[]} */ ([])), toastId = useRef(0);
-  const notify = useCallback((msg, kind = 'info') => { const id = ++toastId.current; setToasts(list => addToast(list, { id, msg, kind })); }, []);
+  const notify = useCallback((msg, kind = 'info') => { const id = ++toastId.current; setToasts(list => addToast(list, { id, msg: local(msg), kind })); }, []);
   // undo on the pages outside the editor (ADR 151): the message after a change has a button, and Ctrl+Z goes back step by step
   const offer = useCallback((/** @type {{ id: number, says: string }} */ s, again = false) => { const id = ++toastId.current; setToasts(list => addToast(list, { id, msg: s.says, step: { id: s.id, again } })); }, []);
   const undo = useCallback(async (/** @type {{ page?: string, id?: number, again?: boolean }} */ o) => {
@@ -226,7 +227,7 @@ export default function App() {
     const onResize = () => setSize({ w: window.innerWidth, h: window.innerHeight });
     window.addEventListener('resize', onResize);
     // Ctrl+K opens the command palette from anywhere.
-    const onKey = (/** @type {KeyboardEvent} */ e) => { if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(p => !p); } };
+    const onKey = (/** @type {KeyboardEvent} */ e) => { if (command(e) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(p => !p); } };
     window.addEventListener('keydown', onKey);
     return () => { window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); };
   }, []);
@@ -343,7 +344,7 @@ export default function App() {
     return [
       { id: 'v:home', label: 'Library', group: 'Go to', run: () => setView('home') },
       ...(novel ? MENU.map(({ id, label }) => ({ id: `v:${id}`, label, group: 'Go to', run: () => setView(id) })) : []),
-      { id: 'v:refs', label: 'Reference books', group: 'Go to', run: () => setView('refs') },
+      ...(hasPage('refs') ? [{ id: 'v:refs', label: refsTitle(), group: 'Go to', run: () => setView('refs') }] : []),
       { id: 'v:settings', label: 'Settings', group: 'Go to', run: () => setView('settings') },
       ...HELP_PAGES.map(p => ({ id: `h:${p.id}`, label: p.title, group: 'Help', run: () => openHelp(p.id) })),
       ...TOURS.map(t => ({ id: `t:${t.id}`, label: `Tour: ${t.title}`, group: 'Help', run: () => startTour(t.id) })),
@@ -368,7 +369,7 @@ export default function App() {
       <aside className="nav" data-region="nav" data-tour="nav" aria-label="Main menu">
         <div className="nav-views">
         <button className={view === 'home' ? 'on' : ''} title="Library" onClick={() => setView('home')}><Icon name="library" /><span className="lbl">Library</span></button>
-        <button className={view === 'refs' ? 'on' : ''} title="Reference books" onClick={() => setView('refs')}><Icon name="refs" /><span className="lbl">Reference books</span></button>
+        {hasPage('refs') && <button className={view === 'refs' ? 'on' : ''} title={refsTitle()} onClick={() => setView('refs')}><Icon name="refs" /><span className="lbl">{refsTitle()}</span></button>}
         {novel && <>
           <div className="nav-title" title={novel.root}>{novel.title}</div>
           <Menu settings={settings} save={saveSettings} view={view} setView={setView} />
@@ -431,7 +432,7 @@ export default function App() {
       </div>
       {!settings.onboarded && <Wizard ctx={ctx} onOpen={opened} onCreate={() => { sessionStorage.setItem('home.create', '1'); setView('home'); }} onTour={() => startTour('basics')} />}
       {palette && <Palette onClose={() => setPalette(false)} items={paletteItems()} find={novel ? q => call('find.text', q) : undefined}
-        meaning={novel ? q => call('find.meaning', q) : undefined} jobs={[job, bgJob]} onLearn={() => call('find.learn')} onModel={m => call('ollama.pull', m, {})}
+        meaning={novel && !CLAUDE_ONLY ? q => call('find.meaning', q) : undefined} jobs={[job, bgJob]} onLearn={() => call('find.learn')} onModel={m => call('ollama.pull', m, {})}
         names={novel ? c => call('find.names', c) : undefined} chapters={novel?.chapters}
         onThing={through}
         onPlace={(h, pattern) => { askForPlace(h.path, pattern, h.nth); setOpenFile(h.path); openFrom('', 'write'); }} />}

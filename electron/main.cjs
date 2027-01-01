@@ -26,8 +26,12 @@ const SAMPLE_RES = path.join(__dirname, '..', 'resources', 'sample-novel');
 const planner = require('./core/planner.cjs');
 const catalog = require('./core/catalog.cjs');
 const book = require('./core/book.cjs');
+const edition = require('./edition.cjs');
 
 const DEV = !!process.env.INKWRIGHT_DEV;
+/** The computer the window is drawn for; tests can ask for the Mac's keys and words. */
+const PLATFORM = (process.env.INKWRIGHT_E2E && process.env.INKWRIGHT_E2E_PLATFORM) || process.platform;
+if (process.platform === 'darwin') process.env.PATH = claude.widePath();
 let win = null;
 let novel = null;
 // claudeGuard reads the open novel's explicit chapters before every AI call (fails closed if it can't).
@@ -123,7 +127,9 @@ function recordCrash(kind, error) {
 // the monitor only watches: the app still behaves as before (Electron's error dialog), the report is just written first
 process.on('uncaughtExceptionMonitor', e => recordCrash('main', e));
 process.on('unhandledRejection', e => { console.error('[inkwright] unhandled rejection:', e); recordCrash('main', e); });
+/** The model behind the last layer of the minor check. The Claude edition has none: the gate then blocks, as it does whenever the model is missing. */
 function minorHelper() {
+  if (edition.claudeOnly()) return undefined;
   const s = settings.get();
   const model = s.helperModel || s.ollamaModel;
   const ask = require('./ai/minorGate.cjs').localHelper({ host: s.ollamaHost, model });
@@ -535,7 +541,7 @@ const api = {
   'window.zoom': factor => { const f = Math.min(2, Math.max(0.75, Number(factor) || 1)); win?.webContents.setZoomFactor(f); return f; },
   'window.theme': (source, shown) => {
     if (['system', 'light', 'dark'].includes(source)) nativeTheme.themeSource = source;
-    if (win && !win.isDestroyed() && ['light', 'sepia', 'dark'].includes(shown)) win.setTitleBarOverlay(windowState.overlayFor(shown, MICA));
+    if (win && !win.isDestroyed() && ['light', 'sepia', 'dark'].includes(shown) && process.platform !== 'darwin') win.setTitleBarOverlay(windowState.overlayFor(shown, MICA));
     return nativeTheme.shouldUseDarkColors;
   },
   'window.fullscreen': on => { if (win && !win.isDestroyed()) win.setFullScreen(!!on); return !!on; },
@@ -779,6 +785,7 @@ ipcMain.handle('call', async (e, name, args) => {
   /** @type {Kept | null} */
   let kept = null;
   try {
+    edition.check(name);
     // Everything after a save sees the page as it was saved, as if saving took no time. Only the copy for a crash goes on.
     while (saving && name !== 'recovery.keep') await saving;
     windowGuard.check(name, args || [], callContext());
@@ -807,6 +814,7 @@ async function takeDropped(files) {
     return { open: dir };
   }
   if (files.every(f => /\.epub$/i.test(f) && !isDir(f))) {
+    edition.check('refs.import');
     if (!await ask(`Add ${files.length === 1 ? `“${path.basename(/** @type {string} */ (files[0]))}”` : `${files.length} books`} to your reference books?`, 'They stay on this PC. The local writer can learn from their style.', 'Add')) return null;
     const sv = require('./library/service.cjs');
     refsImportJob(files.map(f => sv.place(f)));
@@ -898,10 +906,11 @@ function createWindow() {
     x: b.x, y: b.y, width: b.width, height: b.height, minWidth: 980, minHeight: 640, title: 'Inkwright', show: false, ...(unseen ? { opacity: 0, skipTaskbar: true } : {}),
     backgroundColor: MICA ? '#00000000' : startBackground(),
     // Hidden title bar with the native window buttons drawn over the page (Snap Layouts keep working).
-    titleBarStyle: 'hidden', titleBarOverlay: windowState.overlayFor(shownTheme(), MICA),
+    titleBarStyle: 'hidden', ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 14, y: 11 } } : {}), titleBarOverlay: windowState.overlayFor(shownTheme(), MICA),
     ...(MICA ? { backgroundMaterial: /** @type {'mica'} */ ('mica') } : {}),
     icon: path.join(__dirname, '..', 'resources', 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: true, spellcheck: true },
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: true, spellcheck: true,
+      additionalArguments: [`--inkwright-edition=${edition.claudeOnly() ? 'claude' : 'full'}`, `--inkwright-platform=${PLATFORM}`] },
   });
   if (unseen) win.setIgnoreMouseEvents(true);
   win.once('ready-to-show', () => { if (b.maximized) win.maximize(); if (testOn) win.showInactive(); else win.show(); });
@@ -976,7 +985,7 @@ async function verifyUpdate(info) {
 }
 
 async function checkForUpdates(manual) {
-  if (!app.isPackaged) { setUpdate({ state: 'dev' }); return updateState; }
+  if (!app.isPackaged || edition.claudeOnly()) { setUpdate({ state: 'dev' }); return updateState; }
   const { autoUpdater } = require('electron-updater');
   if (!updaterReady) {
     updaterReady = true;
@@ -1022,13 +1031,14 @@ app.whenReady().then(() => {
   limitPermissions(session.defaultSession, WINDOW_MAY);
   limitPermissions(session.fromPartition('persist:feedback'), []);
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: 'File', submenu: [{ role: 'quit', label: 'Exit' }] },
+    ...(process.platform === 'darwin' ? [/** @type {Electron.MenuItemConstructorOptions} */ ({ role: 'appMenu' })] : [{ label: 'File', submenu: [/** @type {Electron.MenuItemConstructorOptions} */ ({ role: 'quit', label: 'Exit' })] }]),
     { label: 'Edit', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
     { label: 'View', submenu: /** @type {Electron.MenuItemConstructorOptions[]} */ ([{ role: 'reload' }, ...(DEV ? [{ role: 'toggleDevTools' }] : []), { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { label: 'Focus mode', accelerator: 'F11', registerAccelerator: false, click: () => send('focus', 'toggle') }]) },
-    { label: 'Help', submenu: [{ label: 'Claude Code sign-in help', click: () => shell.openExternal('https://docs.claude.com/en/docs/claude-code/setup') }, { label: 'Ollama', click: () => shell.openExternal('https://ollama.com/download') }] },
+    ...(process.platform === 'darwin' ? [/** @type {Electron.MenuItemConstructorOptions} */ ({ role: 'windowMenu' })] : []),
+    { label: 'Help', submenu: [{ label: 'Claude Code sign-in help', click: () => shell.openExternal('https://docs.claude.com/en/docs/claude-code/setup') }, ...(edition.claudeOnly() ? [] : [{ label: 'Ollama', click: () => shell.openExternal('https://ollama.com/download') }])] },
   ]));
   createWindow();
-  readQuietly();
+  if (!edition.claudeOnly()) readQuietly();
   refreshJumpList();
   // a ComfyUI that the last run started and couldn't stop (crash, killed): stop exactly that one (never the author's own)
   require('./comfy/orphan.cjs').cleanup(comfyPidFile()).then(r => { if (r === 'stopped') console.log('[inkwright] stopped the ComfyUI left over from the last run'); }).catch(() => {});

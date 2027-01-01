@@ -6,6 +6,7 @@ import Sections, { Section } from '../components/Sections.jsx';
 import { useAsked } from '../askPage.js';
 import { findSettings, isShown, settingsHint, SETTINGS, settingsParts } from '../settingsFind.js';
 import { SettingsFound, useSettingsPart } from '../settingsShown.js';
+import { CLAUDE_ONLY, MAC } from '../edition.js';
 import { THEMES } from '../theme.js';
 import { LAYOUTS, UI_SIZES } from '../layout.js';
 
@@ -63,7 +64,7 @@ function Claude({ s, set, refreshAI }) {
         ))}
       </div>
       <label {...at('effort')}>Effort<select value={s.claudeEffort} onChange={e => set({ claudeEffort: e.target.value })}><option value="">Claude’s default</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
-      <label {...at('path')}>Claude Code program (leave empty to find it automatically)<input value={s.claudePath} onChange={e => set({ claudePath: e.target.value })} onBlur={refreshAI} placeholder="C:\…\claude.exe" /></label>
+      <label {...at('path')}>Claude Code program (leave empty to find it automatically)<input value={s.claudePath} onChange={e => set({ claudePath: e.target.value })} onBlur={refreshAI} placeholder={MAC ? '/Users/…/claude' : 'C:\\…\\claude.exe'} /></label>
     </Section>
   );
 }
@@ -134,14 +135,16 @@ function Look({ s, set }) {
   );
 }
 
-/** @param {{ s: any, set: (patch: any) => void }} props */
-function Files({ s, set }) {
+/** @param {{ s: any, set: (patch: any) => void, novel?: any }} props */
+function Files({ s, set, novel }) {
   const { at, off } = useSettingsPart('files');
   return (
     <Section id="files" className="card">
       <div className="row" {...at('folder')}><span>New novels go to <b>{s.novelsFolder}</b></span><button onClick={async () => { const d = await call('dialog.folder', 'Folder for new novels'); if (d) set({ novelsFolder: d }); }}>Change…</button></div>
       <p className="muted small" {...off('folder')}>A novel is a normal folder: chapters as Markdown files, plus a hidden .margin folder with Inkwright’s data (the same format as Margin on the Mac). Back it up or sync it with OneDrive/Dropbox like any folder.</p>
-      <label className="check" {...at('jump')}><input type="checkbox" checked={s.jumpList !== false} onChange={e => set({ jumpList: e.target.checked })} /> Show recent novels when I right-click Inkwright in the taskbar</label>
+      {CLAUDE_ONLY && <p className="small" {...off('folder')}>To go on in Inkwright on Windows, take the whole novel folder there (iCloud Drive or a USB stick work) and choose Library › Open folder… Close the novel here first, and let the copy finish.
+        {novel && <> <button className="small" onClick={() => call('shell.reveal')}>Show the folder of “{novel.title}”</button></>}</p>}
+      {!MAC && <label className="check" {...at('jump')}><input type="checkbox" checked={s.jumpList !== false} onChange={e => set({ jumpList: e.target.checked })} /> Show recent novels when I right-click Inkwright in the taskbar</label>}
     </Section>
   );
 }
@@ -198,14 +201,14 @@ export default function Settings({ ctx }) {
       <p className={found ? 'settings-found' : 'sr-only'} role="status">{!found ? '' : hits ? `${hits === 1 ? 'One section fits' : `${hits} sections fit`} “${q.trim()}”.` : `Nothing found for “${q.trim()}”.${hint ? '' : ' Try another word, for example font, dark or backup.'}`}{hint && ` ${hint}`}</p>
       <SettingsFound.Provider value={found}>
         <Sections page="settings" label="Sections of the settings" parts={parts} open={!!found} handle={form}>
-          <Section id="programs" className="card" data-tour="setup-check"><SetupCheck ctx={ctx} /></Section>
+          {!CLAUDE_ONLY && <Section id="programs" className="card" data-tour="setup-check"><SetupCheck ctx={ctx} /></Section>}
           <Section id="ai" className="card"><AISetup ctx={ctx} /></Section>
           {s.backend !== 'ollama' ? <Claude s={s} set={set} refreshAI={refreshAI} /> : <Ollama s={s} set={set} refreshAI={refreshAI} />}
-          <Images s={s} set={set} />
+          {!CLAUDE_ONLY && <Images s={s} set={set} />}
           <EditorPart s={s} set={set} />
           <Look s={s} set={set} />
-          <Files s={s} set={set} />
-          <Updates s={s} set={set} />
+          <Files s={s} set={set} novel={ctx.novel} />
+          {!CLAUDE_ONLY && <Updates s={s} set={set} />}
           <CrashReports />
           {!found && <p className="muted small">Inkwright {version}</p>}
         </Sections>

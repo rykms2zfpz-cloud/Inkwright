@@ -1,6 +1,7 @@
 node_modules/
 dist/
 release/
+release-mac/
 .tools/
 *.log
 .DS_Store

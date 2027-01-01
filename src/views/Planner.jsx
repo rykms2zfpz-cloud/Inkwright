@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { asButton } from '../keyboard.js';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { call } from '../api.js';
+import { CLAUDE_ONLY, command } from '../edition.js';
 import { useJobDone } from '../useJobDone.js';
 import Brainstorm from '../components/Brainstorm.jsx';
 import BibleGaps from '../components/BibleGaps.jsx';
@@ -183,7 +184,7 @@ export default function Planner({ ctx }) {
                   </div>
                 ))}
               </div>
-              <textarea rows={3} placeholder={card.first ? 'Your idea, in your own words…' : 'Your own answer, or a comment on what you picked (optional)'} value={comment} onChange={e => setComment(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && e.ctrlKey && (picked.length || comment.trim())) answer(); }} />
+              <textarea rows={3} placeholder={card.first ? 'Your idea, in your own words…' : 'Your own answer, or a comment on what you picked (optional)'} value={comment} onChange={e => setComment(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && command(e) && (picked.length || comment.trim())) answer(); }} />
               <div className="row">
                 <button className="primary" disabled={busyElsewhere || (!picked.length && !comment.trim() && !card.first)} onClick={answer}>{card.first && !picked.length && !comment.trim() ? 'Pitch me ideas' : 'Answer'}</button>
                 {!card.first && <>
@@ -231,7 +232,7 @@ export default function Planner({ ctx }) {
         <Resizer panel={panel} />
         <h2>{topic.title}</h2>
         <p className="muted">{topic.blurb}</p>
-        {topic.id === 'voice' && <Suspense fallback={null}><VoicePicker onPlan={() => call('plan.state').then(setSt)} /></Suspense>}
+        {topic.id === 'voice' && !CLAUDE_ONLY && <Suspense fallback={null}><VoicePicker onPlan={() => call('plan.state').then(setSt)} /></Suspense>}
         {topic.keys.map(k => fieldOf(k) && <FieldEditor key={k} field={fieldOf(k)} value={s.values[k]} onSave={v => run(call('plan.setField', k, v).then(setSt))}
           onCards={catalog.cards.includes(k) ? () => setCardsFor({ key: k, title: fieldOf(k).title, value: s.values[k] }) : undefined} />)}
         {topic.lists.map(id => {

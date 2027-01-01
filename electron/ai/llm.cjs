@@ -9,6 +9,7 @@ const guard = require('./guard.cjs');
 const residency = require('./residency.cjs');
 const { fitWindow } = require('./fitWindow.cjs');
 const settings = require('../core/settings.cjs');
+const edition = require('../edition.cjs');
 const { itemReader } = require('./jsonItems.cjs');
 const { appError } = require('../storage/atomic.cjs');
 
@@ -68,6 +69,7 @@ async function complete(opts) {
     try { return await claude.once(opts); }
     catch (e) { if (!opts.onLimit || /** @type {any} */ (e).code !== 'CLAUDE_LIMIT') throw e; await opts.onLimit(e); }
   }
+  if (edition.claudeOnly()) throw appError('NOT_IN_EDITION', 'This app only works with Claude. Models on your own computer are part of the full Inkwright on Windows.');
   const s = settings.get();
   const model = opts.model || s.ollamaModel;
   if (!model) throw new Error('Pick an Ollama model in Settings first.');
@@ -103,9 +105,11 @@ async function complete(opts) {
   throw last;
 }
 
+/** The Claude edition doesn’t look for Ollama. */
+const NO_LOCAL = { running: false, version: null, models: [], loaded: [] };
 async function status() {
   const s = settings.get();
-  const [c, o] = await Promise.all([claude.status(), residency.discover(s.ollamaHost)]);
+  const [c, o] = await Promise.all([claude.status(), edition.claudeOnly() ? NO_LOCAL : residency.discover(s.ollamaHost)]);
   return {
     backend: backend(), capabilities: provider().capabilities, claude: c,
     ollama: { running: o.running, version: o.version, models: residency.writers(o.models), details: o.models, loaded: o.loaded, model: s.ollamaModel },

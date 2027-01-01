@@ -5,6 +5,7 @@ import { asButton } from '../keyboard.js';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { ReactFlow, Background, Controls, MiniMap, Handle, Panel, Position, useNodesState } from '@xyflow/react';
 import { call } from '../api.js';
+import { CLAUDE_ONLY } from '../edition.js';
 import { useJobDone } from '../useJobDone.js';
 import { onFlush } from '../flush.js';
 import { useUndone } from '../undo.js';
@@ -249,10 +250,10 @@ export default function Roadmap({ ctx }) {
               <h3>Chapter plan</h3>
               <p className="muted small">The chapter cards “Write chapter” follows, one per chapter.</p>
               <button data-tour="outline-open" onClick={() => ctx.setView('outline')}>Story outline…</button>
-              <h3>Story so far</h3>
+              {!CLAUDE_ONLY && <><h3>Story so far</h3>
               <p className="muted small">Arc and book summaries the director reads instead of every chapter.</p>
               <button data-tour="memory-open" onClick={() => setMemory(true)}>Story so far…</button>
-              {memory && <Suspense fallback={null}><StoryMemory ctx={ctx} onClose={() => setMemory(false)} /></Suspense>}
+              {memory && <Suspense fallback={null}><StoryMemory ctx={ctx} onClose={() => setMemory(false)} /></Suspense>}</>}
               {(map.cards || []).length > 0 && <><h3>Chapter cards</h3>{map.cards.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map(c => <div key={c.id} className="small card-item"><b>{c.title}</b> {c.synopsis}</div>)}</>}
             </div>
           )}

@@ -138,7 +138,7 @@ const MESSAGES = {
   'bible-unknown': (/** @type {string} */ who) => `“${who}” is not in the Story Bible. Add them with a numeric age and an appearance.`,
   'bible-age': (/** @type {string} */ who) => `${who} needs an age in the Story Bible written as a plain number of 18 or more (for example “24”).`,
   'bible-appearance': (/** @type {string} */ who) => `${who} needs an appearance in the Story Bible that describes an adult.`,
-  'helper-missing': () => 'The local helper model is not available for the minor check. Start Ollama and pick a helper model in Settings › AI.',
+  'helper-missing': () => require('../edition.cjs').claudeOnly() ? 'Explicit text is checked by a model on your own computer, which this app does not have. Open the novel in Inkwright on Windows for this step.' : 'The local helper model is not available for the minor check. Start Ollama and pick a helper model in Settings › AI.',
   'helper-failed': () => 'The local helper model could not finish the minor check. Make sure Ollama is running on this PC.',
   'helper-risk': () => 'The local helper model could not rule out that a character is under 18.',
 };

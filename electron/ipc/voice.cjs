@@ -336,6 +336,6 @@ module.exports = ctx => {
     'voice.describe': (id, sid) => stream(sid, (signal, onToken) => voice.describe(need(), id, { signal, onToken })).then(() => voice.summary(need())),
     'voice.setActive': id => { voice.setActive(need(), id); return voice.summary(need()); },
     'voice.remove': id => { voice.remove(need(), id); return voice.summary(need()); },
-    'voice.compare': (id, text) => { const p = require('../core/voice.cjs'); const n = need(); const all = n.load('voice-profiles.json', { profiles: [] }).profiles; const prof = all.find(x => x.id === id); if (!prof) throw new Error('No such voice profile.'); return p.compare(prof, text); },
+    'voice.compare': (id, text) => { const p = require('../core/voice.cjs'); const n = need(); const all = p.profiles(n).profiles; const prof = all.find(x => x.id === id); if (!prof) throw new Error('No such voice profile.'); return p.compare(prof, text); },
   };
 };

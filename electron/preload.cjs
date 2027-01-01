@@ -1,7 +1,12 @@
 // The only bridge between the window and the main process: one `call` plus a few event streams.
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
+/** What the main process says about this copy when it opens the window (ADR 173). @param {string} name */
+const given = name => process.argv.find(a => a.startsWith(`--inkwright-${name}=`))?.split('=')[1] || '';
+
 contextBridge.exposeInMainWorld('inkwright', {
+  edition: given('edition'),
+  platform: given('platform'),
   // Returns the plain answer { ok, value } or { ok: false, error, code, cancelled }. The page (src/api.js) turns a
   // failure into an Error: an Error thrown here would lose `code` and `cancelled` on its way through contextBridge.
   invoke: (/** @type {string} */ name, /** @type {unknown[]} */ args) => ipcRenderer.invoke('call', name, args),

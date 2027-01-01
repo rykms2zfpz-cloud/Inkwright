@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import EmptyPage from '../components/EmptyPage.jsx';
 import Icon from '../components/Icon.jsx';
 import { call } from '../api.js';
+import { CLAUDE_ONLY } from '../edition.js';
 import { useJobDone } from '../useJobDone.js';
 import { useUndone } from '../undo.js';
 import OutlineChat from '../components/OutlineChat.jsx';
@@ -177,7 +178,7 @@ export default function StoryOutline({ ctx }) {
           <label className="row small">Chapters<input type="number" min={1} max={50} value={many.chapters} onChange={e => setMany({ ...many, chapters: Math.max(1, Math.min(50, Number(e.target.value) || 1)) })} style={{ width: 70 }} /></label>
           <label className="row small">Scenes in each<select value={many.scenes} onChange={e => setMany({ ...many, scenes: Number(e.target.value) })}><option value={0}>As the length needs</option>{[1, 2, 3, 4, 5, 6, 7, 8].map(k => <option key={k} value={k}>{k}</option>)}</select></label>
           <button className={step('scenes')} disabled={busy || !bare} onClick={() => scenes({ most: many.chapters })}>Work out the scenes of the next {Math.min(many.chapters, bare) || ''} chapter{Math.min(many.chapters, bare) === 1 ? '' : 's'}</button>
-          <button className="small" onClick={() => { setTalk(null); setRehearse(true); }}>Rehearse a scene…</button>
+          {!CLAUDE_ONLY && <button className="small" onClick={() => { setTalk(null); setRehearse(true); }}>Rehearse a scene…</button>}
         </div>
         {!bare && <p className="muted small">{o?.chapters?.some(c => !c.written) && o.chapters.every(c => c.written || c.scenes?.length) ? 'Every planned chapter has its scenes.' : 'Outline the chapters first: the scenes grow from what happens in them.'}</p>}
       </section>

@@ -1,3 +1,5 @@
+import { local } from './edition.js';
+
 /** @import { Answer, CallArgs, CallName, Channel } from '../types/api' */
 /**
  * Thin wrapper over the preload bridge. `call('novel.read', rel)` → main process.
@@ -7,7 +9,7 @@
  */
 export async function call(name, ...args) {
   const r = await window.inkwright.invoke(name, args);
-  if (!r.ok) throw Object.assign(new Error(r.error), { code: r.code, cancelled: !!r.cancelled });
+  if (!r.ok) throw Object.assign(new Error(local(r.error)), { code: r.code, cancelled: !!r.cancelled });
   return r.value;
 }
 /** @param {Channel} channel @param {(data: any) => void} fn */

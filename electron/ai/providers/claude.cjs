@@ -31,6 +31,13 @@ function subdirs(d) {
   try { return fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => path.join(d, e.name)); } catch { return []; }
 }
 
+/** An app started from the Dock gets a short PATH: a `claude` from npm or Homebrew then doesn't find its Node. @param {string} [platform] @param {string} [has] */
+function widePath(platform = process.platform, has = process.env.PATH || '') {
+  if (platform !== 'darwin') return has;
+  const all = has.split(':').filter(Boolean);
+  return [...all, ...['/opt/homebrew/bin', '/usr/local/bin'].filter(d => !all.includes(d))].join(':');
+}
+
 /** Every place the CLI is known to live, newest copy first. */
 function candidates() {
   const home = os.homedir();
@@ -415,4 +422,4 @@ function agent(opts) {
 /** What this backend can do (HANDOFF Part 4 #6), so callers ask instead of assuming. */
 const capabilities = Object.freeze({ jsonSchema: true, sessions: true, fileTools: true, rawCompletion: false, minP: false, dry: false, xtc: false, phraseBan: false, logitBias: false, local: false });
 
-module.exports = { id: 'claude', capabilities, deps, find, status, login, once, search, agent, onceArgs, agentArgs, searchArgs, friendly, killAll, killTree };
+module.exports = { widePath, id: 'claude', capabilities, deps, find, status, login, once, search, agent, onceArgs, agentArgs, searchArgs, friendly, killAll, killTree };

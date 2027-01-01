@@ -1,5 +1,6 @@
 // Undo on the pages outside the editor (ADR 151). The main process keeps the steps; here are the keys and the signal to read again.
 import { useContext, useEffect, useEffectEvent } from 'react';
+import { MAC, command } from './edition.js';
 import { typing } from './keys.js';
 import { Pane } from './pane.js';
 
@@ -8,10 +9,10 @@ export const UNDO_PAGES = new Set(['roadmap', 'outline', 'cast', 'powers', 'worl
 
 /**
  * What a key press asks for. @param {{ key: string, ctrlKey: boolean, shiftKey: boolean, altKey: boolean, metaKey: boolean, target?: any }} e
- * @param {string} page @returns {'undo' | 'again' | null}
+ * @param {string} page @param {boolean} [mac] @returns {'undo' | 'again' | null}
  */
-export function undoKey(e, page) {
-  if (!e.ctrlKey || e.altKey || e.metaKey || !UNDO_PAGES.has(page) || typing(e.target)) return null;
+export function undoKey(e, page, mac = MAC) {
+  if (!command(e, mac) || e.altKey || !UNDO_PAGES.has(page) || typing(e.target)) return null;
   const k = e.key.toLowerCase();
   if (k === 'z') return e.shiftKey ? 'again' : 'undo';
   return k === 'y' && !e.shiftKey ? 'again' : null;
