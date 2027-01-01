@@ -22,7 +22,7 @@
   "electron/ipc/planning.cjs": 33,
   "electron/ipc/publishing.cjs": 31,
   "electron/ipc/text.cjs": 68,
-  "electron/ipc/voice.cjs": 40,
+  "electron/ipc/voice.cjs": 39,
   "electron/ipc/world.cjs": 7,
   "electron/main.cjs": 169,
   "electron/studio/files3d.cjs": 43,
