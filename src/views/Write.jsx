@@ -95,6 +95,7 @@ export default function Write({ ctx }) {
   const area = useRef(null);
   const pending = useRef(null);
   const base = useRef(null);   // { rel, hash } of the text the editor last loaded or saved
+  const saves = useRef(0);   // how many saves have started: a text asked for before the newest one may be older than the screen
   const relRef = useRef(null);
   useEffect(() => { relRef.current = rel; }, [rel]);
   const timer = useRef(null);
@@ -111,7 +112,7 @@ export default function Write({ ctx }) {
     clearTimeout(timer.current); clearTimeout(keepTimer.current); keepTimer.current = null;
     const p = unsaved();
     if (!p) return;
-    pending.current = null;
+    pending.current = null; saves.current++;
     setSaveState('saving');
     try {
       const b = base.current;
@@ -146,10 +147,10 @@ export default function Write({ ctx }) {
     pending.current = null;   // a save that failed is kept as a recovery copy and offered when its page opens again
     setRecovered(null);
     if (!r) { setRel(null); setText(''); setLoaded(null); return; }
-    let { text: t, hash } = await call('novel.load', r);
-    // Typed while the page was loading: it belongs to the page that is still open, and is saved before that page goes away or is shown again.
+    let seen = saves.current, { text: t, hash } = await call('novel.load', r);
+    // Typed while the page was loading, and perhaps saved by now: it belongs to the page that is still open, and is saved before that page goes away or is shown again.
     let typed = false;
-    for (let i = 0; i < 3 && unsaved(); i++) { typed = true; await flush(); ({ text: t, hash } = await call('novel.load', r)); }
+    for (let i = 0; i < 3 && (unsaved() || saves.current !== seen); i++) { typed = true; await flush(); seen = saves.current; ({ text: t, hash } = await call('novel.load', r)); }
     if (unsaved()?.rel === r) return;   // still typing in this very page: what is on the screen is the newest
     // Typed in this very page, and saved: the screen shows it already. Setting it again would take the cursor away.
     if (!typed || relRef.current !== r || base.current?.hash !== hash) {
@@ -190,7 +191,7 @@ export default function Write({ ctx }) {
   // Reload when the file changed outside (AI wrote it, revision finished) and there's nothing unsaved. The answer is
   // dropped if the author opened another chapter meanwhile: it would put this chapter's text under the other's name.
   // Only a changed novel or a finished job may start this, never typing: `text` and `rel` are read as they are then.
-  const reload = useEffectEvent(() => { if (rel && !unsaved() && job?.status !== 'running') call('novel.load', rel).then(({ text: t, hash }) => { if (unsaved() || relRef.current !== rel) return; base.current = { rel, hash }; if (t !== text) { setText(t); setLoaded(rel + ':' + Date.now()); } }).catch(() => {}); });
+  const reload = useEffectEvent(() => { if (rel && !unsaved() && job?.status !== 'running') { const seen = saves.current; call('novel.load', rel).then(({ text: t, hash }) => { if (unsaved() || saves.current !== seen || relRef.current !== rel) return; base.current = { rel, hash }; if (t !== text) { setText(t); setLoaded(rel + ':' + Date.now()); } }).catch(() => {}); } });
   useEffect(() => { reload(); }, [novel, job?.status]);
 
   const soon = () => { setSaveState('unsaved'); clearTimeout(timer.current); timer.current = setTimeout(flush, 1200); };

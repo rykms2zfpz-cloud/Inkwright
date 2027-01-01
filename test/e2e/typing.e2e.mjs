@@ -67,6 +67,25 @@ for (const [name, to, next] of [['the open chapter is clicked again', 'Arrival',
   });
 }
 
+// The words were saved while the old text was still on its way: it must not replace them on the screen.
+test('words typed and saved while their page is loading again stay on the screen', async () => {
+  const novel = tempNovel(), { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  try {
+    await atEnd(page, 'Arrival');
+    await app.evaluate(() => { const t = /** @type {any} */ (globalThis).inkwrightTest, load = t.api['novel.load']; t.loads = 0; t.done = 0; t.api['novel.load'] = async rel => { const was = load(rel); t.loads++; await new Promise(r => { setTimeout(r, 4000); }); t.done++; return was; }; });
+    await row(page, 'Arrival').click();
+    await expect.poll(() => app.evaluate(() => /** @type {any} */ (globalThis).inkwrightTest.loads)).toBe(1);
+    await page.locator('.prose').focus(); await page.keyboard.press('Control+End');
+    await page.keyboard.insertText(' Typed meanwhile.');
+    await page.locator('.seg').getByRole('button', { name: 'Markdown' }).click();
+    await expect.poll(() => file(novel, '01 Arrival.md')).toContain('Typed meanwhile.');
+    expect(await app.evaluate(() => /** @type {any} */ (globalThis).inkwrightTest.done)).toBe(0);   // saved before the old text arrived
+    await expect.poll(() => app.evaluate(() => /** @type {any} */ (globalThis).inkwrightTest.done), { timeout: 10000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(500);
+    await expect(page.locator('.md-area')).toHaveValue(/Typed meanwhile\./);
+  } finally { await app.close(); }
+});
+
 test('typing on without a pause keeps every letter, the cursor and a copy for a crash', async () => {
   const novel = tempNovel(), { app, page } = await launch({ novel, width: 1600, height: 1000 });
   const line = ' ' + Array.from({ length: 60 }, (_, i) => `w${i}`).join(' ') + ' end.';
