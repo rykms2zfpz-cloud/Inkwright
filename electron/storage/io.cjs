@@ -8,6 +8,7 @@ const io = {
   writeSync: fs.writeSync,
   readSync: fs.readSync,
   fsyncSync: fs.fsyncSync,
+  fsync: fs.fsync,
   closeSync: fs.closeSync,
   renameSync: fs.renameSync,
   readFileSync: fs.readFileSync,

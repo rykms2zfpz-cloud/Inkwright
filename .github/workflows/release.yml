@@ -15,8 +15,39 @@ permissions:
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
+# The tests run side by side; the installer is built only when all of them are green.
 jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+
+  e2e-part:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node node_modules/electron/install.js
+      - run: npm run e2e -- --shard=${{ matrix.part }}/4
+
   build:
+    needs: [check, e2e-part]
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:
@@ -36,8 +67,7 @@ jobs:
       # Same as CI: no install hooks from dependencies; only Electron's own installer runs, to fetch its binary.
       - run: npm ci --ignore-scripts
       - run: node node_modules/electron/install.js
-      - run: npm run check
-      - run: npm run e2e
+      - run: npm run build
       - run: npx electron-builder --win --publish never
       - name: SHA-256 of the files
         shell: bash

@@ -123,7 +123,6 @@ draft.pick
 draft.start
 draft.tidy
 draft.words
-eval.text
 factions.add
 factions.adopt
 factions.remove
@@ -369,16 +368,13 @@ studio.turnSave
 studio.universe
 studio.universeGo
 studio.unlink
-style.canon
 style.checks
 style.feedback
-style.lint
+style.look
 style.muted
 style.removeRule
 style.reset
-style.run
 style.saveRule
-style.stats
 style.toggle
 style.unmute
 talk.about

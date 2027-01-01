@@ -12,8 +12,6 @@ const appPage = require('../core/appPage.cjs');
 const planner = require('../core/planner.cjs');
 const pipeline = require('../core/pipeline.cjs');
 const roadmap = require('../core/roadmap.cjs');
-const checks = require('../core/checks.cjs');
-const lint = require('../core/lint.cjs');
 const style = require('../core/style.cjs');
 const notes = require('../core/notes.cjs');
 
@@ -352,10 +350,8 @@ module.exports = ctx => {
       job.result = roadmapState();
     }).snapshot(),
     // style & voice
-    'style.run': text => style.run(need(), text, { templates: templateLibrary }),
-    'style.lint': text => lint.check(text, lint.countWords(text), { banned: (need().load('setup.json', null)?.lists?.banned || []).map(e => e.name), own: require('../core/ownNames.cjs').ownNames(need(), templateLibrary) }),
-    'style.stats': text => style.stats(text, need().settings),
-    'eval.text': (/** @type {string} */ text) => require('../core/proseEval.cjs').metrics(text),
+    // flags, names, rhythm and numbers of a text, in short parts (ADR 175)
+    'style.look': (/** @type {string} */ text) => require('../core/styleLook.cjs').look(need(), String(text), templateLibrary),
     'style.checks': () => style.checks(need()),
     'style.feedback': (checkId, action, excerpt, forever) => { style.feedback(need(), checkId, action, excerpt, forever); return true; },
     'style.muted': () => style.muted(need()),
@@ -364,7 +360,6 @@ module.exports = ctx => {
     'style.reset': id => { style.resetLearning(need(), id); return style.checks(need()); },
     'style.saveRule': rule => { style.saveCustom(need(), rule); return style.checks(need()); },
     'style.removeRule': id => { style.removeCustom(need(), id); return style.checks(need()); },
-    'style.canon': text => { const n = need(); const c = checks.canonFrom(n.load('setup.json', null), roadmap.normalize(n.load('roadmap.json', null))); return checks.canonHits(text, c); },
     // notes desk & muse
     'notes.desk': () => notes.desk(need()),
     'notes.send': (text, sid) => stream(sid, signal => notes.send(need(), text, { signal })),

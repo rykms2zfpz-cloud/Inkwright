@@ -1,5 +1,14 @@
 # What's new
 
+## 1.24.0
+- **Start your story setup anywhere.** Begin with a character, a feel, a genre or whatever you already have, and open the pages in any order. **Change the order** moves them around.
+- **Suggestions follow your story.** They build on what you already chose and say why. Change something big, and Inkwright asks: **Your story changed. New suggestions?** What you kept or wrote yourself stays.
+- **A hero who changes.** Choose who your hero is at the start and at the end, what changes them and when. The arcs page then offers the turn, such as a bubbly heroine who becomes a villain.
+- **Romance that runs through the story.** In a romance, every arc has a step between the two. Other bonds can have their own steps too.
+- **Power doesn't have to cost anything.** The power page asks once: no, only effort, sometimes or always. With "No", no later question asks about a price.
+- **One clear question about the feel:** pick one or two of 28, such as *Cozy slow burn*, *Underdog* or *Clever schemer*. Simple bars fine-tune it: slow or fast, dark or light, safe or dangerous, serious or funny. The planner and the writer follow it.
+- **Clearer cards:** about 60 cards that read like riddles are gone, others are reworded, and 160 new ones are in.
+
 ## 1.23.0
 - **A shelf for story bibles** (Reference books › Story bibles): add a folder with story bibles of books you own, search all of them at once, and copy what gives you an idea. The shelf stays on this PC, and no AI gets anything from it.
 - **About 500 new ideas in the story setup:** places, questions, events, opponents, climaxes, gains, bonds and last lines for every kind of arc, and more wants, secrets and ties for your people and names, costs and signs for your power ladder.

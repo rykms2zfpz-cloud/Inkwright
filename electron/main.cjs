@@ -640,7 +640,7 @@ const api = {
   // or by the agent is never overwritten (FS_CONFLICT: the author's text is kept in History). Returns the new hash.
   'novel.load': rel => { const text = need().read(rel); return { text, hash: sha(text) }; },
   // Recovery copies (ADR 064): typed text that is not saved yet, kept in Inkwright's own folder until it is.
-  'recovery.keep': (/** @type {string} */ rel, /** @type {string} */ text, /** @type {string} */ baseHash) => { recovery.keep(app.getPath('userData'), need().root, rel, text, baseHash); return true; },
+  'recovery.keep': async (/** @type {string} */ rel, /** @type {string} */ text, /** @type {string} */ baseHash) => { await recovery.keep(app.getPath('userData'), need().root, rel, text, baseHash); return true; },
   'recovery.offer': (/** @type {string} */ rel) => { const n = need(); return recovery.offer(app.getPath('userData'), n.root, rel, n.read(rel)); },
   'recovery.restore': (/** @type {string} */ rel, /** @type {string} */ id) => {
     const n = need(), dir = app.getPath('userData');
@@ -653,10 +653,11 @@ const api = {
   },
   'recovery.drop': (/** @type {string} */ rel, /** @type {string} */ id) => { recovery.drop(app.getPath('userData'), need().root, rel, id); return true; },
   'window.flushed': (/** @type {number} */ id) => { flushWaits.get(id)?.(); return true; },
-  'novel.save': (rel, text, kind = 'edit', baseHash) => { 
-    const n = need(); ownWrites.set(rel, Date.now());
-    const done = () => recovery.clear(app.getPath('userData'), n.root, rel);
-    try { n.write(rel, text, kind, undefined, { baseHash }); } catch (e) { if (inHistory(e)) done(); throw e; }
+  // Keys come through while the disk works (ADR 176); calls made meanwhile wait for `saving`.
+  'novel.save': async (rel, text, kind = 'edit', baseHash) => {
+    const n = need();
+    const done = recovery.saving(app.getPath('userData'), n.root, rel);
+    try { await n.writeLater(rel, text, kind, { baseHash }, () => ownWrites.set(rel, Date.now())); } catch (e) { if (inHistory(e)) done(); throw e; }
     done(); return sha(text);
   },
   'novel.hash': (/** @type {string} */ text) => sha(String(text)),
@@ -769,6 +770,8 @@ Object.assign(api, require('./ipc/text.cjs')(ctx));
 Object.assign(api, require('./ipc/publishing.cjs')(ctx));
 Object.assign(api, require('./ipc/models.cjs')(ctx));
 
+/** The save the editor asked for, while it runs. @type {Promise<void> | null} */
+let saving = null;
 ipcMain.handle('call', async (e, name, args) => {
   if (!windowGuard.fromApp(e, win?.webContents, HOME)) throw new Error('This page may not use Inkwright.');
   if (!Object.hasOwn(api, name)) throw new Error(`Unknown call: ${name}`);
@@ -777,9 +780,13 @@ ipcMain.handle('call', async (e, name, args) => {
   let kept = null;
   try {
     edition.check(name);
+    // Everything after a save sees the page as it was saved, as if saving took no time. Only the copy for a crash goes on.
+    while (saving && name !== 'recovery.keep') await saving;
     windowGuard.check(name, args || [], callContext());
     try { kept = undo.start(novel, name, args || []); } catch { /* a file can't be read: the call itself says so */ }
-    const value = await fn(...(args || []));
+    const running = fn(...(args || []));
+    if (name === 'novel.save') { const mine = saving = Promise.resolve(running).then(() => {}, () => {}).finally(() => { if (saving === mine) saving = null; }); }
+    const value = await running;
     if (kept && value?.status === 'running' && value.id === jobs.current?.id && jobs.current.status === 'running') { stepsOpen.set(value.id, kept); kept = null; }
     if (/^dialog\./.test(name)) for (const p of [value].flat()) if (typeof p === 'string' && p) picked.add(windowGuard.key(p));
     return { ok: true, value };

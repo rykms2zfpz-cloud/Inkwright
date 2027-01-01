@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useImperativeHandle, useRef, forwardRef } from 'react';
+import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, forwardRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import { Extension } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
@@ -128,8 +128,26 @@ const SmartQuotes = Extension.create({
   },
 });
 
-const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings, onSelection, placeholder, onFidelity }, ref) {
+/** How long typed words may wait before the page gets the chapter as Markdown (ADR 175). */
+const SEND_MS = 300;
+
+/** `onType`: at every key. `onChange`: the whole text, at most every 0.3 s while typing and at once on `send()` or when the editor goes away. */
+const Editor = forwardRef(function Editor({ markdown, onChange, onType, flags, settings, onSelection, placeholder, onFidelity }, ref) {
   const lastSet = useRef(null);
+  // Writing 15 000 words as Markdown takes longer than a key may, so it is not done at every key (ADR 175).
+  const unsent = useRef(null), sendTimer = useRef(undefined), sent = useRef(/** @type {string[]} */ ([])), heard = useRef({ onChange, onType });
+  useLayoutEffect(() => { heard.current = { onChange, onType }; });
+  const send = useCallback(() => {
+    clearTimeout(sendTimer.current); sendTimer.current = undefined;
+    const ed = unsent.current;
+    if (!ed) return;
+    let md = fromEditorMarkdown(ed.storage.markdown.getMarkdown());
+    if (!md.endsWith('\n')) md += '\n';
+    unsent.current = null;
+    sent.current = [...sent.current.slice(-3), md];
+    heard.current.onChange?.(md);
+  }, []);
+  useLayoutEffect(() => send, [send]);   // the editor goes away (another page, another view): its last words go out first
   // ADR 043: would the editor write this file back as it is? Reported once per text it is given.
   const check = (ed, src) => { if (!onFidelity) return; const md = fromEditorMarkdown(ed.storage.markdown.getMarkdown()); onFidelity(sameMarkdown(src, md) ? null : firstDifference(src, md)); };
   // Typewriter (ADR 089): after a key press the line with the cursor goes to the middle. Never after a click: the text would jump away under the mouse.
@@ -161,10 +179,9 @@ const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings,
     onCreate: ({ editor }) => check(editor, markdown),
     editorProps: { handleDOMEvents: { keydown: () => { typed.current = true; return false; }, mousedown: () => { typed.current = false; return false; } }, attributes: { spellcheck: 'true', class: 'prose', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Chapter text' } },
     onUpdate: ({ editor }) => {
-      let md = fromEditorMarkdown(editor.storage.markdown.getMarkdown());
-      if (!md.endsWith('\n')) md += '\n';
-      lastSet.current = md;
-      onChange?.(md);
+      unsent.current = editor;
+      sendTimer.current ??= setTimeout(send, SEND_MS);
+      heard.current.onType?.();
       centre(editor);
     },
     onSelectionUpdate: ({ editor }) => {
@@ -176,7 +193,7 @@ const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings,
 
   const checkNew = useEffectEvent(check);
   useEffect(() => {
-    if (!editor || markdown === lastSet.current) return;
+    if (!editor || markdown === lastSet.current || sent.current.includes(markdown)) return;   // its own text coming back, perhaps older than what is typed by now
     lastSet.current = markdown;
     editor.commands.setContent(toEditorMarkdown(markdown), { emitUpdate: false });
     checkNew(editor, markdown);
@@ -196,6 +213,7 @@ const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings,
 
   useImperativeHandle(ref, () => ({
     editor,
+    send,
     text: () => (editor ? plainText(editor.state.doc).text : ''),
     select(index, length) {
       if (!editor) return;
@@ -237,7 +255,7 @@ const Editor = forwardRef(function Editor({ markdown, onChange, flags, settings,
     textBefore(n = 3000) { const { from } = editor.state.selection; return editor.state.doc.textBetween(Math.max(0, from - n), from, '\n\n'); },
     command(name, attrs) { editor.chain().focus()[name](attrs).run(); },
     isActive: (n, a) => editor?.isActive(n, a),
-  }), [editor]);
+  }), [editor, send]);
 
   return <EditorContent editor={editor} className="editor-content" style={{ '--editor-font': settings.editorFont, '--editor-size': `${settings.editorSize}px`, '--line-width': `${settings.lineWidth}px` }} />;
 });

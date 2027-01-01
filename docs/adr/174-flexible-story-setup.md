@@ -49,7 +49,7 @@ The story setup (ADR 057, 122) asked for the genre first and led through its pag
 3. **It counts later.** A kept feel says a few tags plainly, like a genre does, so arcs, people and cards follow it. The plan gets it as the payoff and the tone, the planner as one line, and the writer reads the tone in the Story Bible.
 4. **"Every win costs something"** is one feel among many. It is never suggested by itself; only picking it brings the costly victories of F5.
 5. **Two suggested feels go together:** they never differ by more than two steps on a bar. Every genre has at least four fitting feels (a test).
-6. **The other questions** were read with one test: would a reader understand it at once, and could it be true for a whole novel? Riddles, single scenes and doubles went (59 cards), 32 were reworded. Kept cards of older novels stay as they are.
+6. **The other questions** were read with one test: would a reader understand it at once, and could it be true for a whole novel? Riddles, single scenes and doubles went (59 cards), 28 were reworded. Kept cards of older novels stay as they are.
 
 ## Consequences
 - `src/setupOrder.js` holds the rules, `src/components/SetupRail.jsx` the list. The rules of which pages apply (`showIf`) stay in the library.

@@ -1,16 +1,18 @@
-# Next session (updated 2026-12-31)
+# Next session (updated 2027-01-01)
 
 **One "Now" only.** Replace the text below in each PR; do not add a second "Now". Finished work goes to
 `docs/archive/SESSIONS-2026-12.md` (history, not instructions) and to the ADRs.
 
 ## Now
-**Done, not released yet:** the flexible story setup, steps F1 to F7 in [PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#the-flexible-story-setup-the-authors-list-of-31-december-2026) ([ADR 174](adr/174-flexible-story-setup.md)). The Mac branch has it too and stays its own. Open: the author's look at the 28 feels (they agreed to the merge without going through them), one more feel they have not described yet, and their yes to a release.
+**In work:** the steps U1 to U8 from the author's technology report ([PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#to-do-from-the-technology-report-authors-report-1-january-2027), [ADR 175](adr/175-typing-stays-smooth.md)). Done: smooth typing and saving (U1, U2, U3, U9, U10). Next, in the author's order of 1 January: Claude's ideas one by one (U5), then the Markdown package (U4).
+
+**Done, out with 1.24.0:** the flexible story setup, steps F1 to F7 in [PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#the-flexible-story-setup-the-authors-list-of-31-december-2026) ([ADR 174](adr/174-flexible-story-setup.md)). The Mac branch has it too and stays its own. The author said on 1 January 2027 that all 28 feels fit. Open: one more feel they have not described yet.
 
 The night plan ([OVERNIGHT-PLAN.md](OVERNIGHT-PLAN.md)) is done; [OVERNIGHT-REPORT.md](OVERNIGHT-REPORT.md) says what is better and what is open. Its questions 1, 2, 3 and 5 are answered and done (ADR 167 to 170), and the revision and the rehearsal were tried with two real 12B models. All of it goes out with 1.21.0. Question 4 (Java and EPUBCheck) is for later.
 
 **Done, out with 1.22.0:** [ADR 171](adr/171-dynamic-bible-modules.md), Story Bible sections that follow the genre: all steps, 17 modules. Open, for later: sharing one's own modules as files; the author's look at the questions of the 15 new modules; a real chapter checked with Claude (tried so far with local models on invented chapters).
 
-**Done, out with 1.23.0:** [ADR 172](adr/172-story-bible-shelf.md), a private shelf for story bibles, and about 500 generic ideas in the story setup. The author stopped the making of further bibles on 30 December; what is left is in their own note outside the repo (`E:\Test Programs\Story Bibles\WHAT-IS-LEFT.md`). Go on with it only when they ask. Later: generic ideas from the bibles still to come; an entry from the shelf into a novel's Story Bible with one click.
+**Done, out with 1.24.0** (1.23.0 was built but never published): [ADR 172](adr/172-story-bible-shelf.md), a private shelf for story bibles, and about 500 generic ideas in the story setup. The author stopped the making of further bibles on 30 December; what is left is in their own note outside the repo (`E:\Test Programs\Story Bibles\WHAT-IS-LEFT.md`). Go on with it only when they ask. Later: generic ideas from the bibles still to come; an entry from the shelf into a novel's Story Bible with one click.
 
 ## Prompt for the next chat
 > Continue Inkwright (`E:\Test Programs\Inkwright`). Read `AGENTS.md`, `docs/HANDOFF.md` Part 0, `docs/NEXT-SESSION.md`
@@ -23,7 +25,7 @@ The night plan ([OVERNIGHT-PLAN.md](OVERNIGHT-PLAN.md)) is done; [OVERNIGHT-REPO
 - **Never touch the "TBD" novel or anything in `C:\Users\timlu\Documents\Novels`.** Use temp copies or the sample novel,
   and never start the dev app with the real profile. **Never print text from the author's books**: counts and titles only.
 - Push each step, open a PR, and merge it yourself (`gh pr merge N --merge --match-head-commit <sha>`) only when all three
-  checks (ubuntu, windows, e2e) are green. If another PR merged meanwhile: `gh pr update-branch N`, then wait for CI again.
+  checks (ubuntu, windows, e2e) are green (`e2e` stands for four parts that run side by side). If another PR merged meanwhile: `gh pr update-branch N`, then wait for CI again.
 - HANDOFF Part 14 defaults apply: RAM detected at runtime, Royal Road + Patreon first, painterly fantasy, monetization yes
   (hide non-commercial models), public + MIT, Ollama first with KoboldCpp optional.
 - New npm packages are fine with a one-line reason in the PR.

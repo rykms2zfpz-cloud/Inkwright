@@ -84,6 +84,8 @@ test('1M-word novel: start, chapter switch, typing and memory stay within budget
       const s = getSelection(); s.removeAllRanges(); s.addRange(r);
       /** @type {HTMLElement} */ (document.querySelector('.prose')).focus();
     });
+    // how long the main process stands still meanwhile: keys reach the window through it (ADR 175)
+    await app.evaluate(() => { const t = /** @type {any} */ (globalThis); t.stops = process.getBuiltinModule('perf_hooks').monitorEventLoopDelay({ resolution: 5 }); t.stops.enable(); });
     await page.keyboard.type(' The tide turned and the boats came home one by one while the gulls cried.', { delay: 30 });
     const keys = await page.evaluate(() => /** @type {any} */ (window).__keys);
     expect(keys.length).toBeGreaterThan(50);
@@ -92,7 +94,8 @@ test('1M-word novel: start, chapter switch, typing and memory stay within budget
     // Memory: the private memory of all Inkwright processes together (what Task Manager shows), with the novel and the
     // long chapter open. The working set is recorded too, but adding it up counts the shared Chromium libraries once
     // per process. privateBytes exists on Windows only; elsewhere the working set stands in.
-    await page.waitForTimeout(1500);   // let the save debounce and garbage collection settle
+    await page.waitForTimeout(1500);   // let the save debounce, the style checks and garbage collection settle
+    results.mainStopMs = await app.evaluate(() => { const t = /** @type {any} */ (globalThis); t.stops.disable(); return Math.round(t.stops.max / 1e6); });
     const mem = await app.evaluate(({ app }) => app.getAppMetrics().reduce((n, m) => ({
       priv: n.priv + (m.memory.privateBytes || m.memory.workingSetSize), ws: n.ws + m.memory.workingSetSize }), { priv: 0, ws: 0 }));
     results.memoryMb = Math.round(mem.priv / 1024);
@@ -111,7 +114,8 @@ test('1M-word novel: start, chapter switch, typing and memory stay within budget
 });
 
 // Every page with the novel of an author who has written for years: 500 chapters, 1M words, 60 people, 1,000 events (plan for the night
-// of 24 December, 1.3). A page is there when nothing in it has changed for 900 ms; that wait is not counted.
+// of 24 December, 1.3). A page is there when nothing in it has changed for 800 ms; that wait is not counted. It was 900 ms, as long as
+// Write waits before it looks at the style: quicker checks (ADR 175) then counted as a slow page, by chance.
 const PAGE_MS = 1000;   // the limit no page may cross on the author's PC; the aim is 300
 const PAGE_PARTS = 9000;   // elements drawn at once; long lists show their first entries, big boards what is on the screen
 test('every page of a novel with 500 chapters', async () => {
@@ -126,7 +130,7 @@ test('every page of a novel with 500 chapters', async () => {
     const tasks = new PerformanceObserver(l => { for (const e of l.getEntries()) longest = Math.max(longest, e.duration); }); tasks.observe({ entryTypes: ['longtask'] });
     const mo = new MutationObserver(() => { last = performance.now(); }); mo.observe(document.body, { subtree: true, childList: true, characterData: true });
     button.click();
-    const tick = () => { if (performance.now() - last > 900 || performance.now() - t0 > 9000) { mo.disconnect(); tasks.disconnect(); resolve({ ms: Math.round(last - t0), block: Math.round(longest) }); } else setTimeout(tick, 25); };
+    const tick = () => { if (performance.now() - last > 800 || performance.now() - t0 > 9000) { mo.disconnect(); tasks.disconnect(); resolve({ ms: Math.round(last - t0), block: Math.round(longest) }); } else setTimeout(tick, 25); };
     setTimeout(tick, 25);
   }), name);
   for (const name of names) {

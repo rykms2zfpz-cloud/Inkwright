@@ -306,9 +306,29 @@ fairy tale, historical, sea, comic, exploration, sports, second life have 0; pro
   keeping "From hero to villain" changes the arcs; a test lists every genre with fewer than five fitting arcs.
 - [x] F5. **Cost is a choice:** "Does power cost something here?", open by default; cost, limit and effort kept apart; victories too. Existing novels keep their texts.
   *Done when:* a whole setup with "No" has no cost in the seeds, the planner prompt, the scene plan or the checks; "Yes, always" is as today.
-- [x] F6. **Feels that match real novels:** one question instead of two, named the way readers talk, a few sliders, at least four that fit each genre; other cards that are riddles go.
+- [x] F6. **Feels that match real novels:** one question instead of two, named the way readers talk, a few sliders, at least four that fit each genre; other cards that are riddles go. The author checked the list on 1 January 2027: all 28 fit.
   `[ASK]` before merging: the list of feels, and *Reborn from the Cosmos*. *Done when:* the confirmed feels take one or two taps, a test keeps every genre covered, the author has gone through the list.
 - [x] F7B. **Mac branch again**, with the new wizard: every page works without a local model, no button leads to something refused. Same "Done when" as F7A.
+
+## To do from the technology report (author's report, 1 January 2027)
+
+The report asks whether Electron, the editor and the other building blocks are still the right ones. Its answer: keep them, and fix how Inkwright uses them.
+Each claim was checked against the code and measured first ([ADR 175](adr/175-typing-stays-smooth.md)). Same rules, one PR each.
+
+- [x] U1. The chapter list of a long novel draws less and is left alone while typing. The nightly speed run was red because of it.
+- [x] U2. The editor no longer turns the whole chapter into Markdown at every key.
+- [x] U3. Style checks run in short parts, so keys come through between them, and read the novel's names once instead of twice. (A thread of their own was tried: 25 MB for nothing more.)
+- [x] U9. The copy for a crash is written without stopping the main process: it could stand still for 250 ms while the author typed.
+- [x] U10. Saving a chapter does not stop the main process either (it was up to 320 ms). The order history, then file stays ([ADR 176](adr/176-saving-goes-on-behind.md)).
+- [ ] U4. From `tiptap-markdown` (no longer looked after) to `@tiptap/markdown`. First a collection of texts that must come back unchanged: a mistake here changes chapters.
+- [ ] U5. Claude answers sooner: ideas appear one by one. First measure how long starting Claude takes.
+- [ ] U6. Electron 45.8.3, then 46 in February, before 45 ends on 27 April 2027.
+- [ ] U7. `styles.css` in layers; one set of durations for movement.
+- [ ] U8. TypeScript step by step: shared types, the calls between window and main process, then the main process.
+
+**Already here:** Ctrl+K with visible buttons, focus and typewriter mode, no streaks, starting anywhere (F2), `useEditor` without a redraw per key, streaming from Claude for texts.
+**The report was too simple on:** the style checks. A process of their own costs more memory than the budget has.
+**Only the author can decide:** the Mac branch into `main` (the report says yes, the author said no on 31 December: it stays apart), and Apple's Developer ID for 99 USD a year.
 
 ## Separate session: Margin (Mac app, its own repo)
 

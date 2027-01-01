@@ -119,6 +119,32 @@ test('a save that fails keeps the text for the next start', async () => {
   } finally { await app.close(); }
 });
 
+// Saving waits for the disk without stopping the app (ADR 176); here the disk answers only when the test says so.
+test('while a save waits for the disk, typing goes on and a new name waits for the saved page', async () => {
+  const dir = tempNovel();
+  const { app, page } = await launch({ novel: dir });
+  try {
+    await app.evaluate((_e, file) => {
+      const g = /** @type {any} */ (globalThis), { io, real } = process.getBuiltinModule('module').createRequire(file)(file);
+      g.held = [];
+      io.fsync = (fd, cb) => { g.held.push(() => real.fsync(fd, cb)); };
+      g.letGo = () => { io.fsync = real.fsync; for (const go of g.held) go(); };
+    }, path.resolve('electron/storage/io.cjs'));
+    await type(page);
+    await expect(page.locator('.save')).toContainText(/saving/i);
+    await page.keyboard.insertText(' Nobody came.');
+    await page.evaluate(() => { const w = /** @type {any} */ (window); w.order = []; w.renamed = window.inkwright.invoke('novel.rename', ['Chapters/01 Arrival.md', 'Landfall']).then(r => { w.order.push('renamed'); return r; }); });
+    await page.waitForTimeout(400);
+    expect(fs.readFileSync(chapter(dir), 'utf8')).not.toContain(WORDS);   // the old chapter, whole
+    expect(await page.evaluate(() => /** @type {any} */ (window).order)).toEqual([]);
+    await app.evaluate(() => /** @type {any} */ (globalThis).letGo());
+    const to = await page.evaluate(() => /** @type {any} */ (window).renamed);
+    const now = fs.readFileSync(path.join(dir, to.value), 'utf8');
+    expect(now).toContain(WORDS);
+    expect(now).toContain('# Landfall');
+  } finally { await app.close(); }
+});
+
 test('recovered text never overwrites a change made elsewhere since the crash', async () => {
   const dir = tempNovel();
   const { app, page } = await launch({ novel: dir });

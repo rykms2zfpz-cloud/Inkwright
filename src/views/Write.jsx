@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 import EmptyPage from '../components/EmptyPage.jsx';
 import Icon from '../components/Icon.jsx';
 import { asButton } from '../keyboard.js';
+import ChapterList from '../components/ChapterList.jsx';
 import { marked } from 'marked';
 import { call, streamCall, fmt } from '../api.js';
 import { CLAUDE_ONLY, command } from '../edition.js';
@@ -103,9 +104,12 @@ export default function Write({ ctx }) {
 
   const keepCopy = useCallback(p => (p ? call('recovery.keep', p.rel, p.text, p.hash).catch(() => { /* the save itself reports a full or locked disk */ }) : null), []);
 
+  /** What is not saved yet, with the words the editor has not handed over (ADR 175). Ask this, never `pending` alone. */
+  const unsaved = useCallback(() => { editor.current?.send(); return pending.current; }, []);
+
   const saveNow = useCallback(async () => {
     clearTimeout(timer.current); clearTimeout(keepTimer.current); keepTimer.current = null;
-    const p = pending.current;
+    const p = unsaved();
     if (!p) return;
     pending.current = null;
     setSaveState('saving');
@@ -120,19 +124,19 @@ export default function Write({ ctx }) {
         // History ("Conflict"), and a merge that needs the author waits in History › Merge.
         notify(e.message, e.code === 'FS_MERGED' ? 'info' : 'error');
         // More was typed meanwhile: it builds on the text just sent, which History has. The next save then merges it too.
-        const more = pending.current?.rel === p.rel;
+        const more = unsaved()?.rel === p.rel;
         if (more && e.code === 'FS_MERGED') base.current = { rel: p.rel, hash: await call('novel.hash', p.text) };
         const now = more ? null : await call('novel.load', p.rel).catch(() => null);
-        if (now) { base.current = { rel: p.rel, hash: now.hash }; if (relRef.current === p.rel && !pending.current) { setText(now.text); setLoaded(p.rel + ':' + Date.now()); } }
+        if (now) { base.current = { rel: p.rel, hash: now.hash }; if (relRef.current === p.rel && !unsaved()) { setText(now.text); setLoaded(p.rel + ':' + Date.now()); } }
         setSaveState('saved');
       } else {
         // Still unsaved: the next key, chapter switch or closing tries again, and the copy survives until one works.
-        if (!pending.current && relRef.current === p.rel) pending.current = p;
+        if (!unsaved() && relRef.current === p.rel) pending.current = p;
         await keepCopy(p);
         setSaveState('error'); notify('Couldn’t save: ' + e.message, 'error');
       }
     }
-  }, [keepCopy, notify]);
+  }, [keepCopy, notify, unsaved]);
 
   // One save at a time, so a slow one never ends after the page was changed
   const line = useRef(Promise.resolve());
@@ -142,12 +146,19 @@ export default function Write({ ctx }) {
     pending.current = null;   // a save that failed is kept as a recovery copy and offered when its page opens again
     setRecovered(null);
     if (!r) { setRel(null); setText(''); setLoaded(null); return; }
-    const { text: t, hash } = await call('novel.load', r);
-    base.current = { rel: r, hash };
-    setRel(r); setText(t); setLoaded(r + ':' + Date.now());
+    let { text: t, hash } = await call('novel.load', r);
+    // Typed while the page was loading: it belongs to the page that is still open, and is saved before that page goes away or is shown again.
+    let typed = false;
+    for (let i = 0; i < 3 && unsaved(); i++) { typed = true; await flush(); ({ text: t, hash } = await call('novel.load', r)); }
+    if (unsaved()?.rel === r) return;   // still typing in this very page: what is on the screen is the newest
+    // Typed in this very page, and saved: the screen shows it already. Setting it again would take the cursor away.
+    if (!typed || relRef.current !== r || base.current?.hash !== hash) {
+      base.current = { rel: r, hash };
+      setRel(r); setText(t); setLoaded(r + ':' + Date.now());
+    }
     const found = await call('recovery.offer', r).catch(() => null);
     if (found) setRecovered({ rel: r, ...found });
-  }), [flush]);
+  }), [flush, unsaved]);
   const decide = async how => {
     const o = recovered;
     await flush();
@@ -179,17 +190,17 @@ export default function Write({ ctx }) {
   // Reload when the file changed outside (AI wrote it, revision finished) and there's nothing unsaved. The answer is
   // dropped if the author opened another chapter meanwhile: it would put this chapter's text under the other's name.
   // Only a changed novel or a finished job may start this, never typing: `text` and `rel` are read as they are then.
-  const reload = useEffectEvent(() => { if (rel && !pending.current && job?.status !== 'running') call('novel.load', rel).then(({ text: t, hash }) => { if (pending.current || relRef.current !== rel) return; base.current = { rel, hash }; if (t !== text) { setText(t); setLoaded(rel + ':' + Date.now()); } }).catch(() => {}); });
+  const reload = useEffectEvent(() => { if (rel && !unsaved() && job?.status !== 'running') call('novel.load', rel).then(({ text: t, hash }) => { if (unsaved() || relRef.current !== rel) return; base.current = { rel, hash }; if (t !== text) { setText(t); setLoaded(rel + ':' + Date.now()); } }).catch(() => {}); });
   useEffect(() => { reload(); }, [novel, job?.status]);
 
+  const soon = () => { setSaveState('unsaved'); clearTimeout(timer.current); timer.current = setTimeout(flush, 1200); };
+  const put = md => { setText(md); pending.current = { rel, text: md, hash: base.current?.rel === rel ? base.current.hash : undefined }; };
+  const onEditor = md => { put(md); keepCopy(pending.current); };   // the editor waits 0.3 s by itself
   const onChange = md => {
-    setText(md);
-    pending.current = { rel, text: md, hash: base.current?.rel === rel ? base.current.hash : undefined };
+    put(md);
     // Every 0.3 s while typing, not after a pause: someone who never pauses is never saved by the timer below.
     keepTimer.current ??= setTimeout(() => { keepTimer.current = null; keepCopy(pending.current); }, 300);
-    setSaveState('unsaved');
-    clearTimeout(timer.current);
-    timer.current = setTimeout(flush, 1200);
+    soon();
   };
 
   // Style checks, debounced.
@@ -199,7 +210,7 @@ export default function Write({ ctx }) {
       if (!rel) return;
       const plain = mode === 'write' && editor.current ? editor.current.text() : text;
       try {
-        const [fs, canon, li, st, pr] = await Promise.all([call('style.run', plain), call('style.canon', plain), call('style.lint', plain), call('style.stats', plain), call('eval.text', plain)]);
+        const { flags: fs, canon, lint: li, stats: st, prose: pr } = await call('style.look', plain);
         setFlags([...canon.map((c, i) => ({ ...c, id: `canon-${i}`, category: 'Story Bible', cls: c.severity === 'error' ? 'canon' : 'canon-warn', excerpt: plain.slice(c.index, c.index + c.length) })), ...fs]);
         setLint(li); setStats(st); setProse(pr);
       } catch { /* novel closed */ }
@@ -247,10 +258,15 @@ export default function Write({ ctx }) {
     setRewrite(null);
   };
 
-  const stuck = r => pending.current?.rel === r;   // not saved (the message says why): then the page stays where it is
+  const stuck = r => unsaved()?.rel === r;   // not saved (the message says why): then the page stays where it is
   const newChapter = async () => { const r = await call('novel.newChapter', 'Untitled'); await refreshNovel(); open(r); setRenaming(r); };
   const doRename = async (r, title) => { setRenaming(null); if (!title.trim()) return; await flush(); if (stuck(r)) return; try { const next = await call('novel.rename', r, title.trim()); await refreshNovel(); if (r === rel) open(next); } catch (e) { notify(e.message, 'error'); } };
   const remove = async r => { if (!confirm('Move this chapter to Reference Material/Deleted? (Nothing is deleted.)')) return; await flush(); if (stuck(r)) return; try { await call('novel.remove', r); await refreshNovel(); if (r === rel) open(null); } catch (e) { notify(e.message, 'error'); } };
+
+  // What the chapter list asks for. One function that never changes, so a key in the text does not draw hundreds of rows again.
+  const acts = useRef(/** @type {Record<string, (...args: any[]) => any>} */ ({}));
+  useEffect(() => { acts.current = { open: r => { setBinderOpen(false); open(r); }, renaming: r => setRenaming(r), rename: doRename, remove, mature: async (r, how) => { await call('novel.mature', r, how); await refreshNovel(); } }; });
+  const act = useCallback((what, ...args) => { acts.current[what](...args); }, []);
 
   const wc = useMemo(() => countWords(text.replace(/^#.*$/m, '')), [text]);
   const target = novel.settings;
@@ -262,19 +278,7 @@ export default function Write({ ctx }) {
     <div className={`write${desk ? ' desk' : ''}${binderClosed ? ' binder-closed' : ''}${inspectorClosed ? ' inspector-closed' : ''}${binderOpen ? ' binder-open' : ''}`} style={panel.style}>
       <aside className="files" data-region="binder" data-tour="binder" aria-label="Chapters">
         <div className="row"><h3>Chapters</h3><span className="grow" /><button className="icon" title="New chapter" onClick={newChapter}>+</button><button className="icon" title="Hide the chapter list (Ctrl+Shift+B)" onClick={() => { setBinderOpen(false); setBinderClosed(true); }}>«</button></div>
-        <div className="file-list">
-          {novel.chapters.map((c, i) => (
-            // the row and its buttons are siblings: a button inside a button can't be reached by screen readers (M11 axe)
-            <div key={c.path} className="file-row">
-              {renaming === c.path ? <input className="file-rename" aria-label="Chapter title" autoFocus defaultValue={c.title === 'Untitled' ? '' : c.title} onBlur={e => doRename(c.path, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') setRenaming(null); }} />
-                : <><div className={`file ${c.path === rel ? 'on' : ''}`} {...asButton} onClick={() => { setBinderOpen(false); open(c.path); }} onDoubleClick={() => setRenaming(c.path)}>
-                  <span className="n">{i + 1}</span><span className="t">{c.title}</span>{novel.mature?.[c.path] === 'sexual' && <span className="lock" title="Marked explicit: never sent to Claude, only to the local model"><Icon name="lock" size={14} /></span>}<span className="w">{fmt(c.words)}</span>
-                </div>
-                <span className="acts"><button className="icon" title="Rename" onClick={() => setRenaming(c.path)}><Icon name="edit" /></button><button className="icon" title={novel.mature?.[c.path] === 'sexual' ? 'Unmark explicit (Claude may read it again)' : 'Mark as explicit (never sent to Claude)'} onClick={async () => { await call('novel.mature', c.path, novel.mature?.[c.path] === 'sexual' ? 'none' : 'sexual'); await refreshNovel(); }}>{novel.mature?.[c.path] === 'sexual' ? <Icon name="unlock" /> : <Icon name="lock" />}</button><button className="icon" title="Remove" onClick={() => remove(c.path)}><Icon name="trash" /></button></span></>}
-            </div>
-          ))}
-          {!novel.chapters.length && <p className="muted small">No chapters yet. Write one yourself (+) or let the AI write the first one (right).</p>}
-        </div>
+        <ChapterList chapters={novel.chapters} mature={novel.mature} rel={rel} renaming={renaming} act={act} />
         <details className="refs" open={refsOpen} onToggle={e => { const v = e.currentTarget.open; if (v !== refsOpen) { setRefsOpen(v); localStorage.setItem('write.refsOpen', v ? '1' : '0'); } }}>
           <summary>Reference ({novel.references.length})</summary>
           {novel.references.map(r => <div key={r.path} className={`file ref ${r.path === rel ? 'on' : ''}`} {...asButton} onClick={() => open(r.path)} title={r.path}><span className="t">{r.name}</span></div>)}
@@ -319,7 +323,7 @@ export default function Write({ ctx }) {
         {mode === 'write' && rel && reading === loaded && !(unsafe?.key === loaded && unsafe.diff) && <ReadAloud key={loaded} editor={editor} settings={settings} saveSettings={ctx.saveSettings} notify={notify} onClose={() => setReading(null)} />}
         {recovered && recovered.rel === rel && <Recovered offer={recovered} current={text} onRestore={() => decide('recovery.restore')} onDelete={() => decide('recovery.drop')} />}
         {!rel ? <div className="empty-editor">{novel.chapters.length ? <p>Pick a chapter on the left, or make a new one.</p> : <EmptyPage start="New chapter" onStart={newChapter} onExample={() => ctx.openHelp('write')}>Here you write your chapters. Start one yourself, or let the AI write the first one on the right.</EmptyPage>}</div>
-          : mode === 'write' && !(unsafe?.key === loaded && unsafe.diff) ? <NameCard editor={editor} rel={rel} className={`editor-scroll${isChapter ? '' : ' ref-doc'}${settings.typewriter ? ' typewriter' : ''}${settings.dimOthers ? ' dim-others' : ''}`}><Editor key={loaded} ref={editor} markdown={text} onChange={onChange} flags={shownFlags} settings={settings} onFidelity={diff => { if (diff && !(unsafe?.key === loaded && unsafe.override)) setUnsafe({ key: loaded, diff }); }} /></NameCard>
+          : mode === 'write' && !(unsafe?.key === loaded && unsafe.diff) ? <NameCard editor={editor} rel={rel} className={`editor-scroll${isChapter ? '' : ' ref-doc'}${settings.typewriter ? ' typewriter' : ''}${settings.dimOthers ? ' dim-others' : ''}`}><Editor key={loaded} ref={editor} markdown={text} onChange={onEditor} onType={soon} flags={shownFlags} settings={settings} onFidelity={diff => { if (diff && !(unsafe?.key === loaded && unsafe.override)) setUnsafe({ key: loaded, diff }); }} /></NameCard>
           : mode === 'markdown' || (mode === 'write' && unsafe?.key === loaded) ? <>{mode === 'write' && <div className="md-kept" role="status"><p className="small"><b>Shown as Markdown so nothing changes.</b> This file has formatting the Write view would change when saving (line {unsafe.diff.line}: <code>{unsafe.diff.file.slice(0, 80) || '(empty)'}</code>). Edit it here; it is saved exactly as you type.</p><button className="small" onClick={() => setUnsafe({ key: loaded, override: true })}>Use the Write view anyway</button></div>}<textarea ref={area} className="md-area" value={text} onChange={e => onChange(e.target.value)} spellCheck style={{ fontSize: settings.editorSize - 2 }} /></>
           : shownAs === 'reader' || shownAs === 'print' ? <DevicePage key={shownAs + rel} rel={rel} text={text} as={shownAs} />
           : <div className="editor-scroll ebook-bg"><article tabIndex={shownAs === 'phone' ? 0 : undefined} className={`ebook ${shownAs === 'phone' ? 'phone' : ''}${isChapter ? '' : ' ref-doc'}`} dangerouslySetInnerHTML={{ __html: marked.parse(text.replace(/^---\n[\s\S]*?\n---\n/, ''), { breaks: true }) }} /></div>}
