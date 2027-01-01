@@ -306,7 +306,7 @@ fairy tale, historical, sea, comic, exploration, sports, second life have 0; pro
   keeping "From hero to villain" changes the arcs; a test lists every genre with fewer than five fitting arcs.
 - [x] F5. **Cost is a choice:** "Does power cost something here?", open by default; cost, limit and effort kept apart; victories too. Existing novels keep their texts.
   *Done when:* a whole setup with "No" has no cost in the seeds, the planner prompt, the scene plan or the checks; "Yes, always" is as today.
-- [x] F6. **Feels that match real novels:** one question instead of two, named the way readers talk, a few sliders, at least four that fit each genre; other cards that are riddles go.
+- [x] F6. **Feels that match real novels:** one question instead of two, named the way readers talk, a few sliders, at least four that fit each genre; other cards that are riddles go. The author checked the list on 1 January 2027: all 28 fit.
   `[ASK]` before merging: the list of feels, and *Reborn from the Cosmos*. *Done when:* the confirmed feels take one or two taps, a test keeps every genre covered, the author has gone through the list.
 - [ ] F7B. **Mac branch again**, with the new wizard: every page works without a local model, no button leads to something refused. Same "Done when" as F7A.
 
