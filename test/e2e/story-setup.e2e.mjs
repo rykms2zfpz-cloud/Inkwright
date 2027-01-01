@@ -2,19 +2,11 @@
 // and Resume lands on the same step with the same picks. Not the onboarding wizard (that is wizard.e2e.mjs).
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { createRequire } from 'module';
-import { launch } from './app.mjs';
+import { emptyNovel, launch } from './app.mjs';
 
 const AXE = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
-
-/** A new novel: no chapters yet, so the Planner offers the setup. */
-function emptyNovel() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-e2e-new-'));
-  fs.mkdirSync(path.join(dir, 'Chapters'), { recursive: true });
-  return dir;
-}
 
 test('story setup: LitRPG + Tower climbing, a long serial, Esc, then Resume on the same step with the same picks', async () => {
   const novel = emptyNovel();

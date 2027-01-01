@@ -120,16 +120,17 @@ function prompt(node, f, system, cards, lib, lean) {
 
 /**
  * The same ideas, worded for the place by Claude or a local model. A pattern it leaves out or spoils keeps its plain words.
- * @param {any} novel @param {string} id @param {number} round @param {any} lib @param {{ ask: (q: any) => Promise<any>, by: string, signal?: AbortSignal | undefined }} deps
+ * @param {any} novel @param {string} id @param {number} round @param {any} lib @param {{ ask: (q: any) => Promise<any>, by: string, signal?: AbortSignal | undefined, onCards?: (cards: any[]) => void }} deps `onCards`: all patterns, with the ideas that are there already (ADR 177)
  */
-async function worded(novel, id, round, lib, { ask, by, signal }) {
+async function worded(novel, id, round, lib, { ask, by, signal, onCards }) {
   const { node, f, system, powers } = await here(novel, id, lib), cards = pick(node, f, lib, powers, round, (node.hooks || []).map((/** @type {any} */ h) => h.hook));
   const text = [false, true].map(lean => prompt(node, f, system, cards, lib, lean)).find(t => !minorGate.isSexual(t));
   if (!text) throw Object.assign(new Error('The names of this place or its factions have sexual wording, so no ideas are made for it.'), { code: 'CLAUDE_BLOCKED' });
-  const value = await ask({ purpose: PURPOSE, system: SYSTEM, prompt: text, schema: SCHEMA, by, signal });
-  const given = new Map();
-  for (const raw of Array.isArray(value?.cards) ? value.cards : []) { const r = Card.safeParse(raw); if (r.success && !given.has(r.data.hook) && !minorGate.isSexual(`${r.data.title} ${r.data.text}`)) given.set(r.data.hook, r.data); }
-  const out = cards.map(c => { const g = given.get(c.hook); return g ? { ...c, title: g.title, text: g.text, own: true } : c; });
+  const given = new Map(), now = () => cards.map(c => { const g = given.get(c.hook); return g ? { ...c, title: g.title, text: g.text, own: true } : c; });
+  const take = (/** @type {any} */ raw) => { const r = Card.safeParse(raw); if (!r.success || given.has(r.data.hook) || minorGate.isSexual(`${r.data.title} ${r.data.text}`)) return false; given.set(r.data.hook, r.data); return true; };
+  const value = await ask({ purpose: PURPOSE, system: SYSTEM, prompt: text, schema: SCHEMA, by, signal, ...(onCards ? { onItem: (/** @type {any} */ raw) => { if (take(raw)) onCards(now()); } } : {}) });
+  for (const raw of Array.isArray(value?.cards) ? value.cards : []) take(raw);
+  const out = now();
   if (!out.some(c => /** @type {any} */ (c).own)) throw new Error('The AI gave no idea that can be used. Try again, or keep one of the patterns.');
   return out;
 }

@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
 const settings = require('../../core/settings.cjs');
 const limit = require('../claudeLimit.cjs');
+const { itemReader } = require('../jsonItems.cjs');
 
 const isWin = process.platform === 'win32';
 const exeName = isWin ? 'claude.exe' : 'claude';
@@ -256,7 +257,7 @@ function search(opts) {
 /**
  * One tool-less call. Returns the reply text, or (with `schema`) the parsed structured object.
  * opts: {guard: {purpose, sceneIds?}, system, prompt, history?, schema, kind, session: {id, resume}, signal, cwd,
- *        onToken, readTools (read-only file tools in cwd; switched off while the novel has explicit chapters)}
+ *        onToken, onItem (with a schema: each object of the answer's list as soon as it is complete, not checked yet), readTools (read-only file tools in cwd; switched off while the novel has explicit chapters)}
  * @param {import('../llm.cjs').CompleteOpts} opts @returns {Promise<{ value: any, session?: any }>}
  */
 function once(opts) {
@@ -270,7 +271,8 @@ function once(opts) {
     const exe = deps.find();
     if (!exe) return reject(new Error('Claude Code was not found. Install the Claude desktop app, or set its path in Settings.'));
     const sysFile = tmpFile(opts.system || 'You are a helpful writing assistant.');
-    const stream = !!opts.onToken && !opts.schema;
+    const items = opts.schema && opts.onItem ? itemReader(opts.onItem) : null;
+    const stream = !!items || (!!opts.onToken && !opts.schema);
     const args = onceArgs({ model: opts.model || model(opts.kind), sysFile, stream, schema: opts.schema, readTools: !!opts.readTools && !fw.active,
       ...(opts.session?.id ? { session: { id: opts.session.id, resume: !!opts.session.resume } } : {}), effort: settings.get().claudeEffort });
     const p = run(exe, args, { cwd: opts.cwd });
@@ -282,16 +284,20 @@ function once(opts) {
       if (opts.signal.aborted) { killTree(p); }
       opts.signal.addEventListener('abort', () => { killTree(p); }, { once: true });
     }
+    // Claude needs up to 0.7 s to go away after its answer. Only a conversation waits for that: it has to be on the disk for the next question.
+    const over = (/** @type {any} */ o) => { if (o?.type === 'result' && !opts.session?.id && !opts.signal?.aborted) finish(o, null); };
     p.stdout.on('data', d => {
-      if (!stream) { out += d; return; }
+      if (!stream) { out += d; if (/\n\s*$/.test(out)) over(lastLine(out)); return; }
       buf += d;
       let nl;
       while ((nl = buf.indexOf('\n')) >= 0) {
         const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
         if (!line) continue;
         let o; try { o = JSON.parse(line); } catch { continue; }
-        if (o.type === 'stream_event' && o.event?.type === 'content_block_delta' && o.event.delta?.type === 'text_delta') opts.onToken?.(o.event.delta.text);
-        else if (o.type === 'result') final = o;
+        if (o.type === 'stream_event' && o.event?.type === 'content_block_delta' && o.event.delta?.type === 'text_delta') { if (!items) opts.onToken?.(o.event.delta.text); }
+        else if (items && o.type === 'stream_event' && o.event?.type === 'content_block_start') items.reset();   // also when it answers again because the first answer did not fit the schema
+        else if (items && o.type === 'stream_event' && o.event?.delta?.type === 'input_json_delta') items.push(String(o.event.delta.partial_json ?? ''));
+        else if (o.type === 'result') { final = o; over(o); }
       }
     });
     p.stderr.on('data', d => { err += d; if (err.length > 8000) err = err.slice(-4000); });
@@ -301,8 +307,9 @@ function once(opts) {
     p.on('close', code => {
       cleanup();
       if (opts.signal?.aborted) return reject(Object.assign(new Error('Cancelled'), { cancelled: true }));
-      let o = final;
-      if (!stream) { try { o = JSON.parse(out.trim().split('\n').filter(Boolean).pop() ?? ''); } catch { o = null; } }
+      finish(stream ? final : lastLine(out), code);
+    });
+    const finish = (/** @type {any} */ o, /** @type {number | null} */ code) => {
       if (!o) return reject(failure(err || out || `Claude stopped (exit ${code}).`));
       if (o.is_error) return reject(failure(o.result || o.api_error || err));
       if (opts.schema) {
@@ -310,9 +317,11 @@ function once(opts) {
         try { return resolve({ value: JSON.parse(o.result), session: o.session_id }); } catch { return reject(new Error('Claude did not return the expected JSON.')); }
       }
       resolve({ value: o.result || '', session: o.session_id });
-    });
+    };
   });
 }
+/** The JSON on the last line, or null. @param {string} out */
+function lastLine(out) { try { return JSON.parse(out.trim().split('\n').filter(Boolean).pop() ?? ''); } catch { return null; } }
 
 /** Text a tool returned to Claude (a stream-json "user" message), for the firewall's watchdog. @param {any} o */
 function toolResultText(o) {

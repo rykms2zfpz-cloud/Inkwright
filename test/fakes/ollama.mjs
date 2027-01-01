@@ -5,9 +5,10 @@ import http from 'http';
 
 /**
  * `say`: the answer to a chat that is not about a plan (ADR 144); a function gets the request, and may answer later.
+ * An answer that comes in pieces is an async generator (ADR 177).
  * `next`: the words it considers when asked for them, as [token, share] (ADR 143).
  * `embed`: a text as numbers, for search by meaning (ADR 146); /api/pull installs what is asked for.
- * @param {{ embed?: (t: string) => number[], model?: string, plan?: (n: number) => any, beat?: (n: number) => string, beatMs?: number, next?: [string, number][], say?: string | ((body: any) => string | Promise<string>) }} [o]
+ * @param {{ embed?: (t: string) => number[], model?: string, plan?: (n: number) => any, beat?: (n: number) => string, beatMs?: number, next?: [string, number][], say?: string | ((body: any) => string | Promise<string> | AsyncGenerator<string>) }} [o]
  */
 export async function fakeOllama({ model = 'fake-writer:12b', plan, beat, beatMs = 0, next = [], say = '', embed } = {}) {
   const calls = { chat: [], checks: [], generate: [], words: [], loads: [], unloads: [], embeds: [] };
@@ -43,7 +44,9 @@ export async function fakeOllama({ model = 'fake-writer:12b', plan, beat, beatMs
       }
       calls.chat.push(b);
       loaded.add(b.model);
-      res.write(JSON.stringify({ message: { role: 'assistant', content: await (typeof say === 'function' ? say(b) : say) || JSON.stringify(plan ? plan(calls.chat.length) : { title: `Chapter ${calls.chat.length}`, scenes: [] }) }, done: false }) + '\n');
+      const said = typeof say === 'function' ? say(b) : say, line = (/** @type {string} */ content) => res.write(JSON.stringify({ message: { role: 'assistant', content }, done: false }) + '\n');
+      if (typeof said === 'object' && Symbol.asyncIterator in said) for await (const piece of said) line(piece);
+      else line(await said || JSON.stringify(plan ? plan(calls.chat.length) : { title: `Chapter ${calls.chat.length}`, scenes: [] }));
       return res.end(JSON.stringify({ done: true }) + '\n');
     }
     if (url.pathname === '/api/generate') {

@@ -65,13 +65,19 @@ function toCard(c, source, model) {
     ...(typeof c?.probability === 'number' ? { probability: c.probability } : {}) };
 }
 
+/** @param {any} c */
+const unusual = c => typeof c.probability !== 'number' || c.probability < 0.1;
 /** Claude: verbalized sampling. Asks for count+1 candidates with probabilities, each from the tails (p < 0.10). */
 async function fromClaude(/** @type {any} */ q, /** @type {number} */ count, /** @type {any} */ deps) {
   const task = `Give ${count + 1} candidate answers as cards. For each, estimate the probability that a typical writer would come up with it, and sample from the tails of that distribution: every candidate must have probability below 0.10. Each card: title (≤ 8 words), pitch (1–3 sentences), implications (what it gives the story), risks (what could go wrong). Make them genuinely different from each other.`;
-  const r = await deps.claude({ purpose: 'brainstorm.cards', system: CARD_SYSTEM, prompt: cardPrompt(q, task, 'claude'), schema: VS_SCHEMA, count, signal: deps.signal });
+  /** Shown while Claude was still writing: these stay, whatever comes after them. @type {any[]} */
+  const shown = [];
+  const same = (/** @type {any} */ c) => shown.find(x => x.title === String(c.title).trim());
+  const onItem = deps.onCard && ((/** @type {any} */ c) => { if (shown.length < count && c?.title && c?.pitch && unusual(c) && !same(c)) { const card = toCard(c, 'claude', 'claude'); if (deps.onCard(card)) shown.push(card); } });
+  const r = await deps.claude({ purpose: 'brainstorm.cards', system: CARD_SYSTEM, prompt: cardPrompt(q, task, 'claude'), schema: VS_SCHEMA, count, signal: deps.signal, ...(onItem ? { onItem } : {}) });
   const all = (r?.candidates || []).filter((/** @type {any} */ c) => c?.title && c?.pitch);
-  const tails = all.filter((/** @type {any} */ c) => typeof c.probability !== 'number' || c.probability < 0.1);
-  return (tails.length >= count ? tails : all).sort((/** @type {any} */ a, /** @type {any} */ b) => (a.probability ?? 0) - (b.probability ?? 0)).slice(0, count).map((/** @type {any} */ c) => toCard(c, 'claude', 'claude'));
+  const tails = all.filter(unusual), rest = (tails.length >= count ? tails : all).filter((/** @type {any} */ c) => !same(c));
+  return [...shown, ...rest.sort((/** @type {any} */ a, /** @type {any} */ b) => (a.probability ?? 0) - (b.probability ?? 0)).map((/** @type {any} */ c) => toCard(c, 'claude', 'claude'))].slice(0, count);
 }
 
 /** The local helper: one call per persona slot, on the temperature ladder. One model on the GPU, so one after another. */
@@ -84,7 +90,7 @@ async function fromLocal(/** @type {any} */ q, /** @type {number} */ count, /** 
     const task = `Answer as ${p.text}. Give ONE card: title (≤ 8 words), pitch (1–3 sentences), implications (what it gives the story), risks (what could go wrong).`;
     try {
       const c = await deps.local({ purpose: 'brainstorm.card', system: CARD_SYSTEM, prompt: cardPrompt(q, task, 'local'), schema: CARD, temperature: ladder[i % ladder.length], minP: MIN_P, persona: p.id, signal: deps.signal });
-      if (c?.title && c?.pitch) out.push(toCard(c, 'local', deps.localModel || 'local'));
+      if (c?.title && c?.pitch) { const card = toCard(c, 'local', deps.localModel || 'local'); out.push(card); deps.onCard?.(card); }
     } catch (e) {
       if (/** @type {any} */ (e)?.cancelled || deps.signal?.aborted) throw e;
       failed++;
@@ -113,9 +119,17 @@ function dedupe(cards) {
 /**
  * ~8 cards for one question. q: { question, problem?, premise?, decisions?, rejected?, wildness?, direction? }.
  * deps: { claude?, local?, localModel?, signal? }. A missing or failing source is replaced by the other one.
+ * `onCards(cards)` hears of every idea as soon as it is there (ADR 177); the finished round begins with the same cards in the same order.
  * Returns { cards, warnings }.
  */
-async function generate(/** @type {any} */ q, /** @type {any} */ deps) {
+async function generate(/** @type {any} */ q, /** @type {any} */ given) {
+  /** @type {any[]} */
+  let early = [];
+  const deps = !given.onCards ? given : { ...given, onCard: (/** @type {any} */ c) => {
+    if (early.length >= (given.show || SHOW) || dedupe([...early, c]).length === early.length) return false;
+    early = [...early, c]; given.onCards(early);
+    return true;
+  } };
   /** @type {string[]} */
   const warnings = [];
   const show = deps.show || SHOW;   // the blind comparison asks for fewer (ADR 068)
@@ -127,8 +141,8 @@ async function generate(/** @type {any} */ q, /** @type {any} */ deps) {
     want.claude ? fromClaude(q, want.claude, deps).catch(err) : Promise.resolve([]),
     want.local ? fromLocal(q, want.local, deps, warnings) : Promise.resolve([]),
   ]);
-  let cards = dedupe([...(c || []), ...l]);
-  if (useClaude && c === null) warnings.push('Claude could not brainstorm right now, so all cards come from the local model.');
+  let cards = dedupe([...new Set([...early, ...(c || []), ...l])]);
+  if (useClaude && c === null) warnings.push(early.some(x => x.source === 'claude') ? 'Claude stopped before it had written all its cards.' : 'Claude could not brainstorm right now, so all cards come from the local model.');
   if (useLocal && !l.length) warnings.push('The local model is not available (is Ollama running?), so all cards come from Claude.');
   // top up from whichever source works
   const missing = show - cards.length;

@@ -13,6 +13,7 @@ class Job {
     this.events = [];
     this.text = '';              // live model output of the current step
     this.result = null;
+    this.early = null;           // ideas that are there already while the others are still being written (ADR 177)
     this.error = '';
     this.progress = 0;
     this.loop = false;
@@ -49,7 +50,7 @@ class Job {
   /** @param {any} [reason] 'quit' when the app is closing (an overnight run then resumes on the next start) */
   cancel(reason) { this.controller.abort(reason); }
   snapshot() {
-    return { id: this.id, kind: this.kind, lane: this.lane, started: this.started, status: this.status, stage: this.stage, events: this.events, text: this.text.slice(-6000), result: this.result, error: this.error,
+    return { id: this.id, kind: this.kind, lane: this.lane, started: this.started, status: this.status, stage: this.stage, events: this.events, text: this.text.slice(-6000), result: this.result, early: this.early, error: this.error,
       progress: this.progress, loop: this.loop, stopAfter: this.stopAfter, waiting: this.waiting, chapters: this.chapters, elapsed: (Date.now() - this.started) / 1000 };
   }
   changed(now = false) {

@@ -16,7 +16,7 @@ export default function Ideas({ node, ctx, change, save }) {
   const own = mine && job?.id === mine ? job : null, running = own?.status === 'running';
   useEffect(() => { let here = true; save().then(() => call('world.ideas', node.id, round)).then(c => { if (here) setCards(c); }).catch(e => notify(e.message, 'error')); return () => { here = false; }; }, [node.id, round]);   // eslint-disable-line react-hooks/exhaustive-deps
   useJobDone(job, 'ideas', done => { if (done.status === 'done' && done.result?.place === node.id) setCards(done.result.cards); if (done.status === 'error') notify(done.error, 'error'); }, { mine });
-  const kept = node.hooks || [], open = (cards || []).filter(c => !kept.some((/** @type {any} */ k) => k.hook === c.hook));
+  const kept = node.hooks || [], fresh = running && own.early?.place === node.id ? own.early.cards : cards, open = (fresh || []).filter(c => !kept.some((/** @type {any} */ k) => k.hook === c.hook));
   const keep = (/** @type {any} */ c) => change({ hooks: [...kept, { hook: c.hook, title: c.title, text: c.text, growth: c.growth, risk: c.risk }] });
   const set = (/** @type {number} */ i, /** @type {any} */ p) => change({ hooks: kept.map((/** @type {any} */ k, /** @type {number} */ j) => (j === i ? { ...k, ...p } : k)) });
   const toMap = (/** @type {number} */ i) => call('world.ideaToRoadmap', kept[i]).then(() => { set(i, { roadmap: true }); notify('It is on your roadmap now, as an open thread.'); }).catch(e => notify(e.message, 'error'));
@@ -41,7 +41,7 @@ export default function Ideas({ node, ctx, change, save }) {
         {running ? <button onClick={() => call('job.cancel')}>Stop</button> : <button disabled={!by || job?.status === 'running' || !open.length} onClick={() => save().then(() => call('world.wordIdeas', { id: node.id, round, by })).then(j => setMine(j.id)).catch(e => notify(e.message, 'error'))}>Make them fit</button>}
         {running && <span className="muted small" role="status"><span className="spinner" /> {own.stage}</span>}
       </div>
-      {!cards ? <p className="muted">Looking around…</p> : <ul className="skill-cards">{open.map(c => <li key={c.hook} className="setup-card" aria-label={c.title}>
+      {!fresh ? <p className="muted">Looking around…</p> : <ul className="skill-cards">{open.map(c => <li key={c.hook} className="setup-card" aria-label={c.title}>
         <b>{c.title}</b><span className="small">{c.text}</span><span className="small"><b>Gains:</b> {c.growth}</span><span className="small"><b>Risk:</b> {c.risk}</span>
         {c.missing.length > 0 && <span className="muted small">Needs: {c.missing.join(', ')}</span>}
         <button className="small" onClick={() => keep(c)}>Keep</button></li>)}</ul>}

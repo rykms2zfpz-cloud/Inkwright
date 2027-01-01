@@ -92,7 +92,7 @@ module.exports = ctx => {
         craft: sceneNotes({ text: [d0?.question || o.question, d0?.problem || o.problem, o.direction].filter(Boolean).join('\n'), about: c.premise }) };
       const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
       job.setStage(deps.claude && deps.local ? 'Claude and your local model are brainstorming…' : deps.claude ? 'Claude is brainstorming…' : 'Your local model is brainstorming…');
-      const r = await brainstorm.generate(q, deps);
+      const r = await brainstorm.generate(q, { ...deps, onCards: (/** @type {any[]} */ cards) => { job.early = { question: q.question, blind: !!(d0?.blind || o.blind), cards }; job.changed(); } });
       job.setStage('Marking ideas that break your Story Bible…');
       const cards = await brainstorm.label(r.cards, deps.claude ? c.rules : decidedFor(c.rules.split('\n'), r.cards.map((/** @type {any} */ x) => `${x.title}. ${x.pitch}`).join('\n'), o.topic), deps.merger, c.setup.checks);
       job.result = mode === 'more' ? brainstorm.addRound(n, o.topic, o.id, cards, q.direction)
