@@ -45,6 +45,8 @@ export default function Brainstorm({ ctx, card, onActive, onApply }) {
   const [blind, setBlind] = useState(!!settings.brainstormBlind);
   const running = job?.kind === 'brainstorm' && job.status === 'running';
   const busy = job?.status === 'running';
+  // to read already, while the others are still being written; picking starts when the round is complete (ADR 177)
+  const early = running && job.early?.question === card.question ? job.early.cards : [];
   const dRef = useRef(d);
   useEffect(() => { dRef.current = d; }, [d]);
 
@@ -92,7 +94,13 @@ export default function Brainstorm({ ctx, card, onActive, onApply }) {
   if (running && !d?.merged) return (
     <div className="bs" data-tour="brainstorm">
       <p className="muted small"><span className="spinner" /> {job.stage}</p>
-      <div className="bs-grid">{Array.from({ length: 8 }, (_, i) => <div key={i} className="bs-card skeleton"><i /><i /><i /></div>)}</div>
+      <div className="bs-grid">
+        {early.map((/** @type {any} */ c) => <div key={c.id} className="bs-card early">
+          {!blind && !job.early.blind && <div className="bs-head"><span className={`badge ${c.source}`}>{c.source === 'claude' ? 'Claude' : c.model}</span></div>}
+          <b>{c.title}</b><p>{c.pitch}</p>{(c.implications || c.risks) && <p className="muted small">{c.implications}{c.risks ? ` Risk: ${c.risks}` : ''}</p>}
+        </div>)}
+        {Array.from({ length: Math.max(0, 8 - early.length) }, (_, i) => <div key={i} className="bs-card skeleton"><i /><i /><i /></div>)}
+      </div>
       <button onClick={() => call('job.cancel')}>Stop</button>
     </div>
   );

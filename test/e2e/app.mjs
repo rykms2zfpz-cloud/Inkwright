@@ -14,6 +14,13 @@ export function tempNovel() {
   return dir;
 }
 
+/** A new novel: no chapters yet, so the Planner offers the setup. */
+export function emptyNovel() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-e2e-new-'));
+  fs.mkdirSync(path.join(dir, 'Chapters'), { recursive: true });
+  return dir;
+}
+
 // What the first-start check "finds" in tests: a PC with a 12 GB card and nothing installed (ADR 030)
 export const FRESH_PC = {
   platform: 'win32', winget: true, hw: { gpus: [{ vramMB: 12288 }] }, advice: { writer: { model: 'mistral-nemo:12b-instruct-2407-q5_K_M', label: 'Mistral Nemo 12B', size: '8.7 GB' } },

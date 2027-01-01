@@ -321,7 +321,7 @@ Each claim was checked against the code and measured first ([ADR 175](adr/175-ty
 - [x] U9. The copy for a crash is written without stopping the main process: it could stand still for 250 ms while the author typed.
 - [x] U10. Saving a chapter does not stop the main process either (it was up to 320 ms). The order history, then file stays ([ADR 176](adr/176-saving-goes-on-behind.md)).
 - [ ] U4. From `tiptap-markdown` (no longer looked after) to `@tiptap/markdown`. First a collection of texts that must come back unchanged: a mistake here changes chapters.
-- [ ] U5. Claude answers sooner: ideas appear one by one. First measure how long starting Claude takes.
+- [x] U5. Claude answers sooner: ideas appear one by one; the first after about 4 s instead of all after 15 s or more ([ADR 177](adr/177-ideas-one-by-one.md)).
 - [ ] U6. Electron 45.8.3, then 46 in February, before 45 ends on 27 April 2027.
 - [ ] U7. `styles.css` in layers; one set of durations for movement.
 - [ ] U8. TypeScript step by step: shared types, the calls between window and main process, then the main process.

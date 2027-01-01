@@ -10,6 +10,7 @@ const residency = require('./residency.cjs');
 const { fitWindow } = require('./fitWindow.cjs');
 const settings = require('../core/settings.cjs');
 const edition = require('../edition.cjs');
+const { itemReader } = require('./jsonItems.cjs');
 const { appError } = require('../storage/atomic.cjs');
 
 /** @param {unknown} text @returns {any} */
@@ -47,6 +48,7 @@ async function assertPrivate(host, model) {
 /**
  * opts: {guard: {purpose, sceneIds?}, system, prompt, history?: [{role, content}] (Ollama only), schema?,
  *        kind: 'plan'|'write'|'chat', temperature?, maxTokens?, onToken?, onStage?, signal?,
+ *        onItem?: with a schema whose answer is a list: each object of it as soon as it is complete, not checked yet; may come twice (ADR 177),
  *        session?: {id, resume} (Claude only), cwd?, readTools?,
  *        via?: 'claude'|'local' (this call goes there whatever the backend setting; the director choice, ADR 037),
  *        model?: the Ollama model for a local call (default: the writer model),
@@ -54,7 +56,7 @@ async function assertPrivate(host, model) {
  *        onLimit?: waits at Claude's usage limit; when it resolves, the call is made again (ADR 065)}
  * Returns {value, session, cut?}: value is text, or the parsed object when a schema is given; cut: tokens left out because the model's window is too small (ADR 129).
  * @typedef {{ guard: { purpose: string, sceneIds?: string[] }, system?: string, prompt: string, history?: { role: string, content: string }[],
- *   schema?: any, kind?: string, temperature?: number, maxTokens?: number, onToken?: (t: string) => void, onStage?: (m: string) => void,
+ *   schema?: any, kind?: string, temperature?: number, maxTokens?: number, onToken?: (t: string) => void, onItem?: ((item: any) => void) | undefined, onStage?: (m: string) => void,
  *   signal?: AbortSignal, session?: { id?: string, resume?: boolean }, cwd?: string, readTools?: boolean, via?: 'claude' | 'local', model?: string, think?: boolean,
  *   onLimit?: (e: any) => Promise<unknown> }} CompleteOpts
  * @param {CompleteOpts} opts @returns {Promise<{ value: any, session?: any, cut?: number }>}
@@ -91,7 +93,8 @@ async function complete(opts) {
     const fit = fitWindow(messages, window, options.num_predict);
     if (fit.cut) opts.onStage?.(`About ${Math.round(fit.cut * 0.75).toLocaleString('en')} words were too long for ${model} and were left out. A larger Context size in Settings › AI helps.`);
     let end = '';
-    const out = await ollama.chat(s.ollamaHost, { model, messages: fit.messages, options, format: opts.schema, ...(opts.onToken ? { onToken: opts.onToken } : {}), ...(opts.think === undefined ? {} : { think: opts.think }),
+    const items = opts.schema && opts.onItem ? itemReader(opts.onItem) : null;
+    const out = await ollama.chat(s.ollamaHost, { model, messages: fit.messages, options, format: opts.schema, ...(items ? { onToken: items.push } : opts.onToken ? { onToken: opts.onToken } : {}), ...(opts.think === undefined ? {} : { think: opts.think }),
       onEnd: e => { end = e.doneReason || ''; }, signal: opts.signal });
     const extra = fit.cut ? { cut: fit.cut } : {};
     if (!opts.schema) return { value: out, ...extra };

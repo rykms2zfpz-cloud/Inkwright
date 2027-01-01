@@ -18,7 +18,7 @@ function deps({ signal, onStage, chat = ollama.chat, ensure = residency.ensureOn
   const tour = replay.active();
   const useClaude = tour || llm.backend() === 'claude';
   const model = s.helperModel || s.ollamaModel || '';
-  const claude = useClaude ? async (/** @type {any} */ o) => (await complete({ guard: { purpose: o.purpose }, system: o.system, prompt: o.prompt, schema: o.schema, kind: 'plan', signal, onStage, temperature: o.temperature })).value : null;
+  const claude = useClaude ? async (/** @type {any} */ o) => (await complete({ guard: { purpose: o.purpose }, system: o.system, prompt: o.prompt, schema: o.schema, kind: 'plan', signal, onStage, temperature: o.temperature, ...(o.onItem ? { onItem: o.onItem } : {}) })).value : null;
   // never a real local call in the tour; otherwise only when a model is picked
   const local = !tour && model ? async (/** @type {any} */ o) => {
     const fw = guard.current();
