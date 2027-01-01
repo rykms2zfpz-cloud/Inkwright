@@ -144,21 +144,22 @@ export default function Write({ ctx }) {
   const flush = useCallback(() => (line.current = line.current.then(saveNow, saveNow)), [saveNow]);
 
   const open = useCallback(r => flush().then(async () => {   // what was typed is saved first, then the page changes
+    const failed = !!pending.current;
     pending.current = null;   // a save that failed is kept as a recovery copy and offered when its page opens again
     setRecovered(null);
     if (!r) { setRel(null); setText(''); setLoaded(null); return; }
     // Typed while the page was loading: it belongs to the page that is still open, and is saved before that page goes away or is shown again.
     // Another save may have taken it already (a button, the timer): then the text that was read is the one from before.
-    let t, hash, typed = false, old = true;
+    let t, hash, old = true;
     for (let i = 0; i < 4 && old; i++) {
       const n = saves.current;
       ({ text: t, hash } = await call('novel.load', r));
       old = !!unsaved() || saves.current !== n;
-      if (old) { typed = true; await flush(); }
+      if (old) await flush();
     }
     if (old && relRef.current === r) return;   // still typing in this very page: what is on the screen is the newest
-    // Typed in this very page, and saved: the screen shows it already. Setting it again would take the cursor away.
-    if (!typed || relRef.current !== r || base.current?.hash !== hash) {
+    // This very page, as it was saved last: the screen shows it already. Setting it again would take the cursor away, and the next words with it.
+    if (failed || relRef.current !== r || base.current?.hash !== hash) {
       base.current = { rel: r, hash };
       setRel(r); setText(t); setLoaded(r + ':' + Date.now());
     }

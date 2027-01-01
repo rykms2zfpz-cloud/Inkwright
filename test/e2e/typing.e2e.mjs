@@ -92,6 +92,21 @@ for (const how of ['the open chapter is clicked again', 'the AI finishes a job']
   });
 }
 
+// Nothing is typed yet when the page has loaded again: the same text stays as it is, or the cursor is gone and the next words go nowhere.
+test('the open chapter is clicked again: the cursor stays, and so do the words typed next', async () => {
+  const novel = tempNovel(), { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  try {
+    await atEnd(page, 'Arrival');
+    await app.evaluate(() => { const t = /** @type {any} */ (globalThis).inkwrightTest, load = t.api['novel.load']; t.loads = 0; t.api['novel.load'] = async rel => { const was = await load(rel); await new Promise(r => { setTimeout(r, 1500); }); t.loads++; return was; }; });
+    await row(page, 'Arrival').click();
+    await page.locator('.prose').focus(); await page.keyboard.press('Control+End');
+    await expect.poll(() => app.evaluate(() => /** @type {any} */ (globalThis).inkwrightTest.loads)).toBe(1);
+    await page.waitForTimeout(500);
+    await page.keyboard.insertText(' Typed next.');
+    await expect.poll(() => file(novel, '01 Arrival.md').trimEnd().endsWith('Typed next.')).toBe(true);
+  } finally { await app.close(); }
+});
+
 test('a heading and a list item that end with bold words keep their first letters (ADR 178)', async () => {
   const novel = tempNovel(), { app, page } = await launch({ novel, width: 1600, height: 1000 });
   const bold = async (/** @type {string} */ word) => { await page.keyboard.press('Control+b'); await page.keyboard.type(word); await page.keyboard.press('Control+b'); };
