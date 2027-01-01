@@ -126,7 +126,7 @@ export default function Brainstorm({ ctx, card, onActive, onApply }) {
             const on = d.picked.includes(c.id);
             return (
               <div key={c.id} className={`bs-card${on ? ' on' : ''}`} role="checkbox" aria-checked={on} tabIndex={0}
-                onClick={e => { if (!e.target.closest('button,textarea,input')) toggle(c.id); }}
+                onClick={e => { if (!(/** @type {HTMLElement} */ (e.target)).closest('button,textarea,input')) toggle(c.id); }}
                 onKeyDown={e => { if (e.key === ' ' && e.target === e.currentTarget) { e.preventDefault(); toggle(c.id); } }}>
                 <div className="bs-head">
                   <kbd>{i + 1}</kbd>

@@ -1,11 +1,11 @@
 // A readable diff for the review of Claude agent changes (ADR 033): paragraphs first, then words inside a changed
 // paragraph. LCS on paragraphs, then on the words of each replaced pair, keeps it fast for whole chapters.
 
-/** Longest common subsequence as a list of ops. @param {string[]} a @param {string[]} b */
+/** Longest common subsequence as a list of ops. @param {string[]} a @param {string[]} b @returns {{ op: '=' | '-' | '+', t: string }[]} */
 function lcs(a, b) {
   const n = a.length, m = b.length;
   // Too big for a table (two very long, very different texts): fall back to "all removed, all added".
-  if (n * m > 4_000_000) return [...a.map(t => ({ op: '-', t })), ...b.map(t => ({ op: '+', t }))];
+  if (n * m > 4_000_000) return [...a.map(t => ({ op: /** @type {'-'} */ ('-'), t })), ...b.map(t => ({ op: /** @type {'+'} */ ('+'), t }))];
   const w = m + 1;
   const t = new Uint32Array((n + 1) * w);
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) t[i * w + j] = a[i] === b[j] ? t[(i + 1) * w + j + 1] + 1 : Math.max(t[(i + 1) * w + j], t[i * w + j + 1]);

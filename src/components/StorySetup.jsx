@@ -37,7 +37,7 @@ async function fillAll(bp, { lib, byId, rnd, on }) {
     if (['step.start', 'step.genre', 'step.cards', 'step.review'].includes(step.id) || !c.visibleSteps.includes(step.id) || next.unresolved.includes(step.id)) continue;
     on(step.title);
     next = preselect(next, step, c.scores, byId);
-    if (suggests(step)) next = suggestStep(next, step, { lib, byId, scores: c.scores, tags: c.facts.story, basis: c.basis, rnd });
+    if (suggests(step)) next = suggestStep(next, step, { lib, byId, scores: c.scores, tags: /** @type {string[]} */ (c.facts.story), basis: c.basis, rnd });
   }
   return next;
 }
@@ -69,7 +69,7 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
   const reloadLibrary = () => call('blueprint.library').then(l => { setLib(l); return new Map(l.items.map((/** @type {any} */ it) => [it.id, it])); });
 
   useEffect(() => {
-    Promise.all([call('blueprint.library'), call(editing ? 'blueprint.editOpen' : 'blueprint.get')]).then(([l, g]) => {
+    Promise.all([call('blueprint.library'), /** @type {Promise<any>} */ (call(editing ? 'blueprint.editOpen' : 'blueprint.get'))]).then(([l, g]) => {
       if (g.problem) notify(g.problem, 'error');
       setLib(l); setBase(g.base || null); const b = g.blueprint || g.fresh;
       setBp(at ? { ...b, step: at, quick: false } : b);
@@ -86,7 +86,7 @@ export default function StorySetup({ ctx, onClose, onStart, editing = false, at,
       const seen = guided(bp) && !editing && !filling ? dropHidden(bp, lib.steps, c.visibleSteps) : bp;
       let next = at ? preselect(seen, at, c.scores, byId) : seen;
       // the guided pages open with suggestions, once (ADR 122); a setup in use is only changed by the author
-      if (at && guided(bp) && !editing && !filling && suggests(at) && !bp.suggested?.includes(at.id) && !bp.unresolved.includes(at.id)) next = suggestStep(next, at, { lib, byId, scores: c.scores, tags: c.facts.story, basis: c.basis, rnd: Math.random });
+      if (at && guided(bp) && !editing && !filling && suggests(at) && !bp.suggested?.includes(at.id) && !bp.unresolved.includes(at.id)) next = suggestStep(next, at, { lib, byId, scores: c.scores, tags: /** @type {string[]} */ (c.facts.story), basis: c.basis, rnd: Math.random });
       if (next !== bp) { setBp(next); save(next); }
     }).catch(() => {});
     return () => { live = false; };

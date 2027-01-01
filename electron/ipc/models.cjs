@@ -96,7 +96,7 @@ module.exports = ctx => {
     'compare.drop': (/** @type {string} */ id) => { const c = require('../core/compare.cjs'), dir = app.getPath('userData'); c.drop(dir, id); return c.current(dir); },
     'bakeoff.patch': (/** @type {string} */ model) => require('../core/bakeoff.cjs').winnerPatch(model, recommender.load(RESOURCES, app.getPath('userData'))),
     /** Downloads a model; afterwards it becomes the writer, or the settings in `patch` apply (a helper, a sampler preset). */
-    'ollama.pull': (/** @type {string} */ model, /** @type {Record<string, any> | undefined} */ patch) => jobs.start('download', async job => {
+    'ollama.pull': /** @param {string} model @param {Record<string, any>} [patch] */ (model, patch) => jobs.start('download', async job => {
       job.setStage(`Downloading ${model}`);
       await ollama.pull(settings.get().ollamaHost, model, { signal: job.signal, onProgress: ({ status: st, completed: done, total }) => { job.progress = total ? done / total : 0; job.stage = `${st}${total ? ` ${Math.round((done / total) * 100)}%` : ''}`; job.changed(); } });
       settings.set(patch && typeof patch === 'object' ? patch : { ollamaModel: model });

@@ -15,8 +15,8 @@ export function rowsNear(scrollTop, height, all, count) {
   return { from: Math.max(0, first - AROUND), to: first + (Math.ceil(height / row / AROUND) + 2) * AROUND };
 }
 
-const Row = memo(function Row({ chapter: c, n, on, near, explicit, renaming, act }) {
-  if (renaming) return <div className="file-row"><input className="file-rename" aria-label="Chapter title" autoFocus defaultValue={c.title === 'Untitled' ? '' : c.title} onBlur={e => act('rename', c.path, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') act('renaming', null); }} /></div>;
+const Row = memo(function Row(/** @type {{ chapter: any, n: number, on: boolean, near: boolean, explicit: boolean, renaming: boolean, act: (what: string, ...args: any[]) => void }} */ { chapter: c, n, on, near, explicit, renaming, act }) {
+  if (renaming) return <div className="file-row"><input className="file-rename" aria-label="Chapter title" autoFocus defaultValue={c.title === 'Untitled' ? '' : c.title} onBlur={e => act('rename', c.path, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') act('renaming', null); }} /></div>;
   return (
     // the row and its buttons are siblings: a button inside a button can't be reached by screen readers (M11 axe)
     <div className="file-row">

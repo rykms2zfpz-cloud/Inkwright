@@ -74,13 +74,15 @@ const Rows = Table.extend({
     }, parse: {} } };
   },
 });
+/** The package describes the constructor as private. @param {any} nodes @param {any} marks @param {any} options @returns {any} */
+const serializer = (nodes, marks, options) => Reflect.construct(MarkdownSerializerState, [nodes, marks, options]);
 /** A cell on one line, whatever it holds. */
 function inCell(state, cell) {
   /** @type {string[]} */
   const parts = [];
   cell.descendants(n => {
     if (!n.isTextblock) return true;
-    const own = new MarkdownSerializerState(state.nodes, state.marks, state.options);
+    const own = serializer(state.nodes, state.marks, state.options);
     own.renderInline(n);
     parts.push(own.out.trim());
     return false;
@@ -121,7 +123,7 @@ export const formats = () => [
 export function markdownOf(editor, part) {
   // The library below tiptap-markdown writes. tiptap-markdown's own version of it cut off the first letters of a heading, quote, list item or cell that ended with bold words (ADR 178).
   const { nodes, marks } = editor.storage.markdown.serializer;
-  const state = /** @type {any} */ (new MarkdownSerializerState(nodes, marks, { hardBreakNodeName: 'hardBreak' }));
+  const state = serializer(nodes, marks, { hardBreakNodeName: 'hardBreak' });
   state.renderContent(part || editor.state.doc);
   return fromEditorMarkdown(state.out);
 }

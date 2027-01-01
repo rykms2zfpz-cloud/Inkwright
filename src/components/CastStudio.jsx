@@ -18,7 +18,7 @@ const MOODS = [['', 'Standing still'], ['breathing', 'Breathing'], ['walking', '
 export default function CastStudio({ id, cast, notify }) {
   const [st, setSt] = useState(null);
   const [busy, setBusy] = useState('');
-  const [show, setShow] = useState({});   // what glows through the skin (channels, organs, bones), and the mood
+  const [show, setShow] = useState(/** @type {Record<string, any>} */ ({}));   // what glows through the skin (channels, organs, bones), and the mood
   const [linked, setLinked] = useState(null);   // the character linked to Studio's Choices panel
   const [line, setLine] = useState(null);   // ids picked for a line-up; null = closed
   const [shoot, setShoot] = useState(null);   // the views to photograph; null = closed

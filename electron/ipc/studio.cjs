@@ -152,7 +152,7 @@ module.exports = ctx => {
     },
     // The turntable (ADR 118): the window asks for the pictures one by one, makes the video and hands it back; null gives up
     'studio.turnFrame': (/** @type {any} */ i) => { if (!studioTurn) throw new Error('There is no turntable to film.'); return require('../studio/pictures.cjs').frame(studioTurn.temp, i); },
-    'studio.turnSave': (/** @type {any} */ bytes, /** @type {any} */ fps) => {
+    'studio.turnSave': /** @param {any} bytes @param {any} [fps] */ (bytes, fps) => {
       const P = require('../studio/pictures.cjs'), t = studioTurn;
       if (!t) throw new Error('There is no turntable to film.');
       studioTurn = null;

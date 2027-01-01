@@ -177,7 +177,7 @@ module.exports = ctx => {
     }).snapshot(),
     // planning
     'plan.state': () => plannerState(),
-    'plan.start': ({ spark, deep, adopt, blueprint: fromSetup }) => {
+    'plan.start': (/** @type {{ spark?: string, deep?: boolean, adopt?: boolean, blueprint?: boolean }} */ { spark, deep, adopt, blueprint: fromSetup }) => {
       const n = need();
       if (!n.load('setup.json', null) || adopt) n.store('setup.json', planner.fresh(n.title(), { spark: spark || '', deep: !!deep, adopted: !!adopt || n.chapters().length > 0, chapterOffset: n.chapters().length }));
       // Story Setup Wizard (ADR 057): seed the empty fields from the Blueprint, write the documents, mark it applied

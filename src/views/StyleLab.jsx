@@ -56,7 +56,7 @@ function Checks({ ctx }) {
 
 function Voice({ ctx }) {
   const { novel, notify } = ctx;
-  const [v, setV] = useState({ profiles: [] });
+  const [v, setV] = useState(/** @type {{ active?: string | null, profiles: any[] }} */ ({ profiles: [] }));
   const [name, setName] = useState('My voice');
   const [paste, setPaste] = useState('');
   const [compareWith, setCompareWith] = useState(novel.chapters[novel.chapters.length - 1]?.path || '');

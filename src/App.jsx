@@ -256,7 +256,7 @@ export default function App() {
   const saveSettings = async patch => { const s = await call('settings.set', patch); setSettings(s); showTheme(s.theme); if ('uiScale' in patch) call('window.zoom', s.uiScale || 1).catch(() => {}); return s; };
   const dark = document.documentElement.dataset.theme === 'dark';
 
-  const opened = useCallback((info, /** @type {string} */ at) => {
+  const opened = useCallback(/** @param {any} info @param {string} [at] */ (info, at) => {
     forgetSpots(); road.reset('home');
     setNovel(info);
     setView(at || (info.planning && !info.planning.done && !info.chapters.length ? 'plan' : info.chapters.length ? (settings?.startPage === 'write' ? 'write' : 'today') : 'plan'));

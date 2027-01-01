@@ -135,7 +135,7 @@ function Look({ s, set }) {
   );
 }
 
-/** @param {{ s: any, set: (patch: any) => void }} props */
+/** @param {{ s: any, set: (patch: any) => void, novel?: any }} props */
 function Files({ s, set, novel }) {
   const { at, off } = useSettingsPart('files');
   return (
