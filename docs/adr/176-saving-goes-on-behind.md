@@ -20,7 +20,8 @@ program changed the file happens in the same moment as the change. Making each s
    crash (ADR 064) goes on: words typed during a slow save have their copy, and the end of that save leaves it alone.
 4. **A page that loads leaves typed words alone.** Loading can wait for a save now, so there is more time to type meanwhile. Words typed then were taken off
    the screen when the open chapter was clicked again (the gap was there before, only shorter; GitHub's slow PC found it). Now they are saved first, and a page
-   that shows them already is not set again.
+   that shows them already is not set again. The same holds when something else saves them while the page loads, such as the Markdown button: a text that was
+   read before the last save is read again.
 5. Only the editor's save works this way. Everything else keeps the plain `write`.
 
 Measured with a chapter of 15 000 words in a novel of a million: no stop of the main process above 60 ms in nine saves. Before: up to 320 ms.
