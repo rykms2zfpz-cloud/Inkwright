@@ -42,6 +42,7 @@ export default function Write({ ctx }) {
   const [rel, setRel] = useState(null);
   const [text, setText] = useState('');
   const [loaded, setLoaded] = useState(null);
+  const [again, setAgain] = useState(0);   // the page that is open was asked for again and stays as it is: a line to show still counts
   const [mode, setMode] = useState(settings.editorMode || 'write');
   // ADR 043: a file the Write view can't keep as it is (tables it can't hold, HTML, …) opens in the Markdown view
   const [unsafe, setUnsafe] = useState(null);   // { key, diff } for the loaded text, or { key, override: true }
@@ -162,7 +163,7 @@ export default function Write({ ctx }) {
     if (failed || relRef.current !== r || base.current?.hash !== hash) {
       base.current = { rel: r, hash };
       setRel(r); setText(t); setLoaded(r + ':' + Date.now());
-    }
+    } else setAgain(n => n + 1);
     const found = await call('recovery.offer', r).catch(() => null);
     if (found) setRecovered({ rel: r, ...found });
   }), [flush, unsaved]);
@@ -182,7 +183,7 @@ export default function Write({ ctx }) {
     let tries = 0;
     const t = setInterval(() => { if (jumpTo(rel, document) || ++tries > 20) { clearInterval(t); forgetJump(); } }, 100);
     return () => clearInterval(t);
-  }, [loaded]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loaded, again]);   // eslint-disable-line react-hooks/exhaustive-deps
   const opening = useRef(/** @type {string | null} */ (null));   // asked for from another page and still loading
   const openAsked = useEffectEvent(() => {   // runs only when another page asks for a file, with everything else as it is then
     if (!openFile && opening.current) return;   // this run only follows from clearing openFile below
