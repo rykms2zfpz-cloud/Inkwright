@@ -4,13 +4,13 @@
 `docs/archive/SESSIONS-2026-12.md` (history, not instructions) and to the ADRs.
 
 ## Now
-**Done, not released yet:** the flexible story setup, steps F1 to F7 in [PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#the-flexible-story-setup-the-authors-list-of-31-december-2026) ([ADR 174](adr/174-flexible-story-setup.md)). The Mac branch has it too and stays its own. Open: the author's look at the 28 feels (they agreed to the merge without going through them), one more feel they have not described yet, and their yes to a release.
+**Done, out with 1.24.0:** the flexible story setup, steps F1 to F7 in [PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#the-flexible-story-setup-the-authors-list-of-31-december-2026) ([ADR 174](adr/174-flexible-story-setup.md)). The Mac branch has it too and stays its own. Open: the author's look at the 28 feels (they agreed to the merge without going through them), and one more feel they have not described yet.
 
 The night plan ([OVERNIGHT-PLAN.md](OVERNIGHT-PLAN.md)) is done; [OVERNIGHT-REPORT.md](OVERNIGHT-REPORT.md) says what is better and what is open. Its questions 1, 2, 3 and 5 are answered and done (ADR 167 to 170), and the revision and the rehearsal were tried with two real 12B models. All of it goes out with 1.21.0. Question 4 (Java and EPUBCheck) is for later.
 
 **Done, out with 1.22.0:** [ADR 171](adr/171-dynamic-bible-modules.md), Story Bible sections that follow the genre: all steps, 17 modules. Open, for later: sharing one's own modules as files; the author's look at the questions of the 15 new modules; a real chapter checked with Claude (tried so far with local models on invented chapters).
 
-**Done, out with 1.23.0:** [ADR 172](adr/172-story-bible-shelf.md), a private shelf for story bibles, and about 500 generic ideas in the story setup. The author stopped the making of further bibles on 30 December; what is left is in their own note outside the repo (`E:\Test Programs\Story Bibles\WHAT-IS-LEFT.md`). Go on with it only when they ask. Later: generic ideas from the bibles still to come; an entry from the shelf into a novel's Story Bible with one click.
+**Done, out with 1.24.0** (1.23.0 was built but never published): [ADR 172](adr/172-story-bible-shelf.md), a private shelf for story bibles, and about 500 generic ideas in the story setup. The author stopped the making of further bibles on 30 December; what is left is in their own note outside the repo (`E:\Test Programs\Story Bibles\WHAT-IS-LEFT.md`). Go on with it only when they ask. Later: generic ideas from the bibles still to come; an entry from the shelf into a novel's Story Bible with one click.
 
 ## Prompt for the next chat
 > Continue Inkwright (`E:\Test Programs\Inkwright`). Read `AGENTS.md`, `docs/HANDOFF.md` Part 0, `docs/NEXT-SESSION.md`
