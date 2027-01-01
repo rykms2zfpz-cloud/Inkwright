@@ -1,5 +1,9 @@
 # What's new
 
+## 1.25.3
+- **Newer engine inside.** Inkwright now runs on the current version of Electron, the program part that shows its window. It brings its current security fixes.
+- **Calmer movement.** Panels, buttons and cards all move at the same two speeds.
+
 ## 1.25.2
 - **Fixed: missing letters after saving.** When a heading, a quote, a list item or a table cell ended with **bold** or *italic* words, its first letters could go missing in the file: "The **lamp**" became "e **lamp**". You saw it only when you opened the page again. Pressing Enter in a table cell could lose the whole table. Both keep every word now. Normal paragraphs were never affected. Letters that are already missing don't come back by themselves: please look over such lines in your Story Bible and notes. **History**, beside the text, may still have an older copy.
 - **Fixed: words in the wrong place while changing chapters.** A key pressed in just the instant when another chapter opened could get lost, or put one chapter's text into the other's file. It was rare. Words now always stay in the chapter you typed them in. If a chapter ever looked wrong to you, **History** has its older text.

@@ -38,6 +38,7 @@ Claude (through the user's own Claude Code CLI) plans and reviews; a local model
 - `electron/voice/` — Voice Lab: EPUB import, training runs, preset voices (ADR 060); its Python scripts are in `tools/voice-train/`
 - `electron/comfy/` — pictures and clips through the local ComfyUI, and the one GPU queue (`gpuQueue.cjs`, ADR 015–017, 022)
 - `electron/studio/` — the bridge to Inkwright Studio in Unreal (ADR 050, 056, 061)
+- `types/` — the types of the calls between window and main process, read from `Api` in `main.cjs` (ADR 181)
 - `studio/` — copy of the Unreal project's own scripts and config; the real project is outside the repo
 - `src/` — React renderer (`views/` loaded on demand with `React.lazy`, `components/`), talks to main only via
   `window.inkwright.call(name, ...args)`. Tours are data in `src/tour/tours.js` (steps point at `data-tour` attributes).
@@ -67,7 +68,7 @@ Claude (through the user's own Claude Code CLI) plans and reviews; a local model
     use `safeName` for any file name built from user text. Kill child processes with their whole tree.
 
 ## Conventions
-- CommonJS (`.cjs`) in `electron/`, ESM + JSX in `src/` (TypeScript migration planned: `allowJs` + `checkJs` first).
+- CommonJS (`.cjs`) in `electron/`, ESM + JSX in `src/` (types in comments, checked by TypeScript; no `.ts` files and no build step, ADR 181).
 - Errors shown to the author are plain sentences that say what happened and what to do; no stack traces.
 - An empty `catch {}` needs a comment saying why ignoring the error is safe.
 - Comments explain *why*, not what.

@@ -322,9 +322,9 @@ Each claim was checked against the code and measured first ([ADR 175](adr/175-ty
 - [x] U10. Saving a chapter does not stop the main process either (it was up to 320 ms). The order history, then file stays ([ADR 176](adr/176-saving-goes-on-behind.md)).
 - [x] U4. A collection of texts that must come back unchanged. It found lost letters in today's package, now mended. `@tiptap/markdown` was tried and not taken: it changes more texts ([ADR 178](adr/178-texts-come-back-unchanged.md)).
 - [x] U5. Claude answers sooner: ideas appear one by one; the first after about 4 s instead of all after 15 s or more ([ADR 177](adr/177-ideas-one-by-one.md)).
-- [ ] U6. Electron 45.8.3 (done 1 January 2027, goes out with the next version), then 46 in February, before 45 ends on 27 April 2027. On 1 January 46 was still a beta.
+- [ ] U6. Electron 45.8.3 (done 1 January 2027, out with 1.25.3), then 46 in February, before 45 ends on 27 April 2027. On 1 January 46 was still a beta.
 - [x] U7. `styles.css` in layers; one set of durations for movement ([ADR 180](adr/180-styles-in-layers.md)).
-- [ ] U8. TypeScript step by step: shared types, the calls between window and main process, then the main process.
+- [ ] U8. TypeScript step by step ([ADR 181](adr/181-types-without-a-build.md)). Done on 1 January 2027: shared types, every call between window and main process, and the strict check for the whole main process; 187 of its 220 files pass. Still open: the 33 files in `scripts/strict-open.json`, the small ones first, then `planner`, `main` and `planet`.
 
 **Already here:** Ctrl+K with visible buttons, focus and typewriter mode, no streaks, starting anywhere (F2), `useEditor` without a redraw per key, streaming from Claude for texts.
 **The report was too simple on:** the style checks. A process of their own costs more memory than the budget has.
