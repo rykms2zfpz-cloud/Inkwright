@@ -37,12 +37,13 @@ const countWords = t => (String(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || 
 const CONTEXT_TABS = [['next', 'Write next'], ['scenes', 'Scenes'], ['style', 'Style'], ['notes', 'Notes'], ['codex', 'Codex']];
 const TOOL_TABS = [['history', 'History'], ['muse', 'Muse'], ['agent', 'Agent'], ...(CLAUDE_ONLY ? [] : [['context', 'Context']])];
 
+let showing = 0;   // how many texts were put on the screen so far
+
 export default function Write({ ctx }) {
   const { novel, settings, notify, openFile, setOpenFile, refreshNovel, job } = ctx;
   const [rel, setRel] = useState(null);
   const [text, setText] = useState('');
   const [loaded, setLoaded] = useState(null);
-  const [again, setAgain] = useState(0);   // the page that is open was asked for again and stays as it is: a line to show still counts
   const [mode, setMode] = useState(settings.editorMode || 'write');
   // ADR 043: a file the Write view can't keep as it is (tables it can't hold, HTML, …) opens in the Markdown view
   const [unsafe, setUnsafe] = useState(null);   // { key, diff } for the loaded text, or { key, override: true }
@@ -95,9 +96,16 @@ export default function Write({ ctx }) {
   const editor = useRef(null);
   const area = useRef(null);
   const pending = useRef(null);
-  const base = useRef(null);   // { rel, hash } of the text the editor last loaded or saved
-  const relRef = useRef(null);
-  useEffect(() => { relRef.current = rel; }, [rel]);
+  // Every text that is put on the screen gets a name of its own, `loaded`. Words that are typed while React still changes the page name the text
+  // they were typed in, and go there, never into the one that is shown next (ADR 179).
+  const base = useRef(/** @type {{ rel: string, hash: string, key: string } | null} */ (null));   // the text on the screen, as the file had it last
+  const shownBefore = useRef(/** @type {Record<string, { rel: string, hash: string, key: string }>} */ ({}));
+  const show = useCallback((r, t, hash) => {
+    const key = `${r}:${++showing}`;
+    base.current = { rel: r, hash, key };
+    shownBefore.current = Object.fromEntries([...Object.entries(shownBefore.current).slice(-4), [key, base.current]]);
+    setRel(r); setText(t); setLoaded(key);
+  }, []);
   const timer = useRef(null);
   const checkTimer = useRef(null);
   const keepTimer = useRef(null);
@@ -109,16 +117,15 @@ export default function Write({ ctx }) {
   const unsaved = useCallback(() => { editor.current?.send(); return pending.current; }, []);
 
   const saves = useRef(0);   // counts the saves: a text that was read before one of them is old
-  const saveNow = useCallback(async () => {
-    clearTimeout(timer.current); clearTimeout(keepTimer.current); keepTimer.current = null;
-    const p = unsaved();
-    if (!p) return;
-    pending.current = null; saves.current++;
+  const saveText = useCallback(async p => {
+    saves.current++;
     setSaveState('saving');
+    const from = shownBefore.current[p.key], here = () => base.current?.key === p.key;   // here: still the text on the screen
     try {
-      const b = base.current;
-      const hash = await call('novel.save', p.rel, p.text, 'edit', b?.rel === p.rel ? b.hash : p.hash);
-      base.current = { rel: p.rel, hash };
+      const hash = await call('novel.save', p.rel, p.text, 'edit', from ? from.hash : p.hash);
+      if (from) from.hash = hash;
+      // typed in the last moment of a text that was read again meanwhile: the same page is on the screen without these words
+      if (!here() && base.current?.rel === p.rel && !unsaved()) show(p.rel, p.text, hash);
       setSaveState('saved');
     } catch (e) {
       if (e.code === 'FS_CONFLICT' || e.code === 'FS_MERGED') {
@@ -127,46 +134,58 @@ export default function Write({ ctx }) {
         notify(e.message, e.code === 'FS_MERGED' ? 'info' : 'error');
         // More was typed meanwhile: it builds on the text just sent, which History has. The next save then merges it too.
         const more = unsaved()?.rel === p.rel;
-        if (more && e.code === 'FS_MERGED') base.current = { rel: p.rel, hash: await call('novel.hash', p.text) };
+        if (more && e.code === 'FS_MERGED' && from) from.hash = await call('novel.hash', p.text);
         const now = more ? null : await call('novel.load', p.rel).catch(() => null);
-        if (now) { base.current = { rel: p.rel, hash: now.hash }; if (relRef.current === p.rel && !unsaved()) { setText(now.text); setLoaded(p.rel + ':' + Date.now()); } }
+        if (now && base.current?.rel === p.rel && !unsaved()) show(p.rel, now.text, now.hash);
         setSaveState('saved');
       } else {
         // Still unsaved: the next key, chapter switch or closing tries again, and the copy survives until one works.
-        if (!unsaved() && relRef.current === p.rel) pending.current = p;
+        if (!unsaved() && here()) pending.current = { ...p, failed: true };
         await keepCopy(p);
         setSaveState('error'); notify('Couldn’t save: ' + e.message, 'error');
       }
     }
-  }, [keepCopy, notify, unsaved]);
+  }, [keepCopy, notify, show, unsaved]);
+  const saveNow = useCallback(async () => {
+    clearTimeout(timer.current); clearTimeout(keepTimer.current); keepTimer.current = null;
+    const p = unsaved();
+    if (!p) return;
+    pending.current = null;
+    await saveText(p);
+  }, [saveText, unsaved]);
 
   // One save at a time, so a slow one never ends after the page was changed
   const line = useRef(Promise.resolve());
   const flush = useCallback(() => (line.current = line.current.then(saveNow, saveNow)), [saveNow]);
 
-  const open = useCallback(r => flush().then(async () => {   // what was typed is saved first, then the page changes
-    const failed = !!pending.current;
-    pending.current = null;   // a save that failed is kept as a recovery copy and offered when its page opens again
+  const asked = useRef(0);
+  const [arrived, setArrived] = useState(0);
+  const open = useCallback(r => { const mine = ++asked.current; return flush().then(async () => {   // what was typed is saved first, then the page changes; of several clicks the last one counts
+    for (let i = 0; i < 4 && unsaved() && !pending.current.failed; i++) await flush();   // typed during that save
+    if (asked.current !== mine) return;
+    const dropped = !!pending.current?.failed;
+    if (dropped) pending.current = null;   // a save that failed is kept as a recovery copy and offered when its page opens again
     setRecovered(null);
-    if (!r) { setRel(null); setText(''); setLoaded(null); return; }
+    if (!r) { base.current = null; setRel(null); setText(''); setLoaded(null); return; }
     // Typed while the page was loading: it belongs to the page that is still open, and is saved before that page goes away or is shown again.
     // Another save may have taken it already (a button, the timer): then the text that was read is the one from before.
     let t, hash, old = true;
     for (let i = 0; i < 4 && old; i++) {
       const n = saves.current;
       ({ text: t, hash } = await call('novel.load', r));
+      if (asked.current !== mine) return;
       old = !!unsaved() || saves.current !== n;
       if (old) await flush();
     }
-    if (old && relRef.current === r) return;   // still typing in this very page: what is on the screen is the newest
-    // This very page, as it was saved last: the screen shows it already. Setting it again would take the cursor away, and the next words with it.
-    if (failed || relRef.current !== r || base.current?.hash !== hash) {
-      base.current = { rel: r, hash };
-      setRel(r); setText(t); setLoaded(r + ':' + Date.now());
-    } else setAgain(n => n + 1);
+    if (asked.current !== mine) return;
+    const same = base.current?.rel === r;
+    if (old && same) return;   // still typing in this very page: what is on the screen is the newest
+    // The page is open already, and its file is what the screen shows. Setting it again would take the cursor away, and the next words with it.
+    if (!same || dropped || base.current?.hash !== hash) show(r, t, hash);
+    setArrived(n => n + 1);
     const found = await call('recovery.offer', r).catch(() => null);
-    if (found) setRecovered({ rel: r, ...found });
-  }), [flush, unsaved]);
+    if (found && asked.current === mine) setRecovered({ rel: r, ...found });
+  }); }, [flush, show, unsaved]);
   const decide = async how => {
     const o = recovered;
     await flush();
@@ -183,7 +202,7 @@ export default function Write({ ctx }) {
     let tries = 0;
     const t = setInterval(() => { if (jumpTo(rel, document) || ++tries > 20) { clearInterval(t); forgetJump(); } }, 100);
     return () => clearInterval(t);
-  }, [loaded, again]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loaded, arrived]);   // eslint-disable-line react-hooks/exhaustive-deps
   const opening = useRef(/** @type {string | null} */ (null));   // asked for from another page and still loading
   const openAsked = useEffectEvent(() => {   // runs only when another page asks for a file, with everything else as it is then
     if (!openFile && opening.current) return;   // this run only follows from clearing openFile below
@@ -198,12 +217,17 @@ export default function Write({ ctx }) {
   // Reload when the file changed outside (AI wrote it, revision finished) and there's nothing unsaved. The answer is
   // dropped if the author opened another chapter meanwhile: it would put this chapter's text under the other's name.
   // Only a changed novel or a finished job may start this, never typing: `text` and `rel` are read as they are then.
-  const reload = useEffectEvent(() => { if (rel && !unsaved() && job?.status !== 'running') { const n = saves.current; call('novel.load', rel).then(({ text: t, hash }) => { if (unsaved() || saves.current !== n || relRef.current !== rel) return; base.current = { rel, hash }; if (t !== text) { setText(t); setLoaded(rel + ':' + Date.now()); } }).catch(() => {}); } });
+  const reload = useEffectEvent(() => { if (rel && !unsaved() && job?.status !== 'running') { const n = saves.current; call('novel.load', rel).then(({ text: t, hash }) => { if (unsaved() || saves.current !== n || base.current?.rel !== rel) return; if (t !== text) show(rel, t, hash); else base.current.hash = hash; }).catch(() => {}); } });
   useEffect(() => { reload(); }, [novel, job?.status]);
 
   const soon = () => { setSaveState('unsaved'); clearTimeout(timer.current); timer.current = setTimeout(flush, 1200); };
-  const put = md => { setText(md); pending.current = { rel, text: md, hash: base.current?.rel === rel ? base.current.hash : undefined }; };
-  const onEditor = md => { put(md); keepCopy(pending.current); };   // the editor waits 0.3 s by itself
+  const put = md => {
+    const p = { rel, text: md, key: loaded, hash: shownBefore.current[loaded]?.hash };
+    if (base.current?.key === loaded) { setText(md); pending.current = p; }
+    else if (rel) line.current = line.current.then(() => saveText(p), () => saveText(p));   // the last words of a page that is just going away
+    return p;
+  };
+  const onEditor = md => { keepCopy(put(md)); };   // the editor waits 0.3 s by itself
   const onChange = md => {
     put(md);
     // Every 0.3 s while typing, not after a pause: someone who never pauses is never saved by the timer below.
