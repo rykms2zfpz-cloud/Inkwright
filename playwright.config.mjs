@@ -5,6 +5,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'test/e2e',
   testMatch: '**/*.e2e.mjs',
+  globalSetup: './test/ownTemp.mjs',
   timeout: 60000,
   workers: 1,
   reporter: [['list']],

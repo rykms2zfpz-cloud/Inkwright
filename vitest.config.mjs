@@ -5,6 +5,7 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.{js,mjs}'],
     environment: 'node',
+    globalSetup: ['./test/ownTemp.mjs'],
     // Windows: antivirus and the search indexer make temp-folder file I/O slow now and then.
     testTimeout: 20000,
   },
