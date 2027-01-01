@@ -82,36 +82,46 @@ function expect(rel, text, model) { if (text && text.trim()) expected.set(rel, {
  */
 function track(novel, rel, before, after, writeKind, meta) {
   try {
-    if (!/\.md$/i.test(rel)) return;
-    const store = load(novel);
-    let rec = store.chapters[rel];
-    // A renamed chapter arrives as a "new" file whose moved record already fits it.
-    if (before == null && rec && rec.length === after.length) return;
-    if (!rec || (before != null && rec.length !== before.length)) {
-      rec = { spans: baseline(novel, rel, before?.length || 0), length: before?.length || 0, ...(rec && before != null ? { uncertain: true } : {}) };
-    }
-    const who = meta || writeKind === 'claude' ? 'ai' : 'human';
-    const model = meta?.model || (writeKind === 'claude' ? 'claude' : undefined);
-    const d = diff(before || '', after);
-    let spans = rec.spans;
-    const exp = who === 'human' ? expected.get(rel) : null;
-    const ins = after.slice(d.at, d.at + d.inserted);
-    const k = exp ? ins.indexOf(exp.text) : -1;
-    if (exp && k >= 0) {
-      expected.delete(rel);
-      const removedHuman = rec.spans.some((/** @type {Span} */ s) => s.to > d.at && s.from < d.at + d.removed && !AI.has(s.kind));
-      spans = apply(spans, { at: d.at, removed: d.removed, inserted: d.inserted }, 'human');
-      const aiKind = removedHuman || d.removed === 0 ? 'ai-edited' : 'ai-generated';
-      spans = apply(spans, { at: d.at + k, removed: exp.text.length, inserted: exp.text.length }, 'ai', exp.model, aiKind);
-    } else {
-      spans = apply(spans, d, who, model, meta?.kind);
-      for (const p of meta?.parts || []) spans = apply(spans, { at: p.from, removed: p.to - p.from, inserted: p.to - p.from }, 'ai', p.model, meta?.kind);
-    }
-    store.chapters[rel] = { ...rec, spans, length: after.length };
-    novel.store(STORE, store);
+    const to = next(novel, rel, before, after, writeKind, meta);
+    if (!to) return;
+    if (to.accepted) expected.delete(rel);
+    novel.store(STORE, to.store);
   } catch {
     // Provenance is a record about the text, never a reason to lose the text: the save already happened.
   }
+}
+
+/**
+ * The record as it will be after this change, or null when it stays as it is; `accepted`: AI text the author took is part of it.
+ * Writes nothing. @type {(...a: Parameters<typeof track>) => { store: any, accepted: boolean } | null}
+ */
+function next(novel, rel, before, after, writeKind, meta) {
+  if (!/\.md$/i.test(rel)) return null;
+  const store = load(novel);
+  let rec = store.chapters[rel];
+  // A renamed chapter arrives as a "new" file whose moved record already fits it.
+  if (before == null && rec && rec.length === after.length) return null;
+  if (!rec || (before != null && rec.length !== before.length)) {
+    rec = { spans: baseline(novel, rel, before?.length || 0), length: before?.length || 0, ...(rec && before != null ? { uncertain: true } : {}) };
+  }
+  const who = meta || writeKind === 'claude' ? 'ai' : 'human';
+  const model = meta?.model || (writeKind === 'claude' ? 'claude' : undefined);
+  const d = diff(before || '', after);
+  let spans = rec.spans;
+  const exp = who === 'human' ? expected.get(rel) : null;
+  const ins = after.slice(d.at, d.at + d.inserted);
+  const k = exp ? ins.indexOf(exp.text) : -1, accepted = !!exp && k >= 0;
+  if (exp && accepted) {
+    const removedHuman = rec.spans.some((/** @type {Span} */ s) => s.to > d.at && s.from < d.at + d.removed && !AI.has(s.kind));
+    spans = apply(spans, { at: d.at, removed: d.removed, inserted: d.inserted }, 'human');
+    const aiKind = removedHuman || d.removed === 0 ? 'ai-edited' : 'ai-generated';
+    spans = apply(spans, { at: d.at + k, removed: exp.text.length, inserted: exp.text.length }, 'ai', exp.model, aiKind);
+  } else {
+    spans = apply(spans, d, who, model, meta?.kind);
+    for (const p of meta?.parts || []) spans = apply(spans, { at: p.from, removed: p.to - p.from, inserted: p.to - p.from }, 'ai', p.model, meta?.kind);
+  }
+  store.chapters[rel] = { ...rec, spans, length: after.length };
+  return { store, accepted };
 }
 
 /** The spans of a chapter now (baseline when there is no record that fits). @param {any} novel @param {string} rel @returns {Span[]} */
@@ -192,4 +202,4 @@ function summary(novel, pictures = 0) {
   return { chapters, book, hints: hints(book, pictures, chapters) };
 }
 
-module.exports = { STORE, apply, diff, track, spans, share, hints, summary, expect, baseline };
+module.exports = { STORE, apply, diff, track, next, spans, share, hints, summary, expect, baseline };
