@@ -318,7 +318,7 @@ Each claim was checked against the code and measured first ([ADR 175](adr/175-ty
 - [x] U1. The chapter list of a long novel draws less and is left alone while typing. The nightly speed run was red because of it.
 - [x] U2. The editor no longer turns the whole chapter into Markdown at every key.
 - [x] U3. Style checks run in short parts, so keys come through between them, and read the novel's names once instead of twice. (A thread of their own was tried: 25 MB for nothing more.)
-- [ ] U9. The copy for a crash is written without stopping the main process: today it can stand still for 250 ms while the author types.
+- [x] U9. The copy for a crash is written without stopping the main process: it could stand still for 250 ms while the author typed.
 - [ ] U10. Saving a chapter does not stop the main process either (up to 320 ms, in a pause). The order history, then file must stay; needs the fault tests of `storage/`.
 - [ ] U4. From `tiptap-markdown` (no longer looked after) to `@tiptap/markdown`. First a collection of texts that must come back unchanged: a mistake here changes chapters.
 - [ ] U5. Claude answers sooner: ideas appear one by one. First measure how long starting Claude takes.

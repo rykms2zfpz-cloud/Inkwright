@@ -82,6 +82,32 @@ function atomicWrite(p, data) {
 }
 
 /**
+ * atomicWrite without stopping everything else: waiting until the disk says the file is safe can take 300 ms (ADR 175). `wanted` is
+ * asked at the moment the file would take its place; "no" leaves everything as it was. No rescue copy: the caller still has the text.
+ * @param {string} p @param {string} data @param {() => boolean} [wanted] @returns {Promise<boolean>} whether it was put in place
+ */
+async function atomicWriteLater(p, data, wanted = () => true) {
+  io.mkdirSync(path.dirname(p), { recursive: true });
+  const tmp = `${p}.${crypto.randomBytes(4).toString('hex')}.inkwright-tmp`;
+  const fd = io.openSync(tmp, 'w');
+  try {
+    try {
+      io.writeSync(fd, data, null, 'utf8');
+      await new Promise((resolve, reject) => { io.fsync(fd, e => { if (e) reject(e); else resolve(undefined); }); });
+    } finally { io.closeSync(fd); }
+    for (let i = 0, wait = 20; ; i++, wait = Math.min(wait * 1.6, 400)) {
+      if (!wanted()) { io.unlinkSync(tmp); return false; }
+      try { io.renameSync(tmp, p); return true; }
+      catch (e) { if (!RETRY_CODES.has(codeOf(e)) || i >= 9) throw e; }
+      await new Promise(resolve => { setTimeout(resolve, wait); });
+    }
+  } catch (e) {
+    try { io.unlinkSync(tmp); } catch { /* already gone */ }
+    throw e;
+  }
+}
+
+/**
  * Reads a text file. Missing -> null. Present but unreadable (cloud file not downloaded and offline, locked,
  * permissions) -> an FS_UNREADABLE error, never "" (an empty chapter would be overwritten by the next save).
  * @param {string} p
@@ -160,4 +186,4 @@ function readJSON(p, fallback, opts = {}) {
   return opts.onCorrupt ? opts.onCorrupt() : fallback;
 }
 
-module.exports = { sha, stamp, appError, codeOf, renameWithRetry, atomicWrite, readText, storeJSON, readJSON, BACKUPS };
+module.exports = { sha, stamp, appError, codeOf, renameWithRetry, atomicWrite, atomicWriteLater, readText, storeJSON, readJSON, BACKUPS };
