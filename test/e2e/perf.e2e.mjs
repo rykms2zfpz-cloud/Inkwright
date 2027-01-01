@@ -114,7 +114,8 @@ test('1M-word novel: start, chapter switch, typing and memory stay within budget
 });
 
 // Every page with the novel of an author who has written for years: 500 chapters, 1M words, 60 people, 1,000 events (plan for the night
-// of 24 December, 1.3). A page is there when nothing in it has changed for 900 ms; that wait is not counted.
+// of 24 December, 1.3). A page is there when nothing in it has changed for 800 ms; that wait is not counted. It was 900 ms, as long as
+// Write waits before it looks at the style: quicker checks (ADR 175) then counted as a slow page, by chance.
 const PAGE_MS = 1000;   // the limit no page may cross on the author's PC; the aim is 300
 const PAGE_PARTS = 9000;   // elements drawn at once; long lists show their first entries, big boards what is on the screen
 test('every page of a novel with 500 chapters', async () => {
@@ -129,7 +130,7 @@ test('every page of a novel with 500 chapters', async () => {
     const tasks = new PerformanceObserver(l => { for (const e of l.getEntries()) longest = Math.max(longest, e.duration); }); tasks.observe({ entryTypes: ['longtask'] });
     const mo = new MutationObserver(() => { last = performance.now(); }); mo.observe(document.body, { subtree: true, childList: true, characterData: true });
     button.click();
-    const tick = () => { if (performance.now() - last > 900 || performance.now() - t0 > 9000) { mo.disconnect(); tasks.disconnect(); resolve({ ms: Math.round(last - t0), block: Math.round(longest) }); } else setTimeout(tick, 25); };
+    const tick = () => { if (performance.now() - last > 800 || performance.now() - t0 > 9000) { mo.disconnect(); tasks.disconnect(); resolve({ ms: Math.round(last - t0), block: Math.round(longest) }); } else setTimeout(tick, 25); };
     setTimeout(tick, 25);
   }), name);
   for (const name of names) {
