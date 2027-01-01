@@ -1,6 +1,5 @@
 import { createContext, useContext, useMemo, useState } from 'react';
 import { ReactFlow, Background, Controls, Handle, Position } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
 import { layout } from '../powersCheck.js';
 
 const Pick = createContext(/** @type {any} */ (null));

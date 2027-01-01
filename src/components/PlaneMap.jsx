@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { ReactFlow, Background, Controls, Handle, MarkerType, Position } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
 import { planeLayout } from '../world.js';
 
 const SIDES = /** @type {[string, Position][]} */ ([['top', Position.Top], ['bottom', Position.Bottom], ['left', Position.Left], ['right', Position.Right]]);

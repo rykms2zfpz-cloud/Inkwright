@@ -1,0 +1,114 @@
+/* responsive layout */
+@container main (max-width: 1240px) {
+  .write { --binder-w: 200px; --inspector-w: 330px; }
+  .planner { grid-template-columns: 180px minmax(0, 1fr) minmax(280px, 340px); }
+  .notes-desk { grid-template-columns: minmax(0, 1fr) 360px; }
+  .stat-row { grid-template-columns: repeat(3, 1fr); }
+}
+@container main (max-width: 1040px) {
+  .write { --binder-w: 0px; }
+  .write > .files { display: none; }
+  .write .binder-toggle { display: inline-flex; }
+  .write.binder-open > .files { display: flex; position: absolute; z-index: 30; top: 0; bottom: 0; left: 0; width: 270px; background: var(--bg); box-shadow: 0 8px 30px rgba(0, 0, 0, .25); }
+  .roadmap-body { grid-template-columns: minmax(0, 1fr) 300px; }
+  .grid4 { grid-template-columns: repeat(2, 1fr); }
+  .page { padding: 20px 22px 50px; }
+}
+@container main (max-width: 800px) {
+  .write { --inspector-w: 290px; }
+  .planner { grid-template-columns: 150px minmax(0, 1fr) 260px; }
+  .notes-desk { grid-template-columns: minmax(0, 1fr) 300px; }
+  .grid3, .compare, .voice-grid, .book-grid, .ai-setup .choice { grid-template-columns: 1fr; } .book-grid .card:last-child { grid-column: auto; }
+  .editor-content .prose { padding: 28px 22px 40vh; }
+}
+/* the left sidebar becomes an icon rail when the window is narrow */
+@media (max-width: 1280px) {
+  .nav { width: 58px; padding: 12px 6px; align-items: stretch; }
+  .nav .lbl, .nav-title, .nav-group-title, .nav-stats, .nav-item .pin, .ai-badge .lbl { display: none; }
+  /* no room for the names of the groups, so a folded one shows its pages here */
+  .nav-group details::details-content { content-visibility: visible; }
+  .nav-item > button:first-child { padding-right: 0; }
+  .nav summary.nav-group-title { display: none; }
+  .nav-title + .nav-group { border-top: 1px solid var(--line); padding-top: 6px; }
+  .nav button:not(.pin) { justify-content: center; padding: 9px 0; }
+  .ai-badge { justify-content: center; padding: 8px 0; }
+}
+/* low windows: tighter rows, so the views need less scrolling */
+@media (max-height: 1080px) {
+  .nav { padding-top: 8px; padding-bottom: 6px; }
+  .nav button:not(.pin) { padding-top: 4px; padding-bottom: 4px; }
+  .nav-title { padding-top: 6px; padding-bottom: 2px; }
+  .nav-group + .nav-group { margin-top: 4px; padding-top: 2px; }
+}
+
+/* shell */
+.app.two .main { font-size: 16px; } .app.two .pages > .main .outline-chat { right: calc((100vw - 208px) / 2 + 18px); }
+
+/* Ultrawide mode (21:9) */
+.app.ultrawide .editor-content .prose { font-size: max(var(--editor-size, 20px), 22px); max-width: calc(33em + 80px); }   /* ~70-75 characters a line in a book serif; `ch` (the width of "0") gave ~93 */
+.app.ultrawide .tabs button { font-size: 15px; padding: 7px 10px; }
+.app.ultrawide .side-body { font-size: 16px; }
+.app.ultrawide .files .file { font-size: 15px; padding: 7px 8px; }
+.app.ultrawide .main { font-size: 16px; }
+.app.ultrawide .revise-page > * { margin-inline: auto; }
+.app.ultrawide .page { max-width: 2400px; margin: 0 auto; padding: 32px 48px 60px; }
+.app.ultrawide .page.narrow { max-width: 1240px; } .app.ultrawide .help-page { max-width: none; margin: 0; } .app.ultrawide .images-view { width: 100%; max-width: 1700px; margin: 0 auto; }
+.app.ultrawide .grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.app.ultrawide .planner { grid-template-columns: 300px minmax(0, 1fr) minmax(480px, 640px); }
+.app.ultrawide .notes-desk { grid-template-columns: minmax(0, 1fr) 640px; }
+.app.ultrawide .roadmap-body { grid-template-columns: minmax(0, 1fr) 520px; }
+.app.ultrawide .book-grid { grid-template-columns: 1fr 1fr 1fr; } .app.ultrawide .book-grid .card:last-child { grid-column: auto; }
+
+/* resizable side panel (HANDOFF 8.1, 17.6); widths per view in src/panels.js */
+.app:not(.ultrawide) .planner.sized { grid-template-columns: 210px minmax(380px, 1fr) var(--inspector-w); }
+.app:not(.ultrawide) .notes-desk.sized { grid-template-columns: minmax(0, 1fr) var(--inspector-w); }
+.app:not(.ultrawide) .roadmap-body.sized { grid-template-columns: minmax(0, 1fr) var(--inspector-w); }
+
+/* ---------- focus mode (F11 / Ctrl+.): only the page ---------- */
+.app.focus-mode .titlebar, .app.focus-mode .nav, .app.focus-mode .statusbar, .app.focus-mode .job-dock, .app.focus-mode .warning-bar,
+.app.focus-mode .write > .files, .app.focus-mode .write > .side, .app.focus-mode .editor-pane > .toolbar, .app.focus-mode .resizer { display: none !important; }
+.app.focus-mode .write { grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: 'page' !important; }
+.app.focus-mode .workspace { background: var(--bg); }
+
+/* ---------- reduced motion: Windows "Animation effects" off (HANDOFF 8.2) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; scroll-behavior: auto !important; }
+  .setup-card:hover, .story-card:hover { transform: none; }
+}
+
+/* help (HANDOFF 16.3) */
+@container main (max-width: 800px) { .help-view { grid-template-columns: 1fr; } .help-nav { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--line); } }
+
+/* Cover studio (M9) */
+@media (max-width: 900px) { .cover-grid { grid-template-columns: 1fr; } }
+
+/* Story graph (ADR 031) */
+@container main (max-width: 900px) { .graph-body { grid-template-columns: 1fr; grid-template-rows: 1fr auto; } .graph-side { max-height: 40vh; } }
+
+/* Talk the outline through (ADR 054) */
+@media (min-width: 1100px) { .story-outline.with-chat { padding-right: 470px; } .page.narrow.story-outline.with-chat { max-width: 1290px; } .app.ultrawide .page.narrow.story-outline.with-chat { max-width: 1710px; } }
+
+/* Cast (Builders M13, ADR 055) */
+@media (max-width: 1100px) { .cast-body { grid-template-columns: 1fr; } .cast-list { position: static; } }
+
+/* Story Setup Wizard (ADR 057) */
+@media (max-width: 1100px) { .setup-sheet { grid-template-columns: 180px minmax(0, 1fr); } .setup-side { grid-column: 1 / -1; border-left: none; padding-left: 0; max-height: 30vh; } }
+
+/* a map as a page of the book (ADR 087) */
+@media (max-width: 1100px) { .print-map { grid-template-columns: 1fr; } .print-map img { max-width: 340px; } }
+
+/* typewriter and dimmed paragraphs (ADR 089) */
+.editor-scroll.typewriter .prose { padding-top: 40vh; padding-bottom: 55vh; }
+.app.focus-mode .dim-others .prose:focus > *:not(.here) { opacity: .4; transition: opacity var(--move); }
+
+/* Long forms */
+.app.ultrawide .page.narrow.settings { max-width: 1240px; }
+.settings .jump-list { top: 16px; }
+/* where there is no room beside the form, the list is a row on top of it */
+@container main (max-width: 940px) {
+  .sections { flex-direction: column; flex-wrap: nowrap; align-items: stretch; } .sections-body { flex: none; }
+  .jump-list { flex: none; z-index: 2; top: -24px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; max-height: none; background: var(--bg); padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .jump-list ul { display: flex; flex-wrap: wrap; margin: 0; } .jump-list li button { width: auto; } .jump-list li button[aria-current] { border-left-color: transparent; box-shadow: inset 0 -3px 0 var(--accent); }
+  .cast-sheet .jump-list { background: var(--panel); } .settings .jump-list { top: 0; }
+}
+@media (max-height: 640px) { @container main (max-width: 940px) { .jump-list { position: static; } } }

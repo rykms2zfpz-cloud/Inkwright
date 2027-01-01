@@ -413,6 +413,8 @@ test('the offline map: one small file that opens anywhere, zooms from the univer
     map.on('pageerror', e => errors.push(e.message)); map.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); map.on('request', r => { if (/^(https?|wss?):/.test(r.url())) errors.push(r.url()); });
     await map.waitForFunction(() => 'inkwrightMap' in window);
     const at = () => map.evaluate(() => /** @type {any} */ (window).inkwrightMap.at());
+    /** The flight goes from place to place and takes longer on a busy PC: it is over when the map stands still. */
+    const landed = () => { let was = ''; return expect.poll(async () => { const now = JSON.stringify(await at()), still = now === was; was = now; return still; }, { intervals: [500], timeout: 20000 }).toBe(true); };
     await map.screenshot({ path: 'test-results/offline-universe.png' });
     for (const [name, file] of [['Home system', 'system'], ['Saltmere', 'planet'], ['The Coast', 'region'], ['Aldgate', 'town']]) {
       await map.getByLabel('Find a place').fill(name);
@@ -444,7 +446,7 @@ test('the offline map: one small file that opens anywhere, zooms from the univer
       await expect.poll(() => map.evaluate(() => innerWidth)).toBe(width);
       for (const name of ['Home system', 'The Coast']) {
         await map.evaluate(n => { const m = /** @type {any} */ (window).inkwrightMap; m.go(m.P.findIndex((/** @type {any} */ p) => p.name === n)); }, name);
-        await map.waitForTimeout(2500);
+        await landed();
         expect((await at()).name, `${name} at ${width} pixels`).toBe(name);
       }
     }

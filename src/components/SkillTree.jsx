@@ -1,6 +1,5 @@
 import { createContext, Fragment, useContext, useEffect, useMemo, useState } from 'react';
 import { ReactFlow, Background, Controls, Handle, Position } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
 import { call } from '../api.js';
 import { outlook } from '../skillRules.js';
 import { treeLayout } from '../skillTree.js';
