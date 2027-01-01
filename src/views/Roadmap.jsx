@@ -168,7 +168,7 @@ export default function Roadmap({ ctx }) {
               {!map.nodes.length && <Panel position="top-center"><EmptyPage start={st.unmapped.length ? `Map ${st.unmapped.length} chapter${st.unmapped.length === 1 ? '' : 's'} with AI` : 'Add an event'} disabled={running} onStart={() => (st.unmapped.length ? call('roadmap.map', st.unmapped).catch(e => notify(e.message, 'error')) : addNode('event'))} onExample={() => ctx.openHelp('roadmap')}>The Roadmap shows what happens in each chapter, and what leads to what. Nothing is added until you accept it.</EmptyPage></Panel>}
               <Background gap={24} />
               <Controls showInteractive={false} />
-              <MiniMap pannable zoomable nodeColor={n => COLORS[n.data?.node?.kind] || '#ccc'} />
+              <MiniMap pannable zoomable nodeColor={(/** @type {any} */ n) => COLORS[n.data?.node?.kind] || '#ccc'} />
             </ReactFlow>
           </div>
         ) : view === 'who' ? (
@@ -179,7 +179,7 @@ export default function Roadmap({ ctx }) {
           <div className="timeline-page">
             <div className="row"><div className="seg" role="group" aria-label="Order of the timeline">{[[false, 'As told'], [true, 'As it happens']].map(([on, label]) => <button key={String(label)} className={happening === on ? 'on' : ''} aria-pressed={happening === on} onClick={() => setHappening(!!on)}>{label}</button>)}</div>
               <label className="lanes-by">One lane per <select value={lanes} onChange={e => setLanes(e.target.value)}><option value="">–</option><option value="faction">faction</option><option value="place">region</option></select></label></div>
-            {lanes ? <Suspense fallback={<div className="lanes" />}><StoryLanes st={st} by={lanes} happening={happening} filter={filter} notify={notify} selected={sel?.type === 'node' ? sel.id : undefined} onSelect={id => setSel({ type: 'node', id })} /></Suspense> : happening ? <StoryOrder st={st} filter={filter} selected={sel?.type === 'node' ? sel.id : undefined} onSelect={id => setSel({ type: 'node', id })} /> : (
+            {lanes ? <Suspense fallback={<div className="lanes" />}><StoryLanes st={st} by={/** @type {'faction' | 'place'} */ (lanes)} happening={happening} filter={filter} notify={notify} selected={sel?.type === 'node' ? sel.id : undefined} onSelect={id => setSel({ type: 'node', id })} /></Suspense> : happening ? <StoryOrder st={st} filter={filter} selected={sel?.type === 'node' ? sel.id : undefined} onSelect={id => setSel({ type: 'node', id })} /> : (
           <div className="timeline">
             {[{ path: null, label: 'Not tied to a chapter' }, ...st.chapters.map((c, i) => ({ path: c, label: `${i + 1}. ${chName(c)}` }))].map(col => {
               const ns = map.nodes.filter(n => ((novel.chapters.some(c => c.path === n.chapter) && n.chapter) || null) === col.path && (n.kind === 'event' || n.kind === 'thread') && (!filter || n.title.toLowerCase().includes(filter.toLowerCase())));

@@ -7,7 +7,7 @@ const FIRST = [
 ];
 
 /**
- * @template {{ check?: string, category: string }} F
+ * @template {{ check?: string, category: string, [k: string]: any }} F
  * @param {F[]} flags @returns {{ title: string, flags: F[], first: boolean }[]}
  */
 export function styleGroups(flags) {

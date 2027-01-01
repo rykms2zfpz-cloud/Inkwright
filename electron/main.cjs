@@ -566,7 +566,7 @@ const api = {
     try { for (const d of fs.readdirSync(s.novelsFolder, { withFileTypes: true })) if (d.isDirectory() && !d.name.startsWith('.')) add(path.join(s.novelsFolder, d.name), false); } catch { /* no folder yet */ }
     return out;
   },
-  'library.create': ({ title, spark, deep, parent, setup }) => {
+  'library.create': (/** @type {{ title: string, spark?: string, deep?: boolean, parent?: string, setup?: boolean }} */ { title, spark, deep, parent, setup }) => {
     const dir = parent || settings.get().novelsFolder;
     fs.mkdirSync(dir, { recursive: true });
     // No title yet: "Untitled novel", "Untitled novel 2", … (rename the folder any time).
@@ -674,7 +674,7 @@ const api = {
 
   'job.current': () => jobs.current?.snapshot() || null,
   'job.background': () => jobs.background?.snapshot() || null,
-  'job.cancel': (/** @type {string | undefined} */ id) => { if (id) jobs.cancel(id); else jobs.current?.cancel(); return true; },
+  'job.cancel': /** @param {string} [id] */ id => { if (id) jobs.cancel(id); else jobs.current?.cancel(); return true; },
   'job.stopAfter': () => { if (jobs.current) { jobs.current.stopAfter = true; jobs.current.say('Will stop after this chapter.', 'warn'); } return true; },
   'job.useLocal': () => { jobs.current?.useLocal(); return true; },
 
@@ -763,6 +763,12 @@ Object.assign(api, require('./ipc/planning.cjs')(ctx));
 Object.assign(api, require('./ipc/text.cjs')(ctx));
 Object.assign(api, require('./ipc/publishing.cjs')(ctx));
 Object.assign(api, require('./ipc/models.cjs')(ctx));
+/**
+ * Every call the window can make. The pages are checked against it (types/api.d.ts, ADR 181).
+ * @typedef {typeof api & ReturnType<typeof import('./ipc/pictures.cjs')> & ReturnType<typeof import('./ipc/studio.cjs')> & ReturnType<typeof import('./ipc/voice.cjs')>
+ *   & ReturnType<typeof import('./ipc/world.cjs')> & ReturnType<typeof import('./ipc/planning.cjs')> & ReturnType<typeof import('./ipc/text.cjs')>
+ *   & ReturnType<typeof import('./ipc/publishing.cjs')> & ReturnType<typeof import('./ipc/models.cjs')>} Api
+ */
 
 /** The save the editor asked for, while it runs. @type {Promise<void> | null} */
 let saving = null;

@@ -26,7 +26,7 @@ const SUGGESTED = [
   ['llama3.1:8b', 'Small and fast, ~5 GB (weaker prose)'],
 ];
 
-/** Choose Claude (your own Claude sign-in) or Ollama (free, local), and get it working. */
+/** Choose Claude (your own Claude sign-in) or Ollama (free, local), and get it working. @param {{ ctx: any, compact?: boolean }} p */
 export default function AISetup({ ctx, compact }) {
   const { ai, settings, saveSettings, refreshAI, notify } = ctx;
   const [busy, setBusy] = useState(false);

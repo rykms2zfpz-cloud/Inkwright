@@ -31,6 +31,7 @@ export function FieldEditor({ field, value, onSave, onCards }) {
   );
 }
 
+/** @param {{ list: any, entry?: any, onSave: (name: string, f: any, rename?: any) => void, onRemove: (name?: any) => void }} p */
 function EntryEditor({ list, entry, onSave, onRemove }) {
   const [edit, setEdit] = useState(!entry);
   const [name, setName] = useState(entry?.name || '');
