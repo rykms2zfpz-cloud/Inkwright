@@ -55,22 +55,74 @@ function renameWithRetry(/** @type {string} */ from, /** @type {string} */ to, t
   }
 }
 
+/** A new temp name next to the file, in a folder that exists. @param {string} p */
+function newTemp(p) { io.mkdirSync(path.dirname(p), { recursive: true }); return `${p}.${crypto.randomBytes(4).toString('hex')}.inkwright-tmp`; }
+/** @param {number} fd @param {string | Buffer} data */
+function fill(fd, data) { if (typeof data === 'string') io.writeSync(fd, data, null, 'utf8'); else io.writeSync(fd, data); }
+/** Waits until the disk says the open file is safe; everything else goes on meanwhile. @param {number} fd @returns {Promise<void>} */
+const safe = fd => new Promise((resolve, reject) => { io.fsync(fd, e => { if (e) reject(e); else resolve(); }); });
+/** The data in a temp file next to its place, safe on the disk. @param {string} p @param {string | Buffer} data */
+async function tempOf(p, data) {
+  const tmp = newTemp(p), fd = io.openSync(tmp, 'w');
+  try {
+    try { fill(fd, data); await safe(fd); } finally { io.closeSync(fd); }
+    return tmp;
+  } catch (e) {
+    try { io.unlinkSync(tmp); } catch { /* already gone */ }
+    throw e;
+  }
+}
+
+/** Only while the work of `writeAhead` runs. @type {{ files: Map<string, { tmp: string, data: string | Buffer }>, used: Set<string>, grown: Set<string> } | null} */
+let ahead = null;
+/** The temp file that already holds exactly this data, or ''. @param {string} p @param {string | Buffer} data */
+function writtenAhead(p, data) {
+  const f = ahead?.files.get(p);
+  if (!ahead || !f || !(typeof data === 'string' ? f.data === data : typeof f.data !== 'string' && data.equals(f.data)) || !io.existsSync(f.tmp)) return '';
+  ahead.files.delete(p); ahead.used.add(f.tmp);
+  return f.tmp;
+}
+
+/**
+ * Saves without stopping everything else while the disk works (ADR 176). `files` is what `work` will probably write: it goes into temp
+ * files first. Then `work` runs in one go, as it would without this: a file that turns out as expected only has to take its place, any
+ * other is written as always. So a wrong guess, a full disk or a change made meanwhile costs time, never text.
+ * @template T @param {[string, string | Buffer][]} files @param {() => T} work nothing it calls may wait @returns {Promise<T>} when all of it is safe on the disk
+ */
+async function writeAhead(files, work) {
+  const mine = { files: new Map(), used: new Set(), grown: new Set() };
+  await Promise.all(files.map(async ([p, data]) => { try { mine.files.set(p, { tmp: await tempOf(p, data), data }); } catch { /* `work` writes it itself and says what is wrong */ } }));
+  /** @type {() => T} */
+  let answer;
+  ahead = mine;
+  try { const result = work(); answer = () => result; } catch (e) { answer = () => { throw e; }; }
+  finally { ahead = null; }
+  for (const f of mine.files.values()) try { io.unlinkSync(f.tmp); } catch { /* already gone */ }
+  try { for (const p of mine.grown) { const fd = io.openSync(p, 'r+'); try { await safe(fd); } finally { io.closeSync(fd); } } }
+  catch (e) { answer(); throw e; }   // what `work` had to say comes first
+  return answer();
+}
+
+/** Adds to the end of a file. @param {string} p @param {string} text */
+function appendSafe(p, text) {
+  const fd = io.openSync(p, 'a');
+  try { fill(fd, text); if (ahead) ahead.grown.add(p); else io.fsyncSync(fd); } finally { io.closeSync(fd); }
+}
+
 /**
  * @param {string} p
  * @param {string | Buffer} data
  */
 function atomicWrite(p, data) {
-  io.mkdirSync(path.dirname(p), { recursive: true });
-  const tmp = `${p}.${crypto.randomBytes(4).toString('hex')}.inkwright-tmp`;
-  const fd = io.openSync(tmp, 'w');
-  try {
+  const tmp = writtenAhead(p, data) || newTemp(p);
+  if (!ahead?.used.has(tmp)) {
+    const fd = io.openSync(tmp, 'w');
     try {
-      if (typeof data === 'string') io.writeSync(fd, data, null, 'utf8'); else io.writeSync(fd, data);
-      io.fsyncSync(fd);
-    } finally { io.closeSync(fd); }
-  } catch (e) {
-    try { io.unlinkSync(tmp); } catch { /* already gone */ }
-    throw e;
+      try { fill(fd, data); io.fsyncSync(fd); } finally { io.closeSync(fd); }
+    } catch (e) {
+      try { io.unlinkSync(tmp); } catch { /* already gone */ }
+      throw e;
+    }
   }
   try { renameWithRetry(tmp, p); }
   catch (e) {
@@ -87,14 +139,8 @@ function atomicWrite(p, data) {
  * @param {string} p @param {string} data @param {() => boolean} [wanted] @returns {Promise<boolean>} whether it was put in place
  */
 async function atomicWriteLater(p, data, wanted = () => true) {
-  io.mkdirSync(path.dirname(p), { recursive: true });
-  const tmp = `${p}.${crypto.randomBytes(4).toString('hex')}.inkwright-tmp`;
-  const fd = io.openSync(tmp, 'w');
+  const tmp = await tempOf(p, data);
   try {
-    try {
-      io.writeSync(fd, data, null, 'utf8');
-      await new Promise((resolve, reject) => { io.fsync(fd, e => { if (e) reject(e); else resolve(undefined); }); });
-    } finally { io.closeSync(fd); }
     for (let i = 0, wait = 20; ; i++, wait = Math.min(wait * 1.6, 400)) {
       if (!wanted()) { io.unlinkSync(tmp); return false; }
       try { io.renameSync(tmp, p); return true; }
@@ -132,18 +178,20 @@ const backupPath = (p, backupDir, /** @type {number} */ n) => path.join(backupDi
  * @param {string} [backupDir]
  */
 function storeJSON(p, value, backupDir) {
-  if (backupDir) {
-    const current = readText(p);
-    if (current !== null && isJSON(current)) {
-      io.mkdirSync(backupDir, { recursive: true });
-      for (let n = BACKUPS - 1; n >= 1; n--) {
-        const from = backupPath(p, backupDir, n);
-        if (io.existsSync(from)) renameWithRetry(from, backupPath(p, backupDir, n + 1));
-      }
-      atomicWrite(backupPath(p, backupDir, 1), current);
+  const files = jsonFiles(p, value, backupDir);
+  if (backupDir && files.length > 1) {
+    io.mkdirSync(backupDir, { recursive: true });
+    for (let n = BACKUPS - 1; n >= 1; n--) {
+      const from = backupPath(p, backupDir, n);
+      if (io.existsSync(from)) renameWithRetry(from, backupPath(p, backupDir, n + 1));
     }
   }
-  atomicWrite(p, JSON.stringify(value, null, 2));
+  for (const [file, data] of files) atomicWrite(file, data);
+}
+/** What storeJSON writes, in its order: the version until now as the newest backup, then the new one. @param {string} p @param {unknown} value @param {string} [backupDir] @returns {[string, string][]} */
+function jsonFiles(p, value, backupDir) {
+  const current = backupDir ? readText(p) : null;
+  return [...(backupDir && current !== null && isJSON(current) ? [/** @type {[string, string]} */ ([backupPath(p, backupDir, 1), current])] : []), [p, JSON.stringify(value, null, 2)]];
 }
 
 /** @param {string} s */
@@ -186,4 +234,4 @@ function readJSON(p, fallback, opts = {}) {
   return opts.onCorrupt ? opts.onCorrupt() : fallback;
 }
 
-module.exports = { sha, stamp, appError, codeOf, renameWithRetry, atomicWrite, atomicWriteLater, readText, storeJSON, readJSON, BACKUPS };
+module.exports = { sha, stamp, appError, codeOf, renameWithRetry, atomicWrite, atomicWriteLater, writeAhead, appendSafe, readText, storeJSON, jsonFiles, readJSON, BACKUPS };

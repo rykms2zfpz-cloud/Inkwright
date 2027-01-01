@@ -43,8 +43,16 @@ async function keep(userData, root, rel, text, baseHash) {
   if (await atomicWriteLater(file, JSON.stringify(c), () => mine > turn.settled)) turn.settled = Math.max(turn.settled, mine);
 }
 
-/** The page is saved: its live copy is no longer needed. Offers stay until the author decides. */
-function clear(/** @type {string} */ userData, /** @type {string} */ root, /** @type {string} */ rel) { const file = live(userData, root, rel), turn = turnOf(file); turn.settled = turn.asked; remove(file); }
+/**
+ * Called when a page starts to be saved; the answer is called once it is: the copies asked for until the start are then no longer needed.
+ * One of words typed meanwhile stays. Offers stay until the author decides. @param {string} userData @param {string} root @param {string} rel
+ */
+function saving(userData, root, rel) {
+  const file = live(userData, root, rel), turn = turnOf(file), until = turn.asked;
+  return () => { if (turn.settled <= until) { turn.settled = until; remove(file); } };
+}
+/** The page is saved with everything typed so far. @param {string} userData @param {string} root @param {string} rel */
+function clear(userData, root, rel) { saving(userData, root, rel)(); }
 
 /**
  * The newest copy of this page that differs from the file, or null. Called when the page is opened.
@@ -92,4 +100,4 @@ function moveNovel(userData, from, to) {
   for (const f of files(a)) { io.mkdirSync(b, { recursive: true }); renameWithRetry(path.join(a, f), path.join(b, f)); }
 }
 
-module.exports = { keep, clear, offer, take, drop, movePage, moveNovel };
+module.exports = { keep, saving, clear, offer, take, drop, movePage, moveNovel };

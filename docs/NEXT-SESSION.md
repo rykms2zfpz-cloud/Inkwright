@@ -4,7 +4,7 @@
 `docs/archive/SESSIONS-2026-12.md` (history, not instructions) and to the ADRs.
 
 ## Now
-**In work:** the steps U1 to U8 from the author's technology report ([PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#to-do-from-the-technology-report-authors-report-1-january-2027), [ADR 175](adr/175-typing-stays-smooth.md)). Smooth typing first (U1 to U3).
+**In work:** the steps U1 to U8 from the author's technology report ([PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#to-do-from-the-technology-report-authors-report-1-january-2027), [ADR 175](adr/175-typing-stays-smooth.md)). Done: smooth typing and saving (U1, U2, U3, U9, U10). Next, in the author's order of 1 January: Claude's ideas one by one (U5), then the Markdown package (U4).
 
 **Done, out with 1.24.0:** the flexible story setup, steps F1 to F7 in [PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#the-flexible-story-setup-the-authors-list-of-31-december-2026) ([ADR 174](adr/174-flexible-story-setup.md)). The Mac branch has it too and stays its own. The author said on 1 January 2027 that all 28 feels fit. Open: one more feel they have not described yet.
 

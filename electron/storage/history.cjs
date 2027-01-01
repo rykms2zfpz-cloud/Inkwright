@@ -16,7 +16,7 @@ const zlib = require('zlib');
 const crypto = require('crypto');
 const { z } = require('zod');
 const { io } = require('./io.cjs');
-const { sha, atomicWrite, readText, readJSON, codeOf } = require('./atomic.cjs');
+const { sha, atomicWrite, appendSafe, readText, readJSON, codeOf } = require('./atomic.cjs');
 
 const HASH = /^[0-9a-f]{64}$/;
 const VersionEvent = z.looseObject({
@@ -106,6 +106,9 @@ function foldLast(c, e) {
 /** @param {Map<string, string>} a @param {Map<string, string>} b */
 const sameState = (a, b) => a.size === b.size && [...a].every(([f, s]) => b.get(f) === s);
 
+/** @param {string} text */
+const packed = text => zlib.gzipSync(Buffer.from(text, 'utf8'));
+
 class History {
   /** @param {string} marginDir the novel's .margin folder @param {string} [device] */
   constructor(marginDir, device = deviceId()) {
@@ -173,9 +176,12 @@ class History {
   putObject(text) {
     const hash = sha(text);
     const p = this.objectPath(hash);
-    if (!io.existsSync(p) || this.text({ hash }) === null) atomicWrite(p, zlib.gzipSync(Buffer.from(text, 'utf8')));
+    if (!io.existsSync(p) || this.text({ hash }) === null) atomicWrite(p, packed(text));
     return hash;
   }
+
+  /** The file putObject would write for a text, or nothing when History has it. @param {string} text @returns {[string, Buffer][]} */
+  objectFile(text) { const p = this.objectPath(sha(text)); return io.existsSync(p) ? [] : [[p, packed(text)]]; }
 
   /** Appends one event to this device's log; makes sure it starts on a fresh line. @param {HistoryEvent} event */
   append(event) {
@@ -192,8 +198,7 @@ class History {
       try { const b = Buffer.alloc(1); io.readSync(fd, b, 0, 1, size - 1); if (b[0] !== 0x0a) prefix = '\n'; } finally { io.closeSync(fd); }
     }
     const line = `${prefix}${JSON.stringify(event)}\n`;
-    const fd = io.openSync(p, 'a');
-    try { io.writeSync(fd, line, null, 'utf8'); io.fsyncSync(fd); } finally { io.closeSync(fd); }
+    appendSafe(p, line);
     const read = known && parseLine(line), now = known && io.statSync(p);
     if (known && read && now?.size === size + Buffer.byteLength(line) && foldLast(known, read)) {
       known.files.set(path.basename(p), `${now.size}:${now.mtimeMs}`);

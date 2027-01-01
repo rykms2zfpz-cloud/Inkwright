@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { fits, filled } = require('./shapes.cjs');
 const crypto = require('crypto');
-const { sha, stamp, appError, renameWithRetry, atomicWrite, readText, storeJSON, readJSON } = require('../storage/atomic.cjs');
+const { sha, stamp, appError, renameWithRetry, atomicWrite, writeAhead, readText, storeJSON, jsonFiles, readJSON } = require('../storage/atomic.cjs');
 const { History, deviceId, writeReadme } = require('../storage/history.cjs');
 
 const MD = /\.(md|markdown)$/i;
@@ -115,6 +115,8 @@ class Novel {
   // "2026-12-05T20:01:37.123Z" makes the whole file unreadable for Margin. Shared files get whole seconds.
   /** @param {string} name @param {unknown} value */
   store(name, value) { storeJSON(path.join(this.dir, name), JSON.parse(JSON.stringify(value, marginDates)), this.backupDir); }
+  /** What `store` would write. @param {string} name @param {unknown} value */
+  storedFiles(name, value) { return jsonFiles(path.join(this.dir, name), JSON.parse(JSON.stringify(value, marginDates)), this.backupDir); }
   /** @param {string} name */
   readData(name) { return unix(readText(path.join(this.dir, name)) ?? ''); }
   /** @param {string} name @param {string} text */
@@ -249,6 +251,24 @@ class Novel {
     this.record(rel, text, kind, summary, wordDelta(before || '', text));
     require('./provenance.cjs').track(this, rel, before, text, kind, provenance);   // never throws
     return true;
+  }
+
+  /**
+   * `write` for the editor: everything else goes on while the disk works (ADR 176). What is decided and in which order is `write`'s own
+   * doing, in one go at the end, with the files as they are then. @param {string} rel @param {string} text @param {string} kind
+   * @param {{ baseHash?: string }} opts @param {() => void} [starting] right before the page changes @returns {Promise<boolean>}
+   */
+  writeLater(rel, text, kind, opts, starting) {
+    return writeAhead(this.filesOf(rel, text, kind), () => { starting?.(); return this.write(rel, text, kind, undefined, opts); });
+  }
+  /** What `write` will probably put on the disk. @param {string} rel @param {string} text @param {string} kind @returns {[string, string | Buffer][]} */
+  filesOf(rel, text, kind) {
+    try {
+      const before = this.exists(rel) ? this.read(rel) : null, p = require('./provenance.cjs');
+      if (before === text) return [];
+      const to = p.next(this, rel, before, text, kind, undefined);
+      return [[this.abs(rel), text], ...this.history.objectFile(text), ...(to ? this.storedFiles(p.STORE, to.store) : [])];
+    } catch { return []; /* `write` comes to the same point and says what is wrong */ }
   }
 
   /** Files changed outside Inkwright (by Claude, by hand, by sync) get a history step too. */
