@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 import EmptyPage from '../components/EmptyPage.jsx';
 import Icon from '../components/Icon.jsx';
 import { asButton } from '../keyboard.js';
+import ChapterList from '../components/ChapterList.jsx';
 import { marked } from 'marked';
 import { call, streamCall, fmt } from '../api.js';
 import { onFlush } from '../flush.js';
@@ -251,6 +252,11 @@ export default function Write({ ctx }) {
   const doRename = async (r, title) => { setRenaming(null); if (!title.trim()) return; await flush(); if (stuck(r)) return; try { const next = await call('novel.rename', r, title.trim()); await refreshNovel(); if (r === rel) open(next); } catch (e) { notify(e.message, 'error'); } };
   const remove = async r => { if (!confirm('Move this chapter to Reference Material/Deleted? (Nothing is deleted.)')) return; await flush(); if (stuck(r)) return; try { await call('novel.remove', r); await refreshNovel(); if (r === rel) open(null); } catch (e) { notify(e.message, 'error'); } };
 
+  // What the chapter list asks for. One function that never changes, so a key in the text does not draw hundreds of rows again.
+  const acts = useRef(/** @type {Record<string, (...args: any[]) => any>} */ ({}));
+  useEffect(() => { acts.current = { open: r => { setBinderOpen(false); open(r); }, renaming: r => setRenaming(r), rename: doRename, remove, mature: async (r, how) => { await call('novel.mature', r, how); await refreshNovel(); } }; });
+  const act = useCallback((what, ...args) => { acts.current[what](...args); }, []);
+
   const wc = useMemo(() => countWords(text.replace(/^#.*$/m, '')), [text]);
   const target = novel.settings;
   const shownFlags = highlight ? flags : [];
@@ -261,19 +267,7 @@ export default function Write({ ctx }) {
     <div className={`write${desk ? ' desk' : ''}${binderClosed ? ' binder-closed' : ''}${inspectorClosed ? ' inspector-closed' : ''}${binderOpen ? ' binder-open' : ''}`} style={panel.style}>
       <aside className="files" data-region="binder" data-tour="binder" aria-label="Chapters">
         <div className="row"><h3>Chapters</h3><span className="grow" /><button className="icon" title="New chapter" onClick={newChapter}>+</button><button className="icon" title="Hide the chapter list (Ctrl+Shift+B)" onClick={() => { setBinderOpen(false); setBinderClosed(true); }}>«</button></div>
-        <div className="file-list">
-          {novel.chapters.map((c, i) => (
-            // the row and its buttons are siblings: a button inside a button can't be reached by screen readers (M11 axe)
-            <div key={c.path} className="file-row">
-              {renaming === c.path ? <input className="file-rename" aria-label="Chapter title" autoFocus defaultValue={c.title === 'Untitled' ? '' : c.title} onBlur={e => doRename(c.path, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') setRenaming(null); }} />
-                : <><div className={`file ${c.path === rel ? 'on' : ''}`} {...asButton} onClick={() => { setBinderOpen(false); open(c.path); }} onDoubleClick={() => setRenaming(c.path)}>
-                  <span className="n">{i + 1}</span><span className="t">{c.title}</span>{novel.mature?.[c.path] === 'sexual' && <span className="lock" title="Marked explicit: never sent to Claude, only to the local model"><Icon name="lock" size={14} /></span>}<span className="w">{fmt(c.words)}</span>
-                </div>
-                <span className="acts"><button className="icon" title="Rename" onClick={() => setRenaming(c.path)}><Icon name="edit" /></button><button className="icon" title={novel.mature?.[c.path] === 'sexual' ? 'Unmark explicit (Claude may read it again)' : 'Mark as explicit (never sent to Claude)'} onClick={async () => { await call('novel.mature', c.path, novel.mature?.[c.path] === 'sexual' ? 'none' : 'sexual'); await refreshNovel(); }}>{novel.mature?.[c.path] === 'sexual' ? <Icon name="unlock" /> : <Icon name="lock" />}</button><button className="icon" title="Remove" onClick={() => remove(c.path)}><Icon name="trash" /></button></span></>}
-            </div>
-          ))}
-          {!novel.chapters.length && <p className="muted small">No chapters yet. Write one yourself (+) or let the AI write the first one (right).</p>}
-        </div>
+        <ChapterList chapters={novel.chapters} mature={novel.mature} rel={rel} renaming={renaming} act={act} />
         <details className="refs" open={refsOpen} onToggle={e => { const v = e.currentTarget.open; if (v !== refsOpen) { setRefsOpen(v); localStorage.setItem('write.refsOpen', v ? '1' : '0'); } }}>
           <summary>Reference ({novel.references.length})</summary>
           {novel.references.map(r => <div key={r.path} className={`file ref ${r.path === rel ? 'on' : ''}`} {...asButton} onClick={() => open(r.path)} title={r.path}><span className="t">{r.name}</span></div>)}

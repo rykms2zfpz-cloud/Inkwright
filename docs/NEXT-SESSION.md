@@ -1,9 +1,11 @@
-# Next session (updated 2026-12-31)
+# Next session (updated 2027-01-01)
 
 **One "Now" only.** Replace the text below in each PR; do not add a second "Now". Finished work goes to
 `docs/archive/SESSIONS-2026-12.md` (history, not instructions) and to the ADRs.
 
 ## Now
+**In work:** the steps U1 to U8 from the author's technology report ([PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#to-do-from-the-technology-report-authors-report-1-january-2027), [ADR 175](adr/175-typing-stays-smooth.md)). Smooth typing first (U1 to U3).
+
 **Done, out with 1.24.0:** the flexible story setup, steps F1 to F7 in [PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#the-flexible-story-setup-the-authors-list-of-31-december-2026) ([ADR 174](adr/174-flexible-story-setup.md)). The Mac branch has it too and stays its own. The author said on 1 January 2027 that all 28 feels fit. Open: one more feel they have not described yet.
 
 The night plan ([OVERNIGHT-PLAN.md](OVERNIGHT-PLAN.md)) is done; [OVERNIGHT-REPORT.md](OVERNIGHT-REPORT.md) says what is better and what is open. Its questions 1, 2, 3 and 5 are answered and done (ADR 167 to 170), and the revision and the rehearsal were tried with two real 12B models. All of it goes out with 1.21.0. Question 4 (Java and EPUBCheck) is for later.

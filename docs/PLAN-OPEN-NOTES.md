@@ -310,6 +310,24 @@ fairy tale, historical, sea, comic, exploration, sports, second life have 0; pro
   `[ASK]` before merging: the list of feels, and *Reborn from the Cosmos*. *Done when:* the confirmed feels take one or two taps, a test keeps every genre covered, the author has gone through the list.
 - [ ] F7B. **Mac branch again**, with the new wizard: every page works without a local model, no button leads to something refused. Same "Done when" as F7A.
 
+## To do from the technology report (author's report, 1 January 2027)
+
+The report asks whether Electron, the editor and the other building blocks are still the right ones. Its answer: keep them, and fix how Inkwright uses them.
+Each claim was checked against the code and measured first ([ADR 175](adr/175-typing-stays-smooth.md)). Same rules, one PR each.
+
+- [x] U1. The chapter list of a long novel draws less and is left alone while typing. The nightly speed run was red because of it.
+- [ ] U2. The editor no longer turns the whole chapter into Markdown at every key.
+- [ ] U3. Style checks run on a thread of their own, and read the novel's names once instead of twice.
+- [ ] U4. From `tiptap-markdown` (no longer looked after) to `@tiptap/markdown`. First a collection of texts that must come back unchanged: a mistake here changes chapters.
+- [ ] U5. Claude answers sooner: ideas appear one by one. First measure how long starting Claude takes.
+- [ ] U6. Electron 45.8.3, then 46 in February, before 45 ends on 27 April 2027.
+- [ ] U7. `styles.css` in layers; one set of durations for movement.
+- [ ] U8. TypeScript step by step: shared types, the calls between window and main process, then the main process.
+
+**Already here:** Ctrl+K with visible buttons, focus and typewriter mode, no streaks, starting anywhere (F2), `useEditor` without a redraw per key, streaming from Claude for texts.
+**The report was wrong or too simple on:** saving. Only 11 of 25 ms are the disk; the order of the steps protects the text, so it stays as it is.
+**Only the author can decide:** the Mac branch into `main` (the report says yes, the author said no on 31 December: it stays apart), and Apple's Developer ID for 99 USD a year.
+
 ## Separate session: Margin (Mac app, its own repo)
 
 PR #1 is merged; `main` is still 0.7.0. Work in this order; details in `docs/MARGIN-FOLLOWUPS.md`.
