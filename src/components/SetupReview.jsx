@@ -21,7 +21,7 @@ export function Warnings({ warnings, byId, onDismiss, onFix }) {
       {!shown.length && <p className="muted small">Nothing to flag. Your choices fit together.</p>}
       {ORDER.map(sev => shown.filter(w => w.severity === sev).map(w => (
         <div key={w.id} className={`setup-warning ${sev}`}>
-          <div><span className="badge">{SEVERITY[/** @type {keyof SEVERITY} */ (sev)]}</span> {w.message}</div>
+          <div><span className="badge">{SEVERITY[/** @type {keyof typeof SEVERITY} */ (sev)]}</span> {w.message}</div>
           <div className="row">
             <button className="link small" aria-expanded={open === w.id} onClick={() => setOpen(open === w.id ? null : w.id)}>Why?</button>
             {onFix && w.suggest?.length > 0 && <button className="link small" aria-expanded={fixes === w.id} onClick={() => setFixes(fixes === w.id ? null : w.id)}>Show fixes</button>}

@@ -13,7 +13,7 @@ export default function PlanCards({ ctx, target, onPlan, onClose }) {
     Promise.all([call('blueprint.library'), call('blueprint.get')]).then(async ([lib, got]) => {
       const act = lib.acts.find((/** @type {any} */ a) => a.decks.some((/** @type {any} */ d) => d.to.includes(target.key)));
       const deck = act.decks.find((/** @type {any} */ d) => d.to.includes(target.key)), now = got.blueprint || got.fresh;
-      const tags = (await call('blueprint.check', now, [])).facts?.tags || [];
+      const tags = /** @type {string[]} */ ((await call('blueprint.check', now, [])).facts?.tags || []);
       setBp(setKept(now, deck.id, []));   // an empty table: what the plan says already stays where it is
       setFound({ act, deck, tags });
     }).catch(e => { notify(e.message, 'error'); onClose(); });

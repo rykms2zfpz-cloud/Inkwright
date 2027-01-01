@@ -4,6 +4,7 @@ import { call, fmt } from '../api.js';
 
 const line = e => `${e.subject}: ${e.fact}`;
 
+/** @param {{ e: any, from?: string, onCopy: (t: string) => void }} p */
 function Entry({ e, from, onCopy }) {
   return (
     <li>

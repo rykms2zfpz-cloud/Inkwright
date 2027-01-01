@@ -90,8 +90,12 @@ const SmartQuotes = Extension.create({
 /** How long typed words may wait before the page gets the chapter as Markdown (ADR 175). */
 const SEND_MS = 300;
 
-/** `onType`: at every key. `onChange`: the whole text, at most every 0.3 s while typing and at once on `send()` or when the editor goes away. */
-const Editor = forwardRef(function Editor({ markdown, onChange, onType, flags, settings, onSelection, placeholder, onFidelity }, ref) {
+/**
+ * `onType`: at every key. `onChange`: the whole text, at most every 0.3 s while typing and at once on `send()` or when the editor goes away.
+ * @type {import('react').ForwardRefExoticComponent<{ markdown: string, onChange: (md: string) => void, onType?: () => void, flags?: any[], settings: any,
+ *   onSelection?: (s: any) => void, placeholder?: string, onFidelity?: (diff: any) => void } & import('react').RefAttributes<any>>}
+ */
+const Editor = forwardRef(function Editor(/** @type {any} */ { markdown, onChange, onType, flags, settings, onSelection, placeholder, onFidelity }, ref) {
   const lastSet = useRef(null);
   // Writing 15 000 words as Markdown takes longer than a key may, so it is not done at every key (ADR 175).
   const unsent = useRef(null), sendTimer = useRef(undefined), sent = useRef(/** @type {string[]} */ ([])), heard = useRef({ onChange, onType });

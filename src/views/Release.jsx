@@ -5,7 +5,7 @@ import { call, fmt } from '../api.js';
 
 const day = d => (d ? new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '–');
 
-/** @param {{ notify: (m: string, k?: string) => void }} p */
+/** @param {{ notify: (m: string, k?: string) => void, onSaved?: () => void }} p */
 export function ReleasePlan({ notify, onSaved }) {
   const [s, setS] = useState(null);
   const [tiers, setTiers] = useState([]);

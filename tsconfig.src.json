@@ -1,0 +1,9 @@
+{
+  // The pages (ADR 181). The types of the calls come from the main process itself, see types/api.d.ts.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "esnext", "moduleResolution": "bundler", "jsx": "react-jsx",
+    "lib": ["es2024", "dom", "dom.iterable"], "types": ["node", "vite/client"]
+  },
+  "include": ["src/**/*.js", "src/**/*.jsx", "types/**/*.d.ts"]
+}

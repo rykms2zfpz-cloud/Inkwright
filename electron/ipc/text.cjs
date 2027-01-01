@@ -126,7 +126,7 @@ module.exports = ctx => {
     'forget.apply': (/** @type {{ own?: boolean }} */ o) => require('../core/forget.cjs').apply(need(), { own: o?.own === true }),
     // Another version of one part (ADR 132); the versions so far stay
     // `from`: keep the part up to a word and go on after another one (ADR 143)
-    'draft.again': (/** @type {string} */ id, /** @type {string} */ beatId, /** @type {{ start: number, word: string } | undefined} */ from) => jobs.start('draft-again', async job => {
+    'draft.again': /** @param {string} id @param {string} beatId @param {{ start: number, word: string }} [from] */ (id, beatId, from) => jobs.start('draft-again', async job => {
       const n = need(), st = require('../core/staging.cjs');
       const { d } = st.room(n, id, beatId);
       job.result = { again: id, beat: beatId };   // the review shows which part is being written
@@ -188,7 +188,7 @@ module.exports = ctx => {
     },
     // What the Story Bible still lacks (ADR 077): the list, the brainstorm question of one gap, and the author's answer
     // Extra sections for the genre (ADR 171): what fits the story setup, and the author's switches. `bp`: the setup as it stands on the page
-    'bible.modules': (/** @type {any} */ bp) => { const n = need(), m = require('../core/bibleModules.cjs'), lib = setupLib(); return m.list(n, moduleLib(), require('../core/setupRules.cjs').facts(bp || require('../core/blueprint.cjs').load(n).blueprint || {}, lib)); },
+    'bible.modules': /** @param {any} [bp] */ bp => { const n = need(), m = require('../core/bibleModules.cjs'), lib = setupLib(); return m.list(n, moduleLib(), require('../core/setupRules.cjs').facts(bp || require('../core/blueprint.cjs').load(n).blueprint || {}, lib)); },
     'bible.module': (/** @type {string} */ id, /** @type {{ on?: boolean, full?: boolean }} */ o) => { ownWrites.set('Story Bible.md', Date.now()); require('../builders/bibleRest.cjs').change(need(), moduleLib(), String(id), { ...(typeof o?.on === 'boolean' ? { on: o.on } : {}), ...(typeof o?.full === 'boolean' ? { full: o.full } : {}) }); return true; },
     'bible.ownSection': (/** @type {any} */ o) => require('../core/bibleModules.cjs').saveOwn(need(), moduleLib(), { ...o }),
     'bible.removeSection': (/** @type {string} */ id) => { require('../core/bibleModules.cjs').removeOwn(need(), String(id)); return true; },
@@ -249,7 +249,7 @@ module.exports = ctx => {
       n.store(cx.STORE, next);
       return next;
     },
-    'codex.preview': (/** @type {string} */ text, /** @type {string[]} */ manual) => { const ctx = require('../core/director.cjs').context(need()); return { chapter: ctx.nextNumber, rows: [...require('../core/codex.cjs').select(ctx.codex, { text: String(text || ''), chapter: ctx.nextNumber, budget: 1500, manual: manual || [] }).map((/** @type {any} */ r) => ({ ...r, text: undefined })), ...require('../core/moduleFacts.cjs').select(ctx.sections, { text: String(text || ''), names: ctx.codex }).rows] }; },
+    'codex.preview': /** @param {string} text @param {string[]} [manual] */ (text, manual) => { const ctx = require('../core/director.cjs').context(need()); return { chapter: ctx.nextNumber, rows: [...require('../core/codex.cjs').select(ctx.codex, { text: String(text || ''), chapter: ctx.nextNumber, budget: 1500, manual: manual || [] }).map((/** @type {any} */ r) => ({ ...r, text: undefined })), ...require('../core/moduleFacts.cjs').select(ctx.sections, { text: String(text || ''), names: ctx.codex }).rows] }; },
     'context.log': () => need().load('inkwright/context-log.json', []),
     'write.log': () => pipeline.chapterLog(need()),
     'write.ledger': value => { const n = need(); if (value) { n.store('ledger.json', value); n.write('Progression Ledger.md', pipeline.renderLedger(value, n.title()), 'edit', 'Ledger edited in Inkwright'); } return n.load('ledger.json', { current: {}, perChapter: [], items: [] }); },
@@ -289,7 +289,7 @@ module.exports = ctx => {
       job.say(rv.changes.length ? `${rv.changes.length} file${rv.changes.length === 1 ? '' : 's'} changed. Nothing is saved until you accept the changes in the Claude agent panel.` : 'Claude changed no files.', 'info');
     }).snapshot(),
     'agent.review': () => require('../core/agentReview.cjs').state(need()),
-    'agent.decide': (/** @type {string} */ id, /** @type {'accept' | 'reject'} */ how, /** @type {string} */ text) => decideAgent((rv, n, o) => rv.decide(n, id, how === 'accept' ? 'accept' : 'reject', { ...o, text })),
+    'agent.decide': /** @param {string} id @param {'accept' | 'reject'} how @param {string} [text] */ (id, how, text) => decideAgent((rv, n, o) => rv.decide(n, id, how === 'accept' ? 'accept' : 'reject', { ...o, text })),
     'agent.decideAll': (/** @type {'accept' | 'reject'} */ how) => decideAgent((rv, n, o) => rv.decideAll(n, how === 'accept' ? 'accept' : 'reject', o)),
     // roadmap
     // What waits for the author, and one next step (ADR 155)
@@ -320,7 +320,7 @@ module.exports = ctx => {
     // Obsidian's own link opens the novel folder as a vault (Obsidian asks before it adds a new vault)
     'graph.obsidian': () => shell.openExternal(`obsidian://open?path=${encodeURIComponent(need().root)}`).then(() => true, () => false),
     // Revision passes (ADR 117): local checks only, no model
-    'revision.state': (/** @type {string} */ pass) => require('../core/revision.cjs').state(need(), pass ? String(pass) : undefined),
+    'revision.state': /** @param {string} [pass] */ pass => require('../core/revision.cjs').state(need(), pass ? String(pass) : undefined),
     'revision.look': (/** @type {string} */ pass, /** @type {string} */ rel) => require('../core/revision.cjs').look(need(), String(pass), String(rel), templateLibrary),
     'revision.tick': (/** @type {string} */ pass, /** @type {string} */ rel, /** @type {boolean} */ on) => require('../core/revision.cjs').tick(need(), String(pass), String(rel), on === true),
     'revision.restart': (/** @type {string} */ pass) => require('../core/revision.cjs').restart(need(), String(pass)),

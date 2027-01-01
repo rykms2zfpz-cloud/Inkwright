@@ -186,7 +186,7 @@ module.exports = ctx => {
     'path.save': (/** @type {any} */ p) => { require('../world/path.cjs').save(need(), { who: String(p?.who || ''), stops: Array.isArray(p?.stops) ? p.stops : [] }); canonPlaces(need()); return pathView(); },
     'world.known': (/** @type {number} */ upTo) => require('../world/known.cjs').known(need(), upTo),   // what readers know by then (ADR 138)
     // The offline map (ADR 086): the window makes the file, the author says where it goes
-    'world.saveMap': async (/** @type {string} */ html, /** @type {number | undefined} */ upTo) => {
+    'world.saveMap': /** @param {string} html @param {number} [upTo] */ async (html, upTo) => {
       const n = need();
       if (typeof html !== 'string' || !html.startsWith('<!DOCTYPE html>') || html.length > 200e6) throw new Error('The map could not be made.');
       const out = await saveDialog('Save the map', path.join(n.root, `${require('../core/novel.cjs').safeName(n.title())} map${upTo ? ` up to chapter ${Number(upTo)}` : ''}.html`), [{ name: 'Web page', extensions: ['html'] }]);

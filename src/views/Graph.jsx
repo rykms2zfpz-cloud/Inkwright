@@ -86,7 +86,7 @@ export default function Graph({ ctx }) {
     const links = now.filter(l => ids.has(l.from) && ids.has(l.to));
     const degree = new Map();
     for (const l of links) { degree.set(l.from, (degree.get(l.from) || 0) + 1); degree.set(l.to, (degree.get(l.to) || 0) + 1); }
-    return { nodes: keep.map(n => ({ ...n, degree: degree.get(n.id) || 0 })), links, at };
+    return { nodes: keep.map(n => /** @type {import('../graphFold.js').Node & { degree: number }} */ ({ ...n, degree: degree.get(n.id) || 0 })), links, at };
   }, [data, hidden, ties, chapter, folded, open]);
 
   // The layout runs on its own copies (d3 moves them); React gets a snapshot of the positions each frame.
@@ -229,7 +229,7 @@ export default function Graph({ ctx }) {
 }
 
 /** The points and lines on screen. It is not drawn anew while the map only moves a little. */
-const Drawing = memo(function Drawing({ g, pos, box, k, near, focus, sel, hits, onGrab, onHover, onOpen }) {
+const Drawing = memo(function Drawing(/** @type {any} */ { g, pos, box, k, near, focus, sel, hits, onGrab, onHover, onOpen }) {
   return <>
     {g.links.map((l, i) => {
       const a = pos.get(l.from), b = pos.get(l.to);
