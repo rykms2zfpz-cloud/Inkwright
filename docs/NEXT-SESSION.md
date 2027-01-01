@@ -4,7 +4,7 @@
 `docs/archive/SESSIONS-2026-12.md` (history, not instructions) and to the ADRs.
 
 ## Now
-**In work (all done ones go out with 1.25.0):** the steps U1 to U8 from the author's technology report ([PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#to-do-from-the-technology-report-authors-report-1-january-2027), [ADR 175](adr/175-typing-stays-smooth.md)). Done: smooth typing and saving (U1, U2, U3, U9, U10), Claude's ideas one by one (U5, [ADR 177](adr/177-ideas-one-by-one.md)). Texts come back unchanged (U4, [ADR 178](adr/178-texts-come-back-unchanged.md); the new Markdown package was tried and not taken). Open: U6, U7, U8.
+**In work (all done ones go out with 1.25.1; 1.25.0 was tagged but never built):** the steps U1 to U8 from the author's technology report ([PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#to-do-from-the-technology-report-authors-report-1-january-2027), [ADR 175](adr/175-typing-stays-smooth.md)). Done: smooth typing and saving (U1, U2, U3, U9, U10), Claude's ideas one by one (U5, [ADR 177](adr/177-ideas-one-by-one.md)). Texts come back unchanged (U4, [ADR 178](adr/178-texts-come-back-unchanged.md); the new Markdown package was tried and not taken). Open: U6, U7, U8.
 
 **Done, out with 1.24.0:** the flexible story setup, steps F1 to F7 in [PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#the-flexible-story-setup-the-authors-list-of-31-december-2026) ([ADR 174](adr/174-flexible-story-setup.md)). The Mac branch has it too and stays its own. The author said on 1 January 2027 that all 28 feels fit. Open: one more feel they have not described yet.
 
