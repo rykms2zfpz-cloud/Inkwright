@@ -33,8 +33,12 @@ jobs:
       - run: node scripts/budget.mjs
       - run: npm audit --omit=dev --audit-level=high
 
-  # End-to-end tests drive the real Electron app (Playwright), on Windows, the real target.
-  e2e:
+  # End-to-end tests drive the real Electron app (Playwright), on Windows, the real target: four parts side by side, all tests.
+  e2e-part:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -46,4 +50,13 @@ jobs:
       # Still no install hooks from dependencies; only Electron's own installer runs, to fetch its binary.
       - run: npm ci --ignore-scripts
       - run: node node_modules/electron/install.js
-      - run: npm run e2e
+      - run: npm run e2e -- --shard=${{ matrix.part }}/4
+
+  # One answer for all parts: green only when every part is.
+  e2e:
+    needs: e2e-part
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.e2e-part.result }}" = success

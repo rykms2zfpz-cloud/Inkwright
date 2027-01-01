@@ -23,7 +23,7 @@ The night plan ([OVERNIGHT-PLAN.md](OVERNIGHT-PLAN.md)) is done; [OVERNIGHT-REPO
 - **Never touch the "TBD" novel or anything in `C:\Users\timlu\Documents\Novels`.** Use temp copies or the sample novel,
   and never start the dev app with the real profile. **Never print text from the author's books**: counts and titles only.
 - Push each step, open a PR, and merge it yourself (`gh pr merge N --merge --match-head-commit <sha>`) only when all three
-  checks (ubuntu, windows, e2e) are green. If another PR merged meanwhile: `gh pr update-branch N`, then wait for CI again.
+  checks (ubuntu, windows, e2e) are green (`e2e` stands for four parts that run side by side). If another PR merged meanwhile: `gh pr update-branch N`, then wait for CI again.
 - HANDOFF Part 14 defaults apply: RAM detected at runtime, Royal Road + Patreon first, painterly fantasy, monetization yes
   (hide non-commercial models), public + MIT, Ollama first with KoboldCpp optional.
 - New npm packages are fine with a one-line reason in the PR.
