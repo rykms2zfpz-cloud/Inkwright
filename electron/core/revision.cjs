@@ -214,7 +214,7 @@ function tick(novel, passId, rel, on) {
 /** Starts a pass again from the first chapter. @param {any} novel @param {string} passId */
 function restart(novel, passId) { const s = store(novel), done = { ...s.done }; delete done[passId]; novel.store(FILE, { ...s, done }); return state(novel, passId); }
 
-/** Adds a question of the author's own, or with an id takes it away again. @param {any} novel @param {{ question?: string, remove?: string }} o */
+/** Adds a question of the author's own, or with an id takes it away again. @param {any} novel @param {{ question?: string | undefined, remove?: string | undefined }} o */
 function own(novel, { question, remove }) {
   const s = store(novel);
   if (remove) { const done = { ...s.done }; delete done[remove]; novel.store(FILE, { ...s, done, own: s.own.filter((/** @type {any} */ o) => o.id !== remove) }); return state(novel, s.pass === remove ? 'threads' : undefined); }

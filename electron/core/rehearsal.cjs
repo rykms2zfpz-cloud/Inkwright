@@ -65,7 +65,7 @@ WHERE: ${r.place || 'not said'}
 WITH YOU: ${r.cast.filter(c => c.name !== name).map(c => c.name).join(', ')}${r.about ? `\nTHE SCENE: ${r.about}` : ''}`;
 
 /**
- * One character takes a turn. @param {any} novel @param {{ who?: string }} o who: a sheet's id; without it, whoever is next
+ * One character takes a turn. @param {any} novel @param {{ who?: string | undefined }} o who: a sheet's id; without it, whoever is next
  * @param {{ chat: (messages: { role: string, content: string }[]) => Promise<string>, by: string, lib: any }} deps
  */
 async function play(novel, { who }, { chat, by, lib }) {

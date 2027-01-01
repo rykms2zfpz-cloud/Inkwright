@@ -7,19 +7,20 @@ const { ownNames } = require('./ownNames.cjs');
 
 const PRIOR = 4;          // how many "votes" the baseline weight is worth
 const ACTIVE = 0.15;
+/** @type {any} */
 let baseline = null;
 function base() {
   if (!baseline) baseline = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'resources', 'style-baseline.json'), 'utf8'));
   return baseline;
 }
 
-const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const esc = (/** @type {any} */ s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const STOP = new Set('the a an and or but if then of to in on at by for with from as is was were be been being it its this that these those he she they we i you him her them us me my your his their our not no so do did done have has had what which who whom whose when where why how all any each some there here up down out over under again very just than too can could would should will shall may might must one two into onto off about after before because while said asked'.split(' '));
 
 /** Learned state per novel: {checks: {id: {fixed, ignored}}, custom: [check], off: [id], ignoredText: {key: true}} */
-function learned(novel) { return { checks: {}, custom: [], off: [], ignoredText: {}, ...novel.load('style-learning.json', {}) }; }
+function learned(/** @type {any} */ novel) { return { checks: {}, custom: [], off: [], ignoredText: {}, ...novel.load('style-learning.json', {}) }; }
 
-function checks(novel) {
+function checks(/** @type {any} */ novel) {
   const L = learned(novel);
   return [...base().checks, ...(L.custom || [])].map(c => {
     const st = L.checks[c.id] || { fixed: 0, ignored: 0 };
@@ -29,14 +30,14 @@ function checks(novel) {
 }
 
 /** Text ranges that aren't prose: headings, system boxes, quotes, code, front matter (only at the very start: any other --- is a scene break). */
-function skipRanges(text) {
+function skipRanges(/** @type {string} */ text) {
   const out = [];
   const re = /(?<![\s\S])---\r?\n(?![ \t]*\r?\n)[\s\S]*?\n---(?:\r?\n|$)|^#.*$|^\s*[┌│└├╔║╚╠╭╰┃┏┗┣>].*$|```[\s\S]*?```/gm;
   for (const m of text.matchAll(re)) out.push([m.index, m.index + m[0].length]);
   return out;
 }
 
-function sentences(text) {
+function sentences(/** @type {string} */ text) {
   const out = [];
   const re = /[^.!?…\n]+(?:[.!?…]+["”’)]*|\n|$)/g;
   for (const m of text.matchAll(re)) { if (m[0].trim()) out.push({ s: m[0], i: m.index }); }
@@ -44,13 +45,15 @@ function sentences(text) {
 }
 
 /** Runs all active checks over the text. Returns [{id, check, category, message, index, length, excerpt, replace?, weight}] */
-function run(novel, text, /** @type {{ only?: string[], templates?: (() => any) | undefined, own?: string[] }} `own`: the novel's names, when they are known already */ { only, templates, own } = {}) {
+function run(/** @type {any} */ novel, /** @type {string} */ text, /** @type {{ only?: string[], templates?: (() => any) | undefined, own?: string[] }} `own`: the novel's names, when they are known already */ { only, templates, own } = {}) {
   const L = learned(novel);
   const skip = skipRanges(text);
-  const inSkip = i => skip.some(([a, b]) => i >= a && i < b);
+  const inSkip = (/** @type {number} */ i) => skip.some(([a = 0, b = 0]) => i >= a && i < b);
   const isName = names.within(names.ranges(text, own || ownNames(novel, templates)));   // the novel's own names are no mistakes (ADR 134)
-  const mine = new Set((L.custom || []).map(c => c.id));   // the author's own rules look at names too
+  const mine = new Set((L.custom || []).map((/** @type {any} */ c) => c.id));   // the author's own rules look at names too
+  /** @type {any[]} */
   const out = [];
+  /** @type {(c: any, index: number, length: number, replace?: string) => void} */
   const push = (c, index, length, replace) => {
     if (inSkip(index) || (c.kind !== 'starts' && !mine.has(c.id) && isName(index, length))) return;
     const excerpt = text.slice(index, index + length);
@@ -62,7 +65,7 @@ function run(novel, text, /** @type {{ only?: string[], templates?: (() => any) 
     try {
       switch (c.kind) {
         case 'words': case 'phrases': {
-          const list = (c.words || c.phrases || []).filter(Boolean).sort((a, b) => b.length - a.length);
+          const list = (c.words || c.phrases || []).filter(Boolean).sort((/** @type {any} */ a, /** @type {any} */ b) => b.length - a.length);
           if (!list.length) break;
           const re = new RegExp(`(?<![\\p{L}'’])(?:${list.map(esc).join('|')})(?![\\p{L}'’])`, 'giu');
           for (const m of text.matchAll(re)) push(c, m.index, m[0].length);
@@ -104,8 +107,8 @@ function run(novel, text, /** @type {{ only?: string[], templates?: (() => any) 
           const n = c.param || 4;
           const ss = sentences(text).map(x => ({ ...x, w: (x.s.trim().match(/^["“‘']?(\p{L}+)/u) || [])[1]?.toLowerCase() }));
           for (let i = 0; i + n <= ss.length; i++) {
-            const w = ss[i].w;
-            if (w && ss.slice(i, i + n).every(x => x.w === w)) { const st = ss[i + n - 1]; push(c, st.i + st.s.indexOf(st.s.trim()), Math.min(st.s.trim().length, 40)); i += n - 1; }
+            const w = ss[i]?.w, st = ss[i + n - 1];
+            if (w && st && ss.slice(i, i + n).every(x => x.w === w)) { push(c, st.i + st.s.indexOf(st.s.trim()), Math.min(st.s.trim().length, 40)); i += n - 1; }
           }
           break;
         }
@@ -122,13 +125,14 @@ function run(novel, text, /** @type {{ only?: string[], templates?: (() => any) 
   }
   // Overlaps: keep the heavier flag.
   out.sort((a, b) => a.index - b.index || b.weight - a.weight);
+  /** @type {any[]} */
   const kept = [];
   for (const f of out) { const p = kept[kept.length - 1]; if (p && f.index < p.index + p.length && f.check === p.check) continue; kept.push(f); }
   return kept;
 }
 
 /** The author fixed or ignored a flag: the check's weight learns. `forever` also mutes this exact text. */
-function feedback(novel, checkId, action, excerpt, forever = false) {
+function feedback(/** @type {any} */ novel, /** @type {string} */ checkId, /** @type {any} */ action, /** @type {string} */ excerpt, forever = false) {
   const L = learned(novel);
   const st = (L.checks[checkId] = L.checks[checkId] || { fixed: 0, ignored: 0 });
   if (action === 'fixed') st.fixed++; else st.ignored++;
@@ -137,13 +141,13 @@ function feedback(novel, checkId, action, excerpt, forever = false) {
 }
 
 /** Everything set to "never flag again", the newest first. @returns {{ check: string, text: string, message: string }[]} */
-function muted(novel) {
+function muted(/** @type {any} */ novel) {
   const L = learned(novel), says = new Map([...base().checks, ...(L.custom || [])].map(c => [c.id, c.message]));
   return Object.keys(L.ignoredText || {}).reverse().map(k => { const i = k.indexOf('|'), check = k.slice(0, i); return { check, text: k.slice(i + 1), message: says.get(check) || '' }; });
 }
 
 /** Flags this text again, and takes back what the check learned from it. */
-function unmute(novel, checkId, text) {
+function unmute(/** @type {any} */ novel, /** @type {string} */ checkId, /** @type {string} */ text) {
   const L = learned(novel), key = `${checkId}|${text}`;
   if (L.ignoredText?.[key]) {
     delete L.ignoredText[key];
@@ -154,41 +158,41 @@ function unmute(novel, checkId, text) {
   return muted(novel);
 }
 
-function toggle(novel, checkId, on) {
+function toggle(/** @type {any} */ novel, /** @type {string} */ checkId, /** @type {boolean} */ on) {
   const L = learned(novel);
-  L.off = (L.off || []).filter(x => x !== checkId);
+  L.off = (L.off || []).filter((/** @type {any} */ x) => x !== checkId);
   if (!on) L.off.push(checkId);
   novel.store('style-learning.json', L);
 }
 
-function resetLearning(novel, checkId) {
+function resetLearning(/** @type {any} */ novel, /** @type {string=} */ checkId) {
   const L = learned(novel);
   if (checkId) delete L.checks[checkId]; else { L.checks = {}; L.ignoredText = {}; }
   novel.store('style-learning.json', L);
 }
 
 /** A custom rule: {id?, category, message, kind: words|phrases|regex, words?, pattern?, replace?, weight} */
-function saveCustom(novel, rule) {
+function saveCustom(/** @type {any} */ novel, /** @type {any} */ rule) {
   const L = learned(novel);
   if (rule.kind === 'regex') new RegExp(rule.pattern, 'u'); // throws on a bad pattern
   const r = { category: 'My rules', weight: 0.6, ...rule, id: rule.id || 'custom-' + Date.now().toString(36) };
-  L.custom = (L.custom || []).filter(c => c.id !== r.id).concat(r);
+  L.custom = (L.custom || []).filter((/** @type {any} */ c) => c.id !== r.id).concat(r);
   novel.store('style-learning.json', L);
   return r;
 }
-function removeCustom(novel, id) { const L = learned(novel); L.custom = (L.custom || []).filter(c => c.id !== id); novel.store('style-learning.json', L); }
+function removeCustom(/** @type {any} */ novel, /** @type {string} */ id) { const L = learned(novel); L.custom = (L.custom || []).filter((/** @type {any} */ c) => c.id !== id); novel.store('style-learning.json', L); }
 
 /** Rhythm stats for the Style lab and the e-book view. */
-function stats(text, ns = {}) {
+function stats(/** @type {string} */ text, /** @type {any} */ ns = {}) {
   const prose = require('./md.cjs').unboxed(text).replace(/^#.*$/gm, '');
   const ss = sentences(prose).map(x => (x.s.match(/\S+/g) || []).length).filter(n => n > 0);
   const paras = prose.split(/\n\s*\n/).filter(p => !/^\s*(\*\s*\*\s*\*|-{3,}|_{3,}|⁂)\s*$/.test(p)).map(p => (p.match(/\S+/g) || []).length).filter(n => n > 0);
   const words = (prose.match(/\S+/g) || []).length;
-  const avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
-  const sd = a => { const m = avg(a); return a.length ? Math.sqrt(avg(a.map(x => (x - m) ** 2))) : 0; };
+  const avg = (/** @type {any} */ a) => (a.length ? a.reduce((/** @type {any} */ x, /** @type {any} */ y) => x + y, 0) / a.length : 0);
+  const sd = (/** @type {any} */ a) => { const m = avg(a); return a.length ? Math.sqrt(avg(a.map((/** @type {any} */ x) => (x - m) ** 2))) : 0; };
   const dialogue = (prose.match(/["“][^"”]+["”]/g) || []).join(' ').split(/\s+/).length;
   const hist = [0, 0, 0, 0, 0, 0];
-  for (const n of ss) hist[Math.min(5, Math.floor(n / 8))]++;
+  for (const n of ss) { const k = Math.min(5, Math.floor(n / 8)); hist[k] = (hist[k] || 0) + 1; }
   const oneLiners = paras.filter(n => n <= 12).length;
   return {
     words, sentences: ss.length, paragraphs: paras.length,

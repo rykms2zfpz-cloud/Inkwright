@@ -16,6 +16,8 @@ const BOX = { width: 1900, height: 1040 };   // 300 DPI across a 6 inch front
 
 /** Blender's version folders, newest first: "Blender 5.3" → [5, 3]. @param {string} name */
 const version = name => (/^Blender (\d+)\.(\d+)/i.exec(name) || []).slice(1).map(Number);
+/** Above 0 when `a` is the newer version, 0 when they are the same. @param {number[]} a @param {number[]} b */
+const newer = ([a = 0, b = 0], [c = 0, d = 0]) => a - c || b - d;
 
 /**
  * The Blender to use: the one the author picked, or the newest in Program Files. '' when there is none (or only old ones).
@@ -29,10 +31,10 @@ function find({ picked = '', folders = [process.env.ProgramFiles, process.env['P
     try { names = fs.readdirSync(dir); } catch { continue; }   // not installed there
     for (const n of names) {
       const v = version(n), exe = path.join(dir, n, 'blender.exe');
-      if (v.length && (v[0] - OLDEST[0] || v[1] - OLDEST[1]) >= 0 && fs.existsSync(exe)) found.push({ v, exe });
+      if (v.length && newer(v, OLDEST) >= 0 && fs.existsSync(exe)) found.push({ v, exe });
     }
   }
-  return found.sort((a, b) => b.v[0] - a.v[0] || b.v[1] - a.v[1])[0]?.exe || '';
+  return found.sort((a, b) => newer(b.v, a.v))[0]?.exe || '';
 }
 
 /** What a finished title belongs to: another title or material needs another picture. @param {string} title @param {string} material */
@@ -61,7 +63,7 @@ async function render(exe, { title, material }, { signal, run = spawn, timeout =
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-title-'));
   try {
     // copied out: Blender cannot look inside the installed app's archive
-    for (const [from, to] of [['blender/title3d.py', 'title3d.py'], ['fonts/Cinzel-Title.ttf', 'title.ttf']]) fs.writeFileSync(path.join(dir, to), fs.readFileSync(path.join(RES, from)));
+    for (const [from, to] of /** @type {[string, string][]} */ ([['blender/title3d.py', 'title3d.py'], ['fonts/Cinzel-Title.ttf', 'title.ttf']])) fs.writeFileSync(path.join(dir, to), fs.readFileSync(path.join(RES, from)));
     const out = path.join(dir, 'title.png'), job = path.join(dir, 'job.json');
     fs.writeFileSync(job, JSON.stringify({ title: String(title).trim(), material, ...BOX, font: path.join(dir, 'title.ttf'), out }));
     const said = await new Promise((resolve, reject) => {
@@ -74,7 +76,7 @@ async function render(exe, { title, material }, { signal, run = spawn, timeout =
     });
     const m = /^TITLE3D (\{.*\})/m.exec(String(said));
     if (!m || !fs.existsSync(out)) throw new Error('Blender finished without a picture. Version 4.2 or newer is needed.');
-    const r = JSON.parse(m[1]);
+    const r = JSON.parse(m[1] || '');
     return { png: fs.readFileSync(out), lines: r.lines.length, width: r.width, height: r.height };
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }

@@ -5,32 +5,43 @@ const path = require('path');
 const limit = require('../ai/claudeLimit.cjs');
 
 class Job {
+  /** @param {string} kind @param {((snapshot: any) => void) | undefined} [emit] */
   constructor(kind, emit) {
     this.id = crypto.randomUUID();
     this.kind = kind;
     this.status = 'running';     // running | done | error | cancelled
     this.stage = 'Starting';
+    /** @type {{ t: number, msg: string, level: string }[]} */
     this.events = [];
     this.text = '';              // live model output of the current step
+    /** @type {any} */
     this.result = null;
+    /** @type {any} */
     this.early = null;           // ideas that are there already while the others are still being written (ADR 177)
     this.error = '';
     this.progress = 0;
     this.loop = false;
     this.stopAfter = false;
+    /** @type {any[]} */
     this.chapters = [];
+    /** @type {{ until: any, local: boolean } | null} */
     this.waiting = null;         // { until, local }: waiting for Claude's usage limit to reset (ADR 065)
+    /** @type {(() => void) | null} */
     this._local = null;
     this.started = Date.now();
     this.lane = 'main';          // 'main' (one at a time) or 'background' (downloads and installs)
     this.controller = new AbortController();
     this._emit = emit;
-    this._timer = null;
+    /** @type {NodeJS.Timeout | undefined} */
+    this._timer = undefined;
   }
   get signal() { return this.controller.signal; }
   get cancelled() { return this.controller.signal.aborted; }
+  /** @param {string} msg @param {string} [level] */
   say(msg, level = 'info') { this.events.push({ t: (Date.now() - this.started) / 1000, msg, level }); this.changed(true); }
+  /** @param {string} stage */
   setStage(stage) { this.stage = stage; this.text = ''; this.say(stage, 'stage'); }
+  /** @param {string} t */
   token(t) { this.text += t; this.changed(); }
   /**
    * Waits until Claude can be asked again. `local`: the author may choose a local model instead.
@@ -55,9 +66,9 @@ class Job {
   }
   changed(now = false) {
     if (!this._emit) return;
-    if (now) { clearTimeout(this._timer); this._timer = null; this._emit(this.snapshot()); return; }
+    if (now) { clearTimeout(this._timer); this._timer = undefined; this._emit(this.snapshot()); return; }
     if (this._timer) return;
-    this._timer = setTimeout(() => { this._timer = null; this._emit(this.snapshot()); }, 120);
+    this._timer = setTimeout(() => { this._timer = undefined; this._emit?.(this.snapshot()); }, 120);
   }
 }
 
@@ -69,7 +80,15 @@ const BACKGROUND = new Set(['download', 'setup', 'refs', 'refs-ratings']);
 const laneOf = kind => (BACKGROUND.has(kind) ? 'background' : 'main');
 
 class Jobs {
-  constructor(emit) { this.emit = emit; this.current = null; this.background = null; }
+  /** @param {(snapshot: any) => void} [emit] */
+  constructor(emit) {
+    this.emit = emit;
+    /** @type {Job | null} */
+    this.current = null;
+    /** @type {Job | null} */
+    this.background = null;
+  }
+  /** @param {string} kind @param {(job: Job) => any} fn */
   start(kind, fn) {
     const lane = laneOf(kind);
     const busy = lane === 'main' ? this.current : this.background;
@@ -83,7 +102,8 @@ class Jobs {
       try {
         await fn(job);
         if (job.status === 'running') { job.status = 'done'; if (job.stage === 'Starting') job.stage = 'Done'; }
-      } catch (e) {
+      } catch (error) {
+        const e = /** @type {any} */ (error);
         if (e.cancelled || job.cancelled) { job.status = 'cancelled'; job.stage = job.loop ? `Stopped. ${job.chapters.length} finished chapter(s) kept; the one in progress was not saved.` : 'Cancelled (nothing was saved for this step)'; job.say(job.stage, 'warn'); }
         else { job.status = 'error'; job.error = e.message || String(e); job.stage = 'Error'; job.say(`Error: ${job.error}`, 'error'); }
       }

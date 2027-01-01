@@ -55,10 +55,10 @@ async function assertPrivate(host, model) {
  *        think?: false stops a thinking model from spending the answer's tokens on thoughts first,
  *        onLimit?: waits at Claude's usage limit; when it resolves, the call is made again (ADR 065)}
  * Returns {value, session, cut?}: value is text, or the parsed object when a schema is given; cut: tokens left out because the model's window is too small (ADR 129).
- * @typedef {{ guard: { purpose: string, sceneIds?: string[] }, system?: string, prompt: string, history?: { role: string, content: string }[],
- *   schema?: any, kind?: string, temperature?: number, maxTokens?: number, onToken?: (t: string) => void, onItem?: ((item: any) => void) | undefined, onStage?: ((m: string) => void) | undefined,
- *   signal?: AbortSignal | undefined, session?: { id?: string, resume?: boolean }, cwd?: string, readTools?: boolean, via?: 'claude' | 'local', model?: string, think?: boolean,
- *   onLimit?: (e: any) => Promise<unknown> }} CompleteOpts
+ * @typedef {{ guard: { purpose: string, sceneIds?: string[] }, system?: string | undefined, prompt: string, history?: { role: string, content: string }[] | undefined,
+ *   schema?: any, kind?: string | undefined, temperature?: number | undefined, maxTokens?: number | undefined, onToken?: ((t: string) => void) | undefined, onItem?: ((item: any) => void) | undefined, onStage?: ((m: string) => void) | undefined,
+ *   signal?: AbortSignal | undefined, session?: { id?: string | undefined, resume?: boolean | undefined }, cwd?: string | undefined, readTools?: boolean | undefined, via?: 'claude' | 'local' | undefined, model?: string | undefined, think?: boolean | undefined,
+ *   onLimit?: ((e: any) => Promise<unknown>) | undefined }} CompleteOpts
  * @param {CompleteOpts} opts @returns {Promise<{ value: any, session?: any, cut?: number }>}
  */
 async function complete(opts) {

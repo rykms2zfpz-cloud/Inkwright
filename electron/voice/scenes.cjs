@@ -166,7 +166,7 @@ function save(userData, sha, r) {
   storeJSON(f, v);
   return v;
 }
-/** @param {string} userData @param {string} sha */
+/** @param {string} userData @param {string} sha @returns {any} */
 const load = (userData, sha) => readJSON(fileOf(userData, sha), null);
 /** @param {string} userData @param {string} sha */
 function remove(userData, sha) { const f = fileOf(userData, sha); if (fs.existsSync(f)) fs.rmSync(f); }

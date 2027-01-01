@@ -25,6 +25,8 @@ const STYLES = /** @type {Record<string, { natural: [string, string], tags: [str
     tags: ['best quality, realistic, cinematic, fantasy', 'portrait, upper body, looking at viewer, depth of field'],
   },
 });
+/** The words of a style, or of the first one. @param {string} style */
+const lookOf = style => STYLES[style] || /** @type {{ natural: [string, string], tags: [string, string] }} */ (STYLES.painterly);
 const NEGATIVE = 'nsfw, nude, naked, sexual, cleavage, child, minor, teenager, young-looking, school uniform, text, watermark, signature, blurry, lowres, deformed hands, extra fingers';
 const SEXUAL = /\b(nsfw|nude|nudity|naked|topless|lingerie|underwear|sexy|seductive|erotic|sexual|sex|breasts?|nipples?|cleavage|genitals?|nackt|erotisch|undress\w*|disrob\w*|strips? naked|ausziehen|zieht sich aus)\b|\b(takes?|taking|took|pulls?|pulling|pulled|slips?|slipping|slipped)\s+off\s+(her|his|their|its|the)\s+(clothes|clothing|dress|shirt|top|blouse|skirt|pants|trousers|robe|gown|bra|tunic)\b/iu;
 // "Looks like <someone>", "photo of <First Last>": the no-real-people rule (HANDOFF Part 5.6). A heuristic, not a list.
@@ -40,10 +42,11 @@ function catalog() { return JSON.parse(fs.readFileSync(path.join(RES, 'image-mod
 
 /** Fills "{{key}}" inputs; a value that is only a placeholder keeps its type (numbers stay numbers). @param {Record<string, any>} workflow @param {Record<string, any>} values */
 function fill(workflow, values) {
-  const walk = (/** @type {any} */ v) => {
+  /** @type {(v: any) => any} */
+  const walk = v => {
     if (typeof v === 'string') {
       const whole = v.match(/^\{\{(\w+)\}\}$/);
-      if (whole) { if (!(whole[1] in values)) throw new Error(`Workflow value missing: ${whole[1]}`); return values[whole[1]]; }
+      if (whole) { const key = String(whole[1]); if (!(key in values)) throw new Error(`Workflow value missing: ${key}`); return values[key]; }
       return v.replace(/\{\{(\w+)\}\}/g, (_, k) => { if (!(k in values)) throw new Error(`Workflow value missing: ${k}`); return String(values[k]); });
     }
     if (Array.isArray(v)) return v.map(walk);
@@ -61,7 +64,7 @@ function fill(workflow, values) {
  */
 function resolve(m, installed) {
   const t = m.template && templates().find(x => x.id === m.template);
-  if (!t || t.nodes.some((/** @type {string} */ n) => (t.checkNodes || (t.customNodes || []).some(c => c.node === n)) && !installed.nodes.includes(n))) return null;
+  if (!t || t.nodes.some((/** @type {string} */ n) => (t.checkNodes || (t.customNodes || []).some((/** @type {any} */ c) => c.node === n)) && !installed.nodes.includes(n))) return null;
   const pool = t.nodes.includes('CheckpointLoaderSimple') ? installed.checkpoints : installed.diffusion_models;
   const file = pool.find(f => f.toLowerCase().includes(m.match) && f.toLowerCase().endsWith(m.ext));
   if (!file) return null;
@@ -74,7 +77,7 @@ function resolve(m, installed) {
 /**
  * The installed catalog models that can paint a style (non-commercial ones hidden when monetizing). Models that take
  * reference pictures (kind "reference") are only listed with `reference`, and then only they are.
- * @param {Installed} installed @param {{ style?: string, monetizing?: boolean, reference?: boolean }} o
+ * @param {Installed} installed @param {{ style?: string | undefined, monetizing?: boolean | undefined, reference?: boolean | undefined }} o
  */
 function runnable(installed, { style = 'painterly', monetizing = true, reference = false } = {}) {
   return catalog().filter(m => (m.styles || []).includes(style) && !(monetizing && m.nonCommercial) && (m.kind === 'reference') === reference)
@@ -84,7 +87,7 @@ function runnable(installed, { style = 'painterly', monetizing = true, reference
 /**
  * The best installed model for a style, with the files it needs; null if none fits. `prefer` (the image bake-off's
  * winner for this style) goes first when it can run; otherwise the catalog order decides.
- * @param {Installed} installed @param {{ style?: string, monetizing?: boolean, prefer?: string }} o
+ * @param {Installed} installed @param {{ style?: string | undefined, monetizing?: boolean | undefined, prefer?: string | undefined }} o
  */
 function pickModel(installed, { style = 'painterly', monetizing = true, prefer = '' } = {}) {
   const all = runnable(installed, { style, monetizing });
@@ -100,7 +103,7 @@ const ADD_ONS = { 'https://github.com/city96/ComfyUI-GGUF': 'ComfyUI-GGUF' };
 
 /** The first add-on this model needs that ComfyUI does not have, or null. @param {any} m @param {string[]} nodes the node types ComfyUI has */
 function missingAddOn(m, nodes) {
-  const c = ((m.template && templates().find(x => x.id === m.template))?.customNodes || []).find(x => !nodes.includes(x.node));
+  const c = ((m.template && templates().find(x => x.id === m.template))?.customNodes || []).find((/** @type {any} */ x) => !nodes.includes(x.node));
   return c ? { name: ADD_ONS[c.repo] || c.node, url: c.repo } : null;
 }
 
@@ -133,13 +136,13 @@ function refusal(text) {
  * @returns {{ ok: true, positive: string, negative: string, age: number } | { ok: false, message: string }}
  */
 function portraitPrompt(novel, name, { style = 'painterly', promptStyle = 'natural', extra = '', people = minorGate.bibleFrom(novel) } = {}) {
-  const c = people.find(b => b.name.toLowerCase() === String(name).toLowerCase() || b.aliases.some(a => a.toLowerCase() === String(name).toLowerCase()));
+  const c = people.find(b => b.name.toLowerCase() === String(name).toLowerCase() || b.aliases.some((/** @type {any} */ a) => a.toLowerCase() === String(name).toLowerCase()));
   if (!c) return { ok: false, message: `“${name}” is not in the Story Bible or on the Cast page. Add them with an age and a look first.` };
   const age = minorGate.parseAge(c.age);
   if (age == null) return { ok: false, message: `${c.name} needs an age in the Story Bible written as a plain number (for example “30”). Inkwright only makes images of adults.` };
   if (age < 18) return { ok: false, message: `${c.name} is under 18 in the Story Bible. Inkwright only makes images of characters aged 18 or more.` };
   if (!c.appearance.trim()) return { ok: false, message: `${c.name} needs a look in the Story Bible (hair, face, clothes) so the picture matches them.` };
-  const [lead, tail] = (STYLES[style] || STYLES.painterly)[promptStyle];
+  const [lead, tail] = lookOf(style)[promptStyle];
   const look = c.appearance.trim().replace(/[.\s]+$/, '');
   const more = String(extra || '').trim().replace(/[.\s]+$/, '');
   const positive = promptStyle === 'tags'
@@ -162,8 +165,8 @@ function freeName(novel, dir, base) {
  * Picks the model, builds the prompt in the model's prompt style, renders through the GPU queue and saves the image
  * with its sidecar (never over an existing file).
  * @param {any} novel
- * @param {{ kind: string, build: (promptStyle: 'natural' | 'tags') => any, dir: string, landscape?: boolean, tall?: boolean, square?: boolean, side?: Record<string, any>, refs?: { character: string, file: string }[], needsRefs?: boolean }} what
- * @param {{ style?: string, monetizing?: boolean, prefer?: string }} o
+ * @param {{ kind: string, build: (promptStyle: 'natural' | 'tags') => any, dir: string, landscape?: boolean | undefined, tall?: boolean | undefined, square?: boolean | undefined, side?: Record<string, any>, refs?: { character: string, file: string }[], needsRefs?: boolean | undefined }} what
+ * @param {{ style?: string | undefined, monetizing?: boolean | undefined, prefer?: string | undefined }} o
  * @param {{ base: string, queue: { run: (kind: 'comfy', fn: () => Promise<any>) => Promise<any> }, models?: any, seed?: () => number, now?: () => Date, signal?: AbortSignal, onProgress?: (p: any) => void, onStage?: (m: string) => void, upscaleMs?: number }} deps
  */
 async function render(novel, what, { style = 'painterly', monetizing = true, prefer = '' } = {}, deps) {
@@ -308,7 +311,7 @@ async function repaint(novel, file, { style = 'painterly', monetizing = true, ex
   if (!/^Art\/Characters\/[^/]+\/[^/]+\.png$/.test(file) || file.includes('..')) throw appError('BAD_PATH', 'Only a picture in Art/Characters can be painted.');
   const from = JSON.parse(fs.readFileSync(novel.abs(file.replace(/\.png$/, '.json')), 'utf8'));
   if (from.kind !== 'studio' || !from.character) throw appError('BAD_PATH', 'Only a picture from Studio with one character can be painted again.');
-  const [lead] = (STYLES[style] || STYLES.painterly).natural;
+  const [lead] = lookOf(style).natural;
   const build = () => {
     const p = portraitPrompt(novel, from.character, { style });   // the age, the look and the refusals
     if (!p.ok) return p;
@@ -355,7 +358,7 @@ function moments(novel) {
 
 /**
  * The prompt for a story event: people described (age and look), never named; the place from the roadmap; landscape.
- * @param {any} novel @param {string} id @param {{ style?: string, promptStyle?: 'natural' | 'tags', from?: ReturnType<typeof board> }} o
+ * @param {any} novel @param {string} id @param {{ style?: string | undefined, promptStyle?: 'natural' | 'tags' | undefined, from?: ReturnType<typeof board> }} o
  * @returns {{ ok: true, positive: string, negative: string, width: number, height: number } | { ok: false, message: string }}
  */
 function momentPrompt(novel, id, { style = 'painterly', promptStyle = 'natural', from = board(novel) } = {}) {
@@ -377,7 +380,7 @@ function momentPrompt(novel, id, { style = 'painterly', promptStyle = 'natural',
   }
   text = text.replace(/(^|[.!?]\s+)(\p{Ll})/gu, (_m, p, c) => p + c.toUpperCase());   // a replaced name may start a sentence
   const place = linked('at')[0];
-  const [lead] = (STYLES[style] || STYLES.painterly)[promptStyle];
+  const [lead] = lookOf(style)[promptStyle];
   const tail = promptStyle === 'tags' ? 'wide shot, scenery, dramatic lighting, detailed background' : 'Wide cinematic composition, dramatic light, detailed environment.';
   const parts = promptStyle === 'tags'
     ? [lead, text, ...people, place && `${place.title}${place.summary ? `, ${place.summary}` : ''}`, tail]
@@ -388,11 +391,11 @@ function momentPrompt(novel, id, { style = 'painterly', promptStyle = 'natural',
   return { ok: true, positive, negative: NEGATIVE, width: 1216, height: 832 };
 }
 
-/** Renders a story moment into Art/Chapters/<chapter>/. @param {any} novel @param {string} id @param {{ style?: string, monetizing?: boolean, prefer?: string }} o @param {any} deps */
+/** Renders a story moment into Art/Chapters/<chapter>/. @param {any} novel @param {string} id @param {{ style?: string | undefined, monetizing?: boolean | undefined, prefer?: string | undefined }} o @param {any} deps */
 function renderMoment(novel, id, o = {}, deps) {
   const e = ((novel.load('roadmap.json', null) || {}).nodes || []).find((/** @type {any} */ n) => n.id === id) || {};
-  const chapter = String(e.chapter || 'Story').split('/').pop().replace(/\.md$/i, '');
-  const m = moments(novel).find(x => x.id === id);
+  const chapter = (String(e.chapter || 'Story').split('/').pop() || '').replace(/\.md$/i, '');
+  const m = moments(novel).find((/** @type {any} */ x) => x.id === id);
   return render(novel, { kind: 'moment', landscape: true, refs: referencesOf(novel, m?.cast || []), build: ps => momentPrompt(novel, id, { style: o.style, promptStyle: ps }), dir: `Art/Chapters/${safeName(chapter)}`,
     side: { eventId: id, title: e.title, chapter: e.chapter, cast: m?.cast || [] } }, o, deps);
 }
@@ -409,7 +412,7 @@ const COVER_NEGATIVE = `${NEGATIVE}, letters, words, typography, title, caption,
 /**
  * The prompt for cover art: the author's idea, as a picture with no text at all and an empty area where Inkwright
  * will set the title. Story Bible people named in the idea are described (age and look), never named; only adults.
- * @param {any} novel @param {{ idea?: string, style?: string, promptStyle?: 'natural' | 'tags', titlePosition?: 'top' | 'bottom' }} o
+ * @param {any} novel @param {{ idea?: string | undefined, style?: string | undefined, promptStyle?: 'natural' | 'tags' | undefined, titlePosition?: 'top' | 'bottom' | undefined }} o
  * @returns {{ ok: true, positive: string, negative: string, width: number, height: number } | { ok: false, message: string }}
  */
 function coverPrompt(novel, { idea = '', style = 'painterly', promptStyle = 'natural', titlePosition = 'top' } = {}) {
@@ -427,7 +430,7 @@ function coverPrompt(novel, { idea = '', style = 'painterly', promptStyle = 'nat
   }
   text = text.replace(/^(\p{Ll})/u, c => c.toUpperCase());
   const room = titlePosition === 'bottom' ? 'bottom' : 'top';
-  const [lead] = (STYLES[style] || STYLES.painterly)[promptStyle];
+  const [lead] = lookOf(style)[promptStyle];
   const parts = promptStyle === 'tags'
     ? [lead, 'book cover art', text, ...people, `calm empty area at the ${room} third`, 'no text, no letters, no logo', 'dramatic lighting, detailed']
     : [lead, `Book cover art: ${text.replace(/[.\s]+$/, '')}.`, people.length ? `People: ${people.join('; ')}.` : '', `Keep the ${room} third calm and simple, with no important detail, as space for a title.`, 'No text, no letters, no logo anywhere in the picture.', 'Dramatic light, rich detail, portrait format.'];
@@ -437,7 +440,7 @@ function coverPrompt(novel, { idea = '', style = 'painterly', promptStyle = 'nat
   return { ok: true, positive, negative: COVER_NEGATIVE, ...tallSize({ width: 832, height: 1216 }) };
 }
 
-/** Renders cover art into Art/Covers/<book>/. @param {any} novel @param {{ book: string, idea: string, style?: string, monetizing?: boolean, prefer?: string, titlePosition?: 'top' | 'bottom' }} o @param {any} deps */
+/** Renders cover art into Art/Covers/<book>/. @param {any} novel @param {{ book: string, idea: string, style?: string | undefined, monetizing?: boolean | undefined, prefer?: string | undefined, titlePosition?: 'top' | 'bottom' | undefined }} o @param {any} deps */
 function renderCover(novel, o, deps) {
   const book = String(o.book || '').trim() || 'Cover';
   return render(novel, { kind: 'cover', tall: true, build: ps => coverPrompt(novel, { idea: o.idea, style: o.style, promptStyle: ps, titlePosition: o.titlePosition }), dir: `Art/Covers/${safeName(book)}`,

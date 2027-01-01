@@ -15,18 +15,18 @@ function record(file, e) {
 /** @param {string} file */
 function forget(file) { try { fs.unlinkSync(file); } catch { /* not there */ } }
 
-const norm = s => String(s || '').replace(/\\/g, '/').toLowerCase();
+const norm = (/** @type {any} */ s) => String(s || '').replace(/\\/g, '/').toLowerCase();
 /** Is this the command line Inkwright started ComfyUI with? */
-function isOurs(cmd, e) {
+function isOurs(/** @type {any} */ cmd, /** @type {any} */ e) {
   const c = norm(cmd);
   return !!c && c.includes(norm(e.python)) && /(^|[\s"/])main\.py\b/.test(c) && c.includes('--listen 127.0.0.1')
     && new RegExp(`--port ${Number(e.port)}(\\s|$)`).test(c) && c.includes('--disable-auto-launch');
 }
 
 const real = {
-  alive: pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } },
+  alive: (/** @type {number} */ pid) => { try { process.kill(pid, 0); return true; } catch (e) { return /** @type {NodeJS.ErrnoException} */ (e).code === 'EPERM'; } },
   /** @returns {Promise<string>} */
-  commandLine: pid => new Promise(resolve => {
+  commandLine: (/** @type {number} */ pid) => new Promise(resolve => {
     if (process.platform === 'win32') {
       execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId=${Number(pid)}").CommandLine`],
         { windowsHide: true, timeout: 15000 }, (_err, out) => resolve(String(out || '').trim()));
@@ -34,7 +34,7 @@ const real = {
       try { resolve(fs.readFileSync(`/proc/${Number(pid)}/cmdline`, 'utf8').split('\0').join(' ').trim()); } catch { resolve(''); }
     }
   }),
-  kill: pid => /** @type {Promise<void>} */ (new Promise(resolve => {
+  kill: (/** @type {number} */ pid) => /** @type {Promise<void>} */ (new Promise(resolve => {
     if (process.platform === 'win32') execFile('taskkill', ['/PID', String(Number(pid)), '/T', '/F'], { windowsHide: true }, () => resolve());
     else { try { process.kill(pid, 'SIGINT'); } catch { /* gone */ } resolve(); }
   })),
@@ -47,7 +47,7 @@ const real = {
  */
 async function cleanup(file, deps = real) {
   let e;
-  try { e = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (err) { if (err.code !== 'ENOENT') forget(file); return 'none'; }
+  try { e = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (err) { if (/** @type {NodeJS.ErrnoException} */ (err).code !== 'ENOENT') forget(file); return 'none'; }
   forget(file);
   if (!e || !Number.isInteger(e.pid) || e.pid <= 0) return 'none';
   if (!deps.alive(e.pid)) return 'gone';

@@ -94,7 +94,7 @@ async function unload(host, model) {
  * Raw text completion (POST /api/generate with raw: true): the app built the whole prompt with the chat template
  * itself, so Ollama applies none, and the model continues the pre-filled prose. Thinking is off for prose.
  * @param {string} host
- * @param {{ model: string, prompt: string, options?: Record<string, unknown>, onToken?: (t: string) => void, signal?: AbortSignal, keepAlive?: string }} o
+ * @param {{ model: string, prompt: string, options?: Record<string, unknown>, onToken?: ((t: string) => void) | undefined, signal?: AbortSignal | undefined, keepAlive?: string | undefined }} o
  * @returns {Promise<{ text: string, evalCount: number | null, promptEvalCount: number | null, doneReason: string | null }>}
  */
 async function generate(host, { model, prompt, options, onToken, signal, keepAlive = '30m' }) {
@@ -132,7 +132,7 @@ async function embed(host, { model, input, cpu = false, keepAlive = '5m', signal
 /**
  * messages: [{role, content}] → full reply text.
  * @param {string} host
- * @param {{ model: string, messages: { role: string, content: string }[], options?: Record<string, unknown>, format?: unknown, think?: boolean, onToken?: (t: string) => void, onEnd?: (e: { doneReason: string | null, promptTokens: number | null }) => void, signal?: AbortSignal | undefined }} o
+ * @param {{ model: string, messages: { role: string, content: string }[], options?: Record<string, unknown>, format?: unknown, think?: boolean, onToken?: ((t: string) => void) | undefined, onEnd?: (e: { doneReason: string | null, promptTokens: number | null }) => void, signal?: AbortSignal | undefined }} o
  *   onEnd: why the answer ended ('length': it ran out of room and is unfinished).
  *   think: false stops a thinking model (qwen3) from spending the token budget on thoughts before the answer.
  */

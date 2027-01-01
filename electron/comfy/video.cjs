@@ -24,7 +24,11 @@ const LICENSE = { license: 'Apache-2.0', licenseUrl: 'https://huggingface.co/Wan
 const NEGATIVE = 'static, frozen, blurry, low quality, jpeg artifacts, text, subtitles, watermark, extra fingers, deformed hands, deformed face, morphing, nsfw, nude, child';
 const FPS = 16;
 
-function template() { return art.templates().find(t => t.id === TEMPLATE); }
+function template() {
+  const t = art.templates().find(x => x.id === TEMPLATE);
+  if (!t) throw new Error('The workflow for moving pictures is missing. Install Inkwright again.');
+  return t;
+}
 
 /**
  * Whether ComfyUI can make clips: the Wan 2.2 files and the video nodes. Lists what is missing in plain words.
@@ -70,8 +74,8 @@ function motionPrompt(novel, motion) {
 /** A text for a picture model without the names of the cast. @param {any} novel @param {string} text @param {string} [who] what stands in their place */
 function withoutNames(novel, text, who = 'the person') {
   // full names, aliases, and the first name of a full name ("Mara" of "Mara Venn"; not "The" of "The Keeper")
-  const first = (/** @type {string} */ n) => { const w = n.split(/\s+/); return w.length > 1 && w[0].length > 2 && !/^(the|a|an|lord|lady|sir|dr|mr|mrs|ms)$/i.test(w[0]) ? [w[0]] : []; };
-  const names = [...new Set(minorGate.bibleFrom(novel).flatMap(b => [b.name, ...b.aliases]).filter(Boolean).flatMap(n => [n, ...first(n)]))].sort((a, b) => b.length - a.length);
+  const first = (/** @type {string} */ n) => { const [w = '', ...rest] = n.split(/\s+/); return rest.length && w.length > 2 && !/^(the|a|an|lord|lady|sir|dr|mr|mrs|ms)$/i.test(w) ? [w] : []; };
+  const names = [...new Set(minorGate.bibleFrom(novel).flatMap(b => [b.name, ...(b.aliases || [])]).filter(n => !!n).flatMap(n => [n, ...first(n)]))].sort((a, b) => b.length - a.length);
   for (const n of names) text = text.replace(new RegExp(`\\b${esc(n)}\\b`, 'giu'), who);
   return text.replace(/(^|[.!?]\s+)(\p{Ll})/gu, (_m, p, c) => p + c.toUpperCase());
 }

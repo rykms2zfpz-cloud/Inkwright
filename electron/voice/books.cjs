@@ -49,7 +49,7 @@ function list(userData) {
     .map(summary).sort((a, b) => String(b.importedAt).localeCompare(String(a.importedAt)));
 }
 
-/** One book with its chapters. @param {string} userData @param {string} sha */
+/** One book with its chapters. @param {string} userData @param {string} sha @returns {any} */
 function get(userData, sha) {
   const b = readJSON(fileOf(userData, sha), null);
   if (!b) throw Object.assign(new Error('That book is no longer in the Voice Lab.'), { code: 'VOICE_MISSING' });

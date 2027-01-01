@@ -72,7 +72,7 @@ const writers = models => models.filter(m => m.writes).map(m => m.name);
  * The 'director' role (ADR 037) loads the director model when the scene cards are planned on this PC; with Claude
  * directing (no director model) it changes nothing.
  * @param {string} host @param {{ writer: string, helper?: string, director?: string }} models
- * @param {{ ensure?: typeof ensureOnly, onStage?: (msg: string) => void, signal?: AbortSignal | undefined, onSwap?: (s: { role: string, model: string, ms: number, unloaded: string[] }) => void }} [o]
+ * @param {{ ensure?: typeof ensureOnly | undefined, onStage?: ((msg: string) => void) | undefined, signal?: AbortSignal | undefined, onSwap?: ((s: { role: string, model: string, ms: number, unloaded: string[] }) => void) | undefined }} [o]
  */
 function phases(host, models, { ensure = ensureOnly, onStage, onSwap, signal } = {}) {
   return async (/** @type {'writer' | 'helper' | 'director'} */ role) => {

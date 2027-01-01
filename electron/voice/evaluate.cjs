@@ -89,7 +89,7 @@ const words = (/** @type {string} */ t, /** @type {number} */ n) => t.split(/\s+
 /**
  * Scores generated scenes. `judge` is the injected local helper (optional: without it there is no judge score).
  * @param {{ rows: ReturnType<typeof evalRows>, samples: { index: number, text: string, ppl: number }[], bookTexts: string[], references: string[],
- *   judge?: (q: { system: string, prompt: string, schema: any }) => Promise<any>, seed?: string, signal?: AbortSignal, onJudge?: (d: number, t: number) => void }} o
+ *   judge?: ((q: { system: string, prompt: string, schema: any }) => Promise<any>) | undefined, seed?: string, signal?: AbortSignal, onJudge?: (d: number, t: number) => void }} o
  */
 async function score(o) {
   const ref = stylo.reference(o.bookTexts);
@@ -149,7 +149,10 @@ function verdict(base, voice, bookProfile, typeName = id => id) {
     const b = Math.abs(f(base.profile) - f(bookProfile)), v = Math.abs(f(voice.profile) - f(bookProfile));
     if (v < b * 0.9) closer.push(label); else if (v > b * 1.1) further.push(label);
   }
-  const stronger = [], weaker = [];
+  /** @type {string[]} */
+  const stronger = [];
+  /** @type {string[]} */
+  const weaker = [];
   for (const [t, v] of Object.entries(voice.byType)) {
     const b = base.byType[t];
     if (!b) continue;
@@ -180,11 +183,11 @@ function suggestNext(s, tried) {
 }
 
 // ---------- stores ----------
-/** @param {string} datasetDir */
+/** @param {string} datasetDir @returns {any} */
 const loadBaseline = datasetDir => readJSON(path.join(datasetDir, 'baseline.json'), null);
 /** @param {string} datasetDir @param {any} b */
 const saveBaseline = (datasetDir, b) => { storeJSON(path.join(datasetDir, 'baseline.json'), { schemaVersion: 1, createdAt: new Date().toISOString(), ...b }); return loadBaseline(datasetDir); };
-/** @param {string} runDir */
+/** @param {string} runDir @returns {any} */
 const loadEval = runDir => readJSON(path.join(runDir, 'eval.json'), null);
 /** @param {string} runDir @param {any} e */
 const saveEval = (runDir, e) => { storeJSON(path.join(runDir, 'eval.json'), { schemaVersion: 1, createdAt: new Date().toISOString(), ...e }); return loadEval(runDir); };

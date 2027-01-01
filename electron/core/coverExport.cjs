@@ -39,7 +39,7 @@ function jpegSize(b) {
   let i = 2;
   while (i + 9 < b.length) {
     if (b[i] !== 0xff) return null;
-    const m = b[i + 1];
+    const m = b[i + 1] ?? 0;
     if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { width: b.readUInt16BE(i + 7), height: b.readUInt16BE(i + 5) };
     i += 2 + b.readUInt16BE(i + 2);
   }
@@ -52,7 +52,8 @@ function pdfPageSize(b) {
   const m = /\/MediaBox\s*\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]/.exec(s);
   if (!m) return null;
   const r = (/** @type {number} */ x) => Math.round(x / 72 * 1000) / 1000;
-  return { width: r(+m[3] - +m[1]), height: r(+m[4] - +m[2]), pages: (s.match(/\/Type\s*\/Page(?![a-z])/g) || []).length };
+  const [left = 0, bottom = 0, right = 0, top = 0] = m.slice(1).map(Number);
+  return { width: r(right - left), height: r(top - bottom), pages: (s.match(/\/Type\s*\/Page(?![a-z])/g) || []).length };
 }
 
 const num = (/** @type {number} */ n) => String(+n.toFixed(3));

@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const esc = (/** @type {unknown} */ s) => String(s ?? '').replace(/[&<>"']/g, c => /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const esc = (/** @type {unknown} */ s) => String(s ?? '').replace(/[&<>"']/g, c => /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] || c);
 const num = (/** @type {number} */ n) => String(+n.toFixed(4));
 /** @param {unknown} c @param {string} fallback */
 function color(c, fallback) {
@@ -152,7 +152,7 @@ html, body { margin: 0; width: ${BANNER.width}px; height: ${BANNER.height}px; ov
 
 /** WCAG contrast ratio between the ink (a hex colour or an [r, g, b] average) and an [r, g, b] average. @param {string | number[]} hex @param {number[]} rgb */
 function contrast(hex, rgb) {
-  const lum = (/** @type {number[]} */ c) => { const [r, g, b] = c.map(v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const lum = (/** @type {number[]} */ c) => { const [r = 0, g = 0, b = 0] = c.map(v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const h = String(hex).replace('#', '');
   const a = lum(Array.isArray(hex) ? hex : [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16))), b = lum(rgb);
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
