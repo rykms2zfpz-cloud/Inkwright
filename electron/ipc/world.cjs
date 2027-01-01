@@ -84,7 +84,8 @@ module.exports = ctx => {
       const b = require('../core/blueprint.cjs'), v = validBlueprint(bp), premise = need().load('setup.json', null)?.values?.['core.premise'];
       job.setStage('Thinking of more cards');
       const cards = await require('../core/storyCards.cjs').ideas(v, typeof deck === 'string' ? deck : { ...deck }, { direction: String(o.direction || '').slice(0, 600), seen: (Array.isArray(o.seen) ? o.seen : []).map(String), context: [b.compile(v, setupLib(), { audience: 'local', budget: 300, warnings: false }).text, premise && `Premise: ${premise}`].filter(Boolean).join('\n') },
-        async q => (await llm.complete({ guard: { purpose: 'plan.cards' }, ...q, kind: 'plan', temperature: 0.9, maxTokens: 1500, signal: job.signal })).value);
+        async q => (await llm.complete({ guard: { purpose: 'plan.cards' }, ...q, kind: 'plan', temperature: 0.9, maxTokens: 1500, signal: job.signal })).value, undefined,
+        early => { job.early = { deck: typeof deck === 'string' ? deck : deck?.id, cards: early }; job.changed(); });
       job.result = { deck: typeof deck === 'string' ? deck : deck?.id, cards };
       job.setStage(`${cards.length} new cards`);
     }).snapshot(),
@@ -208,9 +209,9 @@ module.exports = ctx => {
     'world.wordIdeas': (/** @type {{ id: string, round: number, by: string }} */ o) => jobs.start('ideas', async job => {
       const n = need(), via = o.by === 'claude' ? 'claude' : 'local';
       job.setStage(`${via === 'claude' ? 'Claude' : o.by} is thinking about this place`);
-      const ask = async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: q.purpose }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.8, maxTokens: 3000,
+      const ask = async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: q.purpose }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.8, maxTokens: 3000, onItem: q.onItem,
         signal: q.signal, onStage: m => job.setStage(m), via, ...(via === 'local' ? { model: o.by } : {}) })).value;
-      job.result = { place: String(o.id), cards: await require('../world/hooks.cjs').worded(n, String(o.id), Number(o.round) || 0, templateLibrary(), { by: via, ask, signal: job.signal }) };
+      job.result = { place: String(o.id), cards: await require('../world/hooks.cjs').worded(n, String(o.id), Number(o.round) || 0, templateLibrary(), { by: via, ask, signal: job.signal, onCards: cards => { job.early = { place: String(o.id), cards }; job.changed(); } }) };
       job.setStage('Ideas are ready. Keep the ones you like.');
     }).snapshot(),
     'world.ideaToRoadmap': (/** @type {any} */ idea) => {

@@ -153,9 +153,10 @@ const COUNT = 6;
  * Asks for six more cards that fit the story so far.
  * @param {any} bp @param {string | { id: string, question: string, examples?: { title: string, text?: string }[] }} deckId a question of the cards, or any other one with examples
  * @param {{ direction?: string, seen?: string[], context?: string }} o
- * @param {(q: { system: string, prompt: string, schema: any }) => Promise<any>} ask @param {Act[]} [acts] @returns {Promise<Card[]>}
+ * @param {(q: { system: string, prompt: string, schema: any, onItem?: (c: any) => void }) => Promise<any>} ask @param {Act[]} [acts]
+ * @param {(cards: Card[]) => void} [onCards] hears of every usable card as soon as it is there (ADR 177) @returns {Promise<Card[]>}
  */
-async function ideas(bp, deckId, { direction = '', seen = [], context = '' }, ask, acts = load()) {
+async function ideas(bp, deckId, { direction = '', seen = [], context = '' }, ask, acts = load(), onCards) {
   const d = typeof deckId === 'string' ? allDecks(acts).find(x => x.id === deckId)
     : { id: String(deckId?.id || 'own'), question: String(deckId?.question || '').slice(0, 200), to: [], cards: (deckId?.examples || []).slice(0, 3).map(c => ({ title: String(c?.title || '').slice(0, 200), text: String(c?.text || '').slice(0, 400) })) };
   if (!d) throw new Error('That question does not exist.');
@@ -167,16 +168,19 @@ async function ideas(bp, deckId, { direction = '', seen = [], context = '' }, as
   const prompt = [`Question: ${d.question}`, context && `Setup: ${context}`, story ? `The story so far:\n${story}` : '', direction && `The author asks for: ${direction}`,
     `Cards in this style:\n${d.cards.slice(0, 3).map(c => `- ${c.title}: ${c.text}`).join('\n')}`,
     seen.length ? `Do not repeat: ${seen.slice(0, 40).join('; ')}` : '', naming ? `Write ${COUNT} cards, each with a new name.` : `Write ${COUNT} new cards.`].filter(Boolean).join('\n\n');
-  const v = await ask({ system, prompt, schema: SCHEMA });
   const known = new Set(seen.map(slug));
   const banned = new Set(require('./knowledge.cjs').bannedNames.map((/** @type {string} */ n) => n.toLowerCase()));
+  /** @type {Card[]} */
   const out = [];
-  for (const c of Array.isArray(v?.cards) ? v.cards : []) {
+  const take = (/** @type {any} */ c) => {
     const title = String(c?.title || '').trim().replace(/[.:]$/, '').slice(0, 80), text = String(c?.text || '').trim().slice(0, 400);
-    if (!title || known.has(slug(title)) || (naming && title.split(/\s+/).some(w => banned.has(w.toLowerCase())))) continue;
+    if (!title || known.has(slug(title)) || (naming && title.split(/\s+/).some(w => banned.has(w.toLowerCase())))) return;
     known.add(slug(title));
     out.push({ id: `ai.${d.id}.${slug(title)}`, title, text, tags: [] });
-  }
+    onCards?.([...out]);
+  };
+  const v = await ask({ system, prompt, schema: SCHEMA, ...(onCards ? { onItem: take } : {}) });
+  for (const c of Array.isArray(v?.cards) ? v.cards : []) take(c);   // the ones that came early are known by now
   if (!out.length) throw new Error('The AI sent no usable ideas. Try again, or give it a direction.');
   return out;
 }

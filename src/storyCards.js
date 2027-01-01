@@ -71,4 +71,6 @@ export const progress = (bp, act) => ({ done: act.decks.filter((/** @type {any} 
 export const sentence = c => `${c.title}${c.text ? `${/[.?!…"]$/.test(c.title) ? '' : '.'} ${c.text}` : ''}`;
 
 /** The cards the AI made for this question, when that job is over and was about the open novel. @param {any} job @param {string} deck @param {string | undefined} root the open novel @returns {any[]} */
-export const cardsMade = (job, deck, root) => (job?.kind === 'cards' && job.status !== 'running' && job.result?.deck === deck && ofNovel(job, root) ? job.result.cards : []);
+export const cardsMade = (job, deck, root) => (job?.kind !== 'cards' || job.status === 'running' || !ofNovel(job, root) ? [] : job.result?.deck === deck ? job.result.cards : !job.result && job.early?.deck === deck ? job.early.cards : []);   // stopped half way: what was there stays
+/** The cards for this question that are there already while the AI writes the others (ADR 177). @param {any} job @param {string} deck @param {string} [root] @returns {any[]} */
+export const cardsComing = (job, deck, root) => (job?.kind === 'cards' && job.status === 'running' && job.early?.deck === deck && ofNovel(job, root) ? job.early.cards : []);

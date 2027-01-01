@@ -8,7 +8,7 @@ import { useJobDone } from '../useJobDone.js';
 import { usual } from '../suggest.js';
 import FeelBars from './FeelBars.jsx';
 import PowerPrice from './PowerPrice.jsx';
-import { HAND, cardsMade, dealStory, fits, hand, isKept, keptOf, progress, random, sentence, shuffled, toggleCard } from '../storyCards.js';
+import { HAND, cardsComing, cardsMade, dealStory, fits, hand, isKept, keptOf, progress, random, sentence, shuffled, toggleCard } from '../storyCards.js';
 
 const SIGN = /** @type {Record<string, string>} */ ({ promise: '✦', hero: '☉', world: '◈', against: '⚔\uFE0E', road: '➳', voice: '♪' });
 
@@ -30,12 +30,14 @@ export function StoryDeck({ ctx, bp, deck, act, tags, onChange, onNext, nextLabe
   const order = useMemo(() => [...more, ...shuffled(deck, tags, random(`${bp.libraryHash}${deck.id}`))], [deck, tags, more]);   // eslint-disable-line react-hooks/exhaustive-deps
   const shown = all ? order : hand(order, round);
   // kept cards that are not on the table are listed above it; the others show it themselves, so nothing jumps
-  const away = kept.filter(k => !shown.some(c => c.id === k.id));
+  const coming = cardsComing(job, deck.id, ctx.novel?.root);
+  const away = kept.filter(k => ![...shown, ...coming].some(c => c.id === k.id));
   const thinking = job?.kind === 'cards' && job.status === 'running', busy = job?.status === 'running';
 
   useJobDone(job, 'cards', done => {
     if (done.status === 'error') notify(done.error, 'error');
-    else if (done.result?.deck === deck.id) { setMore(m => [...cardsMade(done, deck.id, ctx.novel?.root).filter(c => !m.some(x => x.id === c.id)), ...m]); setRound(0); }
+    const made = cardsMade(done, deck.id, ctx.novel?.root);
+    if (made.length) { setMore(m => [...made.filter(c => !m.some(x => x.id === c.id)), ...m]); setRound(0); }
   }, { where: ctx.novel?.root });
 
   const toggle = (/** @type {any} */ c) => onChange(toggleCard(bp, deck, c));
@@ -54,6 +56,17 @@ export function StoryDeck({ ctx, bp, deck, act, tags, onChange, onNext, nextLabe
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  const card = (/** @type {any} */ c, /** @type {number} */ i, /** @type {boolean} */ keys) => {
+    const on = isKept(bp, deck.id, c);
+    return (
+      <button key={c.id} type="button" className={`story-card${on ? ' on' : ''}`} style={{ animationDelay: keys ? `${Math.min(i, 8) * 40}ms` : '0ms' }}
+        role={deck.max === 1 ? 'radio' : 'checkbox'} aria-checked={on} onClick={() => toggle(c)}>
+        <span className="card-top"><span aria-hidden="true">{on ? '✓' : SIGN[act.id]}</span>{c.id?.startsWith('ai.') && <span className="badge">New</span>}{keys && i < 9 && <kbd>{i + 1}</kbd>}</span>
+        <b>{c.title}</b>
+        <span className="card-text">{c.text}</span>
+      </button>
+    );
+  };
   return (
     <div className={`story-deck act-${act.id}`}>
       <h2 className="deck-question" tabIndex={-1}>{deck.question}</h2>
@@ -62,19 +75,10 @@ export function StoryDeck({ ctx, bp, deck, act, tags, onChange, onNext, nextLabe
         {away.map(c => <li key={c.id || c.title}><span><b>{c.title}</b>{c.text ? ` ${c.text}` : ''}</span><button className="icon" aria-label={`Take out “${c.title}”`} title="Take this card out" onClick={() => toggle(c)}>×</button></li>)}
       </ul>}
       <div className="deck-hand" key={`${round}${all}${more.length}`} role={deck.max === 1 ? 'radiogroup' : 'group'} aria-label={`${deck.question} Number keys pick a card.`}>
-        {shown.map((c, i) => {
-          const on = isKept(bp, deck.id, c);
-          return (
-            <button key={c.id} type="button" className={`story-card${on ? ' on' : ''}`} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
-              role={deck.max === 1 ? 'radio' : 'checkbox'} aria-checked={on} onClick={() => toggle(c)}>
-              <span className="card-top"><span aria-hidden="true">{on ? '✓' : SIGN[act.id]}</span>{c.id?.startsWith('ai.') && <span className="badge">New</span>}{i < 9 && <kbd>{i + 1}</kbd>}</span>
-              <b>{c.title}</b>
-              <span className="card-text">{c.text}</span>
-            </button>
-          );
-        })}
+        {shown.map((c, i) => card(c, i, true))}
       </div>
-      {thinking && <p className="small"><span className="spinner" /> {job.stage}… <button className="small" onClick={() => call('job.cancel')}>Stop</button></p>}
+      {coming.length > 0 && <div className="deck-hand coming" role={deck.max === 1 ? 'radiogroup' : 'group'} aria-label="New cards, more are coming">{coming.map((c, i) => card(c, i, false))}</div>}
+      {thinking && <p className="small"><span className="spinner" /> {job.stage}{coming.length ? ` (${coming.length} so far)` : ''}… <button className="small" onClick={() => call('job.cancel')}>Stop</button></p>}
       {own && <div className="deck-own">
         <label>{deck.own || 'Your own card'}<input value={own.title} maxLength={200} autoFocus onChange={e => setOwn({ ...own, title: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); keepOwn(); } }} /></label>
         {!naming && <label>More about it (optional)<textarea rows={2} value={own.text} maxLength={2000} onChange={e => setOwn({ ...own, text: e.target.value })} /></label>}

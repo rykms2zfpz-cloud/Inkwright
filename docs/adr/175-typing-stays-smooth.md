@@ -18,4 +18,5 @@ The author's research report of 1 January 2027 names three causes of slowness: t
 
 ## Not done
 - **A thread or a process of its own for the style checks**, as the report advises. It was built and measured: the longest stop was as short, but the second JavaScript engine takes about 25 MB and broke the 400 MB budget. The slowest single part is about 20 ms, so pauses are enough.
+- **More for slow PCs.** With the processor slowed to a third, typing p95 is about 15.7 ms. Nearly all of it is the browser's own work with the text; waiting for the 0.3 s hand-over is about 0.2 ms. Leaving out the paragraphs that are off the screen (`content-visibility`) gains 1 to 2 ms and can make scrolling jump; no spell check and no side panel gain nothing.
 - **Saving a chapter without waiting** was a step of its own (U10 in the plan, now [ADR 176](176-saving-goes-on-behind.md)). The order of its steps (history first, then the file) is what protects the text (AGENTS.md, rule 1), and it happens in a pause, not while keys are typed.

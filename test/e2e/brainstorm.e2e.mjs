@@ -66,6 +66,27 @@ test('blind mode hides the source until after the merge; "You decide" picks for 
   } finally { await app.close(); }
 });
 
+test('ideas that are there already can be read while the others are still being written; blind hides who wrote them (ADR 177)', async () => {
+  const { app, page } = await launch({ width: 1600, height: 1000 });
+  try {
+    await openSamplePlan(page);
+    const question = await page.getByRole('heading', { name: /green lamp cost/ }).innerText();
+    await app.evaluate((_e, q) => { const t = /** @type {any} */ (globalThis).inkwrightTest; t.jobs.start('brainstorm', job => new Promise(r => { t.early = (/** @type {any} */ o) => { job.early = { question: q, ...o }; job.changed(); }; t.end = r; })); }, question);
+    const early = (/** @type {number} */ n, /** @type {boolean} */ blind) => app.evaluate((_e, o) => /** @type {any} */ (globalThis).inkwrightTest.early(o), { blind, cards: Array.from({ length: n }, (_, i) => ({ id: `c${i}`, title: `Idea ${i + 1}`, pitch: 'The lamp burns names.', implications: '', risks: '', source: 'claude', model: 'claude' })) });
+    const there = page.locator('.bs-card.early'), open = page.locator('.bs-card.skeleton');
+    await expect(open).toHaveCount(8);
+    await early(1, false);
+    await expect(there).toHaveCount(1); await expect(open).toHaveCount(7);
+    await expect(there.locator('.badge.claude')).toHaveCount(1);
+    await early(3, true);
+    await expect(there).toHaveCount(3); await expect(open).toHaveCount(5);
+    await expect(there.locator('.badge')).toHaveCount(0);
+    await page.screenshot({ path: 'test-results/brainstorm-early.png' });
+    await app.evaluate(() => /** @type {any} */ (globalThis).inkwrightTest.end());
+    await expect(there).toHaveCount(0);
+  } finally { await app.close(); }
+});
+
 test('fast keys: 5, 6 and Enter right after each other keep both picks', async () => {
   const { app, page, userData } = await launch({ width: 1600, height: 1000 });
   const dir = path.join(userData, 'sample-novel', 'The Keeper’s Light');

@@ -6,7 +6,7 @@ import Icon from './Icon.jsx';
 import { call } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
 import { choose, idea, ranked } from '../suggest.js';
-import { cardsMade } from '../storyCards.js';
+import { cardsComing, cardsMade } from '../storyCards.js';
 import { reason } from '../storySoFar.js';
 
 const SHOWN = 24;
@@ -82,6 +82,7 @@ function Picker({ ctx, bp, id, label, items, pool, tags, own, deck, about, onAdd
   const word = q.trim().toLowerCase();
   const hits = [...more, ...list].filter(c => !word || `${c.title} ${c.text} ${(c.tags || []).join(' ')}`.toLowerCase().includes(word));
   const shown = all || word ? hits : hits.slice(0, SHOWN);
+  const coming = cardsComing(job, deck || id, ctx.novel?.root);
   const busy = job?.status === 'running', thinking = busy && job.kind === 'cards';
   useJobDone(job, 'cards', done => {
     const made = cardsMade(done, deck || id, ctx.novel?.root);
@@ -89,6 +90,10 @@ function Picker({ ctx, bp, id, label, items, pool, tags, own, deck, about, onAdd
   }, { where: ctx.novel?.root });
   const ask = () => call('cards.ideas', bp, deck || { id, question: about ? `${about}. ${label}` : label, examples: list.slice(0, 3).map(c => ({ title: c.title, text: c.text })) }, { direction: q.trim(), seen: [...items, ...more, ...list].map(c => c.title) }).catch(e => notify(e.message, 'error'));
   const keep = () => { if (mine.trim()) { onAdd({ title: mine.trim(), text: '' }); setMine(''); } };
+  const card = (/** @type {any} */ c) => { const on = items.some(x => same(x, c)); return (
+    <button key={c.id || c.title} type="button" className={`idea-card${on ? ' on' : ''}`} aria-pressed={on} onClick={() => onAdd(c)}>
+      <b>{on ? '✓ ' : ''}{c.title}</b>{c.text ? <span>{c.text}</span> : null}{(more.includes(c) || coming.includes(c)) && <span className="badge">New</span>}
+    </button>); };
   return (
     <div className="idea-picker" onKeyDown={e => { if (e.key === 'Escape' && (q || mine)) { e.preventDefault(); e.stopPropagation(); setQ(''); setMine(''); } }}>
       <div className="row wrap">
@@ -97,12 +102,10 @@ function Picker({ ctx, bp, id, label, items, pool, tags, own, deck, about, onAdd
         <button className="small" disabled={!mine.trim()} onClick={keep}>Add mine</button>
         <button className="small" disabled={busy} title="Your AI thinks of more that fit; what you typed in the search is taken as a direction" onClick={ask}>Ask the AI</button>
       </div>
-      {thinking && <p className="small"><span className="spinner" /> {job.stage}… <button className="small" onClick={() => call('job.cancel')}>Stop</button></p>}
+      {coming.length > 0 && <div className="idea-grid coming" role="group" aria-label="New ideas, more are coming">{coming.map(card)}</div>}
+      {thinking && <p className="small"><span className="spinner" /> {job.stage}{coming.length ? ` (${coming.length} so far)` : ''}… <button className="small" onClick={() => call('job.cancel')}>Stop</button></p>}
       <div className="idea-grid">
-        {shown.map(c => { const on = items.some(x => same(x, c)); return (
-          <button key={c.id || c.title} type="button" className={`idea-card${on ? ' on' : ''}`} aria-pressed={on} onClick={() => onAdd(c)}>
-            <b>{on ? '✓ ' : ''}{c.title}</b>{c.text ? <span>{c.text}</span> : null}{more.includes(c) && <span className="badge">New</span>}
-          </button>); })}
+        {shown.map(card)}
       </div>
       {!shown.length && <p className="muted small">Nothing found. Write your own, or ask the AI.</p>}
       {!all && !word && hits.length > SHOWN && <button className="link small" onClick={() => setAll(true)}>Show all {hits.length}</button>}

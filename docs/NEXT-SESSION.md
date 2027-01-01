@@ -4,7 +4,7 @@
 `docs/archive/SESSIONS-2026-12.md` (history, not instructions) and to the ADRs.
 
 ## Now
-**In work:** the steps U1 to U8 from the author's technology report ([PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#to-do-from-the-technology-report-authors-report-1-january-2027), [ADR 175](adr/175-typing-stays-smooth.md)). Done: smooth typing and saving (U1, U2, U3, U9, U10). Next, in the author's order of 1 January: Claude's ideas one by one (U5), then the Markdown package (U4).
+**In work:** the steps U1 to U8 from the author's technology report ([PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#to-do-from-the-technology-report-authors-report-1-january-2027), [ADR 175](adr/175-typing-stays-smooth.md)). Done: smooth typing and saving (U1, U2, U3, U9, U10), Claude's ideas one by one (U5, [ADR 177](adr/177-ideas-one-by-one.md)). Next, in the author's order of 1 January: the Markdown package (U4).
 
 **Done, out with 1.24.0:** the flexible story setup, steps F1 to F7 in [PLAN-OPEN-NOTES.md](PLAN-OPEN-NOTES.md#the-flexible-story-setup-the-authors-list-of-31-december-2026) ([ADR 174](adr/174-flexible-story-setup.md)). The Mac branch has it too and stays its own. The author said on 1 January 2027 that all 28 feels fit. Open: one more feel they have not described yet.
 
@@ -43,7 +43,7 @@ The night plan ([OVERNIGHT-PLAN.md](OVERNIGHT-PLAN.md)) is done; [OVERNIGHT-REPO
 - KoboldCpp 1.126.2 in `E:\KoboldCpp`, writer `models\Rocinante-X-12B-v1-Q5_K_M.gguf`.
 - ComfyUI 0.44.0 in `E:/StableDiffusion/ComfyUI`, more models in `E:/StableDiffusion/sd-webui-forge-neo/models`
   (`extra_model_paths.yaml`). FLUX.2 klein 4B uses the `qwen3_4b_fp8_scaled` text encoder.
-- Claude Code is the copy inside the Claude desktop app; on its own it is not signed in.
+- Claude Code is the copy inside the Claude desktop app; it is signed in (checked on 1 January 2027).
 - Voice Lab tools in `E:\Inkwright-VoiceLab` (Python venv, llama.cpp, Rocinante base weights).
 - Unreal Engine 5.9 + MetaHuman in `E:\Epic Games\UE_5.9`, project `E:\Inkwright-Studio\InkwrightStudio` (outside the
   repo; its assets and renders stay there), scripts mirrored in `studio/`. Blender 5.3.1, ffmpeg 9.1 (winget).
