@@ -115,7 +115,9 @@ function populate1(p, { seed, races, states: want, biomes, organizations = [] })
 function realms1({ seed, races, galaxy, orbits, habitable = [] }) {
   const r = rng(childSeed(seed, 'realms@1')), used = new Set(), pick = (/** @type {any[]} */ xs) => xs[Math.floor(r() * xs.length)], name = (/** @type {any} */ race) => placeName(r, STYLE[race.family] || 'plain', used).replace(/^./, c => c.toUpperCase());
   if (galaxy) {
-    const count = Math.min(9, 4 + races.length), spots = [];
+    const count = Math.min(9, 4 + races.length);
+  /** @type {number[][]} */
+  const spots = [];
     for (let k = 0; k < galaxy.places.length && spots.length < count; k++) { const [x, y] = galaxy.places[galaxy.places.length - 1 - k]; if (Math.hypot(x, y) > 0.2 && spots.every(q => Math.hypot(q[0] - x, q[1] - y) > 0.36)) spots.push([x, y]); }
     const types = ['galactic-empire', 'system-empire', 'planetary-union', 'corporate-state', 'galactic-council'], power = spots.map(() => 0.65 + r() * 0.75);
     const realms = spots.map((at, k) => { const race = races[k % races.length], type = types[k] && k < 2 ? types[k] : pick(types.slice(1)); return { name: called(type, name(race)), type, race: races.indexOf(race) + 1, at }; });

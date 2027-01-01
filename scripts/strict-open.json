@@ -1,16 +1,1 @@
-{
-  "electron/ipc/models.cjs": 5,
-  "electron/ipc/pictures.cjs": 28,
-  "electron/ipc/planning.cjs": 31,
-  "electron/ipc/publishing.cjs": 30,
-  "electron/ipc/text.cjs": 64,
-  "electron/ipc/voice.cjs": 22,
-  "electron/ipc/world.cjs": 7,
-  "electron/main.cjs": 162,
-  "electron/studio/files3d.cjs": 43,
-  "electron/world/azgaar.cjs": 6,
-  "electron/world/planet.cjs": 240,
-  "electron/world/populate.cjs": 53,
-  "electron/world/region.cjs": 78,
-  "electron/world/sphere.cjs": 28
-}
+{}

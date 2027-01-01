@@ -1,11 +1,15 @@
 // Pictures: portraits and moments (ComfyUI), covers, series covers and A+ pictures.
 // Moved out of main.cjs as it was; `ctx` is what main.cjs shares with it (the open novel, the jobs and so on).
+/** @typedef {InstanceType<typeof import('../core/jobs.cjs').Job>} Job */
 const { app, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const settings = require('../core/settings.cjs');
 const appPage = require('../core/appPage.cjs');
 const title3d = require('../core/title3d.cjs');
+
+/** The image model the author chose for a style. @param {{ imageModels?: Record<string, string> }} s @param {string} style */
+const imageModel = (s, style) => s.imageModels?.[style];
 
 /** @param {any} ctx */
 module.exports = ctx => {
@@ -40,7 +44,7 @@ module.exports = ctx => {
   function imageOpts(n, style) {
     const s = settings.get();
     const st = style || n.settings.imageStyle || s.imageStyle;
-    return { style: st, monetizing: s.monetize !== false, prefer: s.imageModels?.[st] || '' };
+    return { style: st, monetizing: s.monetize !== false, prefer: imageModel(s, st) || '' };
   }
 
   return {
@@ -53,13 +57,13 @@ module.exports = ctx => {
       if (!probe.running) return { installs, probe, picks: null };
       const art = require('../comfy/art.cjs');
       const m = await c.models(base);
-      const picks = Object.fromEntries(Object.keys(art.STYLES).map(st => { const x = art.pickModel(m, { style: st, monetizing: s.monetize !== false, prefer: s.imageModels?.[st] }); return [st, x && { id: x.id, title: x.title, file: x.file, license: x.license }]; }));
+      const picks = Object.fromEntries(Object.keys(art.STYLES).map(st => { const x = art.pickModel(m, { style: st, monetizing: s.monetize !== false, prefer: imageModel(s, st) }); return [st, x && { id: x.id, title: x.title, file: x.file, license: x.license }]; }));
       return { installs, probe, picks, counts: { checkpoints: m.checkpoints.length, diffusion: m.diffusion_models.length, loras: m.loras.length } };
     },
-    'images.start': () => jobs.start('comfy', async job => { job.result = { base: await comfyBase(m => job.setStage(m)) }; job.setStage('ComfyUI is running.'); }).snapshot(),
-    'images.portrait': (/** @type {string} */ name, /** @type {{ extra?: string, style?: string }} */ o = {}) => jobs.start('image', async job => {
+    'images.start': () => jobs.start('comfy', async (/** @type {Job} */ job) => { job.result = { base: await comfyBase((/** @type {any} */ m) => job.setStage(m)) }; job.setStage('ComfyUI is running.'); }).snapshot(),
+    'images.portrait': (/** @type {string} */ name, /** @type {{ extra?: string, style?: string }} */ o = {}) => jobs.start('image', async (/** @type {Job} */ job) => {
       const n = need();
-      const base = await comfyBase(m => job.setStage(m));
+      const base = await comfyBase((/** @type {any} */ m) => job.setStage(m));
       job.setStage(`Painting a portrait of ${name}`);
       job.result = await require('../comfy/art.cjs').renderPortrait(n, name, { ...imageOpts(n, o.style), extra: o.extra || '' }, {
         ...gpuDeps(job, base),
@@ -67,9 +71,9 @@ module.exports = ctx => {
       job.setStage(`Saved ${job.result.file}`);
     }).snapshot(),
     // a painted version of a picture from Studio, in the novel's style (ADR 119)
-    'images.repaint': (/** @type {string} */ file, /** @type {{ extra?: string, style?: string }} */ o = {}) => jobs.start('image', async job => {
+    'images.repaint': (/** @type {string} */ file, /** @type {{ extra?: string, style?: string }} */ o = {}) => jobs.start('image', async (/** @type {Job} */ job) => {
       const n = need();
-      const base = await comfyBase(m => job.setStage(m));
+      const base = await comfyBase((/** @type {any} */ m) => job.setStage(m));
       job.setStage('Painting the picture from Studio');
       job.result = await require('../comfy/art.cjs').repaint(n, file, { ...imageOpts(n, o.style), extra: o.extra || '' }, { ...gpuDeps(job, base) });
       job.setStage(`Saved ${job.result.file}`);
@@ -85,7 +89,7 @@ module.exports = ctx => {
       if (!(await c.probe(base)).running) return null;
       return require('../comfy/art.cjs').modelsFor(await c.models(base), { style, monetizing: settings.get().monetize !== false });
     },
-    'images.install': (/** @type {string} */ id) => jobs.start('download', async job => {
+    'images.install': (/** @type {string} */ id) => jobs.start('download', async (/** @type {Job} */ job) => {
       const model = require('../comfy/art.cjs').catalog().find((/** @type {any} */ m) => m.id === id);
       if (!model) throw new Error('This model is not in the catalog.');
       const inst = comfyInstalls()[0];
@@ -99,9 +103,9 @@ module.exports = ctx => {
       job.setStage(`${model.title} is installed. ComfyUI sees it on its next job.`);
     }).snapshot(),
     'images.moments': () => require('../comfy/art.cjs').moments(need()),
-    'images.moment': (/** @type {string} */ id) => jobs.start('image', async job => {
+    'images.moment': (/** @type {string} */ id) => jobs.start('image', async (/** @type {Job} */ job) => {
       const n = need();
-      const base = await comfyBase(m => job.setStage(m));
+      const base = await comfyBase((/** @type {any} */ m) => job.setStage(m));
       job.setStage('Painting a story moment');
       job.result = await require('../comfy/art.cjs').renderMoment(n, id, imageOpts(n), {
         ...gpuDeps(job, base),
@@ -118,9 +122,9 @@ module.exports = ctx => {
       try { if ((await require('../comfy/client.cjs').probe(base)).running) wan = { ...video.findWan(await require('../comfy/client.cjs').models(base)), checked: true }; } catch { /* ComfyUI not running: checked when it is */ }
       return { wan, clips: video.clips(n).map((/** @type {any} */ c) => ({ ...c, url: appPage.mediaUrl(c.file) })), queue: video.queue(n).items };
     },
-    'images.clip': (/** @type {string} */ file, /** @type {string} */ motion, /** @type {number} */ seconds) => jobs.start('clip', async job => {
+    'images.clip': (/** @type {string} */ file, /** @type {string} */ motion, /** @type {number} */ seconds) => jobs.start('clip', async (/** @type {Job} */ job) => {
       const n = need();
-      const base = await comfyBase(m => job.setStage(m));
+      const base = await comfyBase((/** @type {any} */ m) => job.setStage(m));
       job.setStage('Making a clip (a few minutes)');
       job.result = await require('../comfy/video.cjs').renderClip(n, { file, motion, seconds }, {
         ...gpuDeps(job, base),
@@ -129,9 +133,9 @@ module.exports = ctx => {
     }).snapshot(),
     'images.clipQueue': (/** @type {string} */ file, /** @type {string} */ motion, /** @type {number} */ seconds) => require('../comfy/video.cjs').enqueue(need(), { file, motion, seconds }).items,
     'images.clipDequeue': (/** @type {string} */ id) => require('../comfy/video.cjs').dequeue(need(), id).items,
-    'images.clipRun': () => jobs.start('clip', async job => {
+    'images.clipRun': () => jobs.start('clip', async (/** @type {Job} */ job) => {
       const n = need();
-      const base = await comfyBase(m => job.setStage(m));
+      const base = await comfyBase((/** @type {any} */ m) => job.setStage(m));
       const done = await require('../comfy/video.cjs').runQueue(n, {
         ...gpuDeps(job, base),
       });
@@ -147,8 +151,8 @@ module.exports = ctx => {
       if (!(await c.probe(base)).running) return null;
       return require('../comfy/imageBakeoff.cjs').choices(await c.models(base), { style, monetizing: settings.get().monetize !== false });
     },
-    'imagebake.start': (/** @type {any} */ o) => jobs.start('imagebake', async job => {
-      const base = await comfyBase(m => job.setStage(m));
+    'imagebake.start': (/** @type {any} */ o) => jobs.start('imagebake', async (/** @type {Job} */ job) => {
+      const base = await comfyBase((/** @type {any} */ m) => job.setStage(m));
       const r = await require('../comfy/imageBakeoff.cjs').run(app.getPath('userData'), o, {
         ...gpuDeps(job, base), monetizing: settings.get().monetize !== false,
       });
@@ -166,8 +170,8 @@ module.exports = ctx => {
       const can = (await c.probe(base)).running ? m.find(await c.models(base)) : null;   // not running: checked when it is
       return { id: m.ID, can, sizeGB: Math.round(m.catalog().files.reduce((/** @type {number} */ s, /** @type {any} */ f) => s + f.size, 0) / 1e8) / 10, models: m.list(n) };
     },
-    'images.model3d': (/** @type {{ what?: string, file?: string, light?: boolean }} */ o) => jobs.start('image', async job => {
-      const n = need(), m = require('../comfy/model3d.cjs'), base = await comfyBase(x => job.setStage(x)), deps = gpuDeps(job, base), can = m.find(await require('../comfy/client.cjs').models(base));
+    'images.model3d': (/** @type {{ what?: string, file?: string, light?: boolean }} */ o) => jobs.start('image', async (/** @type {Job} */ job) => {
+      const n = need(), m = require('../comfy/model3d.cjs'), base = await comfyBase((/** @type {any} */ x) => job.setStage(x)), deps = gpuDeps(job, base), can = m.find(await require('../comfy/client.cjs').models(base));
       if (!can.ok) throw new Error('This needs TRELLIS.2 in ComfyUI. The section “3D models” on the Images page says what is missing.');   // before anything is painted
       let file = String(o?.file || '');
       if (!file) { job.setStage('Painting it'); file = (await m.paint(n, String(o?.what || ''), imageOpts(n), deps)).file; }
@@ -183,11 +187,11 @@ module.exports = ctx => {
     // Cover studio (M9, ADR 018/019): text-free art from ComfyUI, type set by Inkwright, files measured after export
     'cover.get': () => coverState(need()),
     'cover.set': (/** @type {Record<string, any>} */ patch) => { require('../core/coverExport.cjs').saveSpec(need(), patch); return coverState(need()); },
-    'cover.paint': (/** @type {string} */ idea) => jobs.start('image', async job => {
+    'cover.paint': (/** @type {string} */ idea) => jobs.start('image', async (/** @type {Job} */ job) => {
       const n = need();
       const ce = require('../core/coverExport.cjs');
       const spec = ce.saveSpec(n, { idea });
-      const base = await comfyBase(m => job.setStage(m));
+      const base = await comfyBase((/** @type {any} */ m) => job.setStage(m));
       job.setStage('Painting cover art (no text: Inkwright sets the title)');
       job.result = await require('../comfy/art.cjs').renderCover(n, { book: spec.title, idea, ...imageOpts(n), titlePosition: spec.titlePosition }, {
         ...gpuDeps(job, base),
@@ -196,7 +200,7 @@ module.exports = ctx => {
       job.setStage(`Saved ${job.result.file}`);
     }).snapshot(),
     // The title in gold, steel, stone… made by Blender on this PC (ADR 113)
-    'cover.title3d': () => jobs.start('title3d', async job => {
+    'cover.title3d': () => jobs.start('title3d', async (/** @type {Job} */ job) => {
       const n = need(), ce = require('../core/coverExport.cjs'), spec = ce.spec(n), exe = blenderExe();
       if (!exe) throw new Error('Blender was not found on this PC. Install it (it is free), or pick blender.exe.');
       job.setStage('Blender is making the 3D title (less than a minute with a graphics card)');
@@ -220,7 +224,7 @@ module.exports = ctx => {
       if (!art) throw new Error('Pick or paint a cover picture first.');
       if (pick?.words !== false && spec.titleLook && !coverState(n).title3d.ready) throw new Error(NO_SOLID);
       const html = layout.banner({ ...spec, artUrl: pictureData(art.abs), ...solidTitle(n, spec) }, pick || {}, { fontDir: FONT_DIR });
-      const img = await coverWindow(html, size, async (_w, shot) => nativeImage.createFromBuffer(await shot()));
+      const img = await coverWindow(html, size, async (/** @type {any} */ _w, /** @type {() => Promise<Buffer>} */ shot) => nativeImage.createFromBuffer(await shot()));
       const width = art.pixels?.width || nativeImage.createFromPath(art.abs).getSize().width;
       const soft = width < size.width * 0.6 ? `The picture is only ${width} px wide, so the banner will look soft.` : '';
       if (!pick?.save) return { image: `data:image/jpeg;base64,${img.resize({ width: 900, quality: 'best' }).toJPEG(85).toString('base64')}`, soft, file: '' };
@@ -262,7 +266,7 @@ module.exports = ctx => {
       const art = ce.coverArt(n, st.spec.art);
       const html = require('../core/coverLayout.cjs').wrap({ ...st.spec, artUrl: art ? pictureData(art.abs) : '', ...solidTitle(n, st.spec) }, st.dims, { fontDir: FONT_DIR });
       const bytes = await coverWindow(html, { width: Math.round(st.dims.width * 96), height: Math.round(st.dims.height * 96) },
-        w => w.webContents.printToPDF({ pageSize: { width: st.dims.width, height: st.dims.height }, printBackground: true, preferCSSPageSize: true }));
+        (/** @type {any} */ w) => w.webContents.printToPDF({ pageSize: { width: st.dims.width, height: st.dims.height }, printBackground: true, preferCSSPageSize: true }));
       problems.push(...ce.checkWrap(bytes, st.dims));
       n.writeRaw(pdf, bytes);
       if (problems.length) throw new Error(`The cover files were written but don’t match KDP’s sizes: ${problems.join(' ')}`);
@@ -278,7 +282,7 @@ module.exports = ctx => {
     'series.forget': (/** @type {string} */ id, /** @type {string} */ folder) => { require('../core/series.cjs').forget(app.getPath('userData'), id, folder); return 'ok'; },
     'series.overview': (/** @type {string} */ id) => {
       const { nativeImage } = require('electron');
-      return require('../core/series.cjs').overview(app.getPath('userData'), id).map(b => {
+      return require('../core/series.cjs').overview(app.getPath('userData'), id).map((/** @type {any} */ b) => {
         let image = '';
         if (b.file) { const img = nativeImage.createFromPath(b.file); if (!img.isEmpty()) image = `data:image/jpeg;base64,${img.resize({ height: 640, quality: 'best' }).toJPEG(85).toString('base64')}`; }
         return { number: b.number, title: b.title, folder: b.folder, gone: b.gone, image, current: !!ctx.novel && path.resolve(b.folder).toLowerCase() === path.resolve(ctx.novel.root).toLowerCase() };
@@ -289,6 +293,7 @@ module.exports = ctx => {
       const n = need();
       const ap = require('../core/aplus.cjs');
       const pics = require('../comfy/art.cjs').gallery(n).map((/** @type {any} */ g) => ({ file: g.file, kind: g.kind, license: g.license, title: g.title || g.character || g.book || '' }));
+      /** @type {string[]} */
       let exported = [];
       try { exported = fs.readdirSync(n.abs('Upload/A+ Content')).filter(f => /.jpe?g$/i.test(f)); } catch { /* nothing exported yet */ }
       return { modules: ap.MODULES, pictures: pics, coverArt: require('../core/coverExport.cjs').spec(n).art || '', exported };

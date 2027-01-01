@@ -1,0 +1,8 @@
+{
+  // The map generators work on grids of numbers whose cells are all filled, in the innermost loops of the app. They pass every
+  // strict rule but one: TypeScript can't know that a cell is there, and a made-up value for a missing one would hide a fault
+  // instead of showing it, or shift worlds that authors have saved (`planet@1` may never change what it makes). ADR 181.
+  "extends": "./tsconfig.strict.json",
+  "compilerOptions": { "noUncheckedIndexedAccess": false },
+  "include": ["electron/world/planet.cjs", "electron/world/region.cjs", "electron/world/sphere.cjs", "electron/world/populate.cjs"]
+}

@@ -1,5 +1,6 @@
 // Voices: Voice Lab, the author's voice, and voices trained on this PC.
 // Moved out of main.cjs as it was; `ctx` is what main.cjs shares with it (the open novel, the jobs and so on).
+/** @typedef {InstanceType<typeof import('../core/jobs.cjs').Job>} Job */
 const { app, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -14,7 +15,7 @@ module.exports = ctx => {
 
   /** Voice Lab C2 (ADR 060): split a book into scenes and label them with the local helper; book text stays local. @param {string} sha */
   function voiceLabClassifyJob(sha) {
-    return jobs.start('voice-lab', async job => {
+    return jobs.start('voice-lab', async (/** @type {Job} */ job) => {
       const userData = app.getPath('userData');
       const scenes = require('../voice/scenes.cjs');
       const book = require('../voice/books.cjs').get(userData, sha);
@@ -36,7 +37,7 @@ module.exports = ctx => {
   }
   /** Voice Lab C4: samples → training pairs (local helper writes each scene's card) → JSONL. @param {string[]} shas @param {boolean} standIns */
   function voiceLabDatasetJob(shas, standIns) {
-    return jobs.start('voice-lab', async job => {
+    return jobs.start('voice-lab', async (/** @type {Job} */ job) => {
       const userData = app.getPath('userData');
       const pairs = require('../voice/pairs.cjs');
       const scenes = require('../voice/scenes.cjs');
@@ -66,7 +67,7 @@ module.exports = ctx => {
   }
   /** Voice Lab C5: one training run in the GPU queue's "voice training" phase. @param {string} id */
   function voiceTrainJob(id) {
-    return jobs.start('voice-training', async job => {
+    return jobs.start('voice-training', async (/** @type {Job} */ job) => {
       const userData = app.getPath('userData');
       const train = require('../voice/train.cjs');
       const s = settings.get();
@@ -89,7 +90,7 @@ module.exports = ctx => {
   }
   /** Voice Lab C6: the writer writes the held-out scenes without (once per dataset) and with the voice; then scores. @param {string} id */
   function voiceEvalJob(id) {
-    return jobs.start('voice-training', async job => {
+    return jobs.start('voice-training', async (/** @type {Job} */ job) => {
       const userData = app.getPath('userData');
       const tr = require('../voice/train.cjs');
       const ev = require('../voice/evaluate.cjs');
@@ -133,7 +134,7 @@ module.exports = ctx => {
   }
   /** Voice Lab C7: converts an accepted run's adapter and saves it as a preset voice. @param {string} id @param {string} name */
   function voicePresetJob(id, name) {
-    return jobs.start('voice-lab', async job => {
+    return jobs.start('voice-lab', async (/** @type {Job} */ job) => {
       const userData = app.getPath('userData');
       const tr = require('../voice/train.cjs');
       const ev = require('../voice/evaluate.cjs');
@@ -179,7 +180,7 @@ module.exports = ctx => {
   }
   /** The Ollama version of a preset voice (merged + compressed; ADR 060). @param {string} slug */
   function voiceOllamaJob(slug) {
-    return jobs.start('voice-lab', async job => {
+    return jobs.start('voice-lab', async (/** @type {Job} */ job) => {
       const userData = app.getPath('userData');
       const preset = require('../voice/preset.cjs');
       const tr = require('../voice/train.cjs');
@@ -211,7 +212,7 @@ module.exports = ctx => {
       const v = require('../ai/speaker.cjs'), s = settings.get(), model = fs.existsSync(v.fileIn(app.getPath('userData'))), kobold = fs.existsSync(koboldExe(s));
       return { ready: (model && kobold) || await v.shared().running(s.voiceHost), model, kobold, mb: v.FILE.mb, voices: v.VOICES };
     },
-    'voice.get': () => jobs.start('download', async job => {
+    'voice.get': () => jobs.start('download', async (/** @type {Job} */ job) => {
       const v = require('../ai/speaker.cjs');
       job.setStage('Downloading the voice');
       await require('../comfy/download.cjs').downloadFile({ ...v.FILE, dest: v.fileIn(app.getPath('userData')) }, { signal: job.signal,
@@ -330,12 +331,12 @@ module.exports = ctx => {
       return { ...stylo.report(texts, text), overlap: stylo.overlap(text, texts) };
     },
     'voice.summary': () => voice.summary(need()),
-    'voice.createFromFiles': async (name, files) => { const sources = []; for (const f of files) sources.push({ name: path.basename(f), text: await voice.readSample(f) }); const p = voice.create(need(), name, sources); return { ...voice.summary(need()), created: p.id }; },
-    'voice.createFromChapters': (name, rels) => { const n = need(); const p = voice.create(n, name, rels.map(r => ({ name: r, text: n.read(r) }))); return { ...voice.summary(n), created: p.id }; },
-    'voice.createFromText': (name, text) => { const p = voice.create(need(), name, [{ name: 'Pasted text', text }]); return { ...voice.summary(need()), created: p.id }; },
-    'voice.describe': (id, sid) => stream(sid, (signal, onToken) => voice.describe(need(), id, { signal, onToken })).then(() => voice.summary(need())),
-    'voice.setActive': id => { voice.setActive(need(), id); return voice.summary(need()); },
-    'voice.remove': id => { voice.remove(need(), id); return voice.summary(need()); },
-    'voice.compare': (id, text) => { const p = require('../core/voice.cjs'); const n = need(); const all = p.profiles(n).profiles; const prof = all.find(x => x.id === id); if (!prof) throw new Error('No such voice profile.'); return p.compare(prof, text); },
+    'voice.createFromFiles': async (/** @type {string} */ name, /** @type {any} */ files) => { const sources = []; for (const f of files) sources.push({ name: path.basename(f), text: await voice.readSample(f) }); const p = voice.create(need(), name, sources); return { ...voice.summary(need()), created: p.id }; },
+    'voice.createFromChapters': (/** @type {string} */ name, /** @type {any} */ rels) => { const n = need(); const p = voice.create(n, name, rels.map((/** @type {any} */ r) => ({ name: r, text: n.read(r) }))); return { ...voice.summary(n), created: p.id }; },
+    'voice.createFromText': (/** @type {string} */ name, /** @type {string} */ text) => { const p = voice.create(need(), name, [{ name: 'Pasted text', text }]); return { ...voice.summary(need()), created: p.id }; },
+    'voice.describe': (/** @type {string} */ id, /** @type {string} */ sid) => stream(sid, (/** @type {AbortSignal} */ signal, /** @type {(t: string) => void} */ onToken) => voice.describe(need(), id, { signal, onToken })).then(() => voice.summary(need())),
+    'voice.setActive': (/** @type {string} */ id) => { voice.setActive(need(), id); return voice.summary(need()); },
+    'voice.remove': (/** @type {string} */ id) => { voice.remove(need(), id); return voice.summary(need()); },
+    'voice.compare': (/** @type {string} */ id, /** @type {string} */ text) => { const p = require('../core/voice.cjs'); const n = need(); const all = p.profiles(n).profiles; const prof = all.find(x => x.id === id); if (!prof) throw new Error('No such voice profile.'); return p.compare(prof, text); },
   };
 };

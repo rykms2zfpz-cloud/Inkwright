@@ -28,13 +28,13 @@ function read(j, biomes) {
   const box = Math.max(2, Math.sqrt(width * height / cells.length) * 1.2), bw = Math.ceil(width / box) + 1, bh = Math.ceil(height / box) + 1;
   /** @type {number[][]} */
   const boxes = Array.from({ length: bw * bh }, () => []);
-  cells.forEach((c, i) => boxes[Math.min(bh - 1, Math.max(0, Math.floor(c.p[1] / box))) * bw + Math.min(bw - 1, Math.max(0, Math.floor(c.p[0] / box)))].push(i));
+  cells.forEach((c, i) => boxes[Math.min(bh - 1, Math.max(0, Math.floor(c.p[1] / box))) * bw + Math.min(bw - 1, Math.max(0, Math.floor(c.p[0] / box)))]?.push(i));
   const at = (/** @type {number} */ x, /** @type {number} */ y) => {
     const a = Math.floor(x / box), b = Math.floor(y / box);
     let best = 0, far = Infinity;
     for (let r = 0; r < Math.max(bw, bh) && far > ((r - 1) * box) ** 2; r++) for (let v = b - r; v <= b + r; v++) for (let u = a - r; u <= a + r; u++) {
       if (u < 0 || v < 0 || u >= bw || v >= bh || Math.max(Math.abs(u - a), Math.abs(v - b)) !== r) continue;
-      for (const i of boxes[v * bw + u]) { const d = (cells[i].p[0] - x) ** 2 + (cells[i].p[1] - y) ** 2; if (d < far) { far = d; best = i; } }
+      for (const i of boxes[v * bw + u] || []) { const d = (cells[i].p[0] - x) ** 2 + (cells[i].p[1] - y) ** 2; if (d < far) { far = d; best = i; } }
     }
     return best;
   };
@@ -49,7 +49,7 @@ function read(j, biomes) {
     if (up >= 20) state[i] = place.get(num(c.state)) || 0;
   }
   // the heights of whole cells are stairs: smooth them, but let land stay land
-  for (let t = 0; t < 3; t++) { const was = elevation; elevation = was.map((v, i) => { const x = i % w, s = (was[x ? i - 1 : i] + was[x < w - 1 ? i + 1 : i] + was[i >= w ? i - w : i] + was[i < w * (h - 1) ? i + w : i] + 2 * v) / 6; return v >= 0 ? Math.max(0.004, s) : Math.min(-0.004, s); }); }
+  for (let t = 0; t < 3; t++) { const was = elevation, of = (/** @type {number} */ i) => /** @type {number} */ (was[i]); elevation = was.map((v, i) => { const x = i % w, s = (of(x ? i - 1 : i) + of(x < w - 1 ? i + 1 : i) + of(i >= w ? i - w : i) + of(i < w * (h - 1) ? i + w : i) + 2 * v) / 6; return v >= 0 ? Math.max(0.004, s) : Math.min(-0.004, s); }); }
 
   const spot = (/** @type {any} */ x, /** @type {any} */ y) => /** @type {[number, number]} */ ([Math.round(Math.min(w, Math.max(0, x / k)) * 10) / 10, Math.round(Math.min(h, Math.max(0, y / k)) * 10) / 10]);
   const byId = new Map(cells.map(c => [c.i, c])), line = (/** @type {any[]} */ pts) => pts.filter(q => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1])).map(q => spot(q[0], q[1]));

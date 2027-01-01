@@ -28,7 +28,15 @@ function layered(f, x, y, z, octaves) {
 
 /** A queue that gives the smallest key first; equal keys in the order they came. */
 class Heap {
-  constructor() { /** @type {number[]} */ this.k = []; /** @type {number[]} */ this.v = []; /** @type {number[]} */ this.o = []; this.n = 0; }
+  constructor() {
+    /** @type {number[]} */
+    this.k = [];
+    /** @type {number[]} */
+    this.v = [];
+    /** @type {number[]} */
+    this.o = [];
+    this.n = 0;
+  }
   get size() { return this.k.length; }
   less(/** @type {number} */ a, /** @type {number} */ b) { return this.k[a] < this.k[b] || (this.k[a] === this.k[b] && this.o[a] < this.o[b]); }
   swap(/** @type {number} */ a, /** @type {number} */ b) { for (const x of [this.k, this.v, this.o]) { const t = x[a]; x[a] = x[b]; x[b] = t; } }
@@ -115,9 +123,15 @@ function planet1(o) {
   /** Distance in cells (at n = 32) from the marked cells, and which one is nearest. */
   const from = (/** @type {(i: number) => boolean} */ mark) => {
     const dist = new Float64Array(count).fill(1e9), src = new Int32Array(count).fill(-1);
+    /** @type {number[]} */
     let line = [];
     for (let i = 0; i < count; i++) if (mark(i)) { dist[i] = 0; src[i] = i; line.push(i); }
-    for (let d = 1; line.length; d++) { /** @type {number[]} */ const more = []; for (const i of line) each(i, j => { if (dist[j] > 1e8) { dist[j] = d * 32 / n; src[j] = src[i]; more.push(j); } }); line = more; }
+    for (let d = 1; line.length; d++) {
+      /** @type {number[]} */
+      const more = [];
+      for (const i of line) each(i, j => { if (dist[j] > 1e8) { dist[j] = d * 32 / n; src[j] = src[i]; more.push(j); } });
+      line = more;
+    }
     return { dist, src };
   };
   const press = from(i => push[i] > 0.25), rift = from(i => push[i] < -0.35), shore = from(i => border[i] > 0 && [...Array(start[i + 1] - start[i]).keys()].some(k => land[plate[next[start[i] + k]]] !== land[plate[i]]));
