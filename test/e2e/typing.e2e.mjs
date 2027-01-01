@@ -67,6 +67,18 @@ for (const [name, to, next] of [['the open chapter is clicked again', 'Arrival',
   });
 }
 
+test('a heading and a list item that end with bold words keep their first letters (ADR 178)', async () => {
+  const novel = tempNovel(), { app, page } = await launch({ novel, width: 1600, height: 1000 });
+  const bold = async (/** @type {string} */ word) => { await page.keyboard.press('Control+b'); await page.keyboard.type(word); await page.keyboard.press('Control+b'); };
+  try {
+    await atEnd(page, 'Arrival');
+    await page.keyboard.press('Enter'); await page.keyboard.type('## The '); await bold('lantern');
+    await page.keyboard.press('Enter'); await page.keyboard.type('- Salt from the '); await bold('sea');
+    await expect.poll(() => file(novel, '01 Arrival.md')).toContain('**sea**');
+    expect(file(novel, '01 Arrival.md').trimEnd().split('\n').filter(Boolean).slice(-2)).toEqual(['## The **lantern**', '- Salt from the **sea**']);
+  } finally { await app.close(); }
+});
+
 test('typing on without a pause keeps every letter, the cursor and a copy for a crash', async () => {
   const novel = tempNovel(), { app, page } = await launch({ novel, width: 1600, height: 1000 });
   const line = ' ' + Array.from({ length: 60 }, (_, i) => `w${i}`).join(' ') + ' end.';

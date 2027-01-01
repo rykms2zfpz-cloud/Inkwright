@@ -1,14 +1,10 @@
 import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, forwardRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import { Extension } from '@tiptap/core';
-import StarterKit from '@tiptap/starter-kit';
-import HorizontalRule from '@tiptap/extension-horizontal-rule';
-import HardBreak from '@tiptap/extension-hard-break';
 import Placeholder from '@tiptap/extension-placeholder';
-import { TableKit } from '@tiptap/extension-table';
-import { Markdown } from 'tiptap-markdown';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { sameMarkdown, firstDifference } from '../mdSafe.js';
+import { formats, markdownOf, toEditorMarkdown } from '../editorFormat.js';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 const flagKey = new PluginKey('inkwright-flags'), readKey = new PluginKey('inkwright-reading');
@@ -67,43 +63,6 @@ export function plainText(doc) {
   return { text, toPos, toOff };
 }
 
-// Scene breaks stay "* * *" in the file (tiptap-markdown would write "---").
-const SceneBreak = HorizontalRule.extend({
-  addStorage() { return { markdown: { serialize(state, node) { state.write('* * *'); state.closeBlock(node); }, parse: {} } }; },
-});
-
-// A line break inside a paragraph stays a plain newline in the file (web serials often use them), not a backslash.
-const LineBreak = HardBreak.extend({
-  addStorage() {
-    return { markdown: { serialize(state, node, parent, index) {
-      for (let i = index + 1; i < parent.childCount; i++) if (parent.child(i).type !== node.type) {
-        // Inside a paragraph the text is collected first and the block's prefix ("> " in a quote) is added to every
-        // line at the end. write() would add the prefix here too, so quotes grew a ">" on every save.
-        if (state.inlineContext) state.inlineContext.text += '\n'; else state.write('\n');
-        return;
-      }
-    }, parse: {} } };
-  },
-});
-
-// System windows (box-drawing blocks) are held as verbatim code blocks in the editor so no space or line changes.
-const BOX_LINE = /^\s*[┌│└├╔║╚╠╭╰┃┏┗┣]/;
-export function toEditorMarkdown(md) {
-  const out = [];
-  let box = [];
-  const flush = () => { if (box.length) { out.push('```system', ...box, '```'); box = []; } };
-  for (const line of String(md).split('\n')) {
-    if (BOX_LINE.test(line)) { if (!box.length && out.length && out[out.length - 1].trim()) out.push(''); box.push(line); continue; }
-    if (box.length) { flush(); if (line.trim()) out.push(''); }
-    out.push(line);
-  }
-  flush();
-  return out.join('\n');
-}
-function fromEditorMarkdown(md) {
-  return String(md).replace(/```system\n([\s\S]*?)\n?```/g, (_, body) => body);
-}
-
 /** The curly form of a typed " or '. `before` is the paragraph up to the cursor. After a dash the quote ends the words that broke off when a quote is open, otherwise it starts new ones. */
 export function typedQuote(before, key) {
   const [open, close] = key === '"' ? ['“', '”'] : ['‘', '’'], last = before.slice(-1);
@@ -141,7 +100,7 @@ const Editor = forwardRef(function Editor({ markdown, onChange, onType, flags, s
     clearTimeout(sendTimer.current); sendTimer.current = undefined;
     const ed = unsent.current;
     if (!ed) return;
-    let md = fromEditorMarkdown(ed.storage.markdown.getMarkdown());
+    let md = markdownOf(ed);
     if (!md.endsWith('\n')) md += '\n';
     unsent.current = null;
     sent.current = [...sent.current.slice(-3), md];
@@ -149,7 +108,7 @@ const Editor = forwardRef(function Editor({ markdown, onChange, onType, flags, s
   }, []);
   useLayoutEffect(() => send, [send]);   // the editor goes away (another page, another view): its last words go out first
   // ADR 043: would the editor write this file back as it is? Reported once per text it is given.
-  const check = (ed, src) => { if (!onFidelity) return; const md = fromEditorMarkdown(ed.storage.markdown.getMarkdown()); onFidelity(sameMarkdown(src, md) ? null : firstDifference(src, md)); };
+  const check = (ed, src) => { if (!onFidelity) return; const md = markdownOf(ed); onFidelity(sameMarkdown(src, md) ? null : firstDifference(src, md)); };
   // Typewriter (ADR 089): after a key press the line with the cursor goes to the middle. Never after a click: the text would jump away under the mouse.
   const typewriter = useRef(false), typed = useRef(false);
   useEffect(() => { typewriter.current = !!settings.typewriter; }, [settings.typewriter]);
@@ -164,12 +123,8 @@ const Editor = forwardRef(function Editor({ markdown, onChange, onType, flags, s
   };
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ link: false, horizontalRule: false, hardBreak: false }),
-      TableKit.configure({ table: { resizable: false } }),   // Story Bible tables (cast, glossary, threads) stay tables
-      LineBreak,
-      SceneBreak,
+      ...formats(),
       Placeholder.configure({ placeholder: placeholder || 'Start writing…' }),
-      Markdown.configure({ html: false, breaks: true, tightLists: true, transformPastedText: true, linkify: false }),
       SmartQuotes.configure({ enabled: settings.smartQuotes }),
       Flags,
       Reading,
@@ -249,7 +204,7 @@ const Editor = forwardRef(function Editor({ markdown, onChange, onType, flags, s
     selectionText() {
       const { from, to, empty, $from, $to } = editor.state.selection;
       if (empty) return '';
-      const md = fromEditorMarkdown(editor.storage.markdown.serializer.serialize(editor.state.doc.cut(from, to))).trim();
+      const md = markdownOf(editor, editor.state.doc.cut(from, to)).trim();
       return $from.sameParent($to) ? md.replace(/^#{1,6} /, '') : md;   // words from inside a heading are not a heading
     },
     textBefore(n = 3000) { const { from } = editor.state.selection; return editor.state.doc.textBetween(Math.max(0, from - n), from, '\n\n'); },
