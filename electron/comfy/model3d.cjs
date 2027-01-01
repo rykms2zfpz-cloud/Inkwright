@@ -22,7 +22,7 @@ const SOMEONE = /\b(m[ae]n|wom[ae]n|persons?|people|humans?|figures?|figurines?|
 /** What belongs to someone is a thing: "angel wings", "a knight's helmet". */
 const BELONGING = /\b[\p{L}-]+(['’]s|s['’])?\s+(wings?|horns?|tails?|ears?|antlers|claws?|masks?|helmets?|helms?|crowns?|armou?r|shields?|swords?|spears?|staffs?|staves|axes?|axe|bows?|boots?|gloves|gauntlets?|cloaks?|rings?|amulets?|lamps?|thrones?|chairs?|banners?)\b/giu;
 
-const template = () => art.templates().find(t => t.id === TEMPLATE);
+const template = () => /** @type {any} */ (art.templates().find(t => t.id === TEMPLATE));
 const catalog = () => art.catalog().find(m => m.id === ID);
 
 /** Whether ComfyUI can make models, or what is missing. @param {any} installed client.models() @returns {{ ok: true, files: Record<string, string> } | { ok: false, missing: string[], old: boolean }} */
@@ -33,7 +33,7 @@ function find(installed) {
     const f = (installed?.[w.list] || []).find((/** @type {string} */ x) => w.re.test(x.split(/[\\/]/).pop() || ''));
     if (f) files[k] = f; else missing.push(w.label);
   }
-  const nodes = new Set(installed?.nodes || []), old = (template()?.nodes || []).some(n => !nodes.has(n));
+  const nodes = new Set(installed?.nodes || []), old = (template()?.nodes || []).some((/** @type {string} */ n) => !nodes.has(n));
   return missing.length || old ? { ok: false, missing, old } : { ok: true, files };
 }
 
@@ -49,7 +49,7 @@ function objectPrompt(novel, what, { style = 'painterly', promptStyle = 'natural
   const dressed = SOMEONE.test(text.replace(BELONGING, 'thing')) ? 'An adult, fully dressed, standing upright with the arms a little away from the body' : text !== text.replace(BELONGING, '') ? 'only this, lying on its own, no head, no body, no person, no animal' : '';
   const look = { painterly: 'detailed fantasy game asset', anime: 'clean anime game asset', realistic: 'detailed realistic product picture' }[style] || 'detailed game asset';
   const parts = [look, text, dressed, 'the whole thing in the picture and nothing else', 'seen from the front and slightly from the side', 'even soft light, no strong shadows', 'plain light grey background'].filter(Boolean);
-  return { ok: true, positive: promptStyle === 'tags' ? parts.join(', ') : `${parts.map(p => p[0].toUpperCase() + p.slice(1)).join('. ')}.`, negative: `${art.NEGATIVE}, busy background, several objects, cropped, hands holding it` };
+  return { ok: true, positive: promptStyle === 'tags' ? parts.join(', ') : `${parts.map(p => p.charAt(0).toUpperCase() + p.slice(1)).join('. ')}.`, negative: `${art.NEGATIVE}, busy background, several objects, cropped, hands holding it` };
 }
 
 /** Paints the picture for a thing the author describes. @param {any} novel @param {string} what @param {any} o as for portraits @param {any} deps */

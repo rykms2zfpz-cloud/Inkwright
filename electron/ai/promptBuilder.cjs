@@ -54,8 +54,8 @@ function wrap(template, system, user, prefill) {
 
 /**
  * Builds one beat's prompt.
- * @param {{ rules?: string, card?: string, nextBeat?: string, codex?: { name: string, text: string }[], summary?: string,
- *   exemplars?: string[], references?: string[], recent?: string, template?: string, numCtx?: number, generate?: number }} o
+ * @param {{ rules?: string, card?: string, nextBeat?: string | undefined, codex?: { name: string, text: string }[], summary?: string,
+ *   exemplars?: string[], references?: string[], recent?: string | undefined, template?: string, numCtx?: number, generate?: number }} o
  * @returns {{ prompt: string, tokens: number, prefill: string, lead: string, sections: Record<string, number>, dropped: string[], shown: number[] }} shown: the references that fitted, by position
  */
 function build(o) {

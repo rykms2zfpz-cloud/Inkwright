@@ -177,7 +177,7 @@ function noteBody(g, gr) {
   const by = new Map(gr.nodes.map(n => [n.id, n]));
   const out = [START, `# ${g.title}`, ''];
   if (g.image) out.push(`![[${g.image}|260]]`, '');
-  const facts = Object.entries(g.fields).map(([k, v]) => `**${k[0].toUpperCase()}${k.slice(1)}:** ${v.replace(/\s+/g, ' ')}`);
+  const facts = Object.entries(g.fields).map(([k, v]) => `**${k.charAt(0).toUpperCase()}${k.slice(1)}:** ${v.replace(/\s+/g, ' ')}`);
   if (g.aliases.length) facts.unshift(`**Also called:** ${g.aliases.join(', ')}`);
   if (facts.length) out.push(...facts.map(f => `- ${f}`), '');
   if (g.summary.trim()) out.push(g.summary.trim(), '');

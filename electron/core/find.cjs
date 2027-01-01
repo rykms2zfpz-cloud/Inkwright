@@ -13,7 +13,7 @@ const SAME = [[/['’‘ʼ]/, APOSTROPHE], [/["“”„]/, '["“”„]'], [/[
 const KIN = (() => {
   /** @type {Record<string, string>} */
   const by = {};
-  for (let c = 0xC0; c < 0x250; c++) { const ch = String.fromCharCode(c), base = ch.normalize('NFD')[0].toLowerCase(); if (/[a-z]/.test(base) && ch.toLowerCase() === ch) by[base] = (by[base] || base) + ch; }
+  for (let c = 0xC0; c < 0x250; c++) { const ch = String.fromCharCode(c), base = ch.normalize('NFD').charAt(0).toLowerCase(); if (/[a-z]/.test(base) && ch.toLowerCase() === ch) by[base] = (by[base] || base) + ch; }
   for (const c of 'abcdefghijklmnopqrstuvwxyz') by[c] ||= c;
   return by;
 })();

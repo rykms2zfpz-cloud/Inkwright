@@ -112,7 +112,7 @@ async function read(novel) {
  */
 async function numbers(embed, texts, kind, dims) {
   const r = await embed(texts, kind);
-  if (!Array.isArray(r) || r.length !== texts.length || r.some(v => !Array.isArray(v) || !v.length || v.length !== (dims || r[0].length) || !v.every(Number.isFinite))) throw new Error('The search model gave an answer that does not fit. Try again.');
+  if (!Array.isArray(r) || r.length !== texts.length || r.some(v => !Array.isArray(v) || !v.length || v.length !== (dims || r[0]?.length) || !v.every(Number.isFinite))) throw new Error('The search model gave an answer that does not fit. Try again.');
   return r;
 }
 
@@ -143,8 +143,8 @@ async function learnNow(novel, o, list = /** @type {Awaited<ReturnType<typeof re
       signal?.throwIfAborted();
       if (go && (waiting || !go())) return { read: done, count: rows.size, stopped: true };
       const part = todo.slice(i, i + batch), r = await numbers(embed, part.map(([, words]) => words), 'passage', dims);
-      dims = r[0].length;
-      part.forEach(([k], j) => rows.set(k, small(r[j])));
+      dims = r[0]?.length;
+      part.forEach(([k], j) => rows.set(k, small(r[j] || [])));
       done += part.length; onProgress?.(done, todo.length);
       if (Date.now() - saved > 15000) { keep(novel, o, rows); saved = Date.now(); }
     }
@@ -167,7 +167,7 @@ async function search(novel, query, o) {
   let have = known(novel, o), unread = new Set(list.filter(p => !have.rows.has(p.key)).map(p => p.key)).size;
   if (!q || !have.count) return { hits: [], unread, count: have.count };
   if (unread && unread <= INLINE) { await learn(novel, o, list); have = known(novel, o); unread = 0; }
-  const [v] = await numbers(o.embed, [q], 'question', have.dims);
+  const [v = []] = await numbers(o.embed, [q], 'question', have.dims);
   const near = (/** @type {Int8Array} */ r) => { let dot = 0, len = 0; for (let i = 0; i < r.length; i++) { const x = /** @type {number} */ (r[i]); dot += x * /** @type {number} */ (v[i]); len += x * x; } return dot / Math.sqrt(len || 1); };
   const best = list.flatMap(p => { const r = have.rows.get(p.key); return r ? [{ p, score: near(r) }] : []; }).sort((a, b) => b.score - a.score).slice(0, o.limit || 12);
   return { hits: best.map(({ p }) => ({ path: p.path, title: p.title, ...placeOf(novel.read(p.path), p), before: '', hit: '', after: p.words.length > 190 ? `${p.words.slice(0, 190)}…` : p.words })), unread, count: have.count };

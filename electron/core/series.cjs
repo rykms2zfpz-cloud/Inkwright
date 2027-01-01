@@ -79,7 +79,7 @@ function link(novel, p, number) {
 /** Adds or updates this novel in the preset's book list. @param {ReturnType<typeof clean>} p @param {any} novel @param {number} number */
 function register(p, novel, number) {
   const title = ce.spec(novel).title;
-  p.books = [...p.books.filter(b => !same(b.folder, novel.root)), { folder: novel.root, number, title }].sort((a, b) => a.number - b.number);
+  p.books = [...p.books.filter((/** @type {any} */ b) => !same(b.folder, novel.root)), { folder: novel.root, number, title }].sort((a, b) => a.number - b.number);
 }
 /** @param {string} profile @param {ReturnType<typeof clean>} p */
 function put(profile, p) { write(profile, [...list(profile).filter(x => x.id !== p.id), p]); return p; }
@@ -178,7 +178,7 @@ function newestEbook(folder) {
 
 /** Every book of the series with its newest exported eBook cover (a file path) or none. @param {string} profile @param {string} id */
 function overview(profile, id) {
-  return get(profile, id).books.map(b => {
+  return get(profile, id).books.map((/** @type {any} */ b) => {
     if (!fs.existsSync(b.folder)) return { ...b, file: '', gone: true };
     let title = b.title;
     try { title = JSON.parse(fs.readFileSync(path.join(b.folder, '.margin', 'book.json'), 'utf8')).title || title; } catch { /* keep the remembered title */ }
@@ -189,7 +189,7 @@ function overview(profile, id) {
 /** Takes a book off the preset's list; its folder is not touched. @param {string} profile @param {string} id @param {string} folder */
 function forget(profile, id, folder) {
   const p = get(profile, id);
-  p.books = p.books.filter(b => !same(b.folder, folder));
+  p.books = p.books.filter((/** @type {any} */ b) => !same(b.folder, folder));
   return put(profile, p);
 }
 

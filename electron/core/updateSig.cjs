@@ -44,7 +44,7 @@ function verify(data, sigText, pubText) {
     if (!crypto.verify(null, msg, key, sig.subarray(10))) return { ok: false, reason: 'the signature does not match the file' };
     const ti = lines.findIndex(l => /^trusted comment: /.test(l));
     if (ti < 0) return { ok: false, reason: 'the signature has no trusted comment' };
-    const trusted = lines[ti].slice('trusted comment: '.length);
+    const trusted = /** @type {string} */ (lines[ti]).slice('trusted comment: '.length);
     const global = Buffer.from(String(lines[ti + 1] || '').trim(), 'base64');
     if (global.length !== 64 || !crypto.verify(null, Buffer.concat([sig.subarray(10), Buffer.from(trusted, 'utf8')]), key, global)) {
       return { ok: false, reason: 'the signature’s comment was changed' };

@@ -29,7 +29,7 @@ function choices(installed, o) {
 /** The prompt for one model, in the way it likes to be prompted. @param {any} model @param {string} style @param {string} subject */
 function promptFor(model, style, subject) {
   const ps = model.promptStyle === 'tags' ? 'tags' : 'natural';
-  const lead = (art.STYLES[style] || art.STYLES.painterly)[ps][0];
+  const lead = /** @type {any} */ (art.STYLES[style] || art.STYLES.painterly)[ps][0];
   const s = subject.trim().replace(/[.\s]+$/, '');
   return ps === 'tags' ? `${lead}, ${s}` : `${lead} ${s}.`;
 }
@@ -80,6 +80,7 @@ async function run(dir, o, deps) {
       const r = await deps.queue.run('comfy', () => client.run(deps.base, wf, { signal: deps.signal, onProgress: deps.onProgress }));
       const ms = Date.now() - started;
       if (!r.images[0]) throw new Error('ComfyUI finished without an image.');
+      /** @type {any} */
       const e = { id: `e${entries.length + 1}`, model: m.id, title: m.title, license: m.license, file: m.file, sample: s, seed, ms, prompt: positive };
       fs.writeFileSync(imagePath(dir, id, e.id), r.images[0].bytes);
       entries.push(e);
@@ -92,7 +93,7 @@ async function run(dir, o, deps) {
     const flip = crypto.randomInt(2) === 1;
     pairs.push({ a: (flip ? y : x).id, b: (flip ? x : y).id, winner: null });
   }
-  for (let i = pairs.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [pairs[i], pairs[j]] = [pairs[j], pairs[i]]; }
+  for (let i = pairs.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [pairs[i], pairs[j]] = /** @type {[any, any]} */ ([pairs[j], pairs[i]]); }
   const r = { id, created: new Date().toISOString(), style, subject, models: models.map(m => m.id), samples, entries, pairs, done: false };
   write(path.join(folder(dir), `${id}.json`), r);
   return r;

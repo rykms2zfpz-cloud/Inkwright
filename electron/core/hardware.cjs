@@ -10,7 +10,7 @@ function parseNvidiaSmi(out) {
   const gpus = [];
   for (const line of String(out || '').split(/\r?\n/)) {
     const m = /^(.+?),\s*(\d+)\s*,\s*(\d+)\s*$/.exec(line.trim());
-    if (m) gpus.push({ name: m[1].trim(), vramMB: Number(m[2]), usedMB: Number(m[3]) });
+    if (m) gpus.push({ name: String(m[1]).trim(), vramMB: Number(m[2]), usedMB: Number(m[3]) });
   }
   return gpus;
 }

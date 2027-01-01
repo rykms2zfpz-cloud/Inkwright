@@ -16,6 +16,7 @@ const RX = PHRASES.map(p => ({ phrase: p, rx: new RegExp(`\\b${esc(p).replace(/'
 
 /** Every slop phrase in the text, with its count. A phrase inside a longer listed phrase is counted once. @param {string} text */
 function find(text) {
+  /** @type {{ phrase: string, count: number }[]} */
   const hits = [];
   for (const { phrase, rx } of RX) {
     const n = (String(text).match(rx) || []).length;

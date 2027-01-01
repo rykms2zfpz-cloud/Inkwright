@@ -48,7 +48,8 @@ async function run(dir, o, deps) {
     const seed = item.seed + 1000 * Math.floor(i / items.length);
     if (t.bookText && i >= items.length) break;   // the same scene would only find the same passages again
     deps.onStage?.(`Pair ${i + 1} of ${count}`);
-    const texts = [];
+    /** @type {string[]} */
+  const texts = [];
     for (const s of t.sides) texts.push(String(await deps.sample(s.id, item, seed) || '').trim());
     if (!texts[0] || !texts[1]) { r.skipped++; continue; }
     if (texts[0] === texts[1]) { r.identical++; continue; }

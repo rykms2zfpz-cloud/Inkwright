@@ -24,7 +24,7 @@ async function view(novel, id, lib, cast = []) {
   const { nodes } = W.list(novel), node = nodes.find(n => n.id === id);
   if (!node || !['body', 'system', 'galaxy'].includes(node.scale)) throw new Error('This place is no longer there.');
   const laws = W.lawsAt(nodes, id, lib).laws, magic = laws.some(l => lib.laws.get(l.id)?.category === 'magical'), input = inputOf(node, lib, magic);
-  const scales = /** @type {Record<string, string[]>} */ ({ body: ['local', 'regional', 'continental', 'planetary'], system: ['planetary', 'system', 'regional'], galaxy: ['system', 'galactic', 'planetary', 'regional'] })[node.scale];
+  const scales = /** @type {Record<string, string[]>} */ ({ body: ['local', 'regional', 'continental', 'planetary'], system: ['planetary', 'system', 'regional'], galaxy: ['system', 'galactic', 'planetary', 'regional'] })[node.scale] || [];
   const base = { races: [...lib.races.values()].map(r => ({ id: r.id, name: r.name, family: r.family })), suggested: [...new Set([...cast, 'human', 'high-elf', 'dwarf', 'orc'])].filter(r => lib.races.has(r)).slice(0, 6), chosen: input?.races.map(r => ({ id: r.id, name: r.name })) || [],
     polities: [...lib.polities.values()].filter(p => scales.includes(p.scale)).map(p => ({ id: p.id, name: p.name, description: p.description, titles: p.titles, tensions: p.tensions })), relations: [...lib.relations.values()].filter(r => r.between !== 'people' && !['debt', 'betrayed', 'member'].includes(r.id)).map(r => ({ id: r.id, name: r.name })), organizations: Object.fromEntries([...lib.organizations.values()].map(o => [o.id, o.name])) };
   if (node.scale !== 'body') return { ...base, people: null, realms: input ? realms(node, input, nodes, lib) : null };

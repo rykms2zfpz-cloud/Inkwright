@@ -149,12 +149,13 @@ function list(userData, writerModel = '') {
   const d = voicesDir(userData);
   if (!fs.existsSync(d)) return [];
   return fs.readdirSync(d).filter(f => f.endsWith('.json') && SLUG.test(f.slice(0, -5))).map(f => readJSON(path.join(d, f), null)).filter(Boolean)
-    .map(v => ({ ...v, ready: fs.existsSync(v.adapter?.path || ''), matches: !writerModel || modelKey(writerModel) === modelKey(v.baseModel) }))
+    .map((/** @type {any} */ v) => ({ ...v, ready: fs.existsSync(v.adapter?.path || ''), matches: !writerModel || modelKey(writerModel) === modelKey(v.baseModel) }))
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 }
 
 /** Changes fields of a saved preset (e.g. its Ollama model). @param {string} userData @param {string} slug @param {Record<string, any>} patch */
 function update(userData, slug, patch) {
+  /** @type {any} */
   const v = readJSON(fileOf(userData, slug), null);
   if (!v) throw Object.assign(new Error('That preset voice is not in the Voice Lab on this PC.'), { code: 'VOICE_ID' });
   const next = { ...v, ...patch, id: v.id };

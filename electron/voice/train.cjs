@@ -21,7 +21,7 @@ function runDir(userData, id) {
   return path.join(runsDir(userData), id);
 }
 
-/** Reads a run, or null. @param {string} userData @param {string} id */
+/** Reads a run, or null. @param {string} userData @param {string} id @returns {any} */
 const load = (userData, id) => readJSON(path.join(runDir(userData, id), 'run.json'), null);
 /** @param {string} userData @param {any} run */
 const save = (userData, run) => { storeJSON(path.join(runDir(userData, run.id), 'run.json'), run); return run; };

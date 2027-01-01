@@ -16,7 +16,7 @@ function place(file, root) {
   const dir = path.dirname(file);
   const lead = dir.split(/[\\/]/).map(d => /^(female|male) lead$/i.exec(d.trim())?.[1]).find(Boolean) || '';
   const genre = root && path.resolve(dir) === path.resolve(root) ? '' : path.basename(dir);
-  return { file, genre: /^(female|male) lead$/i.test(genre) ? '' : genre, lead: lead && lead[0].toUpperCase() + lead.slice(1).toLowerCase() };
+  return { file, genre: /^(female|male) lead$/i.test(genre) ? '' : genre, lead: lead && lead.charAt(0).toUpperCase() + lead.slice(1).toLowerCase() };
 }
 
 /** Every EPUB under a folder. Folders starting with "_" or "." (originals, things to delete) are left out. @param {string} root */

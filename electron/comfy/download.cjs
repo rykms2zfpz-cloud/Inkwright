@@ -29,7 +29,7 @@ async function sha256Of(file) {
 
 /**
  * @param {{ url: string, sha256: string, size: number, dest: string }} f
- * @param {{ allowHosts?: string[], onProgress?: (done: number, total: number) => void, signal?: AbortSignal, freeBytes?: (dir: string) => number }} [o]
+ * @param {{ allowHosts?: string[], onProgress?: ((done: number, total: number) => void) | undefined, signal?: AbortSignal | undefined, freeBytes?: (dir: string) => number }} [o]
  * @returns {Promise<'downloaded' | 'present'>}
  */
 async function downloadFile({ url, sha256, size: total, dest }, { allowHosts = [], onProgress, signal, freeBytes: free = freeBytes } = {}) {
@@ -46,7 +46,7 @@ async function downloadFile({ url, sha256, size: total, dest }, { allowHosts = [
   if (free(path.dirname(dest)) < total - from + SPARE) {
     throw appError('DISK_FULL', `Not enough free disk space for this model: it needs ${((total - from + SPARE) / 1e9).toFixed(1)} GB on that drive. Free some space and try again.`);
   }
-  const res = await fetch(url, { headers: from ? { range: `bytes=${from}-` } : {}, signal, redirect: 'follow' });
+  const res = await fetch(url, { headers: /** @type {Record<string, string>} */ (from ? { range: `bytes=${from}-` } : {}), signal: signal ?? null, redirect: 'follow' });
   if (!res.ok || !res.body) throw appError('DOWNLOAD_HTTP', `The download failed (error ${res.status}). Try again later.`);
   if (from && res.status !== 206) from = 0;   // the server ignored the range: start over
   let done = from;
@@ -70,7 +70,7 @@ function targetFor(install, f) {
 /**
  * Downloads every file of a catalog model, one after another.
  * @param {{ root: string }} install @param {{ id: string, gated?: boolean, url?: string, files?: { url: string, sha256: string, size: number, folder: string, filename: string }[] }} model
- * @param {{ allowHosts?: string[], onProgress?: (done: number, total: number, file: string) => void, signal?: AbortSignal, freeBytes?: (dir: string) => number }} [o]
+ * @param {{ allowHosts?: string[], onProgress?: (done: number, total: number, file: string) => void, signal?: AbortSignal | undefined, freeBytes?: (dir: string) => number }} [o]
  */
 async function installModel(install, model, o = {}) {
   if (model.gated) throw appError('DOWNLOAD_GATED', `This model needs a login and a license click on its page, so it is downloaded by hand: ${model.url || 'see its model page'}. Put the files in ComfyUI's models folder.`);
