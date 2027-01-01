@@ -145,10 +145,16 @@ export default function Write({ ctx }) {
     pending.current = null;   // a save that failed is kept as a recovery copy and offered when its page opens again
     setRecovered(null);
     if (!r) { setRel(null); setText(''); setLoaded(null); return; }
-    const { text: t, hash } = await call('novel.load', r);
-    unsaved();   // typed while the other page was loading: it belongs to the page that is still open
-    base.current = { rel: r, hash };
-    setRel(r); setText(t); setLoaded(r + ':' + Date.now());
+    let { text: t, hash } = await call('novel.load', r);
+    // Typed while the page was loading: it belongs to the page that is still open, and is saved before that page goes away or is shown again.
+    let typed = false;
+    for (let i = 0; i < 3 && unsaved(); i++) { typed = true; await flush(); ({ text: t, hash } = await call('novel.load', r)); }
+    if (unsaved()?.rel === r) return;   // still typing in this very page: what is on the screen is the newest
+    // Typed in this very page, and saved: the screen shows it already. Setting it again would take the cursor away.
+    if (!typed || relRef.current !== r || base.current?.hash !== hash) {
+      base.current = { rel: r, hash };
+      setRel(r); setText(t); setLoaded(r + ':' + Date.now());
+    }
     const found = await call('recovery.offer', r).catch(() => null);
     if (found) setRecovered({ rel: r, ...found });
   }), [flush, unsaved]);

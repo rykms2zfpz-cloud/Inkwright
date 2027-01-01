@@ -39,6 +39,34 @@ test('words typed just before another chapter, view or page is opened are kept, 
   } finally { await app.close(); }
 });
 
+// A page takes a moment to load, longer while a save waits for the disk (ADR 176). Words typed in that moment stay in their page.
+for (const [name, to, next] of [['the open chapter is clicked again', 'Arrival', ''], ['another chapter is loading', 'Low Tide', ' New page.']]) {
+  test(`words typed while ${name} are kept`, async () => {
+    const novel = tempNovel(), { app, page } = await launch({ novel, width: 1600, height: 1000 });
+    try {
+      await atEnd(page, 'Arrival');
+      await app.evaluate(() => { const t = /** @type {any} */ (globalThis).inkwrightTest, load = t.api['novel.load']; t.loads = 0; t.api['novel.load'] = async rel => { const was = load(rel); t.loads++; await new Promise(r => { setTimeout(r, 500); }); return was; }; });
+      await row(page, to).click();
+      await expect.poll(() => app.evaluate(() => /** @type {any} */ (globalThis).inkwrightTest.loads)).toBe(1);
+      await page.locator('.prose').focus(); await page.keyboard.press('Control+End');
+      await page.keyboard.insertText(' Typed meanwhile.');
+      if (next) {   // and at once on, in the new page
+        await expect(page.locator('.prose h1')).toHaveText(to);
+        await page.locator('.prose').focus(); await page.keyboard.press('Control+End');
+        await page.keyboard.insertText(next);
+        await expect.poll(() => file(novel, '03 Low Tide.md')).toContain(next.trim());
+      } else {
+        await page.waitForTimeout(1200);
+        await expect(page.locator('.prose')).toContainText('Typed meanwhile.');
+        await page.keyboard.insertText(' And on.');   // without a click: the cursor is still there
+        await expect.poll(() => file(novel, '01 Arrival.md')).toContain('Typed meanwhile. And on.');
+      }
+      expect(file(novel, '01 Arrival.md').match(/Typed meanwhile\./g)).toHaveLength(1);
+      expect(file(novel, '03 Low Tide.md')).not.toContain('Typed meanwhile.');
+    } finally { await app.close(); }
+  });
+}
+
 test('typing on without a pause keeps every letter, the cursor and a copy for a crash', async () => {
   const novel = tempNovel(), { app, page } = await launch({ novel, width: 1600, height: 1000 });
   const line = ' ' + Array.from({ length: 60 }, (_, i) => `w${i}`).join(' ') + ' end.';
