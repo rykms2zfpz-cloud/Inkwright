@@ -52,7 +52,7 @@ module.exports = ctx => {
       if (st.bridge || st.started) return st;
       if (!st.engine) throw new Error('Unreal Engine 5 was not found on this PC. Install it with MetaHuman from the Epic Games Launcher (see docs/UNREAL-STUDIO.md).');
       if (!st.project) throw new Error('Pick the Inkwright Studio project folder first.');
-      const B = require('../studio/bridge.cjs');
+      const B = require('../studio/bridge.cjs'), exe = st.engine.exe;
       const uproject = /** @type {string} */ (B.findProject(st.project));
       // Studio's own files, as this version of Inkwright needs them (ADR 097)
       /** @type {{ updated: string[], kept: string[], backup: string } | null} */ let files = null; let filesProblem = '';
@@ -64,7 +64,7 @@ module.exports = ctx => {
         fs.writeFileSync(path.join(st.project, 'Saved', 'inkwright-library.json'), JSON.stringify(require('../studio/choices.cjs').panelLibrary(templateLibrary())));
       } catch { /* the panel falls back to the races it already knows */ }
       await require('../comfy/gpuQueue.cjs').queue().run('studio', async () => {
-        ctx.studioChild = B.launch({ exe: st.engine.exe, uproject });
+        ctx.studioChild = B.launch({ exe, uproject });
         ctx.studioChild.on('exit', () => { ctx.studioChild = null; });
       });
       return { ...await studioStatus(), files, filesProblem };

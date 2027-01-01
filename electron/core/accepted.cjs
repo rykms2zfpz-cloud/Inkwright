@@ -103,8 +103,7 @@ function split(s, r, action, { skip = [] } = {}) {
     const given = (/** @type {string} */ n) => { const ws = factWords(n); return ws.length > 0 && ws.every(w => said.has(w)); };
     /** @type {{ key: string, value: string }[]} */
     const now = [];
-    /** @type {Record<string, string>} */
-    const later = {}, was = {};
+    const later = /** @type {Record<string, string>} */ ({}), was = /** @type {Record<string, string>} */ ({});
     for (const f of Array.isArray(a.fields) ? a.fields : []) {
       const value = String(f?.value ?? '').trim(), old = String(e?.fields?.[f?.key] || '').trim();
       if (!l.fields.some(k => k.key === f?.key) || !value || plain(value) === plain(old)) continue;

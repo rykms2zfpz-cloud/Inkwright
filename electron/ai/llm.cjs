@@ -56,8 +56,8 @@ async function assertPrivate(host, model) {
  *        onLimit?: waits at Claude's usage limit; when it resolves, the call is made again (ADR 065)}
  * Returns {value, session, cut?}: value is text, or the parsed object when a schema is given; cut: tokens left out because the model's window is too small (ADR 129).
  * @typedef {{ guard: { purpose: string, sceneIds?: string[] }, system?: string, prompt: string, history?: { role: string, content: string }[],
- *   schema?: any, kind?: string, temperature?: number, maxTokens?: number, onToken?: (t: string) => void, onItem?: ((item: any) => void) | undefined, onStage?: (m: string) => void,
- *   signal?: AbortSignal, session?: { id?: string, resume?: boolean }, cwd?: string, readTools?: boolean, via?: 'claude' | 'local', model?: string, think?: boolean,
+ *   schema?: any, kind?: string, temperature?: number, maxTokens?: number, onToken?: (t: string) => void, onItem?: ((item: any) => void) | undefined, onStage?: ((m: string) => void) | undefined,
+ *   signal?: AbortSignal | undefined, session?: { id?: string, resume?: boolean }, cwd?: string, readTools?: boolean, via?: 'claude' | 'local', model?: string, think?: boolean,
  *   onLimit?: (e: any) => Promise<unknown> }} CompleteOpts
  * @param {CompleteOpts} opts @returns {Promise<{ value: any, session?: any, cut?: number }>}
  */

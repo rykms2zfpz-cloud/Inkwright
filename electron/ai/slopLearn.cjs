@@ -22,7 +22,7 @@ function grams(text) {
   for (let i = 0; i + N <= ws.length; i++) {
     const g = ws.slice(i, i + N);
     if (g.some(x => x.stop || x.name)) continue;
-    if (GLUE.has(g[0].w) || GLUE.has(g[N - 1].w)) continue;
+    if (GLUE.has(g[0]?.w || '') || GLUE.has(g[N - 1]?.w || '')) continue;
     if (g.filter(x => !GLUE.has(x.w)).length < 2) continue;
     out.add(g.map(x => x.w).join(' '));
   }

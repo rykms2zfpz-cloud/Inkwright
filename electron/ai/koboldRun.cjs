@@ -90,7 +90,7 @@ async function latest(fetchFn = fetch) {
  */
 async function install(userData, { variant = 'cuda', fetchFn, download, onProgress, signal } = {}) {
   const rel = await latest(fetchFn);
-  const a = rel.assets.find(x => x.name === VARIANTS[variant]);
+  const a = rel.assets.find((/** @type {any} */ x) => x.name === VARIANTS[variant]);
   if (!a) throw appError('KOBOLD_MISSING', `The newest KoboldCpp release has no ${VARIANTS[variant]}. Download it by hand from https://github.com/LostRuins/koboldcpp/releases and pick it under “I already have KoboldCpp”.`);
   if (!/^[0-9a-f]{64}$/.test(a.sha256)) throw appError('DOWNLOAD_HASH', 'GitHub gave no SHA-256 for this KoboldCpp file, so it is not downloaded (it could not be checked).');
   if (!/^https:\/\/github\.com\/LostRuins\/koboldcpp\/releases\/download\//.test(a.url)) throw appError('DOWNLOAD_URL', 'That KoboldCpp download address is not on KoboldCpp’s own GitHub page.');
@@ -141,7 +141,7 @@ function templateFor(name) { return /qwen|chatml|hermes|dolphin|yi-/i.test(Strin
 function portOf(host) { try { const u = new URL(host); return Number(u.port) || (u.protocol === 'https:' ? 443 : 80); } catch { return 5001; } }
 
 /**
- * The command line for one start; `lora` is a preset voice's adapter (ADR 060, C7). @param {{ model: string, lora?: string, loramult?: number, port?: number, contextsize?: number, gpu?: 'cuda' | 'vulkan' | 'cpu' }} o
+ * The command line for one start; `lora` is a preset voice's adapter (ADR 060, C7). @param {{ model: string, lora?: string, loramult?: number, port?: number, contextsize?: number | undefined, gpu?: 'cuda' | 'vulkan' | 'cpu' | undefined }} o
  */
 function args({ model, lora = '', loramult = 1, port = 5001, contextsize = 16384, gpu = 'cuda' }) {
   return ['--model', model, ...(lora ? ['--lora', lora, ...(loramult !== 1 ? ['--loramult', String(loramult)] : [])] : []), '--port', String(port), '--contextsize', String(contextsize), '--gpulayers', gpu === 'cpu' ? '0' : '-1',

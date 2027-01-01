@@ -17,13 +17,16 @@ const PLAN = n => ({ title: `Night ${n}`, scenes: [
 
 // Kill the app like a power cut: the whole process tree, at once. On Windows a plain kill only ends the main
 // process; its helpers keep the single-instance lock, so the next start would quit straight away.
-async function hardKill(proc) {
+async function hardKill(proc, userData) {
   const exited = new Promise(r => (proc.exitCode !== null ? r() : proc.once('exit', r)));
   // taskkill also fails when a child ends by itself meanwhile; that the app is gone is checked by `exited`
   if (process.platform === 'win32') { try { execFileSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* see above */ } }
   else proc.kill('SIGKILL');
   await exited;
   await new Promise(r => setTimeout(r, 1500));
+  // Windows gives the lock on the profile back a moment after the process is gone; an app that starts before that closes again at once
+  const lock = path.join(userData, 'lockfile');
+  await expect.poll(() => { try { fs.closeSync(fs.openSync(lock, 'r+')); return 'free'; } catch (e) { return e.code === 'ENOENT' ? 'free' : 'held'; } }, { timeout: 15000 }).toBe('free');
 }
 
 // The plan adds up to the default chapter length (2,800 words), so its beats are not scaled, and each fake beat is long
@@ -45,7 +48,7 @@ test('an overnight run survives a forced restart and resumes at the last finishe
     await box.getByRole('button', { name: 'Start overnight run' }).click();
     // chapter 1 has 4 beats; wait until chapter 2 has 1 finished beat (beat 6 is being written), then kill the app hard
     await expect.poll(() => ollama.calls.generate.length, { timeout: 30000 }).toBeGreaterThanOrEqual(6);
-  } finally { await hardKill(first.app.process()); }
+  } finally { await hardKill(first.app.process(), first.userData); }
   const mid = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
   expect(mid.status).toBe('running');
   expect(mid.done).toHaveLength(1);
@@ -102,7 +105,7 @@ test('at Claude’s usage limit the run waits, still waits after a restart, and 
     expect(run().status).toBe('waiting');
     expect(run().failures).toBe(0);
     expect(asked()).toBe(1);
-  } finally { await hardKill(first.app.process()); }
+  } finally { await hardKill(first.app.process(), first.userData); }
 
   const second = await launch({ userData: first.userData, width: 1500, height: 1000 });
   try {

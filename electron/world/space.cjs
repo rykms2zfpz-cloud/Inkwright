@@ -26,8 +26,8 @@ function system1({ seed, star }) {
     let type = heat < 0.45 ? pick(['lava-world', 'barren-rock', 'barren-rock']) : heat < 0.85 ? pick(['barren-rock', 'desert-world', 'high-gravity', 'low-gravity']) : heat < 1.35 ? pick(['ocean-world', 'desert-world', 'earth-like', 'jungle-world', 'low-gravity'])
       : heat < 2.6 ? pick(['desert-world', 'ice-world', 'barren-rock', 'low-gravity']) : heat < 12 ? pick(['gas-giant', 'gas-giant', 'ice-giant', 'ice-world']) : pick(['ice-giant', 'ice-world', 'barren-rock']);
     if (!belt && heat > 1.7 && r() < 0.3) { belt = true; type = 'asteroid-belt'; }
-    const [lo, hi] = RADIUS[type] || [5000, 7200], size = lo + r() * (hi - lo), giant = size > 15000;
-    return { slot, au: a, type, radiusKm: type === 'asteroid-belt' ? 0 : Math.round(size), days: 365.25 * Math.sqrt(a ** 3 / mass), turn: r(), moons: type === 'asteroid-belt' ? 0 : giant ? 4 + Math.floor(r() * 40) : Math.floor(r() * r() * 4), name: ROMAN[slot] || String(slot + 1) };
+    const [lo, hi] = RADIUS[type || ''] || [5000, 7200], size = lo + r() * (hi - lo), giant = size > 15000;
+    return { slot, au: a, type: type || '', radiusKm: type === 'asteroid-belt' ? 0 : Math.round(size), days: 365.25 * Math.sqrt(a ** 3 / mass), turn: r(), moons: type === 'asteroid-belt' ? 0 : giant ? 4 + Math.floor(r() * 40) : Math.floor(r() * r() * 4), name: ROMAN[slot] || String(slot + 1) };
   });
   return { sun, warm: [reach * 0.85, reach * 1.35], orbits };
 }

@@ -30,4 +30,6 @@ const KINDS = {
   },
 };
 
-parentPort?.postMessage(KINDS[kind]());
+const make = KINDS[kind];
+if (!make) throw new Error(`Unknown work: ${kind}`);
+parentPort?.postMessage(make());

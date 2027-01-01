@@ -70,7 +70,7 @@ function delta(ref, text) {
 /** Counts into buckets with upper bounds; the last bucket is "more". @param {number[]} xs @param {number[]} edges */
 function histogram(xs, edges) {
   const out = edges.map(() => 0).concat(0);
-  for (const x of xs) { const i = edges.findIndex(e => x <= e); out[i < 0 ? edges.length : i]++; }
+  for (const x of xs) { const i = edges.findIndex(e => x <= e); const k = i < 0 ? edges.length : i; out[k] = (out[k] || 0) + 1; }
   const n = Math.max(1, xs.length);
   return out.map(c => r2(c / n));
 }

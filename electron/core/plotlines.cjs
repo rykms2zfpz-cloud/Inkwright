@@ -105,7 +105,7 @@ function grid(map, chapters, outline, mentions = {}) {
 function openAt(novel, number) {
   const { threads } = grid(roadmap.normalize(novel.load('roadmap.json', null)), novel.chapterPaths(), require('./outline.cjs').load(novel)), out = [];
   for (const t of threads) {
-    const before = t.cells.filter(c => c.number <= number), after = t.cells.find(c => c.number > number), pay = t.cells.filter(c => c.kind === 'pay').at(-1)?.number ?? null, last = before.at(-1);
+    const before = t.cells.filter((/** @type {any} */ c) => c.number <= number), after = t.cells.find((/** @type {any} */ c) => c.number > number), pay = t.cells.filter((/** @type {any} */ c) => c.kind === 'pay').at(-1)?.number ?? null, last = before.at(-1);
     if (t.from == null || !last || (pay != null ? pay <= number : t.status !== 'open')) continue;
     out.push({ id: t.id, title: t.title, from: t.from, last: last.number, next: after ? { number: after.number, kind: after.kind } : null, pays: pay });
   }

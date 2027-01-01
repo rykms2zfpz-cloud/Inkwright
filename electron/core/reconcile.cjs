@@ -114,7 +114,7 @@ async function check(novel, { all = false, room = 400000, onPart } = {}, ask) {
 function setTarget(s, target, value) {
   s.changed = [];
   if (target.startsWith('field:')) { planner.set(s, target.slice(6), value); return; }
-  const [, list, ...rest] = target.split(':');
+  const [, list = '', ...rest] = target.split(':');
   const key = rest.pop();
   const name = rest.join(':');
   const e = (s.lists?.[list] || []).find((/** @type {any} */ x) => x.name === name);
