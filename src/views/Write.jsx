@@ -203,7 +203,7 @@ export default function Write({ ctx }) {
       if (!rel) return;
       const plain = mode === 'write' && editor.current ? editor.current.text() : text;
       try {
-        const [fs, canon, li, st, pr] = await Promise.all([call('style.run', plain), call('style.canon', plain), call('style.lint', plain), call('style.stats', plain), call('eval.text', plain)]);
+        const { flags: fs, canon, lint: li, stats: st, prose: pr } = await call('style.look', plain);
         setFlags([...canon.map((c, i) => ({ ...c, id: `canon-${i}`, category: 'Story Bible', cls: c.severity === 'error' ? 'canon' : 'canon-warn', excerpt: plain.slice(c.index, c.index + c.length) })), ...fs]);
         setLint(li); setStats(st); setProse(pr);
       } catch { /* novel closed */ }

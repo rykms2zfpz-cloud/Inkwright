@@ -39,12 +39,16 @@ function get(novel, id) {
   return raw ? tidy(raw) : null;
 }
 
-/** Every sheet in the novel, by name. @param {any} novel @returns {any[]} */
-function list(novel) {
+/** The sheets there are, without reading them. @param {any} novel @returns {string[]} */
+function ids(novel) {
   const dir = path.join(novel.dir, ...DIR.split('/'));
   if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).filter(f => f.endsWith('.json') && Id.safeParse(f.slice(0, -5)).success)
-    .map(f => get(novel, f.slice(0, -5))).filter(Boolean)
+  return fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).filter(id => Id.safeParse(id).success);
+}
+
+/** Every sheet in the novel, by name. @param {any} novel @returns {any[]} */
+function list(novel) {
+  return ids(novel).map(id => get(novel, id)).filter(Boolean)
     .sort((a, b) => String(a.name).localeCompare(String(b.name)));
 }
 
@@ -292,4 +296,4 @@ function newId(novel, name) {
   return id;
 }
 
-module.exports = { DIR, CODEX, list, get, save, saveDraft, remove, ledgerAt, resolve, preview, newId, statusBlock, appearance, syncCodex, raceLabel, rankName };
+module.exports = { DIR, CODEX, ids, list, get, save, saveDraft, remove, ledgerAt, resolve, preview, newId, statusBlock, appearance, syncCodex, raceLabel, rankName };
