@@ -4,7 +4,6 @@ import { CommaField } from '../components/CommaField.jsx';
 import { asButton } from '../keyboard.js';
 import Resizer, { usePanelWidth } from '../components/Resizer.jsx';
 import { ReactFlow, Background, Controls, MiniMap, Handle, Panel, Position, useNodesState } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
 import { call } from '../api.js';
 import { useJobDone } from '../useJobDone.js';
 import { onFlush } from '../flush.js';

@@ -48,7 +48,7 @@ test('errors are announced as alerts and have a button to close them; other mess
 });
 
 test('the text can be read in every theme (4.5:1)', () => {
-  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const css = ['base', 'parts'].map(f => fs.readFileSync(new URL(`../src/styles/${f}.css`, import.meta.url), 'utf8')).join('\n');
   const block = start => Object.fromEntries([...css.slice(css.indexOf(start)).split('}')[0].matchAll(/--([a-z0-9]+): (#[0-9a-f]{6})/g)].map(m => [m[1], m[2]]));
   const light = block(':root {'), themes = { light, sepia: { ...light, ...block("[data-theme='sepia'] {") }, dark: { ...light, ...block("[data-theme='dark'] {") } };
   const lum = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);

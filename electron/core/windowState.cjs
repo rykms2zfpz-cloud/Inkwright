@@ -74,7 +74,7 @@ function remember(state, display, bounds, maximized) {
   return { last: key, displays };
 }
 
-// The same colours as --bg / --ink in src/styles.css.
+// The same colours as --bg / --ink in src/styles/base.css.
 const COLORS = { light: ['#f6f3ee', '#2b2622'], sepia: ['#efe5d2', '#3b2f22'], dark: ['#1d1b19', '#e9e3da'] };
 
 /** titleBarOverlay for a shown theme. With Mica the button strip is see-through so the material shows. @param {string} theme @param {boolean} mica */

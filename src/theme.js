@@ -1,4 +1,4 @@
-// Light, sepia and dark themes (CSS variables in styles.css), plus System, which follows Windows.
+// Light, sepia and dark themes (CSS variables in styles/base.css), plus System, which follows Windows.
 
 export const THEMES = [
   { id: 'system', label: 'System (follows Windows)' },
