@@ -320,7 +320,7 @@ Each claim was checked against the code and measured first ([ADR 175](adr/175-ty
 - [x] U3. Style checks run in short parts, so keys come through between them, and read the novel's names once instead of twice. (A thread of their own was tried: 25 MB for nothing more.)
 - [x] U9. The copy for a crash is written without stopping the main process: it could stand still for 250 ms while the author typed.
 - [x] U10. Saving a chapter does not stop the main process either (it was up to 320 ms). The order history, then file stays ([ADR 176](adr/176-saving-goes-on-behind.md)).
-- [ ] U4. From `tiptap-markdown` (no longer looked after) to `@tiptap/markdown`. First a collection of texts that must come back unchanged: a mistake here changes chapters.
+- [x] U4. A collection of texts that must come back unchanged. It found lost letters in today's package, now mended. `@tiptap/markdown` was tried and not taken: it changes more texts ([ADR 178](adr/178-texts-come-back-unchanged.md)).
 - [x] U5. Claude answers sooner: ideas appear one by one; the first after about 4 s instead of all after 15 s or more ([ADR 177](adr/177-ideas-one-by-one.md)).
 - [ ] U6. Electron 45.8.3, then 46 in February, before 45 ends on 27 April 2027.
 - [ ] U7. `styles.css` in layers; one set of durations for movement.

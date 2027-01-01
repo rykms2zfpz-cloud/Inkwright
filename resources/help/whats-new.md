@@ -1,5 +1,11 @@
 # What's new
 
+## 1.25.0
+- **Fixed: missing letters after saving.** When a heading, a quote, a list item or a table cell ended with **bold** or *italic* words, its first letters could go missing in the file: "The **lamp**" became "e **lamp**". You saw it only when you opened the page again. Pressing Enter in a table cell could lose the whole table. Both keep every word now. Normal paragraphs were never affected. Letters that are already missing don't come back by themselves: please look over such lines in your Story Bible and notes. **History**, beside the text, may still have an older copy.
+- **Fixed:** words typed while a chapter was still loading could vanish from the screen.
+- **Ideas appear one by one.** With Claude, the first of eight ideas is there after about 4 seconds; before, you waited until all were finished. In the story cards you can keep one at once, and **Stop** keeps what came.
+- **Smoother writing in long chapters:** typing, the chapter list, the style checks and saving no longer get in each other's way.
+
 ## 1.24.0
 - **Start your story setup anywhere.** Begin with a character, a feel, a genre or whatever you already have, and open the pages in any order. **Change the order** moves them around.
 - **Suggestions follow your story.** They build on what you already chose and say why. Change something big, and Inkwright asks: **Your story changed. New suggestions?** What you kept or wrote yourself stays.
