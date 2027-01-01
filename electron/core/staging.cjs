@@ -122,7 +122,7 @@ function pick(novel, id, beatId, i) {
 /**
  * Keeps only the shown version of every accepted part, or of the one named; the others are set aside, not thrown away,
  * and `back` returns them to where they stood. A part that is not accepted keeps them all: there the choice is still open.
- * @param {any} novel @param {string} id @param {{ beat?: string, back?: boolean }} [o]
+ * @param {any} novel @param {string} id @param {{ beat?: string | undefined, back?: boolean | undefined }} [o]
  */
 function tidy(novel, id, { beat, back } = {}) {
   const d = beat ? part(novel, id, beat).d : get(novel, id);

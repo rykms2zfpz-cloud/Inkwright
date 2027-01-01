@@ -11,9 +11,9 @@ const MAX_LINE = 300;
 const MAX_STACK_LINES = 25;
 const SAME_CRASH_MS = 60_000;
 
-const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escape = (/** @type {any} */ s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** A path that matches with either slash and any case. */
-const pathPattern = p => new RegExp(String(p).split(/[\\/]+/).filter(Boolean).map(escape).join('[\\\\/]+')
+const pathPattern = (/** @type {any} */ p) => new RegExp(String(p).split(/[\\/]+/).filter(Boolean).map(escape).join('[\\\\/]+')
   .replace(/^/, /^[\\/]/.test(p) ? '[\\\\/]' : ''), 'gi');
 
 const KEYS = [
@@ -44,7 +44,7 @@ function redact(text, ctx = {}) {
   return s;
 }
 
-const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+const cut = (/** @type {any} */ s, /** @type {any} */ n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 /**
  * A report with only what is needed to find the bug.
@@ -60,10 +60,10 @@ function build({ kind, error, version, electron = process.versions.electron || '
   return { id: `${at.replace(/[:.]/g, '-')}-${sig}`, kind: String(kind), at, version: String(version), electron: String(electron), os: `${platform} ${osRelease}`.trim(), message, stack };
 }
 
-const sigOf = r => r.id.slice(-8);
+const sigOf = (/** @type {any} */ r) => r.id.slice(-8);
 
 /** Reports saved in `dir`, newest first (broken files are skipped). */
-function list(dir) {
+function list(/** @type {string} */ dir) {
   let files;
   try { files = fs.readdirSync(dir).filter(f => f.endsWith('.json')); } catch { return []; }
   const out = [];
@@ -72,7 +72,7 @@ function list(dir) {
 }
 
 /** Saves a report unless the same crash was saved in the last minute. Keeps the newest 20. Returns whether it saved. */
-function save(dir, report) {
+function save(/** @type {string} */ dir, /** @type {any} */ report) {
   const all = list(dir);
   const t = Date.parse(report.at);
   if (all.some(r => sigOf(r) === sigOf(report) && Math.abs(t - Date.parse(r.at)) < SAME_CRASH_MS)) return false;
@@ -84,14 +84,14 @@ function save(dir, report) {
 }
 
 /** Deletes every saved report. */
-function clear(dir) {
+function clear(/** @type {string} */ dir) {
   let files;
   try { files = fs.readdirSync(dir); } catch { return; }
   for (const f of files) if (f.endsWith('.json')) fs.unlinkSync(path.join(dir, f));
 }
 
 /** The text the author can copy into a GitHub issue or an e-mail. */
-function shareText(r) {
+function shareText(/** @type {any} */ r) {
   return [`Inkwright ${r.version} crash report (${r.kind})`, `When: ${r.at}`, `Electron ${r.electron || '?'} on ${r.os || '?'}`, '', r.message, r.stack ? `\n${r.stack}` : ''].join('\n').trim();
 }
 

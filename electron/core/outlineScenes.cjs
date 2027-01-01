@@ -70,7 +70,7 @@ const text = (s, i) => [`Scene ${i + 1}: ${[s.title, s.summary].filter(Boolean).
 /** The scenes of a chapter for a writer. @param {any} c */
 const forWriter = c => (c?.scenes?.length ? c.scenes.map(text).join('\n\n') : '');
 
-/** Which chapters to work out. `numbers`, or every unwritten one without scenes from `from` on, at most `most`. @param {any} o @param {{ numbers?: number[], from: number, most?: number }} w */
+/** Which chapters to work out. `numbers`, or every unwritten one without scenes from `from` on, at most `most`. @param {any} o @param {{ numbers?: number[] | undefined, from: number, most?: number | undefined }} w */
 function pick(o, { numbers, from: first, most = 1 }) {
   const open = (o?.chapters || []).filter((/** @type {any} */ c) => !c.written && c.number >= first && (c.summary || c.happens?.length));
   return (numbers ? open.filter((/** @type {any} */ c) => numbers.includes(c.number)) : open.filter((/** @type {any} */ c) => !c.scenes?.length).slice(0, most)).map((/** @type {any} */ c) => c.number);
@@ -78,7 +78,7 @@ function pick(o, { numbers, from: first, most = 1 }) {
 
 /**
  * Works out the scenes, one chapter after the other; each is saved at once, so stopping keeps what is done.
- * @param {any} novel @param {{ plan: string, bible?: string, budget?: number, written?: any[], earlier?: string, note?: string, words: number, numbers: number[], count?: number }} input
+ * @param {any} novel @param {{ plan: string, bible?: string | undefined, budget?: number | undefined, written?: any[], earlier?: string | undefined, note?: string | undefined, words: number, numbers: number[], count?: number | undefined }} input
  * @param {{ ask: (o: any) => Promise<any>, by: string, signal?: AbortSignal, onStage?: (m: string) => void, onProgress?: (x: number) => void }} deps
  */
 async function make(novel, input, deps) {

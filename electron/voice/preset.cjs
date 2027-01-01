@@ -163,7 +163,7 @@ function update(userData, slug, patch) {
   return next;
 }
 
-/** Deletes a preset and its adapter file; the Ollama model is removed by the caller. @param {string} userData @param {string} slug */
+/** Deletes a preset and its adapter file; the Ollama model is removed by the caller. @param {string} userData @param {string} slug @returns {any} */
 function remove(userData, slug) {
   const v = readJSON(fileOf(userData, slug), null);
   fs.rmSync(fileOf(userData, slug), { force: true });

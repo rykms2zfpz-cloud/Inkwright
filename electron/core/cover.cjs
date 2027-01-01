@@ -23,7 +23,7 @@ const EBOOK = Object.freeze({ width: 1600, height: 2560, format: 'jpeg', maxByte
 function parseTrim(trim) {
   if (typeof trim === 'string') {
     if (!TRIMS.includes(trim)) throw appError('COVER_TRIM', `KDP has no paperback trim size ${trim}. Pick one from the list, or enter a custom size.`);
-    const [width, height] = trim.split('x').map(Number);
+    const [width = 0, height = 0] = trim.split('x').map(Number);
     return { width, height };
   }
   const width = Number(trim?.width), height = Number(trim?.height);
@@ -40,7 +40,7 @@ function paperback({ trim, pages, paper }) {
   if (!per) throw appError('COVER_PAPER', `Unknown paper “${paper}”. KDP paper types: white, cream, standard color, premium color.`);
   const t = parseTrim(trim);
   const large = t.width > 6.12 || t.height > 9;
-  const [min, max] = RANGE[paper][large ? 'large' : 'regular'];
+  const [min, max] = /** @type {typeof RANGE[string]} */ (RANGE[paper])[large ? 'large' : 'regular'];
   const n = Math.round(Number(pages));
   if (!(n >= min && n <= max)) throw appError('COVER_PAGES', `KDP prints ${paper.replace('-', ' ')} paperbacks of this size with ${min} to ${max} pages; this interior has ${n}.`);
   const spine = n * per;

@@ -172,7 +172,7 @@ function friendly(msg) {
 /** The error for what Claude said; the usage limit has a code and, when known, the reset time (ADR 065). @param {unknown} msg @returns {Error} */
 const failure = msg => (limit.isLimit(msg) ? limit.limitError(msg) : new Error(friendly(msg)));
 
-/** Everything a call would send to Claude, for the firewall. @param {{ system?: string, prompt?: string, history?: { content?: string }[] }} opts */
+/** Everything a call would send to Claude, for the firewall. @param {{ system?: string | undefined, prompt?: string | undefined, history?: { content?: string }[] | undefined }} opts */
 function payloadText(opts) {
   return [opts.system || '', opts.prompt || '', ...(opts.history || []).map(h => h.content || '')].join('\n\n');
 }

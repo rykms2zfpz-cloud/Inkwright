@@ -100,7 +100,7 @@ function genparams(o = {}, ver = null) {
 /**
  * Raw completion with streaming. Stopping the job sends /api/extra/abort so KoboldCpp frees the GPU at once.
  * @param {string} host
- * @param {{ prompt: string, options?: Record<string, any>, onToken?: (t: string) => void, signal?: AbortSignal | undefined }} o
+ * @param {{ prompt: string, options?: Record<string, any>, onToken?: ((t: string) => void) | undefined, signal?: AbortSignal | undefined }} o
  */
 async function generate(host, { prompt, options, onToken, signal }) {
   const genkey = `ink${crypto.randomBytes(6).toString('hex')}`;

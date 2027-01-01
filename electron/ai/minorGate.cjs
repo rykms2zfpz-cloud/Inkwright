@@ -119,7 +119,7 @@ const isLocalHost = host => require('./providers/ollama.cjs').isLocalHost(host);
 /**
  * The layer (c) helper backed by the local Ollama helper model. The scene text never leaves this PC: a host that
  * isn't this PC, or a cloud model tag, is refused (and a refusal blocks the scene).
- * @param {{ host: string, model: string, chat?: (host: string, o: any) => Promise<string>, signal?: AbortSignal }} o
+ * @param {{ host: string, model: string, chat?: ((host: string, o: any) => Promise<string>) | undefined, signal?: AbortSignal | undefined }} o
  */
 function localHelper({ host, model, chat = require('./providers/ollama.cjs').chat, signal }) {
   return async (/** @type {string} */ text) => {
@@ -146,8 +146,8 @@ const WHERE = { card: 'the scene card', prior: 'the text before this scene', out
 
 /**
  * Checks one scene. Fails closed; there is no override.
- * @param {{ level: unknown, stage: 'before'|'after'|'export', cast?: string[], bible?: BibleEntry[], card?: string, prior?: string, output?: string,
- *   helper?: (text: string) => Promise<{ minorRisk?: unknown }>, quick?: boolean }} o
+ * @param {{ level: unknown, stage: 'before'|'after'|'export', cast?: string[], bible?: BibleEntry[], card?: string | undefined, prior?: string | undefined, output?: string | undefined,
+ *   helper?: ((text: string) => Promise<{ minorRisk?: unknown }>) | undefined, quick?: boolean }} o
  * `quick` skips layer (c) only: for checks between beats, when the helper runs on the whole scene afterwards.
  * @returns {Promise<{ ok: boolean, reasons: { layer: string, code: string, where?: string, who?: string }[], message: string, event: { stage: string, blocked: boolean, layers: string[], codes: string[] } }>}
  */
@@ -233,7 +233,7 @@ module.exports = { check, scan, parseAge, bibleFrom, localHelper, isLocalHost, r
 /**
  * The gate for text that is about to be written into `rel` without a scene card (accepted agent text). It runs in full
  * when the file is marked `sexual` or the text itself is; an unknown mark blocks. Throws MINOR_GATE.
- * @param {any} novel @param {string} rel @param {string} text @param {{ helper?: (text: string) => Promise<{ minorRisk?: unknown }> }} [o]
+ * @param {any} novel @param {string} rel @param {string} text @param {{ helper?: ((text: string) => Promise<{ minorRisk?: unknown }>) | undefined }} [o]
  */
 async function textCheck(novel, rel, text, { helper } = {}) {
   const mark = require('./guard.cjs').load(novel).files[rel] ?? 'none';
@@ -247,7 +247,7 @@ async function textCheck(novel, rel, text, { helper } = {}) {
  * Runs the gate again at export for every chapter in `paths` that is marked `sexual` (HANDOFF Part 4 P0 item 2).
  * Throws MINOR_GATE with a plain message if any of them is blocked; records an event (no text) for each check.
  * A flagged chapter that can't be read is blocked too.
- * @param {any} novel @param {string[]} paths @param {{ helper?: (text: string) => Promise<{ minorRisk?: unknown }> }} [o]
+ * @param {any} novel @param {string[]} paths @param {{ helper?: ((text: string) => Promise<{ minorRisk?: unknown }>) | undefined }} [o]
  */
 async function exportCheck(novel, paths, { helper } = {}) {
   const { load } = require('./guard.cjs');

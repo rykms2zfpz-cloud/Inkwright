@@ -16,7 +16,7 @@ function active() { return recordings !== null; }
 
 /**
  * Same shape as claude.once / llm.complete: returns { value }.
- * @param {{ guard?: { purpose?: string, sceneIds?: string[] }, system?: string, prompt?: string, history?: { content?: string }[], schema?: any, onToken?: (t: string) => void }} opts
+ * @param {{ guard?: { purpose?: string, sceneIds?: string[] }, system?: string | undefined, prompt?: string | undefined, history?: { content?: string }[] | undefined, schema?: any, onToken?: ((t: string) => void) | undefined }} opts
  */
 async function once(opts) {
   const text = [opts.system || '', opts.prompt || '', ...(opts.history || []).map(h => h.content || '')].join('\n\n');

@@ -33,22 +33,24 @@ function check(f) {
   const strong = vram >= 7800;
   const win = (f.platform || process.platform) === 'win32';
   const how = (/** @type {typeof PROGRAMS[number]} */ p) => (win && f.winget && p.winget ? { kind: 'winget', id: p.winget } : { kind: 'link', url: p.url });
+  /** @param {string} id */
+  const program = id => /** @type {typeof PROGRAMS[number]} */ (PROGRAMS.find(p => p.id === id));
   const writer = f.advice.writer;
   const hasWriter = f.ollama.models.length > 0;   // any model the author already has counts
   /** @type {Record<string, { ok: boolean, detail: string, action?: any, need: 'recommended' | 'optional' }>} */
   const state = {
     ollama: f.ollama.installed || f.ollama.running
       ? { ok: true, detail: f.ollama.running ? 'Installed and running.' : 'Installed. Inkwright starts it when it needs it.', need: strong ? 'recommended' : 'optional' }
-      : { ok: false, detail: 'Not found.', action: how(PROGRAMS[0]), need: strong ? 'recommended' : 'optional' },
+      : { ok: false, detail: 'Not found.', action: how(program('ollama')), need: strong ? 'recommended' : 'optional' },
     writer: hasWriter
       ? { ok: true, detail: `Installed: ${f.ollama.models.slice(0, 3).join(', ')}${f.ollama.models.length > 3 ? ' …' : ''}.`, need: strong ? 'recommended' : 'optional' }
       : { ok: false, detail: `Suggested for your PC: ${writer.label} (${writer.size}).`, action: f.ollama.running ? { kind: 'pull', model: writer.model } : { kind: 'after', what: 'Ollama' }, need: strong ? 'recommended' : 'optional' },
     claude: f.claude.installed
       ? { ok: f.claude.loggedIn, detail: f.claude.loggedIn ? 'Installed and signed in.' : 'Installed, not signed in yet.', action: f.claude.loggedIn ? undefined : { kind: 'login' }, need: 'recommended' }
-      : { ok: false, detail: 'Not found.', action: how(PROGRAMS[2]), need: 'recommended' },
+      : { ok: false, detail: 'Not found.', action: how(program('claude')), need: 'recommended' },
     comfyui: f.comfy.installed
       ? { ok: true, detail: `Found at ${f.comfy.root}.`, need: strong ? 'recommended' : 'optional' }
-      : { ok: false, detail: strong ? 'Not found.' : 'Not found. Painting needs an NVIDIA graphics card with 8 GB or more.', action: strong ? how(PROGRAMS[3]) : { kind: 'link', url: PROGRAMS[3].url }, need: strong ? 'recommended' : 'optional' },
+      : { ok: false, detail: strong ? 'Not found.' : 'Not found. Painting needs an NVIDIA graphics card with 8 GB or more.', action: strong ? how(program('comfyui')) : { kind: 'link', url: program('comfyui').url }, need: strong ? 'recommended' : 'optional' },
     image: f.comfy.imageModels.length
       ? { ok: true, detail: `Found: ${f.comfy.imageModels.slice(0, 3).join(', ')}.`, need: strong ? 'recommended' : 'optional' }
       : { ok: false, detail: 'None found in ComfyUI’s models folder.', action: f.comfy.installed ? { kind: 'model', id: IMAGE_MODEL } : { kind: 'after', what: 'ComfyUI' }, need: strong ? 'recommended' : 'optional' },
@@ -84,9 +86,9 @@ function extraModelFolders(root) {
     if (!sec) continue;
     const m = line.match(/^\s+([\w-]+):\s*(.*)$/);
     if (m) {
-      const value = m[2].trim().replace(/^["']|["']$/g, '');
-      if (m[1] === 'base_path') { sec.base = value; list = null; }
-      else { list = sec.kinds[m[1]] = []; if (value && value !== '|') list.push(value); }
+      const key = m[1] || '', value = (m[2] || '').trim().replace(/^["']|["']$/g, '');
+      if (key === 'base_path') { sec.base = value; list = null; }
+      else { list = sec.kinds[key] = []; if (value && value !== '|') list.push(value); }
     } else if (list) list.push(line.trim());
   }
   for (const sec of sections)

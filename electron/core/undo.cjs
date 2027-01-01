@@ -9,7 +9,7 @@ const MOST = 60, MOST_BYTES = 40e6;
 const TOGETHER = 4000;   // typing in one field is saved many times: saves of the same thing within this time are one step
 
 const own = (/** @type {string} */ f) => `.margin/inkwright/${f}`;
-const MAP = ['.margin/roadmap.json', '.margin/ROADMAP.md'], OUTLINE = [own('outline.json')], CODEX = own('codex.json');
+const MAP = /** @type {[string, string]} */ (['.margin/roadmap.json', '.margin/ROADMAP.md']), OUTLINE = /** @type {[string]} */ ([own('outline.json')]), CODEX = own('codex.json');
 const PLACES = [own('world/'), own('world-pages.json'), CODEX, 'Reference Material/World/'], MAPS = own('world/maps/'), FACTIONS = [own('factions.json')], POWERS = [own('powers/system.json')], SKILLS = [own('powers/skills.json')];
 const quoted = (/** @type {unknown} */ s) => `“${String(s || '').trim().slice(0, 60) || 'untitled'}”`;
 const many = (/** @type {number} */ n, /** @type {string} */ one) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -59,7 +59,7 @@ function factionChange(at, [f]) {
 
 /** What a save of the power system did: it is saved whole. @param {(f: string) => { was: any, now: any }} at */
 function powerChange(at) {
-  const { was, now } = at(/** @type {string} */ (POWERS[0])), size = (/** @type {any} */ v) => /** @type {number} */ (Array.isArray(v) ? v.length + v.reduce((/** @type {number} */ n, /** @type {any} */ x) => n + size(x), 0) : v && typeof v === 'object' ? Object.values(v).reduce((n, x) => n + size(x), 0) : 0);
+  const { was, now } = at(/** @type {string} */ (POWERS[0])), size = /** @type {(v: any) => number} */ (v => (Array.isArray(v) ? v.length + v.reduce((/** @type {number} */ n, /** @type {any} */ x) => n + size(x), 0) : v && typeof v === 'object' ? Object.values(v).reduce((n, x) => n + size(x), 0) : 0));
   return size(now) < size(was) ? { says: 'Removed something from your power system.', show: true } : { says: 'Changed your power system.', join: size(now) === size(was) ? 'text' : undefined };
 }
 
@@ -136,7 +136,14 @@ const same = (/** @type {Buffer | null} */ a, /** @type {Buffer | null} */ b) =>
 const read = (/** @type {string} */ p) => { try { return fs.readFileSync(p); } catch (e) { if (/** @type {any} */ (e).code === 'ENOENT') return null; throw e; } };
 
 class Undo {
-  constructor({ steps = STEPS, now = Date.now } = {}) { this.kinds = steps; this.now = now; this.root = ''; this.last = 0; /** @type {Step[]} */ this.done = []; /** @type {Step[]} */ this.undone = []; /** @type {Set<Open>} changes that are not finished yet */ this.open = new Set(); }
+  constructor({ steps = STEPS, now = Date.now } = {}) { this.kinds = steps; this.now = now; this.root = ''; this.last = 0;
+    /** @type {Step[]} */
+    this.done = [];
+    /** @type {Step[]} */
+    this.undone = [];
+    /** @type {Set<Open>} changes that are not finished yet */
+    this.open = new Set();
+  }
 
   /** Another novel is open: its steps are its own. @param {{ root: string }} novel */
   in(novel) { if (this.root !== novel.root) { this.root = novel.root; this.done = []; this.undone = []; this.open.clear(); } }
@@ -174,7 +181,7 @@ class Undo {
       const join = said.join ? `${name}:${said.join}` : '', top = this.done[this.done.length - 1], at = this.now();
       this.undone = [];
       // A task that is still running began before this change: its Undo must not take this change away, so for these files it begins here.
-      for (const o of this.open) for (const [f, c] of files) if (o.files.some(p => p === f || (p.endsWith('/') && f.startsWith(p)))) { o.was.set(f, c.now); o.cut = true; }
+      for (const o of this.open) for (const [f, c] of files) if (o.files.some((/** @type {any} */ p) => p === f || (p.endsWith('/') && f.startsWith(p)))) { o.was.set(f, c.now); o.cut = true; }
       const says = mine.cut ? `${said.says} What you changed meanwhile stays.` : said.says;
       if (join && top?.join === join && at - top.at < TOGETHER) {
         for (const [f, c] of files) { const t = top.files.get(f); top.files.set(f, { was: t ? t.was : c.was, now: c.now }); }

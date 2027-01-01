@@ -28,10 +28,10 @@ Rules:
 - A note that is only a question gets an answer and no proposals. At most 6 proposals per turn.
 - ${require('./canon.cjs').MARKS}`;
 
-function desk(novel) { return { notes: [], turns: [], proposals: [], sessionID: null, ...novel.load('notes-desk.json', {}) }; }
-function saveDesk(novel, d) { novel.store('notes-desk.json', d); }
+function desk(/** @type {any} */ novel) { return { notes: [], turns: [], proposals: [], sessionID: null, ...novel.load('notes-desk.json', {}) }; }
+function saveDesk(/** @type {any} */ novel, /** @type {any} */ d) { novel.store('notes-desk.json', d); }
 
-function context(novel, { chapters = 2, focus = '', room = 400000 } = {}) {
+function context(/** @type {any} */ novel, { chapters = 2, focus = '', room = 400000 } = {}) {
   const brief = novel.readData('brief.md'), lessons = novel.readData('lessons.md'), ch = novel.chapters();
   // Chapters marked explicit never go into a Claude prompt (claudeGuard); the local model may see them.
   const hidden = llm.backend() === 'claude' ? guard.load(novel).files : {};
@@ -41,8 +41,8 @@ function context(novel, { chapters = 2, focus = '', room = 400000 } = {}) {
     { label: '===== .margin/brief.md =====', text: brief, keep: 3, cut: 'notes', floor: 0.3 },
     ...['Story Bible.md', 'Style Guide.md', 'Series Planning.md'].map((f, i) => ({ label: `===== ${f} =====`, text: known(novel.read(f), { secrets: true }), keep: i === 1 ? 1 : 2, cut: /** @type {const} */ ('notes'), floor: brief ? 0.08 : 0.2 })),
     { label: '===== .margin/lessons.md =====', text: lessons, keep: 5, cut: 'end', floor: 0.05 },
-    { text: 'Chapters: ' + ch.map(c => c.path).join(', '), keep: 0, cut: 'start', floor: 0.03 },
-    ...ch.filter(x => hidden[x.path] !== 'sexual').slice(-chapters).map((c, i, all) => ({ label: `===== ${c.path} =====`, text: novel.read(c.path), keep: i === all.length - 1 ? 4 : 1.5, cut: /** @type {const} */ ('start'), floor: i === all.length - 1 ? 0.2 : 0.05 })),
+    { text: 'Chapters: ' + ch.map((/** @type {any} */ c) => c.path).join(', '), keep: 0, cut: 'start', floor: 0.03 },
+    ...ch.filter((/** @type {any} */ x) => hidden[x.path] !== 'sexual').slice(-chapters).map((/** @type {any} */ c, /** @type {number} */ i, /** @type {any} */ all) => ({ label: `===== ${c.path} =====`, text: novel.read(c.path), keep: i === all.length - 1 ? 4 : 1.5, cut: /** @type {const} */ ('start'), floor: i === all.length - 1 ? 0.2 : 0.05 })),
   ], room, { focus });
 }
 
@@ -54,22 +54,23 @@ function localRoom(other) {
 /** The last messages that fit into 2,500 tokens. @param {{ role: string, content: string }[]} list */
 function lately(list) { let n = 0; const out = []; for (const m of list.slice().reverse()) { n += estTokens(m.content); if (n > 2500) break; out.unshift(m); } return out; }
 
-async function send(novel, text, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, onProgress?: (p: any) => void }} */ { signal } = {}) {
+async function send(/** @type {any} */ novel, /** @type {string} */ text, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, onProgress?: (p: any) => void }} */ { signal } = {}) {
   const d = desk(novel);
   const notes = text.trim();
   if (!notes) throw new Error('Write a note first.');
   d.notes.push({ id: uuid(), text: notes, created: new Date().toISOString(), sent: true });
   d.turns.push({ id: uuid(), fromAuthor: true, text: notes });
   const claude = llm.backend() === 'claude';
-  const history = claude ? undefined : lately(d.turns.slice(-8, -1).map(t => ({ role: t.fromAuthor ? 'user' : 'assistant', content: t.text })));
+  const history = claude ? undefined : lately(d.turns.slice(-8, -1).map((/** @type {any} */ t) => ({ role: t.fromAuthor ? 'user' : 'assistant', content: t.text })));
   const prompt = claude && d.sessionID
     ? `New notes:\n${notes}`
     : `${claude ? 'You are in the novel\'s folder; use Grep/Glob/Read to look up only what you need.\n\nKey files, for orientation:\n' + context(novel, { chapters: 0, focus: notes, room: 60000 }) : 'The novel:\n' + context(novel, { focus: notes, room: localRoom([SYSTEM, notes, ...(history || []).map(h => h.content)]) })}\n\nNotes from the author:\n${notes}`;
   let r;
+  /** @type {(session?: any) => Promise<any>} */
   const ask = session => llm.complete({ guard: { purpose: 'notes.desk' }, system: SYSTEM, prompt, history, schema: SCHEMA, kind: 'chat', signal, cwd: novel.root, readTools: claude, session });
   if (claude) {
     try { r = await ask(d.sessionID ? { id: d.sessionID, resume: true } : { id: (d.sessionID = require('crypto').randomUUID()), resume: false }); }
-    catch (e) { if (e.cancelled) throw e; d.sessionID = require('crypto').randomUUID(); r = await ask({ id: d.sessionID, resume: false }); }
+    catch (e) { if (/** @type {any} */ (e).cancelled) throw e; d.sessionID = require('crypto').randomUUID(); r = await ask({ id: d.sessionID, resume: false }); }
   } else r = await ask();
   const v = r.value;
   d.turns.push({ id: uuid(), fromAuthor: false, text: v.answer || '' });
@@ -89,9 +90,9 @@ function tame(novel, p) {
   return p.kind === 'edit' && at.chapter ? { kind: 'chapterNote', file: at.file, find: p.find || '', text: `Suggested instead: ${p.text}`, why: p.why } : p;
 }
 
-function applyProposal(novel, id, edited) {
+function applyProposal(/** @type {any} */ novel, /** @type {string} */ id, /** @type {any} */ edited) {
   const d = desk(novel);
-  const p = d.proposals.find(x => x.id === id);
+  const p = d.proposals.find((/** @type {any} */ x) => x.id === id);
   if (!p) throw new Error('No such card.');
   const q = { ...p, ...(edited || {}) };
   if (q.kind === 'lesson') {
@@ -132,31 +133,32 @@ function applyProposal(novel, id, edited) {
   return d;
 }
 
-function skipProposal(novel, id) { const d = desk(novel); const p = d.proposals.find(x => x.id === id); if (p) p.status = 'skipped'; saveDesk(novel, d); return d; }
-function clearDesk(novel) { const d = { notes: [], turns: [], proposals: [], sessionID: null }; saveDesk(novel, d); return d; }
+function skipProposal(/** @type {any} */ novel, /** @type {string} */ id) { const d = desk(novel); const p = d.proposals.find((/** @type {any} */ x) => x.id === id); if (p) p.status = 'skipped'; saveDesk(novel, d); return d; }
+function clearDesk(/** @type {any} */ novel) { const d = { notes: [], turns: [], proposals: [], sessionID: null }; saveDesk(novel, d); return d; }
 
 // ---------- Muse: free chat about the novel (brainstorm, "what if", names, scenes) ----------
 const MUSE = `You are the author's muse and sounding board for their novel. You know the plan and the latest chapters (below, or by reading the novel's files). Brainstorm freely but stay inside canon unless asked to break it; say when an idea would contradict canon. Be concrete and brief. Offer 2–4 options when asked for ideas, each one line plus why it would work. Never write whole chapters here. Avoid the AI-default names and words listed in the style sheet. ${require('./canon.cjs').MARKS}`;
 
-function muse(novel) { return { turns: [], sessionID: null, ...novel.load('muse.json', {}) }; }
+function muse(/** @type {any} */ novel) { return { turns: [], sessionID: null, ...novel.load('muse.json', {}) }; }
 
-async function museSend(novel, text, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, selection?: string }} */ { signal, onToken, selection } = {}) {
+async function museSend(/** @type {any} */ novel, /** @type {string} */ text, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, selection?: string }} */ { signal, onToken, selection } = {}) {
   const m = muse(novel);
   const claude = llm.backend() === 'claude';
   const sel = selection ? `\n\n(The author has this passage selected:\n"""\n${selection.slice(0, 6000)}\n""")` : '';
   m.turns.push({ fromAuthor: true, text: text + (selection ? ' [with selection]' : ''), at: new Date().toISOString() });
-  const history = claude ? undefined : lately(m.turns.slice(-12, -1).map(t => ({ role: t.fromAuthor ? 'user' : 'assistant', content: t.text })));
+  const history = claude ? undefined : lately(m.turns.slice(-12, -1).map((/** @type {any} */ t) => ({ role: t.fromAuthor ? 'user' : 'assistant', content: t.text })));
   const prompt = claude && m.sessionID ? text + sel : `${claude ? 'Key files, for orientation (read more with Grep/Read when needed):\n' + context(novel, { chapters: 1, focus: text + sel, room: 80000 }) : context(novel, { focus: text + sel, room: localRoom([MUSE, text, sel, ...(history || []).map(h => h.content)]) })}\n\n---\n${text}${sel}`;
   let r;
+  /** @type {(session?: any) => Promise<any>} */
   const ask = session => llm.complete({ guard: { purpose: 'muse' }, system: MUSE, prompt, history, kind: 'chat', signal, onToken, cwd: novel.root, readTools: claude, session });
   if (claude) {
     try { r = await ask(m.sessionID ? { id: m.sessionID, resume: true } : { id: (m.sessionID = require('crypto').randomUUID()), resume: false }); }
-    catch (e) { if (e.cancelled) throw e; m.sessionID = require('crypto').randomUUID(); r = await ask({ id: m.sessionID, resume: false }); }
+    catch (e) { if (/** @type {any} */ (e).cancelled) throw e; m.sessionID = require('crypto').randomUUID(); r = await ask({ id: m.sessionID, resume: false }); }
   } else r = await ask();
   m.turns.push({ fromAuthor: false, text: String(r.value).trim(), at: new Date().toISOString() });
   novel.store('muse.json', m);
   return m;
 }
-function museClear(novel) { const m = { turns: [], sessionID: null }; novel.store('muse.json', m); return m; }
+function museClear(/** @type {any} */ novel) { const m = { turns: [], sessionID: null }; novel.store('muse.json', m); return m; }
 
 module.exports = { desk, send, applyProposal, tame, skipProposal, clearDesk, muse, museSend, museClear, context };

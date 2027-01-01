@@ -77,7 +77,7 @@ function context(novel, pending = []) {
   for (const [name, f] of fields) if (!codex.some(c => c.name.toLowerCase() === name)) codex.push({ name: [...(setup.lists?.characters || []), ...(setup.lists?.cast || [])].find((/** @type {any} */ e) => e.name.toLowerCase() === name).name, aliases: [], text: Object.entries(f).filter(([k]) => k !== 'secrets').map(([k, v]) => `${k}: ${v}`).join('\n') });
 
   // Places, groups and terms of the plan too (ADR 130): the writer used to know only the people, and made up the rest. What the plan calls secret stays with the director.
-  for (const [list, kind] of [['places', 'place'], ['factions', 'lore'], ['terms', 'lore']]) for (const e of setup.lists?.[list] || []) {
+  for (const [list, kind] of /** @type {[string, string][]} */ ([['places', 'place'], ['factions', 'lore'], ['terms', 'lore']])) for (const e of setup.lists?.[list] || []) {
     if (codex.some(c => c.name.toLowerCase() === String(e.name).toLowerCase())) continue;
     const text = Object.entries(e.fields || {}).filter(([k, v]) => k !== 'secrets' && v).map(([k, v]) => `${k}: ${v}`).join('\n');
     if (text) codex.push({ name: e.name, aliases: [], text, kind });
@@ -99,7 +99,7 @@ function context(novel, pending = []) {
 
   // the last chapter counts more than the one before it: that one is shortened first
   const told = log.slice(-2).map((/** @type {any} */ e) => `Chapter ${e.number} (${e.title}): ${e.summary}`);
-  const newest = pb.head(told.at(-1) || '', 450), summary = [told.length > 1 ? pb.head(told[0], pb.LIMITS.summary - 10 - pb.estTokens(newest)) : '', newest].filter(Boolean).join('\n');
+  const newest = pb.head(told.at(-1) || '', 450), summary = [told.length > 1 ? pb.head(told[0] || '', pb.LIMITS.summary - 10 - pb.estTokens(newest)) : '', newest].filter(Boolean).join('\n');
   const drafted = pending.map((p, i) => `- Ch ${chapters.length + i + 1} – ${p.title} (drafted tonight, not reviewed yet): ${(p.scenes || []).map(x => x.summary).filter(Boolean).join(' ')}`);
   const logText = [...log.map((/** @type {any} */ e) => `- Ch ${e.number} – ${e.title}: ${e.summary}${e.openThreads ? ` Open: ${e.openThreads}` : ''}`), ...drafted].join('\n');
   // The chapter plan (roadmap cards, from planning or the whole-book outline): the next unused card for this chapter.
@@ -183,11 +183,11 @@ function cardText(s, i, n) {
  * `only` (redoBeat): the checkpoint's next beat is written and returned alone; `rest` is what follows it in its scene.
  * `head`: how the part begins already, and `peek`: only look which words could come next (ADR 143).
  * @param {{ note?: string, pending?: any[], only?: { rest: string, head?: string, peek?: boolean } | null }} opts
- * @param {{ direct: (o: any) => Promise<any>, write: (req: any) => Promise<string>, helper?: (t: string) => Promise<any>, model: string,
- *   template?: string, signal?: AbortSignal, onStage?: (msg: string) => void, onContext?: (c: any) => void, checkpoint?: { load: () => any, save: (s: any) => void },
+ * @param {{ direct: (o: any) => Promise<any>, write: (req: any) => Promise<string>, helper?: ((t: string) => Promise<any>) | undefined, model: string,
+ *   template?: string | undefined, signal?: AbortSignal | undefined, onStage?: ((msg: string) => void) | undefined, onContext?: ((c: any) => void) | undefined, checkpoint?: { load: () => any, save: (s: any) => void },
  *   references?: { forScene: (s: { text: string, names: string[], adult: boolean }) => { title: string, author: string, text: string, tokens: number, why: string }[] } | null,
- *   fade?: boolean, craft?: (o: { text: string, names: string[] }) => string,
- *   peek?: (req: any) => Promise<{ word: string, share: number }[]>, window?: number, voice?: string, phase?: (role: 'writer' | 'helper' | 'director', o?: { voice?: boolean }) => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
+ *   fade?: boolean | undefined, craft?: ((o: { text: string, names: string[] }) => string) | undefined,
+ *   peek?: (req: any) => Promise<{ word: string, share: number }[]>, window?: number | undefined, voice?: string | undefined, phase?: (role: 'writer' | 'helper' | 'director', o?: { voice?: boolean }) => Promise<{ swapped: boolean, ms: number, model: string }> }} deps
  */
 async function draftChapter(novel, { note = '', pending = [], only = null } = {}, deps) {
   const { direct, write, helper, model, signal, onStage } = deps;
@@ -251,11 +251,11 @@ async function draftChapter(novel, { note = '', pending = [], only = null } = {}
   if (conflicts.length) {
     onStage?.(`Fixing ${conflicts.length} canon conflict(s) in the scene plan`);
     const fixed = await direct({ guard: { purpose: 'scene-cards' }, system: DIRECTOR_SYSTEM, kind: 'plan', signal, schema,
-      prompt: `${prompt}\n\nYOUR FIRST PLAN:\n${JSON.stringify({ title: first.title, scenes: first.scenes })}\n\nA CANON CHECK FOUND THESE CONTRADICTIONS IN IT:\n${conflicts.map(c => `- ${c.scene ? `Scene ${c.scene}: ` : ''}${c.problem} Fix: ${c.fix}`).join('\n')}\n\nReturn the whole plan again with these fixed. Keep everything else, including your inventions.` });
+      prompt: `${prompt}\n\nYOUR FIRST PLAN:\n${JSON.stringify({ title: first.title, scenes: first.scenes })}\n\nA CANON CHECK FOUND THESE CONTRADICTIONS IN IT:\n${conflicts.map((/** @type {any} */ c) => `- ${c.scene ? `Scene ${c.scene}: ` : ''}${c.problem} Fix: ${c.fix}`).join('\n')}\n\nReturn the whole plan again with these fixed. Keep everything else, including your inventions.` });
     if (valid(fixed)) plan = fixed;
   }
   if (ctx.planned.length && plan.scenes.length !== ctx.planned.length) plan.inventions = [`the plan has ${plan.scenes.length} scene${plan.scenes.length === 1 ? '' : 's'}, your outline has ${ctx.planned.length}: check that nothing is missing`, ...(Array.isArray(plan.inventions) ? plan.inventions : [])];
-  plan.canonFixed = conflicts.map(c => c.problem);
+  plan.canonFixed = conflicts.map((/** @type {any} */ c) => c.problem);
   return plan;
   }
 
@@ -297,11 +297,11 @@ async function draftChapter(novel, { note = '', pending = [], only = null } = {}
   const firewall = guard.Firewall.forNovel(novel);
   for (const [i, s] of plan.scenes.entries()) {
     if (i < state.scenes.length) continue;   // finished before a restart
-    const level = s.mature;
+    const level = s.mature, goals = sceneBeats[i] || [];
     const card = cardText(s, i, plan.scenes.length);
     plainVoice = !!deps.voice && (optOut(note) || optOut([card, ...(s.beats || []).map((/** @type {any} */ b) => b?.goal || '')].join('\n')));
     if (plainVoice) onStage?.(`Scene ${i + 1}: written without the preset voice, as asked`);
-    const about = [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal), pb.tail(recent, 2500)].join('\n'), own = require('./moduleFacts.cjs').select(ctx.sections, { text: about, names: ctx.codex });
+    const about = [card, ...goals.map((/** @type {any} */ b) => b.goal), pb.tail(recent, 2500)].join('\n'), own = require('./moduleFacts.cjs').select(ctx.sections, { text: about, names: ctx.codex });
     const picked = [...require('./codex.cjs').select(ctx.codex, { text: about, chapter: ctx.nextNumber, budget: pb.LIMITS.codex - own.tokens }), ...own.rows.map(r => ({ ...r, text: '' }))];
     const codex = [...picked.filter(r => r.included && r.text).map(r => ({ name: r.name, text: r.text.replace(/^### .*\n/, '') })), ...own.codex];
     const isPrivate = level !== 'none' && level !== 'violence';
@@ -310,12 +310,12 @@ async function draftChapter(novel, { note = '', pending = [], only = null } = {}
     // passages from the author's reference library that fit this scene, chosen once per scene (ADR 063)
     /** @type {{ id?: number, title: string, author: string, text: string, tokens: number, why: string }[]} */
     let refs = [];
-    try { refs = deps.references?.forScene({ text: [card, ...sceneBeats[i].map((/** @type {any} */ b) => b.goal)].join('\n'), names: [...names, ...(s.cast || []).map(String)], adult: isPrivate && !fade }) || []; } catch (e) { onStage?.(`Writing without reference passages: ${/** @type {Error} */ (e).message}`); }
+    try { refs = deps.references?.forScene({ text: [card, ...goals.map((/** @type {any} */ b) => b.goal)].join('\n'), names: [...names, ...(s.cast || []).map(String)], adult: isPrivate && !fade }) || []; } catch (e) { onStage?.(`Writing without reference passages: ${/** @type {Error} */ (e).message}`); }
     const references = refs.map(r => r.text);
     // What the writer really saw, for the review ("Why this example?"): only passages that fitted, never their text
     /** @type {Map<any, any>} */
     const shown = new Map((state.beats.length ? state.shown || [] : []).map((/** @type {any} */ r) => [r.id, r]));
-    const show = (/** @type {number[]} */ at) => { for (const k of at) { const { text: _t, ...r } = refs[k]; shown.set(r.id, r); } };
+    const show = (/** @type {number[]} */ at) => { for (const k of at) { const ref = refs[k]; if (!ref) continue; const { text: _t, ...r } = ref; shown.set(r.id, r); } };
     if (!state.beats.length) state.sceneStart = recent;
     const before = state.sceneStart;
     const gate = async (/** @type {'before'|'after'} */ stage, output = '', quick = false, prior = recent) => {
@@ -329,16 +329,16 @@ async function draftChapter(novel, { note = '', pending = [], only = null } = {}
     await switchTo('writer');
     /** @type {any[]} */
     const beats = [...state.beats];
-    for (const [j, b] of sceneBeats[i].entries()) {
+    for (const [j, b] of goals.entries()) {
       if (j < beats.length) continue;   // written before a restart
       if (signal?.aborted) throw cancelled();
       await gate('before', '', true);
-      const next = sceneBeats[i][j + 1]?.goal || sceneBeats[i + 1]?.[0]?.goal || 'The end of the chapter.';
+      const next = goals[j + 1]?.goal || sceneBeats[i + 1]?.[0]?.goal || 'The end of the chapter.';
       const generate = Math.max(1500, Math.min(2500, Math.ceil(b.words * 2.5)));
-      const built = pb.build({ rules: ctx.rules, card: `${told}\n\nThis beat (${j + 1} of ${sceneBeats[i].length}): ${b.goal}. About ${b.words} words.`, nextBeat: next,
+      const built = pb.build({ rules: ctx.rules, card: `${told}\n\nThis beat (${j + 1} of ${goals.length}): ${b.goal}. About ${b.words} words.`, nextBeat: next,
         codex, summary: ctx.summary, exemplars: ctx.exemplars, references, recent, template, numCtx: NUM_CTX, generate });
       show(built.shown);
-      onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1} of ${sceneBeats[i].length}`);
+      onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1} of ${goals.length}`);
       // Context Inspector (ADR 014): every block of this call, its tokens and why it is there
       const saw = { tokens: built.tokens, generate, numCtx: NUM_CTX, sections: built.sections, dropped: built.dropped, references: refs.filter((_r, k) => built.shown.includes(k)).map(({ text: _t, ...r }) => r) };
       deps.onContext?.({ call: `Scene ${i + 1}, beat ${j + 1}`, model, ...saw, codex: picked.map(({ text: _t, ...r }) => r) });
@@ -363,7 +363,7 @@ async function draftChapter(novel, { note = '', pending = [], only = null } = {}
       for (let more = 0; !faded && more < 2 && countWords(out) < b.words * 0.6; more++) {
         if (signal?.aborted) throw cancelled();
         const want = b.words - countWords(out);
-        const again = pb.build({ rules: ctx.rules, card: `${told}\n\nThis beat (${j + 1} of ${sceneBeats[i].length}): ${b.goal}. About ${want} more words; carry on from where the text stops.`, nextBeat: next,
+        const again = pb.build({ rules: ctx.rules, card: `${told}\n\nThis beat (${j + 1} of ${goals.length}): ${b.goal}. About ${want} more words; carry on from where the text stops.`, nextBeat: next,
           codex, summary: ctx.summary, exemplars: ctx.exemplars, references, recent: recent + out, template, numCtx: NUM_CTX, generate });
         show(again.shown);
         onStage?.(`Scene ${i + 1} of ${plan.scenes.length}, beat ${j + 1}: carrying on (${countWords(out)} of about ${b.words} words)`);
@@ -448,7 +448,7 @@ async function wordsAt(novel, draft, beatId, start, deps, opts = {}) {
 /**
  * The local writer: Ollama raw completion. A private (sexual) beat only goes to Ollama on this PC with a model whose
  * weights are installed here (Part 4 P0 item 5).
- * @param {{ host: string, model: string, generate?: typeof import('../ai/providers/ollama.cjs').generate, tags?: (host: string) => Promise<any[]>, onToken?: (t: string) => void }} o
+ * @param {{ host: string, model: string, generate?: typeof import('../ai/providers/ollama.cjs').generate | undefined, tags?: ((host: string) => Promise<any[]>) | undefined, onToken?: ((t: string) => void) | undefined }} o
  */
 function localWriter({ host, model, generate, tags, onToken }) {
   const ollama = require('../ai/providers/ollama.cjs');
@@ -458,12 +458,12 @@ function localWriter({ host, model, generate, tags, onToken }) {
     return r.text;
   };
 }
-/** The words the local writer considers next; an explicit scene is as private here (ADR 143). @param {{ host: string, model: string, tags?: (host: string) => Promise<any[]> }} o */
+/** The words the local writer considers next; an explicit scene is as private here (ADR 143). @param {{ host: string, model: string, tags?: ((host: string) => Promise<any[]>) | undefined }} o */
 const localPeek = ({ host, model, tags }) => async (/** @type {{ prompt: string, options: any, private?: boolean, signal?: AbortSignal }} */ req) => {
   await onlyHere(req, { host, model, tags });
   return require('../ai/providers/ollama.cjs').nextWords(host, { model, prompt: req.prompt, options: req.options, signal: req.signal });
 };
-/** Refuses an explicit scene unless the model runs on this PC. @param {{ private?: boolean }} req @param {{ host: string, model: string, tags?: (host: string) => Promise<any[]> }} o */
+/** Refuses an explicit scene unless the model runs on this PC. @param {{ private?: boolean | undefined }} req @param {{ host: string, model: string, tags?: ((host: string) => Promise<any[]>) | undefined }} o */
 async function onlyHere(req, { host, model, tags }) {
   const ollama = require('../ai/providers/ollama.cjs');
   if (req.private) {
@@ -472,7 +472,7 @@ async function onlyHere(req, { host, model, tags }) {
   }
 }
 
-/** Refuses an explicit scene unless KoboldCpp runs on this PC. @param {{ private?: boolean }} req @param {string} host */
+/** Refuses an explicit scene unless KoboldCpp runs on this PC. @param {{ private?: boolean | undefined }} req @param {string} host */
 function koboldHere(req, host) {
   if (req.private && !require('../ai/providers/ollama.cjs').isLocalHost(host)) throw appError('MATURE_REMOTE', `This scene, or the text it follows, is explicit, and KoboldCpp is set to ${host}, which is not this PC. Explicit scenes are only written on this PC (http://127.0.0.1:5001).`);
 }
@@ -486,7 +486,7 @@ const koboldPeek = ({ host }) => async (/** @type {{ prompt: string, options: an
  * to a KoboldCpp on this PC (it runs a GGUF file from this PC's disk, so the model is local by construction).
  * Learned bans and the novel's names come with each request; `sampler` is the author's choice ('auto' = Adaptive-P when
  * KoboldCpp has it, 'classic' = DRY + XTC; ADR 044).
- * @param {{ host: string, sampler?: string, generate?: typeof import('../ai/providers/koboldcpp.cjs').generate, onToken?: (t: string) => void }} o
+ * @param {{ host: string, sampler?: string | undefined, generate?: typeof import('../ai/providers/koboldcpp.cjs').generate | undefined, onToken?: ((t: string) => void) | undefined }} o
  */
 function koboldWriter({ host, sampler = 'auto', generate, onToken }) {
   const kobold = require('../ai/providers/koboldcpp.cjs');
@@ -525,7 +525,7 @@ function chatPrompt(template, system, prompt) {
  * The inject object is for tests.
  * @param {any} s settings
  * `kobold` is the KoboldCpp runner (ADR 036); `localDirector` says the director runs on this PC's Ollama (not Claude).
- * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, unloadAll?: (host: string) => Promise<string[]>, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: (t: string) => void, onContext?: (c: any) => void, signal?: AbortSignal, kobold?: any, localDirector?: boolean, voice?: { active: boolean, name: string, lora: string, loramult: number, ollamaModel: string } | null, references?: any, craft?: any }} [inject]
+ * @param {{ ensure?: any, generate?: any, chat?: any, tags?: any, unloadAll?: (host: string) => Promise<string[]>, complete?: (o: any) => Promise<{ value: any }>, onStage?: (m: string) => void, onSwap?: (x: any) => void, onToken?: ((t: string) => void) | undefined, onContext?: (c: any) => void, signal?: AbortSignal, kobold?: any, localDirector?: boolean, voice?: { active: boolean, name: string, lora: string, loramult: number, ollamaModel: string } | null, references?: any, craft?: any }} [inject]
  */
 function realDeps(s, { ensure, generate, chat, tags, complete, unloadAll, onStage, onSwap, onToken, onContext, signal, kobold, localDirector, voice, references, craft } = {}) {
   // a preset voice (ADR 060, C8): KoboldCpp loads the adapter with --lora; an Ollama voice is its own model

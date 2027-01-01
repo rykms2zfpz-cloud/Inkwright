@@ -5,7 +5,7 @@
 /**
  * @param {{ write(data: any[]): Promise<void> }} clipboard
  * @param {new (items: Record<string, string>) => any} ClipboardItem
- * @param {{ text?: string, html?: string }} data
+ * @param {{ text?: string | undefined, html?: string | undefined }} data
  */
 async function writeClipboard(clipboard, ClipboardItem, { text, html }) {
   /** @type {Record<string, string>} */

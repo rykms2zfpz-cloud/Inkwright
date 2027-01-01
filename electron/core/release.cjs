@@ -6,15 +6,15 @@ const path = require('path');
 
 const RULES = path.join(__dirname, '..', '..', 'resources', 'platform-rules.json');
 const DAY = 86400000;
-const iso = t => new Date(t).toISOString().slice(0, 10);
-const addDays = (d, n) => iso(new Date(`${d}T12:00:00Z`).getTime() + n * DAY);
+const iso = (/** @type {any} */ t) => new Date(t).toISOString().slice(0, 10);
+const addDays = (/** @type {any} */ d, /** @type {any} */ n) => iso(new Date(`${d}T12:00:00Z`).getTime() + n * DAY);
 /** The date on the author's calendar: a chapter posted at half past midnight belongs to the new day here, whatever UTC says. @param {string | number | Date} d */
 const localDay = d => {
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(d))) return String(d);   // already a date
   const x = new Date(d);
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
 };
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const plural = (/** @type {any} */ n, /** @type {any} */ w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 /**
  * Patreon tiers: on each public release date, a tier that is `ahead` chapters ahead gets the chapter `ahead` places
@@ -26,7 +26,7 @@ function tiers(planned, tiers) {
   return (tiers || []).filter(t => t && t.ahead > 0).map(t => ({
     name: t.name, ahead: t.ahead,
     dueNow: planned.slice(0, t.ahead).map(c => ({ name: c.name, path: c.path })),
-    schedule: planned.slice(t.ahead).map((c, i) => ({ date: planned[i].date, name: c.name, path: c.path })),
+    schedule: planned.slice(t.ahead).map((c, i) => ({ date: /** @type {{ date: string }} */ (planned[i]).date, name: c.name, path: c.path })),
   }));
 }
 
@@ -36,7 +36,7 @@ function tiers(planned, tiers) {
  * @param {{ buffer: number, perWeek: number }} p @param {{ name: string, ahead: number }[]} tiers
  */
 function health({ buffer, perWeek }, tiers = []) {
-  const top = (tiers || []).reduce((m, t) => (t.ahead > (m?.ahead || 0) ? t : m), null);
+  const top = (tiers || []).reduce((m, t) => (t.ahead > (m?.ahead || 0) ? t : m), /** @type {{ name: string, ahead: number } | null} */ (null));
   const spare = buffer - (top?.ahead || 0);
   if (top && spare < 0) return { level: 'broken', spare, weeks: 0, message: `${top.name} is promised ${top.ahead} chapters ahead, but only ${buffer} are written beyond what is public. Write ${-spare} more or lower the tier.` };
   if (buffer <= 0) return { level: 'broken', spare: 0, weeks: 0, message: 'Nothing is left to post: the next release date has no chapter.' };
@@ -55,8 +55,8 @@ function notices({ planned, title }, list) {
   const bare = (/** @type {string} */ n) => n.replace(/^(?:0\d+|\d{2,})[\s._-]+(?=\S)/, '');   // "02 The Ledger": the number is the file's
   return {
     readers: !most ? '' : `Thank you for reading ${title}! Patrons are ${has.length > 1 ? 'up to ' : ''}${plural(most, 'chapter')} ahead of the public release${has.length > 1 ? `: ${has.map(t => `${t.name} ${t.ahead}`).join(', ')}` : ''}.`,
-    patrons: tiers(planned, list).filter(t => t.schedule.length).map(t => ({ name: t.name, date: t.schedule[0].date,
-      text: `“${bare(t.schedule[0].name)}” is up for ${t.name}. You are ${plural(t.ahead, 'chapter')} ahead of the public release. Thank you for your support!` })),
+    patrons: tiers(planned, list).flatMap(t => { const next = t.schedule[0]; return !next ? [] : [{ name: t.name, date: next.date,
+      text: `“${bare(next.name)}” is up for ${t.name}. You are ${plural(t.ahead, 'chapter')} ahead of the public release. Thank you for your support!` }]; }),
   };
 }
 
@@ -105,7 +105,7 @@ function stubPlan(chapters, { samplePct = 10, enrolled, title = 'this book', lin
 }
 
 // ---------- stats CSV ----------
-function splitRow(line, sep) {
+function splitRow(/** @type {string} */ line, /** @type {any} */ sep) {
   const out = []; let cur = '', q = false;
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
@@ -116,24 +116,24 @@ function splitRow(line, sep) {
   return out.map(s => s.trim());
 }
 const SLASHED = /^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/;   // 31.12.2026 or 12/31/2026
-const dayOf = (y, m, d) => (m >= 1 && m <= 12 && d >= 1 && d <= new Date(y, m, 0).getDate() ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : null);
+const dayOf = (/** @type {any} */ y, /** @type {any} */ m, /** @type {any} */ d) => (m >= 1 && m <= 12 && d >= 1 && d <= new Date(y, m, 0).getDate() ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : null);
 /** A whole column of dates as days, null where one can't be read. Which of 04/12 is the month is decided once for the file: from a number above 12, else by the order that keeps the rows together. */
-function toDays(column) {
-  const parts = column.map(s => SLASHED.exec(s)).filter(Boolean).map(m => [+m[1], +m[2], +m[3]]);
-  const read = first => parts.map(([a, b, y]) => (first === 'day' ? dayOf(y, b, a) : dayOf(y, a, b)));
-  const span = days => (days.includes(null) ? Infinity : Math.max(...days.map(d => +new Date(d))) - Math.min(...days.map(d => +new Date(d))));
+function toDays(/** @type {any} */ column) {
+  const parts = column.map((/** @type {any} */ s) => SLASHED.exec(s)).filter(Boolean).map((/** @type {any} */ m) => [+m[1], +m[2], +m[3]]);
+  const read = (/** @type {any} */ first) => parts.map((/** @type {number[]} */ [a, b, y]) => (first === 'day' ? dayOf(y, b, a) : dayOf(y, a, b)));
+  const span = (/** @type {any} */ days) => (days.includes(null) ? Infinity : Math.max(...days.map((/** @type {any} */ d) => +new Date(d))) - Math.min(...days.map((/** @type {any} */ d) => +new Date(d))));
   const [day, month] = parts.length ? [span(read('day')), span(read('month'))] : [0, 0];
-  const first = column.some(s => SLASHED.test(s) && s.includes('.')) || day < month ? 'day' : 'month';
-  return column.map(s => {
+  const first = column.some((/** @type {any} */ s) => SLASHED.test(s) && s.includes('.')) || day < month ? 'day' : 'month';
+  return column.map((/** @type {any} */ s) => {
     if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
     const m = SLASHED.exec(s);
-    if (m) return first === 'day' ? dayOf(+m[3], +m[2], +m[1]) : dayOf(+m[3], +m[1], +m[2]);
+    if (m) { const [a, b, y] = m.slice(1).map(Number); return first === 'day' ? dayOf(y, b, a) : dayOf(y, a, b); }
     const t = /\p{L}{3}/u.test(s) && /\b\d{4}\b/.test(s) ? new Date(s) : null;   // Dec 4, 2026
     return t && !Number.isNaN(+t) ? dayOf(t.getFullYear(), t.getMonth() + 1, t.getDate()) : null;
   });
 }
 /** A number, or null; an empty cell is no 0. `dots`: 1.234 is one thousand (files with ";" between the columns). */
-const num = (s, dots = false) => { const t = String(s ?? '').replace(/\s/g, ''), n = Number(dots && /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t.replace(/,/g, '')); return t && Number.isFinite(n) ? n : null; };
+const num = (/** @type {any} */ s, dots = false) => { const t = String(s ?? '').replace(/\s/g, ''), n = Number(dots && /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t.replace(/,/g, '')); return t && Number.isFinite(n) ? n : null; };
 
 /**
  * Reads a stats export (Royal Road, Patreon, any CSV with a date column) and compares release days with other days.
@@ -141,21 +141,21 @@ const num = (s, dots = false) => { const t = String(s ?? '').replace(/\s/g, ''),
  */
 function importStats(csv, posted) {
   const lines = String(csv || '').split(/\r?\n/).filter(l => l.trim());
-  const sep = [',', ';', '\t'].map(s => ({ s, n: (lines[0] || '').split(s).length })).sort((a, b) => b.n - a.n)[0].s;
+  const sep = [',', ';', '\t'].map(s => ({ s, n: (lines[0] || '').split(s).length })).sort((a, b) => b.n - a.n)[0]?.s || ',';
   const head = splitRow(lines[0] || '', sep);
   const rows = lines.slice(1).map(l => splitRow(l, sep));
   let di = head.findIndex(h => /date|day/i.test(h));
-  const column = i => toDays(rows.map(r => r[i] || '')), count = v => num(v, sep === ';');
+  const column = (/** @type {number} */ i) => toDays(rows.map(r => r[i] || '')), count = (/** @type {any} */ v) => num(v, sep === ';');
   if (di < 0) di = head.findIndex((_, i) => rows.length && column(i).every(Boolean));
   if (di < 0 || !rows.length) throw new Error('No date column found. Export the stats as CSV with one row per day.');
   let vi = head.findIndex((h, i) => i !== di && /view/i.test(h));
   if (vi < 0) vi = head.findIndex((_, i) => i !== di && rows.every(r => !r[i] || count(r[i]) != null) && rows.some(r => count(r[i]) != null));
   if (vi < 0) throw new Error('No number column found next to the dates.');
   const release = new Set((posted || []).map(p => localDay(p.date)));
-  const dates = column(di), unread = dates.filter(d => !d).length;
-  if (unread === rows.length) throw new Error(`The dates in the column “${head[di]}” can’t be read (for example “${rows[0][di] || ''}”). Export them as 2026-12-31.`);
+  const dates = column(di), unread = dates.filter((/** @type {any} */ d) => !d).length;
+  if (unread === rows.length) throw new Error(`The dates in the column “${head[di]}” can’t be read (for example “${rows[0]?.[di] || ''}”). Export them as 2026-12-31.`);
   const days = rows.map((r, i) => ({ day: dates[i], value: count(r[vi]) })).filter(d => d.day && d.value != null);
-  const avg = a => (a.length ? Math.round(a.reduce((s, d) => s + d.value, 0) / a.length) : 0);
+  const avg = (/** @type {any} */ a) => (a.length ? Math.round(a.reduce((/** @type {any} */ s, /** @type {any} */ d) => s + d.value, 0) / a.length) : 0);
   const rel = days.filter(d => release.has(d.day)), other = days.filter(d => !release.has(d.day));
   const releaseAvg = avg(rel), otherAvg = avg(other);
   const left = unread ? ` ${unread} ${unread === 1 ? 'row was' : 'rows were'} left out: no date that can be read.` : '';

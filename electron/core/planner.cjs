@@ -39,6 +39,7 @@ const schema = {
  * answer belongs to, or they invent a field name. @param {any} s @param {string} msg
  */
 function strict(s, msg) {
+  /** @type {any} */
   const p = structuredClone(schema.properties);
   const topics = topicsOf(s);
   p.set.items.properties.key.enum = topics.flatMap(t => t.keys);
@@ -95,16 +96,18 @@ ${extra}` : ''}`;
 }
 
 // ---------- state ----------
-const value = (s, k) => String(s.values?.[k] || '').trim();
-const entries = (s, l) => s.lists?.[l] || [];
-const number = t => { const m = String(t).match(/\d+/); return m ? +m[0] : null; };
+const value = (/** @type {any} */ s, /** @type {any} */ k) => String(s.values?.[k] || '').trim();
+const entries = (/** @type {any} */ s, /** @type {any} */ l) => s.lists?.[l] || [];
+const number = (/** @type {any} */ t) => { const m = String(t).match(/\d+/); return m ? +m[0] : null; };
 
-function minimum(s, l) {
+function minimum(/** @type {any} */ s, /** @type {any} */ l) {
   if (!s.deep) return l.min;
-  return { arcs: Math.max(3, number(value(s, 'plan.arcCount')) || 3), chapters: 10, characters: 3, cast: 5, threads: 6 }[l.id] ?? l.min;
+  /** @type {Record<string, number>} */
+  const least = { arcs: Math.max(3, number(value(s, 'plan.arcCount')) || 3), chapters: 10, characters: 3, cast: 5, threads: 6 };
+  return least[l.id] ?? l.min;
 }
 
-function openIn(s, t) {
+function openIn(/** @type {any} */ s, /** @type {any} */ t) {
   const out = [];
   for (const k of t.keys) if (!value(s, k)) out.push(k);
   for (const id of t.lists) {
@@ -119,7 +122,7 @@ function openIn(s, t) {
   return out;
 }
 
-function progress(s, t) {
+function progress(/** @type {any} */ s, /** @type {any} */ t) {
   let total = 0, have = 0;
   for (const k of t.keys) { total++; if (value(s, k)) have++; }
   for (const id of t.lists) {
@@ -135,13 +138,13 @@ function progress(s, t) {
 }
 
 const stillOpen = openIn;
-const topicsOf = s => catalog.topicsFor(!!s.deep);
-const isComplete = s => topicsOf(s).every(t => !openIn(s, t).length);
+const topicsOf = (/** @type {any} */ s) => catalog.topicsFor(!!s.deep);
+const isComplete = (/** @type {any} */ s) => topicsOf(s).every(t => !openIn(s, t).length);
 
 /** Everything still open has a proposal that waits for the author. @param {any} s @param {any[]} waiting */
 const onlyWaiting = (s, waiting) => waiting.length > 0 && topicsOf(s).every(t => openIn(s, t).every(x => accepted.covers(waiting, x)));
 
-function summary(s) {
+function summary(/** @type {any} */ s) {
   const issues = checks.planIssues(s);
   return {
     topics: topicsOf(s).map(t => ({ ...t, progress: progress(s, t), open: openIn(s, t) })),
@@ -151,7 +154,7 @@ function summary(s) {
   };
 }
 
-function fresh(title, { spark = '', deep = false, adopted = false, chapterOffset = 0 } = {}) {
+function fresh(/** @type {string} */ title, { spark = '', deep = false, adopted = false, chapterOffset = 0 } = {}) {
   return {
     title, spark, done: false, started: false, sessionID: null, topic: 'spark', values: {}, lists: {},
     card: { topic: 'spark', problem: 'Everything else grows from this. A sentence or a whole page, rough is fine.', question: 'What story do you have in mind?',
@@ -161,19 +164,19 @@ function fresh(title, { spark = '', deep = false, adopted = false, chapterOffset
   };
 }
 
-function set(s, key, v) {
+function set(/** @type {any} */ s, /** @type {string} */ key, /** @type {any} */ v) {
   v = String(v || '').trim();
   if (!catalog.field(key) || !v) return;
   s.values[key] = v;
   s.changed.push(key);
 }
 
-function upsert(s, list, name, rename, fields) {
+function upsert(/** @type {any} */ s, /** @type {any} */ list, /** @type {string} */ name, /** @type {string | undefined} */ rename, /** @type {any} */ fields) {
   const l = catalog.list(list); if (!l) return;
   name = String(name || '').trim(); if (!name) return;
   const allowed = new Set(l.fields.map(x => x.key));
   const es = s.lists[list] || [];
-  const i = es.findIndex(e => e.name.toLowerCase() === name.toLowerCase());
+  const i = es.findIndex((/** @type {any} */ e) => e.name.toLowerCase() === name.toLowerCase());
   const e = i >= 0 ? es[i] : { name, fields: {} };
   for (const [k, v] of Object.entries(fields)) { const t = String(v || '').trim(); if (allowed.has(k) && t) e.fields[k] = t; }
   if (rename && rename.trim()) e.name = rename.trim();
@@ -182,7 +185,7 @@ function upsert(s, list, name, rename, fields) {
   s.changed.push(`${list}:${e.name}`);
 }
 
-function digest(s) {
+function digest(/** @type {any} */ s) {
   let out = `Title: ${s.title}\nSpark: ${s.spark}\n`;
   for (const f of catalog.fields) if (value(s, f.key)) out += `${f.key}: ${value(s, f.key)}\n`;
   for (const l of catalog.lists) for (const e of entries(s, l.id)) out += `${l.id} “${e.name}”: ` + l.fields.filter(k => e.fields[k.key]).map(k => `${k.key}=${e.fields[k.key]}`).join('; ') + '\n';
@@ -191,15 +194,15 @@ function digest(s) {
 
 // ---------- one turn ----------
 /** What the author did, plus the open items so Claude knows where it stands. `waiting`: proposals without a yes, `more`: what the AI must know about them. */
-function message(s, action, /** @type {any[]} */ waiting = [], more = '') {
+function message(/** @type {any} */ s, /** @type {any} */ action, /** @type {any[]} */ waiting = [], more = '') {
   let m = action + more;
   const openIn = (/** @type {any} */ s, /** @type {any} */ t) => stillOpen(s, t).filter((/** @type {string} */ x) => !accepted.covers(waiting, x));
   if (s.edited.length) {
-    const lines = s.edited.map(k => {
+    const lines = s.edited.map((/** @type {any} */ k) => {
       if (catalog.field(k)) return `${k}: ${value(s, k)}`;
       if (k.startsWith('accepted:')) return `the author keeps ${k.slice(9)} as it is`;
       const [l, n] = k.split(/:(.*)/s);
-      const e = entries(s, l).find(x => x.name === n);
+      const e = entries(s, l).find((/** @type {any} */ x) => x.name === n);
       return e ? `${l} “${e.name}”: ` + Object.entries(e.fields).map(([a, b]) => `${a}=${b}`).join('; ') : `${l} “${n}” removed`;
     });
     m += '\n[EDITED] ' + lines.join('\n');
@@ -222,13 +225,13 @@ function message(s, action, /** @type {any[]} */ waiting = [], more = '') {
   return m;
 }
 
-function apply(s, r, sentMessage) {
+function apply(/** @type {any} */ s, /** @type {any} */ r, /** @type {any} */ sentMessage) {
   s.changed = [];
   if (r.react) s.react = r.react;
   for (const kv of r.set || []) set(s, kv.key, kv.value);
-  for (const a of r.add || []) upsert(s, a.list, a.name, a.rename, Object.fromEntries((a.fields || []).map(x => [x.key, x.value])));
-  if (r.resolve?.length) s.flags = (s.flags || []).filter(f => !r.resolve.includes(f.id));
-  const known = new Set((s.flags || []).map(f => f.about + '|' + f.note));
+  for (const a of r.add || []) upsert(s, a.list, a.name, a.rename, Object.fromEntries((a.fields || []).map((/** @type {any} */ x) => [x.key, x.value])));
+  if (r.resolve?.length) s.flags = (s.flags || []).filter((/** @type {any} */ f) => !r.resolve.includes(f.id));
+  const known = new Set((s.flags || []).map((/** @type {any} */ f) => f.about + '|' + f.note));
   for (const f of r.flags || []) {
     if (known.has(f.about + '|' + f.note)) continue;
     s.flags.push({ id: 'cf-' + crypto.randomUUID().slice(0, 6), about: f.about, note: f.note, date: new Date().toISOString() });
@@ -280,7 +283,7 @@ function recentTurns(turns, max) {
 }
 
 /** `skip`: fields the caller saves word for word itself (a merged brainstorm entry). */
-async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, onProgress?: (p: any) => void, skip?: string[] }} */ { signal, onProgress, skip = [] } = {}) {
+async function turn(/** @type {any} */ novel, /** @type {any} */ action, /** @type {{ signal?: AbortSignal | undefined, onToken?: ((t: string) => void) | undefined, onProgress?: ((p: any) => void) | undefined, skip?: string[] | undefined }} */ { signal, onProgress, skip = [] } = {}) {
   const s = novel.load('setup.json', null);
   if (!s) throw new Error('No planning session in this novel.');
   const msg = action.startsWith('[RAW]') ? action.slice(5) : message(s, action, accepted.list(novel), accepted.forPrompt(novel));
@@ -292,7 +295,7 @@ async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: 
   novel.store('setup.json', s);
   const before = structuredClone(s);
   const sys = system(s, require('./blueprint.cjs').section(novel, backend === 'claude' ? 'claude' : 'local'));
-  const ask = async (session) => {
+  const ask = async (/** @type {any} */ session) => {
     // Claude remembers the conversation, but a long one is compressed: the plan as it stands now is told again now and then
     const again = !fresh && s.history.length > 0 && s.history.length % RETELL === 0 ? `THE PLAN AS IT STANDS NOW (only this is decided; it wins over anything said earlier):\n${digest(s)}\n\n` : '';
     if (backend === 'claude') return llm.complete({ guard: { purpose: 'plan.turn' }, system: sys, prompt: again + msg, schema, kind: 'plan', session, signal, cwd: novel.dir });
@@ -308,7 +311,7 @@ async function turn(novel, action, /** @type {{ signal?: AbortSignal, onToken?: 
   try {
     res = await ask(backend === 'claude' ? { id: s.sessionID, resume: !fresh } : null);
   } catch (e) {
-    if (e.cancelled || backend !== 'claude' || fresh) throw e;
+    if (/** @type {any} */ (e).cancelled || backend !== 'claude' || fresh) throw e;
     // A session that can't be resumed (cleared, other computer): start a new one with the whole plan, once.
     s.sessionID = crypto.randomUUID();
     novel.store('setup.json', { ...novel.load('setup.json', s), sessionID: s.sessionID });
@@ -376,7 +379,7 @@ const checkSchema = {
 };
 const checkSystem = `You audit the plan of a web novel against a craft reference, so the author can fix it before drafting. Report only real problems that would hurt the book or block writing it: gaps, contradictions, rules readers can't follow, [[cost:power without cost, ]]unpaid promises, flat antagonists, implausible systems. Respect the author's intent: an unusual choice that works is not a problem. Every finding is concrete and tied to THIS plan (quote or name what you mean), with a concrete fix that keeps what the author wanted. At most 5 findings, the most important first; leave out nitpicks. Write in the plan's language. path = the field key or "list:Name" the fix belongs in, or "" when it spans several.`;
 
-async function referenceCheck(novel, /** @type {{ signal?: AbortSignal, onToken?: (t: string) => void, onProgress?: (p: any) => void }} */ { signal } = {}) {
+async function referenceCheck(/** @type {any} */ novel, /** @type {{ signal?: AbortSignal | undefined, onToken?: ((t: string) => void) | undefined, onProgress?: ((p: any) => void) | undefined }} */ { signal } = {}) {
   const s = novel.load('setup.json');
   const plan = digest(s);
   const results = await Promise.allSettled(K.areas(price.marks(s)).map(a => llm.complete({
@@ -400,27 +403,28 @@ async function referenceCheck(novel, /** @type {{ signal?: AbortSignal, onToken?
 }
 
 // ---------- documents ----------
-function template(doc) { try { return fs.readFileSync(path.join(TEMPLATES, DOCS[doc]), 'utf8'); } catch { return `# ${doc} — <Title>\n`; } }
+function template(/** @type {any} */ doc) { try { return fs.readFileSync(path.join(TEMPLATES, /** @type {Record<string, string>} */ (DOCS)[doc] || ''), 'utf8'); } catch { return `# ${doc} — <Title>\n`; } }
 
-function fillLabels(text, doc, s) {
-  const byLabel = {};
-  for (const f of catalog.fields) for (const [d, label] of f.targets) if (d === doc && value(s, f.key)) byLabel[label] = value(s, f.key);
-  return text.split('\n').map(line => {
+function fillLabels(/** @type {string} */ text, /** @type {any} */ doc, /** @type {any} */ s) {
+  /** @type {Map<string | undefined, string>} */
+  const byLabel = new Map();
+  for (const f of catalog.fields) for (const [d, label] of f.targets) if (d === doc && value(s, f.key)) byLabel.set(label, value(s, f.key));
+  return text.split('\n').map((/** @type {string} */ line) => {
     const m = line.match(/^- \*\*(.+?)\*\*/);
-    if (!m || byLabel[m[1]] == null) return line;
-    return `- **${m[1]}**: ${byLabel[m[1]].replace(/\n/g, '\n  ')}`;
+    const text = m && byLabel.get(m[1]);
+    return text ? `- **${m[1]}**: ${text.replace(/\n/g, '\n  ')}` : line;
   }).join('\n');
 }
 
-function sectionRange(lines, n) {
-  const h = lines.findIndex(l => l.startsWith(`## ${n}. `));
+function sectionRange(/** @type {any} */ lines, /** @type {any} */ n) {
+  const h = lines.findIndex((/** @type {any} */ l) => l.startsWith(`## ${n}. `));
   if (h < 0) return null;
-  let end = lines.findIndex((l, i) => i > h && l.startsWith('## '));
+  let end = lines.findIndex((/** @type {any} */ l, /** @type {number} */ i) => i > h && l.startsWith('## '));
   if (end < 0) end = lines.length;
   return [h + 1, end];
 }
 
-function inject(text, n, content, /** @type {{ placeholder?: string, table?: boolean }} */ { placeholder, table } = {}) {
+function inject(/** @type {string} */ text, /** @type {any} */ n, /** @type {any} */ content, /** @type {{ placeholder?: string, table?: boolean }} */ { placeholder, table } = {}) {
   if (!content.length) return text;
   const lines = text.split('\n');
   const r = sectionRange(lines, n);
@@ -428,11 +432,11 @@ function inject(text, n, content, /** @type {{ placeholder?: string, table?: boo
   const [a, b] = r;
   const local = lines.slice(a, b);
   if (placeholder) {
-    const p = local.findIndex(l => l.startsWith(placeholder));
+    const p = local.findIndex((/** @type {any} */ l) => l.startsWith(placeholder));
     if (p >= 0) { lines.splice(a + p, b - (a + p), ...content, ''); return lines.join('\n'); }
   }
   if (table) {
-    let sep = -1; local.forEach((l, i) => { if (l.startsWith('|--') || l.startsWith('|---')) sep = i; });
+    let sep = -1; local.forEach((/** @type {any} */ l, /** @type {number} */ i) => { if (l.startsWith('|--') || l.startsWith('|---')) sep = i; });
     if (sep >= 0) { lines.splice(a + sep + 1, 0, ...content); return lines.join('\n'); }
   }
   let at = b; while (at > a && !(lines[at - 1] ?? '').trim()) at--;
@@ -443,34 +447,34 @@ function inject(text, n, content, /** @type {{ placeholder?: string, table?: boo
   return lines.join('\n');
 }
 
-const cell = x => String(x || '').replace(/\|/g, '/').replace(/\n/g, ' ');
-function block(heading, e, l) { return [`### ${heading}`, ...l.fields.filter(f => e.fields[f.key]).map(f => `- **${f.label}:** ${e.fields[f.key].replace(/\n/g, '\n  ')}`), '']; }
+const cell = (/** @type {any} */ x) => String(x || '').replace(/\|/g, '/').replace(/\n/g, ' ');
+function block(/** @type {any} */ heading, /** @type {any} */ e, /** @type {any} */ l) { return [`### ${heading}`, ...l.fields.filter((/** @type {any} */ f) => e.fields[f.key]).map((/** @type {any} */ f) => `- **${f.label}:** ${e.fields[f.key].replace(/\n/g, '\n  ')}`), '']; }
 
-function render(doc, s) {
+function render(/** @type {any} */ doc, /** @type {any} */ s) {
   let t = template(doc).replace(/<Title>/g, s.title);
   t = fillLabels(t, doc, s);
-  const L = id => catalog.list(id);
+  const L = (/** @type {string} */ id) => catalog.list(id);
   const today = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   if (doc === 'Story Bible') {
     t = t.replace('Last updated: <date> · Covers up to: <chapter>', `Last updated: ${today} · Covers up to: planning (no chapters yet)`);
     const open = checks.planIssues(s);
     if (open.length) t = t.replace('\n---\n', `\n> ⚠ **Open questions (${open.length})** — settle these in the planning session:\n${open.map(i => `> - ${i.severity === 'error' ? '⛔' : '⚠'} ${i.text}`).join('\n')}\n\n---\n`);
-    t = inject(t, 2, entries(s, 'rules').map(e => `- **${e.name}** — ${e.fields.rule || ''}${e.fields.cost ? ` · **cost/limit:** ${e.fields.cost}` : ''} · **first shown:** — · **exceptions:** ${e.fields.exceptions || 'none'}`));
+    t = inject(t, 2, entries(s, 'rules').map((/** @type {any} */ e) => `- **${e.name}** — ${e.fields.rule || ''}${e.fields.cost ? ` · **cost/limit:** ${e.fields.cost}` : ''} · **first shown:** — · **exceptions:** ${e.fields.exceptions || 'none'}`));
     for (const [k, label] of [['core.payout', 'Core reader payout'], ['core.edge', "Protagonist's edge"], ['core.question', 'Central question']]) if (value(s, k)) t = inject(t, 1, [`- **${label}**: ${value(s, k)}`]);
     for (const [k, label] of [['world.society', 'Power and society'], ['world.naming', 'Naming rules']]) if (value(s, k)) t = inject(t, 2, [`- **${label}**: ${value(s, k)}`]);
-    t = inject(t, 3, entries(s, 'characters').flatMap(e => block(e.name, e, L('characters'))), { placeholder: '### <Name>' });
-    t = inject(t, 4, entries(s, 'cast').map(e => `| ${cell(e.name)} | ${cell(e.fields.role)} | — | ${cell(e.fields.look)} | ${cell(e.fields.voice)} | ${cell(e.fields.status || 'alive')} |`), { table: true });
-    t = inject(t, 6, entries(s, 'places').flatMap(e => block(e.name, e, L('places'))));
-    t = inject(t, 7, entries(s, 'factions').flatMap(e => block(e.name, e, L('factions'))));
-    t = inject(t, 10, entries(s, 'tracked').map(e => `- **${e.name}** (${e.fields.who || '—'}): starts at ${e.fields.start || '0'}. ${e.fields.meaning || ''}`));
-    t = inject(t, 11, entries(s, 'threads').map(e => `| ${cell(e.name)}${e.fields.seed ? ': ' + cell(e.fields.seed) : ''} | ${cell(e.fields.planted || 'planned')} | | ${cell(e.fields.payoff)} | |`), { table: true });
-    t = inject(t, 13, entries(s, 'terms').map(e => `| ${cell(e.name)} | ${cell(e.fields.caps || e.name)} | ${cell(e.fields.meaning)} | planning |`), { table: true });
-    t = inject(t, 14, entries(s, 'rules').map((e, i) => `${i + 1}. ${e.name}: ${e.fields.rule || ''}`));
-    t = inject(t, 15, entries(s, 'arcs').map((e, i) => `- **Arc ${i + 1} — ${e.name}:** ${e.fields.question || ''}${e.fields.climax ? ' Climax: ' + e.fields.climax : ''}`));
-    t = inject(t, 16, (s.history || []).map(h => `- ${new Date(h.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} — ${h.question} → ${String(h.answer).replace(/\n/g, ' ')}`));
+    t = inject(t, 3, entries(s, 'characters').flatMap((/** @type {any} */ e) => block(e.name, e, L('characters'))), { placeholder: '### <Name>' });
+    t = inject(t, 4, entries(s, 'cast').map((/** @type {any} */ e) => `| ${cell(e.name)} | ${cell(e.fields.role)} | — | ${cell(e.fields.look)} | ${cell(e.fields.voice)} | ${cell(e.fields.status || 'alive')} |`), { table: true });
+    t = inject(t, 6, entries(s, 'places').flatMap((/** @type {any} */ e) => block(e.name, e, L('places'))));
+    t = inject(t, 7, entries(s, 'factions').flatMap((/** @type {any} */ e) => block(e.name, e, L('factions'))));
+    t = inject(t, 10, entries(s, 'tracked').map((/** @type {any} */ e) => `- **${e.name}** (${e.fields.who || '—'}): starts at ${e.fields.start || '0'}. ${e.fields.meaning || ''}`));
+    t = inject(t, 11, entries(s, 'threads').map((/** @type {any} */ e) => `| ${cell(e.name)}${e.fields.seed ? ': ' + cell(e.fields.seed) : ''} | ${cell(e.fields.planted || 'planned')} | | ${cell(e.fields.payoff)} | |`), { table: true });
+    t = inject(t, 13, entries(s, 'terms').map((/** @type {any} */ e) => `| ${cell(e.name)} | ${cell(e.fields.caps || e.name)} | ${cell(e.fields.meaning)} | planning |`), { table: true });
+    t = inject(t, 14, entries(s, 'rules').map((/** @type {any} */ e, /** @type {number} */ i) => `${i + 1}. ${e.name}: ${e.fields.rule || ''}`));
+    t = inject(t, 15, entries(s, 'arcs').map((/** @type {any} */ e, /** @type {number} */ i) => `- **Arc ${i + 1} — ${e.name}:** ${e.fields.question || ''}${e.fields.climax ? ' Climax: ' + e.fields.climax : ''}`));
+    t = inject(t, 16, (s.history || []).map((/** @type {any} */ h) => `- ${new Date(h.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} — ${h.question} → ${String(h.answer).replace(/\n/g, ' ')}`));
   } else if (doc === 'Style Guide') {
     const lines = t.split('\n');
-    const target = (prefix, key, fmt) => { const v = value(s, key); const i = lines.findIndex(l => l.startsWith(prefix)); if (v && i >= 0) lines[i] = fmt(v); };
+    const target = (/** @type {string} */ prefix, /** @type {string} */ key, /** @type {(v: string) => string} */ fmt) => { const v = value(s, key); const i = lines.findIndex(l => l.startsWith(prefix)); if (v && i >= 0) lines[i] = fmt(v); };
     target('- Average sentence length:', 'targets.sentence', v => `- Average sentence length: **${v} words** (tense scenes shorter)`);
     target('- One-line paragraphs:', 'targets.oneliners', v => `- One-line paragraphs: **${v.replace('%', '')} %** of paragraphs`);
     target('- Chapter length:', 'targets.chapter', v => `- Chapter length: **${v.replace(' words', '')} words**`);
@@ -478,34 +482,34 @@ function render(doc, s) {
     const fi = lines.findIndex(l => l.startsWith('- Chapter heading format'));
     if (value(s, 'style.format') && fi >= 0) lines[fi] = value(s, 'style.format');
     t = lines.join('\n');
-    t = inject(t, 4, entries(s, 'banned').map(e => `| ${cell(e.name)} | ${cell(e.fields.rule)} | ${cell(e.fields.why)} | suggest |`), { table: true });
+    t = inject(t, 4, entries(s, 'banned').map((/** @type {any} */ e) => `| ${cell(e.name)} | ${cell(e.fields.rule)} | ${cell(e.fields.why)} | suggest |`), { table: true });
   } else {
-    t = inject(t, 2, entries(s, 'arcs').flatMap((e, i) => block(`Arc ${i + 1} — ${e.name}`, e, L('arcs'))), { placeholder: '### Arc <N>' });
-    t = inject(t, 3, entries(s, 'chapters').flatMap((e, i) => block(`Ch. ${i + 1 + (s.chapterOffset || 0)} — ${e.name}`, e, L('chapters'))), { placeholder: '### Ch. <N>' });
+    t = inject(t, 2, entries(s, 'arcs').flatMap((/** @type {any} */ e, /** @type {number} */ i) => block(`Arc ${i + 1} — ${e.name}`, e, L('arcs'))), { placeholder: '### Arc <N>' });
+    t = inject(t, 3, entries(s, 'chapters').flatMap((/** @type {any} */ e, /** @type {number} */ i) => block(`Ch. ${i + 1 + (s.chapterOffset || 0)} — ${e.name}`, e, L('chapters'))), { placeholder: '### Ch. <N>' });
     if (s.deep) t += blueprint(s);
   }
   return t;
 }
 
-function blueprint(s) {
+function blueprint(/** @type {any} */ s) {
   let md = '\n\n## 6. Complete series blueprint\n\nDecided before chapter 1. **Load-bearing beats never change**; everything else may flex as listed.\n';
   for (const t of catalog.topics.filter(x => x.deep)) {
     md += `\n### ${t.title}\n`;
-    for (const k of t.keys) md += `- **${catalog.field(k).title}:** ${value(s, k) ? value(s, k).replace(/\n/g, '\n  ') : '—'}\n`;
+    for (const k of t.keys) md += `- **${catalog.field(k)?.title}:** ${value(s, k) ? value(s, k).replace(/\n/g, '\n  ') : '—'}\n`;
     for (const id of t.lists) {
       const l = catalog.list(id); const es = entries(s, id);
-      if (!es.length) continue;
-      md += `\n**${l.title}**\n\n` + es.map(e => `- **${e.name}** — ` + l.fields.filter(f => e.fields[f.key]).map(f => `${f.label}: ${e.fields[f.key]}`).join(' · ')).join('\n') + '\n';
+      if (!l || !es.length) continue;
+      md += `\n**${l.title}**\n\n` + es.map((/** @type {any} */ e) => `- **${e.name}** — ` + l.fields.filter(f => e.fields[f.key]).map(f => `${f.label}: ${e.fields[f.key]}`).join(' · ')).join('\n') + '\n';
     }
   }
   return md;
 }
 
 /** Everything a chapter needs, in as few tokens as possible (`.margin/brief.md`). */
-function brief(s) {
-  const v = k => value(s, k).replace(/\n/g, ' ');
-  const line = (label, k) => (v(k) ? `- ${label}: ${v(k)}` : null);
-  const join = xs => xs.filter(Boolean).join('\n');
+function brief(/** @type {any} */ s) {
+  const v = (/** @type {any} */ k) => value(s, k).replace(/\n/g, ' ');
+  const line = (/** @type {any} */ label, /** @type {any} */ k) => (v(k) ? `- ${label}: ${v(k)}` : null);
+  const join = (/** @type {any} */ xs) => xs.filter(Boolean).join('\n');
   let md = `# ${s.title} — writing brief\n\n_Generated by Inkwright from the planning session. Read this instead of the full Story Bible / Style Guide; open those only for a detail that is missing here._\n\n`;
   md += '## Core\n' + join([line('Logline', 'core.logline'), line('Premise', 'core.premise'), line('Genre', 'core.genre'), line('Reader payout', 'core.payout'), line('Readers', 'core.reader'),
     line("Protagonist's edge", 'core.edge'), line('Central question', 'core.question'), line('Themes', 'core.themes'), line('Tone & limits', 'core.tone'), line('Ending', 'core.ending'), line('Format', 'plan.platform')]) + '\n\n';
@@ -515,11 +519,11 @@ function brief(s) {
   md += '\n## Craft\n' + join([line('Pacing', 'style.pacing'), line('Dialogue', 'style.dialogue'), line('Action', 'style.action'), line('Progression scenes', 'style.training'), line('Description', 'style.description'),
     line('Worldbuilding', 'style.worldbuilding'), line('Intimacy/violence', 'style.limits'), line('Format', 'style.format'), line('Numbers', 'sheet.numbers'), line('Caps', 'sheet.caps'), line('Punctuation', 'sheet.punct'), line('Italics', 'sheet.italics')]) + '\n';
   const banned = entries(s, 'banned');
-  if (banned.length) md += '- Avoid: ' + banned.map(b => `${b.name}${b.fields.rule ? ` (${b.fields.rule})` : ''}`).join('; ') + '\n';
+  if (banned.length) md += '- Avoid: ' + banned.map((/** @type {any} */ b) => `${b.name}${b.fields.rule ? ` (${b.fields.rule})` : ''}`).join('; ') + '\n';
   md += '\n## World\n' + join([line('Power', 'world.power'), line('Progression', 'world.progression'), line('System text', 'world.system'), line('Society', 'world.society'), line('Cosmology', 'world.cosmology'), line('Everyday', 'world.everyday'), line('Naming', 'world.naming')]) + '\n';
   for (const r of entries(s, 'rules')) md += `- Rule — ${r.name}: ${r.fields.rule || ''}${r.fields.cost ? ` (cost: ${r.fields.cost})` : ''}\n`;
   const tracked = entries(s, 'tracked');
-  if (tracked.length) md += '- Tracked numbers (the ledger holds current values): ' + tracked.map(t => `${t.name} (${t.fields.who || '—'})`).join('; ') + '\n';
+  if (tracked.length) md += '- Tracked numbers (the ledger holds current values): ' + tracked.map((/** @type {any} */ t) => `${t.name} (${t.fields.who || '—'})`).join('; ') + '\n';
   md += '\n## Cast\n';
   for (const c of entries(s, 'characters')) {
     const F = c.fields;
@@ -532,14 +536,14 @@ function brief(s) {
     for (const f of entries(s, 'factions')) md += `- ${f.name} (faction): ${f.fields.goal || ''}${f.fields.methods ? '; ' + f.fields.methods : ''}\n`;
   }
   md += '\n## Plan\n' + join([line('Starts', 'plan.start'), line('Ends', 'plan.end'), line('Turning points', 'plan.turns'), line('Escalation', 'plan.escalation')]) + '\n';
-  entries(s, 'arcs').forEach((a, i) => { md += `- Arc ${i + 1} — ${a.name}${a.fields.span ? ` (${a.fields.span})` : ''}: ${a.fields.question || ''} Goal: ${a.fields.goal || '—'}. Climax: ${a.fields.climax || '—'}. Hook: ${a.fields.hook || '—'}.\n`; });
+  entries(s, 'arcs').forEach((/** @type {any} */ a, /** @type {number} */ i) => { md += `- Arc ${i + 1} — ${a.name}${a.fields.span ? ` (${a.fields.span})` : ''}: ${a.fields.question || ''} Goal: ${a.fields.goal || '—'}. Climax: ${a.fields.climax || '—'}. Hook: ${a.fields.hook || '—'}.\n`; });
   const threads = entries(s, 'threads');
-  if (threads.length) md += '\nOpen setups (pay these off):\n' + threads.map(t => `- ${t.name} → ${t.fields.payoff || '?'}`).join('\n') + '\n';
+  if (threads.length) md += '\nOpen setups (pay these off):\n' + threads.map((/** @type {any} */ t) => `- ${t.name} → ${t.fields.payoff || '?'}`).join('\n') + '\n';
   const terms = entries(s, 'terms');
-  if (terms.length) md += '\nSpellings: ' + terms.map(t => `${t.fields.caps || t.name} (${t.fields.meaning || ''})`).join('; ') + '\n';
+  if (terms.length) md += '\nSpellings: ' + terms.map((/** @type {any} */ t) => `${t.fields.caps || t.name} (${t.fields.meaning || ''})`).join('; ') + '\n';
   if (s.deep) {
     md += '\n## Series blueprint (author\'s eyes only — never reveal early)\n';
-    for (const k of ['plan.length', 'plan.arcCount', 'plan.powerScale', 'plan.bigbad', 'plan.finale', 'plan.fixed', 'plan.flex']) if (v(k)) md += `- ${catalog.field(k).title}: ${v(k)}\n`;
+    for (const k of ['plan.length', 'plan.arcCount', 'plan.powerScale', 'plan.bigbad', 'plan.finale', 'plan.fixed', 'plan.flex']) if (v(k)) md += `- ${catalog.field(k)?.title}: ${v(k)}\n`;
     for (const t of entries(s, 'tiers')) md += `- Tier ${t.name}: ${t.fields.abilities || ''} (limit: ${t.fields.limit || '—'}; reached ${t.fields.arcs || '?'})\n`;
     for (const a of entries(s, 'antagonists')) md += `- Opposition ${a.fields.arc || ''}: ${a.name} — ${a.fields.goal || ''}; fate: ${a.fields.fate || '?'}\n`;
     for (const m of entries(s, 'mysteries')) md += `- Mystery “${m.fields.question || m.name}”: truth = ${m.fields.truth || '?'}; clues ${m.fields.clues || '?'}; reveal ${m.fields.reveal || '?'}\n`;
@@ -552,25 +556,27 @@ function brief(s) {
 }
 
 /** Lorewright's negative prompt sheet: the anti-AI style sheet plus the author's own bans. */
-function negativeSheet(s) {
-  const own = [...entries(s, 'banned').map(b => `${b.name}${b.fields.rule ? ` — ${b.fields.rule}` : ''}`)];
+function negativeSheet(/** @type {any} */ s) {
+  const own = [...entries(s, 'banned').map((/** @type {any} */ b) => `${b.name}${b.fields.rule ? ` — ${b.fields.rule}` : ''}`)];
   return `# ${s.title} — negative prompt sheet\n\nPaste this into any AI writing tool, or let Inkwright use it (it always does). It keeps generated prose from sounding like AI.\n\n${K.antiAISheet()}\n${own.length ? `\nTHIS NOVEL'S OWN BANS:\n${own.map(x => '- ' + x).join('\n')}\n` : ''}`;
 }
 
-function planningID(prefix, name) { return `${prefix}-${String(name).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 5).join('-') || 'x'}`; }
+function planningID(/** @type {string} */ prefix, /** @type {string} */ name) { return `${prefix}-${String(name).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 5).join('-') || 'x'}`; }
 
 /** The plan's cast, places, rules, setups and chapter cards appear in the roadmap as proposals (left of chapter 1). */
-function syncRoadmap(novel, s) {
+function syncRoadmap(/** @type {any} */ novel, /** @type {any} */ s) {
   const map = roadmap.normalize(novel.load('roadmap.json', null));
+  /** @type {any[]} */
   const wanted = [];
+  /** @type {(kind: string, prefix: string, e: any, summaryText: any, status?: string) => void} */
   const node = (kind, prefix, e, summaryText, status) => wanted.push({ id: planningID(prefix, e.name), kind, title: e.name, summary: summaryText || '', origin: 'planning', proposed: true, comment: 'From the planning session.', status, created: new Date().toISOString() });
-  const j = (...xs) => xs.filter(Boolean).join(' ');
+  const j = (/** @type {any[]} */ ...xs) => xs.filter(Boolean).join(' ');
   for (const e of entries(s, 'characters')) node('character', 'ch', e, j(e.fields.role, e.fields.want && `Wants ${e.fields.want}.`), 'alive');
   for (const e of entries(s, 'cast')) node('character', 'ch', e, e.fields.role, 'alive');
   for (const e of entries(s, 'places')) node('place', 'pl', e, e.fields.look);
   for (const e of entries(s, 'factions')) node('lore', 'fa', e, 'Faction. ' + (e.fields.goal || ''));
   for (const e of entries(s, 'rules')) node('lore', 'ru', e, j(e.fields.rule, e.fields.cost && `Cost: ${e.fields.cost}`));
-  for (const e of entries(s, 'antagonists')) if (!entries(s, 'characters').some(c => c.name === e.name)) node('character', 'ch', e, j(e.fields.arc, e.fields.goal), 'alive');
+  for (const e of entries(s, 'antagonists')) if (!entries(s, 'characters').some((/** @type {any} */ c) => c.name === e.name)) node('character', 'ch', e, j(e.fields.arc, e.fields.goal), 'alive');
   for (const e of entries(s, 'mysteries')) node('thread', 'my', e, j(e.fields.question, e.fields.reveal && `Reveal: ${e.fields.reveal}`), 'open');
   for (const e of entries(s, 'history')) node('lore', 'hi', e, j(e.fields.when, e.fields.what));
   for (const e of entries(s, 'tiers')) node('lore', 'ti', e, 'Power tier. ' + (e.fields.abilities || ''));
@@ -580,9 +586,9 @@ function syncRoadmap(novel, s) {
   const ids = new Set(want.map(w => w.id));
   map.nodes = map.nodes.filter(n => !(n.origin === 'planning' && n.proposed && !ids.has(n.id)));
   for (const w of want) {
-    const i = map.nodes.findIndex(n => n.id === w.id);
-    if (i < 0) map.nodes.push(w);
-    else if (map.nodes[i].proposed) Object.assign(map.nodes[i], { title: w.title, summary: w.summary, status: w.status });
+    const have = map.nodes.find(n => n.id === w.id);
+    if (!have) map.nodes.push(w);
+    else if (have.proposed) Object.assign(have, { title: w.title, summary: w.summary, status: w.status });
   }
   // a whole-book outline in use (ADR 038) is the chapter plan now: planning changes don't bring their cards back
   if (!s.done && !(map.cards || []).some(c => c.origin === 'outline')) {
@@ -609,7 +615,7 @@ function seedLedger(s, ledger) {
 }
 
 /** Writes the documents, the brief and the anti-AI sheet; carries the targets into the novel's settings. */
-function writeDocs(novel, s, { final = false, summary = 'Updated by the planning session' } = {}) {
+function writeDocs(/** @type {any} */ novel, /** @type {any} */ s, { final = false, summary = 'Updated by the planning session' } = {}) {
   for (const doc of Object.keys(DOCS)) {
     const rel = `${doc}.md`;
     const text = render(doc, s);
@@ -620,7 +626,7 @@ function writeDocs(novel, s, { final = false, summary = 'Updated by the planning
   }
   novel.writeData('brief.md', brief(s));
   novel.write('Negative Prompt Sheet.md', negativeSheet(s), 'planning', 'Updated by the planning session');
-  const range = k => { const n = (value(s, k).replace(/,/g, '').match(/\d+(\.\d+)?/g) || []).map(Number); return n.length ? [n[0], n[1] ?? n[0]] : null; };
+  const range = (/** @type {any} */ k) => { const n = (value(s, k).replace(/,/g, '').match(/\d+(\.\d+)?/g) || []).map(Number); return n.length ? [n[0], n[1] ?? n[0]] : null; };
   const patch = {};
   const ch = range('targets.chapter'); if (ch) Object.assign(patch, { chapterMin: ch[0], chapterMax: ch[1] });
   const se = range('targets.sentence'); if (se) Object.assign(patch, { sentenceMin: se[0], sentenceMax: se[1] });
@@ -667,7 +673,7 @@ function preview(novel, doc) {
   return novel.exists(rel) ? novel.read(rel) : render(doc, s);
 }
 
-function finish(novel) {
+function finish(/** @type {any} */ novel) {
   const s = novel.load('setup.json');
   const sum = summary(s);
   if (!sum.canFinish) throw new Error('Planning can finish once everything is decided, no issue is open and the final review came back clean.');
@@ -688,12 +694,12 @@ function finish(novel) {
  */
 function adoptMessage(novel, { room = 200000 } = {}) {
   const known = require('./canon.cjs').known;
-  const refs = novel.references().filter(r => !/^(Proofreading|Upload|Reference Material\/Deleted)/.test(r.path)).map(r => ({ path: r.path, text: known(novel.read(r.path), { secrets: true }) })).filter(r => r.text.trim());
+  const refs = novel.references().filter((/** @type {any} */ r) => !/^(Proofreading|Upload|Reference Material\/Deleted)/.test(r.path)).map((/** @type {any} */ r) => ({ path: r.path, text: known(novel.read(r.path), { secrets: true }) })).filter((/** @type {any} */ r) => r.text.trim());
   const ch = novel.chapters(), sample = [...ch.slice(0, 3), ...ch.slice(-3)].filter((x, i, a) => a.indexOf(x) === i);
   const main = (/** @type {string} */ p) => /(Story Bible|Series Planning|Style Guide)\.md$/.test(p);
   const m = require('./outline.cjs').fitPrompt([
     { text: '[ADOPT] The author\'s documents and chapters (read them; fill what they settle; flag guesses and contradictions). What is marked "Secret:" goes only into the fields for secrets, mysteries and fates:' },
-    ...refs.map(r => ({ label: `===== ${r.path} =====`, text: r.text, keep: main(r.path) ? 5 : 2, cut: /** @type {const} */ ('notes'), floor: (main(r.path) ? 0.5 : 0.2) / Math.max(1, refs.filter(x => main(x.path) === main(r.path)).length) })),
+    ...refs.map((/** @type {any} */ r) => ({ label: `===== ${r.path} =====`, text: r.text, keep: main(r.path) ? 5 : 2, cut: /** @type {const} */ ('notes'), floor: (main(r.path) ? 0.5 : 0.2) / Math.max(1, refs.filter((/** @type {any} */ x) => main(x.path) === main(r.path)).length) })),
     ...sample.map(c => ({ label: `===== Chapter ${c.path} (excerpt) =====`, text: novel.read(c.path).slice(0, 6000), keep: 1, cut: /** @type {const} */ ('end'), floor: 0.25 / sample.length })),
   ], room) + '\n\n';
   return m + `${ch.length} chapters exist in total.`;

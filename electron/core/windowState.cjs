@@ -79,7 +79,7 @@ const COLORS = { light: ['#f6f3ee', '#2b2622'], sepia: ['#efe5d2', '#3b2f22'], d
 
 /** titleBarOverlay for a shown theme. With Mica the button strip is see-through so the material shows. @param {string} theme @param {boolean} mica */
 function overlayFor(theme, mica) {
-  const [bg, ink] = COLORS[/** @type {keyof typeof COLORS} */ (theme)] || COLORS.light;
+  const [bg = '', ink = ''] = COLORS[/** @type {keyof typeof COLORS} */ (theme)] || COLORS.light;
   return { color: mica ? '#00000000' : bg, symbolColor: ink, height: TITLE_BAR };
 }
 
