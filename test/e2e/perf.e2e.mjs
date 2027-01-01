@@ -84,6 +84,8 @@ test('1M-word novel: start, chapter switch, typing and memory stay within budget
       const s = getSelection(); s.removeAllRanges(); s.addRange(r);
       /** @type {HTMLElement} */ (document.querySelector('.prose')).focus();
     });
+    // how long the main process stands still meanwhile: keys reach the window through it (ADR 175)
+    await app.evaluate(() => { const t = /** @type {any} */ (globalThis); t.stops = process.getBuiltinModule('perf_hooks').monitorEventLoopDelay({ resolution: 5 }); t.stops.enable(); });
     await page.keyboard.type(' The tide turned and the boats came home one by one while the gulls cried.', { delay: 30 });
     const keys = await page.evaluate(() => /** @type {any} */ (window).__keys);
     expect(keys.length).toBeGreaterThan(50);
@@ -92,7 +94,8 @@ test('1M-word novel: start, chapter switch, typing and memory stay within budget
     // Memory: the private memory of all Inkwright processes together (what Task Manager shows), with the novel and the
     // long chapter open. The working set is recorded too, but adding it up counts the shared Chromium libraries once
     // per process. privateBytes exists on Windows only; elsewhere the working set stands in.
-    await page.waitForTimeout(1500);   // let the save debounce and garbage collection settle
+    await page.waitForTimeout(1500);   // let the save debounce, the style checks and garbage collection settle
+    results.mainStopMs = await app.evaluate(() => { const t = /** @type {any} */ (globalThis); t.stops.disable(); return Math.round(t.stops.max / 1e6); });
     const mem = await app.evaluate(({ app }) => app.getAppMetrics().reduce((n, m) => ({
       priv: n.priv + (m.memory.privateBytes || m.memory.workingSetSize), ws: n.ws + m.memory.workingSetSize }), { priv: 0, ws: 0 }));
     results.memoryMb = Math.round(mem.priv / 1024);

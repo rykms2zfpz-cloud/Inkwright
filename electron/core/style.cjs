@@ -44,11 +44,11 @@ function sentences(text) {
 }
 
 /** Runs all active checks over the text. Returns [{id, check, category, message, index, length, excerpt, replace?, weight}] */
-function run(novel, text, /** @type {{ only?: string[], templates?: () => any }} */ { only, templates } = {}) {
+function run(novel, text, /** @type {{ only?: string[], templates?: () => any, own?: string[] }} `own`: the novel's names, when they are known already */ { only, templates, own } = {}) {
   const L = learned(novel);
   const skip = skipRanges(text);
   const inSkip = i => skip.some(([a, b]) => i >= a && i < b);
-  const isName = names.within(names.ranges(text, ownNames(novel, templates)));   // the novel's own names are no mistakes (ADR 134)
+  const isName = names.within(names.ranges(text, own || ownNames(novel, templates)));   // the novel's own names are no mistakes (ADR 134)
   const mine = new Set((L.custom || []).map(c => c.id));   // the author's own rules look at names too
   const out = [];
   const push = (c, index, length, replace) => {
