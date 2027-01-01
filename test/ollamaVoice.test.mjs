@@ -102,3 +102,33 @@ test('make: each failing step says what failed in plain words; the work folder s
   fs.rmSync(path.join(t.llama, 'convert_hf_to_gguf.py'));
   await assert.rejects(ov.make(t.opts('http://127.0.0.1:1')), /convert_hf_to_gguf\.py was not found/);
 });
+
+test('the job behind “Make an Ollama version” shows how far it is and ends with the model in the preset', async () => {
+  const Module = require('node:module'), load = Module._load, root = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwright-voice-job-'));
+  const run = { id: 'run-1', adapter: path.join(root, 'adapter'), base: { dir: path.join(root, 'base'), name: 'Base-12B' } };
+  for (const d of [run.adapter, run.base.dir]) fs.mkdirSync(d);
+  /** @type {any} */
+  const saved = {};
+  /** @type {Record<string, any>} */
+  const fakes = {
+    electron: { app: { getPath: () => root }, dialog: {} },
+    '../voice/preset.cjs': { list: () => [{ id: 'quiet', name: 'Quiet', runId: run.id, baseModel: 'Base-12B' }], voicesDir: () => root, ollamaBaseFor: () => null, update: (/** @type {any} */ _u, /** @type {any} */ _s, /** @type {any} */ p) => Object.assign(saved, p) },
+    '../voice/train.cjs': { load: () => run, runsDir: () => root, scriptPath: () => path.join(root, 'train.py') },
+    '../ai/providers/ollama.cjs': { tags: async () => [], request: async () => null },
+    '../voice/ollamaVoice.cjs': { findQuantize: () => 'q', make: async (/** @type {any} */ o) => { o.onStage('Step 1'); o.onProgress(0.3); await new Promise(r => setTimeout(r, 200)); o.onProgress(1); return { model: o.name, quant: 'Q5_K_M', bytes: 1e9 }; } },
+  };
+  /** @type {number[]} */
+  const shown = [];
+  const { Jobs } = require('../electron/core/jobs.cjs'), jobs = new Jobs((/** @type {any} */ s) => shown.push(s.progress));
+  const file = require.resolve('../electron/ipc/voice.cjs');
+  Module._load = function (/** @type {string} */ id, /** @type {any} */ ...rest) { return fakes[id] && (id === 'electron' || rest[0]?.filename === file) ? fakes[id] : load.call(this, id, ...rest); };
+  try {
+    const api = require(file)({ jobs, need: () => null, stream: null, koboldExe: null });
+    api['voiceLab.ollamaVoice']('quiet');
+    while (jobs.current.status === 'running') await new Promise(r => setTimeout(r, 5));
+  } finally { Module._load = load; delete require.cache[file]; fs.rmSync(root, { recursive: true, force: true }); }
+  assert.equal(jobs.current.error, '');
+  assert.equal(jobs.current.status, 'done');
+  assert.equal(saved.ollamaModel, 'inkwright-voice-quiet');
+  assert.ok(shown.includes(0.3) && shown.at(-1) === 1, 'the bar moves');
+});

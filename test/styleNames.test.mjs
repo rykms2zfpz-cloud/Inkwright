@@ -84,3 +84,10 @@ test('the style check reads the scenes between two --- lines, and skips only the
   assert.equal(style.run(n, t, { only: ['suddenly'] }).length, 3);
   assert.equal(style.run(n, `---\n\n${line}\n\n---\n\n${line}\n`, { only: ['suddenly'] }).length, 2);
 });
+
+test('a word that JavaScript knows too is counted like any other', () => {
+  // used more than six times, a word belongs to the chapter and is no slip
+  const often = (/** @type {string} */ w) => style.run(n, `The ${w} went on. `.repeat(8), { only: ['echo'] }).length;
+  assert.equal(often('carpenter'), 0);
+  assert.equal(often('constructor'), 0);
+});

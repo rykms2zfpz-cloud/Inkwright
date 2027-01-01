@@ -670,7 +670,7 @@ const api = {
   'novel.settings': patch => { need().saveSettings(patch); return need().settings; },
   'novel.history': rel => need().versions().filter(v => !rel || v.path === rel).reverse(),
   'novel.version': id => { const n = need(); const v = n.versions().find(x => x.id === id); return v ? n.versionText(v) : null; },
-  'novel.restore': id => { const n = need(); const v = n.versions().find(x => x.id === id); if (!v) throw new Error('Version not found.'); ownWrites.set(v.path, Date.now()); n.write(v.path, n.versionText(v), 'restore', `Restored the version from ${new Date(v.date).toLocaleString()}`); return v.path; },
+  'novel.restore': id => { const n = need(), v = n.restorable(id); ownWrites.set(v.path, Date.now()); n.write(v.path, v.text, 'restore', `Restored the version from ${new Date(v.date).toLocaleString()}`); return v.path; },
   'novel.annotations': rel => need().load('annotations.json', []).filter(a => !rel || a.path === rel),
   'novel.annotate': (rel, quote, note) => { const n = need(); const t = n.read(rel); const i = t.indexOf(quote); const list = n.load('annotations.json', []); list.push({ id: require('./core/novel.cjs').uuid(), path: rel, kind: 'note', anchor: { quote, prefix: t.slice(Math.max(0, i - 32), i), suffix: t.slice(i + quote.length, i + quote.length + 32), hint: Math.max(0, i) }, note, created: new Date().toISOString(), resolved: false, exported: false }); n.store('annotations.json', list); return list.filter(a => a.path === rel); },
   'novel.resolveNote': (id, resolved = true) => { const n = need(); const list = n.load('annotations.json', []); const a = list.find(x => x.id === id); if (a) a.resolved = resolved; n.store('annotations.json', list); return true; },

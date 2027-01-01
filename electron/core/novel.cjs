@@ -218,6 +218,14 @@ class Novel {
   /** @param {import('../storage/history.cjs').Version} v */
   versionText(v) { return this.history.text(v); }
 
+  /** An old version, ready to be put back; never one whose text is missing. @param {string} id @returns {{ path: string, text: string, date: string }} */
+  restorable(id) {
+    const v = this.versions().find(x => x.id === id), text = v ? this.versionText(v) : null;
+    if (!v) throw new Error('Version not found.');
+    if (text === null) throw new Error('The text of this version is missing on the disk, so it can’t be put back. If the novel is in OneDrive, Dropbox or iCloud, make sure its files are downloaded. Nothing was changed.');
+    return { path: v.path, text, date: v.date };
+  }
+
   /**
    * Writes a manuscript file and records the change as a history step (the first version of a file is kept forever).
    * With `baseHash` (the hash of the text the editor loaded) the write never overwrites a change made elsewhere

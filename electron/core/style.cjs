@@ -86,12 +86,16 @@ function run(novel, text, /** @type {{ only?: string[], templates?: (() => any) 
         case 'echo': {
           const span = c.param || 25;
           const all = [...text.matchAll(/\p{L}[\p{L}'’]{4,}/gu)].filter(m => !inSkip(m.index) && !isName(m.index, m[0].length)).map(m => ({ w: m[0].toLowerCase(), i: m.index }));
-          const freq = {};
+          // no prototype: “constructor” is a word like any other
+          /** @type {Record<string, number>} */
+          const freq = Object.create(null);
           for (const x of all) freq[x.w] = (freq[x.w] || 0) + 1;
-          const last = {};
+          /** @type {Record<string, number>} */
+          const last = Object.create(null);
           all.forEach((x, k) => {
-            if (STOP.has(x.w) || freq[x.w] > 6) return;
-            if (last[x.w] != null && k - last[x.w] <= span) push(c, x.i, x.w.length);
+            const before = last[x.w];
+            if (STOP.has(x.w) || (freq[x.w] || 0) > 6) return;
+            if (before != null && k - before <= span) push(c, x.i, x.w.length);
             last[x.w] = k;
           });
           break;
