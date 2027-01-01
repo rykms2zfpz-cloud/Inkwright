@@ -14,7 +14,7 @@ Claude (through the user's own Claude Code CLI) plans and reviews; a local model
 | `npm install` | installs dependencies and the git hooks (lefthook) |
 | `npm test` | all tests (`test/**/*.test.mjs`, Vitest; `npx vitest` watches) |
 | `npm run lint` | ESLint (no errors and no warnings allowed) |
-| `npm run typecheck` | TypeScript checks the JavaScript: `tsconfig.json` the main process, `scripts/strict.mjs` the same strictly (files still open: `scripts/strict-open.json`, their numbers may only go down), `tsconfig.src.json` the pages and their calls (ADR 181) |
+| `npm run typecheck` | TypeScript checks the JavaScript: `tsconfig.json` the main process, `scripts/strict.mjs` the same strictly (every file passes; `scripts/strict-open.json` stays empty, and the map generators have `tsconfig.grids.json`), `tsconfig.src.json` the pages and their calls (ADR 181) |
 | `npm run check` | lint + typecheck + tests + production build + start-up size budget (`scripts/budget.mjs`): must be green before any push |
 | `npm run e2e` | end-to-end tests of the real Electron app (Playwright, `test/e2e/`); throwaway profile and novels, never the author's folders. The windows are invisible; `INKWRIGHT_E2E_SHOW=1` shows them. Also runs in CI on Windows. Never run it next to `npm run check` or a build: they rebuild `dist/` under the running app |
 | `npm run dev` | app with hot reload |

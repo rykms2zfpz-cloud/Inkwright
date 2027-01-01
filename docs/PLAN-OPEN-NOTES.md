@@ -289,7 +289,7 @@ author does not stop the next one. **I want** in the author's list is a requirem
 Checked on 31 December against `0b8199a` (1.23.0): all findings hold. Twelve genres have no fitting arc at all (gamelit, superhero, time loop, villain lead, steampunk,
 fairy tale, historical, sea, comic, exploration, sports, second life have 0; progression, academy, romantasy, paranormal romance have 1 to 4).
 
-- [x] F7A. **Mac branch:** merge `main` (1.23.0) into `claude/project-thread-wtl5t5`; its ADR becomes 173. Never merged into `main` unless the author says so.
+- [x] F7A. **Mac branch:** merge `main` (1.23.0) into `claude/project-thread-wtl5t5`; its ADR becomes 173. It stayed apart until 1 January 2027.
   *Done when:* check and "Mac build" are green, the shelf makes sense there, and the author knows where to download the app.
 - [x] F1. **The libraries mined from the author's books:** a table (mined, on the shelf, taken, missing) for the author, and generic ideas from what is mined but not
   used, above all for the question cards (ADR 172: no names, plots or wording). No new bibles.
@@ -324,11 +324,11 @@ Each claim was checked against the code and measured first ([ADR 175](adr/175-ty
 - [x] U5. Claude answers sooner: ideas appear one by one; the first after about 4 s instead of all after 15 s or more ([ADR 177](adr/177-ideas-one-by-one.md)).
 - [ ] U6. Electron 45.8.3 (done 1 January 2027, out with 1.25.3), then 46 in February, before 45 ends on 27 April 2027. On 1 January 46 was still a beta.
 - [x] U7. `styles.css` in layers; one set of durations for movement ([ADR 180](adr/180-styles-in-layers.md)).
-- [ ] U8. TypeScript step by step ([ADR 181](adr/181-types-without-a-build.md)). Done on 1 January 2027: shared types, every call between window and main process, and the strict check for the whole main process; 187 of its 220 files pass. Still open: the 33 files in `scripts/strict-open.json`, the small ones first, then `planner`, `main` and `planet`.
+- [x] U8. TypeScript step by step ([ADR 181](adr/181-types-without-a-build.md)). Done on 1 January 2027: shared types, every call between window and main process, and the strict check for the whole main process: all its files pass.
 
 **Already here:** Ctrl+K with visible buttons, focus and typewriter mode, no streaks, starting anywhere (F2), `useEditor` without a redraw per key, streaming from Claude for texts.
 **The report was too simple on:** the style checks. A process of their own costs more memory than the budget has.
-**Only the author can decide:** the Mac branch into `main` (the report says yes, the author said no on 31 December: it stays apart), and Apple's Developer ID for 99 USD a year.
+**Only the author can decide:** Apple's Developer ID for 99 USD a year. The Mac branch is part of `main` since 1 January 2027: the author was asked what to do next, with this as one of the choices, and answered to do everything (before, on 31 December, it was to stay apart).
 
 ## Separate session: Margin (Mac app, its own repo)
 

@@ -1,5 +1,6 @@
 // Planning: the planning room, brainstorming, the outline and the night run.
 // Moved out of main.cjs as it was; `ctx` is what main.cjs shares with it (the open novel, the jobs and so on).
+/** @typedef {InstanceType<typeof import('../core/jobs.cjs').Job>} Job */
 const { app } = require('electron');
 const fs = require('fs');
 const settings = require('../core/settings.cjs');
@@ -46,7 +47,7 @@ module.exports = ctx => {
   /** @param {string} action @param {Record<string, string> | null} [keep] values that stay exactly as given (a merged brainstorm entry) */
   function plannerTurn(action, keep = null) {
     const n = need();
-    return jobs.start('plan', async job => {
+    return jobs.start('plan', async (/** @type {Job} */ job) => {
       job.setStage('Claude is thinking…'.replace('Claude', llm.backend() === 'claude' ? 'Claude' : 'The model'));
       if (keep) { const s = n.load('setup.json'); for (const [k, v] of Object.entries(keep)) planner.set(s, k, v); n.store('setup.json', s); }   // the AI plans on with it
       await planner.turn(n, action, { signal: job.signal, onProgress: m => job.setStage(m), skip: Object.keys(keep || {}) });
@@ -81,7 +82,7 @@ module.exports = ctx => {
   /** @param {'start'|'more'} mode @param {any} o */
   function brainstormJob(mode, o) {
     const n = need();
-    return jobs.start('brainstorm', async job => {
+    return jobs.start('brainstorm', async (/** @type {Job} */ job) => {
       // a Cast psychology brainstorm keeps its own history (psych-<id>) but reads the Blueprint's cast slice
       const gap = String(o.topic).startsWith('gap-');
       const c = brainstormContext(n, String(o.topic).startsWith('psych-') ? 'cast' : gap ? '' : o.topic, gap, [o.question, o.problem, o.direction].filter(Boolean).join('\n'));
@@ -103,7 +104,7 @@ module.exports = ctx => {
   /** @param {string} topic @param {string} id @param {boolean} [youDecide] */
   function brainstormMergeJob(topic, id, youDecide = false) {
     const n = need();
-    return jobs.start('brainstorm', async job => {
+    return jobs.start('brainstorm', async (/** @type {Job} */ job) => {
       const c = brainstormContext(n, '', topic.startsWith('gap-'));
       const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
       let d = brainstorm.get(n, topic, id);
@@ -124,7 +125,7 @@ module.exports = ctx => {
   }
   /** Runs (or resumes) the overnight run of this novel as the background job. @param {any} n */
   function nightJob(n) {
-    return jobs.start('overnight', async job => {
+    return jobs.start('overnight', async (/** @type {Job} */ job) => {
       settings.set({ overnightNovel: n.root });   // a crash or restart before the end: the next start resumes it
       const voice = voiceFor(n, job);
       const references = require('../library/service.cjs').forDraft(app.getPath('userData'), settings.get());
@@ -141,7 +142,7 @@ module.exports = ctx => {
           onChapter: d => { if (voice || references) { const sd = require('../core/staging.cjs').get(n, d.draftId); const text = sd ? sd.scenes.map((/** @type {any} */ s) => s.beats.map((/** @type {any} */ b) => b.text).join('')).join('\n\n') : ''; if (voice) afterVoiceDraft(n, job, voice, sd && { ...sd, text }); afterReferences(job, references, text); } job.say(`Chapter ready for review: “${d.title}”`, 'headline'); },
           // then the queued clips (ADR 022): ComfyUI takes the card after the writer is unloaded by the GPU queue
           clips: async ({ beforeEach }) => require('../comfy/video.cjs').runQueue(n, {
-            ...gpuDeps(job, await comfyBase(m => job.setStage(m))), beforeEach,
+            ...gpuDeps(job, await comfyBase((/** @type {any} */ m) => job.setStage(m))), beforeEach,
           }) });
         job.result = { done: r.done.length, chapters: r.chapters };
         settings.set({ overnightNovel: '' });
@@ -169,7 +170,7 @@ module.exports = ctx => {
         ollama: { running: st.ollama.running, installed: st.ollama.running || sc.ollamaInstalled(), models: st.ollama.models },
         comfy: { installed: !!inst || probe.running, root: inst?.root || comfyHost(), imageModels } });
     },
-    'setup.install': (/** @type {string} */ id) => jobs.start('setup', async job => {
+    'setup.install': (/** @type {string} */ id) => jobs.start('setup', async (/** @type {Job} */ job) => {
       const sc = require('../core/setupCheck.cjs');
       const runner = /** @type {any} */ (globalThis).inkwrightTest?.setupRunner || sc.run;
       job.result = await sc.install(id, { runner, onStage: m => job.setStage(m) });
@@ -204,7 +205,7 @@ module.exports = ctx => {
       if (adopt) return plannerTurn(planner.adoptMessage(n, adoptRoom(n))).snapshot();
       return plannerState();
     },
-    'plan.answer': (picked, comment) => {
+    'plan.answer': (/** @type {any} */ picked, /** @type {any} */ comment) => {
       const n = need(); const s = n.load('setup.json');
       // the first answer starts the session: an applied Blueprint goes along with it
       const b = require('../core/blueprint.cjs');
@@ -212,17 +213,17 @@ module.exports = ctx => {
       const m = planner.answerAction(s, picked, comment, bp?.status === 'applied' ? b.startBlock(bp, setupLib()) : '');
       n.store('setup.json', s); return plannerTurn(m).snapshot();
     },
-    'plan.action': action => plannerTurn(action).snapshot(),   // [MORE] / [YOU DECIDE] / [FILL] / [JUMP] topic / [REVIEW]
-    'plan.setField': (key, value) => { const n = need(); const s = n.load('setup.json'); s.values[key] = value; if (!value) delete s.values[key]; s.edited = [...new Set([...(s.edited || []), key])]; s.reviewed = false; n.store('setup.json', s); planner.writeDocs(n, s); return plannerState(); },
-    'plan.setEntry': (list, name, fields, rename) => { const n = need(); const s = n.load('setup.json'); planner.upsert(s, list, name, rename, fields); s.edited = [...new Set([...(s.edited || []), `${list}:${rename || name}`])]; s.reviewed = false; n.store('setup.json', s); planner.writeDocs(n, s); planner.syncRoadmap(n, s); return plannerState(); },
-    'plan.removeEntry': (list, name) => { const n = need(); const s = n.load('setup.json'); s.lists[list] = (s.lists[list] || []).filter(e => e.name !== name); s.edited = [...new Set([...(s.edited || []), `${list}:${name}`])]; n.store('setup.json', s); planner.writeDocs(n, s); planner.syncRoadmap(n, s); return plannerState(); },
-    'plan.dismissFlag': id => { const n = need(); const s = n.load('setup.json'); const f = (s.flags || []).find(x => x.id === id); s.flags = (s.flags || []).filter(x => x.id !== id); if (f) s.edited = [...new Set([...(s.edited || []), `accepted:${f.about} (${f.note.slice(0, 80)})`])]; n.store('setup.json', s); return plannerState(); },
-    'plan.acceptIssue': id => { const n = need(); const s = n.load('setup.json'); s.accepted = [...new Set([...(s.accepted || []), id])]; n.store('setup.json', s); return plannerState(); },
+    'plan.action': (/** @type {any} */ action) => plannerTurn(action).snapshot(),   // [MORE] / [YOU DECIDE] / [FILL] / [JUMP] topic / [REVIEW]
+    'plan.setField': (/** @type {string} */ key, /** @type {any} */ value) => { const n = need(); const s = n.load('setup.json'); s.values[key] = value; if (!value) delete s.values[key]; s.edited = [...new Set([...(s.edited || []), key])]; s.reviewed = false; n.store('setup.json', s); planner.writeDocs(n, s); return plannerState(); },
+    'plan.setEntry': (/** @type {any} */ list, /** @type {string} */ name, /** @type {any} */ fields, /** @type {string | undefined} */ rename = undefined) => { const n = need(); const s = n.load('setup.json'); planner.upsert(s, list, name, rename, fields); s.edited = [...new Set([...(s.edited || []), `${list}:${rename || name}`])]; s.reviewed = false; n.store('setup.json', s); planner.writeDocs(n, s); planner.syncRoadmap(n, s); return plannerState(); },
+    'plan.removeEntry': (/** @type {any} */ list, /** @type {string} */ name) => { const n = need(); const s = n.load('setup.json'); s.lists[list] = (s.lists[list] || []).filter((/** @type {any} */ e) => e.name !== name); s.edited = [...new Set([...(s.edited || []), `${list}:${name}`])]; n.store('setup.json', s); planner.writeDocs(n, s); planner.syncRoadmap(n, s); return plannerState(); },
+    'plan.dismissFlag': (/** @type {string} */ id) => { const n = need(); const s = n.load('setup.json'); const f = (s.flags || []).find((/** @type {any} */ x) => x.id === id); s.flags = (s.flags || []).filter((/** @type {any} */ x) => x.id !== id); if (f) s.edited = [...new Set([...(s.edited || []), `accepted:${f.about} (${f.note.slice(0, 80)})`])]; n.store('setup.json', s); return plannerState(); },
+    'plan.acceptIssue': (/** @type {string} */ id) => { const n = need(); const s = n.load('setup.json'); s.accepted = [...new Set([...(s.accepted || []), id])]; n.store('setup.json', s); return plannerState(); },
     // What the AI added waits for the author (ADR 128): yes (with their changes, if any) or no
     'plan.accept': (/** @type {string[]} */ ids, /** @type {Record<string, any>} */ edits) => { planFree(); require('../core/accepted.cjs').accept(need(), (Array.isArray(ids) ? ids : []).map(String), planner, edits || {}); return plannerState(); },
     'plan.reject': (/** @type {string[]} */ ids) => { planFree(); require('../core/accepted.cjs').reject(need(), (Array.isArray(ids) ? ids : []).map(String)); return plannerState(); },
     'plan.finish': () => { planner.finish(need()); return plannerState(); },
-    'plan.preview': doc => planner.preview(need(), doc),
+    'plan.preview': (/** @type {any} */ doc) => planner.preview(need(), doc),
     'brainstorm.start': (/** @type {any} */ o) => brainstormJob('start', o).snapshot(),
     'brainstorm.more': (/** @type {string} */ topic, /** @type {string} */ id, /** @type {string | undefined} */ direction) => brainstormJob('more', { topic, id, direction }).snapshot(),
     'brainstorm.current': (/** @type {string} */ topic, /** @type {string} */ question) => brainstorm.list(need(), topic).find((/** @type {any} */ d) => d.question === question && !d.applied) || null,
@@ -258,7 +259,7 @@ module.exports = ctx => {
     'reconcile.state': () => { const n = need(); return { pending: reconcile.pending(n).length, open: reconcile.open(n) }; },
     'reconcile.check': (/** @type {boolean} */ all) => {
       const n = need();
-      return jobs.start('reconcile', async job => {
+      return jobs.start('reconcile', async (/** @type {Job} */ job) => {
         const deps = brainstormDeps.deps({ signal: job.signal, onStage: m => job.setStage(m) });
         job.setStage(all ? 'Checking the whole Story Bible against your rules…' : 'Checking the new entries against your rules…');
         job.result = await reconcile.check(n, { all: !!all, ...(deps.claude ? {} : { room: Math.floor(((Number(settings.get().numCtx) || 16384) - 3500) * 3.3) }),
@@ -293,7 +294,7 @@ module.exports = ctx => {
       return { outline, stale: { ...o.stale(outline), scenes: require('../core/outlineScenes.cjs').stale(outline) }, next: n.chapters().length + 1, planned: o.plannedChapters(setup), cards: (n.load('roadmap.json', null)?.cards || []).length, hasPlan: !!setup || n.exists('Story Bible.md') };
     },
     // level: 'story' (the whole story), 'arcs', or 'chapters' (all, or one arc's with `arc`); ADR 046
-    'outline.generate': (/** @type {{ level?: string, arc?: number, numbers?: number[], most?: number, count?: number, total: number, note?: string, by: string }} */ o) => jobs.start('outline', async job => {
+    'outline.generate': (/** @type {{ level?: string, arc?: number, numbers?: number[], most?: number, count?: number, total: number, note?: string, by: string }} */ o) => jobs.start('outline', async (/** @type {Job} */ job) => {
       const n = need(); const ol = require('../core/outline.cjs');
       const setup = n.load('setup.json', null);
       const plan = outlinePlan(n, setup);
@@ -315,7 +316,7 @@ module.exports = ctx => {
     }).snapshot(),
     // Talk the outline through (ADR 054): the author directs the story, an arc or an arc's chapters in a conversation
     'outlineChat.thread': (/** @type {string} */ target) => require('../core/outlineChat.cjs').thread(need(), target),
-    'outlineChat.send': (/** @type {{ target: string, message: string, by: string }} */ o) => jobs.start('outline-chat', async job => {
+    'outlineChat.send': (/** @type {{ target: string, message: string, by: string }} */ o) => jobs.start('outline-chat', async (/** @type {Job} */ job) => {
       const n = need();
       const plan = outlinePlan(n, n.load('setup.json', null));
       const via = o.by === 'claude' ? 'claude' : 'local';
@@ -337,7 +338,7 @@ module.exports = ctx => {
     'outline.follow': (/** @type {boolean} */ on) => require('../core/outline.cjs').setFollow(need(), on),
     'outline.restore': () => require('../core/outline.cjs').restore(need()),
     'muse.get': () => notes.muse(need()),
-    'muse.send': (text, sid, selection) => stream(sid, (signal, onToken) => notes.museSend(need(), text, { signal, onToken, selection })),
+    'muse.send': (/** @type {string} */ text, /** @type {string} */ sid, /** @type {any} */ selection) => stream(sid, (/** @type {AbortSignal} */ signal, /** @type {(t: string) => void} */ onToken) => notes.museSend(need(), text, { signal, onToken, selection })),
     'muse.clear': () => notes.museClear(need()),
   };
 };

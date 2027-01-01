@@ -1,4 +1,5 @@
 // Inkwright main process: window, IPC, background jobs. Everything that touches files or the AI runs here.
+/** @typedef {InstanceType<typeof import('./core/jobs.cjs').Job>} Job */
 const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, ClipboardItem, powerSaveBlocker, Menu, nativeTheme, screen, Notification, protocol } = require('electron');
 const os = require('os');
 const path = require('path');
@@ -32,20 +33,26 @@ const DEV = !!process.env.INKWRIGHT_DEV;
 /** The computer the window is drawn for; tests can ask for the Mac's keys and words. */
 const PLATFORM = (process.env.INKWRIGHT_E2E && process.env.INKWRIGHT_E2E_PLATFORM) || process.platform;
 if (process.platform === 'darwin') process.env.PATH = claude.widePath();
+/** @type {import('electron').BrowserWindow | null} */
 let win = null;
+/** @type {InstanceType<typeof Novel> | null} */
 let novel = null;
+/** The window a system dialog belongs to. */
+const parent = () => /** @type {import('electron').BrowserWindow} */ (win);
 // claudeGuard reads the open novel's explicit chapters before every AI call (fails closed if it can't).
 guard.setSource(() => (novel ? Firewall.forNovel(novel) : new Firewall()));
+/** @type {import('fs').FSWatcher | null} */
 let watcher = null;
+/** @type {number | null} */
 let blocker = null;
 const streams = new Map();   // id -> AbortController for chat-style calls
 
-const send = (ch, data) => { if (win && !win.isDestroyed()) win.webContents.send(ch, data); };
+const send = (/** @type {any} */ ch, /** @type {any} */ data) => { if (win && !win.isDestroyed()) win.webContents.send(ch, data); };
 // Every job update goes to the window (the job dock), to the taskbar button, and, when a job ends while Inkwright is
 // in the background, to one Windows notification.
 /** @type {{ main: any, background: any }} */
 const lastJob = { main: null, background: null };
-function jobChanged(snap) {
+function jobChanged(/** @type {any} */ snap) {
   send('job', snap);
   if (snap.status !== 'running') { const kept = stepsOpen.get(snap.id); stepsOpen.delete(snap.id); if (kept) tellStep(kept); }
   if (win && !win.isDestroyed()) {
@@ -79,7 +86,7 @@ const summaries = require('./core/laterSummaries.cjs').laterSummaries({ jobs, op
 // E2E tests (test/e2e) start fake jobs through this; it only exists when the test runner sets INKWRIGHT_E2E.
 if (process.env.INKWRIGHT_E2E) Object.assign(globalThis, { inkwrightTest: { jobs } });
 
-function keepAwake(on) {
+function keepAwake(/** @type {boolean} */ on) {
   if (on && blocker == null) blocker = powerSaveBlocker.start('prevent-app-suspension');
   if (!on && blocker != null) { powerSaveBlocker.stop(blocker); blocker = null; }
 }
@@ -111,13 +118,13 @@ function setupLib() {
   require('./core/blueprint.cjs').setUserDir(app.getPath('userData'));   // the planner's STORY BLUEPRINT section reads them too
   return S.withUser(storySetupLibrary(), S.loadUser(app.getPath('userData')).items);
 }
-function withKoboldExe(s) { return s.writerBackend === 'koboldcpp' ? { ...s, koboldExe: koboldExe(s) } : s; }
+function withKoboldExe(/** @type {any} */ s) { return s.writerBackend === 'koboldcpp' ? { ...s, koboldExe: koboldExe(s) } : s; }
 
 // Crash reports (M11, ADR 025): redacted, kept on this PC only; the author can look at them, copy them or delete them.
 const crash = require('./core/crash.cjs');
 const meaningDir = () => path.join(app.getPath('userData'), 'meaning');   // numbers for search by meaning (ADR 146)
 const crashDir = () => path.join(app.getPath('userData'), 'crash-reports');
-function recordCrash(kind, error) {
+function recordCrash(/** @type {string} */ kind, /** @type {any} */ error) {
   try {
     const s = settings.get();
     const ctx = { home: os.homedir(), user: os.userInfo().username, novels: [novel?.root, s.novelsFolder, ...(s.recent || [])].filter(Boolean) };
@@ -139,10 +146,11 @@ function minorHelper() {
 // ---------- novel watching: files changed outside Inkwright (Claude agent, sync, another editor) ----------
 const ownWrites = new Map();
 
-function watch(n) {
+function watch(/** @type {any} */ n) {
   try { watcher?.close(); } catch { /* closed */ }
   watcher = null;
-  let timer = null;
+  /** @type {NodeJS.Timeout | undefined} */
+  let timer;
   const changed = new Set();
   try {
     watcher = fs.watch(n.root, { recursive: true }, (ev, file) => {
@@ -164,10 +172,11 @@ function watch(n) {
 }
 
 // ---------- "also open elsewhere" (HANDOFF 9.1, Part 14 #3): a lock file per app/computer, refreshed every 30 s ----------
-let heartbeat = null;
-let lockStarted = null;
+/** @type {NodeJS.Timeout | undefined} */
+let heartbeat;
+let lockStarted = '';
 let othersKey = '';
-function holdLock(n) {
+function holdLock(/** @type {any} */ n) {
   releaseLock();
   lockStarted = new Date().toISOString();
   const beat = () => {
@@ -180,12 +189,12 @@ function holdLock(n) {
   heartbeat = setInterval(beat, lock.HEARTBEAT_MS);
 }
 function releaseLock() {
-  clearInterval(heartbeat); heartbeat = null;
+  clearInterval(heartbeat); heartbeat = undefined;
   if (novel) lock.release(novel.dir, novel.device);
 }
-function othersNow(n) { try { return lock.others(n.dir, n.device); } catch { return []; } }
+function othersNow(/** @type {any} */ n) { try { return lock.others(n.dir, n.device); } catch { return []; } }
 
-function warnings(n) {
+function warnings(/** @type {any} */ n) {
   /** @type {{ key: string, kind: string, text: string, path?: string }[]} */
   const out = othersNow(n).map(l => ({ key: `open:${l.device}`, kind: 'open-elsewhere',
     text: `This novel is also open in ${lock.describe(l)}. Both apps can save the same chapter: Inkwright never overwrites a change made there (your text goes to History as “Conflict”), but it is easiest to write in one app at a time.` }));
@@ -209,7 +218,7 @@ function refreshJumpList() {
   } catch (e) { console.warn('[inkwright] the taskbar menu was not updated:', /** @type {Error} */ (e).message); }
 }
 
-function openNovel(dir) {
+function openNovel(/** @type {string} */ dir) {
   if (!fs.existsSync(dir)) throw new Error('That folder no longer exists.');
   jobs.mayLeave(novel?.root, dir);
   releaseLock();
@@ -221,7 +230,7 @@ function openNovel(dir) {
   replay.use(isSample ? path.join(SAMPLE_RES, 'recorded.json') : null);
   if (!isSample) {
     settings.addRecent(dir);
-    const { same } = require('./core/jumpList.cjs'), hidden = settings.get().jumpHidden || [];
+    const { same } = require('./core/jumpList.cjs'), hidden = /** @type {string[]} */ (settings.get().jumpHidden || []);
     if (hidden.some((/** @type {string} */ h) => same(h, dir))) settings.set({ jumpHidden: hidden.filter((/** @type {string} */ h) => !same(h, dir)) });   // opened again: it may come back
     refreshJumpList();
   }
@@ -233,13 +242,13 @@ function openNovel(dir) {
 
 function info() {
   const n = need();
-  const chapters = n.chapters().map(c => { const f = n.facts(c.path); return { ...c, words: f.words, title: f.title || c.name }; });
+  const chapters = n.chapters().map((/** @type {any} */ c) => { const f = n.facts(c.path); return { ...c, words: f.words, title: f.title || c.name }; });
   const setup = n.load('setup.json', null);
   return {
     root: n.root, title: n.title(), chapters, references: n.references(), settings: n.settings,
     planning: setup ? { started: !!setup.started, done: !!setup.done, adopted: !!setup.adopted } : null,
     hasBible: n.exists('Story Bible.md') || !!n.readData('brief.md'),
-    totalWords: chapters.reduce((a, c) => a + c.words, 0),
+    totalWords: chapters.reduce((/** @type {any} */ a, /** @type {any} */ c) => a + c.words, 0),
     wordsToday: n.wordsToday(), streak: n.streak(), dailyGoal: n.schedule().dailyGoal, buffer: (() => { try { return require('./core/publish.cjs').buffer(n); } catch { return null; } })(),   // a damaged schedule must not keep the novel from opening
     warnings: warnings(n),
     mature: (() => { try { return guard.load(n).files; } catch { return {}; } })(),
@@ -258,13 +267,13 @@ function plannerState() {
 
 
 
-function stream(id, fn) {
+function stream(/** @type {string} */ id, /** @type {any} */ fn) {
   const c = new AbortController();
   streams.set(id, c);
-  return fn(c.signal, t => send('stream', { id, token: t })).finally(() => streams.delete(id));
+  return fn(c.signal, (/** @type {any} */ t) => send('stream', { id, token: t })).finally(() => streams.delete(id));
 }
 
-async function printPDF(html, w, h, out) {
+async function printPDF(/** @type {string} */ html, /** @type {any} */ w, /** @type {any} */ h, /** @type {any} */ out) {
   const tmp = path.join(app.getPath('temp'), `inkwright-print-${Date.now()}.html`);
   fs.writeFileSync(tmp, html, 'utf8');
   const pw = new BrowserWindow({ show: false, webPreferences: { offscreen: true, javascript: false } });
@@ -283,8 +292,8 @@ function photo(abs, most = 1600) {
   return { data: (s < 1 ? img.resize({ width: Math.round(width * s), height: Math.round(height * s), quality: 'best' }) : img).toJPEG(88), type: 'jpeg' };
 }
 
-async function saveDialog(title, defaultPath, filters) {
-  const r = await dialog.showSaveDialog(win, { title, defaultPath, filters });
+async function saveDialog(/** @type {string} */ title, /** @type {any} */ defaultPath, /** @type {any} */ filters) {
+  const r = await dialog.showSaveDialog(parent(), { title, defaultPath, filters });
   return r.canceled ? null : r.filePath;
 }
 
@@ -357,7 +366,7 @@ function coverState(n) {
   const ce = require('./core/coverExport.cjs');
   const cover = require('./core/cover.cjs');
   const spec = ce.spec(n);
-  const words = book.selected(n).reduce((a, c) => a + require('./core/novel.cjs').words(n.read(c.path)), 0);
+  const words = book.selected(n).reduce((/** @type {any} */ a, /** @type {any} */ c) => a + require('./core/novel.cjs').words(n.read(c.path)), 0);
   const pages = Number(spec.pages) || ce.estimatePages(words, spec.trim);
   /** @type {any} */ let dims = null, sizeError = '', art = null, artError = '';
   try { dims = cover.paperback({ trim: spec.trim, pages, paper: spec.paper }); } catch (e) { sizeError = /** @type {Error} */ (e).message; }
@@ -450,7 +459,7 @@ function afterReferences(job, refs, text) {
 const sceneNotes = o => require('./library/service.cjs').craft(app.getPath('userData'), settings.get(), o);
 /** The local model writes scene notes from the best passages. Book text only goes to a model on this PC. @param {number} count */
 function refsNotesJob(count) {
-  return jobs.start('refs-notes', async job => {
+  return jobs.start('refs-notes', async (/** @type {Job} */ job) => {
     const s = settings.get();
     const model = s.helperModel || s.ollamaModel;
     if (!model) throw new Error('Pick a helper model in Settings › AI first: a model on this PC writes the scene notes.');
@@ -472,7 +481,7 @@ function refsNotesJob(count) {
 }
 /** Claude looks up reader ratings on the web, from title and author only (ADR 063). @param {number} count */
 function refsRatingsJob(count) {
-  return jobs.start('refs-ratings', async job => {
+  return jobs.start('refs-ratings', async (/** @type {Job} */ job) => {
     const store = require('./library/store.cjs').open(app.getPath('userData'));
     try {
       job.setStage('Looking up ratings…');
@@ -486,7 +495,7 @@ function refsRatingsJob(count) {
 }
 /** Reads books into the reference library in the background lane. @param {any[]} files */
 function refsImportJob(files) {
-  return jobs.start('refs', async job => {
+  return jobs.start('refs', async (/** @type {Job} */ job) => {
     job.setStage(`Reading ${files.length} book(s)…`);
     const r = await require('./library/service.cjs').importFiles(app.getPath('userData'), files, { signal: job.signal,
       onProgress: (d, t) => { job.progress = d / t; job.stage = `Reading books: ${d} of ${t}…`; job.changed(); } });
@@ -499,7 +508,7 @@ function refsImportJob(files) {
 
 /** Runs the local helper's chapter summary as a background job. @param {any} n @param {string} rel */
 function summarizeJob(n, rel) {
-  return jobs.start('summary', async job => {
+  return jobs.start('summary', async (/** @type {Job} */ job) => {
     const s = settings.get();
     job.setStage('Writing a private summary of the chapter with the local helper');
     const sum = require('./core/summary.cjs');
@@ -523,43 +532,44 @@ function summarizeJob(n, rel) {
 
 const api = {
   // Help pages (HANDOFF 16.3): Markdown shipped in resources/help. Only plain page names, never a path.
-  'help.page': id => {
+  'help.page': (/** @type {string} */ id) => {
     if (!/^[a-z][a-z-]*$/.test(String(id))) throw new Error('Unknown help page.');
     const f = path.join(__dirname, '..', 'resources', 'help', `${id}.md`);
     if (!fs.existsSync(f)) throw new Error(`There is no help page called "${id}".`);
     return fs.readFileSync(f, 'utf8');
   },
   'crash.list': () => crash.list(crashDir()),
-  'crash.text': id => { const r = crash.list(crashDir()).find(x => x.id === id); return r ? crash.shareText(r) : null; },
-  'crash.copy': id => { const r = crash.list(crashDir()).find(x => x.id === id); if (r) clipboard.writeText(crash.shareText(r)); return !!r; },
+  'crash.text': (/** @type {string} */ id) => { const r = crash.list(crashDir()).find(x => x.id === id); return r ? crash.shareText(r) : null; },
+  'crash.copy': (/** @type {string} */ id) => { const r = crash.list(crashDir()).find(x => x.id === id); if (r) clipboard.writeText(crash.shareText(r)); return !!r; },
   'crash.clear': () => { crash.clear(crashDir()); return []; },
   // errors in the window: the message and stack only, redacted like the others
-  'crash.report': e => { recordCrash('window', { name: String(e?.name || ''), message: String(e?.message || 'error'), stack: String(e?.stack || '') }); return true; },
+  'crash.report': (/** @type {any} */ e) => { recordCrash('window', { name: String(e?.name || ''), message: String(e?.message || 'error'), stack: String(e?.stack || '') }); return true; },
   'settings.get': () => settings.get(),
-  'settings.set': patch => { const s = settings.set(patch); if (patch && 'jumpList' in patch) refreshJumpList(); return s; },
+  'settings.set': (/** @type {Record<string, any>} */ patch) => { const s = settings.set(patch); if (patch && 'jumpList' in patch) refreshJumpList(); return s; },
   // Title bar, menus and scrollbars follow the app's theme ('system' = follow Windows).
-  'window.zoom': factor => { const f = Math.min(2, Math.max(0.75, Number(factor) || 1)); win?.webContents.setZoomFactor(f); return f; },
-  'window.theme': (source, shown) => {
+  'window.zoom': (/** @type {any} */ factor) => { const f = Math.min(2, Math.max(0.75, Number(factor) || 1)); win?.webContents.setZoomFactor(f); return f; },
+  'window.theme': (/** @type {any} */ source, /** @type {any} */ shown) => {
     if (['system', 'light', 'dark'].includes(source)) nativeTheme.themeSource = source;
     if (win && !win.isDestroyed() && ['light', 'sepia', 'dark'].includes(shown) && process.platform !== 'darwin') win.setTitleBarOverlay(windowState.overlayFor(shown, MICA));
     return nativeTheme.shouldUseDarkColors;
   },
-  'window.fullscreen': on => { if (win && !win.isDestroyed()) win.setFullScreen(!!on); return !!on; },
+  'window.fullscreen': (/** @type {boolean} */ on) => { if (win && !win.isDestroyed()) win.setFullScreen(!!on); return !!on; },
   'window.info': () => ({ mica: MICA, titleBar: windowState.TITLE_BAR }),
-  'window.title': title => { if (win && !win.isDestroyed()) win.setTitle(String(title || 'Inkwright').slice(0, 200)); return true; },
-  'dialog.file': async (/** @type {string} */ title, /** @type {string[]} */ exts) => { const r = await dialog.showOpenDialog(win, { title, properties: ['openFile'], filters: exts?.length ? [{ name: 'Files', extensions: exts }] : [] }); return r.canceled ? null : r.filePaths[0]; },
-  'shell.open': url => { if (/^https?:\/\//.test(url)) shell.openExternal(url); },
-  'shell.reveal': rel => shell.showItemInFolder(rel ? need().abs(rel) : need().root),
-  'dialog.folder': async title => { const r = await dialog.showOpenDialog(win, { title, properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? null : r.filePaths[0]; },
-  'dialog.files': async (title, exts) => { const r = await dialog.showOpenDialog(win, { title, properties: ['openFile', 'multiSelections'], filters: exts ? [{ name: 'Files', extensions: exts }] : [] }); return r.canceled ? [] : r.filePaths; },
-  'clipboard.write': (text, html) => writeClipboard(clipboard, ClipboardItem, { text, html }),
+  'window.title': (/** @type {string} */ title) => { if (win && !win.isDestroyed()) win.setTitle(String(title || 'Inkwright').slice(0, 200)); return true; },
+  'dialog.file': async (/** @type {string} */ title, /** @type {string[]} */ exts) => { const r = await dialog.showOpenDialog(parent(), { title, properties: ['openFile'], filters: exts?.length ? [{ name: 'Files', extensions: exts }] : [] }); return r.canceled ? null : r.filePaths[0]; },
+  'shell.open': (/** @type {string} */ url) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); },
+  'shell.reveal': (/** @type {string | undefined} */ rel = undefined) => shell.showItemInFolder(rel ? need().abs(rel) : need().root),
+  'dialog.folder': async (/** @type {string} */ title) => { const r = await dialog.showOpenDialog(parent(), { title, properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? null : r.filePaths[0]; },
+  'dialog.files': async (/** @type {string} */ title, /** @type {any} */ exts) => { const r = await dialog.showOpenDialog(parent(), { title, properties: ['openFile', 'multiSelections'], filters: exts ? [{ name: 'Files', extensions: exts }] : [] }); return r.canceled ? [] : r.filePaths; },
+  'clipboard.write': (/** @type {string} */ text, /** @type {string | undefined} */ html = undefined) => writeClipboard(clipboard, ClipboardItem, { text, html }),
 
   // library
   'library.list': () => {
     const s = settings.get();
     const seen = new Set();
+    /** @type {any[]} */
     const out = [];
-    const add = (dir, recent) => {
+    const add = (/** @type {string} */ dir, /** @type {any} */ recent) => {
       const k = path.resolve(dir).toLowerCase();
       if (seen.has(k) || !fs.existsSync(dir)) return;
       seen.add(k);
@@ -588,11 +598,11 @@ const api = {
     } else n.store('setup.json', planner.fresh(title, { spark: spark || '', deep: !!deep }));
     return openNovel(n.root);
   },
-  'library.open': dir => openNovel(dir),
+  'library.open': (/** @type {string} */ dir) => openNovel(dir),
   'library.asked': () => { const dir = require('./core/jumpList.cjs').known(askedNovel, settings.get().recent); askedNovel = ''; return dir; },
   // A new title, any time (the folder follows when it was named after the old title). An open novel is closed for the
   // move and opened again; not while a task works on it, because the task holds paths into the old folder.
-  'library.rename': (dir, title) => {
+  'library.rename': (/** @type {string} */ dir, /** @type {string} */ title) => {
     const abs = path.resolve(dir);
     if (sample.isSample(app.getPath('userData'), abs)) throw new Error('The tour’s sample novel can’t be renamed.');
     const isOpen = !!novel && path.resolve(novel.root) === abs;
@@ -610,9 +620,9 @@ const api = {
   },
   // "Take the tour": a fresh copy of the sample novel in the app's data folder, never in the author's Novels folder.
   'tour.start': () => { jobs.mayLeave(novel?.root); return openNovel(sample.reset(app.getPath('userData'), SAMPLE_RES)); },
-  'library.forget': dir => { settings.set({ recent: (settings.get().recent || []).filter(r => r !== dir) }); refreshJumpList(); return true; },
+  'library.forget': (/** @type {string} */ dir) => { settings.set({ recent: (settings.get().recent || []).filter(r => r !== dir) }); refreshJumpList(); return true; },
   // Deleting moves the whole novel folder to the Recycle Bin (restorable), and only folders that are novels.
-  'library.trash': async dir => {
+  'library.trash': async (/** @type {string} */ dir) => {
     const abs = path.resolve(dir);
     const isNovel = fs.existsSync(path.join(abs, '.margin')) || fs.existsSync(path.join(abs, 'Chapters')) || fs.existsSync(path.join(abs, 'Story Bible.md'));
     if (!isNovel) throw new Error('That folder doesn’t look like a novel, so it was not deleted.');
@@ -635,10 +645,10 @@ const api = {
 
   // novel & chapters
   'novel.info': () => info(),
-  'novel.read': rel => need().read(rel),
+  'novel.read': (/** @type {string} */ rel) => need().read(rel),
   // The editor loads a chapter with its hash and saves with that hash, so a change made meanwhile in Margin, by sync
   // or by the agent is never overwritten (FS_CONFLICT: the author's text is kept in History). Returns the new hash.
-  'novel.load': rel => { const text = need().read(rel); return { text, hash: sha(text) }; },
+  'novel.load': (/** @type {string} */ rel) => { const text = need().read(rel); return { text, hash: sha(text) }; },
   // Recovery copies (ADR 064): typed text that is not saved yet, kept in Inkwright's own folder until it is.
   'recovery.keep': async (/** @type {string} */ rel, /** @type {string} */ text, /** @type {string} */ baseHash) => { await recovery.keep(app.getPath('userData'), need().root, rel, text, baseHash); return true; },
   'recovery.offer': (/** @type {string} */ rel) => { const n = need(); return recovery.offer(app.getPath('userData'), n.root, rel, n.read(rel)); },
@@ -654,28 +664,28 @@ const api = {
   'recovery.drop': (/** @type {string} */ rel, /** @type {string} */ id) => { recovery.drop(app.getPath('userData'), need().root, rel, id); return true; },
   'window.flushed': (/** @type {number} */ id) => { flushWaits.get(id)?.(); return true; },
   // Keys come through while the disk works (ADR 176); calls made meanwhile wait for `saving`.
-  'novel.save': async (rel, text, kind = 'edit', baseHash) => {
+  'novel.save': async (/** @type {string} */ rel, /** @type {string} */ text, kind = 'edit', /** @type {any} */ baseHash) => {
     const n = need();
     const done = recovery.saving(app.getPath('userData'), n.root, rel);
     try { await n.writeLater(rel, text, kind, { baseHash }, () => ownWrites.set(rel, Date.now())); } catch (e) { if (inHistory(e)) done(); throw e; }
     done(); return sha(text);
   },
   'novel.hash': (/** @type {string} */ text) => sha(String(text)),
-  'novel.newChapter': title => { const n = need(); const rel = n.nextChapterPath(title || 'Untitled'); ownWrites.set(rel, Date.now()); n.write(rel, `# ${title || 'Untitled'}\n\n`, 'edit', 'New chapter'); return rel; },
-  'novel.newReference': name => { const n = need(); const rel = `Reference Material/${name.replace(/[\\/:*?"<>|]/g, '-')}.md`; if (!n.exists(rel)) n.write(rel, `# ${name}\n\n`, 'edit', 'New note'); return rel; },
-  'novel.rename': (rel, title) => { const n = need(); ownWrites.set(rel, Date.now()); const to = n.renameChapter(rel, title); try { recovery.movePage(app.getPath('userData'), n.root, rel, to); } catch { /* locked: the copies stay under the old name */ } return to; },
-  'novel.remove': rel => need().removeChapter(rel),
+  'novel.newChapter': (/** @type {string} */ title) => { const n = need(); const rel = n.nextChapterPath(title || 'Untitled'); ownWrites.set(rel, Date.now()); n.write(rel, `# ${title || 'Untitled'}\n\n`, 'edit', 'New chapter'); return rel; },
+  'novel.newReference': (/** @type {string} */ name) => { const n = need(); const rel = `Reference Material/${name.replace(/[\\/:*?"<>|]/g, '-')}.md`; if (!n.exists(rel)) n.write(rel, `# ${name}\n\n`, 'edit', 'New note'); return rel; },
+  'novel.rename': (/** @type {string} */ rel, /** @type {string} */ title) => { const n = need(); ownWrites.set(rel, Date.now()); const to = n.renameChapter(rel, title); try { recovery.movePage(app.getPath('userData'), n.root, rel, to); } catch { /* locked: the copies stay under the old name */ } return to; },
+  'novel.remove': (/** @type {string} */ rel) => need().removeChapter(rel),
   // Marks a chapter as explicit ('sexual'): its text then never goes to Claude, only to Ollama on this PC.
-  'novel.mature': (rel, level) => guard.setLevel(need(), rel, level),
-  'novel.settings': patch => { need().saveSettings(patch); return need().settings; },
-  'novel.history': rel => need().versions().filter(v => !rel || v.path === rel).reverse(),
-  'novel.version': id => { const n = need(); const v = n.versions().find(x => x.id === id); return v ? n.versionText(v) : null; },
-  'novel.restore': id => { const n = need(), v = n.restorable(id); ownWrites.set(v.path, Date.now()); n.write(v.path, v.text, 'restore', `Restored the version from ${new Date(v.date).toLocaleString()}`); return v.path; },
-  'novel.annotations': rel => need().load('annotations.json', []).filter(a => !rel || a.path === rel),
-  'novel.annotate': (rel, quote, note) => { const n = need(); const t = n.read(rel); const i = t.indexOf(quote); const list = n.load('annotations.json', []); list.push({ id: require('./core/novel.cjs').uuid(), path: rel, kind: 'note', anchor: { quote, prefix: t.slice(Math.max(0, i - 32), i), suffix: t.slice(i + quote.length, i + quote.length + 32), hint: Math.max(0, i) }, note, created: new Date().toISOString(), resolved: false, exported: false }); n.store('annotations.json', list); return list.filter(a => a.path === rel); },
-  'novel.resolveNote': (id, resolved = true) => { const n = need(); const list = n.load('annotations.json', []); const a = list.find(x => x.id === id); if (a) a.resolved = resolved; n.store('annotations.json', list); return true; },
-  'novel.deleteNote': id => { const n = need(); n.store('annotations.json', n.load('annotations.json', []).filter(x => x.id !== id)); return true; },
-  'novel.lessons': text => { const n = need(); if (text != null) n.writeData('lessons.md', text); return n.readData('lessons.md'); },
+  'novel.mature': (/** @type {string} */ rel, /** @type {any} */ level) => guard.setLevel(need(), rel, level),
+  'novel.settings': (/** @type {Record<string, any>} */ patch) => { need().saveSettings(patch); return need().settings; },
+  'novel.history': (/** @type {string} */ rel) => need().versions().filter((/** @type {any} */ v) => !rel || v.path === rel).reverse(),
+  'novel.version': (/** @type {string} */ id) => { const n = need(); const v = n.versions().find((/** @type {any} */ x) => x.id === id); return v ? n.versionText(v) : null; },
+  'novel.restore': (/** @type {string} */ id) => { const n = need(), v = n.restorable(id); ownWrites.set(v.path, Date.now()); n.write(v.path, v.text, 'restore', `Restored the version from ${new Date(v.date).toLocaleString()}`); return v.path; },
+  'novel.annotations': (/** @type {string} */ rel) => need().load('annotations.json', []).filter((/** @type {any} */ a) => !rel || a.path === rel),
+  'novel.annotate': (/** @type {string} */ rel, /** @type {any} */ quote, /** @type {string} */ note) => { const n = need(); const t = n.read(rel); const i = t.indexOf(quote); const list = n.load('annotations.json', []); list.push({ id: require('./core/novel.cjs').uuid(), path: rel, kind: 'note', anchor: { quote, prefix: t.slice(Math.max(0, i - 32), i), suffix: t.slice(i + quote.length, i + quote.length + 32), hint: Math.max(0, i) }, note, created: new Date().toISOString(), resolved: false, exported: false }); n.store('annotations.json', list); return list.filter((/** @type {any} */ a) => a.path === rel); },
+  'novel.resolveNote': (/** @type {string} */ id, resolved = true) => { const n = need(); const list = n.load('annotations.json', []); const a = list.find((/** @type {any} */ x) => x.id === id); if (a) a.resolved = resolved; n.store('annotations.json', list); return true; },
+  'novel.deleteNote': (/** @type {string} */ id) => { const n = need(); n.store('annotations.json', n.load('annotations.json', []).filter((/** @type {any} */ x) => x.id !== id)); return true; },
+  'novel.lessons': (/** @type {string | undefined} */ text = undefined) => { const n = need(); if (text != null) n.writeData('lessons.md', text); return n.readData('lessons.md'); },
 
 
   'job.current': () => jobs.current?.snapshot() || null,
@@ -691,7 +701,7 @@ const api = {
     return { ...sv.using(app.getPath('userData'), st => ({ books: st.list(), noteCount: st.noteCount(), notes: st.notes(20) })), local: sv.writerIsLocal(s), on: s.references !== false, tokens: sv.budget(s.referenceTokens) };
   },
   'refs.import': async (/** @type {'folder' | 'files'} */ what) => {
-    const r = await dialog.showOpenDialog(win, what === 'folder' ? { title: 'Choose the folder with your books', properties: ['openDirectory'] }
+    const r = await dialog.showOpenDialog(parent(), what === 'folder' ? { title: 'Choose the folder with your books', properties: ['openDirectory'] }
       : { title: 'Add EPUB books', properties: ['openFile', 'multiSelections'], filters: [{ name: 'EPUB books', extensions: ['epub'] }] });
     if (r.canceled || !r.filePaths.length) return null;
     const sv = require('./library/service.cjs');
@@ -712,7 +722,7 @@ const api = {
   // Story bibles of the author's own books (ADR 172): only shown, never part of a prompt
   'bibles.list': () => require('./library/bibles.cjs').list(app.getPath('userData')),
   'bibles.import': async () => {
-    const r = await dialog.showOpenDialog(win, { title: 'Choose the folder with your story bibles', properties: ['openDirectory'] });
+    const r = await dialog.showOpenDialog(parent(), { title: 'Choose the folder with your story bibles', properties: ['openDirectory'] });
     if (r.canceled || !r.filePaths.length) return null;
     const b = require('./library/bibles.cjs'), root = /** @type {string} */ (r.filePaths[0]);
     if (!b.scan(root).length) throw new Error(`No story bibles were found in that folder. Each one is a file called ${b.FILE}, in a folder of its own.`);
@@ -781,7 +791,7 @@ let saving = null;
 ipcMain.handle('call', async (e, name, args) => {
   if (!windowGuard.fromApp(e, win?.webContents, HOME)) throw new Error('This page may not use Inkwright.');
   if (!Object.hasOwn(api, name)) throw new Error(`Unknown call: ${name}`);
-  const fn = api[name];
+  const fn = /** @type {Record<string, any>} */ (api)[name];
   /** @type {Kept | null} */
   let kept = null;
   try {
@@ -793,17 +803,17 @@ ipcMain.handle('call', async (e, name, args) => {
     const running = fn(...(args || []));
     if (name === 'novel.save') { const mine = saving = Promise.resolve(running).then(() => {}, () => {}).finally(() => { if (saving === mine) saving = null; }); }
     const value = await running;
-    if (kept && value?.status === 'running' && value.id === jobs.current?.id && jobs.current.status === 'running') { stepsOpen.set(value.id, kept); kept = null; }
+    if (kept && value?.status === 'running' && value.id === jobs.current?.id && jobs.current?.status === 'running') { stepsOpen.set(value.id, kept); kept = null; }
     if (/^dialog\./.test(name)) for (const p of [value].flat()) if (typeof p === 'string' && p) picked.add(windowGuard.key(p));
     return { ok: true, value };
-  } catch (err) { return { ok: false, error: err.message || String(err), code: err.code, cancelled: !!err.cancelled }; }
+  } catch (e) { const err = /** @type {any} */ (e); return { ok: false, error: err.message || String(err), code: err.code, cancelled: !!err.cancelled }; }
   finally { if (kept) tellStep(kept); }
 });
 
 /** Files or a folder dropped onto the window: asks first, then does it (ADR 092). @param {string[]} files @returns {Promise<any>} */
 async function takeDropped(files) {
   const im = require('./core/importChapters.cjs'), isDir = (/** @type {string} */ f) => fs.statSync(f).isDirectory();
-  const ask = async (/** @type {string} */ message, /** @type {string} */ detail, /** @type {string} */ yes) => (await dialog.showMessageBox(win, { type: 'question', message, detail, buttons: [yes, 'Cancel'], defaultId: 0, cancelId: 1, noLink: true })).response === 0;
+  const ask = async (/** @type {string} */ message, /** @type {string} */ detail, /** @type {string} */ yes) => (await dialog.showMessageBox(parent(), { type: 'question', message, detail, buttons: [yes, 'Cancel'], defaultId: 0, cancelId: 1, noLink: true })).response === 0;
   const busy = () => { if (jobs.current?.status === 'running') throw new Error('Inkwright is still working on this novel. Try again when it is done.'); };
   if (!files.length) throw new Error('Drop a file or folder from the Explorer.');
   if (files.length === 1 && isDir(/** @type {string} */ (files[0]))) {
@@ -874,12 +884,12 @@ const flushWaits = new Map();
 let flushId = 0, quitting = false;
 function savePageFirst(ms = 3000) {
   if (!win || win.isDestroyed() || win.webContents.isCrashed() || win.webContents.isLoadingMainFrame()) return Promise.resolve();
-  const id = ++flushId;
+  const id = ++flushId, page = win.webContents;
   return new Promise(resolve => {
     const done = () => { clearTimeout(timer); flushWaits.delete(id); resolve(undefined); };
     const timer = setTimeout(done, ms);
     flushWaits.set(id, done);
-    win.webContents.send('flush', id);
+    page.send('flush', id);
   });
 }
 
@@ -913,8 +923,10 @@ function createWindow() {
       additionalArguments: [`--inkwright-edition=${edition.claudeOnly() ? 'claude' : 'full'}`, `--inkwright-platform=${PLATFORM}`] },
   });
   if (unseen) win.setIgnoreMouseEvents(true);
-  win.once('ready-to-show', () => { if (b.maximized) win.maximize(); if (testOn) win.showInactive(); else win.show(); });
-  let boundsTimer = null;
+  const made = win;
+  made.once('ready-to-show', () => { if (b.maximized) made.maximize(); if (testOn) made.showInactive(); else made.show(); });
+  /** @type {NodeJS.Timeout | undefined} */
+  let boundsTimer;
   const later = () => { clearTimeout(boundsTimer); boundsTimer = setTimeout(rememberBounds, 500); };
   win.on('resize', later); win.on('move', later);
   win.on('maximize', rememberBounds); win.on('unmaximize', rememberBounds);
@@ -942,9 +954,10 @@ function createWindow() {
   });
   win.webContents.on('did-attach-webview', (_e, wc) => wc.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) wc.loadURL(url); return { action: 'deny' }; }));
   win.webContents.on('context-menu', (_e, p) => {
+    /** @type {import('electron').MenuItemConstructorOptions[]} */
     const items = [];
-    for (const s of (p.dictionarySuggestions || []).slice(0, 6)) items.push({ label: s, click: () => win.webContents.replaceMisspelling(s) });
-    if (p.misspelledWord) items.push({ label: 'Add to dictionary', click: () => win.webContents.session.addWordToSpellCheckerDictionary(p.misspelledWord) }, { type: 'separator' });
+    for (const s of (p.dictionarySuggestions || []).slice(0, 6)) items.push({ label: s, click: () => win?.webContents.replaceMisspelling(s) });
+    if (p.misspelledWord) items.push({ label: 'Add to dictionary', click: () => win?.webContents.session.addWordToSpellCheckerDictionary(p.misspelledWord) }, { type: 'separator' });
     if (p.isEditable || p.selectionText) items.push({ role: 'cut', enabled: p.isEditable }, { role: 'copy' }, { role: 'paste', enabled: p.isEditable });
     if (items.length) Menu.buildFromTemplate(items).popup();
   });
@@ -953,7 +966,7 @@ function createWindow() {
   win.webContents.on('render-process-gone', (_e, d) => {
     console.error('[inkwright] renderer gone:', d.reason, d.exitCode);
     if (d.reason !== 'clean-exit') recordCrash('window', { message: `The window stopped (${d.reason}, exit code ${d.exitCode}) and was reloaded` });
-    if (d.reason !== 'clean-exit' && win && !win.isDestroyed()) setTimeout(() => win.reload(), 500);
+    if (d.reason !== 'clean-exit' && win && !win.isDestroyed()) setTimeout(() => win?.reload(), 500);
   });
   if (DEV) win.loadURL('http://localhost:5199');
   else win.loadURL(appPage.HOME);
@@ -963,7 +976,7 @@ function createWindow() {
 // and installs it when Inkwright closes (or right away with "Restart and update").
 let updateState = { state: 'idle', current: app.getVersion() };
 let updaterReady = false;
-function setUpdate(s) { updateState = { ...updateState, ...s }; win?.webContents.send('update', updateState); }
+function setUpdate(/** @type {any} */ s) { updateState = { ...updateState, ...s }; win?.webContents.send('update', updateState); }
 /**
  * The minisign check of a downloaded update (ADR 034). Without resources/update-key.pub (builds made before the
  * author created the release key) there is nothing to check against, and the update goes ahead as before.
@@ -973,7 +986,7 @@ function setUpdate(s) { updateState = { ...updateState, ...s }; win?.webContents
 async function verifyUpdate(info) {
   const keyFile = path.join(__dirname, '..', 'resources', 'update-key.pub');
   if (!fs.existsSync(keyFile)) return { ok: true };
-  const pub = require('../package.json').build.publish[0];
+  const pub = /** @type {{ owner: string, repo: string }} */ (require('../package.json').build.publish[0]);
   const base = `https://github.com/${pub.owner}/${pub.repo}/releases/download/v${info.version}/`;
   const fetchText = async (/** @type {string} */ name) => {
     const r = await fetch(base + name, { redirect: 'follow' });
@@ -984,7 +997,7 @@ async function verifyUpdate(info) {
   return require('./core/updateSig.cjs').checkUpdate(info, fetchText, fs.readFileSync(keyFile, 'utf8'));
 }
 
-async function checkForUpdates(manual) {
+async function checkForUpdates(/** @type {any} */ manual) {
   if (!app.isPackaged || edition.claudeOnly()) { setUpdate({ state: 'dev' }); return updateState; }
   const { autoUpdater } = require('electron-updater');
   if (!updaterReady) {
@@ -1004,7 +1017,7 @@ async function checkForUpdates(manual) {
     });
     autoUpdater.on('error', e => setUpdate({ state: 'error', message: String(e?.message || e).split('\n')[0] }));
   }
-  try { await autoUpdater.checkForUpdates(); } catch (e) { if (manual) setUpdate({ state: 'error', message: e.message }); }
+  try { await autoUpdater.checkForUpdates(); } catch (e) { if (manual) setUpdate({ state: 'error', message: /** @type {Error} */ (e).message }); }
   return updateState;
 }
 

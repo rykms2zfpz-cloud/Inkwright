@@ -1,5 +1,6 @@
 // The universe: maps, factions, powers, skills, cast sheets and what is built from them.
 // Moved out of main.cjs as it was; `ctx` is what main.cjs shares with it (the open novel, the jobs and so on).
+/** @typedef {InstanceType<typeof import('../core/jobs.cjs').Job>} Job */
 const { app, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -46,7 +47,7 @@ module.exports = ctx => {
     const c = P.content(sheet, { show: Array.isArray(o?.show) ? o.show : [], chapter, line: o?.line, stats: S.resolve(n, sheet.id, chapter, lib).stats, race: S.raceLabel(sheet, lib), rank: S.rankName(n, sheet),
       traits: lib.traits, skills: new Map(require('../builders/skills.cjs').library(n, lib).skills.map((/** @type {any} */ k) => [k.id, k])) });
     const page = P.html(c, { look: String(o?.look || 'night'), art: from ? pictureData(n.abs(from.file)) : '', fontDir: FONT_DIR });
-    return coverWindow(page, P.SIZE, async (w, shot) => { const fits = await w.webContents.executeJavaScript(P.FIT); return { png: await shot(), fits: fits === true, sheet, from }; });
+    return coverWindow(page, P.SIZE, async (/** @type {any} */ w, /** @type {() => Promise<Buffer>} */ shot) => { const fits = await w.webContents.executeJavaScript(P.FIT); return { png: await shot(), fits: fits === true, sheet, from }; });
   }
 
   return {
@@ -80,7 +81,7 @@ module.exports = ctx => {
       return plannerState();
     },
     // Six more story cards for one question, from the planner's AI (ADR 112)
-    'cards.ideas': (/** @type {any} */ bp, /** @type {any} */ deck, /** @type {{ direction?: string, seen?: string[] }} */ o = {}) => jobs.start('cards', async job => {
+    'cards.ideas': (/** @type {any} */ bp, /** @type {any} */ deck, /** @type {{ direction?: string, seen?: string[] }} */ o = {}) => jobs.start('cards', async (/** @type {Job} */ job) => {
       const b = require('../core/blueprint.cjs'), v = validBlueprint(bp), premise = need().load('setup.json', null)?.values?.['core.premise'];
       job.setStage('Thinking of more cards');
       const cards = await require('../core/storyCards.cjs').ideas(v, typeof deck === 'string' ? deck : { ...deck }, { direction: String(o.direction || '').slice(0, 600), seen: (Array.isArray(o.seen) ? o.seen : []).map(String), context: [b.compile(v, setupLib(), { audience: 'local', budget: 300, warnings: false }).text, premise && `Premise: ${premise}`].filter(Boolean).join('\n') },
@@ -125,7 +126,7 @@ module.exports = ctx => {
     'cast.delete': (/** @type {string} */ id) => require('../builders/sheets.cjs').remove(need(), id),
     'cast.preview': (/** @type {any} */ sheet, /** @type {number | null} */ chapter) => require('../builders/sheets.cjs').preview(need(), sheet, chapter == null ? null : Number(chapter), templateLibrary()),
     // "Fill from a description" (ADR 072): the answer is only proposed; the Cast view applies what the author takes
-    'cast.describe': (/** @type {{ sheet: any, text: string, by: string }} */ o) => jobs.start('cast', async job => {
+    'cast.describe': (/** @type {{ sheet: any, text: string, by: string }} */ o) => jobs.start('cast', async (/** @type {Job} */ job) => {
       need();
       const via = o.by === 'claude' ? 'claude' : 'local';
       job.setStage(`${via === 'claude' ? 'Claude' : o.by} is reading the description`);
@@ -206,7 +207,7 @@ module.exports = ctx => {
     'world.printBook': (/** @type {{ place: string, name: string, title: string, data: string }} */ o) => book.addMap(need(), { place: String(o?.place || ''), name: String(o?.name || ''), title: String(o?.title || ''), png: book.pngOf(o?.data) }),
     // Story ideas for a place (ADR 085)
     'world.ideas': (/** @type {string} */ id, /** @type {number} */ round) => require('../world/hooks.cjs').ideas(need(), String(id), Number(round) || 0, templateLibrary()),
-    'world.wordIdeas': (/** @type {{ id: string, round: number, by: string }} */ o) => jobs.start('ideas', async job => {
+    'world.wordIdeas': (/** @type {{ id: string, round: number, by: string }} */ o) => jobs.start('ideas', async (/** @type {Job} */ job) => {
       const n = need(), via = o.by === 'claude' ? 'claude' : 'local';
       job.setStage(`${via === 'claude' ? 'Claude' : o.by} is thinking about this place`);
       const ask = async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: q.purpose }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.8, maxTokens: 3000, onItem: q.onItem,
@@ -226,7 +227,7 @@ module.exports = ctx => {
     'world.keepTown': (/** @type {string} */ id, /** @type {number} */ key) => require('../world/regions.cjs').keep(need(), String(id), Number(key), templateLibrary()),
     'world.import': async (/** @type {string} */ id) => {
       const n = need(), r = await dialog.showOpenDialog(ctx.win, { title: 'A map from Azgaar’s Fantasy Map Generator (JSON, Full)', properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] });
-      return r.canceled ? null : require('../world/regions.cjs').importMap(n, String(id), r.filePaths[0], templateLibrary());
+      const file = r.filePaths[0]; return r.canceled || !file ? null : require('../world/regions.cjs').importMap(n, String(id), file, templateLibrary());
     },
     // One planet from its seed (ADR 079): made in a worker, never stored
     'world.planet': async (/** @type {string} */ id) => {
@@ -245,7 +246,7 @@ module.exports = ctx => {
     'skills.use': () => { const n = need(); return require('../core/skillUse.cjs').skillUse(n, require('../builders/skills.cjs').library(n, templateLibrary()).skills); },
     'skills.save': (/** @type {any} */ skill) => require('../builders/skills.cjs').save(need(), skill, templateLibrary()),
     'skills.remove': (/** @type {string} */ id) => require('../builders/skills.cjs').remove(need(), String(id), templateLibrary()),
-    'skills.suggest': (/** @type {{ sheet: any, by: string }} */ o) => jobs.start('skills', async job => {
+    'skills.suggest': (/** @type {{ sheet: any, by: string }} */ o) => jobs.start('skills', async (/** @type {Job} */ job) => {
       const n = need(), via = o.by === 'claude' ? 'claude' : 'local';
       job.setStage(`${via === 'claude' ? 'Claude' : o.by} is choosing among the skills that fit`);
       const ask = async (/** @type {any} */ q) => (await llm.complete({ guard: { purpose: q.purpose }, system: q.system, prompt: q.prompt, schema: q.schema, kind: 'plan', temperature: 0.7, maxTokens: 2500,

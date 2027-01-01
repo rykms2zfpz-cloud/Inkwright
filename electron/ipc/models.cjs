@@ -1,5 +1,6 @@
 // Models: what this PC can run, Ollama, KoboldCpp, Claude and the blind comparisons.
 // Moved out of main.cjs as it was; `ctx` is what main.cjs shares with it (the open novel, the jobs and so on).
+/** @typedef {InstanceType<typeof import('../core/jobs.cjs').Job>} Job */
 const { app } = require('electron');
 const fs = require('fs');
 const settings = require('../core/settings.cjs');
@@ -29,7 +30,7 @@ module.exports = ctx => {
       return { host, version: st.version, state: st.state, model: st.version ? await k.model(host) : null, exe, installed: fs.existsSync(exe), models: [...kr.ggufNear(exe), ...kr.ollamaModels()] };
     },
     'kobold.release': () => require('../ai/koboldRun.cjs').latest(),
-    'kobold.install': (/** @type {'cuda' | 'vulkan'} */ variant) => jobs.start('download', async job => {
+    'kobold.install': (/** @type {'cuda' | 'vulkan'} */ variant) => jobs.start('download', async (/** @type {Job} */ job) => {
       const kr = require('../ai/koboldRun.cjs');
       job.setStage('Finding the newest KoboldCpp on GitHub');
       const r = await kr.install(app.getPath('userData'), { variant: variant === 'vulkan' ? 'vulkan' : 'cuda', signal: job.signal,
@@ -38,7 +39,7 @@ module.exports = ctx => {
       job.result = r;
       job.setStage(`KoboldCpp ${r.version} is installed.`);
     }).snapshot(),
-    'kobold.start': () => jobs.start('kobold', async job => {
+    'kobold.start': () => jobs.start('kobold', async (/** @type {Job} */ job) => {
       const s = settings.get(); const kr = require('../ai/koboldRun.cjs');
       if (s.ollamaHost) { const gone = await require('../ai/residency.cjs').unloadAll(s.ollamaHost).catch(() => []); if (gone.length) job.say(`Unloaded ${gone.join(', ')} from Ollama to make room`); }
       const r = await kr.shared().ensure({ exe: koboldExe(s), model: s.koboldModel, host: s.koboldHost, contextsize: Number(s.koboldContext) || 16384, gpu: s.koboldGpu || 'cuda', onStage: m => job.setStage(m), signal: job.signal });
@@ -67,7 +68,7 @@ module.exports = ctx => {
     // Voice bake-off (M6, ADR 012): same card and seeds on 2–4 installed models, blind A/B pairs, local Elo.
     'bakeoff.cards': () => require('../core/bakeoff.cjs').cards(RESOURCES).cards.map((/** @type {any} */ c) => ({ id: c.id, card: c.card, mood: c.mood })),
     'bakeoff.current': () => { const bo = require('../core/bakeoff.cjs'); const r = bo.latest(app.getPath('userData')); return r ? { ...bo.blind(r), standings: r.done ? bo.standings(app.getPath('userData'), r) : null } : null; },
-    'bakeoff.start': (/** @type {{ cardId?: string, card?: string, models: string[], samples?: number }} */ o) => jobs.start('bakeoff', async job => {
+    'bakeoff.start': (/** @type {{ cardId?: string, card?: string, models: string[], samples?: number }} */ o) => jobs.start('bakeoff', async (/** @type {Job} */ job) => {
       const bo = require('../core/bakeoff.cjs');
       const host = settings.get().ollamaHost;
       const r = await bo.run(app.getPath('userData'), o, {
@@ -85,7 +86,7 @@ module.exports = ctx => {
     },
     // Blind comparisons of settings (ADR 068): the same scene with a setting on and off, read without knowing which.
     'compare.current': () => require('../core/compare.cjs').current(app.getPath('userData')),
-    'compare.start': (/** @type {{ topic: string, pairs?: number, claude?: boolean }} */ o) => jobs.start('compare', async job => {
+    'compare.start': (/** @type {{ topic: string, pairs?: number, claude?: boolean }} */ o) => jobs.start('compare', async (/** @type {Job} */ job) => {
       const c = require('../core/compare.cjs'), dir = app.getPath('userData');
       if (c.current(dir).open) throw new Error('Read the open comparison first, or throw it away.');
       const deps = await require('../ai/compareDeps.cjs').make(o.topic, { settings: settings.get(), userData: dir, resources: RESOURCES, claude: !!o.claude, signal: job.signal, onStage: m => job.setStage(m) });   // the text is never streamed: its order would tell which side is which
@@ -96,7 +97,7 @@ module.exports = ctx => {
     'compare.drop': (/** @type {string} */ id) => { const c = require('../core/compare.cjs'), dir = app.getPath('userData'); c.drop(dir, id); return c.current(dir); },
     'bakeoff.patch': (/** @type {string} */ model) => require('../core/bakeoff.cjs').winnerPatch(model, recommender.load(RESOURCES, app.getPath('userData'))),
     /** Downloads a model; afterwards it becomes the writer, or the settings in `patch` apply (a helper, a sampler preset). */
-    'ollama.pull': /** @param {string} model @param {Record<string, any>} [patch] */ (model, patch) => jobs.start('download', async job => {
+    'ollama.pull': /** @param {string} model @param {Record<string, any>} [patch] */ (model, patch) => jobs.start('download', async (/** @type {Job} */ job) => {
       job.setStage(`Downloading ${model}`);
       await ollama.pull(settings.get().ollamaHost, model, { signal: job.signal, onProgress: ({ status: st, completed: done, total }) => { job.progress = total ? done / total : 0; job.stage = `${st}${total ? ` ${Math.round((done / total) * 100)}%` : ''}`; job.changed(); } });
       settings.set(patch && typeof patch === 'object' ? patch : { ollamaModel: model });

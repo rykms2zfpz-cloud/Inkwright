@@ -39,7 +39,13 @@ function close(json, rest) {
 function settle(json, rest) {
   const EXT = 'KHR_texture_transform', done = new Set();
   /** @param {any} m */
-  const pictures = m => { /** @type {any[]} */ const out = []; const walk = (/** @type {any} */ o) => { for (const v of Object.values(o || {})) if (v && typeof v === 'object') { if (typeof v.index === 'number') out.push(v); walk(v); } }; walk(m); return out; };
+  const pictures = m => {
+    /** @type {any[]} */
+    const out = [];
+    const walk = (/** @type {any} */ o) => { for (const v of Object.values(o || {})) if (v && typeof v === 'object') { if (typeof v.index === 'number') out.push(v); walk(v); } };
+    walk(m);
+    return out;
+  };
   for (const mesh of json.meshes || []) for (const q of mesh.primitives) {
     const uv = q.attributes?.TEXCOORD_0, all = pictures(json.materials?.[q.material]), moves = all.map(t => t.extensions?.[EXT]), a = json.accessors?.[uv], view = json.bufferViews?.[a?.bufferView];
     const same = moves[0] && moves.every(m => JSON.stringify(m) === JSON.stringify(moves[0])) && all.every(t => !t.texCoord) && !moves[0].rotation && !moves[0].texCoord;
@@ -54,18 +60,19 @@ function settle(json, rest) {
   }
 }
 
-/** One corner of a model as Studio counts it: cm, up is z. @param {Buffer} rest @param {number} at */
+/** @typedef {[number, number, number]} Point */
+/** One corner of a model as Studio counts it: cm, up is z. @param {Buffer} rest @param {number} at @returns {Point} */
 const corner = (rest, at) => [rest.readFloatLE(at) * 100, rest.readFloatLE(at + 8) * 100, rest.readFloatLE(at + 4) * 100];
 const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const mix = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => a + (b - a) * t;
 
-/** A human ear drawn in to a spot on the head: the same sum as in studio/Content/Python/ear_hide.py. @param {number[]} p @param {number[]} ear */
+/** A human ear drawn in to a spot on the head: the same sum as in studio/Content/Python/ear_hide.py. @param {Point} p @param {[number, number, number, number]} ear @returns {Point} */
 function noEar(p, [ex, ey, ez, k]) {
-  const d = [(p[1] - ey + 0.5 * k) / k, (p[2] - ez - 0.2 * k) / k], r = Math.hypot(d[0] / 3.4, d[1] / 4.9), dd = d[0] ** 2 + d[1] ** 2;
+  const dy = (p[1] - ey + 0.5 * k) / k, dz = (p[2] - ez - 0.2 * k) / k, r = Math.hypot(dy / 3.4, dz / 4.9), dd = dy ** 2 + dz ** 2;
   if (r >= 1.5 || Math.abs(p[0]) - Math.abs(ex) + 0.045 * k * dd <= -3 * k) return p;
-  const r2 = r < 0.8 ? r * 0.03 / 0.8 : mix(0.03, 1.5, (r - 0.8) / 0.7), f = r > 0.001 ? r2 / r : 0.04, q = [d[0] * f, d[1] * f], qq = q[0] ** 2 + q[1] ** 2;
+  const r2 = r < 0.8 ? r * 0.03 / 0.8 : mix(0.03, 1.5, (r - 0.8) / 0.7), f = r > 0.001 ? r2 / r : 0.04, qy = dy * f, qz = dz * f, qq = qy ** 2 + qz ** 2;
   const spot = Math.abs(ex) + k * (0.1 - 0.045 * qq), skin = Math.abs(p[0]) + k * 0.045 * (dd - qq);
-  return [Math.sign(p[0]) * mix(skin, spot, 1 - smooth(0.8, 1.2, r)), p[1] + (q[0] - d[0]) * k, p[2] + (q[1] - d[1]) * k];
+  return [Math.sign(p[0]) * mix(skin, spot, 1 - smooth(0.8, 1.2, r)), p[1] + (qy - dy) * k, p[2] + (qz - dz) * k];
 }
 
 /**
@@ -74,10 +81,10 @@ function noEar(p, [ex, ey, ez, k]) {
  */
 function carve(json, rest, shape) {
   const num = (/** @type {any} */ v) => typeof v === 'number' && Number.isFinite(v), done = new Set();
-  const { legs, head } = shape || {}, ears = (Array.isArray(shape?.ears) ? shape.ears : []).filter((/** @type {any} */ e) => Array.isArray(e) && e.length === 4 && e.every(num) && e[3] > 0);
+  const { legs, head } = shape || {}, ears = /** @type {[number, number, number, number][]} */ (Array.isArray(shape?.ears) ? shape.ears : []).filter((/** @type {any} */ e) => Array.isArray(e) && e.length === 4 && e.every(num) && e[3] > 0);
   for (const n of json.nodes) {
-    const goes = n.name === 'Body' && num(legs?.below) && num(legs?.side) ? (/** @type {number[]} */ p) => p[2] <= legs.below && Math.abs(p[0]) <= legs.side
-      : n.name === 'Face' && num(head?.above) ? (/** @type {number[]} */ p) => p[2] >= head.above : null;
+    const goes = n.name === 'Body' && num(legs?.below) && num(legs?.side) ? (/** @type {Point} */ p) => p[2] <= legs.below && Math.abs(p[0]) <= legs.side
+      : n.name === 'Face' && num(head?.above) ? (/** @type {Point} */ p) => p[2] >= head.above : null;
     if (n.mesh == null || (!goes && !(n.name === 'Face' && ears.length))) continue;
     const mesh = json.meshes[n.mesh];
     mesh.primitives = mesh.primitives.filter((/** @type {any} */ q) => {
@@ -98,11 +105,12 @@ function carve(json, rest, shape) {
       }
       if (done.has(place.i)) return true;
       done.add(place.i);
-      const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+      let low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
       for (let i = 0; i < place.a.count; i++) {
-        const at = place.at + i * step, p = corner(rest, at), to = noEar(p, ears.find((/** @type {number[]} */ e) => e[0] > 0 === p[0] > 0) || ears[0]);
+        const at = place.at + i * step, p = corner(rest, at), ear = ears.find(e => e[0] > 0 === p[0] > 0) || ears[0], to = ear ? noEar(p, ear) : p;
         if (to !== p) [to[0], to[2], to[1]].forEach((v, k) => rest.writeFloatLE(v / 100, at + k * 4));
-        for (let k = 0; k < 3; k++) { const v = rest.readFloatLE(at + k * 4); low[k] = Math.min(low[k], v); high[k] = Math.max(high[k], v); }
+        const now = [0, 4, 8].map(k => rest.readFloatLE(at + k));
+        low = now.map((v, k) => Math.min(low[k] ?? v, v)); high = now.map((v, k) => Math.max(high[k] ?? v, v));
       }
       Object.assign(place.a, { min: low, max: high });
       return true;
