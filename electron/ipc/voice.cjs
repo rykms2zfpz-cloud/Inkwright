@@ -198,7 +198,7 @@ module.exports = ctx => {
         quantizeExe: require('../voice/ollamaVoice.cjs').findQuantize({ voiceLabRoot: s.voiceLabRoot, ollamaDir: ollamaInstallDir() }),
         base: run.base.dir, adapter: run.adapter, work: path.join(preset.voicesDir(userData), slug, 'ollama-work'), logFile: path.join(tr.runsDir(userData), run.id, 'train.log'),
         host: s.ollamaHost, name, from: preset.ollamaBaseFor(p.baseModel, installed, s.ollamaModel), request: ollama.request, spawn: require('child_process').spawn,
-        signal: job.signal, onStage: m => job.setStage(m), onProgress: x => job.progress(x),
+        signal: job.signal, onStage: m => job.setStage(m), onProgress: x => { job.progress = x; job.changed(); },
       });
       job.result = preset.update(userData, slug, { ollamaModel: r.model, ollamaQuant: r.quant });
       job.say(`The voice “${p.name}” is now in Ollama as ${r.model} (${r.quant}, ${(r.bytes / 1e9).toFixed(1)} GB).`, 'info');

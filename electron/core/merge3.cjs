@@ -120,7 +120,7 @@ function onConflict(novel, rel, baseHash, mine, theirs) {
 }
 
 /**
- * The merge waiting for this chapter, or null (none, or the chapter changed again since: then it is dropped).
+ * The merge waiting for this chapter, or null (none, a version's text is missing, or the chapter changed again since: then it is dropped).
  * @param {any} novel @param {string} rel
  */
 function pending(novel, rel) {
@@ -131,7 +131,10 @@ function pending(novel, rel) {
   const vs = novel.versions();
   const b = vs.find((/** @type {any} */ v) => v.id === p.baseId), m = vs.find((/** @type {any} */ v) => v.id === p.mineId);
   if (sha(theirs) !== p.theirsHash || !b || !m) { delete all[rel]; novel.store(STORE, all); return null; }
-  const r = merge3(novel.versionText(b) || '', novel.versionText(m) || '', theirs);
+  const base = novel.versionText(b), mine = novel.versionText(m);
+  // a text that is missing on the disk is not an empty one: it may come back with the next sync, so the merge only waits
+  if (base == null || mine == null) return null;
+  const r = merge3(base, mine, theirs);
   return { rel, date: p.date, conflicts: r.conflicts, chunks: r.chunks.map(c => (c.kind === 'same' ? { kind: c.kind, text: c.text.join(SEP) } : { kind: c.kind, base: c.base, mine: c.mine, theirs: c.theirs })) };
 }
 

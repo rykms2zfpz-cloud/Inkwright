@@ -108,3 +108,23 @@ test('save: without the loaded version in History it falls back to the old confl
   assert.throws(() => n.write(r, 'mine', 'edit', 'x', { baseHash: 'not-a-known-hash' }), e => e.code === 'FS_CONFLICT');
   assert.equal(n.read(r), 'other');
 });
+
+test('a version whose text is missing on the disk is never taken for an empty one: no merge, no restore, the chapter stays', () => {
+  const n = createNovel(tmp(), 'Merge');
+  const r = n.nextChapterPath('A');
+  n.write(r, base);
+  const loaded = sha(n.read(r)), mine = base.replace('Two.', 'Two, mine.'), theirs = base.replace('Two.', 'Two, theirs.');
+  fs.writeFileSync(n.abs(r), theirs);
+  assert.throws(() => n.write(r, mine, 'edit', 'x', { baseHash: loaded }), /Merge/);
+  const m3 = require('../electron/core/merge3.cjs'), file = n.history.objectPath(sha(mine)), kept = fs.readFileSync(file);
+  fs.rmSync(file);   // a sync program lost it
+  assert.equal(m3.pending(n, r), null);
+  assert.throws(() => m3.apply(n, r, ['mine']), /nothing to merge|missing/i);
+  const v = n.versions().find(x => x.hash === sha(mine));
+  assert.throws(() => n.restorable(v.id), /text of this version is missing/);
+  assert.throws(() => n.restorable('no-such-id'), /Version not found/);
+  assert.equal(n.read(r), theirs);
+  fs.writeFileSync(file, kept);   // and brought it back
+  assert.equal(m3.pending(n, r).conflicts, 1);
+  assert.deepEqual(n.restorable(v.id), { path: r, text: mine, date: v.date });
+});
