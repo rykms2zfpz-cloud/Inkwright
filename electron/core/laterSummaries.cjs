@@ -20,6 +20,7 @@ function laterSummaries({ jobs, open, start, pause = PAUSE }) {
     const i = waiting.findIndex(w => w.root === novel.root);
     if (i < 0) return;
     const [w] = waiting.splice(i, 1);
+    if (!w) return;
     if (novel.exists(w.rel)) start(novel, w.rel); else next();   // renamed or deleted since: it keeps the summary it has
   }
 

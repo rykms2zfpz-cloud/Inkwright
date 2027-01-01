@@ -28,7 +28,7 @@ function rest(text, m, chapter) {
     if (RESTING.test(lines[at.from] || '')) continue;
     const { to } = mainOf(lines, at);
     /** @type {string[]} */
-    const taken = [], left = [];
+    const taken = /** @type {string[]} */ ([]), left = /** @type {string[]} */ ([]);
     let taking = false;
     for (const l of lines.slice(at.from + 1, to)) {
       taking = isMine(l) || (taking && /^\s+\S/.test(l));   // an answer keeps what is indented under it

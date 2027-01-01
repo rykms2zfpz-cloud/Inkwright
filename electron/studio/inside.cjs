@@ -27,7 +27,7 @@ function layoutOf(sheet, race, lib) {
 function channelsFor(sheet, race, lib, parts = []) {
   const layout = layoutOf(sheet, race, lib);
   if (!layout) return null;
-  const nodes = layout.nodes.filter((/** @type {any} */ n) => !GROWN[n.region] || parts.some(p => GROWN[n.region].test(p)));
+  const nodes = layout.nodes.filter((/** @type {any} */ n) => !GROWN[n.region] || parts.some(p => GROWN[n.region]?.test(p)));
   const there = new Set(nodes.map((/** @type {any} */ n) => n.id));
   const own = new Map((sheet.anatomy?.channels || []).map((/** @type {any} */ c) => [c.id, c.width]));
   return {

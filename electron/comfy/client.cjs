@@ -132,7 +132,7 @@ const cancelled = () => Object.assign(appError('CANCELLED', 'Cancelled.'), { can
  * Runs one API-format workflow and returns its images.
  * @param {string} base @param {Record<string, any>} workflow
  * `lostMs`: how long ComfyUI may stay unreachable during a job before the job fails (it crashed or froze).
- * @param {{ onProgress?: (p: { value: number, max: number, node?: string }) => void, onStage?: (m: string) => void, signal?: AbortSignal, timeoutMs?: number, lostMs?: number }} [o]
+ * @param {{ onProgress?: ((p: { value: number, max: number, node?: string }) => void) | undefined, onStage?: ((m: string) => void) | undefined, signal?: AbortSignal | undefined, timeoutMs?: number, lostMs?: number }} [o]
  * @returns {Promise<{ promptId: string, images: { filename: string, subfolder: string, type: string, bytes: Buffer }[] }>}
  */
 async function run(base, workflow, { onProgress, onStage, signal, timeoutMs = 30 * 60000, lostMs = 60000 } = {}) {

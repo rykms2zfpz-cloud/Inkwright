@@ -11,7 +11,8 @@ function carry(novel, chapters) {
   const at = new Map(chapters.map((c, i) => [c.path, i]));
   const v = [...novel.versions()].reverse().find((/** @type {any} */ x) => ['edit', 'external'].includes(x.kind) && at.has(x.path));
   const i = v ? /** @type {number} */ (at.get(v.path)) : chapters.length - 1;
-  return i < 0 ? null : { path: chapters[i].path, number: i + 1, title: chapters[i].title, words: chapters[i].words, when: v ? String(v.date) : '' };
+  const c = chapters[i];
+  return !c ? null : { path: c.path, number: i + 1, title: c.title, words: c.words, when: v ? String(v.date) : '' };
 }
 
 /** The last overnight run, while it is news. @param {any} novel @param {number} now */

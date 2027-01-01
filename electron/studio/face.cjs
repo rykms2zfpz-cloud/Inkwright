@@ -55,7 +55,7 @@ function said(text) {
 /** A character's own small difference, the same every time. @param {string} id @returns {Face} */
 function own(id) {
   const h = createHash('sha256').update(id).digest();
-  return Object.fromEntries(FEATURES.map((k, i) => [k, Math.round((h[i] / 255 - 0.5) * 60) / 100]));
+  return Object.fromEntries(FEATURES.map((k, i) => [k, Math.round(((h[i] || 0) / 255 - 0.5) * 60) / 100]));
 }
 
 /** @param {any} sheet @returns {string} the race the face comes from: a mix may give the face or head to one race */
@@ -75,7 +75,7 @@ function faceFor(sheet, lib) {
   const race = said(((presets[sheet.sex] || presets.female)?.face || []).filter((/** @type {string} */ w) => !/^extra /.test(w)).join('. '));
   const usual = { ...SEX[sheet.sex], ...race }, mine = own(String(sheet.id || ''));
   return Object.fromEntries(FEATURES.map(k => {
-    const v = k in words ? words[k] + mine[k] / 3 : (usual[k] || 0) + mine[k];
+    const said = words[k], small = mine[k] || 0, v = said != null ? said + small / 3 : (usual[k] || 0) + small;
     return [k, Math.round(Math.max(-1, Math.min(1, v)) * 100) / 100];
   }));
 }

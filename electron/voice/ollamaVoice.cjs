@@ -17,7 +17,7 @@ const { isLocal, uploadBlob, sha256File } = require('./preset.cjs');
 
 /**
  * Runs a Python tool, writes its output to the log, and passes JSON event lines to onEvent.
- * @param {{ python: string, args: string[], cwd: string, spawn: typeof import('child_process').spawn, logFile: string, signal?: AbortSignal, onEvent?: (e: any) => void, title: string }} o
+ * @param {{ python: string, args: string[], cwd: string, spawn: typeof import('child_process').spawn, logFile: string, signal?: AbortSignal | undefined, onEvent?: ((e: any) => void) | undefined, title: string }} o
  * @returns {Promise<{ code: number | null, events: any[], tail: string }>}
  */
 function runTool(o) {
@@ -54,16 +54,16 @@ function parseParameters(text) {
   /** @type {Record<string, any>} */
   const out = {};
   for (const line of String(text || '').split('\n')) {
-    const m = line.trim().match(/^(\S+)\s+(.+)$/);
-    if (!m) continue;
-    let v = m[2].trim();
+    const [, key, rest] = line.trim().match(/^(\S+)\s+(.+)$/) || [];
+    if (!key || !rest) continue;
+    let v = rest.trim();
     /** @type {any} */
     let val = v;
     if (/^".*"$/.test(v)) { try { val = JSON.parse(v); } catch { val = v.slice(1, -1); } }
     else if (/^-?\d+(\.\d+)?$/.test(v)) val = Number(v);
     else if (v === 'true' || v === 'false') val = v === 'true';
-    if (m[1] === 'stop') (out.stop ||= []).push(val);
-    else out[m[1]] = val;
+    if (key === 'stop') (out.stop ||= []).push(val);
+    else out[key] = val;
   }
   return out;
 }
@@ -84,7 +84,7 @@ function findQuantize(o) {
  * Ollama reads the template from the GGUF.
  * @param {{ python: string, mergeScript: string, llamaCpp: string, quantizeExe: string | null, base: string, adapter: string, work: string, logFile: string,
  *   host: string, name: string, from?: string | null, quant?: string, request: (host: string, p: string, body: any, o?: any) => Promise<any>,
- *   spawn: typeof import('child_process').spawn, upload?: typeof uploadBlob, signal?: AbortSignal, onStage?: (m: string) => void, onProgress?: (p: number) => void,
+ *   spawn: typeof import('child_process').spawn, upload?: typeof uploadBlob, signal?: AbortSignal | undefined, onStage?: (m: string) => void, onProgress?: (p: number) => void,
  *   pythonArgs?: { merge?: string[], convert?: string[], quantize?: string[] } }} o
  * @returns {Promise<{ model: string, quant: string, bytes: number }>}
  */

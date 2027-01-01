@@ -86,7 +86,7 @@ async function fromLocal(/** @type {any} */ q, /** @type {number} */ count, /** 
   const out = [];
   let failed = 0;
   for (let i = 0; i < count; i++) {
-    const p = PERSONAS[i % PERSONAS.length];
+    const p = /** @type {typeof PERSONAS[number]} */ (PERSONAS[i % PERSONAS.length]);
     const task = `Answer as ${p.text}. Give ONE card: title (≤ 8 words), pitch (1–3 sentences), implications (what it gives the story), risks (what could go wrong).`;
     try {
       const c = await deps.local({ purpose: 'brainstorm.card', system: CARD_SYSTEM, prompt: cardPrompt(q, task, 'local'), schema: CARD, temperature: ladder[i % ladder.length], minP: MIN_P, persona: p.id, signal: deps.signal });

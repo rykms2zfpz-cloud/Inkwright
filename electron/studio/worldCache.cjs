@@ -20,7 +20,7 @@ function write(userData, novelDir, world, pictures) {
   /** @type {Record<string, string>} */
   const files = {};
   for (const [name, data] of Object.entries(pictures || {})) {
-    const m = /^data:(image\/[a-z]+);base64,/.exec(String(data).slice(0, 40)), type = m && TYPES[m[1]];
+    const m = /^data:(image\/[a-z]+);base64,/.exec(String(data).slice(0, 40)), type = m && TYPES[String(m[1])];
     if (!type || !/^\d{1,5}-[a-z]+$/.test(name)) throw new Error('A picture for Studio could not be used.');
     files[name] = `${name}.${type}`;
     fs.writeFileSync(path.join(fresh, files[name]), Buffer.from(String(data).slice(m[0].length), 'base64'));

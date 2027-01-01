@@ -21,7 +21,7 @@ const ADAPTIVE_SINCE = [1, 105, 2];
 /** "1.105.2" → true when it is at least `min`. @param {string | null} v @param {number[]} min */
 function atLeast(v, min) {
   const p = String(v || '').split('.').map(x => parseInt(x, 10) || 0);
-  for (let i = 0; i < min.length; i++) { if ((p[i] || 0) !== min[i]) return (p[i] || 0) > min[i]; }
+  for (let i = 0; i < min.length; i++) { const have = p[i] || 0, want = min[i] || 0; if (have !== want) return have > want; }
   return true;
 }
 
@@ -36,7 +36,7 @@ function versionOf(host) {
   return v;
 }
 
-/** @param {string} host @param {string} p @param {any} body @param {{ signal?: AbortSignal, timeout?: number, onEvent?: (o: any) => void }} [o] */
+/** @param {string} host @param {string} p @param {any} body @param {{ signal?: AbortSignal | undefined, timeout?: number, onEvent?: (o: any) => void }} [o] */
 function request(host, p, body, { signal, timeout = 3600000, onEvent } = {}) {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(Object.assign(new Error('Cancelled'), { cancelled: true }));
@@ -100,7 +100,7 @@ function genparams(o = {}, ver = null) {
 /**
  * Raw completion with streaming. Stopping the job sends /api/extra/abort so KoboldCpp frees the GPU at once.
  * @param {string} host
- * @param {{ prompt: string, options?: Record<string, any>, onToken?: (t: string) => void, signal?: AbortSignal }} o
+ * @param {{ prompt: string, options?: Record<string, any>, onToken?: (t: string) => void, signal?: AbortSignal | undefined }} o
  */
 async function generate(host, { prompt, options, onToken, signal }) {
   const genkey = `ink${crypto.randomBytes(6).toString('hex')}`;
@@ -124,7 +124,7 @@ async function generate(host, { prompt, options, onToken, signal }) {
 /**
  * The words the model considers next (ADR 143), without the samplers for prose. Checked with 1.126.2: it names ten,
  * and only what the samplers leave, so `top_k: 1` is for finishing a word, not for the question itself.
- * @param {string} host @param {{ prompt: string, options?: Record<string, any>, signal?: AbortSignal }} o
+ * @param {string} host @param {{ prompt: string, options?: Record<string, any>, signal?: AbortSignal | undefined }} o
  */
 const nextWords = (host, { prompt, options, signal }) => require('../nextWords.cjs').nextWords(async (p, n, top) => {
   const r = (await request(host, '/api/v1/generate', { prompt: p, max_context_length: options?.num_ctx, max_length: n, temperature: 1, top_p: 1, min_p: 0, rep_pen: 1, ...(top ? { top_k: 0, logprobs: true, top_logprobs: 20 } : { top_k: 1 }) }, { signal, timeout: 600000 }))?.results?.[0];

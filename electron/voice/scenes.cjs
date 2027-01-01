@@ -47,6 +47,7 @@ function cutEven(paras, parts) {
  */
 function segment(book, o = {}) {
   const minWords = o.minWords ?? 400, maxWords = o.maxWords ?? 3000;
+  /** @type {any[]} */
   const scenes = [];
   for (const ch of book.chapters) {
     /** @type {string[][]} */

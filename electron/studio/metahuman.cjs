@@ -8,7 +8,7 @@
 // - Coverage: the base clothing layer (MetaHuman's top underwear) is always on (HANDOFF-BUILDERS Part 0).
 const { METAHUMAN_BODY } = require('../builders/schemas.cjs');
 
-/** @type {{ skin: Record<string, { u: number, v: number, out?: boolean, rgb: string }>, eyes: Record<string, { u: number, v: number, out?: boolean, rgb: string }> }} */
+/** @type {{ skin: Record<string, { u: number, v: number, out?: boolean, rgb: string }> & { fair: { u: number, v: number, rgb: string } }, eyes: Record<string, { u: number, v: number, out?: boolean, rgb: string }> }} */
 const COLOURS = require('../../resources/studio/metahuman-colours.json');
 
 // Spike day 2 (ADR 050): 0.25 body fat and 0.35 muscle are MetaHuman's average; one step of the sheet's 0..1 scale is
@@ -56,7 +56,7 @@ function bodyConstraints(sheet, race) {
 
 /** sRGB hex → linear 0..1, brightest channel 1 (an iris tint). @param {string} hex */
 function tintOf(hex) {
-  const c = [1, 3, 5].map(i => { const s = parseInt(hex.slice(i, i + 2), 16) / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+  const c = /** @type {[number, number, number]} */ ([1, 3, 5].map(i => { const s = parseInt(hex.slice(i, i + 2), 16) / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }));
   const m = Math.max(...c, 1e-6);
   return { r: round(c[0] / m, 3), g: round(c[1] / m, 3), b: round(c[2] / m, 3) };
 }

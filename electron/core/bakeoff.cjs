@@ -19,7 +19,7 @@ function cards(resources) { return JSON.parse(fs.readFileSync(path.join(resource
  * Writes every sample (one model load per model, then its samples) and makes the blind pairs.
  * @param {string} dir the app profile folder
  * @param {{ cardId?: string, card?: string, models: string[], samples?: number, seed?: number }} o
- * @param {{ generate: (o: { model: string, prompt: string, options: any, signal?: AbortSignal }) => Promise<string>, ensure: (model: string) => Promise<any>, resources: string, template?: (model: string) => string, onStage?: (m: string) => void, signal?: AbortSignal }} deps
+ * @param {{ generate: (o: { model: string, prompt: string, options: any, signal?: AbortSignal | undefined }) => Promise<string>, ensure: (model: string) => Promise<any>, resources: string, template?: (model: string) => string, onStage?: (m: string) => void, signal?: AbortSignal | undefined }} deps
  */
 async function run(dir, o, deps) {
   const models = [...new Set(o.models || [])];
@@ -47,10 +47,11 @@ async function run(dir, o, deps) {
   const pairs = [];
   for (let s = 0; s < samples; s++) for (let i = 0; i < models.length; i++) for (let j = i + 1; j < models.length; j++) {
     const x = entries.find(e => e.model === models[i] && e.sample === s), y = entries.find(e => e.model === models[j] && e.sample === s);
+    if (!x || !y) continue;
     const flip = crypto.randomInt(2) === 1;   // which side each model lands on is random
     pairs.push({ a: (flip ? y : x).id, b: (flip ? x : y).id, winner: null });
   }
-  for (let i = pairs.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [pairs[i], pairs[j]] = [pairs[j], pairs[i]]; }
+  for (let i = pairs.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [pairs[i], pairs[j]] = /** @type {[any, any]} */ ([pairs[j], pairs[i]]); }
   const r = { id: `${new Date().toISOString().slice(0, 10)}-${crypto.randomBytes(3).toString('hex')}`, created: new Date().toISOString(), card, models, samples, entries, pairs, done: false };
   write(path.join(folder(dir), `${r.id}.json`), r);
   return r;

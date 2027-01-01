@@ -45,7 +45,7 @@ function about(text, noun) {
     pieces.forEach((piece, i) => {
       if (!noun.test(piece)) return;
       let words = piece;
-      for (let k = i - 1; k >= 0 && !/\s/.test(pieces[k]); k--) words = `${pieces[k]} ${words}`;   // "long, dark hair"
+      for (let k = i - 1; k >= 0 && !/\s/.test(pieces[k] || ''); k--) words = `${pieces[k]} ${words}`;   // "long, dark hair"
       out.push(words);
     });
   }
@@ -79,7 +79,7 @@ function styleFor(words, sex) {
     : /\bshort\b/.test(words) ? 'short' : USUAL[sex] || 'medium';
   const texture = /\b(curly|curls|coiled|kinky|frizzy)\b/.test(words) ? 'curly' : /\b(wavy|waves)\b/.test(words) ? 'wavy'
     : /\b(messy|wild|tousled|unkempt|shaggy|tangled)\b/.test(words) ? 'messy' : /\b(fringe|bangs)\b/.test(words) ? 'fringe' : 'straight';
-  return BY_LENGTH[length][texture];
+  return BY_LENGTH[length]?.[texture];
 }
 
 /** Beard and moustache said in the text. @param {string} text @returns {Record<string, string>} */
@@ -107,7 +107,7 @@ function hairFor(sheet, race, parts = []) {
   /** @type {string[]} */ const raceWords = own ? [] : (race?.look?.hair || []).map((/** @type {string} */ w) => w.toLowerCase());
   const raceColour = raceWords.find(w => !NOT_HAIR.test(w) && colourIn(w));
   // A race whose list starts with none, leaves, fur …: no hair, brows or lashes, unless the sheet itself says so.
-  if (!own && !said.includes('hair') && raceWords.length && NOT_HAIR.test(raceWords[0])) return null;
+  if (!own && !said.includes('hair') && raceWords.length && NOT_HAIR.test(raceWords[0] || '')) return null;
   const colour = colourIn(own) || colourIn(said) || (raceColour ? colourIn(raceColour) : '') || 'brown';
   const [Melanin, Redness, Whiteness] = NATURAL[colour] ?? [0, 0, 0];
   /** @type {Record<string, string>} */ const slots = {};

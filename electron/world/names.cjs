@@ -11,7 +11,7 @@ const STYLES = {
 
 /** @param {() => number} r @param {string} [style] @param {Set<string>} [used] names that are taken; the new one is added */
 function placeName(r, style = 'plain', used = new Set()) {
-  const s = STYLES[style] || STYLES.plain, pick = (/** @type {string[]} */ xs) => xs[Math.floor(r() * xs.length)] || '';
+  const s = /** @type {{ a: string[], b: string[], c: string[] }} */ (STYLES[style] || STYLES.plain), pick = (/** @type {string[]} */ xs) => xs[Math.floor(r() * xs.length)] || '';
   let name = '';
   for (let i = 0; i < 12; i++) {
     name = (pick(s.a) + pick(s.b) + pick(s.c)).replace(/(.)\1\1/g, '$1$1').replace(/(er|en|ing)(?:er|en|ing)/, '$1').replace(/([aeiou])\1(?=[aeiou])/g, '$1');

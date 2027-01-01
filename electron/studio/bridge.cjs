@@ -81,7 +81,7 @@ function plainError({ status, body = '', cause }) {
 }
 
 /**
- * A client for one Studio project. @param {{ projectDir: string, host?: string, fetch?: typeof globalThis.fetch,
+ * A client for one Studio project. @param {{ projectDir: string, host?: string | undefined, fetch?: typeof globalThis.fetch,
  * info?: () => { objectPath: string } | null }} o
  */
 function createClient({ projectDir, host = HOST, fetch = globalThis.fetch, info = () => bridgeInfo(projectDir) }) {

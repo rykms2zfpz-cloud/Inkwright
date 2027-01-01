@@ -99,10 +99,10 @@ function collect(novel, work, { prompt, summary, chaptersStay = false }) {
       if (skipped.has(rel)) continue;   // never overwrite a file the agent wasn't shown
       const text = fs.readFileSync(path.join(work.dir, ...rel.split('/')), 'utf8');
       if (!(rel in work.files)) changes.push({ id: id(), path: rel, status: 'added', before: null, after: text, decision: 'pending' });
-      else if (text !== work.files[rel]) changes.push({ id: id(), path: rel, status: 'changed', before: work.files[rel], after: text, decision: 'pending' });
+      else if (text !== work.files[rel]) changes.push({ id: id(), path: rel, status: 'changed', before: work.files[rel] ?? null, after: text, decision: 'pending' });
     }
     for (const rel of Object.keys(work.files)) {
-      if (!after.has(rel)) changes.push({ id: id(), path: rel, status: 'removed', before: work.files[rel], after: null, decision: 'pending' });
+      if (!after.has(rel)) changes.push({ id: id(), path: rel, status: 'removed', before: work.files[rel] ?? null, after: null, decision: 'pending' });
     }
   } finally { discard(work); }
   const mine = new Set(chaptersStay ? novel.chapterPaths() : []), kept = changes.filter(c => mine.has(c.path)).length;   // ADR 163
