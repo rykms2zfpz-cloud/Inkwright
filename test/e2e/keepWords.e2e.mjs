@@ -77,7 +77,8 @@ test('after a crash the unsaved text is offered, and goes back in only when the 
     await page.waitForTimeout(700);   // inside the 1.2 s before the page saves
     // the whole process tree: a helper process left over keeps the single-instance lock
     const gone = closed(app);
-    if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(app.process().pid), '/T', '/F'], { stdio: 'ignore' }); else app.process().kill('SIGKILL');
+    // taskkill also fails when a helper ends by itself meanwhile; that the app is gone is checked by `gone`
+    if (process.platform === 'win32') { try { execFileSync('taskkill', ['/PID', String(app.process().pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* see above */ } } else app.process().kill('SIGKILL');
     await gone;
     // Windows keeps the lock of a killed program for a moment, longer on a busy PC
     const lock = path.join(first.userData, 'lockfile');
