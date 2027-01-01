@@ -316,7 +316,7 @@ The report asks whether Electron, the editor and the other building blocks are s
 Each claim was checked against the code and measured first ([ADR 175](adr/175-typing-stays-smooth.md)). Same rules, one PR each.
 
 - [x] U1. The chapter list of a long novel draws less and is left alone while typing. The nightly speed run was red because of it.
-- [ ] U2. The editor no longer turns the whole chapter into Markdown at every key.
+- [x] U2. The editor no longer turns the whole chapter into Markdown at every key.
 - [ ] U3. Style checks run on a thread of their own, and read the novel's names once instead of twice.
 - [ ] U4. From `tiptap-markdown` (no longer looked after) to `@tiptap/markdown`. First a collection of texts that must come back unchanged: a mistake here changes chapters.
 - [ ] U5. Claude answers sooner: ideas appear one by one. First measure how long starting Claude takes.

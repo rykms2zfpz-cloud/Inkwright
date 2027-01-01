@@ -12,6 +12,7 @@ The author's research report of 1 January 2027 names three causes of slowness: t
 
 ## Decision
 1. **The chapter list is a component of its own** (`ChapterList.jsx`) and is drawn again only when the list changes. The buttons of a row are only there near what is on the screen. All rows stay in the page: a real "virtual" list would take them away from the search, the keyboard, screen readers and "scroll to", and gains little more.
+2. **The editor hands the chapter over every 0.3 s while typing, not at every key.** Turning 15 000 words into Markdown, counting them and drawing the page again is then not part of a key press. The page asks for the last words itself (`send`) before it saves, loads, changes the chapter or the view, and the editor sends them when it goes away. So nothing decides on a text that is older than what is on the screen, and the copy for a crash (ADR 064) is as fresh as before. Typing p95 went from 9.3 ms to 4.5 ms.
 
 ## Not done
 - **Writing files asynchronously.** It happens once per pause in typing, and the order of the steps (history first, then the file) is what protects the text (AGENTS.md, rule 1). 25 ms is not worth loosening that.
